@@ -564,7 +564,7 @@ function CheckResult({ check }: { check: PlanCheck }) {
       )}
       {check.issues.length === 0 && <Alert severity="success">{tr('No problems found. Your plan looks ready.')}</Alert>}
       {check.issues.map((issue, index) => (
-        <Box key={index} sx={{ borderLeft: 3, borderColor: issue.fromAi ? 'secondary.main' : 'warning.main', pl: 1.5 }}>
+        <Box key={index} sx={{ borderTop: 1, borderColor: 'divider', pt: 1 }}>
           <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
             <Chip size="small" label={tr(ISSUE_LABELS[issue.kind] ?? issue.kind)} />
             {issue.fromAi && <Chip size="small" variant="outlined" label={tr('AI suggestion')} />}
@@ -600,7 +600,7 @@ function ResourceList({ ideas }: { ideas: ResourceIdea[] }) {
         <Alert severity="warning">{tr('AI ideas, not recommendations. Check each one yourself before you rely on it or pay for it.')}</Alert>
       )}
       {ideas.map((idea, index) => (
-        <Box key={index} sx={{ borderLeft: 3, borderColor: 'divider', pl: 1.5 }}>
+        <Box key={index} sx={{ borderTop: 1, borderColor: 'divider', pt: 1 }}>
           <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
             <Chip size="small" label={tr(RESOURCE_KIND_LABELS[idea.kind] ?? 'Other')} />
             {safeHttpUrl(idea.url)

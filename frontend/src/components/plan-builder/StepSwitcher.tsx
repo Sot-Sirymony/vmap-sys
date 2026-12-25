@@ -38,7 +38,7 @@ export function StepSwitcher({ rows, activeId, onChoose }: Readonly<{ rows: Step
           <Box component="li" key={row.id} sx={{ minWidth: 0 }}>
             <MuiButton size="small" color="inherit" variant={row.id === activeId ? 'outlined' : 'text'} aria-current={row.id === activeId ? 'step' : undefined}
               onClick={() => onChoose(row)}
-              sx={{ textTransform: 'none', textAlign: 'left', overflowWrap: 'anywhere', fontWeight: row.id === activeId ? 700 : 400 }}>
+              sx={{ textAlign: 'left', overflowWrap: 'anywhere', fontWeight: row.id === activeId ? 700 : 400 }}>
               {label(row)}
             </MuiButton>
           </Box>

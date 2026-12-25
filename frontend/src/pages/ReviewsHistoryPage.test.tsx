@@ -79,7 +79,7 @@ describe('ReviewsHistoryPage (CLAUDE.md page 10, V81 FR-81-24)', { timeout: 3000
     const dates = screen.getAllByRole('row').slice(1).map((tableRow) => within(tableRow).queryAllByRole('cell')[2]?.textContent);
     expect(dates).toEqual(['2026-11-06', '2026-11-01', '2026-10-31'].map(shortDate));
     expect(within(row('A steady week')).getByText('Done (80%)')).toBeInTheDocument();
-    expect(within(row('Wrote two pages')).getByText('DAILY')).toBeInTheDocument();
+    expect(within(row('Wrote two pages')).getByText('Daily')).toBeInTheDocument();
   });
 
   it.each([
@@ -113,7 +113,7 @@ describe('ReviewsHistoryPage (CLAUDE.md page 10, V81 FR-81-24)', { timeout: 3000
   it('edits a monthly review in the guided monthly review (FR-81-25)', async () => {
     renderPage(<ReviewsHistoryPage />);
     await screen.findByText('A steady week', { selector: 'td, td *' });
-    const monthlyRow = screen.getAllByRole('row').find((tableRow) => within(tableRow).queryByText('MONTHLY')) as HTMLElement;
+    const monthlyRow = screen.getAllByRole('row').find((tableRow) => within(tableRow).queryByText('Monthly')) as HTMLElement;
     await userEvent.click(within(monthlyRow).getByRole('button', { name: 'Review actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
     expect(await screen.findByRole('dialog', { name: 'Monthly review: 2026-10' })).toBeInTheDocument();
@@ -224,7 +224,7 @@ describe('ReviewsHistoryPage (CLAUDE.md page 10, V81 FR-81-24)', { timeout: 3000
     vi.mocked(reviewApi.restoreReview).mockResolvedValue(undefined);
     await userEvent.click(screen.getByRole('checkbox', { name: 'Show archived' }));
     await waitFor(() => expect(reviewApi.listReviews).toHaveBeenLastCalledWith('token', true));
-    expect(await screen.findByText('ARCHIVED')).toBeInTheDocument();
+    expect(await screen.findByText('Archived')).toBeInTheDocument();
     await userEvent.click(within(row('A steady week')).getByRole('button', { name: 'Review actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Restore' }));
     await waitFor(() => expect(reviewApi.restoreReview).toHaveBeenCalledWith('token', 1));

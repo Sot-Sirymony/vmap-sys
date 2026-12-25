@@ -287,7 +287,7 @@ describe('VisionMapTree: an easier, faster, clearer Tree (BRD 47)', () => {
     const row = within(item('Search literature'));
     expect(await row.findByRole('alert')).toHaveTextContent('Tasks are still open.');
     // The row still shows the saved status; nothing shows above the Tree.
-    expect(row.getByRole('combobox', { name: 'Status of Search literature' })).toHaveTextContent('Not Started');
+    expect(row.getByRole('combobox', { name: 'Status of Search literature' })).toHaveTextContent('Not started');
     expect(document.querySelector('.map-error')).toBeNull();
     await userEvent.click(row.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(stepApi.updateStepStatus).toHaveBeenCalledTimes(2));

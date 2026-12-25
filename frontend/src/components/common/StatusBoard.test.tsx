@@ -8,8 +8,8 @@ type Status = 'NOT_STARTED' | 'IN_PROGRESS' | 'BLOCKED' | 'COMPLETED';
 type Card = { id: number; title: string; status: Status; archived: boolean };
 
 const columns: StatusBoardColumn<Status>[] = [
-  { value: 'NOT_STARTED', label: 'Not Started' },
-  { value: 'IN_PROGRESS', label: 'In Progress' },
+  { value: 'NOT_STARTED', label: 'Not started' },
+  { value: 'IN_PROGRESS', label: 'In progress' },
   { value: 'BLOCKED', label: 'Blocked' },
   { value: 'COMPLETED', label: 'Completed' },
 ];
@@ -48,9 +48,9 @@ describe('StatusBoard (CLAUDE.md page 7: Kanban columns)', () => {
 
   it('shows each column with its count and cards, and an empty message', () => {
     renderBoard(vi.fn());
-    expect(within(column('Not Started')).getByText('2')).toBeInTheDocument();
-    expect(within(column('Not Started')).getByText('Search PubMed')).toBeInTheDocument();
-    expect(within(column('In Progress')).getByText('Save 15 articles')).toBeInTheDocument();
+    expect(within(column('Not started')).getByText('2')).toBeInTheDocument();
+    expect(within(column('Not started')).getByText('Search PubMed')).toBeInTheDocument();
+    expect(within(column('In progress')).getByText('Save 15 articles')).toBeInTheDocument();
     expect(within(column('Blocked')).getByText('Drop tasks here')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Edit Search PubMed' })).toBeInTheDocument();
   });
@@ -96,7 +96,7 @@ describe('StatusBoard (CLAUDE.md page 7: Kanban columns)', () => {
     fireEvent.dragOver(column('Blocked'), { dataTransfer: transfer });
     fireEvent.dragLeave(column('Blocked'));
     expect(column('Blocked')).not.toHaveClass('kanban-column--over');
-    fireEvent.drop(column('Not Started'), { dataTransfer: transfer });
+    fireEvent.drop(column('Not started'), { dataTransfer: transfer });
     expect(onMove).not.toHaveBeenCalled();
     fireEvent.dragStart(card, { dataTransfer: transfer });
     fireEvent.dragEnd(card);
@@ -124,9 +124,9 @@ describe('StatusBoard (CLAUDE.md page 7: Kanban columns)', () => {
     renderBoard(vi.fn());
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
     expect(screen.getByRole('tablist', { name: 'Show column' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('tab', { name: 'In Progress 1' }));
-    expect(screen.getByRole('tab', { name: 'In Progress 1' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('heading', { level: 2, name: /In Progress/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'In progress 1' }));
+    expect(screen.getByRole('tab', { name: 'In progress 1' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('heading', { level: 2, name: /In progress/ })).toBeInTheDocument();
     expect(screen.getByText('Save 15 articles')).toBeInTheDocument();
   });
 
@@ -203,7 +203,7 @@ describe('StatusBoard (CLAUDE.md page 7: Kanban columns)', () => {
       // A card that may go nowhere has no status menu; the others offer only what is allowed.
       expect(within(cardOf('First')).queryByRole('combobox')).not.toBeInTheDocument();
       await userEvent.click(within(cardOf('Doing')).getByRole('combobox', { name: 'Move to status' }));
-      expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['In Progress', 'Blocked', 'Completed']);
+      expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['In progress', 'Blocked', 'Completed']);
     });
 
     it('gives each card a drag handle on a phone, which moves it with the arrow keys', async () => {
@@ -243,19 +243,19 @@ describe('StatusBoard (CLAUDE.md page 7: Kanban columns)', () => {
       const { unmount } = render(board());
       expect(screen.getByRole('heading', { name: 'Completed, 0 tasks, folded' })).toBeInTheDocument();
       expect(fold('Open Completed column')).toHaveAttribute('aria-expanded', 'false');
-      expect(fold('Fold In Progress column')).toHaveAttribute('aria-expanded', 'true');
+      expect(fold('Fold In progress column')).toHaveAttribute('aria-expanded', 'true');
 
       await userEvent.click(fold('Open Completed column')!);
       expect(fold('Fold Completed column')).toHaveFocus();
-      await userEvent.click(fold('Fold In Progress column')!);
-      expect(fold('Open In Progress column')).toHaveFocus();
+      await userEvent.click(fold('Fold In progress column')!);
+      expect(fold('Open In progress column')).toHaveFocus();
       expect(screen.queryByText('Save 15 articles')).not.toBeInTheDocument();
-      expect(screen.getByRole('heading', { name: 'In Progress, 1 task, folded' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'In progress, 1 task, folded' })).toBeInTheDocument();
       expect(stored()).toEqual(['IN_PROGRESS']);
 
       unmount();
       render(board());
-      expect(fold('Open In Progress column')).toBeInTheDocument();
+      expect(fold('Open In progress column')).toBeInTheDocument();
       expect(fold('Fold Completed column')).toBeInTheDocument();
     });
 

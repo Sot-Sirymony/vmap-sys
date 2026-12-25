@@ -113,7 +113,7 @@ describe('TodayPage (V52)', () => {
     const top = await screen.findByRole('region', { name: "This week's top 3" });
     expect(top.closest('[aria-labelledby="your-day-heading"]')).not.toBeNull();
     const lines = within(top).getAllByRole('listitem').map((line) => line.textContent);
-    expect(lines).toEqual(['T-007 Call the bank · In Progress', 'S-003 Compare loans · Done']);
+    expect(lines).toEqual(['T-007 Call the bank · In progress', 'S-003 Compare loans · Done']);
     await userEvent.click(within(top).getByRole('button', { name: 'S-003 Compare loans' }));
     expect(await screen.findByTestId('record-drawer')).toHaveTextContent('step 3');
   });
@@ -218,7 +218,7 @@ describe('TodayPage (V52)', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Start' }));
 
     await waitFor(() => expect(updateTaskStatus).toHaveBeenCalledWith('token', 7, 'IN_PROGRESS'));
-    expect(within(screen.getByTestId('today-row-TASK-7')).getByText('In Progress')).toBeInTheDocument();
+    expect(within(screen.getByTestId('today-row-TASK-7')).getByText('In progress')).toBeInTheDocument();
   });
 
   it("flags an item as blocked, needs a reason, then opens Get help with the kind chosen (FR-52-08)", async () => {

@@ -60,32 +60,6 @@
 
 ## Move the app onto DESIGN.md (design review run 2, 2026-12-18)
 
-### Decide: Classic body size and status colours vs DESIGN.md (R2-002, R2-005)
-
-**What:** Classic renders body text at 12-14px and the app has 8 status colour families (`design/tokens.ts`); DESIGN.md says 16px body and 3 state colours. Pick which wins, then update either the code or DESIGN.md.
-
-**Why:** High (type) and medium (colour). Until decided, every review will flag both.
-
-**Effort:** S to decide; M to migrate
-**Priority:** P1
-**Depends on:** Product owner decision
-
-### Status chips in sentence case (rest of R2-004)
-
-**What:** The status chips in lists still read "NOT STARTED". DESIGN.md: sentence case. The table headers, section labels, tabs and view toggles are done (V98).
-
-**Effort:** S
-**Priority:** P3
-**Depends on:** None
-
-### One primary button on Dashboard and Obstacles (R2-001 rest)
-
-**What:** Dashboard shows New Task and Run a Streamline review as solid buttons; Obstacles shows Add obstacle and Get help. Keep one each.
-
-**Effort:** S
-**Priority:** P2
-**Depends on:** Which action is primary on each page
-
 ### Dashboard as sections, not 12 stacked cards (R2-006)
 
 **What:** Replace card-per-panel with sections divided by space and lines; remove the nested card. Overlaps FINDING-002 above.
@@ -94,14 +68,10 @@
 **Priority:** P2
 **Depends on:** Product owner decision on dashboard order
 
-### Steps table: show the target date, then drop the overdue wash (R2-003 rest)
-
-**What:** Steps has no date column, so its overdue rows still rely on a peach wash (colour only). Add a RelativeDate column; the wash then drops automatically.
-
-**Effort:** S
-**Priority:** P3
-**Depends on:** None
-
 ## Completed
 
 - Reviews table shows raw timestamps (FINDING-001). Fixed by /design-review on main, 2026-12-18.
+- Classic body size and status colours against DESIGN.md (R2-002, R2-005). Settled by V77.1 and V78; V105 records the colours that are not states.
+- Status chips and lists in sentence case (rest of R2-004). Fixed in V105.
+- Steps table: target date in words instead of the overdue wash (R2-003). Fixed in V78.
+- One primary button on every page (rest of R2-001). Fixed in V78 and V105.
