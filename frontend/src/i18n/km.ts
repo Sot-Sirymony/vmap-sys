@@ -8117,6 +8117,4 @@ export const km: Record<string, string> = {
   'Goals off track': 'គោលដៅខុសផ្លូវ',
   'A goal past its target date, or with a blocked task or a critical obstacle.': 'គោលដៅហួសកាលបរិច្ឆេទ ឬមានកិច្ចការជាប់គាំង ឬឧបសគ្គធ្ងន់ធ្ងរ។',
   'See why': 'មើលមូលហេតុ',
-  'review': 'ការពិនិត្យ',
-  'message': 'សារ',
 };

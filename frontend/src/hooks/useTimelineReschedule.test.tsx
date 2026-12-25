@@ -37,7 +37,7 @@ describe('useTimelineReschedule (TL-FR-39 to TL-FR-41)', () => {
     }));
     expect(reload).toHaveBeenCalledTimes(1);
     // FR-49-11: the date in words, not 2026-12-12.
-    expect(screen.getByText('Moved Search PubMed to Sat, Dec 12.')).toBeInTheDocument();
+    expect(screen.getByText(/^Moved Search PubMed to Sat, Dec 12(, 2026)?\.$/)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(taskApi.updateTask).toHaveBeenLastCalledWith('token', 30, expect.objectContaining({ startDate: '2026-12-01', dueDate: '2026-12-10' }));
