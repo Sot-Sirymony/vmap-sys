@@ -78,7 +78,7 @@ export function SharedPlanPage() {
     <Box component="main" sx={{ minHeight: '100vh', bgcolor: 'background.default', py: 4 }}>
       <Container maxWidth="md">
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 3 }}>
-          <BrandMark size={LOGO_SIZE.shared} variant="color" />
+          <BrandMark size={LOGO_SIZE.shared} />
           <Typography variant="h6" component="p">Vision Map</Typography>
         </Box>
         {error && <ErrorMessage message={error} />}
