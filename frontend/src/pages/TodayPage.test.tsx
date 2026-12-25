@@ -297,8 +297,9 @@ describe('TodayPage (V52)', () => {
     expect(screen.queryByRole('button', { name: 'Catch up' })).not.toBeInTheDocument();
   });
 
-  it("Undo of I'm blocked puts the task back and archives the obstacle it made (V100, FR-100-20)", async () => {
-    vi.mocked(markBlocked).mockResolvedValue({ itemType: 'TASK', itemId: 7, obstacleId: 55, obstacleCreated: true });
+  /** Marks "Call the bank" as blocked on Today, then presses Undo. */
+  async function blockThenUndo(obstacleCreated: boolean) {
+    vi.mocked(markBlocked).mockResolvedValue({ itemType: 'TASK', itemId: 7, obstacleId: 55, obstacleCreated });
     vi.mocked(getObstacle).mockRejectedValue(new Error('not needed here'));
     vi.mocked(archiveObstacle).mockResolvedValue(undefined);
     const open = { id: 7, stepId: 2, title: 'Call the bank', status: 'NOT_STARTED', progressPercent: 40 } as TaskItem;
@@ -313,7 +314,17 @@ describe('TodayPage (V52)', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Mark as blocked' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(updateTask).toHaveBeenCalledWith('token', 7, expect.objectContaining({ status: 'NOT_STARTED', progressPercent: 40 })));
+  }
+
+  it("Undo of I'm blocked puts the task back and archives the obstacle it made (V100, FR-100-20)", async () => {
+    await blockThenUndo(true);
     await waitFor(() => expect(archiveObstacle).toHaveBeenCalledWith('token', 55));
+  });
+
+  it("Undo of I'm blocked keeps an obstacle that was there before", async () => {
+    await blockThenUndo(false);
+    expect(await screen.findByText('Undone: Call the bank')).toBeInTheDocument();
+    expect(archiveObstacle).not.toHaveBeenCalled();
   });
 
   it('offers Catch up after three days away, and sorts one item at a time (FR-71-11, FR-71-12)', async () => {

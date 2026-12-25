@@ -62,7 +62,7 @@ import { changeBetween, readRecord } from '../utils/statusChange';
 import { useFollowUps } from '../hooks/useFollowUps';
 import { tr } from '../i18n/translate';
 import { useI18n } from '../i18n/I18nContext';
-import type { DailyPlanItem, Obstacle, ObstacleType, TaskItem, TodayBlock, TodayPreferences, VisionStep } from '../types/vision';
+import type { DailyPlanItem, MarkBlockedResult, Obstacle, ObstacleType, TaskItem, TodayBlock, TodayPreferences, VisionStep } from '../types/vision';
 import { archiveQuestion } from '../utils/archiveTexts';
 import { localDateIso } from '../utils/localDate';
 import { guidePath } from '../utils/planChain';
@@ -120,8 +120,8 @@ export function TodayPage() {
   const beforeBlocked = useRef<ReturnType<typeof readRecord>>(Promise.resolve(null));
   const offerUndo = useStatusUndo(token);
 
-  /** V100 (FR-100-20): "I'm blocked" also records an obstacle, so Undo archives that again. */
-  async function offerBlockedUndo(item: DailyPlanItem, obstacleId: number) {
+  /** V100 (FR-100-20): "I'm blocked" also records an obstacle, so Undo archives that again; one that was already there stays. */
+  async function offerBlockedUndo(item: DailyPlanItem, { obstacleId, obstacleCreated }: MarkBlockedResult) {
     const was = await beforeBlocked.current;
     const change = token ? changeBetween(item.kind, was, await readRecord(token, item.kind, item.id)) : null;
     offerUndo(tr('Marked as blocked: {title}', { title: item.title }), change, (undone) => {
@@ -130,6 +130,10 @@ export function TodayPage() {
         return;
       }
       setHelpWith(null);
+      if (!obstacleCreated) {
+        void day.load();
+        return;
+      }
       archiveObstacle(token, obstacleId).catch(() => showToast(tr('Unable to undo this.'), { kind: 'error' })).finally(() => void day.load());
     });
   }
@@ -588,7 +592,7 @@ export function TodayPage() {
             const item = blocking;
             setBlocking(null);
             day.markedBlocked(item);
-            void offerBlockedUndo(item, result.obstacleId);
+            void offerBlockedUndo(item, result);
             // FR-52-08 (AC-52-10): Get help opens with what is missing already chosen.
             getObstacle(token, result.obstacleId).then(setHelpWith)
               .catch(() => showToast(tr('Unable to open Get help.'), { kind: 'error' }));
