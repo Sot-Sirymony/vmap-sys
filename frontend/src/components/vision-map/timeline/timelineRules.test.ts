@@ -78,7 +78,7 @@ describe('bar sentences (FR-49-05)', () => {
 
   it('says what each mark means, in order', () => {
     expect(barSentences(row({ overdueDays: 2, blocked: true, blockerReason: 'No data', overrunFrom: 17, endWorkedOut: 'from-last-task' }))).toEqual([
-      '2 day(s) late', 'Blocked: No data', 'Runs 4 day(s) past its goal', 'End date worked out from its last task',
+      '2 days late', 'Blocked: No data', 'Runs 4 days past its goal', 'End date worked out from its last task',
     ]);
     expect(barSentences(row({ blocked: true, startWorkedOut: 'from-today', endWorkedOut: 'clamped-to-end' }))).toEqual([
       'Blocked', 'No start date yet, so shown from today', 'End date worked out',
@@ -86,8 +86,8 @@ describe('bar sentences (FR-49-05)', () => {
   });
 
   it('says when a task was completed against its date', () => {
-    expect(barSentences(row({ kind: 'task', completedOn: 18 }))[0]).toMatch(/^Completed on .+, 2 day\(s\) early$/);
-    expect(barSentences(row({ kind: 'task', completedOn: 22 }))[0]).toMatch(/^Completed on .+, 2 day\(s\) late$/);
+    expect(barSentences(row({ kind: 'task', completedOn: 18 }))[0]).toMatch(/^Completed on .+, 2 days early$/);
+    expect(barSentences(row({ kind: 'task', completedOn: 22 }))[0]).toMatch(/^Completed on .+, 2 days late$/);
     expect(barSentences(row({ kind: 'task', completedOn: 20, overrunDetail: 'Past the dream' }))).toEqual([expect.stringMatching(/^Completed on [^,]+, [A-Z]/), 'Past the dream']);
   });
 

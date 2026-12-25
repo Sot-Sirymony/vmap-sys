@@ -593,7 +593,7 @@ export function ObstaclesPage() {
                 selectedIds={selectedIds}
                 onSelectionChange={setSelectedIds}
                 items={crud.items}
-                entityLabel={tr('obstacle(s)')}
+                entityLabel={tr('obstacles')} singularLabel={tr('obstacle')}
                 onArchive={crud.archiveMany}
                 onRestore={crud.restoreMany}
                 onDeletePermanently={crud.permanentlyDeleteMany}

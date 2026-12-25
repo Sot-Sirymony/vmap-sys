@@ -16,6 +16,7 @@ import com.visionmapping.service.notice.AccountNotices;
 import com.visionmapping.security.PermissionService;
 import com.visionmapping.service.stepup.StepUpAction;
 import com.visionmapping.service.stepup.StepUpService;
+import com.visionmapping.util.Plurals;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -101,7 +102,7 @@ public class BiometricAdminService {
 
     private void log(Long userId, int removed, @Nullable String reason) {
         String why = reason == null ? "" : reason.trim();
-        String detail = removed + " device(s)" + (why.isEmpty() ? "" : ": " + why);
+        String detail = Plurals.count(removed, "device", "devices") + (why.isEmpty() ? "" : ": " + why);
         securityEvents.record(SecurityEventType.BIOMETRIC_DEVICE_REMOVED_BY_ADMIN, SecurityOutcome.SUCCESS, "user", userId,
                 detail.length() > 200 ? detail.substring(0, 200) : detail);
     }

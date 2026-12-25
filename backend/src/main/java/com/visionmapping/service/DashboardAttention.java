@@ -2,6 +2,8 @@ package com.visionmapping.service;
 
 import static com.visionmapping.entity.HideableEntity.inView;
 import com.visionmapping.dto.response.DashboardSummaryResponse;
+import com.visionmapping.dto.response.DashboardSummaryResponse.SignalItem;
+import com.visionmapping.dto.response.DashboardSummaryResponse.Signals;
 import com.visionmapping.dto.response.DreamResponse;
 import com.visionmapping.dto.response.GoalResponse;
 import com.visionmapping.dto.response.TaskItemResponse;
@@ -9,6 +11,7 @@ import com.visionmapping.dto.response.VisionAreaResponse;
 import com.visionmapping.dto.response.VisionStepResponse;
 import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.Goal;
+import com.visionmapping.entity.Obstacle;
 import com.visionmapping.entity.Partner;
 import com.visionmapping.entity.PlanLinked;
 import com.visionmapping.entity.TaskItem;
@@ -17,13 +20,17 @@ import com.visionmapping.entity.enums.DreamStatus;
 import com.visionmapping.entity.enums.LifecycleStatus;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.mapper.VisionMappingMapper;
+import com.visionmapping.service.report.PlanSignals;
+import com.visionmapping.service.report.ReportRules;
 import com.visionmapping.service.support.HiddenAnchors;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The "needs attention" part of the dashboard: the method's own rules checked
@@ -154,6 +161,38 @@ final class DashboardAttention {
                 .filter(HiddenAnchors::isOnHidden)
                 .count();
         return Math.toIntExact(blocked + critical);
+    }
+
+    /**
+     * V102 (FR-102-13): the numbers, and the lists behind Blocked and "Needs attention". Everything counts, as in the
+     * report; what is out of view, and an obstacle on it, is not named (V102.1, BRD 6.4).
+     */
+    static Signals signals(PlanSignals signals) {
+        List<SignalItem> tasks = inView(signals.blockedTasks()).stream()
+                .map(task -> new SignalItem(task.getId(), task.getTitle(), where(task.getStep()), task.getBlockerReason())).toList();
+        List<Obstacle> named = signals.criticalObstacles().stream()
+                .filter(obstacle -> !HiddenAnchors.isOnHidden(obstacle)).sorted(Comparator.comparing(Obstacle::getId)).toList();
+        List<SignalItem> steps = inView(signals.blockedSteps()).stream()
+                .map(step -> new SignalItem(step.getId(), step.getTitle(), step.getGoal().getTitle(), named.stream()
+                        .filter(obstacle -> isOn(step, obstacle)).findFirst().map(Obstacle::getTitle).orElse(null))).toList();
+        List<SignalItem> critical = named.stream()
+                .map(obstacle -> new SignalItem(obstacle.getId(), obstacle.getTitle(), where(stepOf(obstacle)), null)).toList();
+        return new Signals((long) signals.blockedTasks().size() + signals.blockedSteps().size(), tasks, steps,
+                signals.goals(ReportRules.Health.RED), signals.goals(ReportRules.Health.AMBER), critical,
+                signals.criticalObstacles().size() - named.size());
+    }
+
+    private static boolean isOn(VisionStep step, Obstacle obstacle) {
+        VisionStep blocked = stepOf(obstacle);
+        return blocked != null && blocked.getId().equals(step.getId());
+    }
+
+    private static @Nullable VisionStep stepOf(Obstacle obstacle) {
+        return obstacle.getRelatedTask() != null ? obstacle.getRelatedTask().getStep() : obstacle.getRelatedStep();
+    }
+
+    private static @Nullable String where(@Nullable VisionStep step) {
+        return step == null ? null : step.getGoal().getTitle() + " › " + step.getTitle();
     }
 
     /** V44: how many obstacles and partners the dashboard lists with their actions. */

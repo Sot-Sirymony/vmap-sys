@@ -56,7 +56,7 @@ export function DreamPartRow({ part, value, state, editing, saving, saved, faile
   const labelId = `${id}-label`;
   const clear = state === 'CLEAR';
   const singleLine = part === 'TITLE' || part === 'TARGET_DATE';
-  const shown = part === 'TARGET_DATE' && value ? formatDate(new Date(`${value}T00:00:00`), { year: true }) : value;
+  const shown = part === 'TARGET_DATE' && value ? formatDate(new Date(`${value}T00:00:00`)) : value;
 
   function field() {
     if (part === 'PRIORITY') {

@@ -15,7 +15,7 @@ import type { Problem } from './problems';
 import { type Place, RULE_NAMES, aiId } from './reviewList';
 import type { AiReview } from './useAiReview';
 
-const day = (value: string) => formatDate(new Date(`${value}T00:00:00`), { year: true });
+const day = (value: string) => formatDate(new Date(`${value}T00:00:00`));
 
 /** The proposed change in words, or null when Claude had none. */
 function describeChange(proposal: DraftFix) {
