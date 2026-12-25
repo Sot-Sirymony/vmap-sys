@@ -13,12 +13,13 @@
 > coordinator gave each its own topic, so that they do not overlap. The topic of V106 was **chosen by the
 > coordinator, not by the product owner**. As V98 to V102, it advises what to improve next.
 >
-> **Checked against** `main` at `0d5a7d3b`, by **reading the code** of the browser and the server. The app was **not**
-> opened in a browser for this document. Numbers of presses are counted from the code. Nothing was measured, and no
-> person was asked. Nothing is built yet.
+> **Checked against** `main` at `4f8e4c5f` (first written at `0d5a7d3b`, checked again on 25 Dec 2026), by **reading the
+> code** of the browser and the server. The app was **not** opened in a browser for this document. Numbers
+> of presses are counted from the code. Nothing was measured, and no person was asked. Nothing is built yet.
 >
-> **V97 to V102** are approved and partly built. V103, V104, V105, V107 and V108 are separate documents, written at the
-> same time. V106 needs none of them; see section 9.
+> **V97 to V102** are approved. V97, V100 and V101 are built, and phase 2 of V98, V99 and V102; UAT is
+> to do for all. V103, V104, V105, V107 and V108 are separate documents, written at the same time. V106 needs none of
+> them; see section 9.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v106.0.0 · **Status:** Draft for product owner review; decisions
 > D-106-1 to D-106-6 are open · **Date:** 24 Dec 2026
@@ -55,9 +56,9 @@ patch, without waiting for the decisions (FR-106-15).
 Section 2.2 shows how the presses were counted. "After" is what the requirements ask for. It is a target, not a result.
 
 **The advice of V102, and this document.** V102 advised to write no further BRD before phase 2 of V100, V101 and V102 is
-in use. The product owner asked for this one anyway. At the time of writing, phase 2 of V100 and of V102 is merged, and
-that of V101 is in an open pull request; UAT is still to do for all of them. The advice on the **order of building**
-therefore stays: finish and try out V98 to V102 first. Only the small patch for P-4 should not wait.
+in use. The product owner asked for this one anyway. V100, V101 and phase 2 of V102 are now merged, but merged is not
+yet in use: UAT is still to do for all of them, and later phases of V98, V99 and V102 are open. The advice on the
+**order of building** therefore stays: finish and try out V98 to V102 first. Only the small patch for P-4 should not wait.
 
 ## 2. Project Background
 
@@ -91,6 +92,9 @@ Counted from the code: no AI, one known person, typing not counted.
 - The window in Today starts at step 2 with the obstacle just made. On Tasks, the Vision Map and a record page it
   starts from the task alone. If the task already has an open obstacle, a **second one** is saved
   (`TasksBoardPage.tsx`, `VisionMapTree.tsx`, `RecordDetail.tsx`, `ObstacleService.create`).
+- Since V100, "Marked as blocked" on Today has Undo, which also archives the obstacle. The server uses an open obstacle
+  of the task again when there is one, but Undo does not look at that (`obstacleCreated` is not read in `TodayPage.tsx`),
+  so it can archive an obstacle that was there before, with the requests on it. Found in the code, not tried out.
 - The short window lists only people already on this obstacle. For anyone else the name must be typed. The same name is
   found again, but a name spelled differently makes a new person.
 
@@ -263,7 +267,7 @@ change.
 | ID | Requirement |
 |---|---|
 | FR-106-19 | **Get help** on a blocked task or step opens the short window on Today, Tasks, the Vision Map and record pages (D-106-2). It names the task or step at the top. |
-| FR-106-20 | If the task or step has an open obstacle, that one is used. If not, the window adds one line, "What is blocking you?", filled with the reason, and saves the obstacle with the request. With several open obstacles the person chooses. |
+| FR-106-20 | If the task or step has an open obstacle, that one is used. If not, the window adds one line, "What is blocking you?", filled with the reason, and saves the obstacle with the request. With several open obstacles the person chooses. Undo of "I'm blocked" archives an obstacle only when that press made it and no request was saved on it. |
 | FR-106-21 | **Who will you ask?** shows up to 3 people as buttons: those already on the obstacle first, then those who fit its kind. Below stands a search over all people, and "Someone new". A similar name is pointed out: "Do you mean Chan Dara?" |
 | FR-106-22 | A person who cannot help with this obstacle is not proposed again, but can be found. |
 | FR-106-23 | The window offers **Copy message**, **Open in email** when there is an address, **Share** where the device has a Share window, **Mark as sent** (the one blue button) and **Save as draft**. |
@@ -363,6 +367,7 @@ After **They answered** and **Will help**:
 | AC-106-17 | I press Write follow-up and close it again: no new draft stands in Requests. |
 | AC-106-18 | Today shows one line for a due follow-up, and it opens the request. |
 | AC-106-19 | All messages, people, resources and obstacles from before V106 are there, unchanged. |
+| AC-106-20 | A task has an open obstacle. I press I'm blocked and then Undo: the task is as it was, and the obstacle is still there. |
 
 ## 9. Project Timeline and Deliverables
 
@@ -383,13 +388,14 @@ Each phase is one pull request and ends with a stop for the product owner.
 | Order | Build | Why |
 |---|---|---|
 | 1 | The patch (FR-106-15) | It stops a loss of information |
-| 2 | The open phases of V98 to V102, in the order of section 9 of [V102](BRD_VisionMappingManagementSystem_v102.0.0.md), and a short round of UAT | Approved and begun; some touch the same pages |
+| 2 | The open phases of V98, V99 and V102, in the order of section 9 of [V102](BRD_VisionMappingManagementSystem_v102.0.0.md), and a short round of UAT | Approved and begun; some touch the same pages |
 | 3 | The five tasks of `UX_TEST_GETTING_UNSTUCK.md` with real people | Shows whether P-1 to P-6 matter as much as the code suggests |
 | 4 | V106 phase 2, then 3, then 4 | Phase 2 corrects what VMS says; phase 3 brings more requests into it |
 
 Phase 4 uses the drafts of V98 phase 3; if those are not built yet, FR-106-29 waits for them. Undo uses the pattern of
-"I sent it" and does not depend on V100 phase 4. Where V103, V105, V107 or V108 stand in this order is for the product
-owner to decide; V106 does not need them. If V103 changes the board or the list of Requests, FR-106-15 still holds.
+"I sent it"; its message stays until it is closed or the page changes, as V100 built it. Where V103,
+V105, V107 or V108 stand in this order is for the product owner to decide; V106 does not need them. If V103 changes the
+board or the list of Requests, FR-106-15 still holds.
 
 ### Where the work goes
 
