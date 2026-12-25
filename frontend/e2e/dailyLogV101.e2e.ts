@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { api, createSeedAccount, deleteSeedAccount, expectNoAccessibilityViolations, expectNoSidewaysScroll, settle, signIn, today, type Seed } from './support';
+import { api, createSeedAccount, deleteSeedAccount, expectNoAccessibilityViolations, expectNoSidewaysScroll, settle, signIn, type Seed } from './support';
 
 /** V101 (BRD 101, WP2): the Daily Log opens at the next step and goes on by itself. */
 let seed: Seed;
@@ -7,15 +7,27 @@ let seed: Seed;
 test.beforeEach(async ({ page }) => {
   seed = await createSeedAccount();
   await api(seed.token, '/daily-log/time-zone', 'PUT', { timeZone: 'UTC' });
-  await at(page, '08:00');
+  await setClock(page, 'morning');
 });
 
 test.afterEach(async () => {
   await deleteSeedAccount(seed);
 });
 
-/** Eight in the morning keeps Reflect closed; 17:30 opens it (D-101-4). */
-const at = (page: Page, time: string) => page.clock.setFixedTime(new Date(`${today}T${time}:00Z`));
+/**
+ * Reflect opens by itself from 17:00 (D-101-4); only the hour counts. The clock stands behind the real one, never
+ * ahead: with a clock ahead the sign-in looks expired. So the morning is today and the evening is yesterday's.
+ */
+async function setClock(page: Page, part: 'morning' | 'evening') {
+  const time = new Date();
+  if (part === 'morning') {
+    time.setUTCHours(0, 0, 0, 0);
+  } else {
+    time.setUTCDate(time.getUTCDate() - 1);
+    time.setUTCHours(17, 30, 0, 0);
+  }
+  await page.clock.setFixedTime(time);
+}
 
 const step = (page: Page, number: number) => page.getByRole('button', { name: new RegExp(`^${number}\\. `) });
 const openSteps = (page: Page) => page.locator('.daily-step__toggle[aria-expanded="true"]').evaluateAll((all) => all.map((one) => Number(one.textContent![0])));
@@ -69,7 +81,7 @@ test('the whole day, without looking for the next step (AC-101-09, AC-101-10)', 
   await expect(step(page, 5)).toHaveAttribute('aria-expanded', 'false');
   console.log(`measured: Daily Log in the morning when all is done, ${await height(page)} px high`);
 
-  await at(page, '17:30');
+  await setClock(page, 'evening');
   await page.reload();
   await settle(page);
   expect(await openSteps(page)).toEqual([5]);
