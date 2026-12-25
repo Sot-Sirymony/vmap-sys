@@ -19,8 +19,8 @@
 > measured, and no person was asked. Lines are those of that commit. Every "today" below is what the code does; every
 > "after" is what the requirements ask for. Nothing is built yet.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v111.0.0 · **Status:** Draft. Decisions D-111-1 to D-111-5 are
-> **open** and wait for the product owner; **not built** · **Date:** 25 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v111.0.0 · **Status:** Decisions D-111-1 to D-111-5
+> **answered: option A for each** (25 Dec 2026); building is not approved; **not built** · **Date:** 25 Dec 2026
 
 ---
 
@@ -202,15 +202,16 @@ DL-111-5 is made when the phases are built. This document changes no other file.
 
 ### Decisions for the product owner
 
-No answer has been given yet. The requirements are written for the recommended options.
+**The product owner chose option A for every decision on 25 Dec 2026.** Building has not been approved yet. The
+requirements in section 6 are written for option A.
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-111-1 | How much to build? | **A.** All, in four building phases, the defect first. **B.** Only the defect, P-1. **C.** P-1 and P-2. | **A**, one phase at a time; **C** if time is short | **Open** |
-| D-111-2 | Which time zone decides the day? | **A.** One saved zone for each person, everywhere. When the browser's differs, VMS asks. **B.** Always the browser's; the saved one only for reminders. **C.** As today. | **A**: reminders and repeating tasks work while no browser is open, so B leaves two days | **Open** |
-| D-111-3 | Where does planned work show on Today? | **A.** In **Coming up**, first, marked "Planned this week". **B.** In a new group of its own. **C.** Only in Plan my day. | **A**: Today has eight groups already | **Open** |
-| D-111-4 | What do the coming days in the strip show? | **A.** The number of items due, and the hours after a press. **B.** Number and hours at once. **C.** As today, nothing. | **A**: seven narrow boxes on a phone have room for one number | **Open** |
-| D-111-5 | Unfinished planned work in a new week? | **A.** VMS names it, and the person chooses what to carry over. **B.** It is carried over by itself. **C.** As today. | **A**: a week plan that fills itself soon says nothing | **Open** |
+| D-111-1 | How much to build? | **A.** All, in four building phases, the defect first. **B.** Only the defect, P-1. **C.** P-1 and P-2. | **A**, one phase at a time; **C** if time is short | **A** (recommended; chosen by the product owner) |
+| D-111-2 | Which time zone decides the day? | **A.** One saved zone for each person, everywhere. When the browser's differs, VMS asks. **B.** Always the browser's; the saved one only for reminders. **C.** As today. | **A**: reminders and repeating tasks work while no browser is open, so B leaves two days | **A** (recommended; chosen by the product owner) |
+| D-111-3 | Where does planned work show on Today? | **A.** In **Coming up**, first, marked "Planned this week". **B.** In a new group of its own. **C.** Only in Plan my day. | **A**: Today has eight groups already | **A** (recommended; chosen by the product owner) |
+| D-111-4 | What do the coming days in the strip show? | **A.** The number of items due, and the hours after a press. **B.** Number and hours at once. **C.** As today, nothing. | **A**: seven narrow boxes on a phone have room for one number | **A** (recommended; chosen by the product owner) |
+| D-111-5 | Unfinished planned work in a new week? | **A.** VMS names it, and the person chooses what to carry over. **B.** It is carried over by itself. **C.** As today. | **A**: a week plan that fills itself soon says nothing | **A** (recommended; chosen by the product owner) |
 
 ## 6. Functional Requirements
 
@@ -347,7 +348,7 @@ Each phase is one pull request and ends with a stop for the product owner.
 
 | Phase | Work | Size |
 |---|---|---|
-| 1 Decide | D-111-1 to D-111-5 | – |
+| 1 Decide | D-111-1 to D-111-5: answered, option A | – |
 | 2 One day | WP1 | Medium: many places on the server, few on the screen |
 | 3 Today | WP2 | Medium |
 | 4 This week's plan | WP3 | Medium |
@@ -398,7 +399,7 @@ Each phase is one pull request and ends with a stop for the product owner.
 
 | Role | Responsibility |
 |---|---|
-| Product owner | Answers D-111-1 to D-111-5; accepts each phase |
+| Product owner | Answered D-111-1 to D-111-5; approves building and accepts each phase |
 | UAT testers | One in Cambodia, one in another time zone, two on a phone |
 | Coach | Checks that late work of participants is right |
 | Khmer reviewer | Checks the new texts |
@@ -420,10 +421,10 @@ Each phase is one pull request and ends with a stop for the product owner.
 
 ## 12. Project Sign Off Sheet
 
-Nothing is signed. The decisions are open.
+The decisions are answered. Building is not approved.
 
 ### Signatories
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | *Pending:* D-111-1 to D-111-5 | |
+| | Product owner | D-111-1 to D-111-5: option A; building not approved | 25 Dec 2026 |
