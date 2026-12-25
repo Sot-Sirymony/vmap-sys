@@ -5,7 +5,7 @@ import {
   createAppTheme,
   grey,
   palette,
-  semanticTints,
+  semanticTintValues,
   matchPreset,
   priorityColor,
   priorityColors,
@@ -202,10 +202,10 @@ describe('semantic palette and grey ramp (FR-43)', () => {
   });
 
   it('wires the tiles to the lighter/darker pair, not to main', () => {
-    expect(semanticTints.positive).toEqual({ bg: palette.success.lighter, fg: palette.success.darker });
-    expect(semanticTints.warning).toEqual({ bg: palette.warning.lighter, fg: palette.warning.darker });
-    expect(semanticTints.critical).toEqual({ bg: palette.error.lighter, fg: palette.error.darker });
-    for (const tint of Object.values(semanticTints)) {
+    expect(semanticTintValues.light.positive).toEqual({ bg: palette.success.lighter, fg: palette.success.darker });
+    expect(semanticTintValues.light.warning).toEqual({ bg: palette.warning.lighter, fg: palette.warning.darker });
+    expect(semanticTintValues.light.critical).toEqual({ bg: palette.error.lighter, fg: palette.error.darker });
+    for (const tint of Object.values(semanticTintValues.light)) {
       expect(contrast(tint.fg, tint.bg)).toBeGreaterThanOrEqual(4.5);
     }
   });
