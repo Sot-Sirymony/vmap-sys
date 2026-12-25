@@ -398,8 +398,8 @@ The order of V102, section 9, stays in force for V98 to V102. V104 fits into it 
 | Phase 4 | After phase 3; V98 phase 4 is merged | The same phone cards and toolbar |
 
 V103, V105, V106, V107 and V110 are drafts written at the same time as this document. V104 needs none of them. V107 changes
-what the private logs say about who can read them; V104 changes nothing in who can read what. V102.1 (draft) asks
-whether items a person hides are left out of the coach's pages (D-102.1-4); if so, V104 follows that. Which goes first is for the
+what the private logs say about who can read them; V104 changes nothing in who can read what. V102.1 (decided, not
+built) leaves items a person hides out of the coach's pages (D-102.1-4); V104 follows that. Which goes first is for the
 product owner to say. The advice of V102 still counts: finish and accept the open phases before starting many new ones.
 
 ### Where the work goes
