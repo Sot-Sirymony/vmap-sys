@@ -14,14 +14,15 @@
 > more documents were asked for at the same time: **V104** (coach and admin workspaces) and **V105** (visual consistency
 > and the settings pages). V103 does not touch their pages.
 >
-> **Checked against** `main` at `0d5a7d3b`, **by reading the code only**, frontend and server. The app was not opened in
+> **Checked against** `main` at `4f8e4c5f`, **by reading the code only**, frontend and server. The app was not opened in
 > a browser for this document and nobody was asked. Numbers of presses are counted from the code. Nothing is built yet.
 >
-> **Built since V102 was written:** V97, V98 phase 2, V99 phase 2, V100 phases 2 and 3, V102 phase 2. **Not on `main`:**
-> V101 (built, pull request 77 is open) and V100 phase 4 (status in the lists, with Undo), which V103 builds on.
+> **Built since V102 was written:** V97, V98 phase 2, V99 phase 2, V100 (all phases), V101 and V102 phase 2. V100 phase 4
+> put the status in the lists of tasks, steps and goals, with Undo; **V103 leaves out what it built.** Open as pull requests
+> on 25 Dec 2026: V98 phase 3 (#90), V99 phase 3 (#89) and V102 phase 3 (#88).
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v103.0.0 · **Status:** Draft for product owner review; decisions
-> D-103-1 to D-103-8 are open · **Date:** 24 Dec 2026
+> D-103-1 to D-103-8 are open · **Date:** 25 Dec 2026
 
 ---
 
@@ -30,12 +31,12 @@
 | # | Problem found | What V103 does |
 |---|---|---|
 | P-1 | **Changing several records fails badly.** On Tasks and Goals, **Set status** and **Set priority** stop at the first refusal. Some records are changed and some are not; the message names none, and the list still shows the old values | Each record is answered: what changed, what did not, and why. **Try again** for the rest |
-| P-2 | **Changing several records cannot be undone.** Archiving several tasks or goals has had a complete Undo since V102. Setting 20 tasks to Completed has none | One Undo for the whole change |
+| P-2 | **Changing several records cannot be undone.** Since V100 the change of one status has Undo, and since V102 so has archiving several. Setting 20 tasks to Completed has none | One Undo for the whole change |
 | P-3 | **A small change can be refused for another reason.** The lists send the whole record to change its priority. The server then checks everything again. The priority of a goal that was completed early cannot be changed, for example | Only the changed field is sent and checked |
-| P-4 | **Priority and dates are only text in the tables.** Changing one takes a drawer or a form, on every list | Press the value, choose, done |
+| P-4 | **Priority and dates are only text in the tables.** Since V100 the status of a task, step or goal is a button; the values beside it are not. Changing one takes a drawer or a form | Press the value, choose, done |
 | P-5 | **Several at once exists on two pages, and not on a phone.** Steps, Dreams, Obstacles and People can only archive several. No page can move several dates, and a phone cannot select in a list at all | The same bar on six lists, with dates, also on a phone |
 
-**P-1 to P-3 are defects.** They can be corrected without the rest.
+**P-1 to P-3 are defects**, and so are R-4 and R-5 in section 2.3. They can be corrected without the rest.
 
 ### Before and after
 
@@ -45,7 +46,7 @@
 | Lists where the priority can be set for several records | 2 (Tasks, Goals) | **5** (Obstacles: severity) |
 | Lists where a date can be set for several records | 0 | **4** |
 | One of 5 records is refused | A message, no names, an old list | **"4 of 5 changed"**, the one with its reason, **Try again** |
-| Take back a change of 5 records | Record by record | **1 press** |
+| Take back a change of 5 records | Record by record, by hand | **1 press** |
 | Select several on a phone | Not possible in a list | **Possible** |
 
 "After" is what the requirements ask for. It was not tried.
@@ -53,10 +54,10 @@
 ### About writing a V103 now
 
 V102 advised **not to write a V103** before phase 2 of V100, V101 and V102 is in use. The product owner asked for it, so it is
-written. Phase 2 of V100 and V102 is merged; V101 is not. Whether people already use the new versions is not known: the
-CHANGELOG still marks their acceptance tests (UAT) as "to do". So V103 rests on the code, not on what people said. **It
-should not jump the queue:** it starts after V100 phase 4, whose status control and Undo it extends (section 9), and
-phases 3 and 4 should be looked at again after the short round of acceptance tests that V102 advises.
+written. All three are merged now. Whether people already use them is not known: the CHANGELOG still marks their acceptance
+tests (UAT) as "to do". So V103 rests on the code, not on what people said. **It should not jump the queue:** phase 2, the
+defects, comes after the three open pull requests, which change the same pages (section 9). Phases 3 and 4 should be looked
+at again after the short round of acceptance tests that V102 advises.
 
 ## 2. Project Background
 
@@ -71,18 +72,18 @@ phases 3 and 4 should be looked at again after the short round of acceptance tes
 | V98, phase 2 | One toolbar; search, filters, sorting and page in the address | Selection follows its rules |
 | V102, phase 2 | Undo by a request of its own, with the exact records | Model for Undo of a change |
 | V48, V70 | A **Columns** button on Obstacles and on the helpers table | See D-103-8 |
-| **V100, phase 4** | Status in the lists of tasks, steps and goals on a computer; Undo after a change of status | **Approved, not on `main`.** V103 needs it and does not ask for it again |
+| **V100, phase 4** | `StatusMenuButton` in the lists of tasks, steps and goals on a computer; Blocked asks for the reason; `useStatusUndo`: Undo after one change of status, until the message is closed or the page changes; the changed row stays in its place | The model for every control and message here. V103 does not ask for it again |
 
 ### 2.2 What can be changed in a list today, on a computer
 
 | List | Status | Priority | Date | For several records |
 |---|---|---|---|---|
-| Tasks | Board; list with V100 | No | No | Status, priority, planned week, archive |
-| Goals | Board; list with V100 | No | No | Status, priority, archive |
-| Steps | Board; list with V100 | No | No | Archive |
-| Dreams | Board | No | No | Archive |
-| Obstacles | Board | Severity: no | Has none | Archive |
-| People | Board (the table shows a stage) | Has none | Has none | Archive |
+| Tasks | List and board, with Undo | No | No | Status, priority, planned week, archive |
+| Goals | List and board, with Undo | No | No | Status, priority, archive |
+| Steps | List and board, with Undo | No | No | Archive |
+| Dreams | Board, no Undo | No | No | Archive |
+| Obstacles | Board, no Undo | Severity: no | Has none | Archive |
+| People | Board, no Undo (the table shows a stage) | Has none | Has none | Archive |
 
 In the record drawer (tasks, steps, goals) priority and dates save at once. That works well, but each change opens and
 closes a drawer. For dreams the way is the edit form.
@@ -96,10 +97,10 @@ each record at the same time and wait for all with `Promise.all`.
 |---|---|---|
 | R-1 | The first refusal ends the wait. The list is not loaded again and the selection stays | Records that were saved still show their old value |
 | R-2 | The page shows the server's sentence only, such as "Blocked tasks must include a blocker reason." | Nobody knows which records it means, or how many were saved |
-| R-3 | **Blocked** for several tasks never asks for a reason, and leaving Blocked never asks "What changed?" | Refused for every task that has no reason stored; the note in the history is missing |
-| R-4 | The board on Tasks does not ask either: a card moved to Blocked, by drag or by its list, is refused when no reason is stored | The phone list and the drawer do ask |
-| R-5 | Completing several goals never offers to complete a goal with open steps | Only a refusal |
-| R-6 | Rows stay selected when a filter or search hides them. The bar says "5 selected" while 2 are in view | Records are changed that nobody sees. No Undo is offered |
+| R-3 | **Blocked** for several tasks never asks for a reason, and leaving Blocked never asks "What changed?" | Refused for every task that has no reason stored; the note in the history is missing. For one task the list asks both |
+| R-4 | The board on Tasks does not ask for the reason: a card moved to Blocked, by drag or by its list, is refused when no reason is stored | The list, the phone and the drawer do ask |
+| R-5 | Completing goals that still have **open steps** is not asked about: not for several, and not for one in the list or on the board. These calls always say "the person confirmed it" (`updateGoalStatus` in `goalApi.ts`) | The goals are completed without a word. Only the drawer asks first |
+| R-6 | Rows stay selected when a filter or search hides them. The bar says "5 selected" while 2 are in view | Records are changed that nobody sees |
 | R-7 | Archived rows in the selection are part of the change too | The bar's Archive and Restore already tell them apart |
 
 V94 gave archiving, restoring and deleting several records the right behaviour, and left status and priority out.
@@ -121,26 +122,32 @@ comments in the code say that there is none; they are out of date.
 
 ### 2.5 What Undo has to bring back
 
-- Completing a task sets its progress to 100%. Setting the status back leaves it at 100%.
-- When the last task of a step is completed, the server completes the **step**, and possibly the **goal**, by itself. Setting
-  the task back does not open them again.
-- Moving the date of a late step counts as one more delay. Moving it back does not take the count away.
-- Resolving an obstacle moves the task it blocks back to In Progress.
+The Undo of V100 runs in the browser (`utils/statusChange.ts`). It reads the record again, stops when something else was
+changed since, puts back status, progress and the reason for being blocked, and opens the step and goal again that were
+completed by it. That is right for one record. For V103 it is not enough:
 
-So an Undo that only sends the old value is not complete. The server has to do it.
+- It needs two to six requests for each record. For 50 tasks that is slow, and it can stop halfway.
+- The time of completion is not kept: undoing a change away from Completed sets it to now (a known limit in the CHANGELOG).
+- "Blocked 3 times" on a task counts wrongly. Undo of Blocked leaves the count; Undo of leaving Blocked adds one.
+- It covers tasks, steps and goals. An obstacle that is resolved moves the task it blocks back to In Progress; nothing takes
+  that back.
+- It covers the status only. Moving the date of a late step counts as one more delay, and moving it back does not take the
+  count away.
+
+So the server has to do the Undo for several records, and for dates.
 
 ### 2.6 Also seen
 
 | ID | Found |
 |---|---|
-| S-1 | Each change loads the whole list again. While it loads, a grey placeholder shows **above** the list, so the rows move down and up |
+| S-1 | Since V100 a change of status in the lists of tasks, steps and goals no longer loads the list again. Every other change does: several records, dreams, obstacles, people, the drawer, and Undo. While it loads, a grey placeholder shows **above** the list, so the rows move down and up |
 | S-2 | `x` selects a row and `j`/`k` move, but no key changes anything. After a tick box is pressed with the mouse, these keys do nothing, because the box counts as a text field |
 | S-3 | "Select all" covers one page of the table. There is no way to select all results of a filter |
 
 ### Strengths (keep)
 
 - The rules live on the server and hold for every page.
-- Select, bar and keyboard are shared code already.
+- Select, bar and keyboard are shared code already, and since V100 so are the status button and the message with Undo.
 - The question after completing the last task ("mark step completed?") offers and never forces.
 
 ## 3. Business Objectives
@@ -169,7 +176,7 @@ Monday".
 
 **Out of scope**
 
-- The status control for one task, step or goal, and its Undo (V100 phase 4).
+- What V100 phase 4 built: the status button for one task, step or goal, and how its Undo looks and how long it stays.
 - Titles, owners, ranks, hours and progress in the row. Title opens the record; the rest is in the drawer.
 - The Tree, the Timeline, Today and the Dashboard; vision areas, helpers, resources and requests.
 - Coach and admin pages (V104); colours, badge shapes, type sizes and settings pages (V105).
@@ -192,7 +199,7 @@ Monday".
 
 - **Assumption:** people often change priority and dates of several tasks in one sitting, for example after a weekly
   review. This was not measured.
-- **Assumption:** V100 phase 4 is built before V103, with one shared way to change a status.
+- **Assumption:** the pull requests #88, #89 and #90 are merged before V103 is built. They change the same list pages.
 - How many records people select at once: `[TBC]`. The limit of 100 (FR-103-05) is a guess.
 
 ### Constraints
@@ -201,7 +208,7 @@ Monday".
 - Existing calls of the API go on working (API version 1).
 - The rules on the server decide. The browser may explain them earlier, never replace them.
 - The titles keep their room (V96, V97): the new controls must fit in the columns of today.
-- `TasksBoardPage.tsx` has 1,019 lines. The new behaviour lives in shared code.
+- `TasksBoardPage.tsx` has 1,042 lines. The new behaviour lives in shared code.
 - New-code coverage at least 80%.
 
 ### 5.3 Decisions for the product owner
@@ -211,8 +218,8 @@ All answers are open.
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
 | D-103-1 | How much of this to build? | **A.** All, in three building phases. **B.** Phases 2 and 3 (several records, and the values in the row), without phone selection and Columns. **C.** Only phase 2, the defects P-1 to P-3. | **A**, with a stop after each phase | Open |
-| D-103-2 | When? | **A.** Phase 2 directly after V100 phase 4; phases 3 and 4 after the round of acceptance tests that V102 advises. **B.** At once, before the approved phases that are still open. | **A**: V103 uses the control and the Undo of V100, and people should first try the new lists | Open |
-| D-103-3 | How is one field saved? | **A.** A small new server call that changes only the named fields and compares the old value. **B.** The whole record, as today. | **A**: **B** keeps the refusals and the overwriting of section 2.4 | Open |
+| D-103-2 | When? | **A.** Phase 2 directly after the open pull requests #88 to #90; phases 3 and 4 after the round of acceptance tests that V102 advises. **B.** Everything after those tests. | **A**: phase 2 corrects defects and needs no opinion; for the rest, people should first try the new status button | Open |
+| D-103-3 | How is one field saved? | **A.** A small new server call that changes only the named fields and compares the old value; the server also does the Undo. **B.** The whole record, as today, with the Undo of V100 in the browser. | **A**: **B** keeps the refusals and the overwriting of section 2.4 and the gaps of section 2.5 | Open |
 | D-103-4 | May priority and date of a **completed** record be changed in the row? | **A.** No: they are plain text there. The drawer still allows it, and setting the status back opens them again. **B.** Yes, as for open records. | **A**: it protects finished work from a slip; corrections stay possible | Open |
 | D-103-5 | Several tasks to **Blocked**? | **A.** VMS asks once for the reason and saves it on each task that has none. **B.** Blocked is not offered for several. | **A**: one cause often stops several tasks, for example "waiting for the budget" | Open |
 | D-103-6 | Ask before changing several? | **A.** No question, because Undo exists; only from 20 records on, and where a rule needs an answer. **B.** Always ask. | **A**: the same idea as archiving one task since V102 | Open |
@@ -232,9 +239,9 @@ The requirements are written for the recommended option of every decision.
 | FR-103-03 | When the field has another value on the server than the person saw, nothing is changed for that record. The row shows the present value and says "Changed elsewhere to High. Change it again if you still want to." |
 | FR-103-04 | The answer holds the record as saved, and the steps and goals that the server changed with it (section 2.5). The row is updated from the answer. |
 | FR-103-05 | One request can change up to 100 records of one kind. Each record is saved on its own; one refusal does not stop the others. For more than 100 the bar says so before anything is sent. |
-| FR-103-06 | Undo is a request of its own. It brings back the old value with everything section 2.5 names: progress, completion date, the reason for being blocked, a step or goal that was completed by it, the count of delays, a task released by an obstacle. The status history keeps both the change and the Undo. |
+| FR-103-06 | Undo is a request of its own. It brings back the old value with everything section 2.5 names: progress, completion date, the reason for being blocked, a step or goal that was completed by it, the counts of delays and of being blocked, a task released by an obstacle. The status history keeps both the change and the Undo. |
 | FR-103-07 | When something of that was changed again in the meantime, Undo leaves that record as it is and names it. The others are undone. |
-| FR-103-08 | The status control of V100 and the boards use the same way to save and undo, so that there is only one. The record drawer uses it for priority and dates too. |
+| FR-103-08 | There is one way to save and one Undo. The status button, the boards and the phone sheet keep the look and the message of V100 (`useStatusUndo`), and use the new calls behind them. That also closes the gaps of section 2.5 for one record. The boards of dreams, obstacles and people get the same Undo. The record drawer uses the calls for priority and dates too. |
 
 ### 6.2 WP2 Several records
 
@@ -246,7 +253,7 @@ The requirements are written for the recommended option of every decision.
 | FR-103-12 | When some did not: "9 of 12 changed", then code, title and reason for the first 10 and "and 2 more" for the rest, with **Try again**, **Undo** and **Close**. The records that failed stay selected. |
 | FR-103-13 | For Blocked, VMS asks once "What is blocking them?" (D-103-5). It says how many tasks already have a reason; those keep it. |
 | FR-103-14 | Leaving Blocked asks "What changed?" once, and may be left empty, as for one task. |
-| FR-103-15 | For Completed, goals with open steps are listed first with their number: **Complete anyway**, **Only the others**, **Cancel**. |
+| FR-103-15 | For Completed, goals with open steps are listed first with their number: **Complete anyway**, **Only the others**, **Cancel**. One goal in the list, on the board or in the phone sheet asks as the drawer does (R-5). |
 | FR-103-16 | After completing several tasks, at most one message follows: "All tasks done in 2 steps", with a button to see them. Undo stays in view beside it (FR-100-23). |
 | FR-103-17 | Changing the search or a filter removes hidden rows from the selection. The bar says "3 left the list and are no longer selected". Turning the page keeps the selection, and the bar says how many are on other pages. A change skips archived records in the selection, and priority and date skip completed ones too (D-103-4). The answer says how many. |
 | FR-103-18 | When all rows of a page are ticked, the bar offers **Select all 48 results**, up to the limit of FR-103-05. |
@@ -256,15 +263,15 @@ The requirements are written for the recommended option of every decision.
 
 | ID | Requirement |
 |---|---|
-| FR-103-20 | In the tables, **Priority** is a button that looks like the badge of today with a small arrow. It opens the four choices with the present one marked. For obstacles the same holds for **Severity**, when that column shows. Choosing saves and closes; Esc or a press outside changes nothing. This holds for every control below. |
+| FR-103-20 | In the tables, **Priority** is a button like the status button of V100: the badge of today with a small arrow. It opens the four choices with the present one marked. For obstacles the same holds for **Severity**, when that column shows. Choosing saves and closes; Esc or a press outside changes nothing. This holds for every control below. |
 | FR-103-21 | **Due** and **Target** open a small window: **Today**, **Tomorrow**, **Next Monday**, **A week later**, and a date field. Where a date may be empty, **No date** is offered too. The cell goes on saying "in 3 days" or "5 days overdue", and the window shows the full date. |
-| FR-103-22 | The status of dreams and obstacles, and the stage of people, is a button of the same kind. For people it offers the statuses of the board. |
+| FR-103-22 | The status of dreams and obstacles, and the stage of people, is the status button of V100. For people it offers the statuses of the board. |
 | FR-103-23 | The cards of the boards get the same controls for priority and date. The status list of the card stays. |
 | FR-103-24 | On a phone, the date and the priority on the card open a sheet in the style of the V86 status sheet. A priority of Low or Medium, which the card does not show, is reached from that sheet. |
 | FR-103-25 | The new value shows at once, with a quiet "Saving…" when it takes longer than 1 second, then "Saved" for 2 seconds beside it, as in the Tree. |
 | FR-103-26 | When it is refused, the old value comes back, and the reason stands under the row with **Try again** and, where one exists, the way out (table 6.5). It stays until it is closed. |
-| FR-103-27 | The list is not cleared or pushed down while it loads again (S-1). The row stays in its place, also when it no longer fits the filter or the sorting, until the list is loaded anew (FR-100-24). |
-| FR-103-28 | Every change in the row offers Undo in the message bottom left, for as long as V100 decided. A second change to the same row replaces the first message. |
+| FR-103-27 | The list is not cleared or pushed down while it loads again (S-1). As V100 does for the status (FR-100-24), a row stays in its place after a change of priority or date, also when it no longer fits the filter or the sorting, until the list is loaded anew. |
+| FR-103-28 | Every change in the row offers Undo in the message of V100, bottom left, until it is closed or the page changes (D-100-5). A second change to the same row replaces the first message. |
 
 ### 6.4 WP4 Keyboard, phone selection and Columns
 
@@ -290,7 +297,7 @@ The rules exist today, except where "New" is written.
 | Date of a goal or dream that follows its parts | Before its latest step or goal | The same |
 | Date | Before the start date of the same step, goal or dream | Refused; offers the start date |
 | Status Blocked, task | No reason yet | Asks for it before saving, now also on the board (R-4) |
-| Status Completed, goal | Steps still open | Asks to confirm, as in the drawer |
+| Status Completed, goal | Steps still open | Asks to confirm, as in the drawer, now also in the list, on the board and for several (R-5) |
 | Status Completed, step | Complex and without tasks | Refused; offers **Add task** |
 | Status Active, or priority High or Critical | Moonshot dream that has not passed the decision check | Opens the form with the check, as the board does today for Active |
 | Status Resolved, obstacle | No root cause | Asks for it in one field; an obstacle of the kind Partner opens the form for its four questions |
@@ -362,7 +369,7 @@ The bar for selected tasks, and an answer:
 | AC-103-08 | In another tab I rename a task. In the first tab I change its priority: the new name stays. |
 | AC-103-09 | I change priority and date in the lists of tasks, steps, goals and dreams with 2 presses each, without a form. |
 | AC-103-10 | I choose a date for a step before its last task: the old date comes back, and I read why and which date is possible. The row stays where it is. |
-| AC-103-11 | Dragging a task card to Blocked asks what is blocking it. |
+| AC-103-11 | Dragging a task card to Blocked asks what is blocking it. Dragging a goal with open steps to Completed asks if I am sure. |
 | AC-103-12 | With the keyboard only: I go to a row with `j`, press `p`, choose High, and press `u` to undo it. |
 | AC-103-13 | On a phone I change the date of one task, and the priority of three selected tasks. |
 | AC-103-14 | I hide the Rank column on Goals; tomorrow it is still hidden. The titles are not narrower than before. |
@@ -386,30 +393,28 @@ If only the defects are wanted (D-103-1 C), phase 2 is limited to Tasks and Goal
 
 ### Order with V98 to V102
 
-The table in V102 stays in force. What is left of it, with V103 added:
+The table in V102 stays in force. What is left of it on 25 Dec 2026, with V103 added:
 
 | Order | Build | Why |
 |---|---|---|
-| 1 | **Merge V101** (pull request 77) | Built; it also changes `RecordDetail.tsx`, `global.css` and `km.ts` |
-| 2 | V98 phase 3 (typed text) | Lost text is worse than a slow list |
-| 3 | V100 phase 4 with V102 phase 3 (Undo for status, one truth) | V103 builds on it |
-| 4 | **V103 phase 2** (several records) | Corrects defects; uses the Undo of order 3 |
-| 5 | A short round of acceptance tests on the lists | Advised by V102 and not done yet |
-| 6 | **V103 phase 3** (in the row) | With what the tests showed |
-| 7 | V99 phase 3, V102 phase 4 | As in V102 |
-| 8 | V98 phase 4, then **V103 phase 4** | Both change the lists on phones |
+| 1 | Merge V98 phase 3 (#90), V99 phase 3 (#89), V102 phase 3 (#88) | Built, waiting as pull requests; they change the same list pages |
+| 2 | **V103 phase 2** (several records) | Corrects defects; extends the Undo of V100 |
+| 3 | A short round of acceptance tests on the lists | Advised by V102 and not done yet |
+| 4 | **V103 phase 3** (in the row) | With what the tests showed |
+| 5 | V102 phase 4 | As in V102 |
+| 6 | V98 phase 4, then **V103 phase 4** | Both change the lists on phones |
 
-V104 and V105 have an order of their own. Where V105 changes the badges or the tables' look, V103 uses the result.
-
-If V100 phase 4 is being built now, it is worth agreeing first on FR-103-06 and FR-103-08, so that Undo is not built twice.
+Other drafts are open: V104 (#86), V106 (#83), V107 (#84) and V110 (#85). V106 changes Requests and V110 changes import and
+reports, so neither asks for what V103 asks for. Their place in the order is for the product owner. Where V105 changes the
+badges or the tables' look, V103 uses the result.
 
 ### Where the work goes
 
 | Phase | Files |
 |---|---|
 | 2, server | A new controller and service for record changes; the rules stay in `TaskItemService`, `VisionStepService`, `GoalService`, `DreamService`, `ObstacleService`, `PartnerService`; `ProgressCalculator` for Undo |
-| 2, browser | A new shared hook and bar, with `utils/bulkResult.ts` and `ToastContext.tsx`; `DataTable.tsx` (selection); `TasksBoardPage`, `GoalsPage`, then `StepsPage`, `DreamsPage`, `ObstaclesPage`, `PartnersPage` |
-| 3 | New controls in `components/common/`; the same six pages; `components/obstacles/obstacleTable.tsx`; `StatusBoard.tsx`, `TaskBoardCard.tsx`; `PhoneCard.tsx`, `PhoneControls.tsx`; `RecordDetail.tsx` (priority and dates); `hooks/useCrudEntity.ts` (loading without the placeholder) |
+| 2, browser | A new shared hook and bar, with `utils/bulkResult.ts`; `useStatusUndo.ts` and `utils/statusChange.ts` (the new calls behind them); `DataTable.tsx` (selection); `TasksBoardPage`, `GoalsPage`, then `StepsPage`, `DreamsPage`, `ObstaclesPage`, `PartnersPage` |
+| 3 | New controls in `components/common/`, beside `StatusMenuButton.tsx`; the same six pages; `components/obstacles/obstacleTable.tsx`; `StatusBoard.tsx`, `TaskBoardCard.tsx`; `PhoneCard.tsx`, `PhoneControls.tsx`; `RecordDetail.tsx` (priority and dates); `hooks/useCrudEntity.ts` (`replace` and `asLoaded` for priority and dates too; loading without the placeholder) |
 | 4 | `GlobalShortcuts.tsx`, `navShortcuts.ts`, `ShortcutHelp.tsx`; `DataTable.tsx` and `ListToolbar.tsx` (phone); `ColumnsChooser.tsx` |
 
 ### Tests to add
@@ -421,7 +426,7 @@ If V100 phase 4 is being built now, it is worth agreeing first on FR-103-06 and 
 - Browser: 2 presses on each list; a refused date; no jump of the row; the phone sheet and selection at 360 and 390 px;
   the width of the tables before and after; the accessibility check in light and dark mode.
 - The tests that press **Apply** (`TasksBoardPage.test.tsx`, `GoalsPage.test.tsx`) are changed. Those of V86, V88, V96, V97,
-  V98 and V102 must still pass.
+  V98, V100 (`listStatusV100.test.tsx`, `statusUndoV100.e2e.ts`) and V102 must still pass.
 
 ## 10. Risks and Mitigation Strategies
 
@@ -434,6 +439,7 @@ If V100 phase 4 is being built now, it is worth agreeing first on FR-103-06 and 
 | Rules are written twice, on the server and in the browser | The browser asks for a missing reason; every other rule comes from the server's answer |
 | `s`, `p` and `d` get in the way of browser or screen reader keys | They work only while a row has the focus (WCAG 2.1.4); tried with a real screen reader |
 | Built without knowing whether people need it | D-103-2 A: acceptance tests before phase 3 |
+| The Undo of V100 is new, and V103 changes what is behind it | Its tests stay as they are and must pass; the message and the button do not change |
 | More approved documents than can be built | D-103-1 C is a complete answer: it corrects the defects only |
 
 ## 11. Project Team
