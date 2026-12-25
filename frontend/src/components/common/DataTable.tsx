@@ -19,6 +19,7 @@ import { TablePaginationActions } from './TablePaginationActions';
 import { tr } from '../../i18n/translate';
 import { usePointerReorder } from './usePointerReorder';
 import { useOptionalToast } from '../../context/ToastContext';
+import { MAX_RECORDS } from '../../api/recordChangeApi';
 
 export type SortDirection = 'asc' | 'desc';
 
@@ -460,6 +461,9 @@ export function DataTable<T extends { id: number }>({
   }
 
   const reorderStatus = reorderStatusMessage();
+  // V103 (FR-103-17, FR-103-18): the selection keeps across pages; say so, and offer the other results.
+  const elsewhere = totalSelected - selectedCount;
+  const offerAll = !serverPaging && allVisibleSelected && sortedRows.length > totalSelected && sortedRows.length <= MAX_RECORDS;
 
   return (
     <>
@@ -471,6 +475,12 @@ export function DataTable<T extends { id: number }>({
           <Typography className="bulk-count" variant="subtitle2" component="span">
             {tr('{count} selected', { count: totalSelected })}
           </Typography>
+          {elsewhere > 0 && <span className="field-hint">{tr('{count} on other pages', { count: elsewhere })}</span>}
+          {offerAll && (
+            <Button type="button" variant="text" onClick={() => selection.onChange(new Set([...selection.selectedIds, ...sortedRows.map((row) => row.id)]))}>
+              {tr('Select all {count} results', { count: sortedRows.length })}
+            </Button>
+          )}
           {selection.actions}
           <Button type="button" variant="secondary" onClick={() => selection.onChange(new Set())}>
             {tr('Clear selection')}

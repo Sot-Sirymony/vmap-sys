@@ -37,6 +37,27 @@ new endpoint, no new library.
 
 ---
 
+## 103.0.0 — Working directly in the lists and boards (phase 2 built; phases 3 and 4 to come)
+
+Implements [BRD 103.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v103.0.0.md) on the recommended option of
+D-103-1 to D-103-8. No migration.
+
+- **One bar for several records** on Tasks, Goals, Steps, Dreams, Obstacles and People: Status, Priority (Severity for
+  obstacles), Date, Archive. A choice applies at once; the Apply buttons are gone. On Tasks the planned-week buttons are
+  one **Week** menu.
+- **Each record is saved on its own.** When some cannot be changed, VMS names them with the reason, keeps them selected
+  and offers Try again, Undo and Close. A value changed elsewhere is never overwritten.
+- **One Undo** brings back status, progress, completion date, the blocker reason and counts, and a step, goal or blocked
+  task that changed with it.
+- **Questions asked once:** what blocks the tasks, what changed, the root cause of obstacles, goals with open steps, and
+  a confirmation from 20 records on. A single task moved to Blocked on the board now asks for the reason, and a single
+  goal with open steps asks before it is completed.
+- **Selection** drops what a filter or search hides, says how many are on other pages, and offers all results (up to 100).
+  On People, which the server pages, only the page in view can be selected.
+- **New calls** `POST /api/v1/record-changes` and `/undo`; the existing calls are unchanged.
+
+---
+
 ## 102.1.0 — Show and hide: the eye icon (phases 2 and 3 built; Khmer review, screen reader and UAT to do)
 
 Implements [BRD 102.1.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102.1.0.md) on the answers to D-102.1-1 to

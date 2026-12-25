@@ -10,8 +10,8 @@
  */
 export const ICON_SIZE = { inline: 14, control: 16, nav: 18, bar: 20, empty: 40 } as const;
 
-/** D-77.1-2: the brand mark's height in each place it appears. */
-export const LOGO_SIZE = { rail: 24, sidebar: 28, connect: 22, shared: 36, signIn: 52 } as const;
+/** D-77.1-2: the logo's height in each place it appears. */
+export const LOGO_SIZE = { rail: 24, sidebar: 32, connect: 22, shared: 36, signIn: 144 } as const;
 
 /** D-77.1-6: the seven type sizes, as CSS variables (global.css holds the values). */
 export const FONT_SIZE = {

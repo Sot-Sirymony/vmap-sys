@@ -15,6 +15,7 @@ import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
+import { useBulkChange } from '../hooks/useBulkChange';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
@@ -397,7 +398,7 @@ export function StepsPage() {
     if (filterStatus && statusLoaded !== filterStatus) {
       return false;
     }
-    if (filterPriority && step.priority !== filterPriority) {
+    if (filterPriority && crud.asLoaded(step).priority !== filterPriority) {
       return false;
     }
     if (filterOverdueOnly && !isOverdue(step.targetDate, statusLoaded)) {
@@ -410,6 +411,32 @@ export function StepsPage() {
       return false;
     }
     return true;
+  });
+
+  const bulk = useBulkChange({
+    token,
+    kind: 'STEP',
+    recordOf: (id) => {
+      const step = crud.items.find((item) => item.id === id);
+      return step && {
+        code: step.code, title: step.title, archived: step.archived, completed: step.status === 'COMPLETED',
+        values: { STATUS: step.status, PRIORITY: step.priority, DATE: step.targetDate ?? null },
+      };
+    },
+    statuses: optionsFromLabels(workStatusLabels),
+    level: { field: 'PRIORITY', options: optionsFromLabels(priorityLabels) },
+    date: { optional: true },
+    selectedIds,
+    onSelectionChange: setSelectedIds,
+    visibleIds: filteredSteps.map((step) => step.id),
+    ready: !crud.loading,
+    onSaved: (result) => {
+      if (result.record) crud.replace(result.record as VisionStep);
+      for (const related of result.related ?? []) {
+        if (related.kind === 'GOAL') setGoals((current) => current.map((goal) => (goal.id === related.id ? related.record as Goal : goal)));
+      }
+    },
+    openRecord: (id) => recordDrawer.open(id),
   });
 
   function taskCountFor(step: VisionStep) {
@@ -542,13 +569,13 @@ export function StepsPage() {
       key: 'targetDate',
       label: tr('Target'),
       className: 'date-col',
-      sortValue: (step) => step.targetDate ?? '',
+      sortValue: (step) => crud.asLoaded(step).targetDate ?? '',
       render: (step) => <RelativeDate date={step.targetDate ?? undefined} completed={step.status === 'COMPLETED'} />,
     },
     {
       key: 'priority',
       label: tr('Priority'),
-      sortValue: (step) => priorityRank(step.priority),
+      sortValue: (step) => priorityRank(crud.asLoaded(step).priority),
       render: (step) => <PriorityBadge priority={step.priority} />,
     },
     {
@@ -711,17 +738,20 @@ export function StepsPage() {
               onChange: setSelectedIds,
               rowLabel: (step) => step.title,
               actions: (
-                <BulkArchiveAction
-                  selectedIds={selectedIds}
-                  onSelectionChange={setSelectedIds}
-                  items={crud.items}
-                  entityLabel={tr('steps')} singularLabel={tr('step')}
-                  onArchive={crud.archiveMany}
-                  onRestore={crud.restoreMany}
-                  restoreDirectly
-                  deleteDetail={(ids) => deleteManyDetail(token ?? '', ids.map((id) => ({ kind: 'STEP', id })))}
-                  onDeletePermanently={crud.permanentlyDeleteMany}
-                />
+                <>
+                  {bulk.menus}
+                  <BulkArchiveAction
+                    selectedIds={selectedIds}
+                    onSelectionChange={setSelectedIds}
+                    items={crud.items}
+                    entityLabel={tr('steps')} singularLabel={tr('step')}
+                    onArchive={crud.archiveMany}
+                    onRestore={crud.restoreMany}
+                    restoreDirectly
+                    deleteDetail={(ids) => deleteManyDetail(token ?? '', ids.map((id) => ({ kind: 'STEP', id })))}
+                    onDeletePermanently={crud.permanentlyDeleteMany}
+                  />
+                </>
               ),
             }}
           />
@@ -811,6 +841,7 @@ export function StepsPage() {
           </div>
         </Modal>
       )}
+      {bulk.dialogs}
       {recordDrawer.drawer}
       {statusSheet.sheet}
     </PageSection>

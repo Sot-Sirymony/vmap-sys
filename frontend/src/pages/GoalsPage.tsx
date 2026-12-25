@@ -16,12 +16,11 @@ import { listVisionAreas } from '../api/visionAreaApi';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import FormControl from '@mui/material/FormControl';
 import Tooltip from '@mui/material/Tooltip';
-import Select from '@mui/material/Select';
-import MenuItem from '@mui/material/MenuItem';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { useBulkChange } from '../hooks/useBulkChange';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
@@ -56,11 +55,10 @@ import { useFormValues } from '../hooks/useFormValues';
 import { useFormDraft } from '../hooks/useFormDraft';
 import { useStoredState } from '../hooks/useStoredState';
 import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
-import type { Dream, Goal, GoalRequest, Priority, VisionArea, WorkStatus } from '../types/vision';
+import type { Dream, Goal, GoalRequest, VisionArea, WorkStatus } from '../types/vision';
 import { useListAddress } from '../hooks/useListAddress';
 import { moonshotViolet } from '../theme';
 import { nudgeContributionForGoal } from '../utils/contributionNudge';
-import { goalRequest } from '../utils/entityRequests';
 import { priorityLabels, workStatusLabels } from '../utils/enumLabels';
 import { isOverdue } from '../utils/overdue';
 import { idOf, isDate, isFlag, isLetter, oneOf } from '../utils/listFilters';
@@ -125,9 +123,8 @@ export function GoalsPage() {
   } = list.filters;
   const [quickParentId, setQuickParentId] = useState('');
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  const [bulkStatus, setBulkStatus] = useState<WorkStatus>('IN_PROGRESS');
-  const [bulkPriority, setBulkPriority] = useState<Priority>('HIGH');
-  const [bulkApplying, setBulkApplying] = useState(false);
+  // V103 (R-5): a goal with open steps asks before it is completed.
+  const [completeAsk, setCompleteAsk] = useState<Goal | null>(null);
   // FR-35: the goal whose synergy links are open in the dialog, if any.
   const [synergyGoal, setSynergyGoal] = useState<Goal | null>(null);
   const [viewMode, setViewMode] = useStoredState<ViewMode>('vms-view-goals', 'list');
@@ -356,6 +353,21 @@ export function GoalsPage() {
     if (!token || goal.status === nextStatus) {
       return;
     }
+    if (nextStatus === 'COMPLETED' && openSteps(goal) > 0) {
+      setCompleteAsk(goal);
+      return;
+    }
+    await move(goal, nextStatus);
+  }
+
+  function openSteps(goal: Goal) {
+    return (stepCounts.get(goal.id) ?? 0) - (stepsDone.get(goal.id) ?? 0);
+  }
+
+  async function move(goal: Goal, nextStatus: WorkStatus) {
+    if (!token) {
+      return;
+    }
     try {
       const after = { ...goal, ...await updateGoalStatus(token, goal.id, nextStatus), status: nextStatus };
       // V100 (FR-100-20, FR-100-24): the row shows its new status in its old place, and the message has Undo.
@@ -367,43 +379,6 @@ export function GoalsPage() {
       }
     } catch (moveError) {
       crud.setError(moveError instanceof Error ? moveError.message : tr('Unable to update goal status.'));
-    }
-  }
-
-  async function handleBulkPriority() {
-    if (!token || selectedIds.size === 0) {
-      return;
-    }
-    setBulkApplying(true);
-    try {
-      await Promise.all([...selectedIds].map((id) => {
-        const goal = crud.items.find((item) => item.id === id);
-        return goal ? updateGoal(token, goal.id, { ...goalRequest(goal), priority: bulkPriority }) : Promise.resolve();
-      }));
-      await crud.reload();
-      showToast(tr(selectedIds.size === 1 ? tr('Updated 1 goal.') : 'Updated {count} goals.', { count: selectedIds.size }));
-      setSelectedIds(new Set());
-    } catch (bulkError) {
-      crud.setError(bulkError instanceof Error ? bulkError.message : tr('Unable to update selected goals.'));
-    } finally {
-      setBulkApplying(false);
-    }
-  }
-
-  async function handleBulkApply() {
-    if (!token || selectedIds.size === 0) {
-      return;
-    }
-    setBulkApplying(true);
-    try {
-      await Promise.all([...selectedIds].map((id) => updateGoalStatus(token, id, bulkStatus)));
-      await crud.reload();
-      showToast(tr(selectedIds.size === 1 ? tr('Updated 1 goal.') : 'Updated {count} goals.', { count: selectedIds.size }));
-      setSelectedIds(new Set());
-    } catch (bulkError) {
-      crud.setError(bulkError instanceof Error ? bulkError.message : tr('Unable to update selected goals.'));
-    } finally {
-      setBulkApplying(false);
     }
   }
 
@@ -578,6 +553,29 @@ export function GoalsPage() {
     },
   ];
 
+  const bulk = useBulkChange({
+    token,
+    kind: 'GOAL',
+    recordOf: (id) => {
+      const goal = crud.items.find((item) => item.id === id);
+      return goal && {
+        code: goal.code, title: goal.title, archived: goal.archived, completed: goal.status === 'COMPLETED',
+        values: { STATUS: goal.status, PRIORITY: goal.priority, DATE: goal.targetDate ?? null }, openSteps: openSteps(goal),
+      };
+    },
+    statuses: statusOptions,
+    level: { field: 'PRIORITY', options: optionsFromLabels(priorityLabels) },
+    date: { optional: true },
+    selectedIds,
+    onSelectionChange: setSelectedIds,
+    visibleIds: filteredGoals.map((goal) => goal.id),
+    ready: !crud.loading,
+    onSaved: (result) => {
+      if (result.record) crud.replace(result.record as Goal);
+    },
+    openRecord: (id) => recordDrawer.open(id),
+  });
+
   // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
   const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
 
@@ -727,29 +725,7 @@ export function GoalsPage() {
               rowLabel: (goal) => goal.title,
               actions: (
                 <>
-                  <label>
-                    {tr('Set status')}
-                    <FormControl fullWidth size="small">
-                      <Select SelectDisplayProps={{ 'aria-label': "Set status" }} value={bulkStatus} onChange={(event) => setBulkStatus(event.target.value as WorkStatus)}>
-                        {statusOptions.map((option) => <MenuItem value={option.value} key={option.value}>{option.label}</MenuItem>)}
-                      </Select>
-                    </FormControl>
-                  </label>
-                  <Button type="button" variant="secondary" onClick={() => void handleBulkApply()} disabled={bulkApplying}>
-                    {bulkApplying ? tr('Applying...') : tr('Apply')}
-                  </Button>
-                  <label>
-                    {tr('Set priority')}
-                    <FormControl fullWidth size="small">
-                      <Select SelectDisplayProps={{ 'aria-label': 'Set priority' }} value={bulkPriority} onChange={(event) => setBulkPriority(event.target.value as Priority)}>
-                        <MenuItem value="LOW">{tr('Low')}</MenuItem>
-                        <MenuItem value="MEDIUM">{tr('Medium')}</MenuItem>
-                        <MenuItem value="HIGH">{tr('High')}</MenuItem>
-                        <MenuItem value="CRITICAL">{tr('Critical')}</MenuItem>
-                      </Select>
-                    </FormControl>
-                  </label>
-                  <Button type="button" variant="secondary" onClick={() => void handleBulkPriority()} disabled={bulkApplying}>{tr('Apply')}</Button>
+                  {bulk.menus}
                   <BulkArchiveAction
                     selectedIds={selectedIds}
                     onSelectionChange={setSelectedIds}
@@ -767,6 +743,16 @@ export function GoalsPage() {
           />
         </CardContent>
       </Card>
+      )}
+      {bulk.dialogs}
+      {completeAsk && (
+        <ConfirmDialog title={tr('Complete "{title}"?', { title: completeAsk.title })}
+          message={tr('{count} steps are still open.', { count: openSteps(completeAsk) })} confirmLabel={tr('Complete anyway')}
+          onClose={() => setCompleteAsk(null)}
+          onConfirm={() => {
+            void move(completeAsk, 'COMPLETED');
+            setCompleteAsk(null);
+          }} />
       )}
       {recordDrawer.drawer}
       {statusSheet.sheet}

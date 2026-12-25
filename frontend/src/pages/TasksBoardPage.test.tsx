@@ -6,6 +6,7 @@ import { mockArchiveApi } from '../test/archive';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
 import * as progressLogApi from '../api/progressLogApi';
+import * as recordChangeApi from '../api/recordChangeApi';
 import * as idealPartnerProfileApi from '../api/idealPartnerProfileApi';
 import * as stepApi from '../api/stepApi';
 import * as taskApi from '../api/taskApi';
@@ -19,6 +20,7 @@ vi.mock('../api/archiveApi');
 vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
 vi.mock('../api/progressLogApi');
+vi.mock('../api/recordChangeApi');
 vi.mock('../api/idealPartnerProfileApi');
 vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
@@ -42,6 +44,12 @@ const venue = aTask({ id: 12, code: 'T-012', stepId: 2, title: 'Call the venue',
 const row = (title: string) => screen.getByText(title, { selector: 'td *, td' }).closest('tr') as HTMLElement;
 const openActions = (title: string) => userEvent.click(within(row(title)).getByRole('button', { name: 'Task actions' }));
 
+async function chooseInBar(menu: string, choice: string) {
+  const bar = document.querySelector('.bulk-actions-bar') as HTMLElement;
+  await userEvent.click(within(bar).getByRole('button', { name: menu }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: choice }));
+}
+
 describe('TasksBoardPage (CLAUDE.md page 7)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -56,6 +64,9 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     vi.mocked(taskApi.createTask).mockResolvedValue(scholar);
     vi.mocked(taskApi.updateTask).mockResolvedValue(scholar);
     vi.mocked(taskApi.updateTaskStatus).mockResolvedValue(scholar);
+    vi.mocked(recordChangeApi.applyRecordChanges).mockImplementation(async (_token, changes) => changes.map((change) => (
+      { kind: change.kind, id: change.id, saved: true, undo: `undo-${change.id}` }
+    )));
     vi.mocked(taskApi.archiveTask).mockResolvedValue(undefined);
     vi.mocked(taskApi.reorderTaskList).mockResolvedValue(undefined as never);
   });
@@ -217,17 +228,21 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     await screen.findByText('Search PubMed', { selector: 'td *, td' });
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search PubMed' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search Google Scholar' }));
-    await userEvent.click(screen.getByRole('combobox', { name: 'Set status' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Waiting' }));
-    await userEvent.click(screen.getAllByRole('button', { name: 'Apply' })[0]);
-    await waitFor(() => expect(taskApi.updateTaskStatus).toHaveBeenCalledTimes(2));
-    expect(await screen.findByText('Updated 2 tasks.')).toBeInTheDocument();
+    await chooseInBar('Status', 'Waiting');
+    await waitFor(() => expect(recordChangeApi.applyRecordChanges).toHaveBeenCalledWith('token', [
+      expect.objectContaining({ kind: 'TASK', id: 10, field: 'STATUS', to: 'WAITING' }),
+      expect.objectContaining({ kind: 'TASK', id: 11, field: 'STATUS', to: 'WAITING' }),
+    ], {}));
+    expect(await screen.findByText('2 tasks set to Waiting.')).toBeInTheDocument();
+    vi.mocked(recordChangeApi.undoRecordChanges).mockResolvedValue([{ kind: 'TASK', id: 10, saved: true }, { kind: 'TASK', id: 11, saved: true }]);
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(recordChangeApi.undoRecordChanges).toHaveBeenCalledWith('token', ['undo-10', 'undo-11']));
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Call the venue' }));
-    await userEvent.click(screen.getByRole('combobox', { name: 'Set priority' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Critical' }));
-    await userEvent.click(screen.getAllByRole('button', { name: 'Apply' })[1]);
-    await waitFor(() => expect(taskApi.updateTask).toHaveBeenCalledWith('token', 12, expect.objectContaining({ priority: 'CRITICAL' })));
+    await chooseInBar('Priority', 'Critical');
+    await waitFor(() => expect(recordChangeApi.applyRecordChanges).toHaveBeenLastCalledWith('token', [
+      expect.objectContaining({ id: 12, field: 'PRIORITY', to: 'CRITICAL' }),
+    ], {}));
   });
 
   it('plans selected tasks for this or next week, clears them, and opens This week\'s plan (V68 GM-FR-02, GM-FR-03)', async () => {
@@ -238,11 +253,11 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     await screen.findByText('Search PubMed', { selector: 'td *, td' });
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search PubMed' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search Google Scholar' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Plan for next week' }));
+    await chooseInBar('Week', 'Plan for next week');
     await waitFor(() => expect(taskApi.planTasksWeek).toHaveBeenCalledWith('token', [10, 11], expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)));
     expect(await screen.findByText('Updated 2 tasks.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search PubMed' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Clear planned week' }));
+    await chooseInBar('Week', 'Clear planned week');
     await waitFor(() => expect(taskApi.planTasksWeek).toHaveBeenLastCalledWith('token', [10], ''));
 
     await userEvent.click(screen.getByRole('button', { name: "This week's plan" }));
@@ -251,7 +266,7 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
   });
 
   it('puts any task first, whatever its step, and shows why a move failed', async () => {
-    vi.mocked(taskApi.updateTaskStatus).mockRejectedValue(new Error('A blocked task needs a reason.'));
+    vi.mocked(taskApi.updateTask).mockRejectedValue(new Error('A blocked task needs a reason.'));
     renderPage(<TasksBoardPage />, { auth: { user: ME } });
     await screen.findByText('Search PubMed', { selector: 'td *, td' });
     // No order saved yet, so the list starts oldest first: 10, 11, 12.
@@ -265,6 +280,8 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     const card = screen.getByText('Search Google Scholar').closest('article') as HTMLElement;
     await userEvent.click(within(card).getByRole('combobox', { name: 'Move to status' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Blocked' }));
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Blocker reason' }), 'No room');
+    await userEvent.click(screen.getByRole('button', { name: 'Mark blocked' }));
     expect(await screen.findByText('A blocked task needs a reason.')).toBeInTheDocument();
   });
 
@@ -434,7 +451,9 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
 
   it('shows why a quick add or a bulk update failed', async () => {
     vi.mocked(taskApi.createTask).mockRejectedValue(new Error('Due date is required.'));
-    vi.mocked(taskApi.updateTaskStatus).mockRejectedValue(new Error('A blocked task needs a reason.'));
+    vi.mocked(recordChangeApi.applyRecordChanges).mockResolvedValue([
+      { kind: 'TASK', id: 10, saved: false, code: 'CHANGED_ELSEWHERE', current: 'PAUSED' },
+    ]);
     renderPage(<TasksBoardPage />, { auth: { user: ME } });
     await screen.findByText('Search PubMed', { selector: 'td *, td' });
     await userEvent.type(screen.getByPlaceholderText('New task title'), 'x');
@@ -442,8 +461,11 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(await screen.findByText('Due date is required.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search PubMed' }));
-    await userEvent.click(screen.getAllByRole('button', { name: 'Apply' })[0]);
-    expect(await screen.findByText('A blocked task needs a reason.')).toBeInTheDocument();
+    await chooseInBar('Status', 'Waiting');
+    const report = await screen.findByRole('dialog', { name: '0 of 1 changed' });
+    expect(within(report).getByText(/Search PubMed: Changed elsewhere to Paused/)).toBeInTheDocument();
+    await userEvent.click(within(report).getByText('Close', { selector: 'button' }));
+    expect(screen.getByRole('checkbox', { name: 'Select Search PubMed' })).toBeChecked();
   });
 
   it('opens Get help from a Blocked task, on its card and in its actions (V39, D-39-2)', async () => {
