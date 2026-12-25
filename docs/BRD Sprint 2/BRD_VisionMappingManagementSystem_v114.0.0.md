@@ -18,8 +18,8 @@
 > Section 2 marks what was **seen** in the app; everything else comes from the code. Google, email sign-in, two-step
 > sign-in and a real Claude account were not tried. No Khmer reader judged the pages. Nothing is built yet.
 >
-> **Other drafts:** V103 to V110 are open drafts, V112 and V113 are written at the same time as this one. None of them
-> is on `main`, so they are named here without links. Section 4 says what belongs to them.
+> **Other documents:** V105 and V108 are on `main` as documents; their decisions are open. V103, V104, V106, V107, V109 to
+> V113, V115 and V116 are open drafts (25 Dec 2026), named here without links. Section 4 says what belongs to them.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v114.0.0 · **Status:** Draft, nothing built; decisions D-114-1 to
 > D-114-6 are open and wait for the product owner · **Date:** 25 Dec 2026
@@ -203,9 +203,9 @@ than 4,300 px and 7,800 px from the top.
 - Telling anyone whether an address has an account.
 - Checking the address of a new account (proposed in V93 as its own BRD).
 
-**In other drafts**
+**In other documents**
 
-| Draft | What it covers |
+| Document | What it covers |
 |---|---|
 | V104 | Admin pages, also in Khmer |
 | V105 | Line height, fonts and text size of Khmer; the soft colours on Sign in; where Language stands on Account |
@@ -424,7 +424,7 @@ phase 2 if connecting Claude is urgent.
 - V102 advised to write no further BRD before the approved versions are in use. This document was asked for since then. The
   advice still holds for **building**: of V98 to V102, phases 3 and 4 of V102 are still to be built, and the CHANGELOG
   names UAT and Khmer review as open for the versions already merged.
-- V103 to V110 are drafts that wait for decisions. The product owner should put all of them in one order. V114 needs none
+- V103 to V113, V115 and V116 wait for decisions. The product owner should put all of them in one order. V114 needs none
   of them.
 - **One thing is worth doing early:** the switch of FR-114-01. Every Khmer review and every UAT in Khmer starts on Sign in.
 - If V105 is built first, its new place for Language on Account stays; V114 only adds the switch before sign-in. If V108 or
