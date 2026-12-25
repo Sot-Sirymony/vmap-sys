@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -97,12 +97,22 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
 
   it('shows the one-time note about the new order until it is dismissed (V77 Q-77-5)', async () => {
     localStorage.removeItem('vms.sidebar.v77NoticeSeen');
+    vi.mocked(getSidebarChoices).mockResolvedValue({ ...NOTHING_HIDDEN, knewOldOrder: true });
     const first = renderLayout('/today');
-    expect(within(sidebar()).getByText('The sidebar has a new order. Search finds any page.')).toBeInTheDocument();
+    expect(await within(sidebar()).findByText('The sidebar has a new order. Search finds any page.')).toBeInTheDocument();
     await userEvent.click(within(sidebar()).getByRole('button', { name: 'Got it' }));
     expect(within(sidebar()).queryByText('The sidebar has a new order. Search finds any page.')).not.toBeInTheDocument();
     first.unmount();
     renderLayout('/today');
+    expect(within(sidebar()).queryByText('The sidebar has a new order. Search finds any page.')).not.toBeInTheDocument();
+  });
+
+  it('says nothing about a new order to an account that never saw the old one (V98 FR-98-30)', async () => {
+    localStorage.removeItem('vms.sidebar.v77NoticeSeen');
+    vi.mocked(getSidebarChoices).mockResolvedValue({ ...NOTHING_HIDDEN, pinned: ['/goals'], knewOldOrder: false });
+    renderLayout('/today');
+    await waitFor(() => expect(getSidebarChoices).toHaveBeenCalled());
+    await act(async () => undefined);
     expect(within(sidebar()).queryByText('The sidebar has a new order. Search finds any page.')).not.toBeInTheDocument();
   });
 

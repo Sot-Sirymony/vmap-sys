@@ -478,7 +478,7 @@ export function StrengthsPage() {
 
   return (
     <PageSection
-      title={t('Strengths and Gaps')}
+      title={t('Strengths & gaps')}
       subtitle={t('What you bring and what you lack for one dream')}
       actions={dreamId ? <Button variant="secondary" onClick={() => navigate(`/plan?dreamId=${dreamId}`)}>{t('Back to the plan checklist')}</Button> : undefined}
     >

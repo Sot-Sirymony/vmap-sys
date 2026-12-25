@@ -7,6 +7,7 @@ import { km } from './km';
 /** V98 (BRD V98.0.0, NFR-98-07): what V98 shows has a Khmer entry, and every draft is listed for the reviewer. */
 const CHANGED = [
   'components/common/DataTable.tsx',
+  'components/common/CommandPalette.tsx',
   'components/common/CrudModalForm.tsx',
   'components/common/DraftRestoreBar.tsx',
   'components/common/FilterPanel.tsx',
@@ -23,11 +24,13 @@ const CHANGED = [
   'pages/StepsPage.tsx',
   'pages/TasksBoardPage.tsx',
   'pages/VisionAreasPage.tsx',
+  'pages/VisionTimelinePage.tsx',
   'pages/WhoCanHelpPage.tsx',
 ];
 
 /** Chosen by a count or a state, so not found by name in the source. */
-const LISTED = ['1 result', '{count} results', 'Score today', 'Hide the scores'];
+const LISTED = ['1 result', '{count} results', 'Score today', 'Hide the scores', 'Searching…',
+  'Vision Areas', 'Dreams', 'Goals', 'Steps', 'Tasks', 'Obstacles', 'People', 'Resources', 'Requests'];
 
 describe('V98 Khmer entries (NFR-98-07)', () => {
   it.each(CHANGED)('%s has a Khmer entry for every string', (file) => {

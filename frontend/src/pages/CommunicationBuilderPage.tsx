@@ -31,6 +31,7 @@ import { DataTable, type DataTableColumn } from '../components/common/DataTable'
 import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
+import { PhoneCard } from '../components/common/PhoneCard';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { ActionDialog, HelperActionSummary, actionIsOpen } from '../components/obstacles/HelperAction';
 import { StatusBadge } from '../components/common/StatusBadge';
@@ -385,16 +386,13 @@ export function CommunicationBuilderPage() {
     // V15 (AH-FR-01): the page assistant on the Communication page.
     <PageAssistantProvider page="COMMUNICATION" form={formSource} current={formTopic}>
     <PageSection
-      title={tr('Communication')}
+      title={tr('Requests')}
       subtitle={tr('Prepare support requests and follow-up messages.')}
-      // V98 (FR-98-05): Get help and Follow-ups due sit in the heading, as on Obstacles.
-      actions={(
-        <>
-          <JourneyActions token={token} reloadKey={dueReload} />
-          <PageHelpButton />
-          <Button type="button" onClick={openWriting}>{tr('Write a message')}</Button>
-        </>
-      )}
+      // V98 (FR-98-05, FR-98-26): Get help and Follow-ups due sit in the heading; on a phone the button is the +.
+      phoneCompact
+      createAction={{ label: tr('Write a message'), onClick: openWriting }}
+      titleActions={<PageHelpButton />}
+      actions={<JourneyActions token={token} reloadKey={dueReload} />}
     >
       <CrudModalForm
         creating={createOpen}
@@ -427,7 +425,7 @@ export function CommunicationBuilderPage() {
           )}
         />
       </CrudModalForm>
-      <Tabs value={tab} onChange={(_event, next: 'messages' | 'follow-ups') => setTab(next)} aria-label={tr('Communication views')} sx={{ mb: 2 }}>
+      <Tabs value={tab} onChange={(_event, next: 'messages' | 'follow-ups') => setTab(next)} aria-label={tr('Requests')} sx={{ mb: 2 }}>
         <Tab value="messages" label={tr('Messages')} />
         <Tab value="follow-ups" label={tr('Follow-ups due')} />
       </Tabs>
@@ -487,18 +485,13 @@ export function CommunicationBuilderPage() {
           rowClassName={(message) => (message.archived ? 'row-archived' : '')}
           // V48 (FR-48-18): a card per message on a phone.
           mobileCard={(message) => (
-            <div className="support-card">
-              <div className="support-card__head">
-                <button type="button" className="link-button support-card__title" onClick={() => openInDrawer(message)}>{subjectOf(message)}</button>
-                <StatusBadge status={message.status} />
-              </div>
-              <p className="support-card__story">
-                {tr('To {name}', { name: partnerName(message) })}
-                {message.followUpDate ? ` · ${tr('Follow up {date}', { date: showDay(message.followUpDate) })}` : ''}
-              </p>
+            // V98 (FR-98-27): the phone card of V86.
+            <PhoneCard title={subjectOf(message)} onOpen={() => openInDrawer(message)} menu={renderMessageActions(message)}
+              status={<StatusBadge status={message.status} />}
+              meta={message.followUpDate && tr('Follow up {date}', { date: showDay(message.followUpDate) })}
+              path={tr('To {name}', { name: partnerName(message) })}>
               {message.action && <div className="support-card__next"><HelperActionSummary action={message.action} /></div>}
-              <div className="support-card__actions">{renderMessageActions(message)}</div>
-            </div>
+            </PhoneCard>
           )}
           address={list.table}
           serverPaging={{

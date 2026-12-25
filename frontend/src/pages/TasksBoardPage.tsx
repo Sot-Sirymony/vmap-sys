@@ -775,7 +775,7 @@ export function TasksBoardPage() {
 
   return (
     <PageSection
-      title={tr('Tasks Board')}
+      title={tr('Tasks')}
       subtitle={tr('Manage executable work by status.')}
       createAction={{ label: tr('Create task'), onClick: openCreateTask }}
       phoneCompact

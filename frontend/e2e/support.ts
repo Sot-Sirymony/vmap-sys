@@ -94,6 +94,24 @@ export async function settle(page: Page) {
   await page.waitForTimeout(300);
 }
 
+/** The controls in the main area that are under 44 x 44 px; a plain link inside a sentence is excepted (FR-86-20). */
+export async function smallControls(page: Page): Promise<string[]> {
+  return page.locator('main').evaluate((main) => [...main.querySelectorAll<HTMLElement>(
+    'button, a[href], input:not([type=hidden]), select, [role=button], [role=combobox], [role=checkbox]',
+  )].filter((element) => {
+    const box = element.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0 || getComputedStyle(element).visibility === 'hidden') return false;
+    if (element.closest('[aria-hidden=true], [hidden]') || element.matches('.MuiSelect-nativeInput')) return false;
+    // A tick box or radio input inside a 44 px control is measured by its control.
+    if (element.matches('input[type=checkbox], input[type=radio]')) return false;
+    if (element.matches('a') && element.closest('p')) return false;
+    return box.height < 43.5 || box.width < 43.5;
+  }).map((element) => {
+    const box = element.getBoundingClientRect();
+    return `${Math.round(box.width)}x${Math.round(box.height)} ${element.getAttribute('aria-label') ?? element.textContent?.trim().slice(0, 30)}`;
+  }));
+}
+
 export async function expectNoAccessibilityViolations(page: Page) {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   const summary = violations.map((violation) =>

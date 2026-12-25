@@ -245,7 +245,11 @@ export function canSeeNavItem(user: AuthUser | null | undefined, item: NavItem):
 }
 
 /** V77 (FR-77-12): the user's sidebar choices; ids the sidebar no longer knows are ignored. */
-export type SidebarChoices = { hiddenGroups: string[]; hiddenLinks: string[]; pinned: string[]; signalsOff: string[] };
+export type SidebarChoices = {
+  hiddenGroups: string[]; hiddenLinks: string[]; pinned: string[]; signalsOff: string[];
+  /** V98 (FR-98-30): not a choice; the account was made before V77 changed the order. */
+  knewOldOrder?: boolean;
+};
 
 export const NO_CHOICES: SidebarChoices = { hiddenGroups: [], hiddenLinks: [], pinned: [], signalsOff: [] };
 

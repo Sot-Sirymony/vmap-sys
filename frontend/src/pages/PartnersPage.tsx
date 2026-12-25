@@ -26,6 +26,7 @@ import { EmptyState } from '../components/common/EmptyState';
 import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
+import { PhoneCard } from '../components/common/PhoneCard';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { ActionDialog, HelperActionSummary, actionIsOpen } from '../components/obstacles/HelperAction';
 import { SummaryStrip } from '../components/common/SummaryStrip';
@@ -446,17 +447,12 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
           rowClassName={(partner) => (partner.archived ? 'row-archived' : '')}
           // V48 (FR-48-18): a card per partner on a phone.
           mobileCard={(partner) => (
-            <div className="support-card">
-              <div className="support-card__head">
-                <button type="button" className="link-button support-card__title" onClick={() => drawer.open('partner', partner.id)}>{partner.name}</button>
-                <span className="support-card__stage">{tr(PARTNER_STAGE_LABELS[partnerStage(partner.status)])}</span>
-              </div>
-              <p className="support-card__story">
-                {[partnerSupportTypeLabels[partner.supportType], partner.role, partner.organization].filter(Boolean).join(' · ')}
-              </p>
-              <div className="support-card__next"><PartnerNextAction partner={partner} /></div>
-              <div className="support-card__actions">{renderPartnerActions(partner)}</div>
-            </div>
+            // V98 (FR-98-27): the phone card of V86.
+            <PhoneCard title={partner.name} onOpen={() => drawer.open('partner', partner.id)} menu={renderPartnerActions(partner)}
+              status={<span className="support-card__stage">{tr(PARTNER_STAGE_LABELS[partnerStage(partner.status)])}</span>}
+              path={[partnerSupportTypeLabels[partner.supportType], partner.role, partner.organization].filter(Boolean).join(' · ')}>
+              {(partner.action || partnerHasNoNextAction(partner)) && <div className="support-card__next"><PartnerNextAction partner={partner} /></div>}
+            </PhoneCard>
           )}
           address={list.table}
           serverPaging={{
