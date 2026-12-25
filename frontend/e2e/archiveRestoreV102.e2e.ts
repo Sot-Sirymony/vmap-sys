@@ -67,6 +67,13 @@ async function expectAccessible(page: Page, part: string) {
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].html.slice(0, 130)}`)).toEqual([]);
 }
 
+/** V98 (FR-98-01): "Show archived" stands in the list's Filters panel. */
+async function showArchived(page: Page) {
+  const box = page.getByRole('checkbox', { name: 'Show archived' });
+  if (!(await box.isVisible())) await page.getByRole('button', { name: /^Filters/ }).click();
+  await box.check();
+}
+
 const rowOf = (page: Page, name: string) => page.getByRole('row').filter({ hasText: name });
 
 async function rowAction(page: Page, name: string, menu: string, action: string) {
@@ -78,12 +85,6 @@ async function press(page: Page, name: string) {
   const answered = page.waitForResponse((response) => response.request().method() === 'DELETE' || (response.request().method() === 'POST' && /archive|restore/.test(response.url())));
   await page.getByRole('button', { name, exact: true }).click();
   expect((await answered).ok()).toBe(true);
-}
-
-/** Since V98 the switch is behind Filters. */
-async function showArchived(page: Page) {
-  await page.getByRole('button', { name: /^Filters/ }).click();
-  await page.getByRole('checkbox', { name: 'Show archived' }).check();
 }
 
 test('a goal comes back with its 2 steps and 6 tasks, and nothing else (AC-102-01, -03, -04, -17)', async ({ page }) => {

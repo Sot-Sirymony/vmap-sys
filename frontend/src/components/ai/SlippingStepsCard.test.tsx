@@ -32,7 +32,7 @@ describe('SlippingStepsCard (AI-FR-11)', () => {
       priority: 'HIGH', status: 'NOT_STARTED', targetDate: '2026-10-30', resources: 'Phone' } as VisionStep]);
     card();
 
-    expect(await screen.findByText('Moved 2 time(s)', { exact: false })).toBeInTheDocument();
+    expect(await screen.findByText('Moved 2 times', { exact: false })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Get ideas' }));
     expect(await screen.findByText('Smaller step: Find the number')).toBeInTheDocument();
     expect(createStep).not.toHaveBeenCalled();

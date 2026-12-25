@@ -41,14 +41,14 @@ describe('AiVisionAreaAssistant', () => {
     const name = screen.getByDisplayValue('Health');
     await userEvent.clear(name);
     await userEvent.type(name, 'Health and fitness');
-    await userEvent.click(screen.getByRole('button', { name: 'Add 1 selected vision area(s)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add 1 selected vision area' }));
 
     expect(createVisionArea).toHaveBeenCalledTimes(1);
     expect(createVisionArea).toHaveBeenCalledWith('token', expect.objectContaining({
       name: 'Health and fitness', visionStatement: 'I feel strong.', priority: 'HIGH', status: 'ACTIVE',
     }));
     expect(onDataChange).toHaveBeenCalled();
-    expect(await screen.findByText('1 vision area(s) added.')).toBeInTheDocument();
+    expect(await screen.findByText('1 vision area added.')).toBeInTheDocument();
     // One kept, and it was edited.
     expect(recordPlanOutcome).toHaveBeenCalledWith('token', 8, 0, 1);
   });
@@ -79,11 +79,11 @@ describe('AiDreamAssistant', () => {
     expect(suggestDreams).toHaveBeenCalledWith('token', 3, 'en', false);
     expect(await screen.findByDisplayValue('Lead a research team')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Add 1 selected dream(s)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add 1 selected dream' }));
     expect(createDream).toHaveBeenCalledWith('token', expect.objectContaining({
       visionAreaId: 3, title: 'Lead a research team', whyImportant: 'Grow others', status: 'IDEA', targetDate: '2028-01-01',
     }));
-    expect(await screen.findByText('1 dream(s) added as ideas.')).toBeInTheDocument();
+    expect(await screen.findByText('1 dream added as ideas.')).toBeInTheDocument();
   });
 
   it('offers to continue into Build my plan for each dream just added (PB-FR-06)', async () => {
@@ -95,7 +95,7 @@ describe('AiDreamAssistant', () => {
     renderInRouter(<AiDreamAssistant token="token" visionAreas={[area]} initialVisionAreaId="3" onDataChange={vi.fn().mockResolvedValue(undefined)} />);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Suggest dreams' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Add 1 selected dream(s)' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Add 1 selected dream' }));
     const link = await screen.findByRole('link', { name: 'Build my plan for Lead a research team' });
     expect(link).toHaveAttribute('href', '/dreams/41/build');
   });

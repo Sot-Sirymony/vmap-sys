@@ -303,7 +303,7 @@ describe('TodayPage (V55)', () => {
     renderPage();
 
     const week = await screen.findByTestId('week-strip');
-    expect(week).toHaveTextContent('This week: 4 done · 1 days closed');
+    expect(week).toHaveTextContent('This week: 4 done · 1 day closed');
     await userEvent.click(within(week).getByRole('button', { name: /: 4 done/ }));
     expect(week).toHaveTextContent('Paid the deposit');
     expect(within(week).getByRole('button', { name: /, day closed/ })).toBeInTheDocument();

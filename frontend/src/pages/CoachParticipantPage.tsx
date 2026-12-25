@@ -118,7 +118,7 @@ function PlanCard({ detail }: { detail: CoachParticipantDetail }) {
                   const guided = detail.guidePlans?.find((plan) => plan.dreamId === dream.id);
                   return guided ? (
                     <Chip size="small" variant="outlined"
-                      label={tr('Planned with the Dream Coach on {date}', { date: formatDate(new Date(guided.finishedAt), { year: true }) })} />
+                      label={tr('Planned with the Dream Coach on {date}', { date: formatDate(new Date(guided.finishedAt)) })} />
                   ) : null;
                 })()}
               </Box>

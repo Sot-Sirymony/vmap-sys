@@ -18,7 +18,7 @@ function renderAction(selected: number[]) {
     onRestore: vi.fn().mockImplementation((ids: number[]) => Promise.resolve({ done: ids, failed: [] })),
     onDeletePermanently: vi.fn().mockImplementation((ids: number[]) => Promise.resolve({ done: ids, failed: [] })),
   };
-  render(<BulkArchiveAction selectedIds={new Set(selected)} items={items} entityLabel="goal(s)" {...handlers} />);
+  render(<BulkArchiveAction selectedIds={new Set(selected)} items={items} entityLabel="goals" singularLabel="goal" {...handlers} />);
   return handlers;
 }
 
@@ -61,7 +61,7 @@ describe('BulkArchiveAction', () => {
       return (
         <>
           <p>Selected: {[...selected].join(',')}</p>
-          <BulkArchiveAction selectedIds={selected} onSelectionChange={setSelected} items={rows} entityLabel="goal(s)" onArchive={onArchive} />
+          <BulkArchiveAction selectedIds={selected} onSelectionChange={setSelected} items={rows} entityLabel="goals" singularLabel="goal" onArchive={onArchive} />
         </>
       );
     }

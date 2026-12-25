@@ -276,7 +276,7 @@ describe('Streamline AI suggestions, V30 (BRD 30)', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Select T-001 Remind me' }));
     await user.click(screen.getByRole('checkbox', { name: 'Select T-001 Delegate' }));
     await user.click(screen.getByRole('button', { name: 'Apply selected (2)' }));
-    expect(await screen.findByText('Applied 2 suggestion(s).')).toBeInTheDocument();
+    expect(await screen.findByText('Applied 2 suggestions.')).toBeInTheDocument();
     expect(streamlineApi.applyStreamlineBatch).toHaveBeenCalledWith('token', 9, 5, [
       { type: 'UPDATE', itemId: 2, update: { automation: 'DELEGATE' } },
       { type: 'UPDATE', itemId: 2, update: { automation: 'REMIND' } },
@@ -441,7 +441,7 @@ describe('Streamline batch undo, V32 (BRD 32 phase 2)', () => {
     await user.click(await screen.findByRole('button', { name: 'Undo' }));
 
     expect(streamlineApi.undoStreamlineBatch).toHaveBeenCalledWith('token', 9, 7);
-    expect(await screen.findByText('Undid 1 change(s). Changed since, so left as they are: S-014.')).toBeInTheDocument();
+    expect(await screen.findByText('Undid 1 change. Changed since, so left as they are: S-014.')).toBeInTheDocument();
     expect(onReview).toHaveBeenLastCalledWith(restored);
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
   });
@@ -484,7 +484,7 @@ describe('Streamline batch undo, V32 (BRD 32 phase 2)', () => {
     expect(within(list).getAllByRole('button', { name: /Undo these/ })).toHaveLength(1);
     await user.click(within(list).getByRole('button', { name: 'Undo these 2 changes' }));
     expect(streamlineApi.undoStreamlineBatch).toHaveBeenCalledWith('token', 9, 5);
-    expect(await screen.findByText('Undid 2 change(s).')).toBeInTheDocument();
+    expect(await screen.findByText('Undid 2 changes.')).toBeInTheDocument();
   });
 });
 

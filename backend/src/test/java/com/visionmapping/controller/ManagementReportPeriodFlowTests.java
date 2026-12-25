@@ -166,7 +166,7 @@ class ManagementReportPeriodFlowTests {
             for (int index = header.getRowNum() + 1; index <= sheet.getLastRowNum(); index++) {
                 reasons.append(FORMAT.formatCellValue(sheet.getRow(index).getCell(why))).append('\n');
             }
-            assertThat(reasons).contains("Target date passed 3 day(s) ago", "Completed, but 1 task(s) are still open");
+            assertThat(reasons).contains("Target date passed 3 days ago", "Completed, but 1 task is still open");
         }
 
         MvcResult deck = mockMvc.perform(get("/api/reports/management.pptx").header("Authorization", "Bearer " + token))
@@ -178,7 +178,7 @@ class ManagementReportPeriodFlowTests {
                     progress.append(textShape.getText()).append('\n');
                 }
             }
-            assertThat(progress).contains("Target date passed 3 day(s) ago", "Done – open work");
+            assertThat(progress).contains("Target date passed 3 days ago", "Done – open work");
         }
     }
 
