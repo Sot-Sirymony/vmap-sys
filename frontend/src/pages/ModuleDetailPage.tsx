@@ -150,7 +150,7 @@ export function ModuleDetailPage() {
     <PageAssistantProvider page="MODULE" itemId={Number.isFinite(number) ? number : null} form={formSource}
       current={module ? { area: 'exercise', itemId: module.number, title: module.title } : null}>
     <PageSection title={module?.title ?? t('Module')} subtitle={module?.summary ?? ''} actions={<PageHelpButton />}>
-      <Breadcrumbs crumbs={[{ label: t('Modules'), to: '/modules' }, { label: module?.title ?? t('Module') }]} />
+      <Breadcrumbs crumbs={[{ label: t('Session Path'), to: '/modules' }, { label: module?.title ?? t('Module') }]} />
       {loadError && <ErrorMessage message={t(loadError)} />}
       {!module && !loadError && <Loading />}
       {module && (

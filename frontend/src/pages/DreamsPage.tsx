@@ -17,8 +17,6 @@ import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { EmptyState } from '../components/common/EmptyState';
 import { DreamFormFields, dreamFormValues, NEW_DREAM } from '../components/forms/DreamFormFields';
-import { DreamWizard } from '../components/forms/DreamWizard';
-import { PreDreamCard } from '../components/coaching/PreDreamCard';
 import { DataTable, type DataTableColumn } from '../components/common/DataTable';
 import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { ListToolbar } from '../components/common/ListToolbar';
@@ -33,9 +31,13 @@ import { SummaryStrip } from '../components/common/SummaryStrip';
 import { StatusBoard } from '../components/common/StatusBoard';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { AiDreamAssistant } from '../components/ai/AiStartAssistant';
+import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
+import { useParentFirst, type ParentsState } from '../hooks/useParentFirst';
+import { ParentFirstDialog } from '../components/common/ParentFirstDialog';
+import { guidePath, thenFrom } from '../utils/planChain';
 import { useFormValues } from '../hooks/useFormValues';
 import { useStoredState } from '../hooks/useStoredState';
 import type { Dream, DreamRequest, DreamStatus, VisionArea } from '../types/vision';
@@ -53,8 +55,7 @@ import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
 import { fieldFailure } from '../utils/formErrors';
 import { safeHttpUrl } from '../utils/safeUrl';
-import { DraftRestoreBar } from '../components/common/DraftRestoreBar';
-import { useSessionDraft } from '../hooks/useSessionDraft';
+import { useFormDraft } from '../hooks/useFormDraft';
 import { ICON_SIZE } from '../design/sizes';
 
 export function DreamsPage() {
@@ -72,6 +73,7 @@ export function DreamsPage() {
     planKind: 'DREAM',
   });
   const [visionAreas, setVisionAreas] = useState<VisionArea[]>([]);
+  const [parents, setParents] = useState<ParentsState>('loading');
   // Count of live goals per dream, for the Goals column.
   const [goalCounts, setGoalCounts] = useState<Map<number, number>>(new Map());
   // V99: the fields live in DreamFormFields; the values stay here, for saving and for the kept draft.
@@ -97,7 +99,6 @@ export function DreamsPage() {
   // FR-21.3: creation goes through the coaching wizard for first-timers; once
   // someone already has a dream, they know the drill and the flat form —
   // reachable via the wizard's own "skip" too — is faster.
-  const [wizardOpen, setWizardOpen] = useState(false);
   const [flatCreateOpen, setFlatCreateOpen] = useState(false);
   const [viewMode, setViewMode] = useStoredState<ViewMode>('vms-view-dreams', 'list');
 
@@ -110,9 +111,13 @@ export function DreamsPage() {
     if (crud.items.length > 0) {
       setFlatCreateOpen(true);
     } else {
-      setWizardOpen(true);
+      // V99 (D-99-4, FR-99-16): the first dream starts in the guide.
+      navigate(guidePath([], filterVisionAreaId));
     }
   }
+
+  // V99 (FR-99-20): Create is never off; a missing vision area is made first, then the form opens.
+  const parentFirst = useParentFirst('dream', parents === 'known' ? { area: visionAreas.length } : {});
 
   // Arrived from a vision area's "Add dream" shortcut or the dashboard's
   // getting-started checklist: pre-select the area and open the guide (new
@@ -127,10 +132,16 @@ export function DreamsPage() {
     if (parent) {
       changeForm({ visionAreaId: parent });
     }
-    openCreateFlow();
+    if (crud.items.length === 0 && searchParams.get('form') !== '1') {
+      navigate(guidePath(thenFrom(searchParams), parent ?? filterVisionAreaId), { replace: true });
+      return;
+    }
+    setFlatCreateOpen(true);
     const next = new URLSearchParams(searchParams);
     next.delete('create');
     next.delete('parent');
+    next.delete('form');
+    next.delete('then');
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, crud.loading]);
@@ -143,7 +154,7 @@ export function DreamsPage() {
     void listVisionAreas(token).then((areaData) => {
       setVisionAreas(areaData.filter((area) => area.status !== 'ARCHIVED'));
       setForm((current) => ({ ...current, visionAreaId: current.visionAreaId || String(areaData[0]?.id ?? '') }));
-    });
+    }).then(() => setParents('known'), () => setParents('failed'));
     void reloadGoalCounts(token);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
@@ -168,12 +179,15 @@ export function DreamsPage() {
     && (form.priority === 'HIGH' || form.priority === 'CRITICAL')
     && form.status === 'ACTIVE';
 
-  // V71 (FR-71-18): the dream's text survives a reload in this tab, until saved or cancelled.
-  const dreamFormOpen = flatCreateOpen || crud.editingId != null;
-  const { title, description, whyImportant, successDefinition } = form;
-  const dreamDraft = useSessionDraft(dreamFormOpen ? `dream:${crud.editingId ?? 'new'}` : null,
-    useMemo(() => ({ title, description, whyImportant, successDefinition }), [title, description, whyImportant, successDefinition]),
-    (draft) => !draft.title.trim() && !draft.description.trim() && !draft.whyImportant.trim() && !draft.successDefinition.trim());
+  const draft = useFormDraft({
+    name: 'dream', id: crud.editingId, open: flatCreateOpen || crud.editingId !== null,
+    values: useMemo(() => ({ ...form, decisionAnswers }), [form, decisionAnswers]),
+    onRestore: ({ decisionAnswers: answers, ...fields }) => {
+      setForm(fields);
+      setDecisionAnswers(answers);
+    },
+    counts: ({ visionAreaId: _filledIn, ...typed }) => typed,
+  });
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -203,7 +217,6 @@ export function DreamsPage() {
       decisionDismissedDisagreeingAdvice: decisionAnswers.decisionDismissedDisagreeingAdvice ?? undefined,
     });
     if (success) {
-      dreamDraft.clear();
       // The next one starts with the same area, date and priority; the fields behind More details start again.
       setForm((current) => ({ ...NEW_DREAM, visionAreaId: current.visionAreaId, ...(editingId == null && { targetDate: current.targetDate, priority: current.priority }) }));
       setDecisionAnswers(EMPTY_DECISION_ANSWERS);
@@ -232,7 +245,6 @@ export function DreamsPage() {
   }
 
   function cancelEdit() {
-    dreamDraft.clear();
     crud.cancelEdit();
     setForm((current) => ({ ...NEW_DREAM, visionAreaId: current.visionAreaId }));
     setDecisionAnswers(EMPTY_DECISION_ANSWERS);
@@ -463,18 +475,13 @@ export function DreamsPage() {
 
   const formFields = (
     <>
-      {dreamDraft.offer && (
-        <DraftRestoreBar
-          onRestore={() => {
-            const draft = dreamDraft.restore();
-            if (draft) changeForm(draft);
-          }}
-          onDiscard={dreamDraft.discard} />
-      )}
       <DreamFormFields values={form} change={changeForm} visionAreas={visionAreas} editingId={crud.editingId}
         asksDecision={showDecisionChecklist} decisions={decisionAnswers} onDecisions={setDecisionAnswers} />
     </>
   );
+
+  // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
+  const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
 
   return (
     <PageSection
@@ -483,8 +490,8 @@ export function DreamsPage() {
       actions={
         <>
           {/* V31 v1 (DC-FR-02): the guided path from a dream in your own words to a plan. */}
-          <Button type="button" variant="secondary" onClick={() => navigate('/plan/new')}>{tr('Plan a new dream with the Dream Coach')}</Button>
-          <Button type="button" onClick={openCreateFlow} disabled={visionAreas.length === 0}>
+          {!nothingYet && <Button type="button" variant="secondary" onClick={() => navigate('/plan/new')}>{tr('Plan a new dream with the Dream Coach')}</Button>}
+          <Button type="button" onClick={openCreateFlow}>
             {tr('Create dream')}
           </Button>
         </>
@@ -506,37 +513,26 @@ export function DreamsPage() {
         createLabel={tr('Create dream')}
         editTitle="Edit Dream"
         form={crud.form}
-        disabled={visionAreas.length === 0}
-        creating={flatCreateOpen}
+        creating={flatCreateOpen && parents !== 'loading' && !parentFirst.missing}
         onCreatingChange={setFlatCreateOpen}
+        onCreated={parentFirst.comeBack}
+        onCancelCreate={parentFirst.forget}
         hideTrigger
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
+        draft={draft}
       >
         {formFields}
       </CrudModalForm>
-      {wizardOpen && (
-        <DreamWizard
-          token={token ?? ''}
-          visionAreas={visionAreas}
-          initialVisionAreaId={form.visionAreaId || undefined}
-          firstDream={crud.items.length === 0}
-          onClose={() => setWizardOpen(false)}
-          onSkip={() => {
-            setWizardOpen(false);
-            setFlatCreateOpen(true);
-          }}
-          onCreated={() => {
-            void crud.reload();
-            if (token) {
-              void reloadGoalCounts(token);
-            }
-          }}
-        />
+      {flatCreateOpen && parentFirst.missing && (
+        <ParentFirstDialog wanted="dream" missing={parentFirst.missing} onGo={parentFirst.goToMissing} onClose={() => {
+          setFlatCreateOpen(false);
+          parentFirst.forget();
+        }} />
       )}
       {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
-      <ListToolbar list={list} entityLabel="dreams" results={filteredDreams.length}
+      <ListToolbar list={list} entityLabel="dreams" results={filteredDreams.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
         filters={[
           { key: 'visionAreaId', label: tr('Vision Area'), kind: 'choice', options: optionsFromEntities(visionAreas, (area) => area.name) },
@@ -552,18 +548,16 @@ export function DreamsPage() {
         ]}
         view={<ViewToggle value={viewMode} onChange={setViewMode} label={tr('Dream view')} />}
       />
-      {/* V17 BL-FR-33: the chain check, offered before the first dream. */}
-      {!crud.loading && crud.items.length === 0 && !hasFilters && token && <PreDreamCard token={token} hasDreams={false} />}
-      {!crud.loading && crud.items.length === 0 && !hasFilters ? (
+      {nothingYet ? (
         <EmptyState
           headline={tr('No dreams yet')}
           icon={DreamsIcon}
           action={
-            visionAreas.length === 0 ? (
-              <Button type="button" variant="secondary" onClick={() => navigate('/vision-areas?create=area')}>{tr('Create a vision area first')}</Button>
-            ) : (
-              <Button type="button" variant="secondary" onClick={() => setWizardOpen(true)}>{tr('Start your first dream')}</Button>
-            )
+            <div className="row-actions">
+              <Button type="button" variant="secondary" onClick={openCreateFlow}>{tr('Start my first dream')}</Button>
+              {/* FR-99-16: the plain form stays. */}
+              <Button type="button" variant="text" onClick={() => setFlatCreateOpen(true)}>{tr('Use the form instead')}</Button>
+            </div>
           }
         >
           {tr('A dream is a meaningful outcome you want to reach — the guide asks a few questions to make it clear enough to plan.')}
@@ -642,8 +636,9 @@ export function DreamsPage() {
           cardActions={(dream) => renderDreamActions(dream)}
         />
       )}
+      {nothingYet && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       {/* V98 (FR-98-01): under the list, so that the list starts high on the page. */}
-      {token && (
+      {token && !nothingYet && (
         <AiDreamAssistant
           key={filterVisionAreaId}
           token={token}

@@ -10,6 +10,7 @@ import com.icegreen.greenmail.junit5.GreenMailExtension;
 import com.icegreen.greenmail.util.GreenMailUtil;
 import com.icegreen.greenmail.util.ServerSetupTest;
 import com.visionmapping.service.reminder.ReminderRunner;
+import com.visionmapping.support.PlanFixture;
 import jakarta.mail.internet.MimeMessage;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -73,7 +74,8 @@ class ReminderSmtpDeliveryTests {
                 .andExpect(status().isOk());
         Long userId = jdbcTemplate.queryForObject("select id from app_users where email = ?", Long.class, email);
 
-        // A new account has no weekly review yet, which is itself something to remind about.
+        // A first dream of ten days ago and no weekly review yet: something to remind about (V99, D-99-5).
+        PlanFixture.oldDream(mockMvc, objectMapper, jdbcTemplate, token);
         reminderRunner.remindIfDue(userId, LocalDate.now().atTime(9, 0).atZone(ZoneId.of("UTC")).toInstant());
 
         assertThat(SMTP.waitForIncomingEmail(10_000, 1)).isTrue();

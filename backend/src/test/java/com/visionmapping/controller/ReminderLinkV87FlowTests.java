@@ -148,8 +148,9 @@ class ReminderLinkV87FlowTests extends ReminderFlowSupport {
     /** AC-87-13: off after one press, also from the mail program's own button; other people keep theirs. */
     @Test
     void turnOffWorksWithoutSigningIn() throws Exception {
+        reviewDue(token);
         String other = "v87-other-" + System.nanoTime() + "@example.com";
-        remindersOn(register(other), Map.of("enabled", true));
+        remindersOn(registerWithADream(other), Map.of("enabled", true));
         remindersOn(token, Map.of("enabled", true, "evening", true, "planWeek", true, "reportReminder", "WEEKLY", "reportReminderDay", 3));
         ReminderMail mail = sentAt(email, at(9));
         String link = link(mail, "Turn off these reminders");
