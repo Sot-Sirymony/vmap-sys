@@ -15,8 +15,8 @@ import type { RowFeedback } from './useTreeMutations';
 import { ICON_SIZE } from '../../../design/sizes';
 
 export const WORK_STATUSES = [
-  { value: 'NOT_STARTED', label: tr('Not Started') },
-  { value: 'IN_PROGRESS', label: tr('In Progress') },
+  { value: 'NOT_STARTED', label: tr('Not started') },
+  { value: 'IN_PROGRESS', label: tr('In progress') },
   { value: 'WAITING', label: tr('Waiting') },
   { value: 'BLOCKED', label: tr('Blocked') },
   { value: 'COMPLETED', label: tr('Completed') },

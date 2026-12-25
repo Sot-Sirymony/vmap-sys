@@ -40,7 +40,7 @@ export function GoalSwitcher({ goals, activeKey, onChoose, countLabel, children 
               <Box component="li" key={item.goal.key} sx={{ minWidth: 0 }}>
                 <MuiButton size="small" variant={current ? 'contained' : 'outlined'} aria-current={current ? 'step' : undefined}
                   color={item.problems > 0 && !current ? 'warning' : 'primary'} onClick={() => onChoose(item.goal.key)}
-                  sx={{ textTransform: 'none', maxWidth: { xs: '100%', sm: 280 }, justifyContent: 'flex-start' }}>
+                  sx={{ maxWidth: { xs: '100%', sm: 280 }, justifyContent: 'flex-start' }}>
                   <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {`${position + 1}. ${item.goal.title || tr('Untitled goal')}`}
                   </Box>

@@ -388,7 +388,7 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
       const moonshot = screen.getByRole('button', { name: 'Train four days a week' }).closest('article') as HTMLElement;
       expect(within(moonshot).getByText(/Moonshot goal/)).toBeInTheDocument();
       await userEvent.click(within(card).getByRole('button', { name: /^Status of Learn AI research tools/ }));
-      await userEvent.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: /In Progress/ }));
+      await userEvent.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: /In progress/ }));
       await waitFor(() => expect(goalApi.updateGoalStatus).toHaveBeenCalledWith('token', 11, 'IN_PROGRESS'));
       await userEvent.click(within(card).getByRole('button', { name: 'Goal actions' }));
       expect(screen.getByRole('menuitem', { name: 'Move up' })).toBeInTheDocument();

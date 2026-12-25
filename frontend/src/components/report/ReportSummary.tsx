@@ -68,7 +68,7 @@ function HealthMeaning() {
 /** V50 FR-50-02: the same opening sentences the files start with. */
 function ExecutiveSummaryCard({ sentences }: Readonly<{ sentences: string[] }>) {
   return (
-    <Box component="section" aria-label={tr('In short')} sx={{ ...surface('card'), borderLeft: '4px solid var(--primary)' }}>
+    <Box component="section" aria-label={tr('In short')} sx={surface('card')}>
       <Typography component="h3" sx={{ fontSize: 'var(--font-body)', fontWeight: 600, mb: 0.5 }}>{tr('In short')}</Typography>
       <Typography component="p" sx={{ m: 0, fontSize: 'var(--font-body)' }} data-testid="executive-summary">
         {sentences.join(' ')}

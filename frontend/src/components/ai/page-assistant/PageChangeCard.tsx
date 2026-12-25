@@ -22,7 +22,7 @@ type Props = {
 const CHOICE_LABELS: Record<string, string> = {
   KNOWLEDGE: 'Knowledge', SKILL: 'Skill', TIME: 'Time', MONEY: 'Money', MOTIVATION: 'Motivation', PARTNER: 'Partner',
   SYSTEM: 'System', DECISION: 'Decision', OTHER: 'Other', LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High', CRITICAL: 'Critical',
-  DRAFT: 'Draft', SENT: 'Sent', FOLLOWED_UP: 'Followed Up', REPLIED: 'Replied', CLOSED: 'Closed',
+  DRAFT: 'Draft', SENT: 'Sent', FOLLOWED_UP: 'Followed up', REPLIED: 'Replied', CLOSED: 'Closed',
 };
 
 /**

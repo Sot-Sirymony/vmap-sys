@@ -85,7 +85,7 @@ export function NextStepCard({ token, onPick, bare = false }: {
           {error && <Alert severity="error">{error}</Alert>}
           {answer && answer.picks.length === 0 && answer.note && <Alert severity="info">{tr(answer.note)}</Alert>}
           {answer && answer.picks.map((pick, index) => (
-            <Box key={`${pick.itemType}-${pick.itemId}`} sx={{ borderLeft: 3, borderColor: index === 0 ? 'primary.main' : 'divider', pl: 1.5 }}>
+            <Box key={`${pick.itemType}-${pick.itemId}`} sx={{ borderTop: 1, borderColor: 'divider', pt: 1 }}>
               <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                 {index === 0 && <Chip size="small" color="primary" label={tr('Best next step')} />}
                 <Chip size="small" variant="outlined" label={pick.itemType === 'TASK' ? tr('Task') : tr('Step')} />

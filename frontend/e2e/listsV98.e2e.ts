@@ -18,7 +18,7 @@ type ListPage = {
 
 const LISTS: ListPage[] = [
   { path: '/tasks', limit: 500, query: 'priority=CRITICAL', search: 'bank', chip: 'Priority: Critical', record: 'Call the bank' },
-  { path: '/goals', limit: 473, query: 'status=IN_PROGRESS', search: 'deposit', chip: 'Status: In Progress', record: 'Save a deposit' },
+  { path: '/goals', limit: 473, query: 'status=IN_PROGRESS', search: 'deposit', chip: 'Status: In progress', record: 'Save a deposit' },
   { path: '/steps', limit: 473, query: 'priority=HIGH', search: 'loans', chip: 'Priority: High', record: 'Compare loans' },
   { path: '/dreams', limit: 412, query: 'type=LONG_TERM', search: 'home', chip: 'Type: Long Term', record: 'Own a home' },
   { path: '/vision-areas', limit: 412, query: 'status=ACTIVE', search: 'career', chip: 'Status: Active', record: 'Career' },

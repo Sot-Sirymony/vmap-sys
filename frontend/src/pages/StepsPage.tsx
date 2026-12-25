@@ -515,7 +515,7 @@ export function StepsPage() {
             <Chip size="small" variant="outlined" color="warning" label={tr('Add a backup path')} onClick={() => setPathStep(step)}
               sx={{ ml: 1, color: 'text.primary' }} />
           )}
-          {step.activePath === 'BACKUP' && <Chip size="small" color="info" label={tr('On the backup path')} sx={{ ml: 1 }} />}
+          {step.activePath === 'BACKUP' && <Chip size="small" label={tr('On the backup path')} sx={{ ml: 1 }} />}
           <Breadcrumbs crumbs={stepCrumbs(step)} />
           {step.coversStepCode && (
             <p className="field-hint">{tr('Created to cover a gap in {code}', { code: step.coversStepCode })}</p>

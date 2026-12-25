@@ -379,7 +379,10 @@ export function DataTable<T extends { id: number }>({
   const titleColumn = columns.find((column) => column.key === 'title' || column.key === 'name') ?? columns[0];
   function cell(column: DataTableColumn<T>, row: T): ReactNode {
     const content = column.render(row);
-    if (column !== titleColumn || !rowClassName?.(row).split(' ').includes('row-archived')) return content;
+    const classes = rowClassName?.(row).split(' ') ?? [];
+    // A row whose status already reads "Archived" (or that says so itself) does not say it twice.
+    const saysSo = classes.includes('says-archived') || (row as { status?: string }).status === 'ARCHIVED';
+    if (column !== titleColumn || !classes.includes('row-archived') || saysSo) return content;
     return <>{content}<span className="archived-word">{tr('Archived')}</span></>;
   }
 
@@ -463,7 +466,7 @@ export function DataTable<T extends { id: number }>({
       {selection && totalSelected > 0 && (
         <Toolbar
           className="bulk-actions-bar"
-          sx={{ gap: 1.5, flexWrap: 'wrap', bgcolor: 'action.selected', borderRadius: 'var(--style-radius-control)', mb: 1.5, minHeight: 56 }}
+          sx={{ gap: 1.5, flexWrap: 'wrap', borderRadius: 'var(--style-radius-control)', mb: 1.5, minHeight: 56 }}
         >
           <Typography className="bulk-count" variant="subtitle2" component="span">
             {tr('{count} selected', { count: totalSelected })}

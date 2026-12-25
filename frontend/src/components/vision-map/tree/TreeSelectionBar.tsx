@@ -146,7 +146,7 @@ export function TreeSelectionBar({
               <Button type="button" onClick={() => void restoreSelection()}>
                 {tr('Restore selected ({count})', { count: archived.length })}
               </Button>
-              <Button type="button" variant="danger" onClick={() => ask('delete', archived)}>
+              <Button type="button" variant="dangerOutline" onClick={() => ask('delete', archived)}>
                 {tr('Delete permanently ({count})', { count: archived.length })}
               </Button>
             </>

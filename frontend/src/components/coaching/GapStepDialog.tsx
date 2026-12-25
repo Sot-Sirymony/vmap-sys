@@ -174,7 +174,7 @@ export function GapStepDialog({ token, source, goals, ownerName, onClose, onSave
           </>
         )}
         {!fromStep && (
-          <p className="field-hint">{tr('The blocker will sit on the new step and move to In Progress.')}</p>
+          <p className="field-hint">{tr('The blocker will sit on the new step and move to In progress.')}</p>
         )}
         <FormError failure={error} />
         <div className="row-actions dialog-actions">

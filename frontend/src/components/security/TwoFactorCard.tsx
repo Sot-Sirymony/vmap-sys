@@ -184,7 +184,7 @@ export function TwoFactorCard({ token }: { token: string | null }) {
             <Stack spacing={1.5}>
               <Typography variant="body2" color="text.secondary">{tr('Off. Your password alone opens your account.')}</Typography>
               <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
-                <Button disabled={busy} onClick={() => void startAuthenticator()}>{tr('Set up an authenticator app')}</Button>
+                <Button variant="secondary" disabled={busy} onClick={() => void startAuthenticator()}>{tr('Set up an authenticator app')}</Button>
                 {status.emailMethodAvailable && (
                   <Button variant="secondary" disabled={busy} onClick={() => void chooseEmail()}>{tr('Use email codes instead')}</Button>
                 )}

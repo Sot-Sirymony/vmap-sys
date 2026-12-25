@@ -205,7 +205,7 @@ export function AppearanceSettingsPage() {
               onChange={(_, value: ThemeMode | null) => value && update({ mode: value })}
             >
               {MODE_OPTIONS.map(({ value, label, icon: Icon }) => (
-                <ToggleButton key={value} value={value} sx={{ gap: 0.75, textTransform: 'none' }}>
+                <ToggleButton key={value} value={value} sx={{ gap: 0.75 }}>
                   <Icon size={ICON_SIZE.control} />
                   {label}
                 </ToggleButton>
@@ -406,7 +406,7 @@ export function AppearanceSettingsPage() {
               onChange={(_, value: Density | null) => value && update({ density: value })}
             >
               {DENSITY_OPTIONS.map(({ value, label }) => (
-                <ToggleButton key={value} value={value} sx={{ textTransform: 'none' }}>{label}</ToggleButton>
+                <ToggleButton key={value} value={value}>{label}</ToggleButton>
               ))}
             </ToggleButtonGroup>
           </SettingGroup>
@@ -433,7 +433,7 @@ export function AppearanceSettingsPage() {
               onChange={(_, value: FontSize | null) => value && update({ fontSize: value })}
             >
               {FONT_SIZE_OPTIONS.map(({ value, label }) => (
-                <ToggleButton key={value} value={value} sx={{ textTransform: 'none' }}>{label}</ToggleButton>
+                <ToggleButton key={value} value={value}>{label}</ToggleButton>
               ))}
             </ToggleButtonGroup>
           </SettingGroup>

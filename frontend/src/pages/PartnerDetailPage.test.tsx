@@ -134,8 +134,8 @@ describe('PartnerDetailPage (FR-15.4, FR-50.3)', () => {
     open(aPartner());
     const table = await screen.findByRole('region', { name: 'Messages to this partner' });
     const [, first, second] = within(table).getAllByRole('row');
-    expect(within(first).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Request for guidance', 'Mentor', 'SENT', '2026-11-20']);
-    expect(within(second).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['(No subject)', '-', 'DRAFT', '-']);
+    expect(within(first).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Request for guidance', 'Mentor', 'Sent', '2026-11-20']);
+    expect(within(second).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['(No subject)', '-', 'Draft', '-']);
   });
 
   it('points to the Communication Builder when there are no messages', async () => {

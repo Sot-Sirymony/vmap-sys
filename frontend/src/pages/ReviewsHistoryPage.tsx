@@ -443,7 +443,7 @@ export function ReviewsHistoryPage() {
             pageResetKey={`${searchTerm}|${filterReviewType}|${filterLetterRank}|${filterVisionAreaId}|${filterDreamId}`}
             defaultSortKey="reviewDate"
             defaultSortDirection="desc"
-            rowClassName={(review) => (review.archived ? 'row-archived' : '')}
+            rowClassName={(review) => (review.archived ? 'row-archived says-archived' : '')}
             selection={{
               selectedIds,
               onChange: setSelectedIds,

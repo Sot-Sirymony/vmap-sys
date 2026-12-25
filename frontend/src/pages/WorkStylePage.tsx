@@ -173,10 +173,10 @@ export function WorkStylePage() {
 function QuizStatement({ english, khmer }: { english: string; khmer: string }) {
   // In Khmer the stored translation is the statement itself; in English it sits underneath.
   if (currentLanguage() === 'km') {
-    return <span lang="km" style={{ textTransform: 'none' }}>{khmer}</span>;
+    return <span lang="km">{khmer}</span>;
   }
   return (
-    <Stack spacing={0.5} sx={{ textTransform: 'none' }}>
+    <Stack spacing={0.5}>
       <span>{english}</span>
       <Typography component="span" variant="body2" lang="km" sx={{ color: 'text.secondary', lineHeight: 1.8 }}>
         {khmer}

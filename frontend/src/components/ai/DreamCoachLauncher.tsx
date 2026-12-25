@@ -99,7 +99,7 @@ export function DreamCoachLauncher() {
         aria-label={saved === null ? buttonName : `${buttonName}. ${tr('{percent}% saved', { percent: saved })}`}
         onClick={() => setOpen(true)}
         // Above dialogs, so the coach can be opened while a form is open: ask, copy a reply, paste it into the form.
-        sx={{ position: 'fixed', right: { xs: 16, md: 24 }, bottom: { xs: 88, md: 24 }, zIndex: (theme) => theme.zIndex.modal + 1 }}
+        sx={{ zIndex: (theme) => theme.zIndex.modal + 1 }}
       >
         <CoachIcon size={ICON_SIZE.bar} />
         {saved !== null && (

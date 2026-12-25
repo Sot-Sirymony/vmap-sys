@@ -225,7 +225,7 @@ export function ContactLogCard({ token, partner, goals, steps, defaultStepId, ow
       <CardHeader
         title={tr('Contacts')}
         subheader={partner.lastContactOn ? tr('Last contact: {date}', { date: formatDate(new Date(`${partner.lastContactOn}T00:00:00`), { year: true }) }) : tr('No contact logged yet')}
-        action={!readOnly && !partner.archived ? <Button type="button" onClick={() => setLogging(true)}>{tr('Log contact')}</Button> : undefined}
+        action={!readOnly && !partner.archived ? <Button type="button" variant="secondary" onClick={() => setLogging(true)}>{tr('Log contact')}</Button> : undefined}
       />
       <CardContent>
         {logs.length === 0 ? (

@@ -320,8 +320,8 @@ export function PartnerBalanceCard({ token }: Readonly<{ token: string }>) {
                       <ToggleButtonGroup key={question.a} exclusive size="small" orientation="vertical" fullWidth value={answers[index]}
                         aria-label={tr('Question {number}', { number: index + 1 })}
                         onChange={(_event, value: 'a' | 'b' | null) => setAnswers((current) => current.map((item, at) => (at === index ? value : item)))}>
-                        <ToggleButton value="a" sx={{ textTransform: 'none', justifyContent: 'flex-start' }}>{tr(question.a)}</ToggleButton>
-                        <ToggleButton value="b" sx={{ textTransform: 'none', justifyContent: 'flex-start' }}>{tr(question.b)}</ToggleButton>
+                        <ToggleButton value="a" sx={{ justifyContent: 'flex-start' }}>{tr(question.a)}</ToggleButton>
+                        <ToggleButton value="b" sx={{ justifyContent: 'flex-start' }}>{tr(question.b)}</ToggleButton>
                       </ToggleButtonGroup>
                     ))}
                     {estimate && (

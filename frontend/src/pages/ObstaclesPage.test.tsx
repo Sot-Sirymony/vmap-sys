@@ -286,7 +286,7 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     const card = screen.getByText('No time on weekdays').closest('article') as HTMLElement;
     expect(within(card).getByText('Time · Who could help: Delegate / Assistant')).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('combobox', { name: 'Move to status' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'In Progress' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'In progress' }));
     await waitFor(() => expect(obstacleApi.updateObstacle).toHaveBeenCalledWith('token', 1, expect.objectContaining({
       title: 'No time on weekdays', obstacleType: 'TIME', severity: 'HIGH', relatedDreamId: 1, status: 'IN_PROGRESS',
     })));

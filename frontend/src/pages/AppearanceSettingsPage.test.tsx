@@ -105,9 +105,9 @@ describe('AppearanceSettingsPage (FR-39.5)', () => {
     expect(screen.getByText('Preview')).toBeInTheDocument();
     // These are rendered by StatusBadge/PriorityBadge, so the preview cannot
     // drift from what the rest of the app shows.
-    expect(screen.getByText('IN PROGRESS')).toBeInTheDocument();
-    expect(screen.getByText('COMPLETED')).toBeInTheDocument();
-    expect(screen.getByText('CRITICAL')).toBeInTheDocument();
+    expect(screen.getByText('In progress')).toBeInTheDocument();
+    expect(screen.getByText('Completed')).toBeInTheDocument();
+    expect(screen.getByText('Critical')).toBeInTheDocument();
   });
 
   it('applies a preset and reflects it back as selected', async () => {

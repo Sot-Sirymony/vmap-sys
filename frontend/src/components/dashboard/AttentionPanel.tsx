@@ -165,10 +165,7 @@ export function AttentionPanel({ attention, visionAreaId }: { attention: Dashboa
   }
 
   return (
-    // The comp marks this panel with a warning rail down the left edge — the
-    // one card on the page that asks for action rather than reporting state.
-    <Card sx={{ position: 'relative', overflow: 'hidden' }}>
-      <Box aria-hidden sx={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, bgcolor: semanticTints.warning.fg, opacity: 0.35 }} />
+    <Card>
       <CardHeader
         avatar={
           <Box sx={{ color: semanticTints.warning.fg, display: 'flex' }}>

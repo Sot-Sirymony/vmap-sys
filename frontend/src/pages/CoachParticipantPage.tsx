@@ -29,6 +29,7 @@ import { StatusBadge } from '../components/common/StatusBadge';
 import { useAuth } from '../context/AuthContext';
 import { formatDate } from '../i18n/formatDate';
 import { tr } from '../i18n/translate';
+import { statusLabel } from '../components/common/StatusChip';
 import type { CoachCommentTarget, CoachParticipantDetail } from '../types/vision';
 import { fearLikelihoodLabels } from '../utils/enumLabels';
 import { PageSection } from './PageSection';
@@ -132,7 +133,7 @@ function PlanCard({ detail }: { detail: CoachParticipantDetail }) {
                     const tasks = detail.tasks.filter((task) => task.stepId === step.id);
                     return (
                       <Typography key={step.id} variant="body2" sx={{ pl: 2 }}>
-                        {step.title} · {step.owner ?? '—'} · {step.targetDate ?? tr('No date')} · {tr(step.status.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase()))}
+                        {step.title} · {step.owner ?? '—'} · {step.targetDate ?? tr('No date')} · {statusLabel(step.status)}
                         {tasks.length > 0 ? ` · ${tr('{done} of {total} tasks done', { done: tasks.filter((task) => task.status === 'COMPLETED').length, total: tasks.length })}` : ''}
                       </Typography>
                     );
@@ -250,7 +251,7 @@ function PitchCard({ detail, token, userId, onRated }: PitchCardProps) {
         {pitch && (
           <Stack spacing={1.5}>
             {pitch.rows.map((row, index) => (
-              <Box key={index} sx={{ borderLeft: 3, borderColor: 'divider', pl: 1.5 }}>
+              <Box key={index} sx={{ borderTop: 1, borderColor: 'divider', pt: 1 }}>
                 <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{row.pitch}</Typography>
                 {row.practice && <Typography variant="caption" color="text.secondary">{tr('Practised: {text}', { text: row.practice })}</Typography>}
                 {row.rating && <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{tr('Their own rating: {score} of 5', { score: row.rating })}</Typography>}
@@ -372,7 +373,7 @@ function CommentsCard({ detail, token, userId, onAdded }: CommentsCardProps) {
             )}
           </Box>
           {detail.comments.map((comment) => (
-            <Box key={comment.id} sx={{ borderLeft: 3, borderColor: 'divider', pl: 1.5 }}>
+            <Box key={comment.id} sx={{ borderTop: 1, borderColor: 'divider', pt: 1 }}>
               <Typography variant="caption" color="text.secondary">
                 {formatDate(new Date(comment.createdAt))}{comment.targetTitle ? ` · ${comment.targetTitle}` : ''}
               </Typography>

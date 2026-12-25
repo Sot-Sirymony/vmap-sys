@@ -145,7 +145,7 @@ describe('RecordDetail (BRD 41 §5.1)', () => {
   it('asks for a blocker reason before marking a task Blocked (rule 6)', async () => {
     const user = userEvent.setup();
     openTask();
-    await user.click(await screen.findByRole('button', { name: /^Status: In Progress/ }));
+    await user.click(await screen.findByRole('button', { name: /^Status: In progress/ }));
     await user.click(screen.getByRole('menuitem', { name: 'Blocked' }));
     expect(taskApi.updateTaskStatus).not.toHaveBeenCalled();
     const dialog = await screen.findByRole('dialog', { name: 'What is blocking this task?' });
@@ -161,7 +161,7 @@ describe('RecordDetail (BRD 41 §5.1)', () => {
     const user = userEvent.setup();
     vi.mocked(taskApi.updateTask).mockRejectedValueOnce(new Error('The server is busy.'));
     openTask();
-    await user.click(await screen.findByRole('button', { name: /^Status: In Progress/ }));
+    await user.click(await screen.findByRole('button', { name: /^Status: In progress/ }));
     await user.click(screen.getByRole('menuitem', { name: 'Blocked' }));
     await user.type(await screen.findByLabelText('Blocker reason'), 'No library access');
     await user.click(screen.getByRole('button', { name: 'Mark blocked' }));
@@ -174,7 +174,7 @@ describe('RecordDetail (BRD 41 §5.1)', () => {
   it('changes another status through the status endpoint', async () => {
     const user = userEvent.setup();
     openTask();
-    await user.click(await screen.findByRole('button', { name: /^Status: In Progress/ }));
+    await user.click(await screen.findByRole('button', { name: /^Status: In progress/ }));
     await user.click(screen.getByRole('menuitem', { name: 'Waiting' }));
     expect(taskApi.updateTaskStatus).toHaveBeenCalledWith('token', 5, 'WAITING');
   });
@@ -219,7 +219,7 @@ describe('RecordDetail (BRD 41 §5.1)', () => {
     const user = userEvent.setup();
     renderPage(<RecordDetail kind="goal" id={3} token="token" variant="page" />);
     expect(await screen.findByRole('heading', { name: 'Steps' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /^Status: In Progress/ }));
+    await user.click(screen.getByRole('button', { name: /^Status: In progress/ }));
     await user.click(screen.getByRole('menuitem', { name: 'Completed' }));
     expect(goalApi.updateGoalStatus).not.toHaveBeenCalled();
     await user.click(await screen.findByRole('button', { name: 'Complete anyway' }));

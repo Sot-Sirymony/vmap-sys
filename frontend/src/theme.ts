@@ -1568,6 +1568,21 @@ export function createAppTheme({
       // V105 (FR-105-03): a text field is never under 16px, so iPhone Safari does not zoom.
       MuiInputBase: { styleOverrides: { root: { fontSize: 'var(--font-input)' } } },
       MuiBadge: { styleOverrides: { badge: { fontSize: 'var(--font-caption)' } } },
+      // V105 (FR-105-10, BR-105-2): information is not a state, so its box takes
+      // the surface colour, a thin line, normal text and a blue icon. Warning,
+      // error and success keep their colour.
+      MuiAlert: {
+        styleOverrides: {
+          root: ({ ownerState }) => (ownerState.severity === 'info' && (ownerState.variant ?? 'standard') === 'standard'
+            ? {
+                backgroundColor: toned?.card ?? tokens.card,
+                color: tokens.foreground,
+                border: `1px solid ${border}`,
+                '& .MuiAlert-icon': { color: brand.main },
+              }
+            : {}),
+        },
+      },
       MuiOutlinedInput: {
         styleOverrides: {
           root: {

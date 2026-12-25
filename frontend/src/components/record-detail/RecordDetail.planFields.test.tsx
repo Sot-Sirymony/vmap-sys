@@ -106,7 +106,7 @@ describe('RecordDetail: the fields the Tree\'s forms had (BRD 47, A-02)', () => 
     const user = userEvent.setup();
     open('task', 5);
     await user.click(await screen.findByRole('button', { name: /^Status: Blocked/ }));
-    await user.click(screen.getByRole('menuitem', { name: 'In Progress' }));
+    await user.click(screen.getByRole('menuitem', { name: 'In progress' }));
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByRole('textbox'), 'The library gave me a card');
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -118,7 +118,7 @@ describe('RecordDetail: the fields the Tree\'s forms had (BRD 47, A-02)', () => 
     vi.mocked(taskApi.updateTaskStatus).mockRejectedValueOnce(new Error('The server is busy.'));
     open('task', 5);
     await user.click(await screen.findByRole('button', { name: /^Status: Blocked/ }));
-    await user.click(screen.getByRole('menuitem', { name: 'In Progress' }));
+    await user.click(screen.getByRole('menuitem', { name: 'In progress' }));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Skip' }));
     // V94: said in the dialog, which stays open.
     const dialog = await expectErrorInDialog('The server is busy.');
@@ -137,7 +137,7 @@ describe('RecordDetail: the fields the Tree\'s forms had (BRD 47, A-02)', () => 
     const user = userEvent.setup();
     vi.mocked(taskApi.listTasks).mockResolvedValue([aTask({ ...task, status: 'IN_PROGRESS', blockerReason: undefined })]);
     open('task', 5);
-    await user.click(await screen.findByRole('button', { name: /^Status: In Progress/ }));
+    await user.click(await screen.findByRole('button', { name: /^Status: In progress/ }));
     await user.click(screen.getByRole('menuitem', { name: 'Completed' }));
     await waitFor(() => expect(taskApi.updateTaskStatus).toHaveBeenCalledWith('token', 5, 'COMPLETED'));
     expect(await screen.findByText('Status changed to Completed.')).toBeInTheDocument();

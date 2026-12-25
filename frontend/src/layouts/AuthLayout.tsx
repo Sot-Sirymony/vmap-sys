@@ -24,7 +24,6 @@ export function AuthLayout({
   return (
     <main className="auth-shell">
       <section className="auth-card">
-        <div className="auth-card-glow" aria-hidden="true" />
         {brand && (
           <header className="auth-head">
             {/* The colour mark replaces the old accent circle — the header is

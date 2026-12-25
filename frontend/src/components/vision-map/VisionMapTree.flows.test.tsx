@@ -231,7 +231,7 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     };
     await pick('Prepare one concept note', 'Waiting');
     expect(goalApi.updateGoalStatus).toHaveBeenCalledWith('token', 10, 'WAITING');
-    await pick('Search literature', 'In Progress');
+    await pick('Search literature', 'In progress');
     expect(stepApi.updateStepStatus).toHaveBeenCalledWith('token', 20, 'IN_PROGRESS');
     await pick('Become a researcher', 'Paused');
     expect(dreamApi.updateDream).toHaveBeenCalledWith('token', 1, expect.objectContaining({ status: 'PAUSED' }));

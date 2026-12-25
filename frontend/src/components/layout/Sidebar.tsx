@@ -273,12 +273,10 @@ function NavRow({ item, active, collapsed, classic, onNavigate, label }: {
         borderRadius: 'var(--radius-md)',
         color: 'var(--foreground)',
         transition: (theme) => theme.transitions.create(['background-color', 'border-color', 'color'], { duration: 120 }),
-        ...(classic ? { borderLeft: 'var(--style-nav-bar) solid transparent' } : null),
         '&:hover': { bgcolor: 'var(--sidebar-hover)' },
         '&.Mui-selected, &.Mui-selected:hover': {
           bgcolor: 'var(--sidebar-accent)',
           color: 'var(--sidebar-accent-foreground)',
-          ...(classic ? { borderLeftColor: 'primary.main' } : null),
         },
         '&.Mui-selected .MuiListItemText-primary': { fontWeight: 700 },
       }}

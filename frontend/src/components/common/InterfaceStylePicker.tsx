@@ -82,7 +82,6 @@ function StyleThumbnail({ style, mode, fallback, ownNeutrals }: { style: Interfa
             height: 7,
             borderRadius: 'var(--style-radius-nav)',
             bgcolor: pill || lozenge ? 'var(--accent)' : 'transparent',
-            borderLeft: 'var(--style-nav-bar) solid var(--primary)',
           }}
         />
         <Box sx={{ height: 7, borderRadius: 'var(--style-radius-nav)', bgcolor: 'var(--border)' }} />
@@ -127,7 +126,7 @@ function StyleThumbnail({ style, mode, fallback, ownNeutrals }: { style: Interfa
           {lozenge && <Box component="span" sx={{ fontFamily: 'var(--style-code-font)', fontSize: 'var(--font-caption)', lineHeight: 1, color: 'var(--text-secondary)' }}>T-14</Box>}
           <Box sx={{ width: 28, height: 5, borderRadius: 'var(--style-radius-chip)', bgcolor: 'var(--text-primary)', opacity: 0.7 }} />
           {lozenge ? (
-            <Box sx={{ ml: 'auto', width: 24, height: 8, borderRadius: 'var(--style-radius-chip)', bgcolor: 'var(--lz-blue-bg)', borderLeft: '6px solid var(--lz-blue-fg)' }} />
+            <Box sx={{ ml: 'auto', width: 24, height: 8, borderRadius: 'var(--style-radius-chip)', bgcolor: 'var(--lz-blue-bg)' }} />
           ) : (
             <Box sx={{ ml: 'auto', width: 22, height: 9, borderRadius: 'var(--style-radius-chip)', bgcolor: 'var(--st-moving-bg)', border: '1px solid var(--st-moving)' }} />
           )}

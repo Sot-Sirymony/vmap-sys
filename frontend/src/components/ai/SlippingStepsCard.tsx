@@ -100,7 +100,7 @@ export function SlippingStepsCard({ token }: { token: string | null }) {
   });
 
   return (
-    <Card sx={{ borderLeft: 4, borderColor: 'warning.main' }}>
+    <Card>
       <CardHeader
         title={tr('Steps that keep slipping')}
         subheader={tr('These were given a new date and are overdue again. That is common; a smaller step often helps.')}
@@ -126,7 +126,7 @@ export function SlippingStepsCard({ token }: { token: string | null }) {
                   </Box>
                 )}
                 {idea && (
-                  <Stack spacing={1} sx={{ mt: 1, pl: 1.5, borderLeft: 2, borderColor: 'divider' }}>
+                  <Stack spacing={1} sx={{ mt: 1, pl: 1.5, borderTop: 1, borderColor: 'divider', pt: 1 }}>
                     <Chip size="small" label={tr('AI suggestion')} sx={{ alignSelf: 'flex-start' }} />
                     {idea.reason && <Typography variant="body2" color="text.secondary">{idea.reason}</Typography>}
                     {idea.smallerStep && (

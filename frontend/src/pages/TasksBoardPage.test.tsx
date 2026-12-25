@@ -75,12 +75,12 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     renderPage(<TasksBoardPage />, { auth: { user: ME } });
     await screen.findByText('Search PubMed', { selector: 'td *, td' });
     await userEvent.click(screen.getByRole('button', { name: 'Board' }));
-    for (const column of ['Not Started', 'In Progress', 'Waiting', 'Blocked', 'Completed', 'Paused']) {
+    for (const column of ['Not started', 'In progress', 'Waiting', 'Blocked', 'Completed', 'Paused']) {
       expect(screen.getByRole('heading', { level: 2, name: new RegExp(`^${column}`) })).toBeInTheDocument();
     }
     const card = screen.getByText('Search Google Scholar').closest('article') as HTMLElement;
     await userEvent.click(within(card).getByRole('combobox', { name: 'Move to status' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'In Progress' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'In progress' }));
     expect(taskApi.updateTaskStatus).toHaveBeenCalledWith('token', 11, 'IN_PROGRESS');
   });
 
@@ -482,7 +482,7 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
       expect(screen.queryByRole('table')).not.toBeInTheDocument();
       const card = cardOf('Search PubMed');
       expect(within(card).getByText(/Prepare one concept note › Search literature/)).toBeInTheDocument();
-      expect(within(card).getByRole('button', { name: /^Status of Search PubMed: Not Started/ })).toBeInTheDocument();
+      expect(within(card).getByRole('button', { name: /^Status of Search PubMed: Not started/ })).toBeInTheDocument();
       expect(within(cardOf('Call the venue')).getByText('No budget approved')).toBeInTheDocument();
       expect(within(cardOf('Call the venue')).getByText(/Mentor/)).toBeInTheDocument();
       // The page head: Create task is a + on a phone, and today's top 3 is on Today only.
@@ -493,7 +493,7 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
       renderPage(<TasksBoardPage />, { auth: { user: ME } });
       await screen.findByRole('button', { name: 'Search PubMed' });
       await userEvent.click(within(cardOf('Search PubMed')).getByRole('button', { name: /^Status of Search PubMed/ }));
-      await userEvent.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: /In Progress/ }));
+      await userEvent.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: /In progress/ }));
       await waitFor(() => expect(taskApi.updateTaskStatus).toHaveBeenCalledWith('token', 10, 'IN_PROGRESS'));
 
       await userEvent.click(within(cardOf('Search Google Scholar')).getByRole('button', { name: /^Status of Search Google Scholar/ }));

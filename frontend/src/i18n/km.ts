@@ -8191,4 +8191,8 @@ export const km: Record<string, string> = {
   '{items} under it are hidden too.': '{items} នៅក្រោមវាក៏ត្រូវបានលាក់ដែរ។',
   '{items} under it is shown again.': '{items} នៅក្រោមវាត្រូវបានបង្ហាញវិញ។',
   '{items} under it are shown again.': '{items} នៅក្រោមវាត្រូវបានបង្ហាញវិញ។',
+  // V105 — status words in sentence case (D-105-4).
+  'Followed up': 'បានតាមដាន',
+  'In review': 'កំពុងពិនិត្យ',
+  'The blocker will sit on the new step and move to In progress.': 'ឧបសគ្គនឹងស្ថិតនៅលើជំហានថ្មី ហើយប្តូរទៅជា កំពុងដំណើរការ។',
 };

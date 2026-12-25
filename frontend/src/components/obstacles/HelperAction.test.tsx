@@ -66,7 +66,7 @@ describe('helper actions (V38.9)', () => {
       kind: 'TASK', title: 'Complete Agile Crash Course', owner: 'Sok Dara', priority: 'HIGH',
     }));
     expect(await screen.findByRole('link', { name: 'Complete Agile Crash Course' })).toHaveAttribute('href', '/dreams/1?edit=task-90');
-    expect(screen.getByText(/Task:/)).toHaveTextContent('Task: Complete Agile Crash Course · Not Started · 0%');
+    expect(screen.getByText(/Task:/)).toHaveTextContent('Task: Complete Agile Crash Course · Not started · 0%');
     expect(screen.getByRole('combobox', { name: 'Help status for Agile Crash Course' })).toHaveTextContent('Asked');
     expect(screen.queryByRole('button', { name: 'Add task' })).not.toBeInTheDocument();
     expect(onActionCreated).toHaveBeenCalled();

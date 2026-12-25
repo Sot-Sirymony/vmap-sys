@@ -73,8 +73,8 @@ import { fieldFailure } from '../utils/formErrors';
 import { ICON_SIZE } from '../design/sizes';
 
 const statusOptions: { value: WorkStatus; label: string }[] = [
-  { value: 'NOT_STARTED', label: tr('Not Started') },
-  { value: 'IN_PROGRESS', label: tr('In Progress') },
+  { value: 'NOT_STARTED', label: tr('Not started') },
+  { value: 'IN_PROGRESS', label: tr('In progress') },
   { value: 'WAITING', label: tr('Waiting') },
   { value: 'BLOCKED', label: tr('Blocked') },
   { value: 'PAUSED', label: tr('Paused') },

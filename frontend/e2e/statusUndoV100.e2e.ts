@@ -55,7 +55,7 @@ test('Tasks list on a computer: two presses, the row stays, Undo (AC-100-09, AC-
   await page.getByRole('menuitem', { name: 'Completed' }).click();
   await expect(status).toHaveAccessibleName('Status of Call the bank: Completed. Change it');
   await undoesCompletely(page);
-  await expect(status).toHaveAccessibleName('Status of Call the bank: In Progress. Change it');
+  await expect(status).toHaveAccessibleName('Status of Call the bank: In progress. Change it');
 });
 
 test('with the keyboard alone (NFR-100-04)', async ({ page }) => {
@@ -130,12 +130,12 @@ test('the page of a task; the message goes with the page, and the follow-up ques
   await page.goto(`/tasks/${taskId}`);
   await settle(page);
   const complete = async () => {
-    await page.getByRole('button', { name: /^Status: In Progress/ }).click();
+    await page.getByRole('button', { name: /^Status: In progress/ }).click();
     await page.getByRole('menuitem', { name: 'Completed' }).click();
   };
   await complete();
   await undoesCompletely(page);
-  await expect(page.getByRole('button', { name: /^Status: In Progress/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Status: In progress/ })).toBeVisible();
   await complete();
   await expect(undo(page)).toBeVisible();
   await page.waitForTimeout(8000);

@@ -77,7 +77,7 @@ describe('CoachParticipantPage (V9 FR-17; BR-14, D-6)', () => {
     const plan = cardTitled('Plan');
     expect(within(plan).getByText('Open a bakery')).toBeInTheDocument();
     expect(within(plan).getByText('Find a location')).toBeInTheDocument();
-    expect(within(plan).getByText('Visit five shops · Chan · 2026-12-01 · In Progress · 1 of 2 tasks done')).toBeInTheDocument();
+    expect(within(plan).getByText('Visit five shops · Chan · 2026-12-01 · In progress · 1 of 2 tasks done')).toBeInTheDocument();
     // A coach may read, never change (D-6): the plan offers nothing to edit.
     expect(within(plan).queryByRole('button')).not.toBeInTheDocument();
     expect(within(plan).queryByRole('textbox')).not.toBeInTheDocument();
