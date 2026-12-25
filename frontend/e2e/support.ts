@@ -112,7 +112,15 @@ export async function smallControls(page: Page): Promise<string[]> {
   }));
 }
 
+/** Waits until a menu, window or message has finished fading in, so its own colours are measured. */
+export async function animationsDone(page: Page) {
+  await page.evaluate(() => Promise.allSettled(document.getAnimations()
+    .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+    .map((animation) => animation.finished)));
+}
+
 export async function expectNoAccessibilityViolations(page: Page) {
+  await animationsDone(page);
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   const summary = violations.map((violation) =>
     `${violation.id} (${violation.nodes.length}): ${violation.nodes.slice(0, 3).map((node) => node.html.slice(0, 130)).join(' | ')}`);

@@ -73,8 +73,6 @@ for (const record of RECORDS) {
 test('with the keyboard alone: pages first, then records; the open list of results has no accessibility faults (NFR-98-04)', async ({ page }) => {
   await searchFor(page, 'loan');
   await expect(page.getByRole('option', { name: /Compare loans/ })).toBeVisible();
-  // Let the window finish opening before its colours are measured.
-  await page.waitForTimeout(400);
   await expectNoAccessibilityViolations(page);
   await expect(page.getByRole('option').first()).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('Enter');

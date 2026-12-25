@@ -157,9 +157,10 @@ test.describe('on a computer', () => {
     await expect(row(page, 'Health').getByRole('link')).toHaveCount(0);
     await row(page, 'Health').getByRole('button', { name: 'Vision area actions' }).click();
     await page.getByRole('menuitem', { name: 'Restore' }).click();
-    // The area comes back as Paused; its dreams stay archived until they are restored.
-    await expect(row(page, 'Health').getByRole('link', { name: 'Add dream: Health' })).toBeVisible();
-    await expect(page.getByRole('button', { name: '2 without dreams' })).toBeVisible();
+    // Since V102 the area comes back with the dreams archived along with it, and with its own status.
+    await expect(row(page, 'Health')).toContainText('in 12 days');
+    await expect(row(page, 'Health').getByRole('link', { name: 'Add dream: Health' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '1 without dreams' })).toBeVisible();
   });
 
   test('a completed dream is no longer overdue (AC-95-05)', async ({ page }) => {
