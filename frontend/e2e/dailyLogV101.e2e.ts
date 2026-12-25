@@ -77,6 +77,9 @@ test('the whole day, without looking for the next step (AC-101-09, AC-101-10)', 
   await page.getByRole('button', { name: 'Save reflection' }).click();
   await expect(page.getByText('This day is complete. Well done.')).toBeVisible();
   await expect(page.getByText('4 of 4 done · 1 day in a row')).toBeVisible();
+  // FR-101-16: grey, as the line below the title; blue is for actions.
+  const grey = await page.locator('.page-heading p').evaluate((line) => getComputedStyle(line).color);
+  await expect(page.getByText('4 of 4 done · 1 day in a row')).toHaveCSS('color', grey);
 });
 
 for (const width of [360, 768, 1280]) {

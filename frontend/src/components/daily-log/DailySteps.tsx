@@ -29,7 +29,7 @@ function DayLine({ log }: Readonly<{ log: DailyLog }>) {
   const streak = log.streak === 1 ? t('1 day in a row') : t('{count} days in a row', { count: log.streak });
   return (
     <Box sx={{ mb: 2 }}>
-      <Typography variant="body2" color="text.secondary" aria-live="polite">
+      <Typography variant="body2" sx={{ color: 'text.secondary' }} aria-live="polite">
         {[log.date === log.today ? t('Today') : log.date, t('{done} of 4 done', { done }), ...(log.streak > 0 ? [streak] : [])].join(' · ')}
       </Typography>
       {log.complete && <Typography variant="body2" sx={{ mt: 1 }}>{t('This day is complete. Well done.')}</Typography>}
