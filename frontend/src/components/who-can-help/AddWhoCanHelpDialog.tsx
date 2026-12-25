@@ -4,10 +4,12 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { createPartner, listPartners } from '../../api/partnerApi';
+import { DraftRestoreBar } from '../common/DraftRestoreBar';
 import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
 import { Modal } from '../common/Modal';
+import { useFormDraft } from '../../hooks/useFormDraft';
 import { tr } from '../../i18n/translate';
 import type { Partner } from '../../types/vision';
 import { toFailure, type FormFailure } from '../../utils/formErrors';
@@ -35,6 +37,8 @@ export function AddWhoCanHelpDialog({ token, initialKind, onClose, onAdded, onMo
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<FormFailure | string>('');
 
+  const draft = useFormDraft({ name: 'partner-name', id: null, open: true, values: { name }, onRestore: (kept) => setName(kept.name) });
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (kind === 'RESOURCE') {
@@ -47,6 +51,7 @@ export function AddWhoCanHelpDialog({ token, initialKind, onClose, onAdded, onMo
     }
     setSaving(true);
     setError('');
+    const forgetDraft = draft.saving();
     try {
       const found = await listPartners(token, 0, 50, false, undefined, trimmed);
       const existing = found.content.find((partner) => nameKey(partner.name) === nameKey(trimmed));
@@ -54,7 +59,9 @@ export function AddWhoCanHelpDialog({ token, initialKind, onClose, onAdded, onMo
         setError(tr('{name} is already one of your people.', { name: existing.name }));
         return;
       }
-      onAdded(await createPartner(token, { name: trimmed, supportType: 'OTHER', status: 'TO_CONTACT' }));
+      const added = await createPartner(token, { name: trimmed, supportType: 'OTHER', status: 'TO_CONTACT' });
+      forgetDraft();
+      onAdded(added);
     } catch (addError) {
       setError(toFailure(addError, tr('Unable to add this person.')));
     } finally {
@@ -65,6 +72,7 @@ export function AddWhoCanHelpDialog({ token, initialKind, onClose, onAdded, onMo
   return (
     <Modal title={tr('Add to Who can help')} onClose={onClose}>
       <Box component="form" onSubmit={(event: FormEvent) => void submit(event)} sx={{ display: 'grid', gap: 1.5, pt: 1 }}>
+        {kind === 'PERSON' && draft.offered && <DraftRestoreBar onRestore={draft.restore} onDiscard={draft.discard} />}
         <ToggleButtonGroup exclusive size="small" value={kind} aria-label={tr('Person or resource')}
           onChange={(_event, value: WhoKind | null) => { if (value) { setKind(value); setError(''); } }}>
           <ToggleButton value="PERSON">{tr('Person')}</ToggleButton>
@@ -84,7 +92,7 @@ export function AddWhoCanHelpDialog({ token, initialKind, onClose, onAdded, onMo
           <Button type="submit" disabled={saving || (kind === 'PERSON' && !name.trim())}>
             {kind === 'PERSON' ? (saving ? tr('Saving…') : tr('Add')) : tr('Continue')}
           </Button>
-          {kind === 'PERSON' && <Button variant="secondary" onClick={() => onMoreDetails(name.trim())}>{tr('More details')}</Button>}
+          {kind === 'PERSON' && <Button variant="secondary" onClick={() => { draft.saving()(); onMoreDetails(name.trim()); }}>{tr('More details')}</Button>}
           <Button variant="text" onClick={onClose}>{tr('Cancel')}</Button>
         </Box>
       </Box>

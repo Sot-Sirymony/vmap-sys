@@ -133,7 +133,8 @@ describe('VisionTimelinePage (BRD 16.0.0: the full timeline)', () => {
     vi.mocked(dreamApi.listDreams).mockResolvedValue([]);
     renderTimeline();
     expect(await screen.findByText('No dreams on the map yet')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Create your first dream' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Create your first dream' }));
+    expect(currentLocation()).toBe('/plan/new');
   });
 
   it('marks milestones, reviews and follow-ups on the dream, and can hide each kind (TL-FR-13)', async () => {

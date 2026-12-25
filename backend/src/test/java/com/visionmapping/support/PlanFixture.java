@@ -3,9 +3,13 @@ package com.visionmapping.support;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Map;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.ObjectMapper;
@@ -43,6 +47,25 @@ public final class PlanFixture {
     /** A step the given user owns. */
     public static long step(MockMvc mockMvc, ObjectMapper objectMapper, String token) throws Exception {
         return branch(mockMvc, objectMapper, token).stepId();
+    }
+
+    /**
+     * V99 (D-99-5): a dream saved ten days ago, so a weekly review that was never written is due.
+     * A person without a dream, or with one since less than seven days, is reminded of nothing.
+     */
+    public static long oldDream(MockMvc mockMvc, ObjectMapper objectMapper, JdbcTemplate jdbc, String token) throws Exception {
+        long area = createdId(mockMvc, objectMapper, token, "/api/vision-areas", Map.of("name", "Area", "description", "d",
+                "priority", "HIGH", "status", "ACTIVE"));
+        long dream = createdId(mockMvc, objectMapper, token, "/api/dreams", Map.of("visionAreaId", area, "title", "Fixture dream",
+                "whyImportant", "w", "successDefinition", "s", "dreamType", "LONG_TERM", "priority", "HIGH",
+                "targetDate", LocalDate.now().plusMonths(6).toString(), "status", "ACTIVE", "scheduleMode", "BOTTOM_UP"));
+        age(jdbc, dream);
+        return dream;
+    }
+
+    /** Moves the day a dream was saved ten days back. */
+    public static void age(JdbcTemplate jdbc, long dream) {
+        jdbc.update("update dreams set created_at = ? where id = ?", Timestamp.from(Instant.now().minus(Duration.ofDays(10))), dream);
     }
 
     public static long createdId(MockMvc mockMvc, ObjectMapper objectMapper, String token, String path,

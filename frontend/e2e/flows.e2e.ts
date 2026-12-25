@@ -15,7 +15,8 @@ test.afterEach(async () => {
 test('a day on Today: attitude, habit, and finishing due work', async ({ page }) => {
   await page.goto('/today');
   await expect(page.getByText('Call the bank')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Start review' })).toBeVisible();
+  // V99 (D-99-5): the first weekly review is due seven days after the first dream, and this one is new.
+  await expect(page.getByRole('button', { name: 'Start review' })).toHaveCount(0);
 
   await page.getByRole('button', { name: '4 Good', exact: true }).click();
   await expect(page.getByRole('button', { name: '4 Good', exact: true })).toHaveAttribute('aria-pressed', 'true');

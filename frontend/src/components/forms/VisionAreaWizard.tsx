@@ -8,12 +8,14 @@ import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import { createVisionArea } from '../../api/visionAreaApi';
 import { createDream } from '../../api/dreamApi';
+import { DraftRestoreBar } from '../common/DraftRestoreBar';
 import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
 import { Modal } from '../common/Modal';
 import { Textarea } from '../common/Textarea';
 import type { Priority, VisionArea } from '../../types/vision';
+import { useFormDraft } from '../../hooks/useFormDraft';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
 import { toFailure, type FormFailure } from '../../utils/formErrors';
@@ -60,9 +62,19 @@ export function VisionAreaWizard({ token, onClose, onSkip, onCreated, existingNa
   const [addedDreams, setAddedDreams] = useState<string[]>([]);
   const [addingDream, setAddingDream] = useState(false);
 
+  const draft = useFormDraft({
+    name: 'vision-area-guide', id: null, open: createdArea === null, values: { name, priority, visionStatement },
+    onRestore: (kept) => {
+      setName(kept.name);
+      setPriority(kept.priority);
+      setVisionStatement(kept.visionStatement);
+    },
+  });
+
   async function handleCreateArea() {
     setSaving(true);
     setError('');
+    const forgetDraft = draft.saving();
     try {
       const area = await createVisionArea(token, {
         name: name.trim(),
@@ -70,6 +82,7 @@ export function VisionAreaWizard({ token, onClose, onSkip, onCreated, existingNa
         priority,
         status: 'ACTIVE',
       });
+      forgetDraft();
       setCreatedArea(area);
       setStep(2);
     } catch (saveError) {
@@ -130,6 +143,7 @@ export function VisionAreaWizard({ token, onClose, onSkip, onCreated, existingNa
 
   return (
     <Modal title={stepTitles[step]} onClose={handleClose}>
+      {draft.offered && <DraftRestoreBar onRestore={draft.restore} onDiscard={draft.discard} />}
       {step < 2 && <p className="wizard-progress">Step {step + 1} of 2</p>}
 
       {step === 0 && (

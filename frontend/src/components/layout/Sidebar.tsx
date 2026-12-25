@@ -360,6 +360,7 @@ function useNavModel() {
 
 function NavList({ onNavigate, classic, onCustomise }: { onNavigate: () => void; classic: boolean; onCustomise: () => void }) {
   const { t } = useI18n();
+  const { choices } = useSidebarChoices(null);
   const { groups, activeTo, currentGroup, pathname, hiddenCount } = useNavModel();
   // V37 (D-37-2, BR-37-3): the current page's group is always open; the others
   // stay as the person left them, on this device only.
@@ -383,8 +384,8 @@ function NavList({ onNavigate, classic, onCustomise }: { onNavigate: () => void;
 
   return (
     <Box>
-      {/* V77 (Q-77-5): a one-time note about the new order. */}
-      {!noticeSeen && (
+      {/* V77 (Q-77-5): a one-time note about the new order. V98 (FR-98-30): only for who knew the old one. */}
+      {!noticeSeen && choices.knewOldOrder && (
         <Box role="note" sx={{ mx: 1.5, mb: 1, p: 1.25, borderRadius: 'var(--style-radius-nav)', bgcolor: 'var(--style-card-bg)', border: 1, borderColor: 'divider' }}>
           <Typography variant="caption" component="p" sx={{ m: 0, whiteSpace: 'normal' }}>
             {tr('The sidebar has a new order. Search finds any page.')}

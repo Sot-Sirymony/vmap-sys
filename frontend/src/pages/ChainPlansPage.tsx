@@ -53,7 +53,7 @@ export function ChainPlansPage() {
   const hasFocus = plans?.some((plan) => plan.focus) ?? false;
 
   return (
-    <PageSection title={t('Chain-Breaking Plans')} subtitle={t('A plan for each chain that holds you back, starting with your focus chain')}>
+    <PageSection title={t('Chain Plans')} subtitle={t('A plan for each chain that holds you back, starting with your focus chain')}>
       {loadError && <ErrorMessage message={loadError} onRetry={() => void load()} />}
       {!plans && !loadError && <Loading />}
       {plans && (

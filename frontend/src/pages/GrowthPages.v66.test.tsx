@@ -8,6 +8,7 @@ import { aDream, aVisionArea } from '../test/builders';
 import { currentLocation, renderPage } from '../test/render';
 import type { ChainPlan, PassionCheck, ProfileAssessment, Verse } from '../types/growth';
 import { PROFILE_STATEMENTS } from '../utils/growthContent';
+import { getChainAssessments } from '../api/chainAssessmentApi';
 import { BuildMyPlanPage } from './BuildMyPlanPage';
 import { ChainPlansPage } from './ChainPlansPage';
 import { PassionCheckPage } from './PassionCheckPage';
@@ -17,6 +18,7 @@ import { VersesPage } from './VersesPage';
 vi.mock('../api/growthApi');
 vi.mock('../api/visionAreaApi');
 vi.mock('../api/dreamApi');
+vi.mock('../api/chainAssessmentApi', () => ({ getChainAssessments: vi.fn().mockResolvedValue({ assessments: [], improvementPercent: null, retakeSuggested: false }) }));
 
 function aVerse(overrides: Partial<Verse> = {}): Verse {
   return {
@@ -167,6 +169,22 @@ describe('BuildMyPlanPage (GS-FR-02)', () => {
     expect(screen.getByText('Current dream: Clinic')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Open the plan builder' }));
     expect(currentLocation()).toBe('/dreams/9/build');
+  });
+
+  it('starts with the first dream, and offers the quick check only after it (V99 FR-99-16, FR-99-19)', async () => {
+    vi.mocked(growthApi.getSetupChecklist).mockResolvedValue({ done: 0, items: [{ key: 'profileAssessment', done: false, link: '/profile-assessment' }] });
+    vi.mocked(dreamApi.listDreams).mockResolvedValueOnce([]);
+    const first = renderPage(<BuildMyPlanPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Start my first dream' }));
+    expect(currentLocation()).toBe('/plan/new');
+    expect(screen.queryByRole('link', { name: 'Take the profile assessment' })).not.toBeInTheDocument();
+    expect(getChainAssessments).not.toHaveBeenCalled();
+    first.unmount();
+
+    vi.mocked(dreamApi.listDreams).mockResolvedValueOnce([aDream({ current: true })]);
+    renderPage(<BuildMyPlanPage />);
+    expect(await screen.findByRole('button', { name: 'Take the 2-minute check' })).toHaveClass('MuiButton-outlined');
+    expect(screen.getByRole('link', { name: 'Take the profile assessment' })).toBeInTheDocument();
   });
 
   it('asks for a current dream when none is chosen, and shows errors', async () => {

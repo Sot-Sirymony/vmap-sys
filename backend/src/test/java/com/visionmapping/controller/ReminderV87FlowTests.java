@@ -33,8 +33,9 @@ class ReminderV87FlowTests extends ReminderFlowSupport {
     /** AC-87-01: the chosen language, for each person their own. */
     @Test
     void remindersAreWrittenInTheSavedLanguage() throws Exception {
+        reviewDue(token);
         String other = "v87-en-" + System.nanoTime() + "@example.com";
-        String otherToken = register(other);
+        String otherToken = registerWithADream(other);
         send(put("/api/account/language"), token, Map.of("language", "km")).andExpect(status().isNoContent());
         send(put("/api/account/language"), token, Map.of("language", "fr")).andExpect(status().isBadRequest());
         // A choice from before V87 on another browser does not replace the newer one.
@@ -97,9 +98,20 @@ class ReminderV87FlowTests extends ReminderFlowSupport {
         assertThat(text).contains("Plan your week", "https://vms.example/tasks?view=week", "https://vms.example/daily-log");
     }
 
+    /** V99 (BR-99-3, D-99-5): nothing is due before there is a dream, so there is nothing to remind about. */
+    @Test
+    void aPersonWithoutADreamIsRemindedOfNothing() throws Exception {
+        String fresh = "v99-new-" + System.nanoTime() + "@example.com";
+        String freshToken = register(fresh);
+        remindersOn(freshToken, Map.of("enabled", true));
+        runner.remindIfDue(userId(fresh), at(9));
+        verify(mailer, never()).send(eq(fresh), any(), any());
+    }
+
     /** AC-87-12: a failed send goes again on a later run, once; three tries at most and not after three hours. */
     @Test
     void aFailedReminderIsTriedAgainAndNeverSentTwice() throws Exception {
+        reviewDue(token);
         remindersOn(token, Map.of("enabled", true));
         answer(ReminderSendState.FAILED);
         run(at(8));
@@ -113,6 +125,7 @@ class ReminderV87FlowTests extends ReminderFlowSupport {
 
     @Test
     void aReminderIsGivenUpAfterThreeTriesOrThreeHours() throws Exception {
+        reviewDue(token);
         remindersOn(token, Map.of("enabled", true));
         answer(ReminderSendState.FAILED);
         for (int run = 0; run < 5; run++) {
@@ -121,7 +134,7 @@ class ReminderV87FlowTests extends ReminderFlowSupport {
         verify(mailer, times(3)).send(eq(email), any(), any());
 
         String late = "v87-late-" + System.nanoTime() + "@example.com";
-        remindersOn(register(late), Map.of("enabled", true));
+        remindersOn(registerWithADream(late), Map.of("enabled", true));
         runner.remindIfDue(userId(late), at(8));
         runner.remindIfDue(userId(late), at(11));
         verify(mailer, times(1)).send(eq(late), any(), any());
@@ -130,6 +143,7 @@ class ReminderV87FlowTests extends ReminderFlowSupport {
     /** NFR-87-07: two servers at the same moment, one message. */
     @Test
     void twoServersSendOneMessage() throws Exception {
+        reviewDue(token);
         remindersOn(token, Map.of("enabled", true));
         ExecutorService servers = Executors.newFixedThreadPool(2);
         try {

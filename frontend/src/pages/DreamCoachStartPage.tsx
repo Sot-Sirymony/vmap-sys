@@ -11,6 +11,7 @@ import StepLabel from '@mui/material/StepLabel';
 import Stepper from '@mui/material/Stepper';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { useNavigate, useSearchParams } from 'react-router';
 import { getAiStatus } from '../api/aiApi';
 import { dreamIntake, suggestVisionStatement } from '../api/aiPlanApi';
@@ -26,6 +27,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { tr } from '../i18n/translate';
 import type { DreamIntake, DreamIntakeAnswer, DreamType, Priority, VisionArea } from '../types/vision';
 import { dreamTypeLabels } from '../utils/enumLabels';
+import { formPath, thenFrom } from '../utils/planChain';
 import { PageSection } from './PageSection';
 
 const NEW_AREA = 'new';
@@ -43,6 +45,8 @@ type DreamFields = {
   dreamType: DreamType;
 };
 
+const EMPTY_FIELDS: DreamFields = { title: '', whyImportant: '', successDefinition: '', targetDate: null, priority: 'MEDIUM', dreamType: 'LONG_TERM' };
+
 const errorText = (error: unknown, fallback: string) => (error instanceof Error ? tr(error.message) : tr(fallback));
 
 /**
@@ -58,10 +62,14 @@ export function DreamCoachStartPage() {
   const { token } = useAuth();
   const { language } = useI18n();
   const navigate = useNavigate();
+  const isPhone = useMediaQuery('(max-width:599.95px)');
   const [params] = useSearchParams();
+  const then = thenFrom(params);
   const [stage, setStage] = useState<Stage>('AREA');
   const [areas, setAreas] = useState<VisionArea[] | null>(null);
-  const [aiReady, setAiReady] = useState(false);
+  // Null until known, so nothing about AI is said too early.
+  const [ai, setAi] = useState<boolean | null>(null);
+  const aiReady = ai === true;
   const [loadError, setLoadError] = useState('');
 
   // Stage 1.
@@ -103,7 +111,7 @@ export function DreamCoachStartPage() {
         setStatement(chosen?.visionStatement ?? '');
       })
       .catch((listError) => !cancelled && setLoadError(errorText(listError, 'Unable to load your vision areas.')));
-    getAiStatus(token).then((status) => !cancelled && setAiReady(status.available)).catch(() => undefined);
+    getAiStatus(token).then((status) => !cancelled && setAi(status.available)).catch(() => !cancelled && setAi(false));
     return () => {
       cancelled = true;
     };
@@ -179,8 +187,7 @@ export function DreamCoachStartPage() {
   /** Without AI, or when the participant prefers: the fields, filled by hand. */
   function writeMyself() {
     setQuestion(null);
-    setFields({ title: words.trim().slice(0, 220), whyImportant: '', successDefinition: '', targetDate: null, priority: 'MEDIUM',
-      dreamType: 'LONG_TERM' });
+    setFields({ ...EMPTY_FIELDS, title: words.trim().slice(0, 220) });
   }
 
   /** "This is right": save the area if needed, then the dream, then open Build my plan. */
@@ -218,11 +225,25 @@ export function DreamCoachStartPage() {
         moonshot: false,
         scheduleMode: 'BOTTOM_UP',
       });
+      // V99 (FR-99-22): a person who wanted another form comes back to it.
+      if (then.length > 0) {
+        navigate(formPath(then[0], then.slice(1)));
+        return;
+      }
       navigate(`/dreams/${dream.id}/build`, { state: { fromCoach: true } });
     } catch (saveError) {
       setError(errorText(saveError, 'Unable to save your dream.'));
       setBusy(false);
     }
+  }
+
+  // V99 (FR-99-17): with AI off, step 2 is the fields themselves.
+  const plain = ai === false;
+  function openDream() {
+    if (plain) {
+      setFields((current) => current ?? EMPTY_FIELDS);
+    }
+    setStage('DREAM');
   }
 
   const update = (patch: Partial<DreamFields>) => setFields((current) => (current ? { ...current, ...patch } : current));
@@ -235,16 +256,12 @@ export function DreamCoachStartPage() {
     <PageSection title={tr('Dream Coach')} subtitle={tr('From a dream in your own words to a plan you can follow.')}>
       <Stack spacing={2}>
         {loadError && <Alert severity="error">{loadError}</Alert>}
-        {!aiReady && (
-          <Alert severity="info">{tr('AI suggestions are off. You can still write your dream with the questions on each step.')}</Alert>
-        )}
-        <Box sx={{ overflowX: 'auto', pb: 1 }}>
-          <Stepper activeStep={stage === 'AREA' ? 0 : 1} sx={{ minWidth: 420 }}>
-            <Step><StepLabel>{tr('Vision area')}</StepLabel></Step>
-            <Step><StepLabel>{tr('Dream')}</StepLabel></Step>
-            <Step><StepLabel>{tr('Plan')}</StepLabel></Step>
-          </Stepper>
-        </Box>
+        {/* V99 (NFR-99-02, NFR-99-05): on a phone the names stand below the numbers, so nothing scrolls sideways. */}
+        <Stepper activeStep={stage === 'AREA' ? 0 : 1} alternativeLabel={isPhone} sx={{ pb: 1 }}>
+          <Step><StepLabel>{tr('Vision area')}</StepLabel></Step>
+          <Step><StepLabel>{tr('Dream')}</StepLabel></Step>
+          <Step><StepLabel>{tr('Plan')}</StepLabel></Step>
+        </Stepper>
 
         <Card>
           <CardContent>
@@ -296,7 +313,11 @@ export function DreamCoachStartPage() {
                   </Stack>
                 )}
                 <Box>
-                  <Button disabled={!areaReady || busy} onClick={() => setStage('DREAM')}>{tr('Next')}</Button>
+                  <Button disabled={!areaReady || busy || ai === null} onClick={openDream}>{tr('Next')}</Button>
+                  {/* FR-99-16: the plain form stays. */}
+                  <Button variant="text" onClick={() => navigate(`${formPath('dream', then)}${area ? `&parent=${area.id}` : ''}`)}>
+                    {tr('Use the form instead')}
+                  </Button>
                 </Box>
               </Stack>
             )}
@@ -307,9 +328,14 @@ export function DreamCoachStartPage() {
                 <Typography variant="body2" color="text.secondary">
                   {tr('Describe what success looks like. Leave out what might stop you; you will deal with that in the steps.')}
                 </Typography>
-                <TextField label={tr('Your dream, in your own words')} value={words} multiline minRows={3} required
-                  disabled={fields !== null || question !== null || answers.length > 0}
-                  slotProps={{ htmlInput: { maxLength: 1000 } }} onChange={(event) => setWords(event.target.value)} />
+                {plain ? (
+                  // FR-99-18: said once, small, and only here, where AI would help.
+                  <Typography variant="caption" color="text.secondary">{tr('AI suggestions are off.')}</Typography>
+                ) : (
+                  <TextField label={tr('Your dream, in your own words')} value={words} multiline minRows={3} required
+                    disabled={fields !== null || question !== null || answers.length > 0}
+                    slotProps={{ htmlInput: { maxLength: 1000 } }} onChange={(event) => setWords(event.target.value)} />
+                )}
 
                 {answers.length > 0 && (
                   <Box sx={{ display: 'grid', gap: 1 }}>
@@ -324,10 +350,8 @@ export function DreamCoachStartPage() {
 
                 {!fields && !question && (
                   <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                    {aiReady && (
-                      <Button disabled={busy || !words.trim()} onClick={() => void askCoach(answers)}>{tr('Help me make it clear')}</Button>
-                    )}
-                    <Button variant={aiReady ? 'secondary' : 'primary'} disabled={busy || !words.trim()} onClick={writeMyself}>
+                    <Button disabled={busy || !words.trim()} onClick={() => void askCoach(answers)}>{tr('Help me make it clear')}</Button>
+                    <Button variant="secondary" disabled={busy || !words.trim()} onClick={writeMyself}>
                       {tr('Fill in the details myself')}
                     </Button>
                   </Box>
@@ -362,10 +386,12 @@ export function DreamCoachStartPage() {
 
                 {fields && (
                   <Stack spacing={1.5}>
-                    <Alert severity="info" icon={false}>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>{tr('Here is your dream as I understand it. Is that right?')}</Typography>
-                      <Typography variant="body2">{tr('Change any word. Nothing is saved until you say it is right.')}</Typography>
-                    </Alert>
+                    {!plain && (
+                      <Alert severity="info" icon={false}>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>{tr('Here is your dream as I understand it. Is that right?')}</Typography>
+                        <Typography variant="body2">{tr('Change any word. Nothing is saved until you say it is right.')}</Typography>
+                      </Alert>
+                    )}
                     <TextField size="small" label={tr('Dream')} value={fields.title} required
                       slotProps={{ htmlInput: { maxLength: 220 } }} onChange={(event) => update({ title: event.target.value })} />
                     <TextField size="small" label={tr('Why it matters')} value={fields.whyImportant} multiline
@@ -384,10 +410,11 @@ export function DreamCoachStartPage() {
                     </Box>
                     {intakeRequest !== null && <SuggestionRating key={intakeRequest} token={token ?? ''} requestId={intakeRequest} />}
                     <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                      <Button disabled={busy || !fields.title.trim()} onClick={() => void saveAndPlan()}>{tr('This is right, save it and plan')}</Button>
+                      <Button disabled={busy || !fields.title.trim()} onClick={() => void saveAndPlan()}>{plain ? tr('Save my dream and plan') : tr('This is right, save it and plan')}</Button>
                     </Box>
                     <Typography variant="caption" color="text.secondary">
-                      {tr('Your dream is saved as an idea, then Build my plan opens at the goals.')}
+                      {then.length > 0 ? tr('After that, the form you wanted opens.')
+                        : tr('Your dream is saved as an idea, then Build my plan opens at the goals.')}
                     </Typography>
                   </Stack>
                 )}

@@ -14,7 +14,7 @@ import Divider from '@mui/material/Divider';
 import useScrollTrigger from '@mui/material/useScrollTrigger';
 import { Bug, PanelLeft, Plus, Upload } from 'lucide-react';
 import { AppearanceMenu } from './AppearanceMenu';
-import { navItems } from './nav-items';
+import { pageLabel } from './pageLabel';
 import { useSidebarState } from './sidebar-context';
 import { ReportIssueModal } from '../common/ReportIssueModal';
 import { useAuth } from '../../context/AuthContext';
@@ -24,27 +24,6 @@ import { listPartners } from '../../api/partnerApi';
 import type { Partner } from '../../types/vision';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
-
-function currentPageLabel(pathname: string, search = '') {
-  // V81 (FR-81-24): past reviews has no sidebar entry of its own.
-  if (pathname === '/reviews/history') {
-    return tr('Past reviews');
-  }
-  // V66 (D-66-9): /reviews?type=WEEKLY is a link to /reviews, so only the path part is compared.
-  const pathOf = (to: string) => to.split('?')[0];
-  const exacts = navItems.filter((item) => (item.to === '/' ? pathname === '/' : pathname === pathOf(item.to)));
-  // V81: of the items that share the path, the one whose query is in the address names the page (Monthly Review).
-  const query = new URLSearchParams(search).toString();
-  const exact = exacts.find((item) => {
-    const itemQuery = item.to.split('?')[1];
-    return itemQuery !== undefined && query.includes(itemQuery);
-  }) ?? exacts[0];
-  if (exact) {
-    return exact.label;
-  }
-  const closest = navItems.find((item) => item.to !== '/' && pathname.startsWith(pathOf(item.to)));
-  return closest?.label ?? tr('Dashboard');
-}
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/);
@@ -149,7 +128,7 @@ function ModernTitle({ pathname, search }: { pathname: string; search: string })
   const { t } = useI18n();
   return (
     <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-      <Typography variant="subtitle1" component="p" noWrap>{t(currentPageLabel(pathname, search))}</Typography>
+      <Typography variant="subtitle1" component="p" noWrap>{pageLabel(t, pathname, search)}</Typography>
     </Box>
   );
 }
@@ -204,7 +183,7 @@ export function Header() {
             <Divider orientation="vertical" flexItem sx={{ height: 20, alignSelf: 'center' }} />
             <Breadcrumbs separator="›" sx={{ flexGrow: 1 }}>
               <Typography variant="body2" color="text.secondary">Vision Mapping</Typography>
-              <Typography variant="body2" color="text.primary">{t(currentPageLabel(location.pathname, location.search))}</Typography>
+              <Typography variant="body2" color="text.primary">{pageLabel(t, location.pathname, location.search)}</Typography>
             </Breadcrumbs>
           </>
         )}

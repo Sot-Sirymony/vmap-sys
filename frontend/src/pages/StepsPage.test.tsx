@@ -232,8 +232,23 @@ describe('StepsPage (CLAUDE.md page 6)', () => {
     vi.mocked(goalApi.listGoals).mockResolvedValue([]);
     renderPage(<StepsPage />);
     expect(await screen.findByText('No steps yet')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Create a goal first' }));
-    expect(currentLocation()).toBe('/goals?create=goal');
+    // V99 (FR-99-21, FR-99-22): the button leads to the goal, and back to the step's form.
+    await userEvent.click(await screen.findByRole('button', { name: 'Create a goal' }));
+    expect(currentLocation()).toBe('/goals?create=goal&then=step');
+  });
+
+  it('says that a step needs a goal, or a dream first (V99 FR-99-21)', async () => {
+    vi.mocked(stepApi.listSteps).mockResolvedValue([]);
+    vi.mocked(goalApi.listGoals).mockResolvedValue([]);
+    const first = renderPage(<StepsPage />, { route: '/steps?create=step&then=task' });
+    expect(await screen.findByText('A step belongs to a goal. Create a goal first.')).toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Create a goal' }));
+    expect(currentLocation()).toBe('/goals?create=goal&then=step,task');
+    first.unmount();
+
+    vi.mocked(dreamApi.listDreams).mockResolvedValue([]);
+    renderPage(<StepsPage />, { route: '/steps?create=step' });
+    expect(await screen.findByText('A step belongs to a goal, and a goal to a dream. Start with your dream.')).toBeInTheDocument();
   });
 
   it('opens the create form from the empty state (FR-78-08)', async () => {
