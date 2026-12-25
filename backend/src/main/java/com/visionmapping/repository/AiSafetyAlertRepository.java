@@ -9,4 +9,11 @@ public interface AiSafetyAlertRepository extends JpaRepository<AiSafetyAlert, Lo
     List<AiSafetyAlert> findByCoach_IdOrderByCreatedAtDesc(Long coachId);
 
     List<AiSafetyAlert> findByCoachIsNullOrderByCreatedAtDesc();
+
+    long countByCoach_IdAndAcknowledgedAtIsNull(Long coachId);
+
+    long countByCoachIsNullAndAcknowledgedAtIsNull();
+
+    /** V104 (FR-104-11): the open alerts about the members of one cohort. */
+    List<AiSafetyAlert> findByUser_Cohort_IdAndAcknowledgedAtIsNull(Long cohortId);
 }

@@ -37,15 +37,15 @@ class SecurityLogServiceTest {
     @Test
     void anOpenEndedSearchEndsOneMinuteAfterTheInjectedNow() {
         SecurityLogService service = new SecurityLogService(repository, alerts, lookup, Clock.fixed(NOW, ZoneOffset.UTC),
-                com.visionmapping.security.PermissionService.withBuiltInRoles());
+                com.visionmapping.security.PermissionService.withBuiltInRoles(), org.mockito.Mockito.mock(com.visionmapping.repository.AppUserRepository.class));
         when(lookup.currentUser()).thenReturn(AppUser.builder().id(1L).role(UserRole.ADMIN).status(UserStatus.ACTIVE).build());
-        when(repository.search(isNull(), isNull(), isNull(), any(), any(), any(Pageable.class))).thenReturn(Page.empty());
+        when(repository.search(any(), isNull(), isNull(), isNull(), any(), any(), any(Pageable.class))).thenReturn(Page.empty());
         when(alerts.recentAlerts()).thenReturn(List.of());
 
-        service.search(null, null, null, null, null, 0, 20);
+        service.search(null, null, null, null, null, null, 0, 20);
 
         ArgumentCaptor<Instant> end = ArgumentCaptor.forClass(Instant.class);
-        verify(repository).search(isNull(), isNull(), isNull(), eq(Instant.EPOCH), end.capture(), any(Pageable.class));
+        verify(repository).search(eq(java.util.EnumSet.allOf(SecurityEventType.class)), isNull(), isNull(), isNull(), eq(Instant.EPOCH), end.capture(), any(Pageable.class));
         assertThat(end.getValue()).isEqualTo(NOW.plusSeconds(60));
     }
 }

@@ -14,6 +14,19 @@ export const TYPING_PAUSE_MS = 250;
 
 type Changes = Record<string, string>;
 
+export type ListAddressOptions = {
+  /**
+   * V104 (FR-104-35, BR-104-4): the search is for a person, so the words never stand in the address. They are kept
+   * with this step of the browser history instead: Back returns to them, the menu link does not.
+   */
+  privateSearch?: boolean;
+};
+
+const keptWords = (state: unknown): string => {
+  const words = (state as { listSearch?: unknown } | null)?.listSearch;
+  return typeof words === 'string' ? words : '';
+};
+
 /**
  * V98 (FR-98-07 to FR-98-12, BR-98-2): the shared memory of a list page. The search, the filters,
  * the sorting and the page are part of the page address, so Back, a reload, a bookmark and a link
@@ -27,7 +40,7 @@ type Changes = Record<string, string>;
  *   only so many changes of the address, and the router answers a change a moment later.
  * - Every change starts again from the first page, except changing the page itself.
  */
-export function useListAddress<K extends string>(rules: Record<K, FilterRule>) {
+export function useListAddress<K extends string>(rules: Record<K, FilterRule>, { privateSearch = false }: ListAddressOptions = {}) {
   const location = useLocation();
   const navigate = useNavigate();
   useScrollMemory();
@@ -41,6 +54,11 @@ export function useListAddress<K extends string>(rules: Record<K, FilterRule>) {
   const newest = useRef(location.search);
   const waiting = useRef<Changes>({});
   const navigateRef = useRef(navigate);
+  /** The private search: what is typed, and what the history step holds. */
+  const [words, setWords] = useState(() => (privateSearch ? keptWords(location.state) : ''));
+  const [settledWords, setSettledWords] = useState(words);
+  const typedWords = useRef(words);
+  const storedWords = useRef(words);
 
   useLayoutEffect(() => {
     navigateRef.current = navigate;
@@ -54,6 +72,13 @@ export function useListAddress<K extends string>(rules: Record<K, FilterRule>) {
       asked.current = [];
       waiting.current = {};
       newest.current = location.search;
+      if (privateSearch) {
+        const kept = keptWords(location.state);
+        typedWords.current = kept;
+        storedWords.current = kept;
+        setWords(kept);
+        setSettledWords(kept);
+      }
       setAhead((current) => (Object.keys(current).length === 0 ? current : {}));
       return;
     }
@@ -80,10 +105,14 @@ export function useListAddress<K extends string>(rules: Record<K, FilterRule>) {
     }
     const text = params.toString();
     const search = text ? `?${text}` : '';
-    if (search === newest.current) return;
+    if (search === newest.current && typedWords.current === storedWords.current) return;
     newest.current = search;
+    storedWords.current = typedWords.current;
+    setSettledWords(typedWords.current);
     asked.current.push(search);
-    void navigateRef.current({ search }, { replace: true });
+    void navigateRef.current({ search }, typedWords.current
+      ? { replace: true, state: { listSearch: typedWords.current } }
+      : { replace: true });
   }, []);
 
   const change = useCallback((changes: Changes, typed = false) => {
@@ -119,12 +148,20 @@ export function useListAddress<K extends string>(rules: Record<K, FilterRule>) {
   const none = (names: string[]): Changes => Object.fromEntries(names.map((name) => [name, '']));
 
   return {
-    search: read(SEARCH),
-    /** The search as it is in the address: for a list the server searches, one request per word and not per letter. */
-    settledSearch: params.get(SEARCH) ?? '',
-    setSearch: (value: string) => change({ [SEARCH]: value }, true),
+    search: privateSearch ? words : read(SEARCH),
+    /** The search after the typing pause: for a list the server searches, one request per word and not per letter. */
+    settledSearch: privateSearch ? settledWords : params.get(SEARCH) ?? '',
+    setSearch: (value: string) => {
+      if (!privateSearch) {
+        change({ [SEARCH]: value }, true);
+        return;
+      }
+      typedWords.current = value;
+      setWords(value);
+      change({}, true);
+    },
     /** Puts a half-typed word into the address now, as when the field is left. */
-    settle: () => { if (Object.keys(waiting.current).length > 0) commit(); },
+    settle: () => { if (Object.keys(waiting.current).length > 0 || typedWords.current !== storedWords.current) commit(); },
     filters,
     setFilters: (changes: Partial<Record<K, string>>) => change(changes as Changes),
     /** For a filter that is typed. */
@@ -132,8 +169,12 @@ export function useListAddress<K extends string>(rules: Record<K, FilterRule>) {
     /** Sets the filter, or takes it away when it already has this value: the count chips. */
     toggleFilter: (key: K, value = 'true') => change({ [key]: filters[key] === value ? '' : value }),
     clearFilters: () => change(none(keys)),
-    clearAll: () => change(none([...keys, SEARCH])),
-    hasFilters: read(SEARCH).trim() !== '' || keys.some((key) => filters[key] !== ''),
+    clearAll: () => {
+      typedWords.current = '';
+      setWords('');
+      change(none([...keys, SEARCH]));
+    },
+    hasFilters: (privateSearch ? words : read(SEARCH)).trim() !== '' || keys.some((key) => filters[key] !== ''),
     table,
   };
 }

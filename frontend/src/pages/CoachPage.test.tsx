@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -27,6 +27,11 @@ function participant(fullName: string, daysInactive: number): CoachParticipant {
     atRisk: daysInactive >= 7,
     metrics: { metrics: [{ id: 'BO-01', label: 'Dreams written and ranked', value: '1', target: 'At least 1', met: true }] },
     riskReasons: [],
+    riskCodes: [],
+    lastCommentAt: null,
+    neverStarted: false,
+    joinedAt: '2026-09-01T00:00:00Z',
+    journalsShared: false,
     aiConsent: true,
   };
 }
@@ -46,16 +51,22 @@ describe('CoachPage', () => {
     expect(listCoachParticipants).not.toHaveBeenCalled();
   });
 
-  it('lists the quietest first, flags who is at risk, and filters to them', async () => {
+  const nameLinks = () => screen.queryAllByRole('link').map((link) => link.textContent).filter((text) => text !== 'Cohorts');
+
+  it('puts those who need the coach first, with the count (V104 FR-104-01, FR-104-02)', async () => {
     vi.mocked(listCoachParticipants).mockResolvedValue([participant('Active', 0), participant('Quiet', 9)]);
     page();
 
-    const links = await screen.findAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(['Quiet', 'Active']);
-    expect(screen.getByText('1 participant has done nothing for 7 days or more.')).toBeInTheDocument();
-    expect(screen.getByText(/Last active 9 days ago/)).toBeInTheDocument();
+    expect(await screen.findByText('Needs you: 1 of 2')).toBeInTheDocument();
+    expect(screen.getByText('Everyone else')).toBeInTheDocument();
+    expect(nameLinks()).toEqual(['Quiet', 'Active']);
+  });
 
-    await userEvent.click(screen.getByRole('switch', { name: 'At risk only' }));
-    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Quiet']);
+  it('finds a person by name without putting the name in the address (FR-104-04, BR-104-4)', async () => {
+    vi.mocked(listCoachParticipants).mockResolvedValue([participant('Active', 0), participant('Quiet', 9)]);
+    page();
+    await screen.findByText('Needs you: 1 of 2');
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search participants' }), 'quiet');
+    await waitFor(() => expect(nameLinks()).toEqual(['Quiet']));
   });
 });

@@ -11,7 +11,7 @@ import {
 } from '../common/concept-icons';
 
 /** V77 (FR-77-14, D-77-5): the attention count a link shows. */
-export type NavSignal = 'today' | 'obstacles' | 'requests' | 'weeklyReview' | 'monthlyReview';
+export type NavSignal = 'today' | 'obstacles' | 'requests' | 'weeklyReview' | 'monthlyReview' | 'coaching';
 
 export type NavItem = {
   to: string;
@@ -178,7 +178,7 @@ export const navGroups: NavGroup[] = [
     id: 'coaching',
     label: tr('Coaching'),
     flat: true,
-    items: [{ to: '/coach', label: tr('Coaching'), icon: Users, permission: 'COACH_COHORTS' }],
+    items: [{ to: '/coach', label: tr('Coaching'), icon: Users, permission: 'COACH_COHORTS', signal: 'coaching' }],
   },
   {
     // V37 (D-37-1, BR-37-2): shown only with a permission, as before (V23 UM-FR-05).

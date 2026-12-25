@@ -18,8 +18,17 @@ public record CoachParticipantResponse(
         // AI-FR-19: why this participant may need attention; empty when nothing stands out.
         List<String> riskReasons,
         // AI-NFR-03: AI summaries and drafts about them need their own AI consent.
-        boolean aiConsent) {
+        boolean aiConsent,
+        // V104 (FR-104-06): one code for each risk reason, for the list's filter.
+        List<String> riskCodes,
+        // V104 (FR-104-03): when the signed-in coach last wrote to them; null before the first comment.
+        Instant lastCommentAt,
+        // V104 (FR-104-05): nothing changed yet; lastActiveAt is then the day the account was made.
+        boolean neverStarted,
+        Instant joinedAt,
+        boolean journalsShared) {
     public CoachParticipantResponse {
         riskReasons = Copies.list(riskReasons);
+        riskCodes = Copies.list(riskCodes);
     }
 }

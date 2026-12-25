@@ -17,6 +17,24 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 104.0.0 — Coach and admin pages (phases 2 to 4 built; Khmer review, safeguarding confirmation and UAT to do)
+
+Implements [BRD 104.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v104.0.0.md), building D-104-1 to D-104-6 on
+option A (assumed, to be confirmed). No migration.
+
+- **Coaching.** Open wellbeing alerts first, then **Needs you** (quiet for 7 days or a risk reason), then everyone else;
+  one row each with the reasons in words and when the coach last wrote; search and filters; a part that cannot be loaded
+  says so. An open alert is counted beside **Coaching** and named on Today without a person, and passes to a cohort's new
+  coach.
+- **A participant.** Reasons and the comment box at the top, **Previous** and **Next**, a **Comment** button on goals and
+  steps, unsent text kept for that person.
+- **Cohorts.** One line each; **New cohort** dialog with a coach chooser; **New join code**, **Archive** and **Remove** ask
+  first and answer with a message; **Undo** for the last two. Blocking a coach names the cohorts left without one.
+- **Lists and log.** Users, Two-step sign-in, the security log and Issue Reports share the list toolbar and are cards on a
+  phone; search words for people stay out of the address. The log offers every kind of event by topic, dates, names for
+  viewers with *View users*, and a link from a person's panel. These pages and the security alerts follow Khmer.
+- **Also.** A reason may have 300 characters on the server, as in the dialog; no message promises an email that is not sent.
+
 ## 105.0.0 — One look, and settings that are easy to find
 
 Implements [BRD 105.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v105.0.0.md) on the recommended answers to
