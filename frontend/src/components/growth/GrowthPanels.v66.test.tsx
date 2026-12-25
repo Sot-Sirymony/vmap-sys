@@ -13,6 +13,7 @@ import { resetHideWisdom } from '../../hooks/useHideWisdom';
 import { DailyLogTodayCard } from './DailyLogTodayCard';
 import { FullChainCheck } from './FullChainCheck';
 import { GapsByGoalPanel } from './GapsByGoalPanel';
+import { CurrentDream } from '../dashboard/CurrentDream';
 import { GrowthDashboardPanel } from './GrowthDashboardPanel';
 import { MonthlySummaryPanel } from './MonthlySummaryPanel';
 import { StepPathDialog } from './StepPathDialog';
@@ -398,46 +399,46 @@ describe('GrowthDashboardPanel (GS-FR-32)', () => {
     longestStreak: 9,
   };
 
-  it('shows the launch stage, this week and the three panels', async () => {
-    vi.mocked(growthApi.getGrowthDashboard).mockResolvedValue(dashboard);
-    renderPage(<GrowthDashboardPanel token="token" />);
-    expect(await screen.findByText('Current dream: Open a clinic')).toBeInTheDocument();
-    expect(screen.getByText('Climb: 2 of 4 goals done')).toBeInTheDocument();
-    expect(screen.getByText('This week: 3 complete days, diligence 75%, 1 of 2 planned steps done')).toBeInTheDocument();
+  it('shows this week and the three panels', async () => {
+    renderPage(<GrowthDashboardPanel data={dashboard} hideWisdom={false} />);
+    expect(await screen.findByText('This week: 3 complete days, diligence 75%, 1 of 2 planned steps done')).toBeInTheDocument();
     expect(screen.getByText(/Profile: Pursuer · Focus chain:/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Wisdom-based management' })).toHaveAttribute('href', '/daily-log');
     expect(screen.getByText('Complete Daily Log days this week')).toBeInTheDocument();
     expect(screen.getByText('3, target 7')).toBeInTheDocument(); // V78 FR-78-04: in words, not "3 / 7"
-    expect(screen.getByText('newKey')).toBeInTheDocument();
-    expect(screen.getByText('Not measured yet')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Task diligence and steps done, by week' })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Complete Daily Log days per week, last 12 weeks' })).toBeInTheDocument();
+    expect(screen.getByText(/^1 figure starts when you plan .* week: newKey\.$/, { exact: false })).toBeInTheDocument();
+    expect(await screen.findByRole('img', { name: 'Complete Daily Log days per week, last 12 weeks' })).toBeInTheDocument();
     expect(screen.getByText('Streak: 5 days · Longest streak: 9 days')).toBeInTheDocument();
   });
 
-  it('hides the Wisdom panel and the Routine chart with the wisdom tools hidden (GW-FR-15)', async () => {
-    vi.mocked(growthApi.getGrowthSettings).mockResolvedValue({ hideWisdom: true });
-    vi.mocked(growthApi.getGrowthDashboard).mockResolvedValue(dashboard);
-    renderPage(<GrowthDashboardPanel token="hide-token" />);
-    expect(await screen.findByText('Current dream: Open a clinic')).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('link', { name: 'Wisdom-based management' })).not.toBeInTheDocument());
+  it('hides the Wisdom panel and the Routine chart with the wisdom tools hidden (GW-FR-15)', () => {
+    renderPage(<GrowthDashboardPanel data={dashboard} hideWisdom />);
+    expect(screen.queryByRole('link', { name: 'Wisdom-based management' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Routine' })).not.toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Progress' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Super-achiever management' })).toBeInTheDocument();
   });
 
-  it('asks for a current dream, and hides on error', async () => {
-    vi.mocked(growthApi.getGrowthDashboard).mockResolvedValueOnce({
-      ...dashboard, currentDreamId: null, currentDreamTitle: null, profileBand: null, focusChain: null,
-      thisWeek: aWeek({ taskDiligencePercent: null }),
-    });
-    const { unmount } = renderPage(<GrowthDashboardPanel token="token" />);
-    expect(await screen.findByText('No current dream yet')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Choose your current dream' })).toHaveAttribute('href', '/dreams');
+  it('says so when diligence has no score', () => {
+    renderPage(<GrowthDashboardPanel data={{ ...dashboard, profileBand: null, focusChain: null, thisWeek: aWeek({ taskDiligencePercent: null }) }} hideWisdom={false} />);
     expect(screen.getByText(/diligence not scored/)).toBeInTheDocument();
+  });
+});
+
+describe('CurrentDream (V102, FR-102-16)', () => {
+  const launchStage = { stage: 'CLIMB', goalsDone: 2, goalsTotal: 4, percent: 50 };
+
+  it('shows the dream, its launch stage and its goals', () => {
+    renderPage(<CurrentDream growth={{ currentDreamId: 7, currentDreamTitle: 'Open a clinic', launchStage } as GrowthDashboard} />);
+    expect(screen.getByRole('link', { name: 'Current dream: Open a clinic' })).toHaveAttribute('href', '/dreams/7');
+    expect(screen.getByText('Climb: 2 of 4 goals done')).toBeInTheDocument();
+  });
+
+  it('asks for a current dream, and shows nothing without the figures', () => {
+    const { unmount } = renderPage(<CurrentDream growth={{ currentDreamId: null, currentDreamTitle: null, launchStage } as unknown as GrowthDashboard} />);
+    expect(screen.getByText('No current dream yet')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Choose your current dream' })).toHaveAttribute('href', '/dreams');
     unmount();
-    vi.mocked(growthApi.getGrowthDashboard).mockRejectedValueOnce(new Error('Down'));
-    renderPage(<GrowthDashboardPanel token="token" />);
-    await waitFor(() => expect(growthApi.getGrowthDashboard).toHaveBeenCalledTimes(2));
-    expect(screen.queryByRole('region', { name: 'Growth' })).not.toBeInTheDocument();
+    renderPage(<CurrentDream growth={null} />);
+    expect(screen.queryByText('No current dream yet')).not.toBeInTheDocument();
   });
 });

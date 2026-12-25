@@ -6,7 +6,6 @@ import { km } from './km';
 
 /** V89 (NFR-89-05): every string of the Dashboard's phone and tablet parts, in Khmer. */
 const CHANGED = [
-  'components/dashboard/AccountCards.tsx',
   'components/dashboard/GratitudeCard.tsx',
   'components/dashboard/NextUpList.tsx',
   'components/dashboard/OverallProgress.tsx',
