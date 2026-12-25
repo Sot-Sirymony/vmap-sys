@@ -17,6 +17,7 @@ import type { ValueOption } from '../../utils/recordChanges';
 import { BottomSheet } from './BottomSheet';
 import { Button } from './Button';
 import { RelativeDate } from './RelativeDate';
+import './RowValue.css';
 
 const PHONE = '(max-width:599.95px)';
 
