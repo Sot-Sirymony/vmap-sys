@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../../context/AuthContext';
-import { usePageTitle } from '../../hooks/usePageTitle';
+import { useMessageName } from '../../hooks/usePageTitle';
 import { tr } from '../../i18n/translate';
 import { sendWaitingFailures } from '../../utils/pageFailures';
 import { askRelease, reloadForPage, reloadNow, waitingBuild } from '../../utils/release';
@@ -36,7 +36,7 @@ function ProblemPage({ title, text, reference, action }: ProblemPageProps) {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const heading = useRef<HTMLHeadingElement>(null);
-  usePageTitle(title);
+  useMessageName(title);
   useEffect(() => heading.current?.focus(), []);
   const [way, to] = isAuthenticated ? [tr('Go to Today'), '/today'] : [tr('Go to sign in'), '/login'];
   return (
