@@ -141,10 +141,10 @@ export function VisionTimelinePage() {
   const timelineActions = useTimelineActions({ token, steps, goals, dreams, onChanged: load });
   const hasDreams = dreams.length > 0;
 
-  const chip = (key: string, text: string, cleared: Record<string, null> = { [key]: null }): FilterChip =>
-    ({ key, label: text, onRemove: () => setParams(cleared) });
+  const chip = (key: string, text: string, alsoCleared?: Record<string, null>): FilterChip =>
+    ({ key, label: text, onRemove: () => setParams({ [key]: null, ...alsoCleared }) });
   const chips: FilterChip[] = [
-    ...(visionAreaId ? [chip('visionAreaId', `${tr('Vision Area')}: ${areas.find((area) => String(area.id) === visionAreaId)?.name ?? `#${visionAreaId}`}`, { visionAreaId: null, dreamId: null })] : []),
+    ...(visionAreaId ? [chip('visionAreaId', `${tr('Vision Area')}: ${areas.find((area) => String(area.id) === visionAreaId)?.name ?? `#${visionAreaId}`}`, { dreamId: null })] : []),
     ...(dreamId ? [chip('dreamId', `${tr('Dream')}: ${dreams.find((dream) => String(dream.id) === dreamId)?.title ?? `#${dreamId}`}`)] : []),
     ...(priority ? [chip('priority', `${tr('Priority')}: ${priorityLabels[priority as Priority] ?? priority}`)] : []),
     ...(status ? [chip('status', `${tr('Status')}: ${workStatusLabels[status as WorkStatus] ?? status}`)] : []),

@@ -24,12 +24,13 @@ export function useRecordSearch(token: string | null, typed: string) {
       return undefined;
     }
     let current = true;
-    searchRecords(token, asked)
-      .then((results) => ({ text: asked, results, failed: false }))
-      .catch(() => ({ text: asked, results: [], failed: true }))
-      .then((next) => {
-        if (current) setAnswer(next);
-      });
+    const answerWith = (next: Answer) => {
+      if (current) setAnswer(next);
+    };
+    searchRecords(token, asked).then(
+      (results) => answerWith({ text: asked, results, failed: false }),
+      () => answerWith({ text: asked, results: [], failed: true }),
+    );
     return () => {
       current = false;
     };
