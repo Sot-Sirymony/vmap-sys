@@ -86,7 +86,7 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
     await waitFor(() => expect(followUpApi.createFollowUp).toHaveBeenCalledWith('token', expect.objectContaining({
       sourceType: 'PARTNER', sourceId: 1, kind: 'TASK', stepId: 7,
     })));
-    expect(await within(row('Dr. Mentor')).findByText(/Task:/)).toHaveTextContent('Task: Contact Dr. Mentor · In Progress · 40%');
+    expect(await within(row('Dr. Mentor')).findByText(/Task:/)).toHaveTextContent('Task: Contact Dr. Mentor · In progress · 40%');
     // V44 (FR-08): the flag offers Undo.
     expect(await screen.findByText('Task created from Dr. Mentor.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
@@ -102,7 +102,7 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
     expect(await screen.findByText('Dr. Mentor', { selector: 'td, td *' })).toBeInTheDocument();
     expect(within(row('Dr. Mentor')).getByText('Mentor')).toBeInTheDocument();
     expect(within(row('Dr. Mentor')).getByText('Identified')).toBeInTheDocument();
-    expect(within(row('Dr. Mentor')).queryByText('TO CONTACT')).not.toBeInTheDocument();
+    expect(within(row('Dr. Mentor')).queryByText('To contact')).not.toBeInTheDocument();
     expect(within(row('Health Fund')).getByText('Financial')).toBeInTheDocument();
     expect(partnerApi.listPartners).toHaveBeenCalledWith('token', 0, 10, false, 'id,desc', '', { supportType: '', status: '', dreamId: '' });
     expect(screen.getByRole('button', { name: /1 to contact/ })).toBeInTheDocument();

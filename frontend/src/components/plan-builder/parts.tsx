@@ -182,7 +182,7 @@ export function Disclosure({ label, children, open: openProp, onToggle, defaultO
   return (
     <Box>
       <MuiButton size="small" id={id} aria-expanded={open} aria-controls={regionId} onClick={toggle}
-        startIcon={open ? <ChevronDown size={ICON_SIZE.control} /> : <ChevronRight size={ICON_SIZE.control} />} sx={{ textTransform: 'none', px: 0.5 }}>
+        startIcon={open ? <ChevronDown size={ICON_SIZE.control} /> : <ChevronRight size={ICON_SIZE.control} />} sx={{ px: 0.5 }}>
         {label}
       </MuiButton>
       <Collapse in={open} unmountOnExit>

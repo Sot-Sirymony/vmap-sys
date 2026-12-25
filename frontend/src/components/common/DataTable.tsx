@@ -379,6 +379,17 @@ export function DataTable<T extends { id: number }>({
     selection.onChange(next);
   }
 
+  // V105 (FR-105-02): an archived row says so in words, beside its title.
+  const titleColumn = columns.find((column) => column.key === 'title' || column.key === 'name') ?? columns[0];
+  function cell(column: DataTableColumn<T>, row: T): ReactNode {
+    const content = column.render(row);
+    const classes = rowClassName?.(row).split(' ') ?? [];
+    // A row whose status already reads "Archived" (or that says so itself) does not say it twice.
+    const saysSo = classes.includes('says-archived') || (row as { status?: string }).status === 'ARCHIVED';
+    if (column !== titleColumn || !classes.includes('row-archived') || saysSo) return content;
+    return <>{content}<span className="archived-word">{tr('Archived')}</span></>;
+  }
+
   // FR-28.1: below the sm breakpoint the table becomes a card list — same
   // columns, stacked as label/value pairs, with the title column as the card
   // header and row actions in the header corner. Selection (a bulk-work tool)
@@ -392,7 +403,7 @@ export function DataTable<T extends { id: number }>({
   const totalSelected = selection?.selectedIds.size ?? 0;
 
   if (isNarrow) {
-    const headerColumn = columns.find((column) => column.key === 'title' || column.key === 'name') ?? columns[0];
+    const headerColumn = titleColumn;
     const actionsColumn = columns.find((column) => column.key === 'actions');
     const detailColumns = columns.filter((column) => column !== headerColumn && column !== actionsColumn);
     return (
@@ -404,7 +415,7 @@ export function DataTable<T extends { id: number }>({
             const body = mobileCard ? mobileCard(row, { moveActions: moveActionsFor(row.id) }) : (
               <>
                 <div className="table-card-header">
-                  <div className="table-card-title">{headerColumn.render(row)}</div>
+                  <div className="table-card-title">{cell(headerColumn, row)}</div>
                   {actionsColumn && <div>{actionsColumn.render(row)}</div>}
                 </div>
                 <div className="table-card-details">
@@ -463,7 +474,7 @@ export function DataTable<T extends { id: number }>({
       {selection && totalSelected > 0 && (
         <Toolbar
           className="bulk-actions-bar"
-          sx={{ gap: 1.5, flexWrap: 'wrap', bgcolor: 'action.selected', borderRadius: 'var(--style-radius-control)', mb: 1.5, minHeight: 56 }}
+          sx={{ gap: 1.5, flexWrap: 'wrap', borderRadius: 'var(--style-radius-control)', mb: 1.5, minHeight: 56 }}
         >
           <Typography className="bulk-count" variant="subtitle2" component="span">
             {tr('{count} selected', { count: totalSelected })}
@@ -536,7 +547,7 @@ export function DataTable<T extends { id: number }>({
                 )}
                 {columns.map((column) => (
                   <TableCell key={column.key} align={column.align} className={column.className} sx={column.sx}>
-                    {column.render(row)}
+                    {cell(column, row)}
                   </TableCell>
                 ))}
               </TableRow>

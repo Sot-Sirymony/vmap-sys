@@ -290,9 +290,16 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     const card = screen.getByText('No time on weekdays').closest('article') as HTMLElement;
     expect(within(card).getByText('Time · Who could help: Delegate / Assistant')).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('combobox', { name: 'Move to status' }));
+<<<<<<< HEAD
     await userEvent.click(await screen.findByRole('option', { name: 'In Progress' }));
     await waitFor(() => expect(recordChangeApi.applyRecordChanges).toHaveBeenCalledWith('token',
       [expect.objectContaining({ kind: 'OBSTACLE', id: 1, field: 'STATUS', to: 'IN_PROGRESS' })], undefined));
+=======
+    await userEvent.click(await screen.findByRole('option', { name: 'In progress' }));
+    await waitFor(() => expect(obstacleApi.updateObstacle).toHaveBeenCalledWith('token', 1, expect.objectContaining({
+      title: 'No time on weekdays', obstacleType: 'TIME', severity: 'HIGH', relatedDreamId: 1, status: 'IN_PROGRESS',
+    })));
+>>>>>>> origin/main
   });
 
   it('shows why a board move failed', async () => {

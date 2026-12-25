@@ -125,7 +125,7 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     renderPage(<CommunicationBuilderPage />);
     expect(await screen.findByText('Request for guidance', { selector: 'td, td *' })).toBeInTheDocument();
     expect(within(row('Request for guidance')).getAllByRole('cell').map((cell) => cell.textContent).slice(1, 5))
-      .toEqual(['Request for guidance', 'Dr. Mentor', 'SENT', showDay('2026-11-20')]);
+      .toEqual(['Request for guidance', 'Dr. Mentor', 'Sent', showDay('2026-11-20')]);
     expect(communicationApi.listCommunicationMessages).toHaveBeenCalledWith('token', 0, 10, false, 'id,desc', '', { partnerId: '', status: '' });
   });
 
@@ -250,7 +250,7 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit message' });
     expect(field(dialog, /^Subject/)).toHaveValue('Request for guidance');
-    await chooseOption(dialog, 'Status', 'Followed Up');
+    await chooseOption(dialog, 'Status', 'Followed up');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(communicationApi.updateCommunicationMessage).toHaveBeenCalledWith('token', 1, expect.objectContaining({
       status: 'FOLLOWED_UP', partnerId: 5, relatedDreamId: 1, request: 'Reviewing my draft',

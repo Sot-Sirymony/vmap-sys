@@ -520,7 +520,7 @@ export function ClarifyStage({ dream, content, onChange, onDreamChange, token, l
                 {unclear === 1 ? tr('1 part could be clearer.') : tr('{count} parts could be clearer.', { count: unclear })}
               </Typography>
               <Button variant="secondary" onClick={keepImproving}>{tr('Keep improving')}</Button>
-              <Button onClick={onPlanAnyway ?? onDone}>{tr('Plan anyway')}</Button>
+              <Button variant="secondary" onClick={onPlanAnyway ?? onDone}>{tr('Plan anyway')}</Button>
             </>
           )}
         </Box>

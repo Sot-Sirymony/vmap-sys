@@ -83,23 +83,23 @@ describe('VisionMapTree on a phone (BRD 85)', () => {
 
   it('changes a status in two taps with the status sheet (AC-85-05)', async () => {
     const { onDataChange } = renderTree();
-    await userEvent.click(screen.getByRole('button', { name: 'Status of Book the venue: Not Started. Change it' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Status of Book the venue: Not started. Change it' }));
     const sheet = screen.getByRole('dialog', { name: 'Change status' });
-    await userEvent.click(within(sheet).getByRole('button', { name: /^In Progress/ }));
+    await userEvent.click(within(sheet).getByRole('button', { name: /^In progress/ }));
     await waitFor(() => expect(taskApi.updateTaskStatus).toHaveBeenCalledWith('token', 30, 'IN_PROGRESS'));
     await waitFor(() => expect(onDataChange).toHaveBeenCalled());
   });
 
   it('sets a task to 50% in three taps (AC-85-05)', async () => {
     renderTree();
-    await userEvent.click(screen.getByRole('button', { name: 'Status of Book the venue: Not Started. Change it' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Status of Book the venue: Not started. Change it' }));
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '50%' }));
     await waitFor(() => expect(createProgressLog).toHaveBeenCalledWith('token', expect.objectContaining({ relatedTaskId: 30, progressPercentAfter: 50 })));
   });
 
   it('asks why a task is blocked and will not save without a reason (AC-85-06)', async () => {
     renderTree();
-    await userEvent.click(screen.getByRole('button', { name: 'Status of Book the venue: Not Started. Change it' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Status of Book the venue: Not started. Change it' }));
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Blocked/ }));
     const sheet = screen.getByRole('dialog', { name: 'What is blocking it?' });
     await userEvent.click(within(sheet).getByRole('button', { name: 'Mark as blocked' }));
@@ -173,7 +173,7 @@ describe('VisionMapTree on a phone (BRD 85)', () => {
 
   it('sets a typed progress, and goes back from Blocked without saving (FR-85-13, FR-85-14)', async () => {
     renderTree();
-    await userEvent.click(screen.getByRole('button', { name: 'Status of Book the venue: Not Started. Change it' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Status of Book the venue: Not started. Change it' }));
     const sheet = screen.getByRole('dialog', { name: 'Change status' });
     const box = within(sheet).getByRole('spinbutton', { name: 'Or type a number (0 to 100)' });
     await userEvent.clear(box);

@@ -31,7 +31,7 @@ import { useCommandPalette } from './command-palette-context';
 import { useSidebarState } from './sidebar-context';
 import { CustomiseSidebarDialog } from './CustomiseSidebarDialog';
 import { ChevronIcon, CustomiseIcon, SearchIcon } from '../common/concept-icons';
-import { BrandMark } from '../common/BrandMark';
+import { BrandMark, SidebarLogo } from '../common/BrandMark';
 import { LOGO_SIZE } from '../../design/sizes';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
@@ -122,20 +122,11 @@ function SidebarSearch() {
 
 function Brand({ collapsed }: { collapsed: boolean }) {
   return (
-    // V77: the mock's header: 26px mark, name in 14px extra-bold, caption in 12px muted.
-    <Toolbar disableGutters sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minHeight: { xs: 56, sm: 56 },
+    <Toolbar disableGutters sx={{ display: 'flex', alignItems: 'center', minHeight: { xs: 56, sm: 56 },
       pt: collapsed ? 1.5 : '18px', pb: 1.5, px: collapsed ? 0 : 2, justifyContent: collapsed ? 'center' : 'flex-start' }}>
-      <Box sx={{ display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-        {/* V77.1 (D-77.1-1, D-77.1-2): the brand mark, as on every other screen. */}
-        <BrandMark size={collapsed ? LOGO_SIZE.rail : LOGO_SIZE.sidebar} variant="color" />
-      </Box>
-      {!collapsed && (
-        <Box sx={{ overflow: 'hidden' }}>
-          <Typography sx={{ fontSize: 'var(--font-body-sm)', fontWeight: 800, fontFamily: 'inherit', lineHeight: 1.4 }} noWrap>{tr('Vision Map')}</Typography>
-          {/* V77 (FR-77-22): translated, like every other word in the sidebar. */}
-          <Typography sx={{ fontSize: 'var(--font-caption)', color: MUTED, fontFamily: 'inherit', lineHeight: 1.4 }} noWrap>{tr('Mapping System')}</Typography>
-        </Box>
-      )}
+      {collapsed
+        ? <BrandMark size={LOGO_SIZE.rail} />
+        : <SidebarLogo size={LOGO_SIZE.sidebar} label={tr('Vision Map')} />}
     </Toolbar>
   );
 }
@@ -273,12 +264,10 @@ function NavRow({ item, active, collapsed, classic, onNavigate, label }: {
         borderRadius: 'var(--radius-md)',
         color: 'var(--foreground)',
         transition: (theme) => theme.transitions.create(['background-color', 'border-color', 'color'], { duration: 120 }),
-        ...(classic ? { borderLeft: 'var(--style-nav-bar) solid transparent' } : null),
         '&:hover': { bgcolor: 'var(--sidebar-hover)' },
         '&.Mui-selected, &.Mui-selected:hover': {
           bgcolor: 'var(--sidebar-accent)',
           color: 'var(--sidebar-accent-foreground)',
-          ...(classic ? { borderLeftColor: 'primary.main' } : null),
         },
         '&.Mui-selected .MuiListItemText-primary': { fontWeight: 700 },
       }}

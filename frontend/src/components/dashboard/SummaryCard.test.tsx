@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage } from '../../test/render';
 import { stubScreen } from '../../test/screenSize';
-import { OverallProgress } from './OverallProgress';
+import { OverallProgress, TaskFigures } from './OverallProgress';
 import { SummaryCard, type PlanSummary } from './SummaryCard';
 
 const plan: PlanSummary = {
@@ -60,7 +60,7 @@ describe('SummaryCard (V89, FR-89-09 to FR-89-11)', () => {
   });
 
   it('shows the same figures as the desktop cards', () => {
-    renderPage(<OverallProgress {...plan} />);
+    renderPage(<><OverallProgress {...plan} /><TaskFigures {...plan} /></>);
     expect(screen.getByRole('img', { name: 'Overall progress: 17%' })).toBeInTheDocument();
     const pressure = screen.getByRole('region', { name: 'Task pressure' });
     expect(within(pressure).getByText('Due this month').closest('a')).toHaveTextContent('8');

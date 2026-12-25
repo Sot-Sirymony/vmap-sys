@@ -15,6 +15,9 @@ Password123
 
 ## Dashboard (V25)
 
+Since V102 the Dashboard is shorter: see [A shorter Dashboard (V102)](#a-shorter-dashboard-v102). The parts below are all still there,
+most of them inside a topic; the chart **Progress trend** is gone.
+
 The Dashboard is the first page after you sign in. It answers two questions at a glance, *what should I do next* and
 *how am I doing*, and reads in three parts from top to bottom. A preview of the design is in
 [design/v25-dashboard-preview.html](design/v25-dashboard-preview.html).
@@ -1938,6 +1941,8 @@ On a phone the board has not changed: one column at a time, chosen by the tabs.
 
 ## The Dashboard on a phone or tablet (V89)
 
+Since V102 the folded cards are inside three topics: see [A shorter Dashboard (V102)](#a-shorter-dashboard-v102).
+
 On a phone the Dashboard starts with your work.
 
 - **At the top:** your greeting, **Filters** and **+** (a new task). **Filters** holds the Vision Area and Period menus. When
@@ -2297,3 +2302,16 @@ is changed. Archived records are left out, and completed ones keep their priorit
   items count here without their names: "1 more in hidden items".
 - **A wrong address** shows "This page does not exist" with **Go to Today** and **Search**.
 - **Dates** in lists show the year only when it is not the present one.
+
+## A shorter Dashboard (V102)
+
+The first screen answers three questions: what do I do next, what is wrong, and how far am I.
+
+- **Next up** and **Overall progress** are as before, with your current dream below them.
+- **Needs attention** shows at most three lines, the most serious first: critical obstacles, blocked work, late tasks, then gaps in
+  the plan. Press a line to go there. When nothing is wrong, one line says so.
+- **Progress, Habits and growth** and **Plan quality** are three topics, each one line with its most important figure. Press one to
+  open it. VMS remembers on this device which ones you opened, for each person.
+- **One progress chart** is left, under **Progress**: steps and tasks done each week, for the last 12 weeks. Each line has its own
+  shape as well as its own colour. Press a name to hide or show its line, or choose **View as table**.
+- Figures that need a week plan first are one line, such as "3 figures start when you plan this week", with **Plan your week**.

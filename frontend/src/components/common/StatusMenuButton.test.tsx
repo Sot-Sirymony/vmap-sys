@@ -9,11 +9,11 @@ describe('StatusMenuButton', () => {
   it('opens the choices in the order of the phone, and changes the status with the keyboard', async () => {
     const onStatus = vi.fn();
     renderPage(<StatusMenuButton status="NOT_STARTED" title="Call the bank" onStatus={onStatus} />);
-    const button = screen.getByRole('button', { name: 'Status of Call the bank: Not Started. Change it' });
+    const button = screen.getByRole('button', { name: 'Status of Call the bank: Not started. Change it' });
     button.focus();
     await userEvent.keyboard('{Enter}');
     const items = within(screen.getByRole('menu')).getAllByRole('menuitem');
-    expect(items.map((item) => item.textContent)).toEqual(['Not Started(now)', 'In Progress', 'Waiting', 'Blocked', 'Completed', 'Paused']);
+    expect(items.map((item) => item.textContent)).toEqual(['Not started(now)', 'In progress', 'Waiting', 'Blocked', 'Completed', 'Paused']);
     await userEvent.keyboard('{ArrowDown}{Enter}');
     expect(onStatus).toHaveBeenCalledWith('IN_PROGRESS');
     await waitFor(() => expect(button).toHaveFocus());

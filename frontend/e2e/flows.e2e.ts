@@ -99,6 +99,8 @@ test('plan, milestone, PDF, commitment and the objectives card', async ({ page }
   await expect(page.getByText('First action: Call the bank')).toBeVisible();
 
   await page.goto('/');
+  // V102: the objectives are in the topic Progress.
+  await page.getByRole('button', { name: /^Progress/ }).click();
   await expect(page.getByText('Dreams written and ranked: 1')).toBeVisible();
   await expect(page.getByText('Milestones reached: 1')).toBeVisible();
 });
@@ -153,7 +155,8 @@ test('NFR-01: the whole daily check-in fits a phone and takes a handful of taps'
 
 test('Change on the Dashboard\'s reminders line opens the settings, and the email saved there is kept', async ({ page }) => {
   await page.goto('/');
-  // V89 (D-89-1): the Dashboard has one line; the settings are on Account settings.
+  // V89 (D-89-1): the Dashboard has one line; the settings are on Account settings. V102: it is in Habits and growth.
+  await page.getByRole('button', { name: /^Habits and growth/ }).click();
   await page.getByRole('link', { name: /^Reminders.*Change$/ }).click();
   await expect(page).toHaveURL(/\/settings\/account#reminders$/);
   await expect(page.getByText(`Reminders now go to ${seed.email}.`, { exact: false })).toBeVisible();

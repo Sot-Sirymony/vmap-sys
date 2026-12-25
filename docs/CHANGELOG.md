@@ -17,7 +17,31 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+<<<<<<< HEAD
 ## 103.0.0 — Working directly in the lists and boards (phases 2 and 3 built; phase 4 to come)
+=======
+## 105.0.0 — One look, and settings that are easy to find
+
+Implements [BRD 105.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v105.0.0.md) on the recommended answers to
+D-105-1 to D-105-7 (all option A), taken because the request was to build all phases. Frontend only: no migration, no
+new endpoint, no new library.
+
+- **Phase 2, reading (FR-105-01 to FR-105-06).** Tile tints have their own values in dark mode, so the Energy budget and
+  "Needs your attention" can be read. Archived rows and cards are muted text at full strength and say "Archived". No
+  text is under 12 px (13 px in Khmer) and text fields are never under 16 px, also with Text size Small: captions and
+  fields of people who chose Small are now larger. Khmer has a line height of 1.7, and 1.5 for titles, set in one place.
+  New checks: `design/modeColours.v105.test.ts` and `e2e/readingV105.e2e.ts`.
+- **Phase 3, one look (FR-105-07 to FR-105-17, FR-105-32).** Status and priority words are in sentence case. Coloured
+  side stripes are gone: a line above or a "New" chip says the same. Information boxes and the selected-rows bar are
+  neutral or blue, no longer turquoise, and the glow on the sign-in pages is removed. Each page has one solid button,
+  now checked on every page of a signed-in person, and buttons that start a delete are outlined. On a computer the
+  coach button is in the top bar; with a record panel open it stands in the other corner, and on a phone it waits until
+  the panel closes. `DESIGN.md` records the decisions. New check: `e2e/oneLookV105.e2e.ts`.
+
+---
+
+## 103.0.0 — Working directly in the lists and boards (phase 2 built; phases 3 and 4 to come)
+>>>>>>> origin/main
 
 Implements [BRD 103.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v103.0.0.md) on the recommended option of
 D-103-1 to D-103-8. No migration.
@@ -62,7 +86,7 @@ D-102.1-5 (all option A). Migration V181 adds `hidden` to vision areas, dreams, 
 
 ---
 
-## 102.0.0 — Restore brings back what was archived; one truth; a shorter Dashboard (phases 2 and 3 built and verified; Khmer review and UAT to do)
+## 102.0.0 — Restore brings back what was archived; one truth; a shorter Dashboard (phases 2 to 4 built and verified; Khmer review and UAT to do)
 
 Implements [BRD 102.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102.0.0.md) on the answers to D-102-1 to D-102-5 (all option A).
 
@@ -101,6 +125,16 @@ Implements [BRD 102.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102
   files always show the year, because they are kept and read later.
 - **With show and hide (V102.1):** hidden items count in every figure, as in the report, and are not named; "1 more in hidden
   items" says how many. A hidden critical obstacle also keeps "All clear" away.
+
+**Phase 4, a shorter Dashboard (WP3).** Screens only: no migration, no change of the server, no new library.
+
+- **The first screen (FR-102-16)** holds Next up, **Needs attention**, Overall progress and the current dream.
+- **Needs attention (FR-102-17)** has at most three lines, the most serious first, each with one way on.
+- **Three folded topics (FR-102-18):** Progress, Habits and growth, Plan quality. Each line shows its main figure; what a person
+  opened stays open for them on that device. They take the place of the folds for phones of V89.
+- **One progress chart (FR-102-19):** steps and tasks done each week, with a shape for each line. The chart "Progress trend" is
+  gone; every other figure is still there.
+- **Figures that cannot be measured yet are one line (FR-102-20),** and no heading appears twice (FR-102-21).
 
 ---
 

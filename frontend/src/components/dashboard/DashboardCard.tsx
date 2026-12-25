@@ -22,8 +22,8 @@ type DashboardCardProps = {
   icon?: LucideIcon;
   tone?: DashboardCardTone;
   /**
-   * 'rail' is the comp's pressure tile: a colour bar on the left edge, the
-   * count tinted to match, the icon as a low-opacity watermark on the right.
+   * 'rail' is the pressure tile: the count in the colour of its tone and the
+   * icon as a low-opacity watermark on the right (no side stripe, V105).
    * 'plain' (default) is the quiet portfolio tile: caps label over the number.
    */
   variant?: 'rail' | 'plain';
@@ -58,9 +58,6 @@ export function DashboardCard({ label, value, icon: Icon, tone = 'neutral', vari
           : {}),
       }}
     >
-      {variant === 'rail' && (
-        <Box aria-hidden sx={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, bgcolor: tinted ? fg : 'primary.main' }} />
-      )}
       <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography

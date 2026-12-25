@@ -57,7 +57,8 @@ export function CoachCommentsCard({ token }: { token: string | null }) {
         <Stack spacing={1.5}>
           {error && <Alert severity="error">{error}</Alert>}
           {comments.slice(0, SHOWN).map((comment) => (
-            <Box key={comment.id} sx={{ borderLeft: 3, borderColor: comment.readAt ? 'divider' : 'primary.main', pl: 1.5 }}>
+            <Box key={comment.id} sx={{ borderTop: 1, borderColor: 'divider', pt: 1 }}>
+              {!comment.readAt && <Chip size="small" color="primary" label={tr('New')} sx={{ mr: 1 }} />}
               <Typography variant="caption" color="text.secondary">
                 {comment.coachName ?? tr('Your coach')} · {formatDate(new Date(comment.createdAt))}
                 {comment.targetTitle ? ` · ${comment.targetTitle}` : ''}

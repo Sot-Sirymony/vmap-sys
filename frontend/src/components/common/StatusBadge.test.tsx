@@ -12,7 +12,7 @@ describe('StatusBadge', () => {
   it('renders readable status text', () => {
     render(<StatusBadge status="IN_PROGRESS" />);
 
-    expect(screen.getByText('IN PROGRESS')).toBeInTheDocument();
+    expect(screen.getByText('In progress')).toBeInTheDocument();
   });
 
   it('gives each status its own color from the shared palette', () => {
@@ -26,8 +26,8 @@ describe('StatusBadge', () => {
     // Blocked is orange and completed is green. The whole point of the palette
     // is that these two never collide, so assert they differ rather than
     // pinning the exact rgba strings.
-    const blocked = getComputedStyle(chipFor('BLOCKED')).backgroundColor;
-    const completed = getComputedStyle(chipFor('COMPLETED')).backgroundColor;
+    const blocked = getComputedStyle(chipFor('Blocked')).backgroundColor;
+    const completed = getComputedStyle(chipFor('Completed')).backgroundColor;
 
     expect(blocked).not.toBe('');
     expect(blocked).not.toBe(completed);
@@ -36,7 +36,7 @@ describe('StatusBadge', () => {
   it('falls back to a neutral tint for an unknown status', () => {
     render(<StatusBadge status="NOT_A_REAL_STATUS" />);
 
-    expect(chipFor('NOT A REAL STATUS')).toBeInTheDocument();
+    expect(chipFor('Not a real status')).toBeInTheDocument();
   });
 });
 

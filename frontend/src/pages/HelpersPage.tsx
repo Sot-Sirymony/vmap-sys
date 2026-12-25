@@ -390,7 +390,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
             {helper.archived ? (
               <>
                 <Button variant="secondary" onClick={() => restore(helper)}>{tr('Restore')}</Button>
-                <Button variant="danger" onClick={() => setDeleting(helper)}>{tr('Delete permanently')}</Button>
+                <Button variant="dangerOutline" onClick={() => setDeleting(helper)}>{tr('Delete permanently')}</Button>
               </>
             ) : (
               <Button variant="secondary" onClick={() => archive(helper)}>{tr('Archive')}</Button>
@@ -438,7 +438,6 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
             <Link href={helper.linkUrl} target="_blank" rel="noopener noreferrer" sx={{ ml: 1 }}
               aria-label={tr('Open the link for {name}', { name: helper.name })}>{tr('Link')}</Link>
           )}
-          {helper.archived && <Chip size="small" variant="outlined" label={tr('Archived')} sx={{ ml: 1 }} />}
         </>
       ),
     },

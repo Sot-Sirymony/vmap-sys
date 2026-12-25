@@ -14,7 +14,7 @@ describe('startApp', () => {
     const root = document.createElement('div');
     document.body.append(root);
     await act(async () => startApp(root));
-    expect(await screen.findByRole('heading', { name: 'Vision Map' }, { timeout: 10_000 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Vision Mapping Management System' }, { timeout: 10_000 })).toBeInTheDocument();
     expect(root.querySelector('input[type="password"]')).not.toBeNull();
   }, 30_000);
 });

@@ -198,7 +198,7 @@ describe('type and icon sizes come from tokens (V77.1)', () => {
 
   it('never sets text under 12px in the type tokens', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/styles/global.css'), 'utf8');
-    for (const match of css.matchAll(/--font-[a-z-]+:\s*([0-9.]+)rem/g)) {
+    for (const match of css.matchAll(/--font-[a-z-]+:\s*(?:max\()?([0-9.]+)rem/g)) {
       expect(Number(match[1]) * 16).toBeGreaterThanOrEqual(12);
     }
   });
@@ -221,5 +221,45 @@ describe('type and icon sizes come from tokens (V77.1)', () => {
     expect(fontSizeOffenders(planted)).toHaveLength(1);
     expect(iconSizeOffenders(planted)).toHaveLength(1);
     expect(conceptIconOffenders(planted)).toHaveLength(1);
+  });
+});
+
+/** BRD 105 (FR-105-09, FR-105-12): no coloured stripe at the side, and no capitals by style. */
+function stripeOffenders(files: { path: string; text: string }[]): string[] {
+  return files.flatMap((file) => [...file.text.matchAll(/border(?:Left|InlineStart)(?:Width|Color)?:\s*(?:[2-9]|'[^']*(?:[2-9]px|var\(--style-nav-bar\)|\.main)[^']*'|`[^`]*`)|left: 0, top: 0, bottom: 0, width: \d/g)]
+    .map((match) => `${file.path}: ${match[0]}`));
+}
+
+/** Neutral rules that are not stripes: the Today marker of the Timeline is a line on a time axis. */
+const AXIS_LINES = /\.vm-timeline/;
+
+function cssStripeOffenders(css: string): string[] {
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  return [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, selector, body]) => {
+    if (AXIS_LINES.test(selector)) return [];
+    return [...body.matchAll(/border-(?:left|inline-start): [2-9]px solid (?!var\(--border\))[^;]+|box-shadow: inset [2-9]px 0 [^;]+/g)]
+      .map((match) => `${selector.trim()}: ${match[0]}`);
+  });
+}
+
+const CAPITALS = /textTransform:\s*'(?:uppercase|capitalize)'|text-transform:\s*(?:uppercase|capitalize)|className="[^"]*\buppercase\b/g;
+
+describe('one look (V105)', () => {
+  const css = readFileSync(resolve(process.cwd(), 'src/styles/global.css'), 'utf8');
+
+  it('draws no stripe at the side of a card, box or message', () => {
+    const found = [...stripeOffenders(FILES), ...cssStripeOffenders(css)];
+    expect(found, found.join('\n')).toEqual([]);
+  });
+
+  it('writes no word in capitals by style', () => {
+    const found = [...FILES, { path: 'global.css', text: css }].flatMap((file) => [...file.text.matchAll(CAPITALS)].map((match) => `${file.path}: ${match[0]}`));
+    expect(found, found.join('\n')).toEqual([]);
+  });
+
+  it('fails when a stripe or capitals are added', () => {
+    expect(stripeOffenders([{ path: 'p.tsx', text: "sx={{ borderLeft: 3, borderColor: 'divider' }} sx={{ borderLeft: '4px solid var(--primary)' }}" }])).toHaveLength(2);
+    expect(cssStripeOffenders('.toast { border-left: 3px solid var(--st-done); }')).toHaveLength(1);
+    expect('text-transform: uppercase'.match(CAPITALS)).toHaveLength(1);
   });
 });

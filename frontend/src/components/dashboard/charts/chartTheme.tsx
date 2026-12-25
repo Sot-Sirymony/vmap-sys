@@ -93,16 +93,3 @@ export function useChartTheme(): ChartTheme {
     // accent and backgroundTone change the CSS variables buildChartTheme reads.
   }, [resolvedMode, reduced, accent, backgroundTone, highContrast, interfaceStyle]);
 }
-
-/**
- * A vertical gradient for area fills, 18% → 0% of the series colour.
- * Use inside <defs>: `<AreaGradient id="trend" color={theme.brand} />`, then `fill="url(#trend)"`.
- */
-export function AreaGradient({ id, color }: { id: string; color: string }) {
-  return (
-    <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
-      <stop offset="0%" stopColor={color} stopOpacity={0.18} />
-      <stop offset="100%" stopColor={color} stopOpacity={0} />
-    </linearGradient>
-  );
-}

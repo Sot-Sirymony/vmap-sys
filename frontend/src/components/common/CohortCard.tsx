@@ -64,7 +64,7 @@ export function CohortCard({ token }: { token: string | null }) {
                   <Input aria-label={tr('Join code')} autoComplete="off" value={code} onChange={(event) => setCode(event.target.value)} />
                 </label>
               </Box>
-              <Button type="submit" disabled={busy || !code.trim()}>{tr('Join')}</Button>
+              <Button type="submit" variant="secondary" disabled={busy || !code.trim()}>{tr('Join')}</Button>
             </Box>
           )}
           {cohort?.cohortId && token && (

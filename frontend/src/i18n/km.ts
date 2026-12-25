@@ -8153,6 +8153,25 @@ export const km: Record<string, string> = {
   'A goal past its target date, or with a blocked task or a critical obstacle.': 'គោលដៅហួសកាលបរិច្ឆេទ ឬមានកិច្ចការជាប់គាំង ឬឧបសគ្គធ្ងន់ធ្ងរ។',
   'See why': 'មើលមូលហេតុ',
 
+  // V102 phase 4: the shorter Dashboard.
+  'Everything to fix in the plan': 'អ្វីៗទាំងអស់ដែលត្រូវកែក្នុងផែនការ',
+  'Obstacles, partners and reviews': 'ឧបសគ្គ ដៃគូ និងការពិនិត្យ',
+  '{n} figure(s) start when you plan this week: {names}.': 'តួលេខ {n} ចាប់ផ្ដើមនៅពេលអ្នករៀបផែនការសប្ដាហ៍នេះ៖ {names}។',
+  '{n} figure(s) start when you plan your first week: {names}.': 'តួលេខ {n} ចាប់ផ្ដើមនៅពេលអ្នករៀបផែនការសប្ដាហ៍ដំបូងរបស់អ្នក៖ {names}។',
+  'Plan your week': 'រៀបផែនការសប្ដាហ៍របស់អ្នក',
+  'This week: {done} of {planned} planned step(s) done': 'សប្ដាហ៍នេះ៖ រួចរាល់ {done} ក្នុងចំណោម {planned} ជំហានដែលបានគ្រោង',
+  'No steps planned for this week': 'មិនទាន់មានជំហានគ្រោងសម្រាប់សប្ដាហ៍នេះ',
+  '{n} kind(s) of problems to fix': 'បញ្ហា {n} ប្រភេទត្រូវកែ',
+  'Habits and growth': 'ទម្លាប់ និងការលូតលាស់',
+  'Plan quality': 'គុណភាពផែនការ',
+  'Steps and tasks done each week': 'ជំហាន និងកិច្ចការដែលរួចរាល់ក្នុងសប្ដាហ៍នីមួយៗ',
+  'The last 12 weeks. Press a name to hide or show its line.': '១២ សប្ដាហ៍ចុងក្រោយ។ ចុចឈ្មោះ ដើម្បីលាក់ ឬបង្ហាញបន្ទាត់របស់វា។',
+  'Nothing is blocked, late or missing in your plan.': 'គ្មានអ្វីជាប់គាំង ហួសកំណត់ ឬខ្វះក្នុងផែនការរបស់អ្នកទេ។',
+  'A blocker on a whole dream or goal has no clear next action. Put it on the step it holds up.': 'ឧបសគ្គលើក្ដីសុបិន ឬគោលដៅទាំងមូល គ្មានសកម្មភាពបន្ទាប់ច្បាស់លាស់ទេ។ ដាក់វាលើជំហានដែលវារារាំង។',
+  '{n} open critical obstacle(s)': 'ឧបសគ្គធ្ងន់ធ្ងរ {n} មិនទាន់ដោះស្រាយ',
+  '{n} blocked': 'ជាប់គាំង {n}',
+  '{n} late task(s)': 'កិច្ចការហួសកំណត់ {n}',
+  'Open the list': 'បើកបញ្ជី',
   // V101 (BRD V101.0.0): page names, keyboard, Daily Log and the page of a dream (docs/km-review-v101.csv).
   'Skip to the page': 'រំលងទៅទំព័រ',
   'Sign in with Google': 'ចូលដោយ Google',
@@ -8261,6 +8280,7 @@ export const km: Record<string, string> = {
   'Select all {count} results': 'ជ្រើសរើសលទ្ធផលទាំង {count}',
   'Complete "{title}"?': 'បញ្ចប់ «{title}»?',
   'Nothing was changed': 'គ្មានអ្វីត្រូវបានប្ដូរទេ',
+<<<<<<< HEAD
   '{field} of {title}:': '{field} របស់ {title}៖',
   '"{title}" now has {priority} priority.': '«{title}» ឥឡូវមានអាទិភាព {priority}។',
   '"{title}" now has {severity} severity.': '«{title}» ឥឡូវមានកម្រិតធ្ងន់ធ្ងរ {severity}។',
@@ -8272,4 +8292,11 @@ export const km: Record<string, string> = {
   'Open it': 'បើកវា',
   "This is after the step's date, {date}.": 'នេះក្រោយកាលបរិច្ឆេទរបស់ជំហាន {date}។',
   'Change it': 'ប្ដូរវា',
+=======
+
+  // V105 — status words in sentence case (D-105-4).
+  'Followed up': 'បានតាមដាន',
+  'In review': 'កំពុងពិនិត្យ',
+  'The blocker will sit on the new step and move to In progress.': 'ឧបសគ្គនឹងស្ថិតនៅលើជំហានថ្មី ហើយប្តូរទៅជា កំពុងដំណើរការ។',
+>>>>>>> origin/main
 };
