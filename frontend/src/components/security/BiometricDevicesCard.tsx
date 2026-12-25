@@ -160,7 +160,7 @@ export function BiometricDevicesCard({ token }: { token: string | null }) {
             <Typography variant="body2">{tr('You can save up to 10 devices. Remove one first.')}</Typography>
           )}
           {data.allowed && supported && !full && !adding && (
-            <Button disabled={busy} onClick={() => { setName(suggestedDeviceName()); setAdding(true); }}>{tr('Add this device')}</Button>
+            <Button variant="secondary" disabled={busy} onClick={() => { setName(suggestedDeviceName()); setAdding(true); }}>{tr('Add this device')}</Button>
           )}
           {data.allowed && supported && !full && adding && (
             <Stack spacing={1}>

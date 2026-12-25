@@ -390,7 +390,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
             {helper.archived ? (
               <>
                 <Button variant="secondary" onClick={() => restore(helper)}>{tr('Restore')}</Button>
-                <Button variant="danger" onClick={() => setDeleting(helper)}>{tr('Delete permanently')}</Button>
+                <Button variant="dangerOutline" onClick={() => setDeleting(helper)}>{tr('Delete permanently')}</Button>
               </>
             ) : (
               <Button variant="secondary" onClick={() => archive(helper)}>{tr('Archive')}</Button>

@@ -29,6 +29,9 @@ function markText(mark: StageMark) {
 // V76 (NFR-76-02): the words carry the status; green and orange text were too pale to read on a light page.
 const markColor = (mark: StageMark) => (mark.state === 'fix' ? 'text.primary' : 'text.secondary');
 
+/** The stage you are on: the primary tint and a thicker blue line. */
+const PRESENT_STAGE = { bgcolor: 'var(--accent)', borderColor: 'primary.main', borderWidth: 2, fontWeight: 700 } as const;
+
 /**
  * V53 (FR-53-02, FR-53-03, NFR-53-02): the six stages as a list, the current
  * one marked, each with Done, To do or "{n} to fix". Below 600 px it shows
@@ -55,16 +58,16 @@ export function BuilderStepper({ stage, marks, onChoose }: {
             <Box component="li" key={item.id} sx={{ flex: phone ? '0 0 auto' : '1 1 120px', minWidth: 0 }}>
               {phone ? (
                 <MuiButton aria-current={current ? 'step' : undefined} aria-label={label} onClick={() => onChoose(item.id)}
-                  variant={current ? 'contained' : 'outlined'} size="small"
-                  sx={{ minWidth: 44, width: 44, height: 44, borderRadius: '50%', p: 0, borderColor: markColor(mark) }}>
+                  variant="outlined" size="small"
+                  sx={{ minWidth: 44, width: 44, height: 44, borderRadius: '50%', p: 0, borderColor: markColor(mark), ...(current ? PRESENT_STAGE : null) }}>
                   {mark.state === 'done' && !current ? '✓' : position + 1}
                 </MuiButton>
               ) : (
                 <MuiButton aria-current={current ? 'step' : undefined} onClick={() => onChoose(item.id)} fullWidth
-                  variant={current ? 'contained' : 'outlined'} size="small"
-                  sx={{ textTransform: 'none', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', py: 0.5, height: '100%' }}>
+                  variant="outlined" size="small"
+                  sx={{ flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', py: 0.5, height: '100%', ...(current ? PRESENT_STAGE : null) }}>
                   <Box component="span" sx={{ fontWeight: 600 }}>{`${position + 1}. ${tr(item.label)}`}</Box>
-                  <Box component="span" sx={{ fontSize: 'var(--font-caption)', color: current ? 'inherit' : markColor(mark) }}>{markText(mark)}</Box>
+                  <Box component="span" sx={{ fontSize: 'var(--font-caption)', color: markColor(mark) }}>{markText(mark)}</Box>
                 </MuiButton>
               )}
             </Box>
@@ -102,7 +105,7 @@ export function ProgressLine({ stage, fixCount, onOpenFixes, saveState, savedAt,
         {tr('Stage {number} of {total}', { number: index + 1, total: STAGES.length })} · {tr(STAGES[index].label)} ·{' '}
       </Typography>
       {fixCount > 0 ? (
-        <MuiButton size="small" color="warning" variant="outlined" onClick={onOpenFixes} aria-haspopup="dialog" sx={{ textTransform: 'none' }}>
+        <MuiButton size="small" color="warning" variant="outlined" onClick={onOpenFixes} aria-haspopup="dialog">
           {tr('{count} to fix', { count: fixCount })}
         </MuiButton>
       ) : (
@@ -166,7 +169,7 @@ export function ThingsToFix({ open, problems, onClose, onShowMe }: {
             <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 1 }}>
               {items.map((problem) => (
                 <Box component="li" key={problem.id}
-                  sx={{ borderLeft: 3, borderColor: problem.level === 'error' ? 'error.main' : 'warning.main', pl: 1.5, display: 'grid', gap: 0.5 }}>
+                  sx={{ borderTop: 1, borderColor: 'divider', pt: 1, display: 'grid', gap: 0.5 }}>
                   <Typography variant="body2">
                     {problem.title ? <strong>{`${problem.title}: `}</strong> : null}{tr(problem.message, problem.values)}
                   </Typography>

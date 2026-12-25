@@ -68,7 +68,7 @@ export function BlockerAnalysisResult({ analysis, dreamId, tasks, token, onDataC
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }} aria-label={tr('Blocker summary')}>
             <Chip size="small" color="error" variant="outlined" label={tr('{count} blocked', { count: analysis.blockedCount })} />
             <Chip size="small" color="warning" variant="outlined" label={tr('{count} waiting', { count: analysis.waitingCount })} />
-            <Chip size="small" color="info" variant="outlined" label={tr('{count} need a helper', { count: analysis.gapCount })} />
+            <Chip size="small" variant="outlined" label={tr('{count} need a helper', { count: analysis.gapCount })} />
             <Chip size="small" variant="outlined" label={tr('{count} later step(s) held up', { count: analysis.heldUpSteps })} />
           </Box>
           {analysis.pattern && (
@@ -187,7 +187,7 @@ function CandidateCard({ item, onMark, onDismiss }: { item: BlockerCandidate; on
         <Typography variant="body2"><strong>{tr('Resources say')}:</strong> {item.resources}</Typography>
       )}
       {(item.suggestedReason || item.suggestedType) && (
-        <Box sx={{ borderLeft: 3, borderColor: 'secondary.main', pl: 1.5, display: 'grid', gap: 0.5 }}>
+        <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 1, display: 'grid', gap: 0.5 }}>
           <Chip size="small" variant="outlined" label={tr('AI suggestion')} sx={{ justifySelf: 'start' }} />
           {item.suggestedType && <Typography variant="body2"><strong>{tr('Missing')}:</strong> {tr(obstacleTypeLabels[item.suggestedType])}</Typography>}
           {item.suggestedReason && <Typography variant="body2">{item.suggestedReason}</Typography>}
@@ -234,8 +234,7 @@ function BlockerCard({ item, rank, dreamId, task, onBreakDown }: {
 
   return (
     <Box
-      sx={{ display: 'grid', gap: 0.75, p: 1.5, border: 1, borderColor: 'divider', borderLeft: 4,
-        borderLeftColor: `${KIND_COLORS[item.kind]}.main`, borderRadius: 'var(--style-radius-control)' }}
+      sx={{ display: 'grid', gap: 0.75, pt: 1.5, borderTop: 1, borderColor: 'divider' }}
       aria-label={tr('Blocker {rank}: {title}', { rank, title: item.title })}
     >
       <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -269,7 +268,7 @@ function BlockerCard({ item, rank, dreamId, task, onBreakDown }: {
         </Typography>
       )}
       {(item.rootCause || item.firstMove || item.helper) && (
-        <Box sx={{ borderLeft: 3, borderColor: 'secondary.main', pl: 1.5, display: 'grid', gap: 0.5 }}>
+        <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 1, display: 'grid', gap: 0.5 }}>
           <Chip size="small" variant="outlined" label={tr('AI suggestion')} sx={{ justifySelf: 'start' }} />
           {item.rootCause && <Typography variant="body2"><strong>{tr('Likely root cause')}:</strong> {item.rootCause}</Typography>}
           {item.firstMove && <Typography variant="body2"><strong>{tr('First move')}:</strong> {item.firstMove}</Typography>}

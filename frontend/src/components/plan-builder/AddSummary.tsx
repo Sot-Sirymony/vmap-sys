@@ -16,7 +16,7 @@ function Names({ label, names }: Readonly<{ label: string; names: string[] }>) {
   return (
     <Box component="li" sx={{ flexBasis: open ? '100%' : 'auto' }}>
       <MuiButton size="small" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}
-        sx={{ textTransform: 'none', px: 0.5, minWidth: 0, textDecoration: 'underline', textUnderlineOffset: 3 }}>
+        sx={{ px: 0.5, minWidth: 0, textDecoration: 'underline', textUnderlineOffset: 3 }}>
         {label}
       </MuiButton>
       {open && (
@@ -67,7 +67,7 @@ export function AddSummary({ preview, rhythm, onOpen }: Readonly<{
               <Box component="li" key={`${change.kind}:${change.itemKey ?? ''}`}>
                 <MuiButton size="small" onClick={() => onOpen(change.kind === 'STEP_COMPLEX'
                   ? { stage: 'TASKS', itemKey: change.itemKey ?? undefined, field: 'title' } : { stage: 'WHEN' })}
-                  sx={{ textTransform: 'none', px: 0.5, textAlign: 'left', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+                  sx={{ px: 0.5, textAlign: 'left', textDecoration: 'underline', textUnderlineOffset: 3 }}>
                   {change.kind === 'STEP_COMPLEX' ? tr('Step "{step}" becomes complex', { step: change.title ?? '' })
                     : tr("The reviews you chose replace this dream's current ones")}
                 </MuiButton>

@@ -204,7 +204,7 @@ export function Header() {
             size="small"
             color="inherit"
             startIcon={<Bug size={ICON_SIZE.control} />}
-            sx={{ textTransform: 'none' }}
+           
           >
             {t('Report an issue')}
           </Button>
@@ -228,6 +228,8 @@ export function Header() {
         )}
 
         <AppearanceMenu />
+        {/* V105 (FR-105-17): room for the assistant's fixed button. */}
+        <span className="assistant-slot" aria-hidden="true" />
       </Toolbar>
       {reportOpen && <ReportIssueModal onClose={() => setReportOpen(false)} />}
     </AppBar>

@@ -134,7 +134,7 @@ export function BulkArchiveAction({ selectedIds, onSelectionChange, items, entit
         </Button>
       )}
       {onDeletePermanently && archivedRows.length > 0 && (
-        <Button type="button" variant="danger" onClick={() => ask('delete', archivedRows)}>
+        <Button type="button" variant="dangerOutline" onClick={() => ask('delete', archivedRows)}>
           {tr('Delete permanently ({count})', { count: archivedRows.length })}
         </Button>
       )}

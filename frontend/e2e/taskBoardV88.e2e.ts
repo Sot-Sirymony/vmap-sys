@@ -260,7 +260,7 @@ test.describe('phone board (AC-88-14)', () => {
 
   test('a long step name or a pasted link never pushes a card past its edge', async ({ page }) => {
     await openBoard(page);
-    for (const tab of [/Not Started/, /In Progress/, /Blocked/]) {
+    for (const tab of [/Not started/, /In progress/, /Blocked/]) {
       await page.getByRole('tab', { name: tab }).click();
       await expect(page.locator('.list-card').first()).toBeVisible();
       const outside = await page.locator('.list-card').evaluateAll((cards) => cards.flatMap((item) => {

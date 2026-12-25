@@ -1581,10 +1581,6 @@ html[data-style="tracker"] {
   vertical-align: middle;
 }
 
-.lozenge-upper {
-  font-size: var(--font-caption);
-}
-
 /* BRD 26 §5.6 — below 600px the sidebar drawer and the hero card use the
  * solid fallback; the header keeps glass. */
 @media (max-width: 599.95px) {
@@ -2061,13 +2057,13 @@ button:focus-visible,
   align-items: center;
   gap: 12px;
   padding: 12px 18px;
-  background: var(--info-bg);
-  border-color: var(--info-border);
+  background: var(--accent);
+  border-color: var(--border);
 }
 
 .bulk-actions-bar .bulk-count {
   font-weight: 600;
-  color: var(--info-strong);
+  color: var(--foreground);
 }
 
 .data-table tr.row-archived td {
@@ -2117,12 +2113,6 @@ button:focus-visible,
   color: var(--primary);
 }
 
-
-.list-card--blocked {
-  /* BRD 41 §4.3: Tracker's red edge comes from its lozenge palette; the other
-     styles keep the orange (the --lz-* variables exist only in Tracker). */
-  box-shadow: inset 3px 0 0 var(--lz-red-bold-bg, #d83b01);
-}
 
 /* BRD 41 §4.3 — board card anatomy: title, place and due date, then code,
  * priority and owner along the bottom edge. */
@@ -2360,7 +2350,6 @@ button:focus-visible,
   padding: 10px 16px;
   border-radius: var(--style-radius-menu);
   border: var(--style-floating-border);
-  border-left: 3px solid var(--st-done);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2370,18 +2359,6 @@ button:focus-visible,
 }
 
 /* FR-25.1 nudge toasts: the action button rides inside the toast. */
-.toast--info {
-  border-left-color: var(--st-moving);
-}
-
-.toast--warning {
-  border-left-color: var(--st-waiting);
-}
-
-.toast--error {
-  border-left-color: var(--destructive);
-}
-
 .toast-icon {
   flex: none;
   color: var(--st-done);
@@ -3036,21 +3013,6 @@ button:focus-visible,
   box-shadow: var(--shadow-8);
 }
 
-/* The comp's corner gradient mesh, derived from the accent instead of two
-   hard-coded blues so it tints along with the appearance settings. */
-.auth-card-glow {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--primary) 14%, transparent) 0%, transparent 50%),
-    radial-gradient(circle at 0% 100%, color-mix(in srgb, var(--primary) 8%, transparent) 0%, transparent 50%);
-}
-
-/* Content sits above the glow overlay without each block naming a z-index. */
-.auth-card > :not(.auth-card-glow) {
-  position: relative;
-}
 
 .auth-head {
   display: flex;
@@ -3878,15 +3840,15 @@ button:focus-visible,
 }
 
 .map-children--1 {
-  border-left: 2px solid color-mix(in srgb, var(--primary) 35%, transparent);
+  border-left: 2px solid var(--border);
 }
 
 .map-children--2 {
-  border-left: 2px solid color-mix(in srgb, var(--primary) 22%, transparent);
+  border-left: 2px solid var(--border);
 }
 
 .map-children--3 {
-  border-left: 2px solid color-mix(in srgb, var(--primary) 12%, transparent);
+  border-left: 2px solid var(--border);
 }
 
 /* Quick-add affordance: present but quiet until hovered or focused (FR-24.3). */
@@ -4025,7 +3987,7 @@ button:focus-visible,
 }
 
 .map-nudge--strong svg {
-  color: var(--info-strong);
+  color: var(--primary);
 }
 
 .table-title-link {
@@ -7201,25 +7163,40 @@ td :is(.link-button, .record-open, .blocker-rollup, .MuiLink-button) {
   }
 }
 
-/* V78 (FR-78-07): while the floating coach button shows, the page ends with room
-   for it, so it never covers the last table column, a card corner or a button.
-   The button is 56px, 24px from the bottom (88px on phones, above the bottom bar). */
-body:has(.dream-coach-fab) .page-shell {
-  padding-bottom: 96px;
+/* V105 (FR-105-17): the assistant's button has a place of its own in the top
+   bar, so it never lies on a control or a status, wherever the page is
+   scrolled. It stays fixed above dialogs, so the coach opens over a form. */
+.assistant-slot {
+  display: none;
+  flex: 0 0 44px;
+  height: 44px;
 }
 
-@media (max-width: 899.95px) {
-  body:has(.dream-coach-fab) .page-shell {
-    padding-bottom: 160px;
-  }
+body:has(.dream-coach-fab) .assistant-slot {
+  display: block;
 }
 
-/* V99 (FR-99-26, S-1): the assistant's round button has its own column beside
-   Build my plan, so it never lies on Next. On a phone it is in the top bar. */
-@media (min-width: 600px) {
-  body:has(.dream-coach-fab) .plan-builder-body {
-    padding-right: 72px;
-  }
+.dream-coach-fab.MuiFab-root {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: 16px;
+  bottom: auto;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  color: var(--foreground);
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Classic and Tracker have a 56px bar. */
+:root:is([data-style="classic"], [data-style="tracker"]) .dream-coach-fab.MuiFab-root {
+  top: calc(6px + env(safe-area-inset-top, 0px));
+}
+
+.dream-coach-fab.MuiFab-root:hover,
+.dream-coach-fab.MuiFab-root:focus-visible {
+  background: var(--style-inset-bg);
 }
 
 /* V99 (FR-99-12, FR-99-14): the welcome and Your first plan on Today. */
@@ -8046,22 +8023,32 @@ button.phone-card-title:focus-visible {
     display: none;
   }
 
-  /* FR-86-19 (D-86-5): the assistant button docks in the page header, so it covers nothing. */
-  .dream-coach-fab.MuiFab-root {
-    top: calc(10px + env(safe-area-inset-top, 0px)) !important;
-    bottom: auto !important;
-    right: 100px !important;
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
-    color: var(--foreground);
-    background: transparent;
-    box-shadow: none;
+  /* FR-86-19 (D-86-5): on a phone the button stands left of the header's own buttons. */
+  .dream-coach-fab.MuiFab-root,
+  :root:is([data-style="classic"], [data-style="tracker"]) .dream-coach-fab.MuiFab-root {
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    right: 100px;
   }
 
-  .dream-coach-fab.MuiFab-root:hover,
-  .dream-coach-fab.MuiFab-root:focus-visible {
-    background: var(--style-inset-bg);
+  body:has(.dream-coach-fab) .assistant-slot {
+    display: none;
+  }
+}
+
+/*
+ * V105 (FR-105-17): a right-side panel has its Close button in the top corner. On a wide screen the coach button moves
+ * to the other corner, beside the panel; where the panel takes the whole width it waits until the panel closes.
+ */
+@media (min-width: 900px) {
+  body:has(.record-drawer, .side-drawer) .dream-coach-fab.MuiFab-root {
+    right: auto;
+    left: 16px;
+  }
+}
+
+@media (max-width: 899.98px) {
+  body:has(.record-drawer, .side-drawer) .dream-coach-fab.MuiFab-root {
+    display: none;
   }
 }
 

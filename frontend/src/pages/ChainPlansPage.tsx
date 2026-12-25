@@ -51,6 +51,8 @@ export function ChainPlansPage() {
   }, [load]);
 
   const hasFocus = plans?.some((plan) => plan.focus) ?? false;
+  // V105 (FR-105-14): one solid button, on the plan being changed.
+  const [editing, setEditing] = useState<string | null>(null);
 
   return (
     <PageSection title={t('Chain Plans')} subtitle={t('A plan for each chain that holds you back, starting with your focus chain')}>
@@ -65,7 +67,8 @@ export function ChainPlansPage() {
             </Alert>
           )}
           {plans.map((plan) => (
-            <PlanCard key={plan.chainKey} plan={plan} token={token} onSaved={setPlans} />
+            <PlanCard key={plan.chainKey} plan={plan} token={token} onSaved={setPlans}
+              editing={editing === plan.chainKey} onEdit={() => setEditing(plan.chainKey)} />
           ))}
         </Stack>
       )}
@@ -73,7 +76,9 @@ export function ChainPlansPage() {
   );
 }
 
-function PlanCard({ plan, token, onSaved }: { plan: ChainPlan; token: string | null; onSaved: (plans: ChainPlan[]) => void }) {
+function PlanCard({ plan, token, onSaved, editing, onEdit }: {
+  plan: ChainPlan; token: string | null; onSaved: (plans: ChainPlan[]) => void; editing: boolean; onEdit: () => void;
+}) {
   const { t } = useI18n();
   const [draft, setDraft] = useState<ChainPlanRequest>({
     limitingBelief: plan.limitingBelief ?? '',
@@ -98,7 +103,7 @@ function PlanCard({ plan, token, onSaved }: { plan: ChainPlan; token: string | n
 
   return (
     <Card variant={plan.focus ? 'elevation' : 'outlined'}>
-      <CardContent>
+      <CardContent onChange={onEdit} onFocus={onEdit}>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1, mb: 2 }}>
           <Typography variant="subtitle1" component="h2">
             {plan.number}. {t(CHAIN_LABELS[plan.chainKey])}
@@ -131,7 +136,7 @@ function PlanCard({ plan, token, onSaved }: { plan: ChainPlan; token: string | n
           )}
           {error && <Alert severity="error">{error}</Alert>}
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-            <Button onClick={() => void save()}>{t('Save plan')}</Button>
+            <Button variant={editing ? 'primary' : 'secondary'} onClick={() => void save()}>{t('Save plan')}</Button>
             {saved && <Typography variant="body2" role="status">{t('Saved.')}</Typography>}
           </Stack>
         </Stack>

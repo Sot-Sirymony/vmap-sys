@@ -8280,4 +8280,9 @@ export const km: Record<string, string> = {
   'Select all {count} results': 'ជ្រើសរើសលទ្ធផលទាំង {count}',
   'Complete "{title}"?': 'បញ្ចប់ «{title}»?',
   'Nothing was changed': 'គ្មានអ្វីត្រូវបានប្ដូរទេ',
+
+  // V105 — status words in sentence case (D-105-4).
+  'Followed up': 'បានតាមដាន',
+  'In review': 'កំពុងពិនិត្យ',
+  'The blocker will sit on the new step and move to In progress.': 'ឧបសគ្គនឹងស្ថិតនៅលើជំហានថ្មី ហើយប្តូរទៅជា កំពុងដំណើរការ។',
 };

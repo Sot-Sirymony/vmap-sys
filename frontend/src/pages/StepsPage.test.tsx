@@ -223,7 +223,7 @@ describe('StepsPage (CLAUDE.md page 6)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Board' }));
     const card = screen.getByText('Try three AI tools').closest('article') as HTMLElement;
     await userEvent.click(within(card).getByRole('combobox', { name: 'Move to status' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'In Progress' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'In progress' }));
     expect(stepApi.updateStepStatus).toHaveBeenCalledWith('token', 13, 'IN_PROGRESS');
   });
 
@@ -354,7 +354,7 @@ describe('StepsPage (CLAUDE.md page 6)', () => {
       const search = (screen.getByRole('button', { name: 'Search literature' }).closest('article')) as HTMLElement;
       expect(within(search).getByRole('link', { name: 'Break this into tasks →' })).toHaveAttribute('href', '/tasks?stepId=11');
       await userEvent.click(within(card).getByRole('button', { name: /^Status of Write rationale/ }));
-      await userEvent.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: /In Progress/ }));
+      await userEvent.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: /In progress/ }));
       await waitFor(() => expect(stepApi.updateStepStatus).toHaveBeenCalledWith('token', 12, 'IN_PROGRESS'));
       await userEvent.click(within(card).getByRole('button', { name: 'Step actions' }));
       expect(screen.getByRole('menuitem', { name: 'Backup path and week' })).toBeInTheDocument();

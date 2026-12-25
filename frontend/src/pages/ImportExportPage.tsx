@@ -67,7 +67,7 @@ export function ImportExportPage() {
         <Card>
           <CardHeader title={tr('Import Excel')} subheader={tr('Upload an exported .xlsx workbook to recreate its vision areas, dreams, goals, steps, and tasks.')} />
           <CardContent className="card-action">
-            <MuiButton component="label" variant="contained" color="secondary" size="small">
+            <MuiButton component="label" variant="outlined" color="secondary" size="small">
               {tr('Choose workbook')}
               <input type="file" accept=".xlsx" hidden onChange={(event) => void handleImport(event)} />
             </MuiButton>

@@ -44,7 +44,7 @@ describe('Turn this gap into a step (V17 BL-FR-19, BL-FR-20)', () => {
       relatedDreamId: 2 } as Obstacle;
     render(<GapStepDialog token="t" source={{ kind: 'obstacle', obstacle }} goals={goals} ownerName="Dara" onClose={vi.fn()} onSaved={vi.fn()} />);
 
-    expect(screen.getByText('The blocker will sit on the new step and move to In Progress.')).toBeInTheDocument();
+    expect(screen.getByText('The blocker will sit on the new step and move to In progress.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Save step' }));
     await waitFor(() => expect(convertObstacleToStep).toHaveBeenCalledWith('t', 7, expect.objectContaining({
       goalId: 4, title: 'Find a financial partner or sponsor for No budget for a translator', createPartner: true,

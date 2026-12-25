@@ -159,7 +159,7 @@ export function PageAssistantProvider({ page, itemId = null, current = null, for
           </Drawer>
           {!open && (
             <Fab className="dream-coach-fab" color="primary" aria-label={tr('Open the page assistant')} onClick={() => openFor(current ?? PAGE_TOPIC)}
-              sx={{ position: 'fixed', right: { xs: 16, md: 24 }, bottom: { xs: 88, md: 24 }, zIndex: (muiTheme) => muiTheme.zIndex.modal + 1 }}>
+              sx={{ zIndex: (muiTheme) => muiTheme.zIndex.modal + 1 }}>
               <CoachIcon size={ICON_SIZE.bar} />
             </Fab>
           )}
