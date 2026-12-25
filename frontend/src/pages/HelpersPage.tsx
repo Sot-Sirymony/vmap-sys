@@ -13,6 +13,7 @@ import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import {
   archiveHelper, createHelper, getHelper, getHelperSummary, listHelpers, permanentlyDeleteHelper, restoreHelper, suggestHelperReferenceCode, updateHelper,
 } from '../api/helperApi';
@@ -22,6 +23,7 @@ import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { DataTable, type DataTableColumn } from '../components/common/DataTable';
+import { PhoneCard } from '../components/common/PhoneCard';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { EmptyState } from '../components/common/EmptyState';
 import { optionsFromLabels } from '../components/common/FilterSelect';
@@ -34,6 +36,7 @@ import { ColumnsChooser } from '../components/common/ColumnsChooser';
 import { useSupportDrawer } from '../components/support/useSupportDrawer';
 import { HelperForm } from '../components/forms/HelperForm';
 import { HelperActionDialog, HelperActionSummary, actionIsOpen } from '../components/obstacles/HelperAction';
+import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useListAddress } from '../hooks/useListAddress';
@@ -105,7 +108,9 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [error, setError] = useState('');
   const [storedView, setView] = useStoredState<HelperView>('vms.helpers.view', 'table');
-  const view: HelperView = storedView === 'list' ? 'list' : 'table';
+  // V98 (FR-98-27): a phone always has the phone cards, so there is nothing to switch.
+  const isPhone = useMediaQuery('(max-width:599.95px)');
+  const view: HelperView = storedView === 'list' && !isPhone ? 'list' : 'table';
   // V48 (FR-48-15): the extra columns, remembered in this browser.
   const [shownColumns, setShownColumns] = useStoredState<string[]>('vms.helpers.columns', []);
   // V48 (FR-48-04): helpers (and the story's other records) open in the record drawer.
@@ -524,7 +529,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
         ]}
       />
       {/* FR-70-06: search in view; the other filters behind "Filters". */}
-      <ListToolbar list={list} entityLabel="helpers" results={shown?.length}
+      <ListToolbar list={list} entityLabel="helpers" results={shown?.length} emptyList={showFirstRun}
         archived={obstacleId ? undefined : { shown: showArchived, toggle: () => setShowArchived((current) => !current) }}
         filters={[
           // D-38.1-3: the nine categories with their counts.
@@ -534,7 +539,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
           { key: 'helpStatus', label: tr('Help status'), kind: 'choice', options: optionsFromLabels(HELP_STATUS_LABELS) },
           { key: 'partner', label: tr('Partner'), kind: 'choice', options: [{ value: 'linked', label: tr('Linked to a partner') }, { value: 'none', label: tr('No partner') }] },
         ]}
-        view={(
+        view={!isPhone && (
           <>
             <ToggleButtonGroup className="view-toggle" value={view} exclusive size="small" aria-label={tr('Helper view')}
               onChange={(_event, next: HelperView | null) => { if (next) { setView(next); } }}>
@@ -554,6 +559,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
           {tr('No helpers here yet. Add one, or add them from an obstacle.')}
         </EmptyState>
       )}
+      {showFirstRun && !category && !obstacleId && <ShowArchivedToggle checked={showArchived} onToggle={() => setShowArchived((current) => !current)} />}
       {!showFirstRun && shown && view === 'list' && shown.length === 0 && (
         <EmptyState>{tr('No helpers match these filters.')}</EmptyState>
       )}
@@ -574,16 +580,12 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
               rowClassName={(helper) => (helper.archived ? 'row-archived' : '')}
               // V48 (FR-48-18): a card per helper on a phone.
               mobileCard={(helper) => (
-                <div className="support-card">
-                  <div className="support-card__head">
-                    <button type="button" className="link-button support-card__title" onClick={() => drawer.open('helper', helper.id)}>{helper.name}</button>
-                    <span className="muted">{HELPER_KIND_LABELS[helper.kind]}</span>
-                  </div>
-                  <p className="support-card__story">
-                    {[obstacleTypeLabels[helper.category], helper.partnerName, helpSummary(helper)].filter(Boolean).join(' · ')}
-                  </p>
-                  <div className="support-card__actions">{renderActions(helper)}</div>
-                </div>
+                // V98 (FR-98-27): the phone card of V86.
+                <PhoneCard title={helper.name} onOpen={() => drawer.open('helper', helper.id)} menu={renderActions(helper)}
+                  meta={HELPER_KIND_LABELS[helper.kind]}
+                  path={[obstacleTypeLabels[helper.category], helper.partnerName].filter(Boolean).join(' · ')}>
+                  <p className="phone-card-meta">{helpSummary(helper)}</p>
+                </PhoneCard>
               )}
               defaultSortKey="name" storageKey="vms.helpers.table" address={list.table}
               selection={{ selectedIds, onChange: setSelectedIds, rowLabel: (helper) => helper.name, actions: bulkActions }} />

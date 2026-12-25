@@ -7,13 +7,17 @@ import Typography from '@mui/material/Typography';
 import { Link as RouterLink, useNavigate } from 'react-router';
 import { listDreams } from '../api/dreamApi';
 import { getSetupChecklist } from '../api/growthApi';
+import { QuickCheckCard } from '../components/coaching/QuickCheckCard';
 import { Button } from '../components/common/Button';
+import { DreamsIcon } from '../components/common/concept-icons';
+import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import type { SetupChecklist } from '../types/growth';
 import type { Dream } from '../types/vision';
+import { guidePath } from '../utils/planChain';
 import { PageSection } from './PageSection';
 
 const SETUP_LABELS: Record<string, string> = {
@@ -36,6 +40,7 @@ export function BuildMyPlanPage() {
   const navigate = useNavigate();
   const [setup, setSetup] = useState<SetupChecklist | null>(null);
   const [current, setCurrent] = useState<Dream | null>(null);
+  const [hasDreams, setHasDreams] = useState(false);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
@@ -44,6 +49,7 @@ export function BuildMyPlanPage() {
     try {
       const [checklist, dreams] = await Promise.all([getSetupChecklist(token), listDreams(token)]);
       setSetup(checklist);
+      setHasDreams(dreams.length > 0);
       setCurrent(dreams.find((dream) => dream.current && !dream.archived) ?? null);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : t('Unable to load the setup.'));
@@ -58,7 +64,14 @@ export function BuildMyPlanPage() {
     <PageSection title={t('Build my plan')} subtitle={t('Set up in order, then build the plan for your current dream')}>
       {error && <ErrorMessage message={error} onRetry={() => void load()} />}
       {!setup && !error && <Loading />}
-      {setup && (
+      {/* V99 (FR-99-16, FR-99-19): first the dream; the rest of the setup is offered after it. */}
+      {setup && !hasDreams && (
+        <EmptyState headline={t('Every plan starts with a dream')} icon={DreamsIcon}
+          action={<Button onClick={() => navigate(guidePath())}>{t('Start my first dream')}</Button>}>
+          {t('Choose a part of your life and describe one dream. Goals, steps and tasks come after it.')}
+        </EmptyState>
+      )}
+      {setup && hasDreams && (
         <Stack spacing={2}>
           <Card>
             <CardContent>
@@ -91,6 +104,7 @@ export function BuildMyPlanPage() {
               )}
             </CardContent>
           </Card>
+          {token && <QuickCheckCard token={token} />}
         </Stack>
       )}
     </PageSection>

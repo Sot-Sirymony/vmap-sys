@@ -69,6 +69,7 @@ import type {
 import { gapCoverMethodLabels, relevanceLabels, strengthKindLabels } from '../utils/enumLabels';
 import { StrengthSuggestion, chainForGapText, checkSuggestsInnerBlocker, strengthSuggestions } from '../utils/strengthSuggestions';
 import { PageSection } from './PageSection';
+import { guidePath } from '../utils/planChain';
 
 /** What a cover created, named so the remove question is clear. */
 const LINKED_RECORD: Partial<Record<GapCoverMethod, string>> = {
@@ -477,14 +478,14 @@ export function StrengthsPage() {
 
   return (
     <PageSection
-      title={t('Strengths and Gaps')}
+      title={t('Strengths & gaps')}
       subtitle={t('What you bring and what you lack for one dream')}
       actions={dreamId ? <Button variant="secondary" onClick={() => navigate(`/plan?dreamId=${dreamId}`)}>{t('Back to the plan checklist')}</Button> : undefined}
     >
       {error && <ErrorMessage message={error} onRetry={() => void load()} />}
       {!dreams && !error && <Loading />}
       {dreams && dreams.length === 0 && (
-        <EmptyState action={<Button onClick={() => navigate('/dreams?create=dream')}>{t('Create your first dream')}</Button>}>
+        <EmptyState action={<Button onClick={() => navigate(guidePath())}>{t('Create your first dream')}</Button>}>
           {t('Strengths and gaps are judged against a dream.')}
         </EmptyState>
       )}

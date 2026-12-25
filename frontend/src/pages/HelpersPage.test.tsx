@@ -511,7 +511,8 @@ describe('HelpersPage, getting unstuck (V48)', { timeout: 30000 }, () => {
     renderCategory();
     expect(await screen.findByRole('button', { name: 'Dr Lina' })).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(screen.getByText(/· Dr Lina · Not asked yet$/)).toBeInTheDocument();
+    expect(screen.getByText(/· Dr Lina$/)).toBeInTheDocument();
+    expect(screen.getByText('Not asked yet')).toBeInTheDocument();
   });
 
   it('lists only resources as a section of Who can help, and opens the form from ?create=helper (V80 FR-80-11, FR-80-12)', async () => {

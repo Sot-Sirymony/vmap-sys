@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { BlockedTask, ExpectationAgreement, Obstacle, ObstacleHelperLink, ObstacleRequest, ObstacleStatus, ObstacleType, Severity } from '../../types/vision';
 import { EMPTY_CONFLICT_CHECKLIST_ANSWERS, type ConflictChecklistKey } from '../../utils/enumLabels';
 
@@ -163,8 +163,24 @@ export function useObstacleForm() {
     }
   }
 
+  /** V98 (FR-98-13): what an unfinished form keeps for this tab. The private "your own reaction" note never goes into it (V71). */
+  const kept = useMemo(() => {
+    const { conflictPrivateNote: _private, ...shared } = text;
+    return { text: shared, obstacleType, severity, status, helperLinks, expectationAgreed, checklist };
+  }, [text, obstacleType, severity, status, helperLinks, expectationAgreed, checklist]);
+
+  function restoreKept(draft: typeof kept) {
+    setText((current) => ({ ...current, ...draft.text }));
+    setObstacleType(draft.obstacleType);
+    setSeverity(draft.severity);
+    setStatus(draft.status);
+    setHelperLinks(draft.helperLinks);
+    setExpectationAgreed(draft.expectationAgreed);
+    setChecklist(draft.checklist);
+  }
+
   return {
-    text, set, obstacleType, setObstacleType, severity, setSeverity, status, setStatus, helperLinks, setHelperLinks,
+    kept, restoreKept, text, set, obstacleType, setObstacleType, severity, setSeverity, status, setStatus, helperLinks, setHelperLinks,
     expectationAgreed, setExpectationAgreed, expectationReleasedAt, setExpectationReleasedAt, checklist, setChecklist,
     reset, clearAfterSave, load, fillFromTask, toRequest, read, apply,
   };

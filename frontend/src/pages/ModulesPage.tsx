@@ -69,7 +69,7 @@ export function ModulesPage() {
     // V15 (AH-FR-01): the page assistant on the Modules list.
     <PageAssistantProvider page="MODULES">
     <PageSection
-      title={t('Modules')}
+      title={t('Session Path')}
       subtitle={t('Fifteen short lessons, each with an exercise that moves your plan forward')}
       actions={(
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>

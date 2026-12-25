@@ -10,6 +10,7 @@ import Typography from '@mui/material/Typography';
 import { semanticTints } from '../../theme';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
+import { guidePath } from '../../utils/planChain';
 
 type GettingStartedProps = {
   hasArea: boolean;
@@ -39,7 +40,7 @@ export function GettingStarted({ hasArea, hasDream, hasGoal }: GettingStartedPro
       title: tr('Add a Dream'),
       description: tr('A meaningful outcome you want to reach. A short guide helps you make it clear.'),
       actionLabel: 'Add a dream',
-      to: '/dreams?create=dream',
+      to: guidePath(),
     },
     {
       icon: StepsIcon,
