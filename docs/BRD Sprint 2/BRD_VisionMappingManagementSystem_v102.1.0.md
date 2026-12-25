@@ -18,8 +18,8 @@
 > **Checked against** `main` at `b6791a7`, by reading the code and documents. The running app was not used. Nothing is
 > built yet.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v102.1.0 · **Status:** Draft; decisions D-102.1-1 to D-102.1-5
-> open · **Date:** 25 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v102.1.0 · **Status:** Decisions D-102.1-1 to D-102.1-5 answered by
+> the product owner (each with option A, 25 Dec 2026); **not built**, waiting for the product owner's go-ahead · **Date:** 25 Dec 2026
 
 ---
 
@@ -130,11 +130,11 @@ P-1 to P-3 are **Assumptions**: the request asks for the feature and names no pr
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-102.1-1 | Which items get the eye? | **A.** All five levels. **B.** Vision Areas and Dreams only. | **A**: requirement 3 names all five | |
-| D-102.1-2 | Where is a hidden item left out? | **A.** Every screen that lists or suggests items: the five lists, tree, board, Timeline, Today, Dashboard lists, Search and pickers. **B.** Only the five lists, the tree and the Timeline. | **A**: "hidden" should not come back on Today | |
-| D-102.1-3 | Do hidden items still count in progress, figures, reports and files? | **A.** Yes, all as before. **B.** No, figures and reports leave them out. | **A**: requirement 5, only the display changes | |
-| D-102.1-4 | What do other people see (shared plan link, coach)? | **A.** Hidden items are left out there too. **B.** Others see everything. | **A**: a person who hid an item does not expect to see it on a shared page | |
-| D-102.1-5 | Reminders and messages that name an item | **A.** They do not name hidden items. **B.** As today. | **A** | |
+| D-102.1-1 | Which items get the eye? | **A.** All five levels. **B.** Vision Areas and Dreams only. | **A**: requirement 3 names all five || **A** (recommended; chosen by the product owner) |
+| D-102.1-2 | Where is a hidden item left out? | **A.** Every screen that lists or suggests items: the five lists, tree, board, Timeline, Today, Dashboard lists, Search and pickers. **B.** Only the five lists, the tree and the Timeline. | **A**: "hidden" should not come back on Today || **A** (recommended; chosen by the product owner) |
+| D-102.1-3 | Do hidden items still count in progress, figures, reports and files? | **A.** Yes, all as before. **B.** No, figures and reports leave them out. | **A**: requirement 5, only the display changes || **A** (recommended; chosen by the product owner) |
+| D-102.1-4 | What do other people see (shared plan link, coach)? | **A.** Hidden items are left out there too. **B.** Others see everything. | **A**: a person who hid an item does not expect to see it on a shared page || **A** (recommended; chosen by the product owner) |
+| D-102.1-5 | Reminders and messages that name an item | **A.** They do not name hidden items. **B.** As today. | **A** || **A** (recommended; chosen by the product owner) |
 
 ## 6. Functional Requirements
 
@@ -317,4 +317,4 @@ Phase 2 alone leaves hidden items on Today and the Dashboard, so it is advised t
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | D-102.1-1 to D-102.1-5 | |
+| | Product owner | D-102.1-1 to D-102.1-5: option A; building not started yet | 25 Dec 2026 |
