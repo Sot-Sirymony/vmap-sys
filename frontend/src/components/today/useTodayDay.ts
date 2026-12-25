@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDailyPlan, saveDailyFocus } from '../../api/dailyPlanApi';
-import { getStep, updateStep, updateStepStatus } from '../../api/stepApi';
-import { getTask, updateTask, updateTaskStatus } from '../../api/taskApi';
+import { getStep, updateStep } from '../../api/stepApi';
+import { getTask, updateTask } from '../../api/taskApi';
 import { useToast } from '../../context/ToastContext';
+import { useStatusUndo } from '../../hooks/useStatusUndo';
 import { tr } from '../../i18n/translate';
 import type { DailyPlan, DailyPlanItem, WorkStatus } from '../../types/vision';
 import { stepRequest, taskRequest } from '../../utils/entityRequests';
+import { changeStatus } from '../../utils/statusChange';
 import { DAY_GROUPS, dayText, EMPTY_GROUPS, groupFor, groupsOf, itemKey, type DayGroupName, type DayGroups } from './todayModel';
 
 /** FR-52-06: how long Undo is offered. */
@@ -44,19 +46,20 @@ function insertAt(list: DailyPlanItem[], index: number, item: DailyPlanItem): Da
   return next;
 }
 
-const setStatus = (token: string, item: DailyPlanItem, status: WorkStatus) => (item.kind === 'STEP'
-  ? updateStepStatus(token, item.id, status)
-  : updateTaskStatus(token, item.id, status));
+/** Keeps what Undo needs (V100). */
+const setStatus = (token: string, item: DailyPlanItem, status: WorkStatus) => changeStatus(token, item.kind, item.id, status);
 
 /**
  * V52 (FR-52-06 to FR-52-10): the day on Today and what the rows do to it.
  * Each action shows at once (optimistic), sends one request per row, updates
  * only that row and the summary, and on failure puts the row back with the
- * server's reason under it and Try again. Done and Move offer Undo for ten
- * seconds through the normal endpoints (no hidden history).
+ * server's reason under it and Try again. Move offers Undo for ten seconds; a
+ * change of status until the message is closed or the page changes (V100),
+ * both through the normal endpoints (no hidden history).
  */
 export function useTodayDay(token: string | null | undefined, date: string) {
   const { showToast } = useToast();
+  const offerUndo = useStatusUndo(token);
   const [plan, setPlan] = useState<DailyPlan | null>(null);
   const [groups, setGroups] = useState<Groups>(EMPTY_GROUPS);
   // V55 (FR-55-07): Focus items done today; the total is this plus the open Focus items.
@@ -123,28 +126,11 @@ export function useTodayDay(token: string | null | undefined, date: string) {
     return saveDailyFocus(token, date, rest);
   }, [token, date]);
 
-  const undoDone = useCallback(async (place: Place) => {
-    if (!token) return;
-    const { item } = place;
-    const key = itemKey(item);
-    try {
-      if (item.kind === 'TASK') {
-        const saved = await getTask(token, item.id);
-        await updateTask(token, item.id, {
-          ...taskRequest(saved),
-          status: item.status,
-          progressPercent: item.progressPercent ?? saved.progressPercent,
-        });
-      } else {
-        await setStatus(token, item, item.status);
-      }
-      restore(key, place);
-      if (place.group === 'focus') setFocusDone((count) => Math.max(0, count - 1));
-      showToast(tr('Undone: {title}', { title: item.title }), { kind: 'info' });
-    } catch (error) {
-      showToast(errorText(error, 'Unable to undo this.'), { kind: 'error' });
-    }
-  }, [token, showToast]);
+  /** V100: after Undo the day is read again, so the row and the counts are as they were; Close the day no longer lists it. */
+  const afterUndo = useCallback((undone: boolean, line: string) => {
+    if (undone) setMovedOrStarted((current) => current.filter((entry) => entry !== line));
+    void load();
+  }, [load]);
 
   const complete = useCallback(function complete(item: DailyPlanItem) {
     if (!token) return;
@@ -158,19 +144,14 @@ export function useTodayDay(token: string | null | undefined, date: string) {
     });
     if (place.group === 'focus') setFocusDone((count) => count + 1);
     setStatus(token, item, 'COMPLETED')
-      .then(() => {
-        showToast(tr('Done: {title}', { title: item.title }), {
-          duration: UNDO_MS,
-          action: { label: tr('Undo'), onClick: () => void undoDone(place) },
-        });
-      })
+      .then((change) => offerUndo(tr('Done: {title}', { title: item.title }), change, () => void load()))
       .catch((error: unknown) => {
         restore(key, place);
         if (place.group === 'focus') setFocusDone((count) => Math.max(0, count - 1));
         setRowErrors((current) => ({ ...current, [key]: { message: errorText(error, 'Unable to save this.'), retry: () => complete(item) } }));
       })
       .finally(() => release(key));
-  }, [token, showToast, undoDone]);
+  }, [token, offerUndo, load]);
 
   /**
    * FR-52-07: Start sets In progress. FR-55-02 (AC-55-04): Start early on a
@@ -188,26 +169,17 @@ export function useTodayDay(token: string | null | undefined, date: string) {
       ? { ...withoutItem(current, key), inProgress: [started, ...withoutItem(current, key).inProgress] }
       : mapGroups(current, (rows) => rows.map((row) => (itemKey(row) === key ? started : row)))));
     setStatus(token, item, 'IN_PROGRESS')
-      .then(() => {
-        setMovedOrStarted((current) => [...current, tr('Started: {title}', { title: item.title })]);
-        showToast(tr('Started: {title}', { title: item.title }), early ? {
-          duration: UNDO_MS,
-          action: {
-            label: tr('Undo'),
-            onClick: () => {
-              setStatus(token, item, item.status)
-                .then(() => restore(key, place))
-                .catch((error: unknown) => showToast(errorText(error, 'Unable to undo this.'), { kind: 'error' }));
-            },
-          },
-        } : undefined);
+      .then((change) => {
+        const line = tr('Started: {title}', { title: item.title });
+        setMovedOrStarted((current) => [...current, line]);
+        offerUndo(line, change, (undone) => afterUndo(undone, line));
       })
       .catch((error: unknown) => {
         restore(key, place);
         setRowErrors((current) => ({ ...current, [key]: { message: errorText(error, 'Unable to save this.'), retry: () => start(item) } }));
       })
       .finally(() => release(key));
-  }, [token, showToast]);
+  }, [token, offerUndo, afterUndo]);
 
   /** FR-55-04: Unblock sets In progress, with Undo; the row moves to where it now fits. */
   const unblock = useCallback(function unblock(item: DailyPlanItem) {
@@ -224,26 +196,17 @@ export function useTodayDay(token: string | null | undefined, date: string) {
       return { ...cleaned, [target]: [freed, ...cleaned[target]] };
     });
     setStatus(token, item, 'IN_PROGRESS')
-      .then(() => {
-        setMovedOrStarted((current) => [...current, tr('Unblocked: {title}', { title: item.title })]);
-        showToast(tr('Unblocked: {title}', { title: item.title }), {
-          duration: UNDO_MS,
-          action: {
-            label: tr('Undo'),
-            onClick: () => {
-              setStatus(token, item, 'BLOCKED')
-                .then(() => restore(key, place))
-                .catch((error: unknown) => showToast(errorText(error, 'Unable to undo this.'), { kind: 'error' }));
-            },
-          },
-        });
+      .then((change) => {
+        const line = tr('Unblocked: {title}', { title: item.title });
+        setMovedOrStarted((current) => [...current, line]);
+        offerUndo(line, change, (undone) => afterUndo(undone, line));
       })
       .catch((error: unknown) => {
         restore(key, place);
         setRowErrors((current) => ({ ...current, [key]: { message: errorText(error, 'Unable to save this.'), retry: () => unblock(item) } }));
       })
       .finally(() => release(key));
-  }, [token, date, showToast]);
+  }, [token, date, offerUndo, afterUndo]);
 
   /** Saves the new date; resolves with how to put the old one back. */
   const saveMove = useCallback(async (item: DailyPlanItem, to: string, wasFocus: boolean, focusBefore: DayGroups['focus']): Promise<() => Promise<unknown>> => {
@@ -349,21 +312,20 @@ export function useTodayDay(token: string | null | undefined, date: string) {
       return;
     }
     const stand: DailyPlanItem = { kind, id, title, code: '', owner: '', priority: 'MEDIUM', dueDate: date, status: 'NOT_STARTED', overdue: false, dreamId: 0, dreamTitle: '' };
-    await setStatus(token, stand, 'COMPLETED');
-    showToast(tr('Done: {title}', { title }));
+    offerUndo(tr('Done: {title}', { title }), await setStatus(token, stand, 'COMPLETED'), () => void load());
     void load();
-  }, [token, date, complete, showToast, load]);
+  }, [token, date, complete, offerUndo, load]);
 
   /** FR-52-16: Start it early, for the next due item on an empty day. */
   const startEarly = useCallback((item: DailyPlanItem) => {
     if (!token) return;
     setStatus(token, item, 'IN_PROGRESS')
-      .then(() => {
-        showToast(tr('Started: {title}', { title: item.title }));
+      .then((change) => {
+        offerUndo(tr('Started: {title}', { title: item.title }), change, () => void load());
         setPlan((current) => (current?.nextDue ? { ...current, nextDue: { ...current.nextDue, status: 'IN_PROGRESS' } } : current));
       })
       .catch((error: unknown) => showToast(errorText(error, 'Unable to save this.'), { kind: 'error' }));
-  }, [token, showToast]);
+  }, [token, showToast, offerUndo, load]);
 
   return {
     plan, setPlan, startEarly, groups, focusDone, loadError, rowErrors, busy, movedOrStarted,

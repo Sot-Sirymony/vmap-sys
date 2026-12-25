@@ -1,10 +1,9 @@
-import { Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import Box from '@mui/material/Box';
 import MuiButton from '@mui/material/Button';
 import { keyframes } from '@mui/material/styles';
 import { getDashboardSummary } from '../api/dashboardApi';
-import { updateTaskStatus } from '../api/taskApi';
 import { listVisionAreas } from '../api/visionAreaApi';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { optionsFromEntities } from '../components/common/FilterSelect';
@@ -39,6 +38,8 @@ import { ReportReminderNotice } from '../components/report/ReportReminderNotice'
 import { useAuth } from '../context/AuthContext';
 import { GrowthDashboardPanel } from '../components/growth/GrowthDashboardPanel';
 import { useToast } from '../context/ToastContext';
+import { useStatusUndo } from '../hooks/useStatusUndo';
+import { changeStatus } from '../utils/statusChange';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useIsCompact, useIsPhone } from '../hooks/useScreenSize';
 import { useUrlFilter, useUrlFilterBatch } from '../hooks/useUrlFilter';
@@ -140,6 +141,9 @@ export function DashboardPage() {
   const { token, user } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const offerUndo = useStatusUndo(token);
+  // V100: one change at a time for a task, so a second press on the circle cannot count as "before".
+  const changing = useRef(new Set<number>());
   const [summary, setSummary] = useState<DashboardSummaryData | null>(null);
   const [visionAreas, setVisionAreas] = useState<VisionArea[]>([]);
   const [loading, setLoading] = useState(true);
@@ -224,29 +228,37 @@ export function DashboardPage() {
   };
 
   async function completeTask(task: NextUpTask) {
-    if (!token) {
+    const id = Number(task.id);
+    if (!token || changing.current.has(id)) {
       return;
     }
+    changing.current.add(id);
     try {
-      await updateTaskStatus(token, Number(task.id), 'COMPLETED');
-      showToast(tr('Task completed: {title}', { title: task.title }));
+      const change = await changeStatus(token, 'TASK', id, 'COMPLETED');
+      offerUndo(tr('Task completed: {title}', { title: task.title }), change, () => reloadSummary(false));
       nextActionPrompts.afterComplete(followUps.byRecord.get(followUpKey('TASK', Number(task.id))));
       reloadSummary(false);
     } catch (completeError) {
       showToast(completeError instanceof Error ? completeError.message : tr('Could not complete the task.'));
+    } finally {
+      changing.current.delete(id);
     }
   }
 
   async function startTask(task: NextUpTask) {
-    if (!token) {
+    const id = Number(task.id);
+    if (!token || changing.current.has(id)) {
       return;
     }
+    changing.current.add(id);
     try {
-      await updateTaskStatus(token, Number(task.id), 'IN_PROGRESS');
-      showToast(tr('Task started: {title}', { title: task.title }));
+      const change = await changeStatus(token, 'TASK', id, 'IN_PROGRESS');
+      offerUndo(tr('Task started: {title}', { title: task.title }), change, () => reloadSummary(false));
       reloadSummary(false);
     } catch (startError) {
       showToast(startError instanceof Error ? startError.message : tr('Could not start the task.'));
+    } finally {
+      changing.current.delete(id);
     }
   }
 

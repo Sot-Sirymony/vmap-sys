@@ -212,6 +212,17 @@ describe('DashboardPage (BRD 25)', () => {
     await waitFor(() => expect(dashboardApi.getDashboardSummary).toHaveBeenCalledTimes(2));
   });
 
+  it('a completed task can be brought back with its old progress (V100, FR-100-20, FR-100-21)', async () => {
+    const half = { ...pubmed, progressPercent: 40 };
+    vi.mocked(taskApi.getTask).mockResolvedValueOnce(half).mockResolvedValue({ ...half, status: 'COMPLETED', progressPercent: 100 });
+    vi.mocked(taskApi.updateTaskStatus).mockResolvedValue({ ...half, status: 'COMPLETED', progressPercent: 100 });
+    renderPage(<DashboardPage />);
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Mark Search PubMed as done' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(taskApi.updateTask).toHaveBeenCalledWith('token', 2, expect.objectContaining({ status: pubmed.status, progressPercent: 40 })));
+    await waitFor(() => expect(dashboardApi.getDashboardSummary).toHaveBeenCalledTimes(3));
+  });
+
   it('says why a task could not be completed', async () => {
     vi.mocked(taskApi.updateTaskStatus).mockRejectedValue(new Error('Say what changed before leaving Blocked.'));
     renderPage(<DashboardPage />);

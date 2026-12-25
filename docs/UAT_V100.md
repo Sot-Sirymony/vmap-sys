@@ -29,3 +29,16 @@ For the acceptance criteria in [BRD 100.0.0](BRD%20Sprint%202/BRD_VisionMappingM
 | AC-100-08 | Settings, Account: change the language to Khmer, look at a few pages, and change back | Every text changes both times, except your own texts | ☐ |
 | FR-100-16 | Sign in, wait 10 seconds, then press Today, Tasks and Vision Map | Each opens without a loading sign for the page | ☐ |
 | FR-100-17 | Open Tasks by its address on the slow network | The menu and "Tasks" show before the list | ☐ |
+
+## Phase 4: done and undone
+
+| AC | Do this | Expect | Pass |
+|---|---|---|---|
+| AC-100-09 | On a computer open Tasks, press a status and choose Completed. The same in Steps and Goals | Two presses; the row stays in its place | ☐ |
+| AC-100-10 | On the Dashboard press the circle of a task that is partly done, then **Undo** | Its old status and its old progress are back | ☐ |
+| AC-100-11 | Do and undo a change in a list, on Today, on a board, on the page of a task and in the Vision Map | It works the same everywhere | ☐ |
+| AC-100-12 | Choose Blocked in the Tasks list | It asks for the reason first. Undo brings back the old reason | ☐ |
+| AC-100-13 | Sort, drag, select, use the bulk actions, and use the lists on a phone | As before | ☐ |
+| FR-100-22 | Complete a task. Change it on another device. Press **Undo** on the first | Nothing is undone, and VMS says so | ☐ |
+| FR-100-23 | Complete the last open task of a step. Look at the question that follows, then press **Undo** | Undo is still there; the step is open again | ☐ |
+| NFR-100-04 | Change a status and press Undo with the keyboard only, and once with a screen reader | Both work; the new status is read out | ☐ |
