@@ -87,9 +87,16 @@ function measure(page: Page, title: string) {
       };
     });
     const dates = [...table.querySelectorAll('.date-col')].map((cell) => {
-      const range = document.createRange();
-      range.selectNodeContents(cell);
-      return new Set([...range.getClientRects()].map((box) => Math.round(box.top / 8))).size;
+      // Only what is seen: a date that can be changed also carries words for a screen reader (V103).
+      const words = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT, (node) => (
+        node.parentElement?.closest('.sr-only') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
+      const tops: number[] = [];
+      for (let node = words.nextNode(); node; node = words.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        tops.push(...[...range.getClientRects()].map((box) => Math.round(box.top / 8)));
+      }
+      return new Set(tops).size;
     });
     return { table: frame.scrollWidth, frame: frame.clientWidth, titles, dates };
   }, title);
