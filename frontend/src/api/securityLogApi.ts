@@ -18,19 +18,25 @@ export type SecurityEvent = {
 export type SecurityLog = {
   events: Page<SecurityEvent>;
   recentAlerts: string[];
+  /** V104 (D-104-6): only for someone who may view users; a number without a name is a deleted account. */
+  accountNames?: Record<string, string> | null;
 };
 
 export type SecurityLogFilter = {
-  type?: string;
+  /** One kind of event, or all the kinds of a topic. */
+  types?: string[];
   outcome?: string;
-  actorId?: string;
+  accountId?: string;
+  from?: string;
+  to?: string;
 };
 
 /** Admins only. Read-only: the log cannot be changed through the API. */
 export function getSecurityLog(token: string, filter: SecurityLogFilter, page: number) {
   const params = new URLSearchParams({ page: String(page), size: '50' });
-  if (filter.type) params.set('type', filter.type);
-  if (filter.outcome) params.set('outcome', filter.outcome);
-  if (filter.actorId) params.set('actorId', filter.actorId);
+  filter.types?.forEach((type) => params.append('type', type));
+  for (const key of ['outcome', 'accountId', 'from', 'to'] as const) {
+    if (filter[key]) params.set(key, filter[key]);
+  }
   return apiClient<SecurityLog>(`/admin/security-events?${params.toString()}`, { token });
 }

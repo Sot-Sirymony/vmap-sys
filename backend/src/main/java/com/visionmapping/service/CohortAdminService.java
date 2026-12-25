@@ -49,6 +49,7 @@ public class CohortAdminService {
     private final AppUserRepository appUserRepository;
     private final StepUpService stepUpService;
     private final PermissionService permissions;
+    private final com.visionmapping.service.ai.AiSafetyAlertService safetyAlerts;
 
     @Transactional(readOnly = true)
     public List<CohortResponse> list() {
@@ -136,8 +137,12 @@ public class CohortAdminService {
             boolean promotes = coach != null && !permissions.has(coach, com.visionmapping.security.Permission.COACH_COHORTS);
             stepUpService.requireFromRequest(promotes ? StepUpAction.ADMIN_ROLE_CHANGE : StepUpAction.ADMIN_COHORT_COACH);
         }
+        boolean coachChanges = !Objects.equals(currentCoachId, coach == null ? null : coach.getId());
         if (coach == null) {
             cohort.setCoach(null);
+            if (coachChanges) {
+                safetyAlerts.handOver(cohort);
+            }
             return;
         }
         if (!permissions.has(coach, com.visionmapping.security.Permission.COACH_COHORTS)) {
@@ -152,6 +157,9 @@ public class CohortAdminService {
             securityEvents.record(SecurityEventType.ROLE_CHANGED, SecurityOutcome.SUCCESS, "user", coach.getId(), "USER -> COACH");
         }
         cohort.setCoach(coach);
+        if (coachChanges) {
+            safetyAlerts.handOver(cohort);
+        }
     }
 
     private AppUser userByEmail(String email) {

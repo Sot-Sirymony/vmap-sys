@@ -53,6 +53,13 @@ public class CoachCommentService {
         return toResponse(repository.save(comment));
     }
 
+    /** V104 (FR-104-03): when this coach last wrote to the participant, or null. Callers checked access. */
+    @Nullable
+    Instant lastWritten(Long participantId, Long coachId) {
+        return repository.findFirstByUser_IdAndCoach_IdOrderByCreatedAtDesc(participantId, coachId)
+                .map(CoachComment::getCreatedAt).orElse(null);
+    }
+
     /** Callers have already checked the coach may see this participant. */
     List<CoachCommentResponse> forParticipant(Long participantId) {
         return repository.findByUser_IdOrderByCreatedAtDesc(participantId).stream().map(this::toResponse).toList();

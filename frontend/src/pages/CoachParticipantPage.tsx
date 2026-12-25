@@ -1,77 +1,165 @@
-import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
-import { CoachNextActionsCard } from '../components/coaching/CoachNextActionsCard';
-import { useParams } from 'react-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
-import Chip from '@mui/material/Chip';
-import MenuItem from '@mui/material/MenuItem';
-import Select from '@mui/material/Select';
+import MuiButton from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { addCoachComment, getCoachParticipant, ratePitch } from '../api/cohortApi';
-import { InnerBlockerCard } from '../components/inner-blockers/InnerBlockerCard';
-import { draftCoachFeedback } from '../api/aiCoachApi';
+import { getCoachParticipant } from '../api/cohortApi';
 import { ParticipantSummaryCard } from '../components/ai/CoachSummaryCards';
 import { WhenAiOn } from '../components/ai/WhenAiOn';
+import { CoachNextActionsCard } from '../components/coaching/CoachNextActionsCard';
+import { reasonTexts, roundFrom } from '../components/coaching/coachList';
+import { CommentForm, type CommentDraft } from '../components/coaching/participant/CommentForm';
+import { CommentHistory } from '../components/coaching/participant/CommentHistory';
+import { HelpersCard } from '../components/coaching/participant/HelpersCard';
+import { JournalsCard } from '../components/coaching/participant/JournalsCard';
+import { PitchCard } from '../components/coaching/participant/PitchCard';
+import { PlanCard } from '../components/coaching/participant/PlanCard';
+import { Breadcrumbs } from '../components/common/Breadcrumbs';
+import { Button } from '../components/common/Button';
+import { Loading } from '../components/common/Loading';
 import { CoachSharedReportsCard } from '../components/report/CoachSharedReportsCard';
 import { CoachStreamlineCard } from '../components/streamline/CoachStreamlineCard';
 import { StreamlineResultsCard } from '../components/streamline/StreamlineResultsCard';
-import { useI18n } from '../i18n/I18nContext';
-import { Breadcrumbs } from '../components/common/Breadcrumbs';
-import { Button } from '../components/common/Button';
-import { ErrorMessage } from '../components/common/ErrorMessage';
-import { Loading } from '../components/common/Loading';
-import { StatusBadge } from '../components/common/StatusBadge';
 import { useAuth } from '../context/AuthContext';
-import { formatDate } from '../i18n/formatDate';
+import { useScrollMemory } from '../hooks/useScrollMemory';
 import { tr } from '../i18n/translate';
-import { statusLabel } from '../components/common/StatusChip';
-import type { CoachCommentTarget, CoachParticipantDetail } from '../types/vision';
-import { fearLikelihoodLabels } from '../utils/enumLabels';
+import type { CoachParticipantDetail } from '../types/vision';
 import { PageSection } from './PageSection';
-import { HELPER_KIND_LABELS, helperCategoryFor } from '../utils/helperCategories';
 
 /** V9 (v0.1 FR-17; D-8): one participant, read-only, with the coach's comments. */
 export function CoachParticipantPage() {
-  const { token } = useAuth();
   const userId = Number(useParams().userId);
-  const [detail, setDetail] = useState<CoachParticipantDetail | null>(null);
-  const [error, setError] = useState('');
+  // FR-104-15: a fresh view for each person, so nothing of the previous one stays or moves over.
+  return <Participant key={userId} userId={userId} />;
+}
 
-  const load = useCallback(async () => {
+const PART_NAMES: Record<string, () => string> = {
+  nextActions: () => tr('next actions'),
+  reports: () => tr('shared reports'),
+  streamline: () => tr('Streamline reviews'),
+  pitch: () => tr('pitch'),
+  helpers: () => tr('helpers'),
+  comments: () => tr('comments'),
+};
+
+function Participant({ userId }: Readonly<{ userId: number }>) {
+  const { token } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  useScrollMemory();
+  const [detail, setDetail] = useState<CoachParticipantDetail | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [draft, setDraft] = useState<CommentDraft>({ target: 'GENERAL', body: '' });
+  const [emptyParts, setEmptyParts] = useState<string[]>([]);
+  const commentBox = useRef<HTMLTextAreaElement>(null);
+  const round = roundFrom(location.state);
+
+  // FR-104-16: only the page the coach opened is asked for, once, so the security log stays true.
+  const load = useCallback(() => {
     if (!token) {
       return;
     }
-    try {
-      setDetail(await getCoachParticipant(token, userId));
-    } catch (loadError) {
-      setError(loadError instanceof Error ? tr(loadError.message) : tr('Unable to load this participant.'));
-    }
+    setFailed(false);
+    getCoachParticipant(token, userId).then(setDetail).catch(() => setFailed(true));
   }, [token, userId]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useEffect(load, [load]);
+
+  const onPart = useCallback((name: string, empty: boolean) => {
+    setEmptyParts((current) => {
+      if (current.includes(name) === empty) return current;
+      return empty ? [...current, name] : current.filter((part) => part !== name);
+    });
+  }, []);
+
+  function comment(target: string) {
+    setDraft((current) => ({ ...current, target }));
+    commentBox.current?.scrollIntoView?.({ block: 'center' });
+    commentBox.current?.focus();
+  }
 
   const name = detail?.summary.fullName ?? tr('Participant');
+  const reasons = detail ? reasonTexts(detail.summary) : [];
+  const index = round ? round.ids.indexOf(userId) : -1;
+  const linkState = useMemo(
+    () => ({ ...(location.state as object | null), fromParticipant: true, participantName: detail?.summary.fullName }),
+    [location.state, detail?.summary.fullName],
+  );
+
+  const nothingYet = [
+    ...emptyParts,
+    ...(detail && !detail.pitch ? ['pitch'] : []),
+    ...(detail && (detail.helpers ?? []).length === 0 ? ['helpers'] : []),
+    ...(detail && detail.comments.length === 0 ? ['comments'] : []),
+  ].filter((part) => PART_NAMES[part]).map((part) => PART_NAMES[part]());
+
+  function step(to: number) {
+    void navigate(`/coach/participants/${round!.ids[to]}`, { replace: true, state: location.state });
+    window.scrollTo(0, 0);
+  }
+
+  const around = round && index >= 0 ? (
+    <Box component="nav" aria-label={tr('Participants in this list')} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+      <Button variant="secondary" disabled={index === 0} onClick={() => step(index - 1)}>{tr('Previous')}</Button>
+      <Typography variant="body2" role="status">{tr('{place} of {total}', { place: index + 1, total: round.ids.length })}</Typography>
+      <Button variant="secondary" disabled={index === round.ids.length - 1} onClick={() => step(index + 1)}>{tr('Next')}</Button>
+    </Box>
+  ) : undefined;
+
+  const allParticipants = (
+    <MuiButton component={RouterLink} to={`/coach${round?.search ?? ''}`} state={{ listSearch: round?.words }}
+      variant="outlined" color="secondary" size="small">{tr('All participants')}</MuiButton>
+  );
 
   return (
-    <PageSection title={name} subtitle={detail ? `${detail.summary.cohortName} · ${detail.summary.email}` : tr('Read-only view for their coach')}>
+    <PageSection title={name} subtitle={detail ? `${detail.summary.cohortName} · ${detail.summary.email}` : tr('Read-only view for their coach')}
+      actions={<>{around}{allParticipants}</>}>
       <Breadcrumbs crumbs={[{ label: tr('Coaching'), to: '/coach' }, { label: name }]} />
-      {error && <ErrorMessage message={error} />}
-      {!detail && !error && <Loading />}
-      {detail && (
+      {/* FR-104-24: one text for every cause; it never tells whether the person exists. */}
+      {failed && (
+        <Alert severity="error" action={<Button variant="text" onClick={load}>{tr('Try again')}</Button>}>
+          {tr('This participant cannot be opened.')}
+        </Alert>
+      )}
+      {!detail && !failed && <Loading />}
+      {detail && token && (
         <Stack spacing={2}>
-          {detail.summary.atRisk && (
-            <Alert severity="warning">{tr('No activity for {count} days. A short check-in may help.', { count: detail.summary.daysInactive })}</Alert>
+          <Card component="section" aria-label={tr('Write a comment')}>
+            <CardHeader title={tr('Write a comment')} />
+            <CardContent sx={{ pt: 0 }}>
+              <Stack spacing={1.5}>
+                {reasons.length > 0 && (
+                  <Alert severity="warning">
+                    {reasons.map((reason) => <Typography key={reason} variant="body2">{reason}</Typography>)}
+                  </Alert>
+                )}
+                <CommentForm detail={detail} token={token} userId={userId} draft={draft} onDraft={setDraft} inputRef={commentBox}
+                  onSent={(sent) => setDetail((current) => current && { ...current, comments: [sent, ...current.comments] })} />
+              </Stack>
+            </CardContent>
+          </Card>
+          <PlanCard detail={detail} onComment={comment} />
+          <CoachNextActionsCard token={token} participantId={userId} onPart={onPart} />
+          <WhenAiOn token={token}>
+            <ParticipantSummaryCard token={token} userId={userId} aiConsent={detail.summary.aiConsent} />
+          </WhenAiOn>
+          <CoachSharedReportsCard token={token} userId={userId} onPart={onPart} linkState={linkState} />
+          <CoachStreamlineCard token={token} userId={userId} onPart={onPart} linkState={linkState} />
+          {/* V45 (FR-45-04): what their reviews achieved, read-only. */}
+          <StreamlineResultsCard token={token} participantId={userId} />
+          {detail.pitch && (
+            <PitchCard pitch={detail.pitch} token={token} userId={userId}
+              onRated={(pitch) => setDetail((current) => current && { ...current, pitch })} />
           )}
-          <Card>
-            <CardHeader title={tr('Your objectives')} />
-            <CardContent>
+          {(detail.helpers ?? []).length > 0 && <HelpersCard helpers={detail.helpers!} />}
+          <Card component="section" aria-label={tr('Objectives')}>
+            <CardHeader title={tr('Objectives')} />
+            <CardContent sx={{ pt: 0 }}>
               <Stack spacing={0.5}>
                 {detail.summary.metrics.metrics.map((metric) => (
                   <Typography key={metric.id} variant="body2">
@@ -81,308 +169,13 @@ export function CoachParticipantPage() {
               </Stack>
             </CardContent>
           </Card>
-          {token && (
-            <WhenAiOn token={token}>
-              <ParticipantSummaryCard token={token} userId={userId} aiConsent={detail.summary.aiConsent} />
-            </WhenAiOn>
-          )}
-          {token && <CoachSharedReportsCard token={token} userId={userId} />}
-          {token && <CoachStreamlineCard token={token} userId={userId} />}
-          {/* V45 (FR-45-04): what their reviews achieved, read-only. */}
-          {token && <StreamlineResultsCard token={token} participantId={userId} />}
-          <PlanCard detail={detail} />
           <JournalsCard detail={detail} />
-          <HelpersCard detail={detail} />
-          {token && <CoachNextActionsCard token={token} participantId={userId} />}
-          <PitchCard detail={detail} token={token} userId={userId} onRated={() => void load()} />
-          <CommentsCard detail={detail} token={token} userId={userId} onAdded={() => void load()} />
+          {detail.comments.length > 0 && <CommentHistory comments={detail.comments} />}
+          {nothingYet.length > 0 && (
+            <Typography variant="body2" color="text.secondary">{tr('Nothing yet: {parts}', { parts: nothingYet.join(', ') })}</Typography>
+          )}
         </Stack>
       )}
     </PageSection>
-  );
-}
-
-function PlanCard({ detail }: { detail: CoachParticipantDetail }) {
-  return (
-    <Card>
-      <CardHeader title={tr('Plan')} subheader={tr('Dreams, goals and steps, read-only')} />
-      <CardContent>
-        {detail.dreams.length === 0 && <Typography variant="body2">{tr('No dreams yet.')}</Typography>}
-        <Stack spacing={2}>
-          {detail.dreams.map((dream) => (
-            <Box key={dream.id}>
-              <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>{dream.title}</Typography>
-                <StatusBadge status={dream.status} />
-                {/* V31 v2 (DC-FR-67): only whether and when; never the draft, the chat or the check. */}
-                {(() => {
-                  const guided = detail.guidePlans?.find((plan) => plan.dreamId === dream.id);
-                  return guided ? (
-                    <Chip size="small" variant="outlined"
-                      label={tr('Planned with the Dream Coach on {date}', { date: formatDate(new Date(guided.finishedAt)) })} />
-                  ) : null;
-                })()}
-              </Box>
-              {detail.goals.filter((goal) => goal.dreamId === dream.id).map((goal) => (
-                <Box key={goal.id} sx={{ pl: 2, mt: 1 }}>
-                  <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{goal.title}</Typography>
-                    <StatusBadge status={goal.status} />
-                  </Box>
-                  {detail.steps.filter((step) => step.goalId === goal.id).map((step) => {
-                    const tasks = detail.tasks.filter((task) => task.stepId === step.id);
-                    return (
-                      <Typography key={step.id} variant="body2" sx={{ pl: 2 }}>
-                        {step.title} · {step.owner ?? '—'} · {step.targetDate ?? tr('No date')} · {statusLabel(step.status)}
-                        {tasks.length > 0 ? ` · ${tr('{done} of {total} tasks done', { done: tasks.filter((task) => task.status === 'COMPLETED').length, total: tasks.length })}` : ''}
-                      </Typography>
-                    );
-                  })}
-                </Box>
-              ))}
-            </Box>
-          ))}
-        </Stack>
-      </CardContent>
-    </Card>
-  );
-}
-
-/** V38 (D-38-9): the participant's helpers with counts, read-only; never which obstacles they help with. */
-function HelpersCard({ detail }: { detail: CoachParticipantDetail }) {
-  const helpers = detail.helpers ?? [];
-  return (
-    <Card>
-      <CardHeader title={tr('Helpers')} subheader={tr('Who and what the participant counts on to remove obstacles. Read-only.')} />
-      <CardContent>
-        {helpers.length === 0 ? (
-          <Typography variant="body2">{tr('No helpers yet.')}</Typography>
-        ) : (
-          <Stack spacing={1} component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
-            {helpers.map((helper) => (
-              <Box component="li" key={helper.id}>
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                  {helper.name} <Chip size="small" label={HELPER_KIND_LABELS[helper.kind]} />
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {helperCategoryFor(helper.category).label}
-                  {' · '}{tr('{count} open obstacles', { count: helper.openObstacles })}
-                  {' · '}{tr('{count} helping', { count: helper.helping })}
-                  {' · '}{tr('{count} done', { count: helper.done })}
-                </Typography>
-              </Box>
-            ))}
-          </Stack>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-function JournalsCard({ detail }: { detail: CoachParticipantDetail }) {
-  return (
-    <Card>
-      <CardHeader title={tr('Journals')} />
-      <CardContent>
-        {!detail.journalsShared && (
-          <Typography variant="body2" color="text.secondary">
-            {tr('Journals are private. The participant can choose to share them with you in their Account settings.')}
-          </Typography>
-        )}
-        {detail.journalsShared && (
-          <Stack spacing={1.5}>
-            <Typography variant="subtitle2">{tr('Fear log')}</Typography>
-            {(detail.fearEntries ?? []).length === 0 && <Typography variant="body2">{tr('No fears written down yet.')}</Typography>}
-            {(detail.fearEntries ?? []).map((entry) => (
-              <Typography key={entry.id} variant="body2">
-                {entry.fear} · {tr(fearLikelihoodLabels[entry.likelihood])} · {tr('First test: {text}', { text: entry.firstTest })}
-              </Typography>
-            ))}
-            <Typography variant="subtitle2">{tr('Attitude history')}</Typography>
-            {(detail.attitudeCheckIns ?? []).length === 0 && <Typography variant="body2">{tr('No check-ins yet.')}</Typography>}
-            {(detail.attitudeCheckIns ?? []).slice(-14).reverse().map((checkIn) => (
-              <Typography key={checkIn.id} variant="body2">
-                {checkIn.checkInDate} · {(checkIn.score ? tr('{score} of 5', { score: checkIn.score }) : tr('No score'))}{checkIn.note ? ` · ${checkIn.note}` : ''}
-              </Typography>
-            ))}
-            {/* V34 (D-34-11): inner blockers, read-only, only when journals are shared. */}
-            <Typography variant="subtitle2">{tr('Inner blockers')}</Typography>
-            {(detail.innerBlockers ?? []).length === 0 && <Typography variant="body2">{tr('No inner blockers yet.')}</Typography>}
-            {(detail.innerBlockers ?? []).map((blocker) => <InnerBlockerCard key={blocker.id} blocker={blocker} />)}
-          </Stack>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-type PitchCardProps = { detail: CoachParticipantDetail; token: string | null; userId: number; onRated: () => void };
-
-/** V9 (v0.1 FR-11): the participant's saved pitch and the coach's rating of it. */
-function PitchCard({ detail, token, userId, onRated }: PitchCardProps) {
-  const pitch = detail.pitch;
-  const [rating, setRating] = useState(pitch?.coachRating ?? 3);
-  const [feedback, setFeedback] = useState(pitch?.coachFeedback ?? '');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault();
-    if (!token) {
-      return;
-    }
-    setBusy(true);
-    setError('');
-    try {
-      await ratePitch(token, userId, rating, feedback);
-      onRated();
-    } catch (rateError) {
-      setError(rateError instanceof Error ? tr(rateError.message) : tr('Unable to save this rating.'));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Card>
-      <CardHeader title={tr('Pitch')} subheader={tr('From module 11, Make a Clear Ask')} />
-      <CardContent>
-        {!pitch && <Typography variant="body2" color="text.secondary">{tr('No pitch saved yet.')}</Typography>}
-        {pitch && (
-          <Stack spacing={1.5}>
-            {pitch.rows.map((row, index) => (
-              <Box key={index} sx={{ borderTop: 1, borderColor: 'divider', pt: 1 }}>
-                <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{row.pitch}</Typography>
-                {row.practice && <Typography variant="caption" color="text.secondary">{tr('Practised: {text}', { text: row.practice })}</Typography>}
-                {row.rating && <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{tr('Their own rating: {score} of 5', { score: row.rating })}</Typography>}
-              </Box>
-            ))}
-            {pitch.coachRating != null && (
-              <Alert severity="info">
-                {tr('You rated it {score} of 5', { score: pitch.coachRating })}
-                {pitch.coachRatedAt ? ` · ${formatDate(new Date(pitch.coachRatedAt))}` : ''}
-              </Alert>
-            )}
-            <Box component="form" onSubmit={(event) => void handleSubmit(event)} sx={{ display: 'grid', gap: 1 }}>
-              <Select size="small" value={rating} onChange={(event) => setRating(Number(event.target.value))} SelectDisplayProps={{ 'aria-label': tr('Your rating') }}>
-                {[1, 2, 3, 4, 5].map((score) => <MenuItem key={score} value={score}>{tr('{score} of 5', { score })}</MenuItem>)}
-              </Select>
-              <TextField
-                multiline
-                minRows={2}
-                size="small"
-                label={tr('Feedback on clarity, benefit and the ask')}
-                value={feedback}
-                onChange={(event) => setFeedback(event.target.value)}
-                slotProps={{ htmlInput: { maxLength: 2000 } }}
-              />
-              {error && <Alert severity="error">{error}</Alert>}
-              <Box><Button type="submit" disabled={busy}>{pitch.coachRating != null ? tr('Update rating') : tr('Save rating')}</Button></Box>
-            </Box>
-          </Stack>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-type CommentsCardProps = { detail: CoachParticipantDetail; token: string | null; userId: number; onAdded: () => void };
-
-function CommentsCard({ detail, token, userId, onAdded }: CommentsCardProps) {
-  const [target, setTarget] = useState('GENERAL');
-  const [body, setBody] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [drafting, setDrafting] = useState(false);
-  const { language } = useI18n();
-
-  // AI-FR-20: a draft fills the box; the coach edits it and decides whether to send.
-  async function handleDraft() {
-    if (!token) {
-      return;
-    }
-    const [type, id] = target.split(':');
-    setDrafting(true);
-    setError('');
-    try {
-      const draft = await draftCoachFeedback(token, userId, type as CoachCommentTarget, id ? Number(id) : null, language);
-      setBody(draft.message ?? '');
-    } catch (draftError) {
-      setError(draftError instanceof Error ? tr(draftError.message) : tr('AI help is temporarily unavailable.'));
-    } finally {
-      setDrafting(false);
-    }
-  }
-
-  const targets = useMemo(() => [
-    { value: 'GENERAL', label: tr('General') },
-    ...detail.dreams.map((dream) => ({ value: `DREAM:${dream.id}`, label: `${tr('Dream')}: ${dream.title}` })),
-    ...detail.goals.map((goal) => ({ value: `GOAL:${goal.id}`, label: `${tr('Goal')}: ${goal.title}` })),
-    ...detail.steps.map((step) => ({ value: `STEP:${step.id}`, label: `${tr('Step')}: ${step.title}` })),
-  ], [detail]);
-
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault();
-    if (!token || !body.trim()) {
-      return;
-    }
-    const [type, id] = target.split(':');
-    setBusy(true);
-    setError('');
-    try {
-      await addCoachComment(token, userId, type as CoachCommentTarget, id ? Number(id) : null, body);
-      setBody('');
-      onAdded();
-    } catch (sendError) {
-      setError(sendError instanceof Error ? tr(sendError.message) : tr('Unable to send this comment.'));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Card>
-      <CardHeader title={tr('Comments')} subheader={tr('The participant sees these on their Today page')} />
-      <CardContent>
-        <Stack spacing={1.5}>
-          <Box component="form" onSubmit={(event) => void handleSubmit(event)} sx={{ display: 'grid', gap: 1 }}>
-            <Select size="small" value={target} onChange={(event) => setTarget(event.target.value)} SelectDisplayProps={{ 'aria-label': tr('About') }}>
-              {targets.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
-            </Select>
-            <TextField
-              multiline
-              minRows={2}
-              size="small"
-              value={body}
-              onChange={(event) => setBody(event.target.value)}
-              slotProps={{ htmlInput: { 'aria-label': tr('Comment'), maxLength: 2000 } }}
-            />
-            {error && <Alert severity="error">{error}</Alert>}
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-              <Button type="submit" disabled={busy || !body.trim()}>{tr('Send comment')}</Button>
-              {detail.summary.aiConsent && (
-                <WhenAiOn token={token}>
-                  <Button variant="secondary" disabled={drafting} onClick={() => void handleDraft()}>
-                    {drafting ? tr('The Dream Coach is thinking…') : tr('Draft with AI')}
-                  </Button>
-                </WhenAiOn>
-              )}
-            </Box>
-            {body && drafting === false && (
-              <Typography variant="caption" color="text.secondary">{tr('Check and edit before you send. Nothing is sent until you click Send comment.')}</Typography>
-            )}
-          </Box>
-          {detail.comments.map((comment) => (
-            <Box key={comment.id} sx={{ borderTop: 1, borderColor: 'divider', pt: 1 }}>
-              <Typography variant="caption" color="text.secondary">
-                {formatDate(new Date(comment.createdAt))}{comment.targetTitle ? ` · ${comment.targetTitle}` : ''}
-              </Typography>
-              <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{comment.body}</Typography>
-              <Chip size="small" sx={{ mt: 0.5 }} label={comment.readAt ? tr('Read') : tr('Not read yet')} />
-            </Box>
-          ))}
-        </Stack>
-      </CardContent>
-    </Card>
   );
 }

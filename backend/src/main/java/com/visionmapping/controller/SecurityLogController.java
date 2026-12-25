@@ -5,6 +5,7 @@ import com.visionmapping.security.audit.SecurityEventType;
 import com.visionmapping.security.audit.SecurityLogService;
 import com.visionmapping.security.audit.SecurityOutcome;
 import java.time.LocalDate;
+import java.util.List;
 import com.visionmapping.security.Authorities;
 import org.springframework.security.access.prepost.PreAuthorize;
 import lombok.RequiredArgsConstructor;
@@ -34,13 +35,14 @@ public class SecurityLogController {
     @Operation(summary = "Search the security log")
     @GetMapping
     public ResponseEntity<SecurityLogResponse> search(
-            @RequestParam(required = false) SecurityEventType type,
+            @RequestParam(required = false) List<SecurityEventType> type,
             @RequestParam(required = false) SecurityOutcome outcome,
             @RequestParam(required = false) Long actorId,
+            @RequestParam(required = false) Long accountId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size) {
-        return ResponseEntity.ok(service.search(type, outcome, actorId, from, to, page, size));
+        return ResponseEntity.ok(service.search(type, outcome, actorId, accountId, from, to, page, size));
     }
 }

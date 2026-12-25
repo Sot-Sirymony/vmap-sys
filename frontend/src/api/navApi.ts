@@ -8,6 +8,8 @@ export type NavAttention = {
   followUpsDue: number;
   weeklyReviewDue: boolean;
   monthlyReviewDue: boolean;
+  /** V104 (FR-104-10): open wellbeing alerts for a coach. */
+  openAlerts?: number;
 };
 
 export function getSidebarChoices(token: string) {

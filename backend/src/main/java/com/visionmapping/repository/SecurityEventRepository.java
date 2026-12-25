@@ -3,6 +3,7 @@ package com.visionmapping.repository;
 import com.visionmapping.entity.SecurityEvent;
 import com.visionmapping.security.audit.SecurityEventType;
 import com.visionmapping.security.audit.SecurityOutcome;
+import java.util.Collection;
 import java.time.Instant;
 import java.util.Collection;
 import org.springframework.data.domain.Page;
@@ -21,12 +22,13 @@ public interface SecurityEventRepository extends Repository<SecurityEvent, Long>
 
     SecurityEvent save(SecurityEvent event);
 
-    @Query("select e from SecurityEvent e where (:type is null or e.eventType = :type) "
+    @Query("select e from SecurityEvent e where e.eventType in :types "
             + "and (:outcome is null or e.outcome = :outcome) and (:actorId is null or e.actorId = :actorId) "
+            + "and (:accountId is null or e.actorId = :accountId or (e.targetType = 'user' and e.targetId = :accountId)) "
             + "and e.occurredAt >= :from and e.occurredAt < :to order by e.occurredAt desc, e.id desc")
-    Page<SecurityEvent> search(@Param("type") SecurityEventType type, @Param("outcome") SecurityOutcome outcome,
-                               @Param("actorId") Long actorId, @Param("from") Instant from, @Param("to") Instant to,
-                               Pageable pageable);
+    Page<SecurityEvent> search(@Param("types") Collection<SecurityEventType> types, @Param("outcome") SecurityOutcome outcome,
+                               @Param("actorId") Long actorId, @Param("accountId") Long accountId,
+                               @Param("from") Instant from, @Param("to") Instant to, Pageable pageable);
 
     long countByEventTypeInAndSubjectHashAndOccurredAtAfter(Collection<SecurityEventType> types, String subjectHash, Instant after);
 

@@ -156,13 +156,18 @@ public class CoachService {
 
     private CoachParticipantResponse summary(AppUser participant) {
         Instant now = Instant.now(clock);
-        Instant lastActive = activityService.lastActivity(participant);
+        Instant changed = activityService.lastChange(participant).orElse(null);
+        Instant lastActive = changed == null ? participant.getCreatedAt() : changed;
         long daysInactive = Math.max(0, Duration.between(lastActive, now).toDays());
         Cohort cohort = participant.getCohort();
+        List<CoachRiskSignals.Signal> signals = coachRiskSignals.signals(participant);
         return new CoachParticipantResponse(participant.getId(), participant.getFullName(), participant.getEmail(),
                 cohort.getId(), cohort.getName(), lastActive, daysInactive, daysInactive >= AT_RISK_AFTER_DAYS,
                 progressMetricsService.metricsFor(participant.getId(), LocalDate.now(clock)),
-                coachRiskSignals.reasons(participant), participant.getAiConsentAt() != null);
+                signals.stream().map(CoachRiskSignals.Signal::text).toList(), participant.getAiConsentAt() != null,
+                signals.stream().map(CoachRiskSignals.Signal::code).toList(),
+                coachCommentService.lastWritten(participant.getId(), lookup.userId()),
+                changed == null, participant.getCreatedAt(), participant.isShareJournalsWithCoach());
     }
 
     /** For the coach co-pilot: the same check as every coach request (D-6), then the participant. */

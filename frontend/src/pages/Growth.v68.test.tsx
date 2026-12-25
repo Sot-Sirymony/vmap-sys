@@ -213,7 +213,7 @@ describe('Growth metrics → Mentoring (V68 GM-FR-11)', () => {
     });
     renderPage(<GrowthMetricsPage />);
     const mentoring = await screen.findByRole('region', { name: 'Mentoring' });
-    expect(within(mentoring).getByText('BO-1 Quick start')).toBeInTheDocument();
+    expect(within(mentoring).getByText('Quick start')).toBeInTheDocument();
     expect(within(mentoring).getByText('Target: 80%')).toBeInTheDocument();
     expect(within(mentoring).getByText('Profile improves')).toBeInTheDocument();
     expect(within(mentoring).getAllByText(/^Target:/)).toHaveLength(1);

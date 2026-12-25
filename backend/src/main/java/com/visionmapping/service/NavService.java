@@ -49,6 +49,7 @@ public class NavService {
     private final FollowUpsDueService followUpsDueService;
     private final ReviewRhythmService reviewRhythmService;
     private final ObjectMapper objectMapper;
+    private final com.visionmapping.service.ai.AiSafetyAlertService safetyAlerts;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -98,7 +99,8 @@ public class NavService {
                 Math.toIntExact(obstacleRepository.countBlocking(userId, OPEN, WorkStatus.BLOCKED)),
                 followUpsDueService.due().size(),
                 dailyPlanService.weeklyReviewDueFor(userId, today),
-                due.contains(ReviewType.MONTHLY.name()));
+                due.contains(ReviewType.MONTHLY.name()),
+                Math.toIntExact(safetyAlerts.openCount(lookup.currentUser())));
     }
 
     private static List<String> distinct(List<String> values, String leaveOut) {

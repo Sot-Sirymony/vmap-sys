@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as twoFactorApi from '../api/twoFactorApi';
@@ -26,20 +26,26 @@ describe('TwoFactorAdminPage', () => {
     expect(screen.queryByRole('button', { name: 'Reset two-step sign-in for Vanna Coach' })).not.toBeInTheDocument();
   });
 
-  it('resets with a reason after asking for it', async () => {
+  it('resets with a reason asked in a dialog, and promises no email (V104 FR-104-32, FR-104-33)', async () => {
     vi.mocked(twoFactorApi.resetTwoFactor).mockResolvedValue(undefined);
-    vi.spyOn(window, 'prompt').mockReturnValue('Lost phone; called her on the number on file');
     renderPage(<TwoFactorAdminPage />, { role: 'ADMIN' });
     await userEvent.click(await screen.findByRole('button', { name: 'Reset two-step sign-in for Dara Coach' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText(/Reason/), 'Lost phone; called her on the number on file');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Reset' }));
     await waitFor(() => expect(twoFactorApi.resetTwoFactor).toHaveBeenCalledWith(expect.anything(), 2,
       'Lost phone; called her on the number on file', undefined));
-    expect(await screen.findByText(/was reset for Dara Coach/)).toBeInTheDocument();
+    expect(await screen.findByText('Two-step sign-in was reset for Dara Coach. They were signed out everywhere.')).toBeInTheDocument();
   });
 
-  it('does nothing without a reason', async () => {
-    vi.spyOn(window, 'prompt').mockReturnValue('  ');
+  it('does nothing without a reason, and keeps a refusal in the dialog', async () => {
+    vi.mocked(twoFactorApi.resetTwoFactor).mockRejectedValue(new Error('Two-step sign-in is already off.'));
     renderPage(<TwoFactorAdminPage />, { role: 'ADMIN' });
     await userEvent.click(await screen.findByRole('button', { name: 'Reset two-step sign-in for Dara Coach' }));
-    expect(twoFactorApi.resetTwoFactor).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: 'Reset' })).toBeDisabled();
+    await userEvent.type(within(dialog).getByLabelText(/Reason/), 'Called them on the number on file');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Reset' }));
+    expect(await within(dialog).findByText('Two-step sign-in is already off.')).toBeInTheDocument();
   });
 });

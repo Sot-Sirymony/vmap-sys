@@ -104,6 +104,6 @@ public class BiometricAdminService {
         String why = reason == null ? "" : reason.trim();
         String detail = Plurals.count(removed, "device", "devices") + (why.isEmpty() ? "" : ": " + why);
         securityEvents.record(SecurityEventType.BIOMETRIC_DEVICE_REMOVED_BY_ADMIN, SecurityOutcome.SUCCESS, "user", userId,
-                detail.length() > 200 ? detail.substring(0, 200) : detail);
+                detail.length() > 300 ? detail.substring(0, 300) : detail);
     }
 }

@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as aiApi from '../api/aiApi';
 import * as aiCoachApi from '../api/aiCoachApi';
 import * as cohortApi from '../api/cohortApi';
+import * as followUpApi from '../api/followUpApi';
+import * as streamlineApi from '../api/streamlineApi';
 import { setCurrentLanguage } from '../i18n/translate';
 import { aDream, aGoal, aStep, aTask } from '../test/builders';
 import { renderPage } from '../test/render';
@@ -14,11 +16,14 @@ import { shortDate } from '../i18n/formatDate';
 vi.mock('../api/aiApi');
 vi.mock('../api/aiCoachApi');
 vi.mock('../api/cohortApi');
+vi.mock('../api/followUpApi');
+vi.mock('../api/streamlineApi');
 
 const detail = (overrides: Partial<CoachParticipantDetail> = {}): CoachParticipantDetail => ({
   summary: {
     userId: 11, fullName: 'Sok Chan', email: 'chan@example.com', cohortId: 1, cohortName: 'Spring 2027', lastActiveAt: '2026-11-01T08:00:00Z',
-    daysInactive: 2, atRisk: false, riskReasons: [], aiConsent: true,
+    daysInactive: 2, atRisk: false, riskReasons: [], riskCodes: [], lastCommentAt: null, neverStarted: false,
+    joinedAt: '2026-09-01T00:00:00Z', journalsShared: false, aiConsent: true,
     metrics: { metrics: [
       { id: 'plan', label: 'A plan with dated steps', value: '3 of 4', target: '4', met: false },
       { id: 'review', label: 'Weekly reviews', value: '4 of 4', target: '4', met: true },
@@ -37,7 +42,6 @@ const detail = (overrides: Partial<CoachParticipantDetail> = {}): CoachParticipa
 });
 
 const open = () => renderPage(<CoachParticipantPage />, { role: 'COACH', route: '/coach/participants/11', path: '/coach/participants/:userId' });
-const cardTitled = (title: string) => screen.getByText(title).closest('.MuiCard-root') as HTMLElement;
 
 describe('CoachParticipantPage (V9 FR-17; BR-14, D-6)', () => {
   beforeEach(() => {
@@ -46,6 +50,9 @@ describe('CoachParticipantPage (V9 FR-17; BR-14, D-6)', () => {
     vi.mocked(aiApi.getAiStatus).mockResolvedValue({ reason: 'OFF' } as never);
     vi.mocked(aiCoachApi.getParticipantSummary).mockResolvedValue(null as never);
     vi.mocked(cohortApi.listCoachSharedReports).mockResolvedValue([]);
+    vi.mocked(followUpApi.getCoachNextActions).mockResolvedValue({ followUps: [], obstaclesWithoutNextAction: 0, partnersWithoutNextAction: 0 } as never);
+    vi.mocked(streamlineApi.listParticipantStreamlineReviews).mockResolvedValue([]);
+    vi.mocked(streamlineApi.getParticipantStreamlineResults).mockResolvedValue({ completed: 0 } as never);
   });
   afterEach(() => setCurrentLanguage('en'));
 
@@ -58,13 +65,17 @@ describe('CoachParticipantPage (V9 FR-17; BR-14, D-6)', () => {
     expect(within(card).getByText(/All dreams · Final · figures fixed on/)).toBeInTheDocument();
   });
 
-  it('says when nothing is shared, and why the list could not load (V19 RM-FR-50)', async () => {
+  it('names nothing shared in one line, and says why the list could not load (V104 FR-104-21, FR-104-22)', async () => {
     const { unmount } = open();
-    expect(await screen.findByText('No reports shared with you yet.')).toBeInTheDocument();
+    expect(await screen.findByText('Nothing yet: next actions, shared reports, Streamline reviews, pitch, helpers')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Shared reports' })).not.toBeInTheDocument();
     unmount();
     vi.mocked(cohortApi.listCoachSharedReports).mockRejectedValue(new Error('Participant not found: 11'));
     open();
-    expect(await screen.findByText('Participant not found: 11')).toBeInTheDocument();
+    expect(await screen.findByText(/The shared reports could not be loaded\. Participant not found: 11/)).toBeInTheDocument();
+    vi.mocked(cohortApi.listCoachSharedReports).mockResolvedValue([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText(/Nothing yet: .*shared reports/)).toBeInTheDocument();
   });
 
   it('shows the participant’s objectives and plan, read-only', async () => {
@@ -75,12 +86,13 @@ describe('CoachParticipantPage (V9 FR-17; BR-14, D-6)', () => {
     expect(screen.getByText('○ A plan with dated steps: 3 of 4')).toBeInTheDocument();
     expect(screen.getByText('✓ Weekly reviews: 4 of 4')).toBeInTheDocument();
 
-    const plan = cardTitled('Plan');
+    const plan = screen.getByRole('region', { name: 'Plan' });
     expect(within(plan).getByText('Open a bakery')).toBeInTheDocument();
     expect(within(plan).getByText('Find a location')).toBeInTheDocument();
-    expect(within(plan).getByText('Visit five shops · Chan · 2026-12-01 · In progress · 1 of 2 tasks done')).toBeInTheDocument();
-    // A coach may read, never change (D-6): the plan offers nothing to edit.
-    expect(within(plan).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(plan).getByText('Visit five shops')).toBeInTheDocument();
+    expect(within(plan).getByText(/Chan · .*1 of 2 tasks done/)).toBeInTheDocument();
+    // A coach may read, never change (D-6): the plan offers only comments.
+    expect(within(plan).getAllByRole('button').map((button) => button.textContent)).toEqual(['Comment', 'Comment']);
     expect(within(plan).queryByRole('textbox')).not.toBeInTheDocument();
   });
 
@@ -91,10 +103,8 @@ describe('CoachParticipantPage (V9 FR-17; BR-14, D-6)', () => {
       fearEntries: [{ id: 1, fear: 'Losing my savings', worstCase: 'Debt', likelihood: 'MEDIUM', firstTest: 'Sell at a market', archived: false, createdAt: '', updatedAt: '' }],
     }));
     open();
-    await screen.findByText('Journals');
-    const journals = cardTitled('Journals');
-    expect(within(journals).getByText(/Journals are private/)).toBeInTheDocument();
-    expect(within(journals).queryByText(/Losing my savings/)).not.toBeInTheDocument();
+    expect(await screen.findByText(/Journals are private/)).toBeInTheDocument();
+    expect(screen.queryByText(/Losing my savings/)).not.toBeInTheDocument();
   });
 
   it('shows the fear log and recent attitude check-ins, newest first, when journals are shared', async () => {
@@ -108,10 +118,10 @@ describe('CoachParticipantPage (V9 FR-17; BR-14, D-6)', () => {
     }));
     open();
     await screen.findByText('Journals');
-    const journals = cardTitled('Journals');
+    const journals = screen.getByRole('region', { name: 'Journals' });
     expect(within(journals).getByText('Losing my savings · Medium · First test: Sell at a market')).toBeInTheDocument();
-    const checkIns = within(journals).getAllByText(/^2026-11-0/).map((element) => element.textContent);
-    expect(checkIns).toEqual(['2026-11-06 · 4 of 5 · Found a shop', '2026-11-05 · 3 of 5']);
+    const checkIns = within(journals).getAllByText(/ · \d of 5/).map((element) => element.textContent);
+    expect(checkIns).toEqual([`${shortDate('2026-11-06')} · 4 of 5 · Found a shop`, `${shortDate('2026-11-05')} · 3 of 5`]);
   });
 
   it('says when shared journals are still empty', async () => {
@@ -124,11 +134,12 @@ describe('CoachParticipantPage (V9 FR-17; BR-14, D-6)', () => {
   it('warns when the participant has been inactive', async () => {
     vi.mocked(cohortApi.getCoachParticipant).mockResolvedValue(detail({ summary: { ...detail().summary, atRisk: true, daysInactive: 9 } }));
     open();
-    expect(await screen.findByText('No activity for 9 days. A short check-in may help.')).toBeInTheDocument();
+    expect(await screen.findByText('No change to steps or tasks for 9 days')).toBeInTheDocument();
   });
 
   it('sends a comment about one goal, which the participant will see', async () => {
-    vi.mocked(cohortApi.addCoachComment).mockResolvedValue({} as never);
+    vi.mocked(cohortApi.addCoachComment).mockResolvedValue({ id: 10, targetType: 'GOAL', targetId: 2, targetTitle: 'Find a location',
+      body: 'Try the market street too.', coachName: 'Coach Dara', createdAt: '2026-11-04T09:00:00Z', readAt: null });
     open();
     await screen.findByText('Good progress on the shortlist.');
     expect(screen.getByText('Not read yet')).toBeInTheDocument();
@@ -140,8 +151,10 @@ describe('CoachParticipantPage (V9 FR-17; BR-14, D-6)', () => {
     await userEvent.click(send);
 
     expect(cohortApi.addCoachComment).toHaveBeenCalledWith('token', 11, 'GOAL', 2, 'Try the market street too.');
-    await waitFor(() => expect(cohortApi.getCoachParticipant).toHaveBeenCalledTimes(2));
-    expect(screen.getByRole('textbox', { name: 'Comment' })).toHaveValue('');
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Comment' })).toHaveValue(''));
+    expect(screen.getByText(/Coach Dara/)).toBeInTheDocument();
+    // AC-104-07: sending a comment does not open the participant again, so the security log stays true.
+    expect(cohortApi.getCoachParticipant).toHaveBeenCalledTimes(1);
   });
 
   it('shows why a comment could not be sent', async () => {
@@ -185,7 +198,7 @@ describe('CoachParticipantPage (V9 FR-17; BR-14, D-6)', () => {
     vi.mocked(cohortApi.getCoachParticipant).mockResolvedValue(detail({
       pitch: { rows: [{ pitch: 'Fresh bread for every school.', practice: 'Told my sister', rating: '3' }], coachRating: null },
     }));
-    vi.mocked(cohortApi.ratePitch).mockResolvedValue({} as never);
+    vi.mocked(cohortApi.ratePitch).mockResolvedValue({ rows: [], coachRating: 4 });
     open();
     expect(await screen.findByText('Fresh bread for every school.')).toBeInTheDocument();
     expect(screen.getByText('Practised: Told my sister')).toBeInTheDocument();
@@ -213,13 +226,15 @@ describe('CoachParticipantPage (V9 FR-17; BR-14, D-6)', () => {
     vi.mocked(cohortApi.getCoachParticipant).mockResolvedValue(detail({ dreams: [], goals: [], steps: [], tasks: [], comments: [] }));
     open();
     expect(await screen.findByText('No dreams yet.')).toBeInTheDocument();
-    expect(screen.getByText('No pitch saved yet.')).toBeInTheDocument();
+    expect(await screen.findByText('Nothing yet: next actions, shared reports, Streamline reviews, pitch, helpers, comments')).toBeInTheDocument();
   });
 
   it('shows why the participant could not be loaded, for example one the coach does not coach', async () => {
     vi.mocked(cohortApi.getCoachParticipant).mockRejectedValue(new Error('Not found'));
     open();
-    expect(await screen.findByText('Not found')).toBeInTheDocument();
+    expect(await screen.findByText('This participant cannot be opened.')).toBeInTheDocument();
+    expect(screen.queryByText('Not found')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Participant' })).toBeInTheDocument();
   });
 
@@ -227,7 +242,7 @@ describe('CoachParticipantPage (V9 FR-17; BR-14, D-6)', () => {
     setCurrentLanguage('km');
     open();
     await screen.findByRole('heading', { name: 'Sok Chan' });
-    expect(screen.getByText('កំណត់ហេតុ')).toBeInTheDocument();
+    expect(screen.getByText(/កំណត់ហេតុ/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'ផ្ញើមតិ' })).toBeInTheDocument();
   });
 
@@ -235,5 +250,39 @@ describe('CoachParticipantPage (V9 FR-17; BR-14, D-6)', () => {
     vi.mocked(cohortApi.getCoachParticipant).mockResolvedValue(detail({ guidePlans: [{ dreamId: 1, finishedAt: '2026-11-20T09:00:00Z' }] }));
     open();
     expect(await screen.findByText(`Planned with the Dream Coach on ${shortDate('2026-11-20')}`)).toBeInTheDocument();
+  });
+
+  const openInRound = () => renderPage(<CoachParticipantPage />, {
+    role: 'COACH', path: '/coach/participants/:userId',
+    route: { pathname: '/coach/participants/11', state: { round: { ids: [11, 12] } } } as never,
+  });
+
+  it('moves to the next participant in the list’s order, keeping each draft with its own person (V104 FR-104-13, FR-104-15)', async () => {
+    vi.mocked(cohortApi.getCoachParticipant).mockImplementation(async (_token, id) =>
+      detail({ summary: { ...detail().summary, userId: id, fullName: id === 11 ? 'Sok Chan' : 'Keo Lina' } }));
+    openInRound();
+    await screen.findByRole('heading', { name: 'Sok Chan' });
+    expect(screen.getByText('1 of 2')).toBeInTheDocument();
+    await userEvent.type(screen.getByRole('textbox', { name: 'Comment' }), 'For Chan only');
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await screen.findByRole('heading', { name: 'Keo Lina' });
+    expect(screen.getByText('2 of 2')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Comment' })).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+  });
+
+  it('starts a comment from a step, and shows late and blocked steps alone (FR-104-17, FR-104-20)', async () => {
+    vi.mocked(cohortApi.getCoachParticipant).mockResolvedValue(detail({
+      steps: [aStep({ id: 3, goalId: 2, title: 'Visit five shops', status: 'BLOCKED' }),
+        aStep({ id: 6, goalId: 2, title: 'Compare the rents', status: 'COMPLETED' })],
+    }));
+    open();
+    await userEvent.click(await screen.findByRole('button', { name: 'Comment on Visit five shops' }));
+    expect(screen.getByRole('combobox', { name: 'About' })).toHaveTextContent('Step: Visit five shops');
+    expect(screen.getByRole('textbox', { name: 'Comment' })).toHaveFocus();
+    await userEvent.click(screen.getByRole('switch', { name: 'Late and blocked steps only' }));
+    const plan = screen.getByRole('region', { name: 'Plan' });
+    expect(within(plan).getByText('Visit five shops')).toBeInTheDocument();
+    expect(within(plan).queryByText('Compare the rents')).not.toBeInTheDocument();
   });
 });

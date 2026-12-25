@@ -66,6 +66,29 @@ public class AiSafetyAlertService {
                 .toList();
     }
 
+    /** V104 (FR-104-10): how many open alerts this person is the one to see; 0 for anyone who cannot coach. */
+    @Transactional(readOnly = true)
+    public long openCount(AppUser user) {
+        if (!permissions.has(user, Permission.COACH_COHORTS)) {
+            return 0;
+        }
+        long unassigned = permissions.has(user, Permission.MANAGE_COHORTS) ? repository.countByCoachIsNullAndAcknowledgedAtIsNull() : 0;
+        return repository.countByCoach_IdAndAcknowledgedAtIsNull(user.getId()) + unassigned;
+    }
+
+    /**
+     * V104 (FR-104-11): a cohort got another coach, or none. The open alerts of its
+     * members follow, so that none stays with somebody who no longer reads them;
+     * without a coach the administrators see them, as for a new alert.
+     */
+    public void handOver(Cohort cohort) {
+        if (cohort.getId() == null || cohort.isArchived()) {
+            return;
+        }
+        repository.findByUser_Cohort_IdAndAcknowledgedAtIsNull(cohort.getId())
+                .forEach(alert -> alert.setCoach(cohort.getCoach()));
+    }
+
     public AiSafetyAlertResponse acknowledge(Long id) {
         AppUser user = requireCoach();
         AiSafetyAlert alert = repository.findById(id)

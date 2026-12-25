@@ -49,6 +49,8 @@ public final class NavResponses {
      * obstacles on blocked work; {@code followUpsDue} the Follow-ups due rows.
      */
     public record NavAttentionResponse(int today, int blockingObstacles, int followUpsDue, boolean weeklyReviewDue,
-                                       boolean monthlyReviewDue) {
+                                       boolean monthlyReviewDue,
+                                       // V104 (FR-104-10): open wellbeing alerts for a coach; a number only, no name.
+                                       int openAlerts) {
     }
 }

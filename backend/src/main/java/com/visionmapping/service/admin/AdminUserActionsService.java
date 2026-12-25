@@ -88,6 +88,7 @@ public class AdminUserActionsService {
     private final PasswordResetService passwordResets;
     private final AccountService accountService;
     private final PasswordEncoder passwordEncoder;
+    private final com.visionmapping.service.ai.AiSafetyAlertService safetyAlerts;
     private final SecureRandom secureRandom = new SecureRandom();
 
     static final String NO_MAIL = "Invitations cannot be sent because email is not set up on this server. "
@@ -113,6 +114,7 @@ public class AdminUserActionsService {
 
         handover.forEach((cohort, coach) -> {
             cohort.setCoach(coach);
+            safetyAlerts.handOver(cohort);
             securityEvents.record(SecurityEventType.COHORT_CHANGED, SecurityOutcome.SUCCESS, "cohort", cohort.getId(),
                     "coach " + (coach == null ? "removed" : "changed") + " (role change of user " + target.getId() + ")");
         });

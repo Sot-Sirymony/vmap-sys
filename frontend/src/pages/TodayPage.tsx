@@ -13,6 +13,7 @@ import { getAiStatus } from '../api/aiApi';
 import { getReminderDevices } from '../api/reminderDeviceApi';
 import { listSlippingSteps } from '../api/aiPlanApi';
 import { listMyCoachComments } from '../api/cohortApi';
+import { useCoachAlertNotice } from '../components/coaching/useCoachAlertNotice';
 import { getTodayPreferences } from '../api/dailyPlanApi';
 import { archiveObstacle, getObstacle } from '../api/obstacleApi';
 import { archiveStep, getStep } from '../api/stepApi';
@@ -105,6 +106,7 @@ export function TodayPage() {
   const isNew = first.plan.state === 'new';
   const firstPlanShown = !first.hidden && (isNew || first.plan.state === 'building');
   const followUps = useFollowUps(token);
+  const alerts = useCoachAlertNotice(token, user);
   const drawer = usePlanRecordDrawer(() => void day.load());
   const [hidden, setHidden] = useState<string[]>(() => hiddenNotices(date));
   // V86 (FR-86-12, D-86-3): on a phone the reminders fold into one line under Focus.
@@ -230,8 +232,9 @@ export function TodayPage() {
   const catchUpOffered = Boolean(plan) && offerCatchUp(lateItems.length, plan?.daysSinceActivity) && !hidden.includes('catchup');
 
   const notices = useMemo<Notice[]>(() => {
-    if (!plan) return [];
-    const all: Notice[] = [];
+    // V104 (FR-104-10): first, and also while the plan itself has not loaded.
+    if (!plan) return alerts ? [alerts] : [];
+    const all: Notice[] = alerts ? [alerts] : [];
     // V71 (FR-71-09, FR-71-10, FR-71-13): Catch up first, with Not now (until tomorrow, on this device).
     if (offerCatchUp(lateItems.length, plan.daysSinceActivity)) {
       all.push({
@@ -272,8 +275,8 @@ export function TodayPage() {
         onAction: () => navigate('/steps/undated'),
       });
     }
-    return all.filter((notice) => !hidden.includes(notice.id));
-  }, [plan, unreadComments, slipping, hidden, navigate, lateItems, nowhere, firstPlanShown]);
+    return all.filter((notice) => notice.keep || !hidden.includes(notice.id));
+  }, [plan, unreadComments, slipping, hidden, navigate, lateItems, nowhere, firstPlanShown, alerts]);
 
   const openItem = useCallback((item: Pick<DailyPlanItem, 'kind' | 'id'>) => {
     drawer.open(item.kind === 'STEP' ? 'step' : 'task', item.id);
