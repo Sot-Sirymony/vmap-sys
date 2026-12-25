@@ -58,7 +58,7 @@ describe('GettingStarted', () => {
     renderPage(<GettingStarted hasArea hasDream={false} hasGoal={false} />);
     expect(screen.getByText('1. Create a Vision Area')).toBeInTheDocument();
     expect(screen.getByText('3. Break it down')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Add a dream/ })).toHaveAttribute('href', '/dreams?create=dream');
+    expect(screen.getByRole('link', { name: /Add a dream/ })).toHaveAttribute('href', '/plan/new');
     expect(screen.queryByRole('link', { name: /Create a vision area/ })).not.toBeInTheDocument();
   });
 });

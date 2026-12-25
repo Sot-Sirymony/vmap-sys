@@ -37,13 +37,15 @@ type ListToolbarProps<K extends string> = {
   view?: ReactNode;
   /** How many records the search and filters leave, for a screen reader. */
   results?: number;
+  /** V99 (FR-99-23): the list is empty and nothing filters it: the explanation of the page comes first, without a toolbar. */
+  emptyList?: boolean;
 };
 
 /**
  * V98 (FR-98-01 to FR-98-03, BR-98-1, BR-98-2): the one toolbar of every list page. Search, then
  * Filters with the number in use, then the view, on one line; the filters in use as chips below.
  */
-export function ListToolbar<K extends string>({ list, entityLabel, filters, archived, view, results }: Readonly<ListToolbarProps<K>>) {
+export function ListToolbar<K extends string>({ list, entityLabel, filters, archived, view, results, emptyList }: Readonly<ListToolbarProps<K>>) {
   const chips: FilterChip[] = filters.filter((filter) => list.filters[filter.key] !== '').map((filter) => ({
     key: filter.key,
     label: chipText(filter, list.filters[filter.key]),
@@ -99,7 +101,7 @@ export function ListToolbar<K extends string>({ list, entityLabel, filters, arch
 
   return (
     <>
-      <FilterPanel activeCount={chips.length} chips={chips} onClearAll={clearAll}
+      <FilterPanel activeCount={chips.length} chips={chips} onClearAll={clearAll} emptyList={emptyList}
         lead={<SearchBar value={list.search} onChange={list.setSearch} onBlur={list.settle} entityLabel={entityLabel} />}
         tail={view && <div className="view-toggle-row">{view}</div>}>
         {filters.map(field)}

@@ -338,9 +338,8 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
     renderMap('/vision-map');
     expect(await screen.findByText('No dreams on the map yet')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Create your first dream' }));
-    // V38.8: the guide opens here, with its pre-dream check for a first dream.
-    expect(await screen.findByRole('dialog', { name: 'New dream — the what' })).toBeInTheDocument();
-    expect(currentLocation()).toBe('/vision-map');
+    // V99 (FR-99-16): the first dream starts in the guide.
+    expect(currentLocation()).toBe('/plan/new');
   });
 
   it('shows why the map could not load', async () => {

@@ -475,6 +475,7 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "savedReportApi.shareReportWithCoach(token, id, sections) -> PUT /reports/saved/11/coach-share [auth] {"sections":"text"}",
   "savedReportApi.unshareReportWithCoach(token, id) -> DELETE /reports/saved/11/coach-share [auth]",
   "savedReportApi.updateSavedReport(token, id, settings) -> PUT /reports/saved/11 [auth] {"priorities":[],"healths":[],"includeCompleted":true}",
+  "searchApi.searchRecords(token, text) -> GET /search?q=text [auth]",
   "securityAccessApi.getOfferedSignInMethods() -> GET /auth/sign-in-methods",
   "securityAccessApi.getSecurityAccess(token) -> GET /admin/security-access [auth]",
   "securityAccessApi.sendEmailSignInTestEmail(token) -> POST /admin/security-access/test-email [auth]",

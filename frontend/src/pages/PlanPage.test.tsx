@@ -260,7 +260,8 @@ describe('PlanPage (Plan checklist, V54)', () => {
     vi.mocked(dreamApi.listDreams).mockResolvedValueOnce([]);
     const empty = renderPage(<PlanPage />);
     await userEvent.click(await screen.findByRole('button', { name: 'Create your first dream' }));
-    expect(currentLocation()).toBe('/dreams?create=dream');
+    // V99 (FR-99-16): in the guide.
+    expect(currentLocation()).toBe('/plan/new');
     empty.unmount();
 
     vi.mocked(planApi.getPlanStatus).mockRejectedValueOnce(new Error('Plan service is down.'));

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  NO_CHOICES, accountMenuItems, activeNavTo, coachItem, groupIdFor, hiddenLinkCount, navGroupsFor, navItems, visionMapTabs,
-} from './nav-items';
+  NO_CHOICES, accountMenuItems, activeNavTo, coachItem, groupIdFor, hiddenLinkCount, navGroupsFor, navItems, visionMapTabs, navPathname } from './nav-items';
 
 const user = (role: string, permissions?: string[]) => ({ id: 1, fullName: 'T', email: 't@example.com', role, permissions });
 const paths = (who?: ReturnType<typeof user>) => navGroupsFor(who).flatMap((group) => group.items.map((item) => item.to));
@@ -111,6 +110,10 @@ describe('every destination (V37 D-37-6, BR-37-1)', () => {
     expect(groupIdFor('/tasks', groups)).toBe('home');
     expect(groupIdFor('/vision-map/report', groups)).toBe('plan');
     expect(groupIdFor('/dreams/4', groups)).toBe('plan');
+    // V99 (S-2): the guide and the plan builder are both Build my plan.
+    expect(navPathname('/plan/new')).toBe('/build-my-plan');
+    expect(navPathname('/dreams/4/build')).toBe('/build-my-plan');
+    expect(navPathname('/dreams/4')).toBe('/vision-map');
     expect(groupIdFor('/settings/appearance', groups)).toBeNull();
   });
 });
