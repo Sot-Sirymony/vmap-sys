@@ -20,6 +20,8 @@ type Toast = {
   action?: ToastAction;
   secondAction?: ToastAction;
   kind: FlagKind;
+  untilPageChange?: boolean;
+  followUp?: boolean;
 };
 
 type ToastOptions = {
@@ -34,10 +36,18 @@ type ToastOptions = {
    */
   duration?: number;
   kind?: FlagKind;
+  /** V100 (D-100-5): also goes away when the page changes. For Undo of something done on this page. */
+  untilPageChange?: boolean;
+  /** V100 (FR-100-23): a question that follows a change; it goes away when that change is undone. */
+  followUp?: boolean;
 };
 
 type ToastContextValue = {
   showToast: (message: string, options?: ToastOptions) => void;
+  /** V100: called by the frame of the app when another page opens. */
+  pageChanged: () => void;
+  /** V100: takes away the questions that followed a change which was undone. */
+  dropFollowUps: () => void;
 };
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -63,7 +73,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const showToast = useCallback((message: string, options?: ToastOptions) => {
     const id = ++nextToastId;
-    setToasts((current) => [...current, { id, message, action: options?.action, secondAction: options?.secondAction, kind: options?.kind ?? 'success' }]);
+    setToasts((current) => [...current, { id, message, action: options?.action, secondAction: options?.secondAction, kind: options?.kind ?? 'success',
+      untilPageChange: options?.untilPageChange, followUp: options?.followUp }]);
     const duration = options?.duration ?? (options?.action ? null : 6000);
     if (duration === null) {
       return;
@@ -75,8 +86,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     timers.current.add(timer);
   }, [dismiss]);
 
+  const pageChanged = useCallback(() => {
+    setToasts((current) => (current.some((toast) => toast.untilPageChange) ? current.filter((toast) => !toast.untilPageChange) : current));
+  }, []);
+  const dropFollowUps = useCallback(() => {
+    setToasts((current) => current.filter((toast) => !toast.followUp));
+  }, []);
+
   return (
-    <ToastContext.Provider value={{ showToast }}>
+    <ToastContext.Provider value={{ showToast, pageChanged, dropFollowUps }}>
       {children}
       {/* BRD 41 §5.3 — flags: non-blocking, bottom-left (bottom-centre on
           phones), a status icon, a close button. Each is a status region. */}
@@ -121,5 +139,5 @@ export function useToast() {
 
 /** V86: for shared parts used both inside and outside the provider; without one, messages are dropped. */
 export function useOptionalToast() {
-  return useContext(ToastContext) ?? { showToast: () => undefined };
+  return useContext(ToastContext) ?? { showToast: () => undefined, pageChanged: () => undefined, dropFollowUps: () => undefined };
 }
