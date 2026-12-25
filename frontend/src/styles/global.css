@@ -8711,7 +8711,7 @@ html[lang='km'] .next-row-title {
 
 .dash-topic h2 {
   margin: 0;
-  font-size: inherit;
+  font-size: var(--font-body);
 }
 
 .dash-topic h2 > button {

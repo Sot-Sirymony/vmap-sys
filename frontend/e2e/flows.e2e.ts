@@ -99,6 +99,8 @@ test('plan, milestone, PDF, commitment and the objectives card', async ({ page }
   await expect(page.getByText('First action: Call the bank')).toBeVisible();
 
   await page.goto('/');
+  // V102: the objectives are in the topic Progress.
+  await page.getByRole('button', { name: /^Progress/ }).click();
   await expect(page.getByText('Dreams written and ranked: 1')).toBeVisible();
   await expect(page.getByText('Milestones reached: 1')).toBeVisible();
 });

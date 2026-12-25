@@ -30,10 +30,17 @@ For the acceptance criteria in [BRD 102.0.0](BRD%20Sprint%202/BRD_VisionMappingM
 
 | AC | Do this | Expect | Pass |
 |---|---|---|---|
-| AC-102-08 | Put an open critical obstacle on a step and open the Dashboard | It is under **Needs your attention**; "All clear" does not show for blocked work; **Blocked** counts the step, and a press lists it | ☐ |
+| AC-102-08 | Put an open critical obstacle on a step and open the Dashboard | It is under **Needs attention**, without scrolling; "All clear" does not show for blocked work; **Blocked** counts the step, and a press lists it | ☐ |
 | AC-102-09 | Compare the Dashboard with the Management report for the same area | The same numbers of late, blocked and off-track items | ☐ |
 | AC-102-12 | Open an address that does not exist | "This page does not exist", inside the menu, with **Go to Today** and **Search** | ☐ |
 | AC-102-13 | Look at lists, messages and the report with one and with several items | "1 goal" and "3 goals", never "goal(s)" | ☐ |
+
+## Phase 4: a shorter Dashboard
+
+| AC | Do this | Expect | Pass |
+|---|---|---|---|
+| AC-102-10 | Open **Habits and growth** on the Dashboard. Come back tomorrow on the same device | It is still open; another person on that device has their own choice | ☐ |
+| AC-102-11 | Open all three topics and look for every figure you used before | All are there, except the chart **Progress trend** | ☐ |
 
 ## Also check
 
