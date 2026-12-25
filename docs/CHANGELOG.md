@@ -17,6 +17,20 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 105.0.0 — One look, and settings that are easy to find
+
+Implements [BRD 105.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v105.0.0.md) on the recommended answers to
+D-105-1 to D-105-7 (all option A), taken because the request was to build all phases. Frontend only: no migration, no
+new endpoint, no new library.
+
+- **Phase 2, reading (FR-105-01 to FR-105-06).** Tile tints have their own values in dark mode, so the Energy budget and
+  "Needs your attention" can be read. Archived rows and cards are muted text at full strength and say "Archived". No
+  text is under 12 px (13 px in Khmer) and text fields are never under 16 px, also with Text size Small: captions and
+  fields of people who chose Small are now larger. Khmer has a line height of 1.7, and 1.5 for titles, set in one place.
+  New checks: `design/modeColours.v105.test.ts` and `e2e/readingV105.e2e.ts`.
+
+---
+
 ## 102.1.0 — Show and hide: the eye icon (phases 2 and 3 built; Khmer review, screen reader and UAT to do)
 
 Implements [BRD 102.1.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102.1.0.md) on the answers to D-102.1-1 to

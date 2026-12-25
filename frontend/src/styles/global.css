@@ -23,9 +23,6 @@
 
 /* Khmer stacks subscript consonants below the line, so it needs about 25% more
    line height than Latin, and it must never be letter-spaced (BRD 25 §4). */
-:root:lang(km) body {
-  line-height: 1.75;
-}
 :root:lang(km) h1,
 :root:lang(km) h2,
 :root:lang(km) h3,
@@ -35,15 +32,39 @@
 /* V77.1 (D-77.1-7, D-77.1-8): Khmer text is never under 13px, never
    uppercase, and titles get 1.5 line height so stacked vowels clear. */
 :root:lang(km) {
-  --font-caption: 0.8125rem;
+  --font-caption: max(0.8125rem, 13px);
+  --font-meta: max(0.8125rem, 13px);
+  --font-body-sm: max(0.875rem, 13px);
 }
 :root:lang(km) .MuiTypography-caption {
   font-size: var(--font-caption);
 }
-:root:lang(km) h1,
-:root:lang(km) h2,
-:root:lang(km) h3 {
-  line-height: 1.5;
+/* V105 (FR-105-04): the one place that sets Khmer line height, for every
+   component: 1.7 for text, captions, chips and table cells, 1.5 for titles.
+   !important because MUI gives each variant its own line height. */
+:root:lang(km) body,
+:root:lang(km) body :not(svg):not(svg *) {
+  line-height: 1.7 !important;
+}
+:root:lang(km) body :is(h1, h2, h3, h4, h5, h6, [class*="MuiTypography-h"], .MuiDialogTitle-root),
+:root:lang(km) body :is(h1, h2, h3, h4, h5, h6, [class*="MuiTypography-h"], .MuiDialogTitle-root) * {
+  line-height: 1.5 !important;
+}
+/* Rows and chips grow with the taller lines and cut nothing. */
+:root:lang(km) .MuiChip-root {
+  height: auto !important;
+  min-height: 24px;
+}
+:root:lang(km) .MuiChip-root.MuiChip-sizeMedium {
+  min-height: 32px;
+}
+:root:lang(km) .lozenge {
+  height: auto;
+  min-height: 20px;
+}
+:root:lang(km) .MuiInputBase-input:not(textarea) {
+  height: auto;
+  min-height: 1.7em;
 }
 :root:lang(km) * {
   text-transform: none !important;
@@ -211,14 +232,14 @@
      whole scale; no other font-size values may appear in this file or in
      components (no-hardcoded-style.test.ts). Nothing is under 12px (13px in
      Khmer, below). */
-  --font-caption: 0.75rem;      /* 12px: captions, counts, dates */
-  --font-meta: 0.8125rem;       /* 13px: labels, badges, metadata */
-  --font-body-sm: 0.875rem;     /* 14px: small body, table cells */
+  --font-caption: max(0.75rem, 12px);      /* 12px: captions, counts, dates */
+  --font-meta: max(0.8125rem, 12px);       /* 13px: labels, badges, metadata */
+  --font-body-sm: max(0.875rem, 12px);     /* 14px: small body, table cells */
   --font-body: 1rem;            /* 16px: body text */
   --font-title-card: 1rem;      /* 16px: card and column titles (bold) */
   --font-title-panel: 1.25rem;  /* 20px: section titles (h2) */
   --font-title-page: 1.75rem;   /* 28px: page title (h1, one per page) */
-  --font-input: 1rem;           /* 16px in text fields, so iPhone Safari never zooms on focus */
+  --font-input: max(1rem, 16px);           /* 16px in text fields, so iPhone Safari never zooms on focus */
   /* FR-20.4 motion tokens — mirrors theme.ts `transitions`. fast: hover
      feedback; base: open/close; slow: layout shifts. */
   /* BRD 26 §3.5: per-style motion, from the --style-motion-* tokens. */
@@ -827,6 +848,33 @@ html[data-style="tracker"] {
 
 :root[data-fontsize="large"] {
   font-size: 17.5px;
+}
+
+/* V105 (FR-105-01): the tile tints of each mode; theme.ts `semanticTintValues`. */
+:root {
+  --tint-neutral-bg: #F4F6F8;
+  --tint-neutral-fg: #454F5B;
+  --tint-positive-bg: #D3FCD2;
+  --tint-positive-fg: #065E49;
+  --tint-warning-bg: #FFF5CC;
+  --tint-warning-fg: #7A4100;
+  --tint-critical-bg: #FFE9D5;
+  --tint-critical-fg: #7A0916;
+  --tint-info-bg: #CAFDF5;
+  --tint-info-fg: #003768;
+}
+
+:root[data-theme="dark"] {
+  --tint-neutral-bg: #262B33;
+  --tint-neutral-fg: #DFE3E8;
+  --tint-positive-bg: #12301F;
+  --tint-positive-fg: #9BE6B0;
+  --tint-warning-bg: #3A2A08;
+  --tint-warning-fg: #FFD666;
+  --tint-critical-bg: #42160F;
+  --tint-critical-fg: #FFAC82;
+  --tint-info-bg: #0A2E40;
+  --tint-info-fg: #9BDCF0;
 }
 
 /* BRD 26 (D-26-1) — the interface style token layer, GENERATED FROM
@@ -2023,7 +2071,7 @@ button:focus-visible,
 }
 
 .data-table tr.row-archived td {
-  color: #8a8886;
+  color: var(--muted-foreground);
 }
 
 .data-table tr.row-archived {
@@ -2031,7 +2079,6 @@ button:focus-visible,
 }
 
 .list-card--archived {
-  opacity: 0.65;
   background: var(--background-subtle);
 }
 
@@ -4014,8 +4061,24 @@ button:focus-visible,
 }
 
 .table-card.row-archived {
-  opacity: 0.65;
   background: var(--background-subtle);
+}
+
+/* V105 (FR-105-02): archived records are muted text, at full strength, with the
+   word "Archived"; a see-through card fell below 4.5:1. Chips keep their colour. */
+.list-card--archived,
+.list-card--archived :is(a, p, span, h3, h4, div):not(.MuiChip-root, .MuiChip-root *, .lozenge),
+.table-card.row-archived,
+.table-card.row-archived :is(a, p, span, h3, h4, div):not(.MuiChip-root, .MuiChip-root *, .lozenge) {
+  color: var(--muted-foreground);
+}
+
+.archived-word {
+  display: inline-block;
+  margin-inline-start: 8px;
+  font-size: var(--font-caption);
+  font-weight: 700;
+  color: var(--muted-foreground);
 }
 
 .table-card-header {
