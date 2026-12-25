@@ -14,7 +14,7 @@
 > another topic. "Implement" was read as "write down what to build"; nothing is built with this document. Section 11
 > lists what was considered and left out.
 >
-> **Checked against** `main` at `656531a8`, by **reading the code** only. No browser was used and nothing was measured.
+> **Checked against** `main` at `8be2bda3`, by **reading the code** only. No browser was used and nothing was measured.
 > Sizes, times and what people think about these pages are therefore not known.
 >
 > **Order of building:** V102 advised not to write a further BRD before phase 2 of V100, V101 and V102 is in use. The
@@ -224,7 +224,7 @@ The page of "Make a Clear Ask" does not say that the coach can read the pitch.
 - Private text stays private: a coach, a shared plan, a reminder and Search never show it (BR-107-1).
 - Unsaved private text stays in the browser tab and goes at sign-out, as V98 decided for the plan (D-98-5, FR-98-16).
 - Phase 3 needs **one small migration** with optional columns. Its number is the next free one at the time of merging
-  (the highest today is V180).
+  (the highest today is V181).
 - The method's texts are original wording and stay so.
 - New-code coverage at least 80%.
 
@@ -268,7 +268,7 @@ The requirements are written for the recommended option of every decision. They 
 | ID | Requirement |
 |---|---|
 | FR-107-11 | "Next try", "The change I will make", "This week's action" and "First test" have **Add to my plan** once they are saved and not empty. |
-| FR-107-12 | It opens the task form of V99 with the text as the title and the date of today plus 7 days. If the entry names a goal, the steps of that goal are offered first; otherwise those of the current dream. Nothing is saved until the person saves. A person without a dream or a step is told what is missing, with the way to it. The text of the entry is safe. |
+| FR-107-12 | It opens the task form of V99 with the text as the title and the date of today plus 7 days. If the entry names a goal, the steps of that goal are offered first; otherwise those of the current dream. Hidden goals and steps are not offered (V102.1). Nothing is saved until the person saves. A person without a dream or a step is told what is missing, with the way to it. The text of the entry is safe. |
 | FR-107-13 | Above the form stands: "Tasks can be read by your coach and in plans you share. Change the words if you need to." The first part shows only to people with a coach. |
 | FR-107-14 | After saving, the message has **Open the task** and **Back to the entry**. The entry shows the task's title and state. If the task is archived, the entry says so, and **Add to my plan** is offered again. |
 | FR-107-15 | The task holds no sign of where it came from: not for the coach, not in a shared plan, not in an export of the plan. |
@@ -386,13 +386,13 @@ Each phase is one pull request and ends with a stop for the product owner.
 
 ### Where V107 stands in the order
 
-V102 asked to build before writing more. Much of that is done: V98 to V101 are built completely, and so is phase 2 of
-V102. All of it is on `main`, but by the CHANGELOG the UAT, the Khmer review and the tests with people are still to do. So
+V102 asked to build before writing more. Much of that is done: V98 to V101 are built completely, and so are phase 2 of
+V102 and V102.1.0 (show and hide). All of it is on `main`, but by the CHANGELOG the UAT, the Khmer review and the tests with people are still to do. So
 the condition of V102, "in use", is not shown to be met yet.
 
 | Order | Build | Why |
 |---|---|---|
-| 1 | What is open of V102 (and V102.1.0, if approved), and the UAT of V98 to V102 | Approved, and used every day |
+| 1 | What is open of V102, and the UAT of V98 to V102.1.0 | Approved, and used every day |
 | 2 | **V107 phase 2** | The smallest phase, and the only part of V107 that protects people's texts. V98 phase 3, whose way of keeping text it uses, is built |
 | 3 | V107 phases 3 to 5 | Only after phase 2 was tried by a few people who use these pages |
 
