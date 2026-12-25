@@ -8280,7 +8280,6 @@ export const km: Record<string, string> = {
   'Select all {count} results': 'ជ្រើសរើសលទ្ធផលទាំង {count}',
   'Complete "{title}"?': 'បញ្ចប់ «{title}»?',
   'Nothing was changed': 'គ្មានអ្វីត្រូវបានប្ដូរទេ',
-<<<<<<< HEAD
   '{field} of {title}:': '{field} របស់ {title}៖',
   '"{title}" now has {priority} priority.': '«{title}» ឥឡូវមានអាទិភាព {priority}។',
   '"{title}" now has {severity} severity.': '«{title}» ឥឡូវមានកម្រិតធ្ងន់ធ្ងរ {severity}។',
@@ -8292,11 +8291,9 @@ export const km: Record<string, string> = {
   'Open it': 'បើកវា',
   "This is after the step's date, {date}.": 'នេះក្រោយកាលបរិច្ឆេទរបស់ជំហាន {date}។',
   'Change it': 'ប្ដូរវា',
-=======
 
   // V105 — status words in sentence case (D-105-4).
   'Followed up': 'បានតាមដាន',
   'In review': 'កំពុងពិនិត្យ',
   'The blocker will sit on the new step and move to In progress.': 'ឧបសគ្គនឹងស្ថិតនៅលើជំហានថ្មី ហើយប្តូរទៅជា កំពុងដំណើរការ។',
->>>>>>> origin/main
 };

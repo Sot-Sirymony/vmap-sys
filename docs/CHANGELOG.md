@@ -17,9 +17,6 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-<<<<<<< HEAD
-## 103.0.0 — Working directly in the lists and boards (phases 2 and 3 built; phase 4 to come)
-=======
 ## 105.0.0 — One look, and settings that are easy to find
 
 Implements [BRD 105.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v105.0.0.md) on the recommended answers to
@@ -40,8 +37,7 @@ new endpoint, no new library.
 
 ---
 
-## 103.0.0 — Working directly in the lists and boards (phase 2 built; phases 3 and 4 to come)
->>>>>>> origin/main
+## 103.0.0 — Working directly in the lists and boards (phases 2 and 3 built; phase 4 to come)
 
 Implements [BRD 103.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v103.0.0.md) on the recommended option of
 D-103-1 to D-103-8. No migration.
