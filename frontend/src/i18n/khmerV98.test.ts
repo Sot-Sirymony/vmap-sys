@@ -7,6 +7,8 @@ import { km } from './km';
 /** V98 (BRD V98.0.0, NFR-98-07): what V98 shows has a Khmer entry, and every draft is listed for the reviewer. */
 const CHANGED = [
   'components/common/DataTable.tsx',
+  'components/common/CrudModalForm.tsx',
+  'components/common/DraftRestoreBar.tsx',
   'components/common/FilterPanel.tsx',
   'components/common/ListToolbar.tsx',
   'components/common/SearchBar.tsx',

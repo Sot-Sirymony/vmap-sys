@@ -15,7 +15,7 @@ export function DraftRestoreBar({ onRestore, onDiscard }: Readonly<{ onRestore: 
   function decide(action: () => void) {
     const dialog = bar.current?.closest<HTMLElement>('[role="dialog"]');
     action();
-    setTimeout(() => focusFirstField(dialog), 80);
+    setTimeout(() => focusFirstField(dialog));
   }
 
   return (

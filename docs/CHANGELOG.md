@@ -114,7 +114,7 @@ endpoint, no new library.
 
 ---
 
-## 98.0.0 — Lists, search and unsaved text (in progress: phase 2 built; phases 3 and 4 to come)
+## 98.0.0 — Lists, search and unsaved text (in progress: phases 2 and 3 built; phase 4 to come)
 
 Implements [BRD 98.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v98.0.0.md) on the answers to D-98-1 to D-98-6 (all option A).
 
@@ -128,6 +128,11 @@ Implements [BRD 98.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v98.0
 - "Today's top 3" on Tasks is one line; **Score today** opens the scores. "Get help" and "Follow-ups due" are in the page heading.
   The assistants below a list moved from above it.
 - People can no longer be sorted by stage: the server never knew that sorting, and answered with an error.
+- **Phase 3, unsaved text is kept (FR-98-13 to FR-98-18):** the create and edit forms of vision areas, dreams, goals, steps, tasks,
+  obstacles, people, resources and messages, and the guided forms, keep what you typed after Escape, Cancel, X, a click outside or a
+  reload. The form opens empty, or with the saved record, and offers **Restore what you typed** or **Discard**. The text belongs to
+  one form and one record, stays in this browser tab, and goes when you save, discard, sign out or close the tab. Passwords, codes,
+  settings and the private conflict note of an obstacle are never kept. New: `hooks/useFormDraft.ts`.
 
 ---
 

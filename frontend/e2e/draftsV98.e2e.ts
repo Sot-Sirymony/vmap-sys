@@ -4,17 +4,17 @@ import { api, createSeedAccount, deleteSeedAccount, expectNoAccessibilityViolati
 /** V98 phase 3 (FR-98-13 to FR-98-17): text typed in a form is offered again, however the form was closed. */
 type Close = 'Escape' | 'Cancel' | 'X' | 'outside' | 'reload';
 
-/** Each form with the address of an empty one, its text field, a row that can be edited and the ways to leave it. */
-const FORMS: { path: string; create: string; field: RegExp; row: string; saved: string; leave: [Close, Close] }[] = [
-  { path: '/vision-areas', create: 'create=area', field: /^Name/, row: 'Career', saved: 'Career', leave: ['Escape', 'Cancel'] },
-  { path: '/dreams', create: 'create=dream', field: /^Title/, row: 'Own a home', saved: 'Own a home', leave: ['X', 'reload'] },
-  { path: '/goals', create: 'create=goal', field: /^Title/, row: 'Save a deposit', saved: 'Save a deposit', leave: ['outside', 'Escape'] },
-  { path: '/steps', create: 'create=step', field: /^Title/, row: 'Compare loans', saved: 'Compare loans', leave: ['reload', 'X'] },
-  { path: '/tasks', create: 'create=task', field: /^Title/, row: 'Call the bank', saved: 'Call the bank', leave: ['Cancel', 'outside'] },
-  { path: '/obstacles', create: 'create=obstacle', field: /^Title/, row: 'Need funding', saved: 'Need funding', leave: ['Escape', 'Cancel'] },
-  { path: '/partners', create: 'create=partner', field: /^Name/, row: 'A Mentor', saved: 'A Mentor', leave: ['X', 'reload'] },
-  { path: '/helpers', create: 'create=helper', field: /^Name/, row: 'Loans explained', saved: 'Loans explained', leave: ['outside', 'Escape'] },
-  { path: '/communication', create: 'create=message', field: /^What do you want|^Request|^I ask/, row: 'A Mentor', saved: 'Two talks', leave: ['reload', 'X'] },
+/** Each form with the address of an empty one, its first text field, a row that can be edited and the ways to leave it. */
+const FORMS: { path: string; create: string; field: string; row: string; saved: string; leave: [Close, Close] }[] = [
+  { path: '/vision-areas', create: 'create=area', field: 'textbox', row: 'Career', saved: 'Career', leave: ['Escape', 'Cancel'] },
+  { path: '/dreams', create: 'create=dream', field: 'textbox', row: 'Own a home', saved: 'Own a home', leave: ['X', 'reload'] },
+  { path: '/goals', create: 'create=goal', field: 'textbox', row: 'Save a deposit', saved: 'Save a deposit', leave: ['outside', 'Escape'] },
+  { path: '/steps', create: 'create=step', field: 'textbox', row: 'Compare loans', saved: 'Compare loans', leave: ['reload', 'X'] },
+  { path: '/tasks', create: 'create=task', field: 'textbox', row: 'Call the bank', saved: 'Call the bank', leave: ['Cancel', 'outside'] },
+  { path: '/obstacles', create: 'create=obstacle', field: 'textbox', row: 'Need funding', saved: 'Need funding', leave: ['Escape', 'Cancel'] },
+  { path: '/partners', create: 'create=partner', field: 'textbox', row: 'A Mentor', saved: 'A Mentor', leave: ['X', 'reload'] },
+  { path: '/helpers', create: 'create=helper', field: 'textbox', row: 'Loans explained', saved: 'Loans explained', leave: ['outside', 'Escape'] },
+  { path: '/communication', create: 'create=message', field: 'request', row: 'Two talks', saved: 'Two talks', leave: ['reload', 'X'] },
 ];
 
 let seed: Seed;
@@ -31,6 +31,8 @@ test.beforeEach(async ({ page }) => signIn(page, seed.email));
 const dialog = (page: Page) => page.getByRole('dialog');
 const bar = (page: Page) => page.getByTestId('draft-restore');
 
+const textField = (page: Page, name: string) => (name === 'request' ? page.locator('#message-request') : dialog(page).getByRole('textbox').first());
+
 async function open(page: Page, address: string) {
   await page.goto(address);
   await settle(page);
@@ -40,13 +42,18 @@ async function open(page: Page, address: string) {
 async function openRow(page: Page, path: string, row: string) {
   await page.goto(path);
   await settle(page);
-  await page.getByRole('row').filter({ hasText: row }).getByRole('button', { name: /actions$|^More/i }).last().click();
+  if (path === '/helpers') await page.getByRole('button', { name: 'Table', exact: true }).click();
+  await page.getByRole('row').filter({ hasText: row }).getByRole('button', { name: /^Actions for|actions$|^More/i }).last().click();
   await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
   await expect(dialog(page)).toBeVisible();
 }
 
 async function leave(page: Page, how: Close) {
-  if (how === 'reload') await page.reload();
+  if (how === 'reload') {
+    await page.reload();
+    // Two reloads in a row would cut off the sign-in renewal of the first one.
+    await settle(page);
+  }
   if (how === 'Escape') await page.keyboard.press('Escape');
   if (how === 'X') await dialog(page).getByRole('button', { name: 'Close' }).click();
   if (how === 'Cancel') await dialog(page).getByRole('button', { name: 'Cancel' }).click();
@@ -59,7 +66,7 @@ test.describe('on a computer', () => {
 
   for (const form of FORMS) {
     test(`${form.path}: a new one keeps its text after ${form.leave[0]}, and opens empty (FR-98-13, FR-98-14)`, async ({ page }) => {
-      const field = () => dialog(page).getByRole('textbox', { name: form.field }).first();
+      const field = () => textField(page, form.field);
       await open(page, `${form.path}?${form.create}`);
       await expect(bar(page)).toHaveCount(0);
       await field().fill('Typed but not saved');
@@ -75,13 +82,14 @@ test.describe('on a computer', () => {
 
       await open(page, `${form.path}?${form.create}`);
       await bar(page).getByRole('button', { name: 'Discard' }).click();
+      await expect(dialog(page).locator(':focus')).toHaveCount(1);
       await leave(page, 'Escape');
       await open(page, `${form.path}?${form.create}`);
       await expect(bar(page)).toHaveCount(0);
     });
 
     test(`${form.path}: a saved one keeps its text after ${form.leave[1]}, and opens as saved (FR-98-14, FR-98-15)`, async ({ page }) => {
-      const field = () => dialog(page).getByRole('textbox', { name: form.field }).first();
+      const field = () => textField(page, form.field);
       await openRow(page, form.path, form.row);
       await expect(bar(page)).toHaveCount(0);
       await field().fill(`${form.saved} and more`);
