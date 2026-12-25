@@ -8559,4 +8559,6 @@ export const km: Record<string, string> = {
   '{hours} hours a week': '{hours} ម៉ោងក្នុងមួយសប្តាហ៍',
   'AI help on': 'បានបើកជំនួយ AI',
   'AI help off': 'បានបិទជំនួយ AI',
+  'Change the status, priority or date of the focused row or card': 'ប្ដូរស្ថានភាព អាទិភាព ឬកាលបរិច្ឆេទរបស់ជួរ ឬកាតដែលកំពុងផ្ដោត',
+  'Undo the newest change': 'មិនធ្វើការផ្លាស់ប្ដូរចុងក្រោយវិញ',
 };

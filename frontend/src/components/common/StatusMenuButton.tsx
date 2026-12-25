@@ -40,7 +40,7 @@ export function StatusMenuButton({ status, title, blockerReason, onStatus, onBlo
 
   return (
     <>
-      <button type="button" className="record-status-button status-menu-button" aria-haspopup="menu" aria-expanded={anchor !== null}
+      <button type="button" className="record-status-button status-menu-button" data-row-action="s" aria-haspopup="menu" aria-expanded={anchor !== null}
         aria-label={tr('Status of {title}: {status}. Change it', { title, status: workStatusLabels[status] })}
         onClick={(event) => setAnchor(event.currentTarget)}>
         <StatusBadge status={status} />

@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useStoredState } from '../../hooks/useStoredState';
 import Checkbox from '@mui/material/Checkbox';
@@ -20,6 +21,7 @@ import { tr } from '../../i18n/translate';
 import { usePointerReorder } from './usePointerReorder';
 import { useOptionalToast } from '../../context/ToastContext';
 import { MAX_RECORDS } from '../../api/recordChangeApi';
+import './DataTable.css';
 
 export type SortDirection = 'asc' | 'desc';
 
@@ -47,6 +49,8 @@ export type DataTableSelection<T> = {
   rowLabel: (row: T) => string;
   /** Extra bulk controls rendered in the selection toolbar. */
   actions?: ReactNode;
+  /** V103 (FR-103-32): selecting on a phone, turned on by Select in the list's toolbar. */
+  phone?: boolean;
 };
 
 /**
@@ -132,6 +136,8 @@ type DataTableProps<T> = {
   /** Keeps the sorting and the page in the page address. `pageResetKey` is then not needed. */
   address?: DataTableAddress;
   reorder?: DataTableReorder;
+  /** V103 (FR-103-33): columns the person has hidden; the title and the actions always show. */
+  hiddenColumns?: string[];
 };
 
 function compare(left: SortValue, right: SortValue, direction: 1 | -1) {
@@ -179,6 +185,7 @@ export function DataTable<T extends { id: number }>({
   storageKey,
   address,
   reorder,
+  hiddenColumns,
 }: DataTableProps<T>) {
   const { showToast } = useOptionalToast();
   const [ownSort, setOwnSort] = useState({ key: defaultSortKey, direction: defaultSortDirection });
@@ -222,7 +229,7 @@ export function DataTable<T extends { id: number }>({
   // See DataTableReorder: only while sorted ascending by its column and not
   // server-paged. Paging is fine — a drop names rows by id.
   const reorderActive = Boolean(
-    reorder && !serverPaging && sortKey === reorder.columnKey && sortDirection === 'asc',
+    reorder && !selection?.phone && !serverPaging && sortKey === reorder.columnKey && sortDirection === 'asc',
   );
 
   function rowDragProps(rowId: number) {
@@ -351,16 +358,26 @@ export function DataTable<T extends { id: number }>({
   const selectedCount = selection ? visibleRows.filter((row) => selection.selectedIds.has(row.id)).length : 0;
   const allVisibleSelected = selectedCount > 0 && selectedCount === visibleRows.length;
 
-  function toggleRow(id: number) {
+  // V103 (FR-103-31): Shift and a press on a second tick box do the same to the rows between.
+  const lastToggled = useRef<number | null>(null);
+  function toggleRow(id: number, range = false) {
     if (!selection) {
       return;
     }
+    const ids = visibleRows.map((row) => row.id);
+    const from = range && lastToggled.current !== null ? ids.indexOf(lastToggled.current) : -1;
+    const to = ids.indexOf(id);
+    const changed = from === -1 ? [id] : ids.slice(Math.min(from, to), Math.max(from, to) + 1);
+    const select = !selection.selectedIds.has(id);
     const next = new Set(selection.selectedIds);
-    if (next.has(id)) {
-      next.delete(id);
-    } else {
-      next.add(id);
+    for (const each of changed) {
+      if (select) {
+        next.add(each);
+      } else {
+        next.delete(each);
+      }
     }
+    lastToggled.current = id;
     selection.onChange(next);
   }
 
@@ -381,6 +398,7 @@ export function DataTable<T extends { id: number }>({
 
   // V105 (FR-105-02): an archived row says so in words, beside its title.
   const titleColumn = columns.find((column) => column.key === 'title' || column.key === 'name') ?? columns[0];
+  const shownColumns = columns.filter((column) => column === titleColumn || column.key === 'actions' || !hiddenColumns?.includes(column.key));
   function cell(column: DataTableColumn<T>, row: T): ReactNode {
     const content = column.render(row);
     const classes = rowClassName?.(row).split(' ') ?? [];
@@ -392,9 +410,16 @@ export function DataTable<T extends { id: number }>({
 
   // FR-28.1: below the sm breakpoint the table becomes a card list — same
   // columns, stacked as label/value pairs, with the title column as the card
-  // header and row actions in the header corner. Selection (a bulk-work tool)
-  // stays desktop-only.
+  // header and row actions in the header corner. Selection is turned on by Select (V103).
   const isNarrow = useMediaQuery('(max-width:599.95px)');
+  const selecting = Boolean(selection?.phone);
+
+  // V103 (FR-103-32): Done, or Back, leaves the selection behind.
+  const wasSelecting = useRef(selecting);
+  useEffect(() => {
+    if (wasSelecting.current && !selecting && selection?.selectedIds.size) selection.onChange(new Set());
+    wasSelecting.current = selecting;
+  }, [selecting, selection]);
 
   if (rows.length === 0) {
     return <EmptyState action={emptyAction}>{emptyMessage}</EmptyState>;
@@ -402,10 +427,29 @@ export function DataTable<T extends { id: number }>({
 
   const totalSelected = selection?.selectedIds.size ?? 0;
 
+  function selectionBar(className: string, offer?: ReactNode) {
+    if (!selection || totalSelected === 0) return null;
+    return (
+      <Toolbar
+        className={className}
+        sx={{ gap: 1.5, flexWrap: 'wrap', borderRadius: 'var(--style-radius-control)', mb: 1.5, minHeight: 56 }}
+      >
+        <Typography className="bulk-count" variant="subtitle2" component="span">
+          {tr('{count} selected', { count: totalSelected })}
+        </Typography>
+        {offer}
+        {selection.actions}
+        <Button type="button" variant="secondary" onClick={() => selection.onChange(new Set())}>
+          {tr('Clear selection')}
+        </Button>
+      </Toolbar>
+    );
+  }
+
   if (isNarrow) {
     const headerColumn = titleColumn;
     const actionsColumn = columns.find((column) => column.key === 'actions');
-    const detailColumns = columns.filter((column) => column !== headerColumn && column !== actionsColumn);
+    const detailColumns = shownColumns.filter((column) => column !== headerColumn && column !== actionsColumn);
     return (
       <>
         <div className={`table-cards${pointerReorder.dragging ? ' table-cards--dragging' : ''}`} ref={pointerReorder.listRef}>
@@ -430,20 +474,28 @@ export function DataTable<T extends { id: number }>({
             );
             return (
               <article
-                className={`table-card${mobileCard ? ' table-card--custom' : ''}${handle ? ' table-card--reorderable' : ''}${pointerReorder.cardClassName(row.id, 'table-card')} ${rowClassName?.(row) ?? ''}`}
+                className={`table-card${mobileCard ? ' table-card--custom' : ''}${handle ? ' table-card--reorderable' : ''}${selecting ? ' table-card--selecting' : ''}${pointerReorder.cardClassName(row.id, 'table-card')} ${rowClassName?.(row) ?? ''}`}
                 key={row.id}
                 data-row-id={row.id}
                 style={style}
               >
                 {handle}
-                {handle ? <div className="table-card-body">{body}</div> : body}
+                {selecting && selection && (
+                  <Checkbox
+                    className="table-card-tick"
+                    checked={selection.selectedIds.has(row.id)}
+                    onChange={() => toggleRow(row.id)}
+                    slotProps={{ input: { 'aria-label': tr('Select {name}', { name: selection.rowLabel(row) }) } }}
+                  />
+                )}
+                {handle || selecting ? <div className="table-card-body">{body}</div> : body}
                 {rowNote?.(row)}
               </article>
             );
           })}
         </div>
         {/* V98 (FR-98-06): below the list, so that it does not push the list down. */}
-        {reorder && (
+        {reorder && !selecting && (
           <p className="field-hint">
             {reorderActive ? tr('Hold ⠿ and drag a card, or use ⋮ › Move up or Move down.') : reorderStatusMessage()}
           </p>
@@ -460,6 +512,13 @@ export function DataTable<T extends { id: number }>({
           labelRowsPerPage={tr('Rows per page:')}
           labelDisplayedRows={({ from, to, count }) => tr('{from}–{to} of {count}', { from, to, count })}
         />
+        {/* Outside the card, which would hold it in place; the space keeps the last card clear of it. */}
+        {selecting && totalSelected > 0 && (
+          <>
+            <div className="bulk-actions-space" />
+            {createPortal(selectionBar('bulk-actions-bar bulk-actions-bar--phone'), document.body)}
+          </>
+        )}
       </>
     );
   }
@@ -471,26 +530,16 @@ export function DataTable<T extends { id: number }>({
 
   return (
     <>
-      {selection && totalSelected > 0 && (
-        <Toolbar
-          className="bulk-actions-bar"
-          sx={{ gap: 1.5, flexWrap: 'wrap', borderRadius: 'var(--style-radius-control)', mb: 1.5, minHeight: 56 }}
-        >
-          <Typography className="bulk-count" variant="subtitle2" component="span">
-            {tr('{count} selected', { count: totalSelected })}
-          </Typography>
+      {selectionBar('bulk-actions-bar', (
+        <>
           {elsewhere > 0 && <span className="field-hint">{tr('{count} on other pages', { count: elsewhere })}</span>}
           {offerAll && (
-            <Button type="button" variant="text" onClick={() => selection.onChange(new Set([...selection.selectedIds, ...sortedRows.map((row) => row.id)]))}>
+            <Button type="button" variant="text" onClick={() => selection?.onChange(new Set([...selection.selectedIds, ...sortedRows.map((row) => row.id)]))}>
               {tr('Select all {count} results', { count: sortedRows.length })}
             </Button>
           )}
-          {selection.actions}
-          <Button type="button" variant="secondary" onClick={() => selection.onChange(new Set())}>
-            {tr('Clear selection')}
-          </Button>
-        </Toolbar>
-      )}
+        </>
+      ))}
       <TableContainer tabIndex={0} role="region" aria-label={tr('Records')}>
         <Table className="data-table">
           <TableHead>
@@ -505,7 +554,7 @@ export function DataTable<T extends { id: number }>({
                   />
                 </TableCell>
               )}
-              {columns.map((column) => (
+              {shownColumns.map((column) => (
                 <TableCell key={column.key} align={column.align} sortDirection={sortKey === column.key ? sortDirection : false}>
                   {column.sortValue ? (
                     <TableSortLabel
@@ -540,12 +589,12 @@ export function DataTable<T extends { id: number }>({
                   <TableCell padding="checkbox">
                     <Checkbox
                       checked={selection.selectedIds.has(row.id)}
-                      onChange={() => toggleRow(row.id)}
+                      onChange={(event) => toggleRow(row.id, (event.nativeEvent as MouseEvent).shiftKey)}
                       slotProps={{ input: { 'aria-label': tr('Select {name}', { name: selection.rowLabel(row) }) } }}
                     />
                   </TableCell>
                 )}
-                {columns.map((column) => (
+                {shownColumns.map((column) => (
                   <TableCell key={column.key} align={column.align} className={column.className} sx={column.sx}>
                     {cell(column, row)}
                   </TableCell>
@@ -553,7 +602,7 @@ export function DataTable<T extends { id: number }>({
               </TableRow>
               {note && (
                 <TableRow className="row-note-row">
-                  <TableCell colSpan={columns.length + (selection ? 1 : 0)}>{note}</TableCell>
+                  <TableCell colSpan={shownColumns.length + (selection ? 1 : 0)}>{note}</TableCell>
                 </TableRow>
               )}
               </Fragment>

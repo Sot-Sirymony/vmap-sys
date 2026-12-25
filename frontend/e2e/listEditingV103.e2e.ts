@@ -86,6 +86,71 @@ test.describe('on a phone', () => {
   });
 });
 
+test('with the keyboard alone: go to a row, set the priority, undo it (AC-103-12)', async ({ page }) => {
+  await page.goto('/tasks');
+  await settle(page);
+  await page.keyboard.press('j');
+  await page.keyboard.press('p');
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await task()).priority).toBe('HIGH');
+  await expect(page.getByRole('row', { name: /Call the bank/ })).toBeFocused();
+  await page.keyboard.press('u');
+  await expect.poll(async () => (await task()).priority).toBe('CRITICAL');
+  await page.keyboard.press('d');
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Today' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await task()).dueDate).toBe(plus(1));
+});
+
+test('a hidden column stays hidden after a reload, and the titles are not narrower (AC-103-14)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/goals');
+  await settle(page);
+  const title = page.getByRole('columnheader', { name: 'Goal', exact: true });
+  const width = (await title.boundingBox())!.width;
+  await page.getByRole('button', { name: 'Columns' }).click();
+  await page.getByRole('menuitemcheckbox', { name: 'Rank' }).click();
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await settle(page);
+  await expect(page.getByRole('columnheader', { name: 'Rank' })).toHaveCount(0);
+  expect((await title.boundingBox())!.width).toBeGreaterThanOrEqual(width - 1);
+});
+
+test.describe('selecting on a phone', () => {
+  test.use({ viewport: { width: 360, height: 780 }, hasTouch: true });
+
+  test('Select, three tasks, one priority; Back leaves (AC-103-13)', async ({ page }) => {
+    for (const title of ['Visit the branch', 'Read the offer']) {
+      await api(seed.token, '/tasks', 'POST', {
+        stepId: seed.stepId, title, owner: 'E2E Tester', priority: 'CRITICAL', dueDate: plus(0), status: 'NOT_STARTED', progressPercent: 0,
+      });
+    }
+    await page.goto('/tasks');
+    await settle(page);
+    await page.getByRole('button', { name: 'Select', exact: true }).click();
+    for (const title of ['Call the bank', 'Visit the branch', 'Read the offer']) {
+      await page.getByRole('checkbox', { name: `Select ${title}` }).check();
+    }
+    const bar = page.locator('.bulk-actions-bar--phone');
+    const box = (await bar.boundingBox())!;
+    const menu = (await page.locator('.bottom-nav').boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(menu.y + 1);
+    await expectNoAccessibilityViolations(page);
+    await page.screenshot({ path: 'test-results/v103-select.png' });
+    await bar.getByRole('button', { name: 'Priority', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Low' }).click();
+    await expect.poll(async () => (await task()).priority).toBe('LOW');
+    await page.goBack();
+    await expect(page.getByRole('checkbox')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/tasks$/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+});
+
 test('table width at 1280 px', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const path of ['/tasks', '/goals', '/steps', '/dreams', '/obstacles', '/partners']) {

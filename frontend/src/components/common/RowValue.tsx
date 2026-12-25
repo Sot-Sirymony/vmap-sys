@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ChevronDown, X } from 'lucide-react';
 import IconButton from '@mui/material/IconButton';
@@ -57,7 +57,7 @@ function Choices({ options, value, onChoose }: Readonly<{ options: ValueOption[]
  * V103 (FR-103-20, FR-103-22): the badge of a priority, severity or status as a
  * button that opens its choices; on a phone, in a sheet (FR-103-24).
  */
-export function ValueButton({ field, title, value, options, onChoose, phase, children }: Readonly<{
+export function ValueButton({ field, title, value, options, onChoose, phase, shortcut = 'p', children }: Readonly<{
   /** "Priority", "Severity", "Status" or "Stage", translated. */
   field: string;
   title: string;
@@ -65,6 +65,8 @@ export function ValueButton({ field, title, value, options, onChoose, phase, chi
   options: ValueOption[];
   onChoose: (value: string) => void;
   phase?: RowPhase;
+  /** V103 (FR-103-29): the key that opens it from the row. */
+  shortcut?: 's' | 'p';
   /** The badge. */
   children: ReactNode;
 }>) {
@@ -76,7 +78,7 @@ export function ValueButton({ field, title, value, options, onChoose, phase, chi
   };
   return (
     <span className="row-value">
-      <button type="button" className="record-status-button status-menu-button row-value-button" aria-haspopup={phone ? 'dialog' : 'menu'}
+      <button type="button" className="record-status-button status-menu-button row-value-button" data-row-action={shortcut} aria-haspopup={phone ? 'dialog' : 'menu'}
         aria-expanded={anchor !== null} onClick={(event) => setAnchor(event.currentTarget)}>
         <Named field={field} title={title}>{children}</Named>
         <ChevronDown size={ICON_SIZE.inline} aria-hidden="true" />
@@ -120,11 +122,20 @@ function DateChoices({ field, date, optional, onChoose }: Readonly<{
     [tr('Next Monday'), nextMonday(today)],
     [tr('A week later'), addDays(date ?? today, 7)],
   ];
+  // V103 (FR-103-29): the arrow keys go through the choices.
+  function move(event: KeyboardEvent<HTMLDivElement>) {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    const choices = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('.row-value-choice'));
+    const at = choices.indexOf(document.activeElement as HTMLButtonElement);
+    if (!step || at === -1) return;
+    event.preventDefault();
+    choices[(at + step + choices.length) % choices.length].focus();
+  }
   return (
-    <div className="row-value-dates">
+    <div className="row-value-dates" role="group" aria-label={field} onKeyDown={move}>
       <p className="field-hint">{date ? formatDay(date) : tr('No date')}</p>
-      {quick.map(([label, value]) => (
-        <button key={label} type="button" className="row-value-choice" onClick={() => onChoose(value)}>{label}</button>
+      {quick.map(([label, value], index) => (
+        <button key={label} type="button" className="row-value-choice" autoFocus={index === 0} onClick={() => onChoose(value)}>{label}</button>
       ))}
       <form className="row-value-typed" onSubmit={(event) => {
         event.preventDefault();
@@ -160,7 +171,7 @@ export function DateButton({ field, title, date, completed, optional, onChoose, 
   };
   return (
     <span className="row-value">
-      <button type="button" className="record-status-button status-menu-button row-value-button" aria-haspopup="dialog" aria-expanded={anchor !== null}
+      <button type="button" className="record-status-button status-menu-button row-value-button" data-row-action="d" aria-haspopup="dialog" aria-expanded={anchor !== null}
         onClick={(event) => setAnchor(event.currentTarget)}>
         <Named field={field} title={title}>
           {value ? <RelativeDate date={value} completed={completed} /> : <span className="muted">{tr('No date')}</span>}
@@ -221,7 +232,7 @@ export function ValueCell({ row, id, field, label, title, value, options, locked
   const shown = row.shown(id, field, value);
   if (locked) return <>{badge(shown)}</>;
   return (
-    <ValueButton field={label} title={title} value={shown} options={options} phase={row.phase(id, field)}
+    <ValueButton field={label} title={title} value={shown} options={options} phase={row.phase(id, field)} shortcut={field === 'STATUS' ? 's' : 'p'}
       onChoose={(next) => void row.change(id, field, next)}>
       {badge(shown)}
     </ValueButton>

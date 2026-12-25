@@ -28,6 +28,7 @@ import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { useBulkChange } from '../hooks/useBulkChange';
+import { usePhoneSelect } from '../hooks/usePhoneSelect';
 import { useRowChange, type RowChangeConfig } from '../hooks/useRowChange';
 import { RowNoteLine, ValueCell } from '../components/common/RowValue';
 import { Button } from '../components/common/Button';
@@ -216,6 +217,7 @@ export function ObstaclesPage() {
     goalId: filterGoalId, placement: filterPlacement, nextAction: filterNextAction,
   } = list.filters;
   const [viewMode, setViewMode] = useState<ViewMode>('list');
+  const phoneSelect = usePhoneSelect();
 
   useEffect(() => {
     if (!token) {
@@ -569,7 +571,7 @@ export function ObstaclesPage() {
           onMakeObstacle={makeObstacleFromTask} />
       )}
       {/* FR-70-06: search in view; the other filters behind "Filters". */}
-      <ListToolbar list={list} entityLabel="obstacles" results={filteredObstacles.length} emptyList={nothingYet}
+      <ListToolbar list={list} select={viewMode === 'list' ? phoneSelect : undefined} entityLabel="obstacles" results={filteredObstacles.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
         filters={[
           { key: 'dreamId', label: tr('Dream'), kind: 'choice', options: optionsFromEntities(dreams, (dream) => dream.title) },
@@ -628,6 +630,7 @@ export function ObstaclesPage() {
           rowClassName={(obstacle) => (obstacle.archived ? 'row-archived' : '')}
           selection={{
             selectedIds,
+            phone: phoneSelect.on,
             onChange: setSelectedIds,
             rowLabel: (obstacle) => obstacle.title,
             actions: (
