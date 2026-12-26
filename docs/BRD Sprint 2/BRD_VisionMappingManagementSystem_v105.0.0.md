@@ -18,8 +18,8 @@
 > 390 × 844 px. The settings pages did not change between the two commits. What V98 to V101 solved in
 > between is taken out or marked. The Khmer pages were measured, but no Khmer reader judged them. Nothing is built yet.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v105.0.0 · **Status:** Draft for product owner review; decisions
-> D-105-1 to D-105-7 are open · **Date:** 25 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v105.0.0 · **Status:** Decisions D-105-1 to D-105-7 answered
+> (option A each, 26 Dec 2026); phases 2 to 4 built · **Date:** 25 Dec 2026
 
 ---
 
@@ -253,17 +253,20 @@ How long people need today (BO-105-4) was not measured. The first round of the t
 
 ### 5.3 Decisions for the product owner
 
-All are open. The requirements in section 6 are written for the recommended option.
+The requirements in section 6 are written for option A.
+
+**Answers.** On 26 December 2026 the product owner chose option **A** for all seven, after phases 2 to 4 were built on
+those options. Still to do: the Khmer review, a test with a screen reader, and the test with five people (FR-105-33).
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-105-1 | How much of this to build? | **A.** All, in three building phases. **B.** Only reading (phase 2). **C.** Reading and settings (phases 2 and 4). | **A**, with phase 2 first and the rest after V102 is finished | Open |
-| D-105-2 | Buttons: which shape and height? | **A.** Keep round buttons, 32 px on a computer and 44 px on phones, and write that into DESIGN.md. **B.** Change the code to 8 px corners and 44 px everywhere, as DESIGN.md says. | **A**: people know this look, and tables such as Obstacles (V97) are built around the lower buttons. **B** makes every table row and toolbar taller | Open |
-| D-105-3 | Dark mode: which values? | **A.** Keep those in the code and correct DESIGN.md. **B.** Change the code. | **A**: they differ very little, and tests already check the ones in the code | Open |
-| D-105-4 | How are status and priority written in English? | **A.** Sentence case: "In progress", "High". **B.** Capitals, as today. | **A**: DESIGN.md asks for it, and the Dashboard already does it | Open |
-| D-105-5 | Colours that are not states: moonshot violet, vision area dots, priority | **A.** Keep them, only as small marks and chips, and name them in DESIGN.md as the only exceptions. **B.** Make them grey, told apart by icon and word. | **A**: a dot helps to find an area quickly. **B** is calmer and closer to DESIGN.md, but takes away something people use | Open |
-| D-105-6 | How are the settings pages arranged? | **A.** A list of topics; one topic is open at a time. **B.** All stays open, with a list of links at the top (the idea in V102). **C.** A page of its own for each topic. | **A**: short, and nothing to scroll past. **B** is less work, but the page stays as long. **C** adds many addresses | Open |
-| D-105-7 | What stays in the Appearance menu of the top bar? | **A.** Mode, Text size, High contrast, and **All appearance settings**. **B.** Everything, as today. | **A**: these are what people change during the day. The rest is one press further | Open |
+| D-105-1 | How much of this to build? | **A.** All, in three building phases. **B.** Only reading (phase 2). **C.** Reading and settings (phases 2 and 4). | **A**, with phase 2 first and the rest after V102 is finished | **A** |
+| D-105-2 | Buttons: which shape and height? | **A.** Keep round buttons, 32 px on a computer and 44 px on phones, and write that into DESIGN.md. **B.** Change the code to 8 px corners and 44 px everywhere, as DESIGN.md says. | **A**: people know this look, and tables such as Obstacles (V97) are built around the lower buttons. **B** makes every table row and toolbar taller | **A** |
+| D-105-3 | Dark mode: which values? | **A.** Keep those in the code and correct DESIGN.md. **B.** Change the code. | **A**: they differ very little, and tests already check the ones in the code | **A** |
+| D-105-4 | How are status and priority written in English? | **A.** Sentence case: "In progress", "High". **B.** Capitals, as today. | **A**: DESIGN.md asks for it, and the Dashboard already does it | **A** |
+| D-105-5 | Colours that are not states: moonshot violet, vision area dots, priority | **A.** Keep them, only as small marks and chips, and name them in DESIGN.md as the only exceptions. **B.** Make them grey, told apart by icon and word. | **A**: a dot helps to find an area quickly. **B** is calmer and closer to DESIGN.md, but takes away something people use | **A** |
+| D-105-6 | How are the settings pages arranged? | **A.** A list of topics; one topic is open at a time. **B.** All stays open, with a list of links at the top (the idea in V102). **C.** A page of its own for each topic. | **A**: short, and nothing to scroll past. **B** is less work, but the page stays as long. **C** adds many addresses | **A** |
+| D-105-7 | What stays in the Appearance menu of the top bar? | **A.** Mode, Text size, High contrast, and **All appearance settings**. **B.** Everything, as today. | **A**: these are what people change during the day. The rest is one press further | **A** |
 
 ## 6. Functional Requirements
 
@@ -469,4 +472,4 @@ Where V103, V104 and the later BRDs fit is for the product owner to say once the
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | D-105-1 to D-105-7: open | |
+| | Product owner | D-105-1 to D-105-7: option A each. Acceptance of the phases still to do | 26 Dec 2026 |
