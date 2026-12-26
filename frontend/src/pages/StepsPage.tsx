@@ -463,7 +463,7 @@ export function StepsPage() {
         visibility={{ kind: 'STEP', record: step, onChanged: () => crud.reload() }}
         onEdit={() => startEdit(step)}
         onArchive={() => (step.createdPartnerId ? Promise.resolve(setArchiveAsk(step)) : crud.archive(step.id))}
-        onRestore={() => void crud.restore(step.id)}
+        onRestore={() => crud.restore(step.id)}
         onDeletePermanently={() => crud.permanentlyDelete(step.id)}
         confirmDelete={() => deleteQuestion(token ?? '', 'STEP', step)}
         archived={step.archived}
@@ -666,7 +666,7 @@ export function StepsPage() {
           parentFirst.forget();
         }} />
       )}
-      {crud.loading && crud.items.length === 0 && <Loading variant="table" />}
+      {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
       <ListToolbar list={list} select={viewMode === 'list' ? phoneSelect : undefined} entityLabel="steps" results={filteredSteps.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
@@ -720,7 +720,7 @@ export function StepsPage() {
           columns={Object.entries(workStatusLabels).map(([value, label]) => ({ value: value as WorkStatus, label }))}
           statusOf={(step) => step.status}
           entityLabel="steps"
-          onMove={(step, nextStatus) => void handleMove(step, nextStatus)}
+          onMove={(step, nextStatus) => handleMove(step, nextStatus)}
           cardClassName={(step) => (isOverdue(step.targetDate, step.status) ? 'list-card--overdue' : '')}
           renderCard={(step) => (
             <>

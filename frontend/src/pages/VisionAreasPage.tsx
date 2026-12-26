@@ -275,7 +275,7 @@ export function VisionAreasPage() {
         visibility={{ kind: 'VISION_AREA', record: area, onChanged: () => crud.reload() }}
         onEdit={() => startEdit(area)}
         onArchive={() => crud.archive(area.id)}
-        onRestore={() => void crud.restore(area.id)}
+        onRestore={() => crud.restore(area.id)}
         onDeletePermanently={() => crud.permanentlyDelete(area.id)}
         confirmDelete={() => deleteQuestion(token ?? '', 'VISION_AREA', { id: area.id, title: area.name })}
         archived={area.archived}
@@ -495,7 +495,7 @@ export function VisionAreasPage() {
           columns={crud.showArchived ? [...chosenStatuses, archivedColumn] : chosenStatuses}
           statusOf={(area) => area.status}
           entityLabel={tr('vision areas')}
-          onMove={(area, nextStatus) => void handleMove(area, nextStatus)}
+          onMove={(area, nextStatus) => handleMove(area, nextStatus)}
           canMove={canMoveOnBoard}
           cardClassName={(area) => (hasOverdueDreams(area) ? 'list-card--overdue' : '')}
           renderCard={(area) => <VisionAreaBoardCard area={area} numbers={numbersOf(area)} />}

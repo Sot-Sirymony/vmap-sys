@@ -356,7 +356,7 @@ export function TasksBoardPage() {
   }
 
   // BL-FR-27: a move out of Blocked asks one optional line first.
-  function handleMove(id: number, nextStatus: WorkStatus) {
+  function handleMove(id: number, nextStatus: WorkStatus): Promise<void> | undefined {
     const task = crud.items.find((item) => item.id === id);
     // V103 (R-4): a card moved to Blocked asks what blocks it, as the list does.
     if (task && nextStatus === 'BLOCKED' && task.status !== 'BLOCKED') {
@@ -367,7 +367,7 @@ export function TasksBoardPage() {
       setPendingMove({ task, nextStatus });
       return;
     }
-    void saveMove(id, nextStatus);
+    return saveMove(id, nextStatus);
   }
 
   /** With `inDialog` a refusal is thrown for the dialog to show; otherwise it stands under the row. */
@@ -661,7 +661,7 @@ export function TasksBoardPage() {
           visibility={{ kind: 'TASK', record: task, onChanged: () => crud.reload() }}
           onEdit={() => startEdit(task)}
           onArchive={() => crud.archive(task.id)}
-          onRestore={() => void crud.restore(task.id)}
+          onRestore={() => crud.restore(task.id)}
           onDeletePermanently={() => crud.permanentlyDelete(task.id)}
           confirmDelete={() => deleteQuestion(token ?? '', 'TASK', task)}
           confirmArchive={false}
@@ -695,7 +695,7 @@ export function TasksBoardPage() {
             visibility={{ kind: 'TASK', record: task, onChanged: () => crud.reload() }}
             onEdit={() => startEdit(task)}
             onArchive={() => crud.archive(task.id)}
-            onRestore={() => void crud.restore(task.id)}
+            onRestore={() => crud.restore(task.id)}
             onDeletePermanently={() => crud.permanentlyDelete(task.id)}
             confirmDelete={() => deleteQuestion(token ?? '', 'TASK', task)}
             confirmArchive={false}
@@ -828,7 +828,7 @@ export function TasksBoardPage() {
         }} />
       )}
       {energyNudge.dialog}
-      {crud.loading && crud.items.length === 0 && <Loading variant="cards" />}
+      {crud.loading && <Loading variant="cards" />}
       <CrudPageErrors crud={crud} />
       <ListToolbar list={list} select={viewMode === 'list' ? phoneSelect : undefined} entityLabel="tasks" results={weekView ? undefined : visibleTasks.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
@@ -966,7 +966,7 @@ export function TasksBoardPage() {
             showAll: showAllCompleted || filterStatus === 'COMPLETED' || list.search.trim() !== '',
             onShowAll: () => setShowAllCompleted(true),
           }}
-          onMove={(task, nextStatus) => void handleMove(task.id, nextStatus)}
+          onMove={(task, nextStatus) => handleMove(task.id, nextStatus)}
           onReorder={(draggedId, targetId) => void handleReorderTasks(draggedId, targetId)}
           cardClassName={taskHighlightClass}
           renderCard={(task) => (
@@ -995,7 +995,7 @@ export function TasksBoardPage() {
               visibility={{ kind: 'TASK', record: task, onChanged: () => crud.reload() }}
               onEdit={() => startEdit(task)}
               onArchive={() => crud.archive(task.id)}
-              onRestore={() => void crud.restore(task.id)}
+              onRestore={() => crud.restore(task.id)}
               onDeletePermanently={() => crud.permanentlyDelete(task.id)}
               confirmDelete={() => deleteQuestion(token ?? '', 'TASK', task)}
               confirmArchive={false}

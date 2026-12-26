@@ -110,6 +110,25 @@ export function setTokenRefresher(refresher: TokenRefresher) {
 }
 
 /**
+ * V120 (FR-120-14): pages keep the token they got at sign-in, so a renewal
+ * loads nothing again. This gives the token to send in its place. It returns
+ * any token of another session as it is. AuthProvider registers it.
+ */
+type TokenResolver = (held: string) => string;
+
+let tokenResolver: TokenResolver = (held) => held;
+
+/** Returns a function that removes the resolver again. */
+export function setTokenResolver(resolver: TokenResolver) {
+  tokenResolver = resolver;
+  return () => {
+    if (tokenResolver === resolver) {
+      tokenResolver = (held) => held;
+    }
+  };
+}
+
+/**
  * After a 401 on a signed-in request: a fresh token to retry with, or null
  * when there is none (no refresher, the session ended, or the server could
  * not be reached).
@@ -137,8 +156,9 @@ export async function authorizedFetch(path: string, init: RequestInit, token: st
     headers.set('Authorization', `Bearer ${bearer}`);
     return fetch(`${API_BASE_URL}${path}`, { ...init, headers });
   };
-  const response = await send(token);
-  const retryToken = await renewedToken(response, token);
+  const current = tokenResolver(token);
+  const response = await send(current);
+  const retryToken = await renewedToken(response, current);
   return retryToken ? send(retryToken) : response;
 }
 
@@ -292,9 +312,10 @@ async function sendRequest<T>(path: string, options: RequestOptions = {}, behavi
   };
 
   const method = (options.method ?? 'GET').toUpperCase();
+  const current = options.token ? tokenResolver(options.token) : options.token;
   let response: Response;
   try {
-    response = await send(options.token);
+    response = await send(current);
   } catch (networkError) {
     reportFailure({ method, path, status: 0, message: networkError instanceof Error ? networkError.message : String(networkError) });
     throw networkError;
@@ -302,13 +323,13 @@ async function sendRequest<T>(path: string, options: RequestOptions = {}, behavi
   // V10 (SEC-07-04): the access token is short-lived. A 401 on a signed-in
   // request is first answered by renewing it and trying once more; only if
   // that fails too is the session over.
-  const retryToken = await renewedToken(response, options.token);
+  const retryToken = await renewedToken(response, current);
   if (retryToken) {
     response = await send(retryToken);
   }
 
   if (!response.ok) {
-    reportSessionEnded(response, retryToken ?? options.token);
+    reportSessionEnded(response, retryToken ?? current);
     const { message, reference, code, triesLeft, action, openReviewId, fieldErrors } = await readError(response);
     if (code === BEHAVIOUR_CHECK_REQUIRED && !behaviourRetried) {
       // V92 (FR-92-34): wait for "Verify it's you", then send the same call once more.

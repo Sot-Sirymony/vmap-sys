@@ -67,7 +67,11 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
   const formLayer = useFormLayer();
   const archives = useArchive();
   const [items, setItems] = useState<T[]>([]);
-  const [loading, setLoading] = useState(true);
+  // V120 (FR-120-02): a read is under way, and whether one has ever answered.
+  const [reading, setReading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
+  // Only the answer to the latest read is used: a slower, older one is dropped.
+  const latestRead = useRef(0);
   // V100 (FR-100-24): records changed since the list was loaded, as they were then.
   const [asItWas, setAsItWas] = useState<ReadonlyMap<number, T>>(new Map());
   // V94 (FR-94-06): three separate errors. The list did not load (shown on the
@@ -91,16 +95,26 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
     if (!token) {
       return;
     }
-    setLoading(true);
+    const read = ++latestRead.current;
+    setReading(true);
     try {
-      setItems(await list(token, includeArchived));
+      const next = await list(token, includeArchived);
+      if (read !== latestRead.current) {
+        return;
+      }
+      setItems(next);
+      setLoaded(true);
       setAsItWas(new Map());
       setLoadError('');
       setActionError('');
     } catch (error) {
-      setLoadError(toFailure(error, unableTo('load'), { keepsText: false }).message);
+      if (read === latestRead.current) {
+        setLoadError(toFailure(error, unableTo('load'), { keepsText: false }).message);
+      }
     } finally {
-      setLoading(false);
+      if (read === latestRead.current) {
+        setReading(false);
+      }
     }
   }
 
@@ -238,7 +252,10 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
 
   return {
     items,
-    loading,
+    /** V120: true only while there is nothing to show yet. Show a skeleton for this, never over content. */
+    loading: reading && !loaded,
+    /** V120: what is shown is being read again. It stays on screen. */
+    refreshing: reading && loaded,
     /** V94: the state of the create and edit form; give it to CrudModalForm. */
     form,
     loadError,

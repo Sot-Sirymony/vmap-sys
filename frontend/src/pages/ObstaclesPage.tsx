@@ -389,7 +389,7 @@ export function ObstaclesPage() {
           ...(canTurnIntoStep(obstacle) ? [{ label: tr('Turn into a step'), onClick: () => setConvertObstacle(obstacle) }] : []),
         ]}
         onArchive={() => crud.archive(obstacle.id)}
-        onRestore={() => void crud.restore(obstacle.id)}
+        onRestore={() => crud.restore(obstacle.id)}
         onDeletePermanently={() => crud.permanentlyDelete(obstacle.id)}
         archived={obstacle.archived}
         label={tr('Obstacle actions')}
@@ -577,7 +577,7 @@ export function ObstaclesPage() {
           {tr('Added "{title}". Who or what could help with it?', { title: offerHelp.title })}
         </Alert>
       )}
-      {crud.loading && crud.items.length === 0 && <Loading variant="table" />}
+      {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
       {/* V78 (FR-78-05): one notice area: blockers not on a step, and blocked tasks with no obstacle. */}
       {token && (
@@ -613,7 +613,7 @@ export function ObstaclesPage() {
           columns={OBSTACLE_STATUSES.map((value) => ({ value, label: obstacleStatusLabels[value] }))}
           statusOf={(obstacle) => obstacle.status}
           entityLabel="obstacles"
-          onMove={(obstacle, nextStatus) => void handleMove(obstacle, nextStatus)}
+          onMove={(obstacle, nextStatus) => handleMove(obstacle, nextStatus)}
           renderCard={(obstacle) => (
             <>
               <strong>{obstacle.title}</strong>

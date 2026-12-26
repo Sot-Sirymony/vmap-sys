@@ -398,7 +398,7 @@ export function GoalsPage() {
         visibility={{ kind: 'GOAL', record: goal, onChanged: () => crud.reload() }}
         onEdit={() => startEdit(goal)}
         onArchive={() => crud.archive(goal.id)}
-        onRestore={() => void crud.restore(goal.id)}
+        onRestore={() => crud.restore(goal.id)}
         onDeletePermanently={() => crud.permanentlyDelete(goal.id)}
         confirmDelete={() => deleteQuestion(token ?? '', 'GOAL', goal)}
         archived={goal.archived}
@@ -642,7 +642,7 @@ export function GoalsPage() {
       {synergyGoal && token && (
         <GoalSynergyDialog goal={synergyGoal} goals={crud.items} token={token} onClose={() => setSynergyGoal(null)} />
       )}
-      {crud.loading && crud.items.length === 0 && <Loading variant="table" />}
+      {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
       <ListToolbar list={list} select={viewMode === 'list' ? phoneSelect : undefined} entityLabel="goals" results={filteredGoals.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
@@ -698,7 +698,7 @@ export function GoalsPage() {
           columns={statusOptions}
           statusOf={(goal) => goal.status}
           entityLabel="goals"
-          onMove={(goal, nextStatus) => void handleMove(goal, nextStatus)}
+          onMove={(goal, nextStatus) => handleMove(goal, nextStatus)}
           cardClassName={(goal) => (isOverdue(goal.targetDate, goal.status) ? 'list-card--overdue' : '')}
           renderCard={(goal) => (
             <>

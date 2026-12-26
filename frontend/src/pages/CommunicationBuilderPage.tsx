@@ -357,7 +357,7 @@ export function CommunicationBuilderPage() {
       <RowActionsMenu
         onEdit={() => startEdit(message)}
         onArchive={() => crud.archive(message.id)}
-        onRestore={() => void crud.restore(message.id)}
+        onRestore={() => crud.restore(message.id)}
         onDeletePermanently={() => crud.permanentlyDelete(message.id)}
         archived={message.archived}
         label={tr('Message actions')}
@@ -506,7 +506,7 @@ export function CommunicationBuilderPage() {
           columns={Object.entries(communicationStatusLabels).map(([value, label]) => ({ value: value as CommunicationStatus, label }))}
           statusOf={(message) => message.status}
           entityLabel="messages"
-          onMove={(message, nextStatus) => void handleMove(message, nextStatus)}
+          onMove={(message, nextStatus) => handleMove(message, nextStatus)}
           renderCard={(message) => (
             <>
               <strong>{subjectOf(message)}</strong>

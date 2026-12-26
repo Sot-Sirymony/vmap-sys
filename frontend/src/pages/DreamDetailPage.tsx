@@ -34,6 +34,7 @@ import { ErrorMessage } from '../components/common/ErrorMessage';
 import { MissingRecord } from '../components/common/MissingRecord';
 import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { Loading } from '../components/common/Loading';
+import { RefreshLine } from '../components/common/RefreshLine';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { DataTable, type DataTableColumn } from '../components/common/DataTable';
 import { PriorityBadge } from '../components/common/PriorityBadge';
@@ -95,6 +96,10 @@ export function DreamDetailPage() {
   const [steps, setSteps] = useState<VisionStep[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [loading, setLoading] = useState(true);
+  // V120 (FR-120-03): the map keeps what it shows while it reads again.
+  const [loaded, setLoaded] = useState(false);
+  const firstLoad = loading && !loaded;
+  const latestRead = useRef(0);
   const [error, setError] = useState('');
   // Off by default: an archived dream/goal/step/task is a dead end you view to
   // restore or permanently remove, not part of the working map.
@@ -169,6 +174,7 @@ export function DreamDetailPage() {
     if (!token) {
       return;
     }
+    const read = ++latestRead.current;
     setLoading(true);
     try {
       const [areaData, dreamData, goalData, stepData, taskData] = await Promise.all([
@@ -178,6 +184,10 @@ export function DreamDetailPage() {
         listSteps(token, showArchived),
         listTasks(token, showArchived),
       ]);
+      if (read !== latestRead.current) {
+        return;
+      }
+      setLoaded(true);
       setVisionAreas(areaData);
       setDreams(dreamData);
       setGoals(goalData);
@@ -185,9 +195,13 @@ export function DreamDetailPage() {
       setTasks(taskData);
       setError('');
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : tr('Unable to load vision map.'));
+      if (read === latestRead.current) {
+        setError(loadError instanceof Error ? loadError.message : tr('Unable to load vision map.'));
+      }
     } finally {
-      setLoading(false);
+      if (read === latestRead.current) {
+        setLoading(false);
+      }
     }
   }
 
@@ -314,7 +328,7 @@ export function DreamDetailPage() {
         });
         await load();
       }}
-      onRestore={() => void timelineActions.restore(dreamTarget(dream))}
+      onRestore={() => timelineActions.restore(dreamTarget(dream))}
       onDeletePermanently={() => runCardAction(() => permanentlyDeleteDream(token ?? '', dream.id),
         tr('Deleted "{title}".', { title: dream.title }))}
       confirmDelete={() => deleteQuestion(token ?? '', 'DREAM', dream)}
@@ -406,7 +420,7 @@ export function DreamDetailPage() {
   const selectedArea = visionAreas.find((area) => area.id === selectedDream?.visionAreaId);
   // V102.1: the dreams the overview and the dream picker offer.
   const listedDreams = areaDreams.filter((dream) => showHidden || isInView(dream));
-  const areaHasNoDreams = Boolean(filterVisionAreaId) && areaDreams.length === 0 && !loading;
+  const areaHasNoDreams = Boolean(filterVisionAreaId) && areaDreams.length === 0 && !firstLoad;
   // V85 (FR-85-07, FR-85-08): on a phone one dream's tree comes first. The page keeps only the dream picker; its
   // priority, status and archived filters move into the tree's own Filters, and the tabs replace the extra buttons.
   const phoneTree = isPhone && !overviewMode;
@@ -549,11 +563,12 @@ export function DreamDetailPage() {
           )}
         </div>
       )}
-      {loading && <Loading variant={overviewMode ? 'cards' : 'tree'} />}
+      {firstLoad && <Loading variant={overviewMode ? 'cards' : 'tree'} />}
+      <RefreshLine active={loading && loaded} />
       {error && <ErrorMessage message={error} onRetry={() => void load()} />}
 
       {!overviewMode && !loading && !error && !selectedDream && <MissingRecord kind="dream" />}
-      {overviewMode && !loading && !error && dreams.length === 0 && (
+      {overviewMode && !firstLoad && (loaded || !error) && dreams.length === 0 && (
         <EmptyState
           headline={tr('No dreams on the map yet')}
           icon={DreamsIcon}
@@ -563,7 +578,7 @@ export function DreamDetailPage() {
         </EmptyState>
       )}
       {overviewMode && areaHasNoDreams && <EmptyState>{tr('No dreams in this vision area yet.')}</EmptyState>}
-      {overviewMode && !loading && dreams.length > 0 && (
+      {overviewMode && !firstLoad && dreams.length > 0 && (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mb: 2, mt: 2 }}>
           <ToggleButtonGroup
             size="small"
@@ -586,10 +601,10 @@ export function DreamDetailPage() {
           </Link>
         </Alert>
       )}
-      {overviewMode && !loading && (
+      {overviewMode && !firstLoad && (
         <HiddenNote shown={showHidden} toggle={() => setShowHidden(true)} count={areaDreams.length - listedDreams.length} />
       )}
-      {overviewMode && !loading && listedDreams.length > 0 && overviewView === 'table' && (
+      {overviewMode && !firstLoad && listedDreams.length > 0 && overviewView === 'table' && (
         <Card className="dreams-table wide-title-table">
           <CardContent>
             <DataTable rows={listedDreams} columns={dreamColumns}
@@ -600,7 +615,7 @@ export function DreamDetailPage() {
           </CardContent>
         </Card>
       )}
-      {overviewMode && !loading && listedDreams.length > 0 && overviewView === 'cards' && (
+      {overviewMode && !firstLoad && listedDreams.length > 0 && overviewView === 'cards' && (
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 2 }}>
           {listedDreams.map((dream) => {
             const stats = dreamStats.get(dream.id) ?? { goals: 0, steps: 0, tasks: 0, progress: 0 };

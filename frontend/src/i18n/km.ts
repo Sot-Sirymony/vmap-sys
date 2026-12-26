@@ -8581,6 +8581,10 @@ export const km: Record<string, string> = {
   'Glass': 'កញ្ចក់',
   'Solid': 'តាន់',
 
+  // V120 (BRD 120): a page that reads again keeps its content.
+  'Updating': 'កំពុងធ្វើបច្ចុប្បន្នភាព',
+  'Importing...': 'កំពុងនាំចូល...',
+
   // V121 (BRD 121): windows that stay on the page.
   'That could not be opened.': 'មិនអាចបើកបានទេ។',
   'Open the map': 'បើកផែនទី',

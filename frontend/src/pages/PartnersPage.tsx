@@ -63,7 +63,7 @@ const SORTABLE = ['name', 'supportType'];
  * V80 (FR-80-11, FR-80-13): embedded is the People section of "Who can help", which owns the page title and the
  * one Add button; the list, filters and ?create= links work the same.
  */
-export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean }> = {}) {
+export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ embedded?: boolean; reloadKey?: number }> = {}) {
   const { token, user } = useAuth();
   // V38.10: the partner a new task or step is being made for.
   const [acting, setActing] = useState<{ partner: Partner; kind: 'TASK' | 'STEP' } | null>(null);
@@ -232,6 +232,12 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, page, rowsPerPage, sort, list.settledSearch, filterSupportType, filterStatus, filterDreamId]);
 
+  // V120 (FR-120-05): a person added from "Who can help".
+  useEffect(() => {
+    if (reloadKey > 0) void crud.reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reloadKey]);
+
   const draft = useFormDraft({
     name: 'partner', id: crud.editingId, open: createOpen || crud.editingId !== null, values: form.kept, onRestore: form.restoreKept,
   });
@@ -286,7 +292,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
       <RowActionsMenu
         onEdit={() => startEdit(partner)}
         onArchive={() => crud.archive(partner.id)}
-        onRestore={() => void crud.restore(partner.id)}
+        onRestore={() => crud.restore(partner.id)}
         onDeletePermanently={() => crud.permanentlyDelete(partner.id)}
         archived={partner.archived}
         extraActions={[
@@ -417,7 +423,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
       >
         <PartnerFormFields key={crud.editingId ?? 'new'} form={form} visionAreas={visionAreas} dreams={dreams} goals={goals} steps={steps} tasks={tasks} />
       </CrudModalForm>
-      {crud.loading && crud.items.length === 0 && <Loading variant="table" />}
+      {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
       <SummaryStrip
         chips={[
@@ -455,7 +461,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
           columns={Object.entries(partnerStatusLabels).map(([value, label]) => ({ value: value as PartnerStatus, label }))}
           statusOf={(partner) => partner.status}
           entityLabel="partners"
-          onMove={(partner, nextStatus) => void handleMove(partner, nextStatus)}
+          onMove={(partner, nextStatus) => handleMove(partner, nextStatus)}
           renderCard={(partner) => (
             <>
               <strong>{partner.name}</strong>
