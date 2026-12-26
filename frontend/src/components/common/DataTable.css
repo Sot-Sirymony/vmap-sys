@@ -48,3 +48,9 @@
     bottom: calc(200px + env(safe-area-inset-bottom));
   }
 }
+
+/* V122: a button in a table row keeps the 41px height with tighter words. */
+.data-table .MuiButton-root {
+  padding-inline: 10px;
+  font-size: var(--font-meta);
+}

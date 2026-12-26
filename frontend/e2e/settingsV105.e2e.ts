@@ -57,7 +57,8 @@ test('one press changes Text size, and a phone keeps the preview in view (AC-105
   await page.goto('/settings/appearance');
   await page.getByRole('button', { name: 'Large', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-fontsize', 'large');
-  await page.getByRole('button', { name: 'Medium', exact: true }).click();
+  // The preview has a Medium priority chip too, so this names the Text size button.
+  await page.locator('.MuiToggleButton-root', { hasText: 'Medium' }).click();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/settings/appearance');

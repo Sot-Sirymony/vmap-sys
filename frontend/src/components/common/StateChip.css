@@ -1,5 +1,6 @@
 /* V122 (FR-122-07): the priority colours, the same values as priorityTones in design/tokens.ts. */
 :root {
+  --radius-status: 8px;
   --pr-low-bg: #F0F3F7;
   --pr-low-fg: #506078;
   --pr-medium-bg: #F1EDFF;
@@ -90,4 +91,20 @@ button.state-chip[aria-pressed='true'] {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+
+/* Tables keep their widths (V96, V97): the same chip, a little tighter. */
+.data-table .state-chip {
+  gap: 3px;
+  padding: 0 4px;
+  font-size: var(--font-caption);
+}
+
+.data-table .state-chip svg {
+  width: 14px;
+  height: 14px;
+}
+
+.data-table .status-menu-button {
+  white-space: nowrap;
 }

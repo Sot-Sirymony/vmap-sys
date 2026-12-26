@@ -116,7 +116,6 @@
   --radius-pill: var(--style-radius-chip);    /* chips, progress bars */
   /* V122 (FR-122-02): the same corners for buttons and status chips in every style. */
   --radius-button: 10px;
-  --radius-status: 8px;
   --sidebar: #F1F3F5;
   --sidebar-foreground: #1B1F24;
   --sidebar-primary: #2855D9;
@@ -7419,6 +7418,7 @@ body:has(.dream-coach-fab) .assistant-slot {
 
 /* V80 (FR-80-01): one line to add an obstacle, above the list. */
 .obstacle-quick-add {
+  margin-block: -2px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

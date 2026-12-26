@@ -87,7 +87,7 @@ connector; a Focus mode for real pages (the mock's button works on the preview o
 | FR-122-05 | Status chips: In progress soft blue, Blocked soft rose, Completed soft emerald, Waiting soft amber; other states stay neutral or red as today. |
 | FR-122-06 | Status icons: progress circle, prohibited sign, check circle, clock. |
 | FR-122-07 | Priority chips: Low slate with one bar, Medium violet with two, High orange with three, Critical crimson with a triangle. |
-| FR-122-08 | Chips are 13px semibold with a 16px icon. |
+| FR-122-08 | Chips are 13px semibold with a 16px icon; inside tables 12px with a 14px icon, so titles keep their room. |
 | FR-122-09 | A chip that is a choice is a button with `aria-pressed` and a ring when selected; only one per group. |
 | FR-122-10 | Focus mode is a soft blue toggle with an expand icon that turns dark while on and reads "Exit focus". |
 | FR-122-11 | A button that leads to a permanent delete is red text with a trash icon; a dialog asks before anything is deleted. |
