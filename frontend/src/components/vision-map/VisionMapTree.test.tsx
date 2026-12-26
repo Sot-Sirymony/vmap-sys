@@ -60,11 +60,12 @@ describe('VisionMapTree', () => {
     expect(screen.getByRole('tree', { name: 'Vision map for Own a home' })).toHaveAttribute('tabindex', '-1');
   });
 
-  it('puts focus in the rename box when a title is double-clicked, and saves the new title on Enter', async () => {
+  it('puts focus in the rename box when Enter is pressed on the row, and saves the new title on Enter', async () => {
     vi.mocked(updateDream).mockResolvedValue({ ...dream, title: 'Own a family home' });
     const onDataChange = renderTree();
 
-    await userEvent.dblClick(screen.getByText('Own a home', { selector: '.map-title' }));
+    screen.getByText('Own a home', { selector: '.map-title' }).closest<HTMLElement>('[role="treeitem"]')?.focus();
+    await userEvent.keyboard('{Enter}');
     const rename = screen.getByRole('textbox', { name: 'Rename' });
     expect(rename).toHaveFocus();
 
@@ -74,20 +75,20 @@ describe('VisionMapTree', () => {
     expect(onDataChange).toHaveBeenCalled();
   });
 
-  it('colours progress by how far along it is, with a legend for the colours under ? (FR-47-15)', async () => {
+  it('shows progress in blue and, when done, in green, with a legend under ? (FR-47-15, V122 D-122-7)', async () => {
     renderTree();
     expect(screen.queryByRole('list', { name: 'Progress colours' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'View' }));
     await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Tree help' }));
     const legend = screen.getByRole('list', { name: 'Progress colours' });
     expect(within(legend).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-      'Just started 0–24%', 'In progress 25–74%', 'Nearly done 75–99%', 'Done 100%',
+      'Under way 0–99%', 'Done 100%',
     ]);
-    // A dream with no goals yet is 0%: the red "just started" level. V38.6: its progress is typed in a box.
-    expect(screen.getByLabelText('Progress 0%')).toHaveClass('progress-bar--low');
+    // V38.6: a dream with no goals yet has its progress typed in a box.
+    expect(screen.getByLabelText('Progress 0%')).not.toHaveClass('progress-bar--low');
     const box = screen.getByRole('spinbutton', { name: 'Progress of Own a home (%)' });
     expect(box).toHaveValue(0);
-    expect(box.closest('label')).toHaveClass('progress-text--low');
+    expect(box.closest('.map-rail')).not.toHaveClass('map-rail--done');
   });
 
   it('colours each status in the dropdown with the same hue as its status badge', async () => {
@@ -254,7 +255,9 @@ describe('VisionMapTree', () => {
       expect(screen.getByRole('spinbutton', { name: 'Progress of Own a home (%)' })).toHaveValue(85);
       expect(screen.getByRole('spinbutton', { name: 'Progress of Save a deposit (%)' })).toHaveValue(90);
       expect(screen.getByRole('spinbutton', { name: 'Progress of Compare loans (%)' })).toHaveValue(15);
-      expect(screen.getAllByText('Custom', { selector: '.map-rail-custom' })).toHaveLength(3);
+      expect(screen.getAllByText('Custom', { selector: '.map-rail-custom' })).toHaveLength(2);
+      // V122 (FR-122-05): the dream card says it in words.
+      expect(screen.getByText('Typed')).toBeInTheDocument();
 
       await userEvent.click(screen.getByRole('button', { name: 'Use the progress worked out for Own a home' }));
       expect(clearDreamCustomProgress).toHaveBeenCalledWith('token', 5);

@@ -21,7 +21,7 @@
 > **Pictures and prototype:** [assets/v122](assets/v122). The sample data in this copy was replaced with invented data,
 > because the repository is public and the original held a person's name and work items. Nothing else was changed.
 >
-> **Document ID:** BRD_VMS_v122 · **Status:** Draft for product owner review; decisions D-122-1 to D-122-8 are open;
+> **Document ID:** BRD_VMS_v122 · **Status:** Built; UAT to do. Option A of D-122-1 to D-122-8 was accepted on 26 Dec 2026;
 > nothing is built · **Date:** 26 Dec 2026
 
 ---
@@ -175,14 +175,14 @@ rows, their phone form, and all six interface styles in light and dark.
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-122-1 | How much to build? | **A.** All, in three building phases. **B.** Phase 2 only: the look, without new actions in the row. | **A**, with a stop after each phase | |
-| D-122-2 | Which colours, font and corners? | **A.** The person's interface style and font; the layout is the same in all styles. **B.** The prototype's blue, Inter, 15 px and 9 px, on this page only. **C.** The prototype's look as a new theme in Appearance, beside A. | **A**: the request asks for the same tree in Modern, Classic and Liquid Glass, "changing only their visual appearance". With **B** this page has another blue than the rest of the app, and Khmer needs a second font | |
-| D-122-3 | Are the light blue goal row and the lavender step icon allowed? | **A.** Yes, as a named exception in DESIGN.md, for the tree only. **B.** No: grey icons, and levels shown by weight and lines only. | **A**: they mark the level, not a state, and an icon always goes with them | |
-| D-122-4 | What does the box in front of a task do? | **A.** It completes the task. The boxes for choosing several rows show only in **Select**. **B.** As today: it selects, on hover. | **A**, as in the prototype. Two boxes with two meanings must never be seen together | |
-| D-122-5 | Where does the eye (hide and show) go? | **A.** Into the ⋮ menu as **Hide**; a hidden item keeps its crossed eye in the row. **B.** It stays in every row beside ⋮. | **A**: calmer rows. It changes FR-102.1-01 for the tree; hiding then takes 2 presses | |
-| D-122-6 | What does a phone show? | **A.** Today's V85 layout with the new icons, tick box, flag and card. **B.** The prototype's phone layout. | **A**: its rows are lower and every control is large enough | |
-| D-122-7 | What colour are the progress bars in the tree? | **A.** Blue, and green at 100%. **B.** Red, amber and green by percentage, as today. | **A**: today a task planned for tomorrow has a red bar at 0%, although nothing is wrong. Lateness has its own word | |
-| D-122-8 | What does taking a tick away do? | **A.** The task becomes Not started with 0%. **B.** Not started, and the progress stays 100%, as a status change does today. | **A**, as in the prototype: "Not started, 100%" contradicts itself. **Undo** right after the tick brings back the exact values | |
+| D-122-1 | How much to build? | **A.** All, in three building phases. **B.** Phase 2 only: the look, without new actions in the row. | **A**, with a stop after each phase | **A** |
+| D-122-2 | Which colours, font and corners? | **A.** The person's interface style and font; the layout is the same in all styles. **B.** The prototype's blue, Inter, 15 px and 9 px, on this page only. **C.** The prototype's look as a new theme in Appearance, beside A. | **A**: the request asks for the same tree in Modern, Classic and Liquid Glass, "changing only their visual appearance". With **B** this page has another blue than the rest of the app, and Khmer needs a second font | **A** |
+| D-122-3 | Are the light blue goal row and the lavender step icon allowed? | **A.** Yes, as a named exception in DESIGN.md, for the tree only. **B.** No: grey icons, and levels shown by weight and lines only. | **A**: they mark the level, not a state, and an icon always goes with them | **A** |
+| D-122-4 | What does the box in front of a task do? | **A.** It completes the task. The boxes for choosing several rows show only in **Select**. **B.** As today: it selects, on hover. | **A**, as in the prototype. Two boxes with two meanings must never be seen together | **A** |
+| D-122-5 | Where does the eye (hide and show) go? | **A.** Into the ⋮ menu as **Hide**; a hidden item keeps its crossed eye in the row. **B.** It stays in every row beside ⋮. | **A**: calmer rows. It changes FR-102.1-01 for the tree; hiding then takes 2 presses | **A** |
+| D-122-6 | What does a phone show? | **A.** Today's V85 layout with the new icons, tick box, flag and card. **B.** The prototype's phone layout. | **A**: its rows are lower and every control is large enough | **A** |
+| D-122-7 | What colour are the progress bars in the tree? | **A.** Blue, and green at 100%. **B.** Red, amber and green by percentage, as today. | **A**: today a task planned for tomorrow has a red bar at 0%, although nothing is wrong. Lateness has its own word | **A** |
+| D-122-8 | What does taking a tick away do? | **A.** The task becomes Not started with 0%. **B.** Not started, and the progress stays 100%, as a status change does today. | **A**, as in the prototype: "Not started, 100%" contradicts itself. **Undo** right after the tick brings back the exact values | **A** |
 
 ## 6. Functional Requirements
 
@@ -303,7 +303,7 @@ Each phase is one pull request, useful alone, and ends with a stop for the produ
 | 3 Working in the row | Tick box, priority, date, title press | FR-122-20 to 25 | Medium |
 | 4 Phone and finish | Phone form, Khmer, all styles, performance | FR-122-27 to 29, NFR | Medium |
 
-No time estimate is given: who builds it, and when, is not decided.
+The product owner then asked for phases 2, 3 and 4 to be built together, without a stop after each one.
 
 ### Tests to add
 

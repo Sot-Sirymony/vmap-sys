@@ -173,6 +173,27 @@ class TaskItemServiceTest {
         assertThat(goal.getProgressPercent()).isEqualByComparingTo("100.00");
     }
 
+    /** V122 (FR-122-21): taking the tick away sets Not started and 0% in one save. */
+    @Test
+    void aStatusChangeMayCarryTheProgressThatGoesWithIt() {
+        Goal goal = goal(10L, dream(1L, visionArea(1L)), WorkStatus.IN_PROGRESS, BigDecimal.valueOf(100), false);
+        VisionStep step = step(20L, goal, WorkStatus.IN_PROGRESS, BigDecimal.valueOf(100), false, false);
+        TaskItem task = task(30L, step, WorkStatus.COMPLETED, BigDecimal.valueOf(100));
+        when(taskItemRepository.findById(30L)).thenReturn(Optional.of(task));
+        when(taskItemRepository.rollUpForStep(20L, 1L)).thenAnswer(invocation -> Rollups.ofTasks(List.of(task)));
+        when(visionStepRepository.rollUpForGoal(10L, 1L)).thenAnswer(invocation -> Rollups.ofSteps(List.of(step)));
+
+        TaskItemResponse response = service.updateTaskStatus(30L, WorkStatus.NOT_STARTED, null, BigDecimal.ZERO);
+
+        assertThat(response.status()).isEqualTo(WorkStatus.NOT_STARTED);
+        assertThat(response.progressPercent()).isEqualByComparingTo("0");
+        assertThat(step.getProgressPercent()).isEqualByComparingTo("0");
+
+        // Completed is always 100%, and without a progress it stays as it is.
+        assertThat(service.updateTaskStatus(30L, WorkStatus.COMPLETED, null, BigDecimal.TEN).progressPercent()).isEqualByComparingTo("100");
+        assertThat(service.updateTaskStatus(30L, WorkStatus.IN_PROGRESS).progressPercent()).isEqualByComparingTo("100");
+    }
+
     /** V38.6: with tasks, a step's progress follows them even when its manual override is on. */
     @Test
     void aStepWithTasksFollowsThemEvenWithItsManualOverride() {

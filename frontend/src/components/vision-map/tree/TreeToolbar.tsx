@@ -7,7 +7,7 @@ import Divider from '@mui/material/Divider';
 import ListSubheader from '@mui/material/ListSubheader';
 import type { FilterOption } from '../../common/FilterSelect';
 import { tr } from '../../../i18n/translate';
-import { ChoiceChips, focusViewMenu, pageChoices, PageFilters, ViewMenu, type PageTools } from './PageTools';
+import { ChoiceChips, densityItems, focusViewMenu, pageChoices, PageFilters, ViewMenu, type PageTools } from './PageTools';
 import { ProgressLegend } from './TreeRowParts';
 import type { FoldChoice, QuickFilter } from './treeModel';
 import { ICON_SIZE } from '../../../design/sizes';
@@ -29,6 +29,7 @@ const KEYS: [string, string][] = [
   ['↑ ↓', 'Move between rows'],
   ['→ ←', 'Open or close a branch'],
   ['Enter', 'Rename the row'],
+  ['Space', 'Tick a task, or select a row in Select'],
   ['N', 'Add under the row'],
   ['/', 'Find in plan'],
   ['*', 'Open everything under the row'],
@@ -77,6 +78,11 @@ type Props = {
   phone?: PhoneTreeTools;
   /** V101: the page's filters, assistant and dream panel, on a wider screen. */
   page?: PageTools;
+  /** V122 (FR-122-09) */
+  density: 'standard' | 'compact';
+  onDensity: (density: 'standard' | 'compact') => void;
+  /** V122 (FR-122-11): the column names, which stay in view with the tools. */
+  columns: ReactNode;
 };
 
 /** V101 (FR-101-19): these stay in the row; Hide completed is in the View menu. */
@@ -89,7 +95,7 @@ const ROW_FILTERS: QuickFilter[] = ['attention', 'week'];
  */
 export function TreeToolbar(props: Props) {
   const { find, onFindChange, findRef, matchCount, matchIndex, onJump, quick, onToggleQuick, onFold, selectMode, onToggleSelect,
-    helpOpen, onToggleHelp, isPhone, phone, page } = props;
+    helpOpen, onToggleHelp, isPhone, phone, page, density, onDensity, columns } = props;
   const [filterMenu, setFilterMenu] = useState<HTMLElement | null>(null);
   const [moreMenu, setMoreMenu] = useState<HTMLElement | null>(null);
   const finding = find.trim() !== '';
@@ -104,7 +110,7 @@ export function TreeToolbar(props: Props) {
         type="search"
         value={find}
         placeholder={tr('Find in plan')}
-        aria-label={tr('Find in plan (title or code)')}
+        aria-label={tr('Find in plan (title, code or owner)')}
         aria-describedby={finding ? 'map-find-count' : undefined}
         onChange={(event) => onFindChange(event.target.value)}
         onKeyDown={(event) => {
@@ -117,6 +123,7 @@ export function TreeToolbar(props: Props) {
           }
         }}
       />
+      {!finding && !isPhone && <kbd className="map-find-key" aria-hidden="true">/</kbd>}
       {finding && (
         <>
           <span id="map-find-count" className="map-find-count">
@@ -180,6 +187,7 @@ export function TreeToolbar(props: Props) {
             </Menu>
             <Menu anchorEl={moreMenu} open={Boolean(moreMenu)} onClose={() => setMoreMenu(null)}>
               {foldItems(() => setMoreMenu(null))}
+              {densityItems(density, (next) => { setMoreMenu(null); onDensity(next); })}
               <MenuItem role="menuitemcheckbox" aria-checked={selectMode} onClick={() => { setMoreMenu(null); onToggleSelect(); }}>
                 {selectMode ? tr('Leave Select') : tr('Select')}
               </MenuItem>
@@ -198,12 +206,13 @@ export function TreeToolbar(props: Props) {
             <ViewMenu page={page} tree={{
               hideCompleted: quick.includes('hideCompleted'), onToggleHideCompleted: () => onToggleQuick('hideCompleted'),
               folds: (Object.keys(FOLD_LABELS) as FoldChoice[]).map((choice) => ({ label: tr(FOLD_LABELS[choice]), fold: () => onFold(choice) })),
-              selectMode, onToggleSelect, helpOpen, onToggleHelp,
+              selectMode, onToggleSelect, helpOpen, onToggleHelp, density, onDensity,
             }} />
           </>
         )}
       </div>
       {!isPhone && <ChoiceChips choices={chips} />}
+      {columns}
     </div>
     {/* V85 (FR-85-22): help opens below the sticky toolbar, never inside it, so it cannot cover the rows. */}
     {helpOpen && (
@@ -243,8 +252,8 @@ function TreeHelp({ onClose }: { onClose: () => void }) {
           </div>
         ))}
       </dl>
-      <p className="map-meta map-hint--keys">{tr('Drag a row to move it among its siblings.')}</p>
-      <p className="map-meta map-hint--touch">{tr('Tap a title to open it · tap the arrow to open or close · tap the status to change it · ⋮ for more, such as Move up')}</p>
+      <p className="map-meta map-hint--keys">{tr('Drag a row by its handle to move it among its siblings.')}</p>
+      <p className="map-meta map-hint--touch">{tr('Tap the circle to complete a task · tap a title to open it · tap the arrow to open or close · tap the status to change it · ⋮ for more, such as Move up')}</p>
       <h3>{tr('Progress colours')}</h3>
       <ProgressLegend />
     </section>

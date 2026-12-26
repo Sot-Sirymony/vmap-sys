@@ -165,10 +165,15 @@ public class TaskItemService {
 
     /** V17 BL-FR-27: a move out of Blocked may carry a "What changed?" note for the progress log. */
     public TaskItemResponse updateTaskStatus(Long id, WorkStatus status, @Nullable String changeNote) {
+        return updateTaskStatus(id, status, changeNote, null);
+    }
+
+    /** V122 (FR-122-21): the same change with the progress that goes with it, such as Not started at 0%. */
+    public TaskItemResponse updateTaskStatus(Long id, WorkStatus status, @Nullable String changeNote, @Nullable BigDecimal progressPercent) {
         TaskItem entity = lookup.task(id);
         BigDecimal progressBefore = entity.getProgressPercent();
         WorkStatus statusBefore = entity.getStatus();
-        entity.changeStatus(status, clock);
+        entity.changeStatus(status, progressPercent == null ? null : progress.normalizeProgress(progressPercent), clock);
         statusHistory.record(entity, statusBefore);
         progress.recalculateStep(entity.getStep());
         logChange(entity, progressBefore, changeNoteFor(statusBefore, entity, changeNote));

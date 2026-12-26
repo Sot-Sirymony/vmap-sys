@@ -335,8 +335,9 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
   it('switches to another dream from the picker', async () => {
     renderMap('/dreams/1');
     await screen.findByRole('tree');
-    await userEvent.click(screen.getByRole('combobox', { name: 'Dream' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Run a marathon' }));
+    // V122 (FR-122-02): the title in the dream card opens the list.
+    await userEvent.click(screen.getByRole('button', { name: /choose another dream$/ }));
+    await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Run a marathon' }));
     expect(currentLocation()).toBe('/dreams/2');
   });
 
@@ -448,7 +449,8 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
       const tools = within(await screen.findByRole('toolbar', { name: 'Tree tools' }));
       expect(tools.getAllByRole('button').map((button) => button.textContent?.trim()))
         .toEqual(['Needs attention', 'Due this week', 'Filters (1)', 'View']);
-      expect(screen.getByRole('combobox', { name: 'Dream' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /choose another dream$/ })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'All dreams' })).toHaveAttribute('href', '/vision-map?priority=HIGH');
       expect(screen.queryByRole('combobox', { name: 'Status' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Management report' })).not.toBeInTheDocument();
 

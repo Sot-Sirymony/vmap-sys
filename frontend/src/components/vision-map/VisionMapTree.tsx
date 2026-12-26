@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { isInView } from '../../utils/visibility';
-import { ChevronDown, ChevronRight, Rocket } from 'lucide-react';
+import { ChevronDown, ChevronRight, Plus, Rocket } from 'lucide-react';
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
+import IconButton from '@mui/material/IconButton';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useNavigate } from 'react-router';
 import { listObstacles } from '../../api/obstacleApi';
@@ -10,13 +11,15 @@ import { createGoal } from '../../api/goalApi';
 import { createStep } from '../../api/stepApi';
 import { createTask } from '../../api/taskApi';
 import { useAuth } from '../../context/AuthContext';
+import { useI18n } from '../../i18n/I18nContext';
+import { useLatestCallbacks } from '../../hooks/useLatestCallbacks';
+import { useThemeSettings } from '../../context/ThemeModeContext';
 import { useToast } from '../../context/ToastContext';
 import { useStoredState } from '../../hooks/useStoredState';
 import { tr } from '../../i18n/translate';
-import { moonshotTint, moonshotViolet, moonshotVioletDeep, visionAreaDotColor } from '../../theme';
+import { moonshotTint, moonshotViolet, moonshotVioletDeep } from '../../theme';
 import type { Dream, DreamStatus, Goal, Obstacle, TaskItem, VisionStep } from '../../types/vision';
 import { computeBlockerRollup, rollupFor } from '../../utils/blockerRollup';
-import { safeHttpUrl } from '../../utils/safeUrl';
 import { canBreakDown, isRepeatedlyBlocked, leavesBlocked } from '../../utils/taskBreakdown';
 import { BlockerRollupLink } from '../coaching/BlockerRollupLink';
 import { BreakDownDialog } from '../coaching/BreakDownDialog';
@@ -24,17 +27,22 @@ import { GetHelpDialog } from '../obstacles/GetHelpDialog';
 import { STUCK_ACTIONS } from '../../utils/terms';
 import { GapStepDialog } from '../coaching/GapStepDialog';
 import { WhatChangedDialog } from '../coaching/WhatChangedDialog';
-import { PriorityBadge } from '../common/PriorityBadge';
-import { RelativeDate } from '../common/RelativeDate';
+import { RowNoteLine } from '../common/RowValue';
 import { RowActionsMenu } from '../common/RowActionsMenu';
+import { useVisibilityChange } from '../common/VisibilityControl';
 import { usePlanRecordDrawer } from '../record-detail/usePlanRecordDrawer';
 import { DreamEditDialog } from './DreamEditDialog';
 import { ProgressCell } from './ProgressCell';
 import { AddLink, AddSlot, PlanAddRow, type AddKind, type DateFallback } from './tree/TreeAddRows';
 import {
-  ArchivedReason, AttentionMarkers, DreamSummary, MapNudge, RowFeedbackLine, RowStatus, RowTitle, SelectBox,
+  ArchivedReason, AttentionMarkers, DreamSummary, Highlight, MapNudge, RowFeedbackLine, RowStatus, RowTitle, SelectBox,
 } from './tree/TreeRowParts';
 import { archiveQuestion, deleteQuestion, PLAN_KIND } from '../../utils/archiveTexts';
+import { DreamCard, DreamTitle, type DreamPicker } from './tree/DreamCard';
+import { KeptRow } from './tree/KeptRow';
+import { PlanRow } from './tree/PlanRow';
+import { ColumnNames, PlanValues, TickBox } from './tree/TreeCells';
+import { useInlineValues } from './tree/useInlineValues';
 import { useRowDrag, type DragInfo } from './tree/useRowDrag';
 import { SCREEN_READER_ONLY, TreeSelectionBar } from './tree/TreeSelectionBar';
 import type { PageTools } from './tree/PageTools';
@@ -42,10 +50,11 @@ import { TreeToolbar, type PhoneTreeTools } from './tree/TreeToolbar';
 import { MoveToSheet, PhoneStatusChip, PhoneStatusSheet, type MoveTarget, type StatusSheetTarget } from './tree/PhoneControls';
 import {
   attentionCounts, DREAM_KEY, expandUnder, findMatchKeys, firstFold, flattenRows, foldKeys, goalKey, indexPlan, isBlocked, isFiltering, isLate,
-  localIsoDate, stepKey, taskKey, visibleTree, focusTree, countShown, type TreeFocus, type Attention, type FoldChoice, type QuickFilter, type RowInfo, type RowKind,
+  localIsoDate, planCounts, stepKey, taskKey, visibleTree, focusTree, countShown, type TreeFocus, type Attention, type FoldChoice, type QuickFilter, type RowInfo, type RowKind,
 } from './tree/treeModel';
 import { useTreeMutations } from './tree/useTreeMutations';
 import { ICON_SIZE } from '../../design/sizes';
+import './VisionMapTree.css';
 
 type VisionMapTreeProps = {
   dream: Dream;
@@ -75,12 +84,17 @@ type VisionMapTreeProps = {
   phone?: PhoneTreeTools;
   /** V101: the page's filters, assistant and dream panel, on a wider screen. */
   page?: PageTools;
+  /** V122 (FR-122-02): the other dreams and the links of the dream card. */
+  picker?: DreamPicker;
 };
 
 /** Per dream, in this browser (FR-47-19). */
 type StoredView = { quick: QuickFilter[]; select: boolean };
 
 const HELP_SEEN_KEY = 'vms-map-help-seen';
+
+/** V122 (FR-122-09): the density chosen for the tree; '' follows Appearance. */
+export type TreeDensity = 'standard' | 'compact';
 
 function helpSeen(): boolean {
   // V85 (FR-85-21): on a touch screen the help never opens by itself.
@@ -95,23 +109,34 @@ function helpSeen(): boolean {
 /**
  * FR-24 and BRD 47: the Vision Map Tree, one dream from goals down to tasks.
  * One accessible tree (role=tree, roving tabindex) with a sticky toolbar to
- * find, filter and fold; calm rows that flag what is late or blocked; add
- * rows opened on demand; and editing in the record detail drawer.
+ * find, filter and fold; add rows opened on demand; and editing in the record
+ * detail drawer. V122: a card for the dream, and columns for priority, date,
+ * status and progress that are changed where they stand.
  *
  * Keyboard: ↑/↓ move · → open or first child · ← close or parent · Enter
- * rename · N add · / find · * open all below · - close all · S select · ? help.
+ * rename · Space tick a task · N add · / find · * open all below · - close all · S select · ? help.
  */
 export function VisionMapTree({
   dream, visionAreaName, goals, steps, tasks, token, onDataChange, onDreamPermanentlyDeleted,
-  priorityFilter = '', statusFilter = '', onClearPageFilters, editRequest = null, addRequest = null, initialFold, phone, page,
+  priorityFilter = '', statusFilter = '', onClearPageFilters, editRequest = null, addRequest = null, initialFold, phone, page, picker,
 }: VisionMapTreeProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { settings } = useThemeSettings();
+  const { language } = useI18n();
   const { showToast } = useToast();
   const isPhone = useMediaQuery('(max-width:600px)');
-  const mutations = useTreeMutations({ token, dream, goals, steps, tasks, onDataChange, onDreamPermanentlyDeleted, showToast });
+  const { feedback, announcement, clearFeedback, markSaved, ...changes } = useTreeMutations({ token, dream, goals, steps, tasks, onDataChange, onDreamPermanentlyDeleted, showToast });
+  const mutations = { feedback, announcement, clearFeedback, markSaved, ...useLatestCallbacks(changes) };
   const drawer = usePlanRecordDrawer(() => void onDataChange());
   const today = localIsoDate();
+  const [chosenDensity, setDensity] = useStoredState<TreeDensity | ''>('vms-map-density', '');
+  const density: TreeDensity = chosenDensity || (settings.density === 'compact' ? 'compact' : 'standard');
+  const visibility = useVisibilityChange(onDataChange);
+  const inline = useInlineValues({
+    token, dream, goals, steps, tasks, onDataChange,
+    openRecord: (kind, id) => (kind === 'dream' ? openDreamEdit() : openEdit(kind, id)),
+  });
 
   // --- What is shown ---
   const [view, setView] = useStoredState<StoredView>(`vms-map-view-${dream.id}`, { quick: [], select: false });
@@ -134,6 +159,7 @@ export function VisionMapTree({
   const [focus, setFocus] = useState<TreeFocus | null>(null);
   const tree = useMemo(() => focusTree(fullTree, focus), [fullTree, focus]);
   const attention = useMemo(() => attentionCounts(index, today), [index, today]);
+  const counts = useMemo(() => planCounts(index), [index]);
   const matchKeys = useMemo(() => findMatchKeys(tree, dream, find), [tree, dream, find]);
 
   // FR-47-02: the fold state is remembered per dream. While Find or a quick
@@ -154,8 +180,6 @@ export function VisionMapTree({
 
   // --- Rows, focus and selection ---
   const [focusedKey, setFocusedKey] = useState<string>(DREAM_KEY);
-  const [treeFocused, setTreeFocused] = useState(false);
-  const [hoverKey, setHoverKey] = useState<string | null>(null);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [editValue, setEditValue] = useState('');
   const [error, setError] = useState('');
@@ -164,6 +188,8 @@ export function VisionMapTree({
   // V101 (FR-101-20): closed at first; a line below the tree names the key until it was opened once.
   const [helpOpen, setHelpOpen] = useState(false);
   const [helpKnown, setHelpKnown] = useState(helpSeen);
+  // V122 (FR-122-25): said once, because a double press on a title used to rename.
+  const [titleHint, setTitleHint] = useStoredState<'new' | 'show' | 'seen'>('vms-map-title-hint', 'new');
   const rowRefs = useRef(new Map<string, HTMLDivElement>());
   const rowDrag = useRowDrag((drag, draggedId) => void mutations.reorder(drag.kind, drag.parentId, drag.siblingIds, draggedId, drag.id));
   const [selected, setSelected] = useState<string[]>([]);
@@ -395,6 +421,7 @@ export function VisionMapTree({
   /** FR-47-12: goals, steps and tasks are edited in the record detail drawer. */
   function openEdit(kind: 'goal' | 'step' | 'task', id: number) {
     const key = `${kind[0]}${id}`;
+    setFocusedKey(key);
     drawer.open(kind, id, () => rowRefs.current.get(key));
   }
 
@@ -414,7 +441,7 @@ export function VisionMapTree({
     setTimeout(() => focusRow(row.key), 50);
   }
 
-  function changeStatus(row: { key: string; kind: RowKind }, status: string) {
+  function changeStatus(row: { key: string; kind: RowKind }, status: string, progress?: number) {
     // FR-55.1: a High/Critical moonshot dream's first move to Active needs the decision checklist.
     if (row.kind === 'dream' && status === 'ACTIVE' && !dream.decisionGateClearedAt
       && dream.moonshot && (dream.priority === 'HIGH' || dream.priority === 'CRITICAL')) {
@@ -426,7 +453,25 @@ export function VisionMapTree({
       setPendingTaskMove({ task, status });
       return;
     }
-    void mutations.applyStatus(row.kind, idOf(row.key), status);
+    void mutations.applyStatus(row.kind, idOf(row.key), status, progress);
+  }
+
+  /** FR-122-20 to FR-122-22: a tick is a change of status, with every rule of one. Taking it away sets 0% too. */
+  function tick(row: { key: string; kind: RowKind }, done: boolean) {
+    if (mutations.feedback[row.key]?.kind === 'saving') return;
+    if (done) changeStatus(row, 'COMPLETED');
+    else changeStatus(row, 'NOT_STARTED', 0);
+  }
+
+  function select(key: string, checked: boolean) {
+    setSelected((current) => (checked ? [...current, key] : current.filter((item) => item !== key)));
+  }
+
+  /** Space ticks a task, or selects any row while Select is on. */
+  function pressSpace(row: RowInfo) {
+    const key = row.kind === 'dream' ? dreamKey : row.key;
+    if (selectMode) select(key, !selected.includes(key));
+    else if (row.kind === 'task' && !archivedOf(row)) tick(row, byId.task.get(idOf(row.key))?.status !== 'COMPLETED');
   }
 
   function handleTreeKeyDown(event: KeyboardEvent) {
@@ -453,6 +498,9 @@ export function VisionMapTree({
     } else if (key === 'Enter' || key === 'F2') {
       event.preventDefault();
       if (!archived) startRename(row);
+    } else if (key === ' ') {
+      event.preventDefault();
+      pressSpace(row);
     } else if (key === 'n' || key === 'N') {
       event.preventDefault();
       if (!archived) openAdd(row);
@@ -477,6 +525,30 @@ export function VisionMapTree({
 
   // --- Row building blocks ---
 
+  function openTitle(row: { key: string; kind: RowKind }) {
+    if (titleHint === 'new' && !isPhone) setTitleHint('show');
+    if (row.kind === 'dream') openDreamEdit();
+    else openEdit(row.kind, idOf(row.key));
+  }
+
+  /** What a row calls. A row is drawn again only when it changes (KeptRow), so these are always the newest. */
+  const act = useLatestCallbacks({
+    toggleCollapsed, select, saveRename, focusRow, startRename, openTitle, openAdd, openEdit, changeStatus, tick,
+    hide: (kind: RowKind, id: number) => visibility.change(PLAN_KIND[kind], id, true),
+    refresh: () => onDataChange(),
+  });
+
+  /** Everything any row shows that is not its own record, for KeptRow. */
+  function shownBy(kind: 'goal' | 'step' | 'task', key: string, id: number): unknown[] {
+    const change = inline.rows[kind];
+    return [
+      language, today, find, filtering, selectMode, isPhone, focus?.kind, focus?.id,
+      focusedKey === key, editingKey === key ? editValue : null, selected.includes(key), collapsed.has(key), rowClass(key), mutations.feedback[key],
+      change.note(id), change.phase(id, 'PRIORITY'), change.phase(id, 'DATE'),
+      change.shown(id, 'PRIORITY', undefined), change.shown(id, 'DATE', undefined),
+    ];
+  }
+
   function rowProps(row: RowInfo, drag?: DragInfo) {
     const base = {
       role: 'treeitem',
@@ -490,10 +562,8 @@ export function VisionMapTree({
         else rowRefs.current.delete(row.key);
       },
       onFocus: () => setFocusedKey(row.key),
-      onMouseEnter: () => setHoverKey(row.key),
-      onMouseLeave: () => setHoverKey((current) => (current === row.key ? null : current)),
     };
-    return drag ? { ...base, ...rowDrag.dragProps(row.key, drag) } : base;
+    return drag ? { ...base, ...rowDrag.dropProps(row.key, drag) } : base;
   }
 
   function rowClass(key: string, extra = ''): string {
@@ -504,37 +574,65 @@ export function VisionMapTree({
     if (!row.collapsible) return <span className="map-chevron map-chevron--spacer" />;
     return (
       <button type="button" className="map-chevron" tabIndex={-1} aria-hidden="true"
-        onClick={(event) => { event.stopPropagation(); toggleCollapsed(row.key); }}>
+        onClick={(event) => { event.stopPropagation(); act.toggleCollapsed(row.key); }}>
         {collapsed.has(row.key) ? <ChevronRight size={ICON_SIZE.control} /> : <ChevronDown size={ICON_SIZE.control} />}
       </button>
     );
   }
 
-  /** FR-47-08: the tick box shows in Select mode, when ticked, or on hover and keyboard focus. */
+  /** FR-122-23: the select boxes are there only while Select is on, and then no tick boxes are. */
   function selectCell(key: string, title: string) {
-    const shown = selectMode || selected.includes(key) || hoverKey === key || (treeFocused && focusedKey === key);
-    if (!shown) return <span className="map-select-spacer" aria-hidden="true" />;
-    return (
-      <SelectBox title={title} checked={selected.includes(key)}
-        onChange={(checked) => setSelected((current) => (checked ? [...current, key] : current.filter((item) => item !== key)))} />
-    );
+    if (!selectMode) return null;
+    return <SelectBox title={title} checked={selected.includes(key)} onChange={(checked) => act.select(key, checked)} />;
   }
 
   function titleCell(row: RowInfo, title: string, archived: boolean) {
-    // V85 (FR-85-16): on a phone a tap on the title opens the record.
-    const onOpen = isPhone
-      ? () => (row.kind === 'dream' ? openDreamEdit() : openEdit(row.kind, idOf(row.key)))
-      : undefined;
+    if (row.kind === 'dream' && picker && editingKey !== row.key) return <DreamTitle dream={dream} find={find} picker={picker} />;
+    // FR-122-25: a press on a title opens the record, on every screen.
     return (
-      <RowTitle title={title} find={find} archived={archived} editing={editingKey === row.key} value={editValue} onOpen={onOpen}
-        onStart={() => startRename(row)} onChange={setEditValue} onSave={() => void saveRename(row)}
-        onCancel={() => { setEditingKey(null); setTimeout(() => focusRow(row.key), 30); }} />
+      <RowTitle title={title} find={find} archived={archived} editing={editingKey === row.key} value={editValue} onOpen={() => act.openTitle(row)}
+        onChange={setEditValue} onSave={() => void act.saveRename(row)}
+        onCancel={() => { setEditingKey(null); setTimeout(() => act.focusRow(row.key), 30); }} />
     );
+  }
+
+  /** In ⋮: Rename, and Hide for a record in view (D-122-5). A hidden one keeps its crossed eye in the row. */
+  function commonActions(row: { key: string; kind: RowKind }, record: { id: number; archived: boolean; hidden?: boolean; hiddenBy?: Dream['hiddenBy'] }) {
+    return [
+      // After the menu has given the focus back, or the box would lose it at once.
+      { label: tr('Rename'), onClick: () => { setTimeout(() => act.startRename(row), 0); } },
+      ...(isInView(record) ? [{ label: tr('Hide'), onClick: () => void act.hide(row.kind, record.id) }] : []),
+    ];
+  }
+
+  function eyeOf(kind: RowKind, record: { id: number; title: string; archived: boolean; hidden?: boolean; hiddenBy?: Dream['hiddenBy'] }) {
+    return isInView(record) ? undefined : { kind: PLAN_KIND[kind], record, onChanged: act.refresh };
+  }
+
+  /** FR-122-18: + on a goal or a step opens its add row. */
+  function addButton(row: RowInfo, label: string, archived: boolean) {
+    if (isPhone || archived) return null;
+    return (
+      <IconButton size="small" className="map-add-button" aria-label={label} title={label} onClick={() => act.openAdd(row)}>
+        <Plus size={ICON_SIZE.control} aria-hidden="true" />
+      </IconButton>
+    );
+  }
+
+  /** While a status is on its way to the server the row shows the new one, with "Saving…" beside it. */
+  function statusNow(key: string, status: string): string {
+    const feedback = mutations.feedback[key];
+    return feedback?.kind === 'saving' ? feedback.status : status;
+  }
+
+  function noteOf(kind: RowKind, id: number) {
+    const row = inline.rows[kind];
+    return <RowNoteLine note={row.note(id)} onClose={() => row.dismiss(id)} />;
   }
 
   function progressCell(kind: RowKind, id: number, title: string, value: number, from: string | null, archived: boolean, custom = false) {
     return (
-      <ProgressCell value={value} title={title} workedOutFrom={from} readOnly={archived} custom={custom && from !== null}
+      <ProgressCell value={value} title={title} inWords={kind === 'dream'} workedOutFrom={from} readOnly={archived} custom={custom && from !== null}
         onSave={(percent) => mutations.saveProgress(kind, id, percent)} onUseAuto={() => mutations.useAutoProgress(kind, id)} />
     );
   }
@@ -543,7 +641,7 @@ export function VisionMapTree({
   function statusCell(row: { key: string; kind: RowKind }, value: string, title: string, archived: boolean, task?: TaskItem) {
     const dreamRow = row.kind === 'dream';
     if (!isPhone || archived) {
-      return <RowStatus value={value} dreamRow={dreamRow} title={title} archived={archived} onChange={(status) => changeStatus(row, status)} />;
+      return <RowStatus value={value} dreamRow={dreamRow} title={title} archived={archived} onChange={(status) => act.changeStatus(row, status)} />;
     }
     return (
       <PhoneStatusChip value={value} dreamRow={dreamRow} title={title}
@@ -588,8 +686,11 @@ export function VisionMapTree({
     return count === 1 ? one : tr(many, { count });
   }
 
-  function feedbackOf(key: string) {
-    return <RowFeedbackLine feedback={mutations.feedback[key]} onDismiss={() => mutations.clearFeedback(key)} />;
+  /** "Saving…" and "Saved" stand beside the title, an error below it. */
+  function feedbackOf(key: string, place: 'beside' | 'below') {
+    const feedback = mutations.feedback[key];
+    if (!feedback || (feedback.kind === 'error') !== (place === 'below')) return null;
+    return <RowFeedbackLine feedback={feedback} onDismiss={() => mutations.clearFeedback(key)} />;
   }
 
   function markers(late: boolean, blocked: boolean, below?: Attention) {
@@ -609,63 +710,73 @@ export function VisionMapTree({
       sx={{ bgcolor: moonshotTint, color: moonshotVioletDeep, fontWeight: 700, '& .MuiChip-icon': { color: moonshotViolet } }} />
   );
 
-  function renderTask(task: TaskItem, step: VisionStep) {
+  function renderTask(original: TaskItem, step: VisionStep) {
+    const task = inline.withSaved('task', original);
     const key = taskKey(task.id);
     const row: RowInfo = { key, kind: 'task', level: 3, parentKey: stepKey(step.id), collapsible: false };
-    const drag = !filtering && !task.archived
-      ? { kind: 'task' as const, parentId: step.id, id: task.id, siblingIds: index.tasksOf(step.id).map((item) => item.id) } : undefined;
+    const siblingIds = index.tasksOf(step.id).map((item) => item.id);
+    const drag = !filtering && !task.archived ? { kind: 'task' as const, parentId: step.id, id: task.id, siblingIds } : undefined;
+    const status = statusNow(key, task.status);
     return (
       <div className="map-node map-node--task" role="none" key={task.id}>
-        <div className={rowClass(key, `${task.status === 'COMPLETED' ? ' map-row--done' : ''}${task.archived ? ' map-row--archived' : ''}`)}
-          {...rowProps(row, drag)}>
-          <span className="map-chevron map-chevron--spacer" />
-          {selectCell(key, task.title)}
-          <div className="map-main">
-            <div className="map-line">
-              <span className="map-code">{task.code}</span>
-              {titleCell(row, task.title, task.archived)}
-              <span className="map-secondary"><PriorityBadge priority={task.priority} /></span>
-              {mutations.feedback[key]?.kind === 'saved' && feedbackOf(key)}
-            </div>
-            <p className="map-meta">{task.owner} · {tr('Due')} <RelativeDate date={task.dueDate} completed={task.status === 'COMPLETED'} /></p>
-            {task.blockerReason && task.status === 'BLOCKED' && <p className="map-blocker">{task.blockerReason}</p>}
-            <ArchivedReason archived={task.archived} reason={task.archiveReason} />
-            {isRepeatedlyBlocked(task) && (
-              <p className="map-blocker">{tr('Blocked {count} times. Break it down, or add an obstacle on this task.', { count: task.blockedCount ?? 0 })}</p>
-            )}
-            {mutations.feedback[key]?.kind === 'error' && feedbackOf(key)}
-          </div>
-          {statusCell(row, task.status, task.title, task.archived, task)}
-          {markers(isLate(task.dueDate, task, today), isBlocked(task))}
-          {progressCell('task', task.id, task.title, Number(task.progressPercent), null, task.archived || isPhone)}
-          <RowActionsMenu
-            visibility={{ kind: 'TASK', record: task, onChanged: onDataChange }}
-            onEdit={() => openEdit('task', task.id)}
-            onArchive={() => mutations.archive('task', task.id)}
-            onRestore={() => mutations.restore('task', task.id)}
-            onDeletePermanently={() => mutations.remove('task', task.id)}
-            confirmArchive={false}
-            confirmDelete={deleteMessage('task', task)}
-            archived={task.archived}
-            extraActions={[
-              ...(task.status === 'BLOCKED' && !task.archived ? [{ label: tr(STUCK_ACTIONS.getHelp), onClick: () => setHelpTask(task) }] : []),
-              ...(canBreakDown(task) ? [{ label: tr(STUCK_ACTIONS.breakDown), onClick: () => setBreakTask(task) }] : []),
-              ...moveActions('task', step.id, index.tasksOf(step.id).map((item) => item.id), task.id, task.title, task.archived),
-            ]}
-            label={tr('Task actions')}
-          />
-        </div>
+        <KeptRow shown={[...shownBy('task', key, task.id), task, siblingIds.join()]}>
+          {() => (
+            <PlanRow kind="task" code={task.code}
+              className={rowClass(key, `${status === 'COMPLETED' ? ' map-row--done' : ''}${task.archived ? ' map-row--archived' : ''}`)}
+              rowProps={rowProps(row, drag)} grip={drag && !isPhone ? rowDrag.handleProps(key) : undefined}
+              lead={selectCell(key, task.title) ?? (task.archived
+                ? <span className="map-tick-space" />
+                : <TickBox title={task.title} checked={status === 'COMPLETED'} onChange={(done) => act.tick(row, done)} />)}
+              title={titleCell(row, task.title, task.archived)}
+              chips={<>
+                {markers(isLate(task.dueDate, task, today), isBlocked(task))}
+                {feedbackOf(key, 'beside')}
+              </>}
+              below={<>
+                <p className="map-meta map-owner"><Highlight text={task.owner} find={find} /></p>
+                {task.blockerReason && task.status === 'BLOCKED' && <p className="map-blocker">{task.blockerReason}</p>}
+                <ArchivedReason archived={task.archived} reason={task.archiveReason} />
+                {isRepeatedlyBlocked(task) && (
+                  <p className="map-blocker">{tr('Blocked {count} times. Break it down, or add an obstacle on this task.', { count: task.blockedCount ?? 0 })}</p>
+                )}
+                {feedbackOf(key, 'below')}
+                {noteOf('task', task.id)}
+              </>}
+              values={<PlanValues row={inline.rows.task} record={task} date={task.dueDate} task />}
+              status={statusCell(row, status, task.title, task.archived, task)}
+              progress={progressCell('task', task.id, task.title, Number(task.progressPercent), null, task.archived || isPhone)}
+              actions={<RowActionsMenu
+                visibility={eyeOf('task', task)}
+                onEdit={() => act.openEdit('task', task.id)}
+                onArchive={() => mutations.archive('task', task.id)}
+                onRestore={() => mutations.restore('task', task.id)}
+                onDeletePermanently={() => mutations.remove('task', task.id)}
+                confirmArchive={false}
+                confirmDelete={deleteMessage('task', task)}
+                archived={task.archived}
+                extraActions={[
+                  ...(task.status === 'BLOCKED' && !task.archived ? [{ label: tr(STUCK_ACTIONS.getHelp), onClick: () => setHelpTask(task) }] : []),
+                  ...(canBreakDown(task) ? [{ label: tr(STUCK_ACTIONS.breakDown), onClick: () => setBreakTask(task) }] : []),
+                  ...moveActions('task', step.id, siblingIds, task.id, task.title, task.archived),
+                  ...commonActions(row, task),
+                ]}
+                label={tr('Task actions')}
+              />}
+            />
+          )}
+        </KeptRow>
       </div>
     );
   }
 
-  function renderStep(step: VisionStep, shownTasks: TaskItem[], goal: Goal) {
+  function renderStep(original: VisionStep, shownTasks: TaskItem[], goal: Goal) {
+    const step = inline.withSaved('step', original);
     const key = stepKey(step.id);
     const row: RowInfo = { key, kind: 'step', level: 2, parentKey: goalKey(goal.id), collapsible: true };
     const allTasks = index.tasksOf(step.id);
     const taskCount = childCount(allTasks.filter((item) => !item.archived).length, tr('1 task'), '{count} tasks');
-    const drag = !filtering && !step.archived
-      ? { kind: 'step' as const, parentId: goal.id, id: step.id, siblingIds: index.stepsOf(goal.id).map((item) => item.id) } : undefined;
+    const siblingIds = index.stepsOf(goal.id).map((item) => item.id);
+    const drag = !filtering && !step.archived ? { kind: 'step' as const, parentId: goal.id, id: step.id, siblingIds } : undefined;
     const emptyNudge = !filtering && step.complex && allTasks.length === 0
       ? (
         <MapNudge emphasis action={<AddLink kind="task" parentTitle={step.title} onOpen={() => setAddOpen(key)} />}>
@@ -674,48 +785,55 @@ export function VisionMapTree({
       ) : null;
     return (
       <div className="map-node map-node--step" role="none" key={step.id}>
-        <div className={rowClass(key, step.archived ? ' map-row--archived' : '')} {...rowProps(row, drag)}>
-          {chevron(row)}
-          {selectCell(key, step.title)}
-          <div className="map-main">
-            <div className="map-line">
-              <span className="map-code">{step.code}</span>
-              {titleCell(row, step.title, step.archived)}
-              {step.complex && <Chip variant="outlined" size="small" label={tr('Complex')} className="map-secondary" />}
-              <span className="map-secondary"><PriorityBadge priority={step.priority} /></span>
-              {/* V101 (FR-101-21): a closed step says what is in it; late and blocked stand beside it. */}
-              {collapsed.has(key) && taskCount && <span className="map-task-count">{taskCount}</span>}
-              {mutations.feedback[key]?.kind === 'saved' && feedbackOf(key)}
-            </div>
-            <ArchivedReason archived={step.archived} reason={step.archiveReason} />
-            {mutations.feedback[key]?.kind === 'error' && feedbackOf(key)}
-          </div>
-          {statusCell(row, step.status, step.title, step.archived)}
-          {markers(isLate(step.targetDate, step, today), isBlocked(step), attention.step(step.id))}
-          {progressCell('step', step.id, step.title, Number(step.progressPercent),
-            taskCount, step.archived, step.progressCustom)}
-          <RowActionsMenu
-            visibility={{ kind: 'STEP', record: step, onChanged: onDataChange }}
-            onEdit={() => openEdit('step', step.id)}
-            onArchive={() => mutations.archive('step', step.id)}
-            onRestore={() => mutations.restore('step', step.id)}
-            onDeletePermanently={() => mutations.remove('step', step.id)}
-            confirmDelete={deleteMessage('step', step)}
-            archived={step.archived}
-            confirmArchive={() => archiveMessage('step', step)}
-            extraActions={step.archived ? [] : [
-              ...(step.status === 'BLOCKED' ? [{ label: tr(STUCK_ACTIONS.getHelp), onClick: () => setHelpStep(step) }] : []),
-              // V27 SR-FR-11: trim this step's tasks.
-              { label: tr('Streamline'), onClick: () => navigate(`/streamline/new?stepId=${step.id}&from=PLAN`) },
-              ...(step.resources?.trim() ? [{ label: tr('Turn this gap into a step'), onClick: () => setGapSourceStep(step) }] : []),
-              ...focusAction('step', step.id, step.archived),
-              ...moveActions('step', goal.id, index.stepsOf(goal.id).map((item) => item.id), step.id, step.title, step.archived),
-            ]}
-            label={tr('Step actions')}
-          />
-        </div>
+        <KeptRow shown={[...shownBy('step', key, step.id), step, siblingIds.join(), taskCount, attention.step(step.id)]}>
+          {() => (
+            <PlanRow kind="step" code={step.code} className={rowClass(key, step.archived ? ' map-row--archived' : '')}
+              rowProps={rowProps(row, drag)} grip={drag && !isPhone ? rowDrag.handleProps(key) : undefined}
+              lead={<>{selectCell(key, step.title)}{chevron(row)}</>}
+              title={titleCell(row, step.title, step.archived)}
+              chips={<>
+                {step.complex && <Chip variant="outlined" size="small" label={tr('Complex')} className="map-secondary" />}
+                {/* V101 (FR-101-21): a closed step says what is in it; late and blocked stand beside it. */}
+                {collapsed.has(key) && taskCount && <span className="map-task-count">{taskCount}</span>}
+                {markers(isLate(step.targetDate, step, today), isBlocked(step), attention.step(step.id))}
+                {feedbackOf(key, 'beside')}
+              </>}
+              below={<>
+                <ArchivedReason archived={step.archived} reason={step.archiveReason} />
+                {feedbackOf(key, 'below')}
+                {noteOf('step', step.id)}
+              </>}
+              values={<PlanValues row={inline.rows.step} record={step} date={step.targetDate} />}
+              status={statusCell(row, statusNow(key, step.status), step.title, step.archived)}
+              progress={progressCell('step', step.id, step.title, Number(step.progressPercent), taskCount, step.archived, step.progressCustom)}
+              actions={<>
+                {addButton(row, tr('Add a task to {title}', { title: step.title }), step.archived)}
+                <RowActionsMenu
+                  visibility={eyeOf('step', step)}
+                  onEdit={() => act.openEdit('step', step.id)}
+                  onArchive={() => mutations.archive('step', step.id)}
+                  onRestore={() => mutations.restore('step', step.id)}
+                  onDeletePermanently={() => mutations.remove('step', step.id)}
+                  confirmDelete={deleteMessage('step', step)}
+                  archived={step.archived}
+                  confirmArchive={() => archiveMessage('step', step)}
+                  extraActions={step.archived ? [] : [
+                    ...(step.status === 'BLOCKED' ? [{ label: tr(STUCK_ACTIONS.getHelp), onClick: () => setHelpStep(step) }] : []),
+                    // V27 SR-FR-11: trim this step's tasks.
+                    { label: tr('Streamline'), onClick: () => navigate(`/streamline/new?stepId=${step.id}&from=PLAN`) },
+                    ...(step.resources?.trim() ? [{ label: tr('Turn this gap into a step'), onClick: () => setGapSourceStep(step) }] : []),
+                    ...focusAction('step', step.id, step.archived),
+                    ...moveActions('step', goal.id, siblingIds, step.id, step.title, step.archived),
+                    ...commonActions(row, step),
+                  ]}
+                  label={tr('Step actions')}
+                />
+              </>}
+            />
+          )}
+        </KeptRow>
         {!collapsed.has(key) && (
-          <div className="map-children map-children--3" role="group">
+          <div className="map-children" role="group">
             {shownTasks.map((task) => renderTask(task, step))}
             {!step.archived && addSlot(4, 'task', key, step.title, emptyNudge,
               addRow('task', key, taskFallback(step), async (title, owner, date) => {
@@ -727,13 +845,15 @@ export function VisionMapTree({
     );
   }
 
-  function renderGoal(goal: Goal, shownSteps: { step: VisionStep; tasks: TaskItem[] }[]) {
+  function renderGoal(original: Goal, shownSteps: { step: VisionStep; tasks: TaskItem[] }[]) {
+    const goal = inline.withSaved('goal', original);
     const key = goalKey(goal.id);
     const row: RowInfo = { key, kind: 'goal', level: 1, parentKey: DREAM_KEY, collapsible: true };
     const allSteps = index.stepsOf(goal.id);
+    const stepCount = childCount(allSteps.filter((item) => !item.archived).length, tr('1 step'), '{count} steps');
     const nextSequence = allSteps.reduce((max, step) => Math.max(max, step.sequenceNumber), 0) + 1;
-    const drag = !filtering && !goal.archived
-      ? { kind: 'goal' as const, parentId: dream.id, id: goal.id, siblingIds: index.dreamGoals.map((item) => item.id) } : undefined;
+    const siblingIds = index.dreamGoals.map((item) => item.id);
+    const drag = !filtering && !goal.archived ? { kind: 'goal' as const, parentId: dream.id, id: goal.id, siblingIds } : undefined;
     const emptyNudge = !filtering && allSteps.length === 0
       ? (
         <MapNudge action={<AddLink kind="step" parentTitle={goal.title} onOpen={() => setAddOpen(key)} />}>
@@ -742,45 +862,53 @@ export function VisionMapTree({
       ) : null;
     return (
       <div className="map-node map-node--goal" role="none" key={goal.id}>
-        <div className={rowClass(key, goal.archived ? ' map-row--archived' : '')} {...rowProps(row, drag)}>
-          {chevron(row)}
-          {selectCell(key, goal.title)}
-          <div className="map-main">
-            <div className="map-line">
-              <span className="map-code">{goal.code}</span>
-              {titleCell(row, goal.title, goal.archived)}
-              {goal.moonshot && moonshotChip}
-              <span className="map-secondary"><PriorityBadge priority={goal.priority} /></span>
-              {mutations.feedback[key]?.kind === 'saved' && feedbackOf(key)}
-            </div>
-            <ArchivedReason archived={goal.archived} reason={goal.archiveReason} />
-            <BlockerRollupLink count={rollupFor(blockerRollup.byGoal, goal.id)} goalId={goal.id} />
-            {mutations.feedback[key]?.kind === 'error' && feedbackOf(key)}
-          </div>
-          {statusCell(row, goal.status, goal.title, goal.archived)}
-          {markers(isLate(goal.targetDate, goal, today), isBlocked(goal), attention.goal(goal.id))}
-          {progressCell('goal', goal.id, goal.title, Number(goal.progressPercent),
-            childCount(allSteps.filter((item) => !item.archived).length, tr('1 step'), '{count} steps'), goal.archived, goal.progressCustom)}
-          <RowActionsMenu
-            visibility={{ kind: 'GOAL', record: goal, onChanged: onDataChange }}
-            onEdit={() => openEdit('goal', goal.id)}
-            onArchive={() => mutations.archive('goal', goal.id)}
-            onRestore={() => mutations.restore('goal', goal.id)}
-            onDeletePermanently={() => mutations.remove('goal', goal.id)}
-            confirmDelete={deleteMessage('goal', goal)}
-            archived={goal.archived}
-            confirmArchive={() => archiveMessage('goal', goal)}
-            // V27 SR-FR-11: trim this goal's steps and tasks.
-            extraActions={goal.archived ? [] : [
-              { label: tr('Streamline'), onClick: () => navigate(`/streamline/new?goalId=${goal.id}&from=PLAN`) },
-              ...focusAction('goal', goal.id, goal.archived),
-              ...moveActions('goal', dream.id, index.dreamGoals.map((item) => item.id), goal.id, goal.title, goal.archived),
-            ]}
-            label={tr('Goal actions')}
-          />
-        </div>
+        <KeptRow shown={[...shownBy('goal', key, goal.id), goal, siblingIds.join(), stepCount, attention.goal(goal.id), rollupFor(blockerRollup.byGoal, goal.id)]}>
+          {() => (
+            <PlanRow kind="goal" code={goal.code} className={rowClass(key, goal.archived ? ' map-row--archived' : '')}
+              rowProps={rowProps(row, drag)} grip={drag && !isPhone ? rowDrag.handleProps(key) : undefined}
+              lead={<>{selectCell(key, goal.title)}{chevron(row)}</>}
+              title={titleCell(row, goal.title, goal.archived)}
+              chips={<>
+                {goal.moonshot && moonshotChip}
+                {markers(isLate(goal.targetDate, goal, today), isBlocked(goal), attention.goal(goal.id))}
+                {feedbackOf(key, 'beside')}
+              </>}
+              below={<>
+                <ArchivedReason archived={goal.archived} reason={goal.archiveReason} />
+                <BlockerRollupLink count={rollupFor(blockerRollup.byGoal, goal.id)} goalId={goal.id} />
+                {feedbackOf(key, 'below')}
+                {noteOf('goal', goal.id)}
+              </>}
+              values={<PlanValues row={inline.rows.goal} record={goal} date={goal.targetDate} />}
+              status={statusCell(row, statusNow(key, goal.status), goal.title, goal.archived)}
+              progress={progressCell('goal', goal.id, goal.title, Number(goal.progressPercent),
+                stepCount, goal.archived, goal.progressCustom)}
+              actions={<>
+                {addButton(row, tr('Add a step to {title}', { title: goal.title }), goal.archived)}
+                <RowActionsMenu
+                  visibility={eyeOf('goal', goal)}
+                  onEdit={() => act.openEdit('goal', goal.id)}
+                  onArchive={() => mutations.archive('goal', goal.id)}
+                  onRestore={() => mutations.restore('goal', goal.id)}
+                  onDeletePermanently={() => mutations.remove('goal', goal.id)}
+                  confirmDelete={deleteMessage('goal', goal)}
+                  archived={goal.archived}
+                  confirmArchive={() => archiveMessage('goal', goal)}
+                  // V27 SR-FR-11: trim this goal's steps and tasks.
+                  extraActions={goal.archived ? [] : [
+                    { label: tr('Streamline'), onClick: () => navigate(`/streamline/new?goalId=${goal.id}&from=PLAN`) },
+                    ...focusAction('goal', goal.id, goal.archived),
+                    ...moveActions('goal', dream.id, siblingIds, goal.id, goal.title, goal.archived),
+                    ...commonActions(row, goal),
+                  ]}
+                  label={tr('Goal actions')}
+                />
+              </>}
+            />
+          )}
+        </KeptRow>
         {!collapsed.has(key) && (
-          <div className="map-children map-children--2" role="group">
+          <div className="map-children" role="group">
             {shownSteps.map(({ step, tasks: shown }) => renderStep(step, shown, goal))}
             {!goal.archived && addSlot(3, 'step', key, goal.title, emptyNudge,
               addRow('step', key, stepFallback(goal), async (title, owner, date, offset) => {
@@ -806,11 +934,58 @@ export function VisionMapTree({
       </MapNudge>
     ) : null;
 
+  const cardDream = inline.withSaved('dream', dream);
+  const dreamCard = (
+    <div id="map-dream-row" className={rowClass(DREAM_KEY, `${dream.archived ? ' map-row--archived' : ''} map-card`)} {...rowProps(dreamRow)}>
+      <DreamCard dream={dream} areaName={visionAreaName} counts={counts} picker={picker}
+        onAddGoal={dream.archived || focus ? undefined : () => openAdd(dreamRow)}
+        // V85 (FR-85-09): commitment, sharing and Build my plan, in a sheet on a phone.
+        onOpenDetails={phone?.onOpenDreamDetails}
+        lead={<>{selectCell(dreamKey, dream.title)}{chevron(dreamRow)}</>}
+        title={titleCell(dreamRow, dream.title, dream.archived)}
+        chips={<>
+          {dream.moonshot && moonshotChip}
+          {dream.letterRank && <Chip size="small" variant="outlined" className="map-secondary" label={tr('Rank {rank}', { rank: dream.letterRank })} />}
+          {feedbackOf(DREAM_KEY, 'beside')}
+        </>}
+        values={<PlanValues row={inline.rows.dream} record={cardDream} date={cardDream.targetDate} />}
+        status={statusCell(dreamRow, statusNow(DREAM_KEY, dream.status), dream.title, dream.archived)}
+        progress={progressCell('dream', dream.id, dream.title, dreamProgress,
+          childCount(activeGoals.length, tr('1 goal'), '{count} goals'), dream.archived, dream.progressCustom)}
+        attention={<>
+          <DreamSummary counts={attention.dream} hasTasks={attention.dream.tasks > 0} onShow={showOnly} />
+          {/* On a phone it is in Dream details, and on the goals. */}
+          {!isPhone && <BlockerRollupLink count={rollupFor(blockerRollup.byDream, dream.id)} dreamId={dream.id} />}
+          <ArchivedReason archived={dream.archived} reason={dream.archiveReason} />
+        </>}
+        notes={<>{feedbackOf(DREAM_KEY, 'below')}{noteOf('dream', dream.id)}</>}
+        menu={<RowActionsMenu
+          visibility={eyeOf('dream', dream)}
+          onEdit={() => openDreamEdit()}
+          onArchive={() => mutations.archive('dream', dream.id)}
+          onRestore={() => mutations.restore('dream', dream.id)}
+          onDeletePermanently={() => mutations.remove('dream', dream.id)}
+          confirmDelete={deleteMessage('dream', dream)}
+          archived={dream.archived}
+          confirmArchive={() => archiveMessage('dream', dream)}
+          extraActions={[
+            ...(picker ? [{ label: tr('New dream'), onClick: picker.onNewDream }] : []),
+            ...commonActions({ key: DREAM_KEY, kind: 'dream' }, dream),
+          ]}
+          label={tr('Dream actions')}
+        />}
+      />
+    </div>
+  );
+
   return (
-    <div className="map-tree-area">
+    // The card stands above the toolbar and the tree below it, so the tree owns the card by name (FR-122-06).
+    <div className={`map-tree-area map-tree-area--${density}`} role="presentation" onKeyDown={handleTreeKeyDown}>
+      {dreamCard}
       <TreeToolbar find={find} onFindChange={setFind} findRef={findRef} matchCount={matchKeys.length} matchIndex={matchIndex}
         onJump={jump} quick={quick} onToggleQuick={toggleQuick} onFold={fold} selectMode={selectMode} onToggleSelect={toggleSelect}
-        helpOpen={helpOpen} onToggleHelp={() => setHelpOpen((open) => !open)} isPhone={isPhone} phone={phone} page={page} />
+        helpOpen={helpOpen} onToggleHelp={() => setHelpOpen((open) => !open)} isPhone={isPhone} phone={phone} page={page}
+        density={density} onDensity={setDensity} columns={isPhone ? null : <ColumnNames />} />
       {/* FR-47-03, FR-47-13: Find results and saves are announced. */}
       <Box component="span" role="status" aria-live="polite" sx={SCREEN_READER_ONLY}>
         {find.trim() ? tr('{count} match(es)', { count: matchKeys.length }) : ''}
@@ -885,76 +1060,30 @@ export function VisionMapTree({
         role="tree"
         tabIndex={-1}
         aria-label={tr('Vision map for {title}', { title: dream.title })}
-        onKeyDown={handleTreeKeyDown}
-        onFocus={() => setTreeFocused(true)}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setTreeFocused(false);
-        }}
+        aria-owns={collapsed.has(DREAM_KEY) ? 'map-dream-row' : 'map-dream-row map-dream-goals'}
       >
-        <div className="map-node map-node--dream" role="none">
-          <div className={rowClass(DREAM_KEY, dream.archived ? ' map-row--archived' : '')} {...rowProps(dreamRow)}>
-            {chevron(dreamRow)}
-            {selectCell(dreamKey, dream.title)}
-            {safeHttpUrl(dream.imageUrl) && (
-              <Box component="img" className="map-thumb" src={safeHttpUrl(dream.imageUrl)} alt="" loading="lazy"
-                sx={{ width: 36, height: 36, borderRadius: 'var(--radius-md)', objectFit: 'cover', flexShrink: 0 }}
-                onError={(event) => { event.currentTarget.style.display = 'none'; }} />
-            )}
-            <div className="map-main">
-              <p className="map-area"><span className="area-dot" style={{ backgroundColor: visionAreaDotColor(dream.visionAreaId) }} aria-hidden="true" /> {visionAreaName}</p>
-              <div className="map-line">
-                <span className="map-code">{dream.code}</span>
-                {titleCell(dreamRow, dream.title, dream.archived)}
-                {dream.moonshot && moonshotChip}
-                {dream.letterRank && <Chip size="small" variant="outlined" className="map-secondary" label={tr('Rank {rank}', { rank: dream.letterRank })} />}
-                <span className="map-secondary"><PriorityBadge priority={dream.priority} /></span>
-                {mutations.feedback[DREAM_KEY]?.kind === 'saved' && feedbackOf(DREAM_KEY)}
+        {!collapsed.has(DREAM_KEY) && (
+          <div className="map-goals" role="group" id="map-dream-goals">
+            {tree.map(({ goal, steps: shown }) => renderGoal(goal, shown))}
+            {filtering && tree.length === 0 && (
+              <div role="treeitem" aria-level={2} aria-selected={false} className="map-no-match">
+                <p className="map-meta">{tr('Nothing matches')}</p>
+                <button type="button" className="map-link-button" onClick={clearFilters}>{tr('Clear filters')}</button>
               </div>
-              {dream.successDefinition && <p className="map-meta">{tr('Success looks like: {text}', { text: dream.successDefinition })}</p>}
-              <DreamSummary counts={attention.dream} hasTasks={attention.dream.tasks > 0} onShow={showOnly} />
-              <ArchivedReason archived={dream.archived} reason={dream.archiveReason} />
-              <BlockerRollupLink count={rollupFor(blockerRollup.byDream, dream.id)} dreamId={dream.id} />
-              {/* V85 (FR-85-09): commitment, sharing and Build my plan, in a sheet on a phone. */}
-              {phone && (
-                <button type="button" className="map-link-button map-dream-details" onClick={phone.onOpenDreamDetails}>
-                  {tr('Dream details')}
-                </button>
-              )}
-              {mutations.feedback[DREAM_KEY]?.kind === 'error' && feedbackOf(DREAM_KEY)}
-            </div>
-            {statusCell(dreamRow, dream.status, dream.title, dream.archived)}
-            {progressCell('dream', dream.id, dream.title, dreamProgress,
-              childCount(activeGoals.length, tr('1 goal'), '{count} goals'), dream.archived, dream.progressCustom)}
-            <RowActionsMenu
-              visibility={{ kind: 'DREAM', record: dream, onChanged: onDataChange }}
-              onEdit={() => openDreamEdit()}
-              onArchive={() => mutations.archive('dream', dream.id)}
-              onRestore={() => mutations.restore('dream', dream.id)}
-              onDeletePermanently={() => mutations.remove('dream', dream.id)}
-              confirmDelete={deleteMessage('dream', dream)}
-              archived={dream.archived}
-              confirmArchive={() => archiveMessage('dream', dream)}
-              label={tr('Dream actions')}
-            />
+            )}
+            {!dream.archived && !focus && addSlot(2, 'goal', DREAM_KEY, dream.title, dreamNudge,
+              addRow('goal', DREAM_KEY, null, async (title) => {
+                await createGoal(token, { dreamId: dream.id, title, priority: 'MEDIUM', status: 'NOT_STARTED', moonshot: false, scheduleMode: 'BOTTOM_UP', startDate: null });
+              }))}
           </div>
-
-          {!collapsed.has(DREAM_KEY) && (
-            <div className="map-children map-children--1" role="group">
-              {tree.map(({ goal, steps: shown }) => renderGoal(goal, shown))}
-              {filtering && tree.length === 0 && (
-                <div role="treeitem" aria-level={2} aria-selected={false} className="map-no-match">
-                  <p className="map-meta">{tr('Nothing matches')}</p>
-                  <button type="button" className="map-link-button" onClick={clearFilters}>{tr('Clear filters')}</button>
-                </div>
-              )}
-              {!dream.archived && !focus && addSlot(2, 'goal', DREAM_KEY, dream.title, dreamNudge,
-                addRow('goal', DREAM_KEY, null, async (title) => {
-                  await createGoal(token, { dreamId: dream.id, title, priority: 'MEDIUM', status: 'NOT_STARTED', moonshot: false, scheduleMode: 'BOTTOM_UP', startDate: null });
-                }))}
-            </div>
-          )}
-        </div>
+        )}
       </div>
+      {titleHint === 'show' && (
+        <p className="map-keys-line" role="status">
+          {tr('A press on a title now opens it. To rename, press Enter on the row, or use Rename in ⋮.')}{' '}
+          <button type="button" className="map-link-button" onClick={() => setTitleHint('seen')}>{tr('Got it')}</button>
+        </p>
+      )}
       {!helpKnown && !isPhone && (
         <p className="map-keys-line map-hint--keys">
           <button type="button" className="map-link-button" onClick={openHelp}>{tr('Press ? for the keys')}</button>

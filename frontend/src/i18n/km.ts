@@ -4995,7 +4995,6 @@ export const km: Record<string, string> = {
   '{label}: show them': '{label}៖ បង្ហាញ',
   'Tick the rows to archive, restore or delete.': 'គូសជួរដើម្បីទុកក្នុងបណ្ណសារ ស្តារ ឬលុប។',
   'Find in plan': 'ស្វែងរកក្នុងផែនការ',
-  'Find in plan (title or code)': 'ស្វែងរកក្នុងផែនការ (ចំណងជើង ឬលេខកូដ)',
   'No match': 'រកមិនឃើញ',
   '{current} of {total}': '{current} នៃ {total}',
   'Previous match': 'លទ្ធផលមុន',
@@ -5011,7 +5010,6 @@ export const km: Record<string, string> = {
   'Tree help': 'ជំនួយមែកធាង',
   'Keys': 'គ្រាប់ចុច',
   'Close help': 'បិទជំនួយ',
-  'Drag a row to move it among its siblings.': 'អូសជួរដើម្បីផ្លាស់ទីវាក្នុងចំណោមជួរដែលនៅកម្រិតដូចគ្នា។',
   'Tap the arrow to open or close a branch · tap ⋮ to edit, archive or delete': 'ចុចព្រួញដើម្បីបើក ឬបិទមែក · ចុច ⋮ ដើម្បីកែ ទុកក្នុងបណ្ណសារ ឬលុប',
   'Due this week': 'ដល់កំណត់សប្តាហ៍នេះ',
   'Hide completed': 'លាក់អ្វីដែលបានបញ្ចប់',
@@ -7528,7 +7526,6 @@ export const km: Record<string, string> = {
   '1 item has no hours and {m} have no date, so they are not in the chart.': 'ធាតុ 1 មិនមានម៉ោង ហើយធាតុ {m} មិនមានកាលបរិច្ឆេទ ដូច្នេះពួកវាមិនមានក្នុងគំនូសតាងទេ។',
   // V85 The Vision Map Tree made for phones.
   'How to use the tree': 'របៀបប្រើមែកធាង',
-  'Tap a title to open it · tap the arrow to open or close · tap the status to change it · ⋮ for more, such as Move up': 'ចុចចំណងជើងដើម្បីបើក · ចុចព្រួញដើម្បីបើក ឬបិទ · ចុចស្ថានភាពដើម្បីប្តូរ · ⋮ សម្រាប់ជម្រើសផ្សេងទៀត ដូចជា ផ្លាស់ទីឡើងលើ',
   'Dream details': 'ព័ត៌មានលម្អិតអំពីក្តីស្រមៃ',
   'Any priority': 'អាទិភាពណាមួយ',
   'Any status': 'ស្ថានភាពណាមួយ',
@@ -8590,4 +8587,18 @@ export const km: Record<string, string> = {
   'Open the map': 'បើកផែនទី',
   'Added.': 'បានបន្ថែម។',
   'Loading...': 'កំពុងផ្ទុក...',
+
+  // V122 (BRD 122): the Vision Map tree in columns (drafts for the Khmer reviewer, docs/km-review-v122.csv).
+  'Plan item': 'ធាតុផែនការ',
+  'Standard': 'ស្តង់ដារ',
+  'Worked out': 'គណនាដោយស្វ័យប្រវត្តិ',
+  'Typed': 'វាយបញ្ចូល',
+  'Under way': 'កំពុងដំណើរការ',
+  '{title}: choose another dream': '{title}៖ ជ្រើសរើសក្តីស្រមៃផ្សេង',
+  'Choose another dream': 'ជ្រើសរើសក្តីស្រមៃផ្សេង',
+  'Find in plan (title, code or owner)': 'ស្វែងរកក្នុងផែនការ (ចំណងជើង លេខកូដ ឬអ្នកទទួលខុសត្រូវ)',
+  'Tick a task, or select a row in Select': 'គូសធីកកិច្ចការ ឬជ្រើសរើសជួរមួយ ពេលបើក ជ្រើសរើស',
+  'Drag a row by its handle to move it among its siblings.': 'អូសចំណុចកាន់របស់ជួរ ដើម្បីផ្លាស់ទីវាក្នុងចំណោមជួរដែលនៅកម្រិតដូចគ្នា។',
+  'Tap the circle to complete a task · tap a title to open it · tap the arrow to open or close · tap the status to change it · ⋮ for more, such as Move up': 'ចុចរង្វង់ដើម្បីបញ្ចប់កិច្ចការ · ចុចចំណងជើងដើម្បីបើក · ចុចព្រួញដើម្បីបើក ឬបិទ · ចុចស្ថានភាពដើម្បីប្តូរ · ⋮ សម្រាប់ជម្រើសផ្សេងទៀត ដូចជា ផ្លាស់ទីឡើងលើ',
+  'A press on a title now opens it. To rename, press Enter on the row, or use Rename in ⋮.': 'ឥឡូវនេះ ការចុចលើចំណងជើងនឹងបើកវា។ ដើម្បីប្តូរឈ្មោះ សូមចុច Enter លើជួរ ឬប្រើ ប្តូរឈ្មោះ ក្នុង ⋮។',
 };

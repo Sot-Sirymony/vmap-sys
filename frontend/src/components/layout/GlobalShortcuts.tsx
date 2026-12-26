@@ -96,7 +96,7 @@ export function GlobalShortcuts() {
           navigate(CREATE_TARGETS[base]);
         }
       } else if (event.key === '/') {
-        const search = document.querySelector<HTMLInputElement>(`.search-bar input, input[placeholder="${tr('Search Here')}"]`);
+        const search = document.querySelector<HTMLInputElement>(`.search-bar input, .map-find-input, input[placeholder="${tr('Search Here')}"]`);
         if (search) {
           event.preventDefault();
           search.focus();
