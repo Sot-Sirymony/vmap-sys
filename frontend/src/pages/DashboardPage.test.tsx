@@ -16,6 +16,8 @@ import { stubScreen } from '../test/screenSize';
 import type { GrowthDashboard } from '../types/growth';
 import type { DashboardSummary } from '../types/vision';
 import { localDateIso } from '../utils/localDate';
+// The topics load on demand. Loaded here first, so a test does not wait on the import itself.
+import '../components/dashboard/DashboardTopics';
 import { DashboardPage } from './DashboardPage';
 
 vi.mock('../api/accountApi');
