@@ -66,6 +66,8 @@ jobs:
           RATE_LIMIT_REGISTRATION_PER_IP: "100000"
           LOGIN_MAX_FAILURES_PER_IP: "10000"
           TWO_FACTOR_ENABLED: "false"
+          # Some tests make an admin, who would be asked for an e-mailed code; no mail server here to send it.
+          STEP_UP_ENABLED: "false"
         run: |
           nohup java -jar target/*.jar > "$RUNNER_TEMP/backend.log" 2>&1 &
           for attempt in $(seq 1 60); do
