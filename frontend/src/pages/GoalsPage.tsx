@@ -639,7 +639,7 @@ export function GoalsPage() {
       {synergyGoal && token && (
         <GoalSynergyDialog goal={synergyGoal} goals={crud.items} token={token} onClose={() => setSynergyGoal(null)} />
       )}
-      {crud.loading && crud.items.length === 0 && <Loading variant="table" />}
+      {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
       <ListToolbar list={list} select={viewMode === 'list' ? phoneSelect : undefined} entityLabel="goals" results={filteredGoals.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}

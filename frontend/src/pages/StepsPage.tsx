@@ -663,7 +663,7 @@ export function StepsPage() {
           parentFirst.forget();
         }} />
       )}
-      {crud.loading && crud.items.length === 0 && <Loading variant="table" />}
+      {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
       <ListToolbar list={list} select={viewMode === 'list' ? phoneSelect : undefined} entityLabel="steps" results={filteredSteps.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}

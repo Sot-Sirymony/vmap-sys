@@ -826,7 +826,7 @@ export function TasksBoardPage() {
         }} />
       )}
       {energyNudge.dialog}
-      {crud.loading && crud.items.length === 0 && <Loading variant="cards" />}
+      {crud.loading && <Loading variant="cards" />}
       <CrudPageErrors crud={crud} />
       <ListToolbar list={list} select={viewMode === 'list' ? phoneSelect : undefined} entityLabel="tasks" results={weekView ? undefined : visibleTasks.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
