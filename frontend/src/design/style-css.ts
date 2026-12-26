@@ -57,38 +57,7 @@ export function orbitNeutralSelector(mode: Mode): string {
 
 /** The CSS variables the Orbit neutral block overrides, as name → value. */
 export function orbitNeutralCssVariables(mode: Mode): Record<string, string> {
-  const n = orbitNeutrals[mode];
-  return {
-    '--background': n.canvas,
-    '--page': n.canvas,
-    '--card': n.surface,
-    '--popover': n.surfaceRaised,
-    '--foreground': n.textPrimary,
-    '--card-foreground': n.textPrimary,
-    '--popover-foreground': n.textPrimary,
-    '--secondary': n.hovered,
-    '--secondary-foreground': n.textPrimary,
-    '--muted': n.hovered,
-    '--muted-foreground': n.textSecondary,
-    '--border': n.border,
-    '--input': n.border,
-    '--sidebar': n.surface,
-    '--sidebar-foreground': n.textPrimary,
-    '--sidebar-border': n.border,
-    '--sidebar-muted': n.textSecondary,
-    '--sidebar-hover': n.hovered,
-    '--background-subtle': n.surfaceSunken,
-    '--border-soft': n.divider,
-    '--text-label': n.textSecondary,
-    '--text-soft': n.textSecondary,
-    '--text-faint': n.textSecondary,
-    '--surface-raised': n.surfaceRaised,
-    '--surface-sunken': n.surfaceSunken,
-    '--divider': n.divider,
-    '--border-strong': n.borderStrong,
-    '--text-tertiary': n.textTertiary,
-    '--orbit-current-icon': orbitCurrentPage[mode].icon,
-  };
+  return { ...ownNeutralCssVariables(orbitNeutrals[mode]), '--orbit-current-icon': orbitCurrentPage[mode].icon };
 }
 
 /** The selector of the Tracker neutral block: Neutral tone, no High contrast. */

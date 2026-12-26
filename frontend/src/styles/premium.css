@@ -58,61 +58,14 @@
   --style-scrim: rgba(0, 0, 0, 0.30);
 }
 
+/* Dark keeps the block above and changes only these. */
 :root[data-theme="dark"][data-style="premium"] {
-  --style-radius-control: 14px;
-  --style-radius-button-lines: 17px;
-  --style-radius-card: 24px;
-  --style-radius-chip: 999px;
-  --style-radius-dialog: 24px;
-  --style-radius-menu: 16px;
-  --style-radius-nav: 999px;
-  --style-nav-bar: 0px;
   --style-shadow-rest: 0 8px 28px rgba(0, 0, 0, 0.35);
   --style-shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.45);
   --style-shadow-overlay: 0 28px 64px -12px rgba(0, 0, 0, 0.70);
-  --style-hover-border: var(--border-strong);
-  --style-card-bg: color-mix(in srgb, var(--surface) 72%, transparent);
   --style-card-border: 1px solid rgba(255, 255, 255, 0.12);
-  --style-floating-bg: color-mix(in srgb, var(--surface) 82%, transparent);
-  --style-floating-bg-canvas: color-mix(in srgb, var(--surface) 72%, transparent);
-  --style-blur: blur(24px) saturate(1.4);
   --style-floating-border: 1px solid rgba(255, 255, 255, 0.12);
   --style-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --style-inset-bg: var(--surface-sunken);
-  --style-sidebar-bg: color-mix(in srgb, var(--surface) 72%, transparent);
-  --style-header-rest-bg: color-mix(in srgb, var(--surface) 72%, transparent);
-  --style-heat-radius: 5px;
-  --style-floating-text-tertiary: var(--muted-foreground);
-  --style-card-pad: 20px;
-  --style-card-pad-phone: 16px;
-  --style-gap-lg: 24px;
-  --style-gap-md: 16px;
-  --style-gap-sm: 12px;
-  --style-zone-gap: 32px;
-  --style-motion-fast: 150ms;
-  --style-motion-base: 200ms;
-  --style-motion-slow: 250ms;
-  --style-ease: cubic-bezier(0.2, 0, 0, 1);
-  --style-press-scale: 0.98;
-  --style-chart-grid-dash: 2 4;
-  --style-chart-bar-radius: 6px;
-  --style-chart-tooltip-bg: color-mix(in srgb, var(--surface) 82%, transparent);
-  --style-chart-tooltip-blur: blur(24px) saturate(1.4);
-  --style-chart-tooltip-radius: 16px;
-  --style-selected-bg: var(--accent);
-  --style-selected-fg: var(--accent-foreground);
-  --style-hover-bg: color-mix(in srgb, var(--foreground) 6%, transparent);
-  --style-pressed-bg: color-mix(in srgb, var(--foreground) 10%, transparent);
-  --style-focus-ring-offset: 2px;
-  --style-column-shadow: var(--style-shadow-hover);
-  --style-code-font: inherit;
-  --style-code-numeric: normal;
-  --style-font-smoothing: auto;
-  --style-font-smoothing-moz: auto;
-  --style-metric-size: 2.5rem;
-  --style-table-head-bg: var(--surface-sunken);
-  --style-heading-tracking: -0.018em;
-  --style-scrim: rgba(0, 0, 0, 0.30);
 }
 
 /* BRD 102.3 — Liquid Glass — Premium: surfaces, backdrop and button, then its solid

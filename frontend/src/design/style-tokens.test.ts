@@ -77,7 +77,10 @@ describe('style tokens (BRD 26)', () => {
   it('carries every style × mode block in global.css exactly as tokens.ts defines it', () => {
     for (const style of INTERFACE_STYLES) {
       for (const mode of MODES) {
-        const declared = blockVars(styleBlockSelector(style, mode));
+        // BRD 102.3: Premium's dark block holds only what differs; the light one applies under it.
+        const declared = style === 'premium' && mode === 'dark'
+          ? new Map([...blockVars(styleBlockSelector(style, 'light')), ...blockVars(styleBlockSelector(style, mode))])
+          : blockVars(styleBlockSelector(style, mode));
         const expected = styleCssVariables(style, mode);
         expect(Object.fromEntries(declared), `${style} ${mode}`).toEqual(expected);
       }
