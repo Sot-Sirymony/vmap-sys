@@ -45,7 +45,7 @@ class RecordCodeFlowTests {
             CountDownLatch start = new CountDownLatch(1);
             List<Future<String>> created = new ArrayList<>();
             for (int i = 0; i < AT_ONCE; i++) {
-                Map<String, Object> area = Map.of("name", "Area " + i, "priority", "HIGH", "status", "ACTIVE");
+                Map<String, Object> area = Map.of("name", "Made at once " + i, "priority", "HIGH", "status", "ACTIVE");
                 created.add(pool.submit(() -> {
                     start.await();
                     return read("/api/vision-areas", token, area).get("code").asString();
