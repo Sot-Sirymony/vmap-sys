@@ -7286,6 +7286,22 @@ body:has(.dream-coach-fab) .assistant-slot {
     --map-lead: 4px;
   }
 
+  /* V102.1: the eye takes the right end of line 2, not a line of its own (AC-85-01). A hidden record says
+     why in words, which keep their own line. */
+  .map-tree .map-row > .visibility:not([data-out-of-view]) {
+    grid-area: 2 / 4 / 3 / 5;
+    /* Like the status chip: a 44px tap that takes less of the row. */
+    margin-bottom: -4px;
+  }
+
+  .map-tree .map-row:has(> .visibility:not([data-out-of-view])) > .map-rail {
+    grid-column: 3 / 4;
+  }
+
+  .map-tree--selecting .map-row > .visibility:not([data-out-of-view]) {
+    display: none;
+  }
+
   /* Select mode: the tick box takes the right end of line 2. */
   .map-tree--selecting .map-row {
     grid-template-areas:

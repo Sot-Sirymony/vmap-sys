@@ -22,6 +22,7 @@ import { useInterfaceStyle } from '../../hooks/useInterfaceStyle';
 import { useI18n } from '../../i18n/I18nContext';
 import { listPartners } from '../../api/partnerApi';
 import type { Partner } from '../../types/vision';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
 
@@ -142,6 +143,8 @@ export function Header() {
   // (greeting for Modern and Liquid Glass, breadcrumbs for Classic).
   const { header } = useInterfaceStyle();
   const modern = header === 'greeting';
+  // A phone has no room for the labelled button: in Classic its words stood letter under letter.
+  const phone = useMediaQuery('(max-width: 599.95px)');
   // BRD 26 §4: Modern and Liquid Glass sit on the canvas at the top of the page
   // and take the floating material once content scrolls under the header.
   // Classic's rest background is already the solid floating surface.
@@ -192,7 +195,7 @@ export function Header() {
 
         {/* Modern trades the labelled button for an icon to make room for the
             action cluster; the tooltip and aria-label keep it named. */}
-        {modern ? (
+        {modern || phone ? (
           <Tooltip title={t('Report an issue')}>
             <IconButton size="small" aria-label={t('Report an issue')} onClick={() => setReportOpen(true)}>
               <Bug size={ICON_SIZE.nav} />

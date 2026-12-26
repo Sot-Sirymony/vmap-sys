@@ -96,6 +96,8 @@ test('with the keyboard alone: go to a row, set the priority, undo it (AC-103-12
   await page.keyboard.press('Enter');
   await expect.poll(async () => (await task()).priority).toBe('HIGH');
   await expect(page.getByRole('row', { name: /Call the bank/ })).toBeFocused();
+  // The server can have saved before the page shows the message that u presses.
+  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
   await page.keyboard.press('u');
   await expect.poll(async () => (await task()).priority).toBe('CRITICAL');
   await page.keyboard.press('d');
