@@ -21,7 +21,8 @@ import { InterfaceStylePicker } from '../components/common/InterfaceStylePicker'
 import { ProgressBar } from '../components/common/ProgressBar';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { PriorityBadge } from '../components/common/PriorityBadge';
-import { accentOptions, backgroundTones, fontFamilies, interfaceStyles, themePresets, type AccentId } from '../theme';
+import { accentOptions, backgroundTones, fontFamilies, interfaceStyles, themePresets, type AccentId, type ThemePresetDefinition } from '../theme';
+import { orbitBrand } from '../design/tokens';
 import { useThemeSettings, type FontSize, type ThemeMode, type ThemeSettings } from '../context/ThemeModeContext';
 import type { Density } from '../theme';
 import { tr } from '../i18n/translate';
@@ -106,6 +107,18 @@ export function AppearanceSettingsPage() {
     reset();
   }
 
+  // FR-102.2-05: leaving Orbit by picking another theme can be undone.
+  const [beforeLeavingOrbit, setBeforeLeavingOrbit] = useState<ThemeSettings | null>(null);
+  function choosePreset(option: ThemePresetDefinition) {
+    setBeforeLeavingOrbit(settings.interfaceStyle === 'orbit' && !option.style ? settings : null);
+    applyPreset(option);
+  }
+
+  function undoLeavingOrbit() {
+    if (beforeLeavingOrbit) update(beforeLeavingOrbit);
+    setBeforeLeavingOrbit(null);
+  }
+
   function undoReset() {
     if (beforeReset) update(beforeReset);
     setBeforeReset(null);
@@ -134,6 +147,7 @@ export function AppearanceSettingsPage() {
   // BRD 43 (FC-FR-03): the font cards load their own face when they scroll
   // into view (FontPicker), so this page no longer loads every font up front.
 
+  const orbitStyle = styleTokens[settings.interfaceStyle][resolvedMode].neutralSet === 'orbit';
   const activePresetLabel = preset === 'CUSTOM'
     ? tr('Custom')
     : themePresets.find((option) => option.stored === preset)?.label ?? tr('Custom');
@@ -299,7 +313,7 @@ export function AppearanceSettingsPage() {
                     key={option.id}
                     component="button"
                     type="button"
-                    onClick={() => applyPreset(option.mode, option.accent)}
+                    onClick={() => choosePreset(option)}
                     aria-pressed={selected}
                     sx={{
                       textAlign: 'left',
@@ -321,7 +335,9 @@ export function AppearanceSettingsPage() {
                         height: 18,
                         borderRadius: '50%',
                         flexShrink: 0,
-                        bgcolor: accentOptions[option.accent][option.mode === 'system' ? resolvedMode : option.mode].main,
+                        bgcolor: option.accent
+                          ? accentOptions[option.accent][option.mode === 'system' ? resolvedMode : option.mode].main
+                          : orbitBrand.light.main,
                       }}
                     />
                     <Box sx={{ minWidth: 0 }}>
@@ -362,6 +378,11 @@ export function AppearanceSettingsPage() {
       id: 'colours', label: tr('Colours'), preview: true,
       present: `${accentOptions[settings.accent].label} · ${backgroundTones.find((tone) => tone.id === settings.backgroundTone)?.label ?? ''}`,
       content: groups(
+          orbitStyle && (
+            <Alert severity="info" sx={{ mb: 2 }}>
+              {tr('The Orbit style uses its own blue and surfaces. Your accent and background are kept for the other styles.')}
+            </Alert>
+          ),
           <SettingGroup title={tr('Accent')} hint={tr('Every accent is checked for readable contrast in both light and dark.')}>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.25 }}>
               {firstAndChosen(Object.keys(accentOptions) as AccentId[], settings.accent, showAll.accent ? Infinity : FIRST_ACCENTS).map((accentId) => {
@@ -371,6 +392,7 @@ export function AppearanceSettingsPage() {
                     <Box
                       component="button"
                       type="button"
+                      disabled={orbitStyle}
                       onClick={() => update({ accent: accentId })}
                       aria-label={tr('{color} accent', { color: accentOptions[accentId].label })}
                       aria-pressed={selected}
@@ -378,7 +400,8 @@ export function AppearanceSettingsPage() {
                         width: 30,
                         height: 30,
                         borderRadius: '50%',
-                        cursor: 'pointer',
+                        cursor: orbitStyle ? 'not-allowed' : 'pointer',
+                        opacity: orbitStyle ? 0.45 : 1,
                         padding: 0,
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -421,7 +444,7 @@ export function AppearanceSettingsPage() {
                     key={tone.id}
                     component="button"
                     type="button"
-                    disabled={settings.highContrast}
+                    disabled={settings.highContrast || orbitStyle}
                     onClick={() => update({ backgroundTone: tone.id })}
                     aria-pressed={selected}
                     sx={{
@@ -433,8 +456,8 @@ export function AppearanceSettingsPage() {
                       p: 0.75,
                       borderRadius: 'var(--style-radius-control)',
                       textAlign: 'left',
-                      cursor: settings.highContrast ? 'not-allowed' : 'pointer',
-                      opacity: settings.highContrast ? 0.5 : 1,
+                      cursor: settings.highContrast || orbitStyle ? 'not-allowed' : 'pointer',
+                      opacity: settings.highContrast || orbitStyle ? 0.5 : 1,
                       bgcolor: 'transparent',
                       border: '2px solid',
                       borderColor: selected ? 'primary.main' : 'divider',
@@ -594,6 +617,12 @@ export function AppearanceSettingsPage() {
       {saveError && (
         <Alert severity="warning" sx={{ mb: 2 }}>
           {tr('Your choice is applied on this device, but could not be saved to your account: {error}', { error: saveError })}
+        </Alert>
+      )}
+      {beforeLeavingOrbit && (
+        <Alert severity="info" sx={{ mb: 2 }} onClose={() => setBeforeLeavingOrbit(null)}
+          action={<Button size="small" variant="outlined" onClick={undoLeavingOrbit}>{tr('Undo')}</Button>}>
+          {tr('Orbit is off. The interface style is now Modern.')}
         </Alert>
       )}
       {beforeReset && (

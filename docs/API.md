@@ -2299,3 +2299,8 @@ signed and belong to one person. A record changed again since is left as it is a
   `accountNames` (account number to name) is filled only for a caller with *View users*; a number without a name is an
   account that no longer exists.
 - The reason for resetting two-step sign-in or removing biometric devices may have 300 characters.
+
+## Orbit theme (V102.2)
+
+`/api/preferences/appearance`: `themePreset` also accepts `ORBIT`, and `interfaceStyle` also accepts `ORBIT`. No other
+change.

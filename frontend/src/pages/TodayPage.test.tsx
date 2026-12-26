@@ -21,8 +21,10 @@ import { addDaysIso, nextMondayIso } from '../components/today/todayModel';
 import { TodayPage } from './TodayPage';
 
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ token: 'token', user: { fullName: 'Me' } }) }));
+// BRD 102.2: the one setting a test changes.
+const theme = vi.hoisted(() => ({ style: 'modern' }));
 vi.mock('../context/ThemeModeContext', () => ({
-  useThemeSettings: () => ({ settings: { highContrast: false }, resolvedMode: 'light' }),
+  useThemeSettings: () => ({ settings: { highContrast: false, interfaceStyle: theme.style }, resolvedMode: 'light' }),
 }));
 vi.mock('../api/dailyPlanApi', () => ({
   getDailyPlan: vi.fn(), saveAttitudeCheckIn: vi.fn(), saveDailyFocus: vi.fn(),
@@ -80,6 +82,7 @@ function renderPage() {
 describe('TodayPage (V52)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    theme.style = 'modern';
     window.localStorage.clear();
     vi.mocked(getDailyPlan).mockResolvedValue(plan);
     vi.mocked(listFollowUps).mockResolvedValue([]);
@@ -87,6 +90,18 @@ describe('TodayPage (V52)', () => {
     vi.mocked(listSlippingSteps).mockResolvedValue([]);
     vi.mocked(listMyCoachComments).mockResolvedValue([]);
     vi.mocked(getTodayPreferences).mockResolvedValue({ hiddenBlocks: [], startOnToday: false });
+  });
+
+  it('heads Today with the Orbit banner, one heading and the reminders open (BRD 102.2)', async () => {
+    theme.style = 'orbit';
+    renderPage();
+
+    const hero = await screen.findByTestId('today-hero');
+    await waitFor(() => expect(hero).toHaveTextContent('1 to do'));
+    expect(hero).toHaveTextContent('1 late');
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.queryByTestId('day-summary')).not.toBeInTheDocument();
+    expect(screen.getByTestId('today-notices')).toBeInTheDocument();
   });
 
   it('puts the day summary first, then the late and due-today groups (FR-52-01, FR-52-04)', async () => {

@@ -175,6 +175,18 @@ Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px 
 - **Duration:** UI 100-150ms press and hover, 150-250ms controls and popovers, 300ms max; 250-400ms dialogs, drawers, sheets, toasts
 - **The one authored moment:** ticking the next step. The done row fades and lifts away in 200ms and the following task moves into the next-step block. With reduced motion, it swaps without movement.
 
+## Orbit style (BRD 102.2)
+
+Orbit is an opt-in interface style. The rules above still hold for every other style; inside Orbit only, these differ:
+
+- **Own blue and surfaces.** Buttons `#2754F7`, navy current page `#182039`, page `#F5F6FA`; dark mode has its own set. The saved accent and background are kept for the other styles.
+- **One dark banner.** Today starts with a navy banner with abstract blue and cyan waves, in both modes. It holds the title (`--font-title-hero`, 36px), date, counts and day actions. It is the only gradient and illustration in the app; text sits on a navy wash, never on a bare wave, and High contrast draws it flat black.
+- **Two cards.** Reminders and Daily Log sit side by side when the content is at least 860px wide; one alone takes the full width.
+- **Compact sidebar.** 38px rows on a computer (44px on a phone), dark current page.
+- **Shape.** Cards 18px, fields and navigation 10px, buttons fully round.
+
+Still true in Orbit: nothing below 12px (13px Khmer), one primary button, 32px / 44px controls, status in words.
+
 ## Decisions Log
 | Date | Decision | Rationale |
 |------|----------|-----------|
@@ -199,3 +211,4 @@ Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px 
 | 2026-12-25 | New logo supplied by the product owner: mark, "VMap" sidebar lockup and full sign-in lockup, with light and dark colours | Replaces the old VM mark; the logo's violet and teal are used in the logo only. |
 | 2026-12-24 | V99: Today has one block for a new person, with the only primary button, until the first task exists | FR-99-12 to FR-99-15; `components/today/FirstPlanBlock.tsx`, checked by `e2e/firstMinutesV99.e2e.ts`. |
 | 2026-12-25 | V105: round buttons, 32px on a computer and 44px on a phone (D-105-2); the dark values are the ones in the code (D-105-3); status and priority words in sentence case (D-105-4); moonshot violet, area dots and the priority scale are the only colours that are not states (D-105-5) | BRD V105.0.0, recommended answers, taken because all phases were asked for; `no-hardcoded-style.test.ts` and `e2e/oneLookV105.e2e.ts` guard them. |
+| 2026-12-26 | Orbit added as an opt-in style with a navy wave banner on Today, its own blue and a dark current page | BRD V102.2.0, all seven recommended answers; `tokens.ts`, `TodayHero.tsx`, checked by `e2e/orbitV102_2.e2e.ts`. |

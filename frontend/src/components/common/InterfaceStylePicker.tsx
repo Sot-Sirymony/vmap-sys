@@ -2,7 +2,7 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { Check } from 'lucide-react';
 import { useRef, type KeyboardEvent } from 'react';
-import { glassFallback, styleCssVariables, styleTokens, trackerNeutralCssVariables, type InterfaceStyle, type Mode } from '../../design/tokens';
+import { glassFallback, styleCssVariables, styleTokens, orbitBrand, orbitCurrentPage, orbitNeutralCssVariables, trackerNeutralCssVariables, type InterfaceStyle, type Mode } from '../../design/tokens';
 import { surface } from '../../design/surface';
 import { useInterfaceStyle, type GlassFallbackReason } from '../../hooks/useInterfaceStyle';
 import { useThemeSettings } from '../../context/ThemeModeContext';
@@ -35,6 +35,10 @@ function tokenScope(style: InterfaceStyle, mode: Mode, fallback: boolean, ownNeu
     // BRD 41: Tracker's own neutrals, when they would apply on the page too
     // (Neutral tone, no High contrast).
     ...(t.neutralSet === 'tracker' && ownNeutrals ? trackerNeutralCssVariables(mode) : {}),
+    // BRD 102.2: Orbit's surfaces and blue ignore the tone, so so they always show here.
+    ...(t.neutralSet === 'orbit'
+      ? { ...orbitNeutralCssVariables(mode), '--primary': orbitBrand[mode].main, '--accent': orbitCurrentPage[mode].bg }
+      : {}),
   };
 }
 
@@ -45,7 +49,7 @@ function tokenScope(style: InterfaceStyle, mode: Mode, fallback: boolean, ownNeu
  */
 function StyleThumbnail({ style, mode, fallback, ownNeutrals }: { style: InterfaceStyle; mode: Mode; fallback: boolean; ownNeutrals: boolean }) {
   const tokens = styleTokens[style][mode];
-  const pill = tokens.navShape === 'pill';
+  const pill = tokens.navShape !== 'rect';
   const lozenge = tokens.statusShape === 'lozenge';
   return (
     <Box
@@ -170,7 +174,7 @@ export function InterfaceStylePicker() {
   }
 
   return (
-    <Box role="radiogroup" aria-label={tr('Interface style')} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' }, gap: 1.5 }}>
+    <Box role="radiogroup" aria-label={tr('Interface style')} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(5, minmax(0, 1fr))' }, gap: 1.5 }}>
       {interfaceStyles.map((option, index) => {
         const selected = current === option.id;
         return (

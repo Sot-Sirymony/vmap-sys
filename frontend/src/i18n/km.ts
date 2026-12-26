@@ -8561,4 +8561,13 @@ export const km: Record<string, string> = {
   'AI help off': 'បានបិទជំនួយ AI',
   'Change the status, priority or date of the focused row or card': 'ប្ដូរស្ថានភាព អាទិភាព ឬកាលបរិច្ឆេទរបស់ជួរ ឬកាតដែលកំពុងផ្ដោត',
   'Undo the newest change': 'មិនធ្វើការផ្លាស់ប្ដូរចុងក្រោយវិញ',
+
+  // V102.2 (BRD 102.2): the Orbit theme. "Orbit" is a name and stays as it is.
+  'Navy and electric blue': 'ខៀវចាស់ និងខៀវភ្លឺ',
+  'Navy banner, dark current page and electric blue.': 'ផ្ទាំងខៀវចាស់ ទំព័របច្ចុប្បន្នពណ៌ងងឹត និងពណ៌ខៀវភ្លឺ។',
+  'Orbit is off. The interface style is now Modern.': 'Orbit ត្រូវបានបិទ។ ឥឡូវរចនាបថចំណុចប្រទាក់គឺ Modern។',
+  'The Orbit style uses its own blue and surfaces. Your accent and background are kept for the other styles.': 'រចនាបថ Orbit ប្រើពណ៌ខៀវ និងផ្ទៃរបស់វាផ្ទាល់។ ពណ៌លេចធ្លោ និងផ្ទៃខាងក្រោយរបស់អ្នកត្រូវបានរក្សាទុកសម្រាប់រចនាបថផ្សេង។',
+  'late': 'ហួសកាលកំណត់',
+  'done today': 'រួចរាល់ថ្ងៃនេះ',
+  'stuck': 'ជាប់គាំង',
 };

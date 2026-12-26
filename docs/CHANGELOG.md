@@ -22,6 +22,23 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 - Every pull request to `main` now runs the browser tests, in four parts, with a real backend and database
   (`.github/workflows/e2e.yml`). A test that fails once is tried twice more. Screenshot comparisons are not made there.
 
+## 102.2.0 — Orbit theme (built; Khmer review and UAT to do)
+
+Implements [BRD 102.2.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102.2.0.md). No migration.
+
+- **Settings, Appearance.** A new **Orbit** theme and interface style: navy and electric blue. Choosing it sets Light;
+  choosing another theme goes back to Modern, with Undo. Nothing changes for anyone who does not choose it.
+- **Today in Orbit.** A navy banner with the day's counts, then reminders and Daily Log side by side.
+- **Sidebar in Orbit.** Compact rows and a dark current page.
+- **Going back to an older server.** The older code cannot read `ORBIT`, so first run:
+
+  ```sql
+  UPDATE user_preferences SET interface_style = 'MODERN' WHERE interface_style = 'ORBIT';
+  UPDATE user_preferences SET theme_preset = 'CUSTOM' WHERE theme_preset = 'ORBIT';
+  ```
+
+---
+
 ## Fixes found by the browser tests
 
 - A reminder link now speaks the person's language in a browser set to English. The Khmer texts were not loaded
@@ -36,6 +53,8 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 - Tests: the task card on a 360 px phone may be 190 px high, not 140 (AC-86-03), because of the eye (V102.1) and
   the date and priority buttons (FR-103-24). The Linux screenshots of the Dashboard are renewed; the macOS ones are
   not.
+
+---
 
 ## 104.0.0 — Coach and admin pages (phases 2 to 4 built; Khmer review and UAT to do)
 

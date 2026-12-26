@@ -23,12 +23,14 @@ type PageSectionProps = {
   titleActions?: ReactNode;
   /** V86 (FR-86-07): a compact head on a phone (no subtitle), for the list pages. */
   phoneCompact?: boolean;
+  /** BRD 102.2: replaces the title row, and must hold the page's one <h1>. */
+  head?: ReactNode;
   children?: ReactNode;
 };
 
 // The standard page anatomy: exactly one <h1> per page (axe
 // `page-has-heading-one`), subtitle under it, primary action in the title row.
-export function PageSection({ title, subtitle, summary, actions, createAction, titleActions, phoneCompact = false, children }: PageSectionProps) {
+export function PageSection({ title, subtitle, summary, actions, createAction, titleActions, phoneCompact = false, head, children }: PageSectionProps) {
   const isPhone = useMediaQuery('(max-width:599.95px)');
   const create = createAction && (isPhone ? (
     <Tooltip title={createAction.label}>
@@ -43,22 +45,24 @@ export function PageSection({ title, subtitle, summary, actions, createAction, t
   ));
   return (
     <section className={`page-section${phoneCompact ? ' page-section--phone-compact' : ''}`}>
-      <div className="page-heading">
-        <div>
-          {isPhone && (create || titleActions)
-            ? <div className="page-heading-title-row"><h1>{title}</h1><div className="page-heading-title-actions">{titleActions}{create}</div></div>
-            : <h1>{title}</h1>}
-          {summary ? (
-            <div className="page-heading-summary">
-              <p className="text-sm text-muted-foreground">{subtitle}</p>
-              {summary}
-            </div>
-          ) : <p className="text-sm text-muted-foreground">{subtitle}</p>}
+      {head ?? (
+        <div className="page-heading">
+          <div>
+            {isPhone && (create || titleActions)
+              ? <div className="page-heading-title-row"><h1>{title}</h1><div className="page-heading-title-actions">{titleActions}{create}</div></div>
+              : <h1>{title}</h1>}
+            {summary ? (
+              <div className="page-heading-summary">
+                <p className="text-sm text-muted-foreground">{subtitle}</p>
+                {summary}
+              </div>
+            ) : <p className="text-sm text-muted-foreground">{subtitle}</p>}
+          </div>
+          {(actions || (!isPhone && (create || titleActions))) && (
+            <div className="page-heading-actions">{actions}{!isPhone && titleActions}{!isPhone && create}</div>
+          )}
         </div>
-        {(actions || (!isPhone && (create || titleActions))) && (
-          <div className="page-heading-actions">{actions}{!isPhone && titleActions}{!isPhone && create}</div>
-        )}
-      </div>
+      )}
       {children ?? <EmptyState>Records will appear here when connected to the API.</EmptyState>}
     </section>
   );
