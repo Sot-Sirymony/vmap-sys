@@ -26,11 +26,9 @@
  *   idle     not started           Not started, Idea, To contact, Draft
  *   held     on hold               Paused, Archived, Accepted, Won't fix
  *
- * V78 (FR-78-10, D-78-3, decided 21 Dec 2026): chips (bg, fg) use the three
- * DESIGN.md states plus neutral and the primary blue: done → good; waiting and
- * blocked → warning; declined → error; open, idle and held → neutral; moving
- * keeps the primary blue. The status word on every chip tells the merged ones
- * apart. Chart fills (fill) stay one per family, so every slice of a status
+ * V122 (FR-122-05, replaces V78's merged warning chips): chips (bg, fg) are
+ * soft blue for moving, rose for blocked, emerald for done and amber for
+ * waiting; declined is red; open, idle and held are neutral. Chart fills (fill) stay one per family, so every slice of a status
  * chart can still be told apart, by everyone (the floors below).
  *
  * Separation is by lightness as well as hue, because hue alone collapses for
@@ -60,53 +58,52 @@ export const WORK_STATUS_FAMILIES: readonly StatusFamily[] = ['idle', 'moving', 
 
 export const statusTones: Record<Mode, Record<StatusFamily, StatusTone>> = {
   light: {
-    moving: { fill: '#0F6CBD', bg: '#EBF3FC', fg: '#0B5A9E' },
-    waiting: { fill: '#3B2596', bg: '#FFF5CC', fg: '#7A4100' },
-    blocked: { fill: '#E46C1E', bg: '#FFF5CC', fg: '#7A4100' },
+    moving: { fill: '#2855D9', bg: '#EAF2FF', fg: '#1B55BB' },
+    waiting: { fill: '#3B2596', bg: '#FFF4DA', fg: '#885009' },
+    blocked: { fill: '#E46C1E', bg: '#FFEDF1', fg: '#B02848' },
     open: { fill: '#B4009E', bg: '#EEF0F3', fg: '#57606A' },
     declined: { fill: '#C50F1F', bg: '#FDECEC', fg: '#B4262A' },
-    done: { fill: '#0E6B0E', bg: '#E6F3E6', fg: '#0E6B0E' },
+    done: { fill: '#0E6B0E', bg: '#DFF7ED', fg: '#086749' },
     idle: { fill: '#6B7380', bg: '#EEF0F3', fg: '#57606A' },
     held: { fill: '#3F4650', bg: '#EEF0F3', fg: '#57606A' },
   },
   // Dark chip backgrounds are the fill mixed at 16% over the dark surface
   // (#171A1F), written out as hex so the contrast test measures what renders.
   dark: {
-    moving: { fill: '#4FA3F0', bg: '#203040', fg: '#4FA3F0' },
-    waiting: { fill: '#7B6BE6', bg: '#383226', fg: '#E8B04A' },
-    blocked: { fill: '#E0612A', bg: '#383226', fg: '#E8B04A' },
+    moving: { fill: '#4FA3F0', bg: '#1C2740', fg: '#9DBBFF' },
+    waiting: { fill: '#7B6BE6', bg: '#383020', fg: '#F2BE5C' },
+    blocked: { fill: '#E0612A', bg: '#3A2530', fg: '#FF9BAE' },
     open: { fill: '#EE6FD3', bg: '#2C3036', fg: '#98A1AD' },
     declined: { fill: '#F47A84', bg: '#3A292F', fg: '#F47A84' },
-    done: { fill: '#72D872', bg: '#26382C', fg: '#72D872' },
+    done: { fill: '#72D872', bg: '#17352C', fg: '#6FDCB2' },
     idle: { fill: '#98A1AD', bg: '#2C3036', fg: '#98A1AD' },
     held: { fill: '#D3D8DE', bg: '#2C3036', fg: '#98A1AD' },
   },
 };
 
 /**
- * V78 (FR-78-10, D-78-3): the hue a status badge is tinted from. Three states
- * (good, warning, error) plus neutral and the primary blue, from DESIGN.md.
- * Charts keep the per-family `fill` above.
+ * V122 (FR-122-07): the priority chips, as background and text. The level is
+ * also drawn (one, two or three bars, or a triangle), so it never rests on
+ * colour alone. Text meets 4.5:1 on its background.
  */
-const STATE_HUES: Record<Mode, { primary: string; good: string; warning: string; error: string; neutral: string }> = {
-  light: { primary: '#0F6CBD', good: '#0E6B0E', warning: '#7A4100', error: '#B4262A', neutral: '#57606A' },
-  dark: { primary: '#5AA2E6', good: '#6CC46C', warning: '#E8B04A', error: '#F08080', neutral: '#9AA4AF' },
-};
+export type PriorityLevel = 'low' | 'medium' | 'high' | 'critical';
 
-const STATE_OF_FAMILY: Record<StatusFamily, keyof (typeof STATE_HUES)['light']> = {
-  moving: 'primary',
-  waiting: 'warning',
-  blocked: 'warning',
-  declined: 'error',
-  done: 'good',
-  open: 'neutral',
-  idle: 'neutral',
-  held: 'neutral',
-};
+export const PRIORITY_LEVELS: readonly PriorityLevel[] = ['low', 'medium', 'high', 'critical'];
 
-export function badgeHue(family: StatusFamily, mode: Mode): string {
-  return STATE_HUES[mode][STATE_OF_FAMILY[family]];
-}
+export const priorityTones: Record<Mode, Record<PriorityLevel, { bg: string; fg: string }>> = {
+  light: {
+    low: { bg: '#F0F3F7', fg: '#506078' },
+    medium: { bg: '#F1EDFF', fg: '#6441BC' },
+    high: { bg: '#FFF0E4', fg: '#A84008' },
+    critical: { bg: '#FFE9EC', fg: '#B31731' },
+  },
+  dark: {
+    low: { bg: '#2A303A', fg: '#AEBBD0' },
+    medium: { bg: '#2D2745', fg: '#BCA6FF' },
+    high: { bg: '#3B2A1E', fg: '#FFAE74' },
+    critical: { bg: '#3C2229', fg: '#FF8F9E' },
+  },
+};
 
 /** Neutral surfaces and text (BRD 25 §5.1), for the default Neutral tone. */
 export type NeutralTokens = {
@@ -155,7 +152,7 @@ export const neutrals: Record<Mode, NeutralTokens> = {
  * The user's accent setting replaces this slot only (D-25-7).
  */
 export const brand: Record<Mode, { main: string; hover: string; pressed: string; contrastText: string; tint: string; tintForeground: string }> = {
-  light: { main: '#0F6CBD', hover: '#115EA3', pressed: '#0C3B5E', contrastText: '#FFFFFF', tint: '#EBF3FC', tintForeground: '#0B5A9E' },
+  light: { main: '#2855D9', hover: '#1944BF', pressed: '#14378F', contrastText: '#FFFFFF', tint: '#EEF3FF', tintForeground: '#244DC0' },
   dark: { main: '#4FA3F0', hover: '#6BB3F3', pressed: '#8AC3F5', contrastText: '#0E1014', tint: '#1A2A3B', tintForeground: '#8AC3F5' },
 };
 
@@ -389,7 +386,7 @@ export type StyleTokens = {
   headingLetterSpacing: string;
   /** Dialog backdrop scrim opacity. */
   scrimAlpha: number;
-  /** MUI button corners: pills in Modern, Classic and Glass; the control radius in Tracker (§4.5). */
+  /** MUI button corners: 10px in every style (V122, FR-122-02). */
   buttonRadius: string;
   /** Secondary (neutral) buttons: outlined, or a subtle grey fill with no border (Tracker §4.5). */
   neutralButton: 'outline' | 'subtle';
@@ -460,7 +457,7 @@ const modernLight: StyleTokens = {
   tableHeadBg: 'transparent',
   headingLetterSpacing: '-0.018em',
   scrimAlpha: 0.4,
-  buttonRadius: '9999px',
+  buttonRadius: 'var(--radius-button)',
   neutralButton: 'outline',
   neutralSet: 'base',
   // V77.1 (D-77.1-6): DESIGN.md body, 16px.
@@ -583,7 +580,7 @@ const trackerLight: StyleTokens = {
   tableHeadBg: 'var(--surface-sunken)',
   headingLetterSpacing: 'normal',
   scrimAlpha: 0.5,
-  buttonRadius: 'var(--style-radius-control)',
+  buttonRadius: 'var(--radius-button)',
   neutralButton: 'subtle',
   neutralSet: 'tracker',
   bodySize: '0.875rem',

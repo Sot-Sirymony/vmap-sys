@@ -5,7 +5,7 @@ import { PriorityBadge } from './PriorityBadge';
 import { StatusBadge } from './StatusBadge';
 
 function chipFor(status: string) {
-  return screen.getByText(status.replaceAll('_', ' ')).closest('.MuiChip-root') as HTMLElement;
+  return screen.getByText(status.replaceAll('_', ' ')).closest('.state-chip') as HTMLElement;
 }
 
 describe('StatusBadge', () => {
@@ -26,8 +26,8 @@ describe('StatusBadge', () => {
     // Blocked is orange and completed is green. The whole point of the palette
     // is that these two never collide, so assert they differ rather than
     // pinning the exact rgba strings.
-    const blocked = getComputedStyle(chipFor('Blocked')).backgroundColor;
-    const completed = getComputedStyle(chipFor('Completed')).backgroundColor;
+    const blocked = chipFor('Blocked').style.backgroundColor;
+    const completed = chipFor('Completed').style.backgroundColor;
 
     expect(blocked).not.toBe('');
     expect(blocked).not.toBe(completed);

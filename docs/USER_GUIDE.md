@@ -2380,3 +2380,12 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
 - The dream or vision area in the path at the top of the drawer opens its edit window, with **Open the map** or
   **View dreams** if you want to go there.
 - **Full screen** still takes you to the record's own page.
+
+## Buttons, status and priority (V122)
+
+- A **status** shows as a colour, a sign and a word: In progress (blue circle), Blocked (rose, prohibited), Completed
+  (green check), Waiting (amber clock).
+- A **priority** shows bars: one for Low, two for Medium, three for High; Critical has a triangle.
+- A button that deletes something for good is red text with a bin, and always asks first.
+- In **Appearance**, the preview works: try a status and a priority, **Delete** with **Undo**, and **Focus mode**.
+  Nothing in the preview is saved to your plan.

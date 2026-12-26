@@ -17,6 +17,17 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 122.0.0 — One button and chip design (built; Khmer review and UAT to do)
+
+Implements [BRD 122.0.0](BRD%20Sprint%202/BRD_VMS_v122.md). No migration, no API change.
+
+- **Buttons** in every style: 10px corners, 41px (44px on a phone), semibold Inter, clearer focus and disabled states.
+  Buttons that lead to a permanent delete are red text with a trash icon.
+- **Status chips** have their own colour and icon; Waiting and Blocked are no longer the same amber. **Priority chips**
+  show one, two or three bars, or a triangle.
+- **The default blue** is now royal blue `#2855D9`. A chosen accent stays.
+- **Appearance preview** works: choose, save, restore, delete with undo, and Focus mode.
+
 ## 121.0.0 — Stay on the page (built; UAT to do)
 
 Implements [BRD 121.0.0](BRD%20Sprint%202/BRD_VMS_v121.md), with the recommended option of D-121-1 to D-121-5. No migration

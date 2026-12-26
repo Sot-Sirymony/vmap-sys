@@ -5,7 +5,7 @@ import { RecordCode } from './RecordCode';
 import { StatusBadge } from './StatusBadge';
 
 /**
- * BRD 41 — StatusBadge in Tracker draws a lozenge (D-41-6), and RecordCode
+ * BRD V122 — StatusBadge in Tracker draws the shared chip, and RecordCode
  * wraps every code in the shared class whose font is a style token (D-41-7).
  */
 const settings = { interfaceStyle: 'tracker', highContrast: false };
@@ -14,51 +14,31 @@ vi.mock('../../context/ThemeModeContext', () => ({
   useThemeSettings: () => ({ settings, resolvedMode: 'light' }),
 }));
 
-describe('StatusBadge in Tracker (D-41-6)', () => {
+describe('StatusBadge in Tracker (V122, was D-41-6)', () => {
   afterEach(() => {
     setCurrentLanguage('en');
-    settings.interfaceStyle = 'tracker';
     settings.highContrast = false;
   });
 
-  it('renders a lozenge in the colour of the status family, with the status word', () => {
-    render(<><StatusBadge status="BLOCKED" /><StatusBadge status="COMPLETED" /><StatusBadge status="IN_PROGRESS" /></>);
-    expect(screen.getByText('Blocked')).toHaveClass('lozenge', 'lozenge-yellow');
-    expect(screen.getByText('Completed')).toHaveClass('lozenge-green');
-    expect(screen.getByText('In progress')).toHaveClass('lozenge-blue');
-    expect(screen.getByText('Blocked')).toHaveAttribute('title', 'Blocked');
+  it('draws the same chip as every other style, with its icon and status word', () => {
+    render(<><StatusBadge status="BLOCKED" /><StatusBadge status="COMPLETED" /></>);
+    const blocked = screen.getByText('Blocked');
+    expect(blocked).toHaveClass('state-chip');
+    expect(blocked).not.toHaveClass('lozenge');
+    expect(blocked.querySelector('svg')).not.toBeNull();
+    expect(blocked.style.backgroundColor).toBe('var(--st-blocked-bg)');
+    expect(screen.getByText('Completed').style.color).toBe('var(--st-done-fg)');
   });
 
-  it('uses the bold fill only when asked', () => {
-    render(<StatusBadge status="WAITING" bold />);
-    const lozenge = screen.getByText('Waiting');
-    expect(lozenge).toHaveClass('lozenge-yellow', 'lozenge-bold');
-    expect(lozenge.style.backgroundColor).toBe('var(--lz-yellow-bold-bg)');
-  });
-
-  it('falls back to grey for a status this build does not know', () => {
+  it('reads a status this build does not know as no state', () => {
     render(<StatusBadge status="NOT_A_REAL_STATUS" />);
-    expect(screen.getByText('Not a real status')).toHaveClass('lozenge-grey');
+    expect(screen.getByText('Not a real status')).toHaveAttribute('data-status-family', 'idle');
   });
 
   it('keeps Khmer in its own case', () => {
     setCurrentLanguage('km');
     render(<StatusBadge status="IN_PROGRESS" />);
-    expect(screen.getByText('កំពុងធ្វើ')).toHaveClass('lozenge');
-  });
-
-  it('shows an edge and stronger text under High contrast (BR-34)', () => {
-    settings.highContrast = true;
-    render(<StatusBadge status="BLOCKED" />);
-    const lozenge = screen.getByText('Blocked');
-    expect(lozenge.style.color).toContain('color-mix');
-    expect(lozenge.style.borderColor).not.toBe('transparent');
-  });
-
-  it('keeps the tinted chip in the other styles', () => {
-    settings.interfaceStyle = 'modern';
-    render(<StatusBadge status="BLOCKED" />);
-    expect(screen.getByText('Blocked').closest('.MuiChip-root')).not.toBeNull();
+    expect(screen.getByText('កំពុងធ្វើ')).toHaveClass('state-chip');
   });
 });
 

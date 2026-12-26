@@ -100,7 +100,7 @@ describe('interface style (FR-48, BRD 26)', () => {
   it('takes input and chip radii from the tokens, and keeps buttons as pills', () => {
     const theme = createAppTheme({ mode: 'light', style: 'classic' });
     const buttonRoot = overrides(theme, 'MuiButton').root as unknown as (props: { ownerState: object }) => object;
-    expect(buttonRoot({ ownerState: { variant: 'contained', color: 'primary' } })).toMatchObject({ borderRadius: '9999px' });
+    expect(buttonRoot({ ownerState: { variant: 'contained', color: 'primary' } })).toMatchObject({ borderRadius: 'var(--radius-button)' });
     expect(overrides(theme, 'MuiOutlinedInput').root).toMatchObject({ borderRadius: 'var(--style-radius-control)' });
     expect(overrides(theme, 'MuiChip').root).toMatchObject({ borderRadius: 'var(--style-radius-chip)' });
   });

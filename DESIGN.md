@@ -3,10 +3,10 @@
 name: Vision Map
 description: A quiet planning instrument; plain type, one blue that means "do this", and space instead of boxes, so the next step is always obvious.
 colors:
-  primary: "#0F6CBD"
-  primary-hover: "#0B5A9E"
+  primary: "#2855D9"
+  primary-hover: "#1944BF"
   on-primary: "#FFFFFF"
-  primary-tint: "#EBF3FC"
+  primary-tint: "#EEF3FF"
   canvas: "#F6F7F9"
   surface: "#FFFFFF"
   text: "#1B1F24"
@@ -75,15 +75,15 @@ components:
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
-    rounded: "{rounded.full}"
-    minHeight: 32px
+    rounded: 10px
+    minHeight: 41px
     minHeightPhone: 44px
   button-primary-hover:
     backgroundColor: "{colors.primary-hover}"
   button-outline:
     borderColor: "{colors.line}"
     textColor: "{colors.text}"
-    rounded: "{rounded.full}"
+    rounded: 10px
   button-text:
     textColor: "{colors.primary}"
   input:
@@ -97,7 +97,7 @@ components:
     backgroundColor: "{colors.primary-tint}"
     rounded: "{rounded.lg}"
   chip:
-    rounded: "{rounded.full}"
+    rounded: 8px
   nav-link-current:
     backgroundColor: "{colors.primary-tint}"
     textColor: "{colors.primary}"
@@ -142,14 +142,14 @@ Depth comes from the canvas-to-surface step and 1px lines first. Only floating t
 
 ## Shapes
 
-Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px for controls (inputs, menu rows), 12px for surfaces (panels, dialogs, the next-step block). Buttons, chips and progress bars are fully round. A nested element's radius is the outer radius minus the gap.
+Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px for controls (inputs, menu rows), 12px for surfaces (panels, dialogs, the next-step block). Buttons have 10px corners and status and priority chips 8px, in every style (V122); progress bars and filter chips are fully round. A nested element's radius is the outer radius minus the gap.
 
 ## Components
 
-- **Buttons:** at most one primary (solid blue) per screen, labelled with the outcome ("Plan my day", "Start this task"). Other actions are outline or text buttons. Buttons are fully round, at least 32px tall on a computer and 44px on a phone (D-105-2); a button shows a hover change within 120ms, a 2px blue focus ring with 2px offset, and 45% opacity with a not-allowed cursor when disabled. Loading labels end with "…".
+- **Buttons:** at most one primary (solid blue) per screen, labelled with the outcome ("Plan my day", "Start this task"). Other actions are outline or text buttons. Buttons have 10px corners, are at least 41px tall on a computer and 44px on a phone, and are 14px semibold Inter unless the person picked a font (V122); they show a hover change within 150ms, move 1px when pressed, have a 3px blue focus ring, and are grey but readable when disabled. A button that leads to a permanent delete is red text with a trash icon. Loading labels end with "…".
 - **Next step block:** the primary tint panel at the top of Today (and Dashboard) holding the first undone task, its context, and the single primary button.
 - **Lists and tables:** rows separated by soft lines; hover tints the row with the canvas colour. The path to the dream stays on one line and truncates, with the full path in a tooltip. Dates read as time to act ("in 3 days", "130 days overdue") and never wrap.
-- **Status chips:** state words on a tint of their own colour. Never colour alone.
+- **Status chips:** an icon and the state word on a tint: In progress blue, Blocked rose, Completed emerald, Waiting amber (V122). Priority chips are slate, violet, orange and crimson with one to three bars or a triangle. Never colour alone.
 - **Notices:** a tinted strip with a bold first phrase and one sentence. One notice area per page; several messages share it.
 - **Inputs:** visible label above, hint below; errors say what is wrong and how to fix it, in red text under the field.
 - **Dialogs:** An action started in a dialog shows its error in that dialog; the dialog closes only on success.
@@ -194,7 +194,7 @@ Orbit is an opt-in interface style. The rules above still hold for every other s
 - **Compact sidebar.** 38px rows on a computer (44px on a phone), dark current page.
 - **Shape.** Cards 18px, fields and navigation 10px, buttons fully round.
 
-Still true in Orbit: nothing below 12px (13px Khmer), one primary button, 32px / 44px controls, status in words.
+Still true in Orbit: nothing below 12px (13px Khmer), one primary button, 41px / 44px buttons, status in words.
 
 ## Liquid Glass — Premium style (BRD 102.3)
 
@@ -236,3 +236,4 @@ Still true: 4.5:1 text on any part of the backdrop, one primary button, 32px / 4
 | 2026-12-25 | V105: round buttons, 32px on a computer and 44px on a phone (D-105-2); the dark values are the ones in the code (D-105-3); status and priority words in sentence case (D-105-4); moonshot violet, area dots and the priority scale are the only colours that are not states (D-105-5) | BRD V105.0.0, recommended answers, taken because all phases were asked for; `no-hardcoded-style.test.ts` and `e2e/oneLookV105.e2e.ts` guard them. |
 | 2026-12-26 | Orbit added as an opt-in style with a navy wave banner on Today, its own blue and a dark current page | BRD V102.2.0, all seven recommended answers; `tokens.ts`, `TodayHero.tsx`, checked by `e2e/orbitV102_2.e2e.ts`. |
 | 2026-12-26 | Liquid Glass — Premium added as an opt-in style with frosted content cards and a gradient backdrop, beside the existing Liquid Glass | BRD V102.3.0, all eight recommended answers; `tokens.ts`, `global.css`, checked by `e2e/glassPremiumV102_3.e2e.ts`. |
+| 2026-12-26 | V122: one button and chip design (10px / 8px corners, 41px, Inter, royal blue default, status icons, priority bars), supplied by the product owner; replaces the pill buttons of D-105-2 | BRD V122.0.0, recommended answers; `theme.ts`, `StatusChip.tsx`, `PriorityBadge.tsx`. |

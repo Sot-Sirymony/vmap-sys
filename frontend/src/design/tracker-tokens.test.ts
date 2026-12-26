@@ -218,12 +218,12 @@ describe('Tracker MUI palette (§3.2)', () => {
     expect(high.palette.text.primary).toBe(createAppTheme({ mode: 'light', style: 'modern', highContrast: true }).palette.text.primary);
   });
 
-  it('gives Tracker 4px buttons and keeps pills elsewhere (§4.5)', () => {
+  it('gives every style the same button corners, and Tracker its subtle neutral fill (V122)', () => {
     const root = (style: 'tracker' | 'modern') => {
       const entry = (createAppTheme({ mode: 'light', style }).components as Record<string, { styleOverrides?: Record<string, unknown> }>).MuiButton;
       return (entry.styleOverrides!.root as (props: { ownerState: object }) => Record<string, unknown>)({ ownerState: { variant: 'outlined', color: 'secondary' } });
     };
-    expect(root('tracker')).toMatchObject({ borderRadius: 'var(--style-radius-control)', backgroundColor: 'var(--style-hover-bg)' });
-    expect(root('modern')).toMatchObject({ borderRadius: '9999px' });
+    expect(root('tracker')).toMatchObject({ borderRadius: 'var(--radius-button)', backgroundColor: 'var(--style-hover-bg)' });
+    expect(root('modern')).toMatchObject({ borderRadius: 'var(--radius-button)' });
   });
 });

@@ -8432,7 +8432,7 @@ export const km: Record<string, string> = {
   'Close {name}': 'បិទ {name}',
   'Join code copied.': 'បានចម្លងលេខកូដចូលរួម។',
   'The code could not be copied. Select it and copy it yourself.': 'មិនអាចចម្លងលេខកូដបានទេ។ សូមជ្រើសរើស ហើយចម្លងដោយខ្លួនឯង។',
-  'Copy the join code of {name}': 'ចម្លងលេខកូដចូលរួមរបស់ {name}',
+  'Copy the join code of {name}': 'ចម្លង លេខកូដចូលរួមរបស់ {name}',
   'Sign-in and access': 'ការចូលប្រព័ន្ធ និងសិទ្ធិចូលប្រើ',
   'Accounts and roles': 'គណនី និងតួនាទី',
   'Settings and content': 'ការកំណត់ និងមាតិកា',
@@ -8590,4 +8590,13 @@ export const km: Record<string, string> = {
   'Open the map': 'បើកផែនទី',
   'Added.': 'បានបន្ថែម។',
   'Loading...': 'កំពុងផ្ទុក...',
+
+  // V122 (BRD 122): buttons, chips and the Appearance preview.
+  'Preview removed.': 'បានដកការមើលជាមុនចេញ។',
+  'Goal progress': 'វឌ្ឍនភាពគោលដៅ',
+  'Saved in this preview.': 'បានរក្សាទុកក្នុងការមើលជាមុននេះ។',
+  'Last saved choices restored.': 'បានស្ដារជម្រើសដែលរក្សាទុកចុងក្រោយ។',
+  'Delete this example?': 'លុបឧទាហរណ៍នេះ?',
+  'This removes the example from the preview only. You can undo it.': 'វាដកតែឧទាហរណ៍ចេញពីការមើលជាមុនប៉ុណ្ណោះ។ អ្នកអាចត្រឡប់វិញបាន។',
+  'Exit focus': 'ចេញពីការផ្តោត',
 };
