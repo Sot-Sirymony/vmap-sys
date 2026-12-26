@@ -20,8 +20,8 @@
 > **Checked against** `main`, by reading the code and by rendering the prototype at 1,440, 1,280, 900, 390 and 320 px.
 > The running app was not used.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v102.3.0 · **Status:** Draft; decisions D-102.3-1 to D-102.3-8 are
-> open, and building is not approved · **Date:** 26 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v102.3.0 · **Status:** Decisions D-102.3-1 to D-102.3-8 answered by
+> the product owner (each with option A, 26 Dec 2026); not built, and building is not approved · **Date:** 26 Dec 2026
 
 ---
 
@@ -135,20 +135,20 @@ differs from this document or from what VMS does today, this document and VMS wi
 
 ### 5.3 Decisions for the product owner
 
-| ID | Question | Options | Recommended |
-|---|---|---|---|
-| D-102.3-1 | What is the Premium theme? | **A.** A new theme card and a new style; today's Liquid Glass stays. **B.** Today's Liquid Glass is redrawn as the Premium look, so people who use it see it change. | **A**: nobody's look changes without their choice |
-| D-102.3-2 | Frosted content and gradients | **A.** Allowed in this style only, recorded in `DESIGN.md`. **B.** Frost floating layers only, cards stay solid. | **A**: it is the heart of the design |
-| D-102.3-3 | Dark mode | **A.** Light and dark sets; Light is what the card picks. **B.** Light only. | **A**: a person who works in dark keeps it |
-| D-102.3-4 | Where is Glass or Solid saved? | **A.** On the account, like other appearance choices. **B.** In the browser only, as the prototype does. | **A**: it follows the person, as Appearance does today |
-| D-102.3-5 | "Standard" density | **A.** It is VMS's existing **Comfortable**; Compact stays. The theme does not change the person's density. **B.** The card also sets Comfortable. | **A**: density is a reading preference |
-| D-102.3-6 | Sapphire Blue, 24 px, 24 px | **A.** Fixed parts of the theme. **B.** Adjustable settings. | **A**: fewer settings and fewer contrast cases |
-| D-102.3-7 | Density, Glass/Solid and sample rows at the top of Today | **A.** Not built there: settings live in Appearance; sample rows are for the prototype only. **B.** Build the two settings on Today too. | **A**: Today is for the day's work |
-| D-102.3-8 | Capitals and 10 px text | **A.** Keep VMS rules: sentence case, existing sizes, the person's font. **B.** As drawn. | **A**: Khmer has no capitals, and 10 px is hard to read |
+| ID | Question | Options | Recommended | Answer |
+|---|---|---|---|---|
+| D-102.3-1 | What is the Premium theme? | **A.** A new theme card and a new style; today's Liquid Glass stays. **B.** Today's Liquid Glass is redrawn as the Premium look, so people who use it see it change. | **A**: nobody's look changes without their choice | **A** (recommended; chosen by the product owner) |
+| D-102.3-2 | Frosted content and gradients | **A.** Allowed in this style only, recorded in `DESIGN.md`. **B.** Frost floating layers only, cards stay solid. | **A**: it is the heart of the design | **A** (recommended; chosen by the product owner) |
+| D-102.3-3 | Dark mode | **A.** Light and dark sets; Light is what the card picks. **B.** Light only. | **A**: a person who works in dark keeps it | **A** (recommended; chosen by the product owner) |
+| D-102.3-4 | Where is Glass or Solid saved? | **A.** On the account, like other appearance choices. **B.** In the browser only, as the prototype does. | **A**: it follows the person, as Appearance does today | **A** (recommended; chosen by the product owner) |
+| D-102.3-5 | "Standard" density | **A.** It is VMS's existing **Comfortable**; Compact stays. The theme does not change the person's density. **B.** The card also sets Comfortable. | **A**: density is a reading preference | **A** (recommended; chosen by the product owner) |
+| D-102.3-6 | Sapphire Blue, 24 px, 24 px | **A.** Fixed parts of the theme. **B.** Adjustable settings. | **A**: fewer settings and fewer contrast cases | **A** (recommended; chosen by the product owner) |
+| D-102.3-7 | Density, Glass/Solid and sample rows at the top of Today | **A.** Not built there: settings live in Appearance; sample rows are for the prototype only. **B.** Build the two settings on Today too. | **A**: Today is for the day's work | **A** (recommended; chosen by the product owner) |
+| D-102.3-8 | Capitals and 10 px text | **A.** Keep VMS rules: sentence case, existing sizes, the person's font. **B.** As drawn. | **A**: Khmer has no capitals, and 10 px is hard to read | **A** (recommended; chosen by the product owner) |
 
 ## 6. Functional Requirements
 
-Written for option A of every decision.
+The requirements are written for option A of every decision, which the product owner chose.
 
 ### 6.1 Choosing the theme
 
@@ -221,5 +221,5 @@ Written for option A of every decision.
 | AC-5 | Given 390 px in English and in Khmer, then nothing scrolls sideways and every button is at least 44 px high. |
 | AC-6 | Given an account that never chose it, then every page, today's Liquid Glass included, looks as before. |
 
-**Delivery, if approved:** phase 1, theme card, style, colours and shape; phase 2, Transparency and its migration;
+**Delivery, once building is approved:** phase 1, theme card, style, colours and shape; phase 2, Transparency and its migration;
 phase 3, phone, Khmer, dark, speed, tests and documents.
