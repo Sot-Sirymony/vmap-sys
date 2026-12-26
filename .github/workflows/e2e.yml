@@ -7,6 +7,9 @@
 # Screenshot comparisons are not made here (--ignore-snapshots): the pictures
 # depend on the machine's fonts. The accessibility and layout checks of the same
 # tests run. Compare pictures on your own machine (see README.md).
+#
+# They are skipped when a pull request changes only documents (docs/ and the
+# .md files in the top folder): the app is then the same as on main.
 name: Browser tests
 
 on:
@@ -22,14 +25,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Says whether anything but documents changed. When in doubt it says yes.
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.files.outputs.app }}
+    steps:
+      # A pull request is checked out merged into main; its first parent is main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - name: Look for changes outside the documents
+        id: files
+        run: |
+          app=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            # --no-renames: a file moved into docs/ also counts where it came from.
+            files=$(git -c core.quotepath=off diff --name-only --no-renames HEAD^1 HEAD)
+            if [ -n "$files" ] && ! grep -qvE '^docs/|^[^/]+\.md$' <<< "$files"; then
+              app=false
+            fi
+          fi
+          echo "Run the browser tests: $app"
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+
   part:
-    name: Browser tests (part ${{ matrix.part }}/4)
+    name: Browser tests (part ${{ matrix.part }}/8)
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     services:
       postgres:
         image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
@@ -79,9 +110,9 @@ jobs:
         working-directory: frontend
         run: npm ci
       # The runner's Chrome; playwright.config.ts builds and serves the frontend.
-      - name: Test part ${{ matrix.part }} of 4
+      - name: Test part ${{ matrix.part }} of 8
         working-directory: frontend
-        run: npx playwright test --shard=${{ matrix.part }}/4 --ignore-snapshots
+        run: npx playwright test --shard=${{ matrix.part }}/8 --ignore-snapshots
       - name: Keep what failed
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -92,13 +123,21 @@ jobs:
             ${{ runner.temp }}/backend.log
           retention-days: 7
 
-  # One check name for all four parts.
+  # One check name for all eight parts. Skipped parts pass only when the job
+  # above said that nothing but documents changed.
   result:
     name: Browser tests
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: part
+    needs: [changes, part]
     if: always()
     steps:
-      - name: All four parts passed
-        run: test "${{ needs.part.result }}" = success
+      - name: All parts passed, or only documents changed
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          APP: ${{ needs.changes.outputs.app }}
+          PARTS: ${{ needs.part.result }}
+        run: |
+          echo "What changed: $CHANGES, run the tests: $APP, parts: $PARTS"
+          test "$CHANGES" = success
+          if [ "$APP" = false ]; then test "$PARTS" = skipped; else test "$PARTS" = success; fi
