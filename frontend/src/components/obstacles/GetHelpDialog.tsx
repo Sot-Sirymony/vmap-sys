@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link as RouterLink } from 'react-router';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Checkbox from '@mui/material/Checkbox';
@@ -65,8 +64,9 @@ type Saved = {
   obstacle: Obstacle | null;
   helpersAdded: number;
   messages: { id: number; subject: string; sent: boolean; name: string }[];
-  tasks: { name: string }[];
-  partnersContacted: string[];
+  /** `to` is the address of the task or step made, which opens in the drawer (V121, FR-121-19). */
+  tasks: { name: string; to: string }[];
+  partnersContacted: { id: number; name: string }[];
   /** V42 (D-42-6): follow-up tasks made from step 4. */
   followUps?: { title: string; date: string; taskId: number }[];
 };
@@ -574,7 +574,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
         // Q-39-4: only a partner still waiting to be contacted moves on.
         if (partner && partner.status === 'TO_CONTACT' && !partner.archived) {
           await updatePartnerStatus(token, partner.id, 'CONTACTED');
-          contacted.push(partner.name);
+          contacted.push({ id: partner.id, name: partner.name });
         }
       }
       // V42 (D-42-6): the follow-up date as a tracked task on the obstacle's step, linked to the message.
@@ -953,12 +953,12 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
               ))}
               {saved.tasks.map((task) => (
                 <li key={task.name}>
-                  <Link component={RouterLink} to="/tasks" onClick={onClose}>{tr('Task to use {name}', { name: task.name })}</Link>
+                  <Link component={PlaceLink} to={task.to} onClick={onClose}>{tr('Task to use {name}', { name: task.name })}</Link>
                 </li>
               ))}
-              {saved.partnersContacted.map((name) => (
-                <li key={name}>
-                  <Link component={RouterLink} to="/partners" onClick={onClose}>{tr('{name} is now Contacted', { name })}</Link>
+              {saved.partnersContacted.map(({ id, name }) => (
+                <li key={id}>
+                  <Link component={PlaceLink} to={`/partners/${id}`} onClick={onClose}>{tr('{name} is now Contacted', { name })}</Link>
                 </li>
               ))}
             </Box>
@@ -999,7 +999,9 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
           onCreated={(updated) => {
             setActing(false);
             setHandled((value) => [...value, { helperId: link.helperId, outcome: 'TASK' }]);
-            rememberSaved({ obstacle: updated, tasks: [...saved.tasks, { name: link.name }] });
+            const action = updated.helpers?.find((item) => item.helperId === link.helperId)?.action;
+            const to = action ? `/${action.kind === 'STEP' ? 'steps' : 'tasks'}/${action.id}` : '/tasks';
+            rememberSaved({ obstacle: updated, tasks: [...saved.tasks, { name: link.name, to }] });
             nextHelper();
           }} />
       )}

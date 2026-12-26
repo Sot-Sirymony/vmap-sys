@@ -31,6 +31,8 @@ and no server change.
 - **Lists.** Add goal, step, task, dream, partner from a row or a message keep the list, its filters and its place.
   After adding, **Show** opens the new record.
 - **Full screen** is the one button in the drawer that still leaves the page.
+- **Different from the BRD:** closing a window with typed text does not ask first (FR-121-23); the text is kept as a
+  draft, as since V98. **Show** is not offered after adding a dream or a vision area, which have no drawer (FR-121-24).
 
 ## Unreleased — Move to Singapore, phase 1
 
