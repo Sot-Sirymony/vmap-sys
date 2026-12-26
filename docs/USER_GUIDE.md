@@ -2369,3 +2369,14 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
 - It stays solid while High contrast is on, or when your device asks for less transparency or more contrast.
 - It uses its own blue. Your accent and background are kept for the other styles.
 - To go back, choose another theme. **Undo** brings it back.
+
+## Staying on the page (V121)
+
+- In the drawer, tap a linked record (a goal, step, task, blocker, helper, partner or message) to see it in the same
+  drawer. **Back to …** returns. **Close** (or Esc) closes the drawer and you are where you started.
+- **+ Task**, **+ Step**, **+ Obstacle**, **+ Partner**, **+ Message** and **Edit** open a window over the drawer. Save or
+  close the window, and the drawer is still there.
+- In a form, a link such as **Add a step first** opens a second window. What you typed in the first one stays.
+- The dream or vision area in the path at the top of the drawer opens its edit window, with **Open the map** or
+  **View dreams** if you want to go there.
+- **Full screen** still takes you to the record's own page.

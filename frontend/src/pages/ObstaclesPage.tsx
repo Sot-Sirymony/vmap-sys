@@ -1,3 +1,4 @@
+import { useRecordsChanged } from '../components/in-place/recordsChanged';
 import { Modal } from '../components/common/Modal';
 import { useFormLayer, usePageParams } from '../components/in-place/formLayer';
 import { FormEvent, useEffect, useRef, useState } from 'react';
@@ -466,6 +467,15 @@ export function ObstaclesPage() {
 
   // V15 (AH-FR-05, AH-FR-06): while the form is open, the assistant reads it as typed and a card fills one field.
   const formOpen = createOpen || crud.editingId !== null;
+  // V121 (FR-121-17): a step added from the open form, in a window over it, is chosen in the form.
+  useRecordsChanged(() => {
+    if (!token || !formOpen) return;
+    void listSteps(token).then((all) => {
+      const added = all.filter((step) => !steps.some((known) => known.id === step.id));
+      setSteps(all);
+      if (added.length === 1 && !form.text.relatedStepId) form.set('relatedStepId')(String(added[0].id));
+    });
+  });
   const formSource: PageFormSource | null = formOpen ? { itemId: crud.editingId, read: form.read, apply: form.apply } : null;
   const formTopic = formOpen ? { area: 'form', itemId: crud.editingId, title: form.text.title || tr('New obstacle') } : null;
 
