@@ -56598,7 +56598,7 @@
         "properties" : {
           "themePreset" : {
             "type" : "string",
-            "enum" : [ "FLUENT_SYSTEM", "FLUENT_LIGHT", "FLUENT_DARK", "OCEAN", "FOREST", "SLATE", "MIDNIGHT", "STITCH", "ORBIT", "CUSTOM" ]
+            "enum" : [ "FLUENT_SYSTEM", "FLUENT_LIGHT", "FLUENT_DARK", "OCEAN", "FOREST", "SLATE", "MIDNIGHT", "STITCH", "ORBIT", "LIQUID_GLASS_PREMIUM", "CUSTOM" ]
           },
           "themeMode" : {
             "type" : "string",
@@ -56626,12 +56626,15 @@
           },
           "interfaceStyle" : {
             "type" : "string",
-            "enum" : [ "CLASSIC", "MODERN", "LIQUID_GLASS", "TRACKER", "ORBIT" ]
+            "enum" : [ "CLASSIC", "MODERN", "LIQUID_GLASS", "TRACKER", "ORBIT", "LIQUID_GLASS_PREMIUM" ]
           },
           "highContrast" : {
             "type" : "boolean"
           },
           "reduceMotion" : {
+            "type" : "boolean"
+          },
+          "solidSurfaces" : {
             "type" : "boolean"
           }
         }
@@ -56641,7 +56644,7 @@
         "properties" : {
           "themePreset" : {
             "type" : "string",
-            "enum" : [ "FLUENT_SYSTEM", "FLUENT_LIGHT", "FLUENT_DARK", "OCEAN", "FOREST", "SLATE", "MIDNIGHT", "STITCH", "ORBIT", "CUSTOM" ]
+            "enum" : [ "FLUENT_SYSTEM", "FLUENT_LIGHT", "FLUENT_DARK", "OCEAN", "FOREST", "SLATE", "MIDNIGHT", "STITCH", "ORBIT", "LIQUID_GLASS_PREMIUM", "CUSTOM" ]
           },
           "themeMode" : {
             "type" : "string",
@@ -56669,7 +56672,7 @@
           },
           "interfaceStyle" : {
             "type" : "string",
-            "enum" : [ "CLASSIC", "MODERN", "LIQUID_GLASS", "TRACKER", "ORBIT" ]
+            "enum" : [ "CLASSIC", "MODERN", "LIQUID_GLASS", "TRACKER", "ORBIT", "LIQUID_GLASS_PREMIUM" ]
           },
           "interfaceStyleSource" : {
             "type" : "string",
@@ -56679,6 +56682,9 @@
             "type" : "boolean"
           },
           "reduceMotion" : {
+            "type" : "boolean"
+          },
+          "solidSurfaces" : {
             "type" : "boolean"
           }
         }

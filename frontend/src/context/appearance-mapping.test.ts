@@ -13,6 +13,7 @@ const DEFAULTS: ThemeSettings = {
   interfaceStyle: 'modern',
   highContrast: false,
   reduceMotion: false,
+  solidSurfaces: false,
 };
 
 const STORED: AppearancePreferences = {
@@ -40,6 +41,7 @@ describe('appearance mapping (FR-39.6)', () => {
       interfaceStyle: 'modern',
       highContrast: true,
       reduceMotion: true,
+      solidSurfaces: false,
     });
   });
 

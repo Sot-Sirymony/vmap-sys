@@ -87,6 +87,35 @@ describe('AppearanceSettingsPage (FR-39.5)', () => {
     expect(document.documentElement.dataset.style).toBe('orbit');
   });
 
+  it('turns Liquid Glass — Premium on, offers Glass or Solid, and undoes leaving it (BRD 102.3)', async () => {
+    const user = userEvent.setup();
+    renderPage('theme');
+    await user.click(screen.getByRole('button', { name: /Liquid Glass — Premium/ }));
+    expect(document.documentElement.dataset.style).toBe('premium');
+    expect(screen.getByRole('button', { name: /Liquid Glass — Premium/ })).toHaveAttribute('aria-pressed', 'true');
+
+    await openTopic(user, 'Colours');
+    expect(screen.getByText(/Liquid Glass — Premium uses its own blue/)).toBeInTheDocument();
+
+    await openTopic(user, 'Interface style');
+    await user.click(screen.getByRole('button', { name: 'Solid' }));
+    expect(document.documentElement.dataset.transparency).toBe('solid');
+    await user.click(screen.getByRole('button', { name: 'Glass' }));
+    expect(document.documentElement.dataset.transparency).toBeUndefined();
+
+    await openTopic(user, 'Theme');
+    await user.click(screen.getByRole('button', { name: /Ocean/ }));
+    expect(document.documentElement.dataset.style).toBe('modern');
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(document.documentElement.dataset.style).toBe('premium');
+  });
+
+  it('says why Premium is solid under High contrast (FR-102.3-07)', async () => {
+    localStorage.setItem('vms-theme-settings', JSON.stringify({ interfaceStyle: 'premium', highContrast: true }));
+    renderPage('style');
+    expect(await screen.findByText('High contrast is on, so panels stay solid.', { selector: 'span.MuiTypography-caption:not([data-testid])' })).toBeInTheDocument();
+  });
+
   it('offers the four interface styles as a radio group and applies the one picked', async () => {
     const user = userEvent.setup();
     renderPage('style');
@@ -95,7 +124,7 @@ describe('AppearanceSettingsPage (FR-39.5)', () => {
     expect(group).toBeInTheDocument();
     const modern = screen.getByRole('radio', { name: /^Modern/ });
     const classic = screen.getByRole('radio', { name: /^Classic/ });
-    expect(screen.getByRole('radio', { name: /^Liquid Glass/ })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /^Liquid Glass(?! —)/ })).toBeInTheDocument();
     expect(modern).toHaveAttribute('aria-checked', 'true');
     expect(document.documentElement.dataset.style).toBe('modern');
     expect(screen.getByText('Calm and spacious. The recommended look.')).toBeInTheDocument();
@@ -111,7 +140,7 @@ describe('AppearanceSettingsPage (FR-39.5)', () => {
     // Arrow keys move the selection (roving focus).
     classic.focus();
     await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('radio', { name: /^Liquid Glass/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: /^Liquid Glass(?! —)/ })).toHaveAttribute('aria-checked', 'true');
     expect(document.documentElement.dataset.style).toBe('glass');
 
     // BRD 41: Tracker follows Liquid Glass; the font section then explains the

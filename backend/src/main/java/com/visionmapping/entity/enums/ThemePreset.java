@@ -27,5 +27,7 @@ public enum ThemePreset {
     STITCH,
     /** BRD 102.2: Light mode and the Orbit interface style. */
     ORBIT,
+    /** BRD 102.3: Light mode and the Liquid Glass — Premium interface style. */
+    LIQUID_GLASS_PREMIUM,
     CUSTOM
 }

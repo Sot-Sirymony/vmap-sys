@@ -319,6 +319,11 @@ public class AppUser extends BaseAuditableEntity {
     @Column(name = "reduce_motion", nullable = false)
     private boolean reduceMotion = false;
 
+    /** BRD 102.3 (FR-102.3-06): Liquid Glass — Premium with opaque surfaces instead of glass. */
+    @Builder.Default
+    @Column(name = "solid_surfaces", nullable = false)
+    private boolean solidSurfaces = false;
+
     // FR-49.2: a one-time, retakeable work-style self-assessment. All six
     // fields are nullable together — a user who never takes it has no
     // profile at all, not a half-filled one. Diagnostic metadata only

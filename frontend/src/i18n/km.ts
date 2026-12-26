@@ -8570,4 +8570,14 @@ export const km: Record<string, string> = {
   'late': 'ហួសកាលកំណត់',
   'done today': 'រួចរាល់ថ្ងៃនេះ',
   'stuck': 'ជាប់គាំង',
+
+  // V102.3 (BRD 102.3): the Liquid Glass — Premium theme. The name stays as it is.
+  'Light, fluid and translucent': 'ស្រាល រលូន និងថ្លា',
+  'Frosted cards over a soft gradient, and a floating sidebar.': 'កាតថ្លាព្រិលលើផ្ទៃពណ៌ទន់ និងរបារចំហៀងអណ្ដែត។',
+  'Liquid Glass — Premium uses its own blue and surfaces. Your accent and background are kept for the other styles.': 'Liquid Glass — Premium ប្រើពណ៌ខៀវ និងផ្ទៃរបស់វាផ្ទាល់។ ពណ៌រំលេច និងផ្ទៃខាងក្រោយរបស់អ្នកត្រូវបានរក្សាទុកសម្រាប់រចនាបថផ្សេង។',
+  'Liquid Glass — Premium is off. The interface style is now Modern.': 'Liquid Glass — Premium ត្រូវបានបិទ។ ឥឡូវរចនាបថចំណុចប្រទាក់គឺ Modern។',
+  'Transparency': 'ភាពថ្លា',
+  'Solid removes the glass effect and the gradient, which makes text easier to read.': 'ផ្ទៃតាន់ដកបែបកញ្ចក់ និងពណ៌ជម្រាលចេញ ដែលធ្វើឱ្យអក្សរងាយអានជាង។',
+  'Glass': 'កញ្ចក់',
+  'Solid': 'តាន់',
 };

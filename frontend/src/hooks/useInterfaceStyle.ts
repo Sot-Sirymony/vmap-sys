@@ -42,7 +42,7 @@ export function glassFallbackReason(
   style: InterfaceStyle,
   conditions: { highContrast: boolean; prefersContrast: boolean; reducedTransparency: boolean; backdropFilter: boolean },
 ): GlassFallbackReason | null {
-  if (style !== 'glass') return null;
+  if (style !== 'glass' && style !== 'premium') return null;
   if (conditions.highContrast) return 'highContrast';
   if (conditions.prefersContrast) return 'prefersContrast';
   if (conditions.reducedTransparency) return 'reducedTransparency';

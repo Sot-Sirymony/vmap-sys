@@ -1,8 +1,9 @@
+import { styleCssVariables, orbitNeutralCssVariables, trackerNeutralCssVariables, premiumSolid, premiumNeutralCssVariables } from '../../design/style-css';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { Check } from 'lucide-react';
 import { useRef, type KeyboardEvent } from 'react';
-import { glassFallback, styleCssVariables, styleTokens, orbitBrand, orbitCurrentPage, orbitNeutralCssVariables, trackerNeutralCssVariables, type InterfaceStyle, type Mode } from '../../design/tokens';
+import { glassFallback, styleTokens, premiumBrand, premiumCurrentPage, orbitBrand, orbitCurrentPage, type InterfaceStyle, type Mode } from '../../design/tokens';
 import { surface } from '../../design/surface';
 import { useInterfaceStyle, type GlassFallbackReason } from '../../hooks/useInterfaceStyle';
 import { useThemeSettings } from '../../context/ThemeModeContext';
@@ -31,13 +32,16 @@ function tokenScope(style: InterfaceStyle, mode: Mode, fallback: boolean, ownNeu
   const t = styleTokens[style][mode];
   return {
     ...styleCssVariables(style, mode),
-    ...(t.blur !== 'none' && fallback ? glassFallback : {}),
+    ...(t.blur !== 'none' && fallback ? (style === 'premium' ? premiumSolid : glassFallback) : {}),
     // BRD 41: Tracker's own neutrals, when they would apply on the page too
     // (Neutral tone, no High contrast).
     ...(t.neutralSet === 'tracker' && ownNeutrals ? trackerNeutralCssVariables(mode) : {}),
     // BRD 102.2: Orbit's surfaces and blue ignore the tone, so so they always show here.
     ...(t.neutralSet === 'orbit'
       ? { ...orbitNeutralCssVariables(mode), '--primary': orbitBrand[mode].main, '--accent': orbitCurrentPage[mode].bg }
+      : {}),
+    ...(t.neutralSet === 'premium'
+      ? { ...premiumNeutralCssVariables(mode), '--primary': premiumBrand[mode].main, '--accent': premiumCurrentPage[mode].bg }
       : {}),
   };
 }
@@ -174,7 +178,7 @@ export function InterfaceStylePicker() {
   }
 
   return (
-    <Box role="radiogroup" aria-label={tr('Interface style')} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(5, minmax(0, 1fr))' }, gap: 1.5 }}>
+    <Box role="radiogroup" aria-label={tr('Interface style')} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' }, gap: 1.5 }}>
       {interfaceStyles.map((option, index) => {
         const selected = current === option.id;
         return (
@@ -199,7 +203,7 @@ export function InterfaceStylePicker() {
               ...(selected ? { borderColor: 'primary.main', boxShadow: '0 0 0 1px var(--primary)' } : {}),
             }}
           >
-            <StyleThumbnail style={option.id} mode={resolvedMode} fallback={option.id === 'glass' && fallbackReason !== null} ownNeutrals={ownNeutrals} />
+            <StyleThumbnail style={option.id} mode={resolvedMode} fallback={(option.id === 'glass' || option.id === 'premium') && fallbackReason !== null} ownNeutrals={ownNeutrals} />
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>{option.label}</Typography>
               {selected && <Check size={ICON_SIZE.inline} style={{ marginLeft: 'auto', flexShrink: 0 }} />}
@@ -217,7 +221,7 @@ export function InterfaceStylePicker() {
                 {tr('Looks best with Inter or System default.')}
               </Typography>
             )}
-            {option.id === 'glass' && fallbackReason !== null && (
+            {option.id === current && (option.id === 'glass' || option.id === 'premium') && fallbackReason !== null && (
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }} data-testid="glass-fallback-note">
                 {glassFallbackMessage(fallbackReason)}
               </Typography>

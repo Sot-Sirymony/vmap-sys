@@ -60,7 +60,8 @@ class AppearancePreferenceFlowTests {
                 .andExpect(jsonPath("$.backgroundTone").value("NEUTRAL"))
                 .andExpect(jsonPath("$.fontFamily").value("NUNITO_SANS"))
                 .andExpect(jsonPath("$.highContrast").value(false))
-                .andExpect(jsonPath("$.reduceMotion").value(false));
+                .andExpect(jsonPath("$.reduceMotion").value(false))
+                .andExpect(jsonPath("$.solidSurfaces").value(false));
     }
 
     /**
@@ -82,6 +83,7 @@ class AppearancePreferenceFlowTests {
         body.put("fontFamily", "INTER");
         body.put("highContrast", true);
         body.put("reduceMotion", true);
+        body.put("solidSurfaces", true);
 
         saveAppearance(token, body)
                 .andExpect(status().isOk())
@@ -97,7 +99,8 @@ class AppearancePreferenceFlowTests {
                 .andExpect(jsonPath("$.backgroundTone").value("WARM"))
                 .andExpect(jsonPath("$.fontFamily").value("INTER"))
                 .andExpect(jsonPath("$.highContrast").value(true))
-                .andExpect(jsonPath("$.reduceMotion").value(true));
+                .andExpect(jsonPath("$.reduceMotion").value(true))
+                .andExpect(jsonPath("$.solidSurfaces").value(true));
     }
 
     /** A one-control change must not reset the controls it didn't mention. */

@@ -1,7 +1,7 @@
 import { alpha, createTheme, getContrastRatio } from '@mui/material/styles';
 import { tr } from './i18n/translate';
 import { FONT_CATALOG, HEADING_ONLY_CATEGORIES, type FontCategory, type StoredWebFont, type WebFontId } from './design/fontCatalog';
-import { brand as v25Brand, neutrals, orbitBrand, orbitNeutrals, statusTones, styleTokens, trackerNeutrals, type InterfaceStyle, type StatusFamily } from './design/tokens';
+import { brand as v25Brand, neutrals, ownPalettes, statusTones, styleTokens, trackerNeutrals, type InterfaceStyle, type StatusFamily } from './design/tokens';
 
 /**
  * BRD 25 (D-25-6): colour values come from `design/tokens.ts`, the one token
@@ -500,10 +500,11 @@ export type ThemePresetId =
   | 'slate'
   | 'midnight'
   | 'stitch'
-  | 'orbit';
+  | 'orbit'
+  | 'glassPremium';
 
 /** The wire value stored per account; `CUSTOM` is computed, never selected. */
-export type StoredThemePreset = 'FLUENT_SYSTEM' | 'FLUENT_LIGHT' | 'FLUENT_DARK' | 'OCEAN' | 'FOREST' | 'SLATE' | 'MIDNIGHT' | 'STITCH' | 'ORBIT' | 'CUSTOM';
+export type StoredThemePreset = 'FLUENT_SYSTEM' | 'FLUENT_LIGHT' | 'FLUENT_DARK' | 'OCEAN' | 'FOREST' | 'SLATE' | 'MIDNIGHT' | 'STITCH' | 'ORBIT' | 'LIQUID_GLASS_PREMIUM' | 'CUSTOM';
 
 export type ThemePresetDefinition = {
   id: ThemePresetId;
@@ -514,7 +515,7 @@ export type ThemePresetDefinition = {
   /** Absent for Orbit, which has its own blue and keeps the chosen accent for other styles. */
   accent?: AccentId;
   /** BRD 102.2: a preset that is also an interface style. */
-  style?: 'orbit';
+  style?: 'orbit' | 'premium';
 };
 
 export const themePresets: ThemePresetDefinition[] = [
@@ -532,7 +533,14 @@ export const themePresets: ThemePresetDefinition[] = [
   { id: 'stitch', stored: 'STITCH', label: 'Stitch', description: tr('Light and cobalt blue'), mode: 'light', accent: 'cobalt' },
   // BRD 102.2 (D-102.2-1): the one preset that sets an interface style too.
   { id: 'orbit', stored: 'ORBIT', label: 'Orbit', description: tr('Navy and electric blue'), mode: 'light', style: 'orbit' },
+  // BRD 102.3 (D-102.3-1): a second theme with a style of its own.
+  { id: 'glassPremium', stored: 'LIQUID_GLASS_PREMIUM', label: 'Liquid Glass — Premium', description: tr('Light, fluid and translucent'), mode: 'light', style: 'premium' },
 ];
+
+/** Whether a style belongs to a theme card (Orbit, Premium), so another card takes it off. */
+export function isThemeStyle(style: string): boolean {
+  return themePresets.some((preset) => preset.style === style);
+}
 
 /**
  * Which preset the current settings amount to, or `'CUSTOM'` when they match
@@ -541,8 +549,9 @@ export const themePresets: ThemePresetDefinition[] = [
  * on screen is worse than no name at all.
  */
 export function matchPreset(mode: 'light' | 'dark' | 'system', accent: AccentId, style?: string): StoredThemePreset {
-  // FR-102.2-04: with the Orbit style only the Orbit card can match, and only in Light.
-  if (style === 'orbit') return mode === 'light' ? 'ORBIT' : 'CUSTOM';
+  // FR-102.2-04, FR-102.3-03: with a theme's own style only that theme's card can match, and only in Light.
+  const own = themePresets.find((preset) => preset.style && preset.style === style);
+  if (own) return mode === own.mode ? own.stored : 'CUSTOM';
   return themePresets.find((preset) => !preset.style && preset.mode === mode && preset.accent === accent)?.stored ?? 'CUSTOM';
 }
 
@@ -907,7 +916,7 @@ export type InterfaceStyleId = InterfaceStyle;
 export type InterfaceStyleDefinition = {
   id: InterfaceStyleId;
   /** Backend enum name (unchanged by the Q-26-4 rename). */
-  stored: 'CLASSIC' | 'MODERN' | 'LIQUID_GLASS' | 'TRACKER' | 'ORBIT';
+  stored: 'CLASSIC' | 'MODERN' | 'LIQUID_GLASS' | 'TRACKER' | 'ORBIT' | 'LIQUID_GLASS_PREMIUM';
   label: string;
   /** The one-line "who it suits" (BRD 26 §7). */
   description: string;
@@ -944,6 +953,12 @@ export const interfaceStyles: InterfaceStyleDefinition[] = [
     stored: 'ORBIT',
     label: 'Orbit',
     description: tr('Navy banner, dark current page and electric blue.'),
+  },
+  {
+    id: 'premium',
+    stored: 'LIQUID_GLASS_PREMIUM',
+    label: 'Liquid Glass — Premium',
+    description: tr('Frosted cards over a soft gradient, and a floating sidebar.'),
   },
 ];
 
@@ -1304,14 +1319,14 @@ export function createAppTheme({
   // off is what keeps that true here as well as in the stylesheet — and because
   // the tone is never written to the stored settings by this, turning high
   // contrast back off restores the user's choice untouched.
-  // FR-102.2-06: Orbit brings its own surfaces and blue, whatever tone and accent are kept.
-  const orbit = shape.neutralSet === 'orbit';
-  const toned = highContrast || orbit ? null : toneSurfaces(mode, tone);
+  // FR-102.2-06, FR-102.3-05: Orbit and Premium bring their own surfaces and blue, whatever tone and accent are kept.
+  const own = ownPalettes[shape.neutralSet];
+  const toned = highContrast || own ? null : toneSurfaces(mode, tone);
   // BRD 41 §3.2: Tracker's neutral surfaces, only with the Neutral tone and
   // without High contrast (both outrank the style, as in global.css).
   const trackerSurface = shape.neutralSet === 'tracker' && !highContrast && tone === 'neutral' ? trackerNeutrals[mode] : null;
   const baseTokens = surfaceTokens(mode, highContrast);
-  const ownSurface = orbit && !highContrast ? orbitNeutrals[mode] : trackerSurface;
+  const ownSurface = own && !highContrast ? own.neutrals[mode] : trackerSurface;
   const tokens: SurfaceTokens = ownSurface
     ? {
         ...baseTokens,
@@ -1323,7 +1338,7 @@ export function createAppTheme({
         border: ownSurface.border,
       }
     : baseTokens;
-  const baseBrand = orbit ? orbitBrand[mode] : accentOptions[accent][mode];
+  const baseBrand = own ? own.brand[mode] : accentOptions[accent][mode];
   // FR-39.3: high contrast takes the accent one step further along its own ramp
   // rather than substituting a different colour — darker in light mode, lighter
   // in dark mode. The accent the user picked is still recognisably theirs.
@@ -1743,7 +1758,7 @@ export function createAppTheme({
             boxShadow: 'var(--style-highlight), var(--style-shadow-overlay)',
             backgroundImage: 'none',
             // Inputs inside a glass dialog sit on a solid inset surface (D-26-4).
-            ...(style === 'glass'
+            ...(style === 'glass' || style === 'premium'
               ? { '& .MuiOutlinedInput-root, & .MuiFilledInput-root': { backgroundColor: 'var(--style-card-bg)' } }
               : {}),
           },

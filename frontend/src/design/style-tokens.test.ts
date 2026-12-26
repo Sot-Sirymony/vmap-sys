@@ -1,16 +1,8 @@
+import { styleCssVariables, premiumSolid } from './style-css';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  glassFallback,
-  INTERFACE_STYLES,
-  legacyStyleAliases,
-  neutrals,
-  styleBlockSelector,
-  styleCssVariables,
-  styleTokens,
-  type Mode,
-} from './tokens';
+import { glassFallback, INTERFACE_STYLES, legacyStyleAliases, neutrals, styleBlockSelector, styleTokens, type Mode } from './tokens';
 
 /**
  * BRD 26 — the interface style token contract (D-26-1, D-26-5, D-26-6).
@@ -21,7 +13,8 @@ import {
  *   - that glass falls back to solid in every case D-26-6 lists
  */
 
-const css = readFileSync(resolve(process.cwd(), 'src/styles/global.css'), 'utf8');
+// BRD 102.3: Premium's rules are in a file of their own, loaded after global.css.
+const css = ['global.css', 'premium.css'].map((file) => readFileSync(resolve(process.cwd(), 'src/styles', file), 'utf8')).join('\n');
 const MODES: Mode[] = ['light', 'dark'];
 
 /** The declarations of the first block whose selector is exactly `selector`. */
@@ -84,7 +77,10 @@ describe('style tokens (BRD 26)', () => {
   it('carries every style × mode block in global.css exactly as tokens.ts defines it', () => {
     for (const style of INTERFACE_STYLES) {
       for (const mode of MODES) {
-        const declared = blockVars(styleBlockSelector(style, mode));
+        // BRD 102.3: Premium's dark block holds only what differs; the light one applies under it.
+        const declared = style === 'premium' && mode === 'dark'
+          ? new Map([...blockVars(styleBlockSelector(style, 'light')), ...blockVars(styleBlockSelector(style, mode))])
+          : blockVars(styleBlockSelector(style, mode));
         const expected = styleCssVariables(style, mode);
         expect(Object.fromEntries(declared), `${style} ${mode}`).toEqual(expected);
       }
@@ -119,8 +115,8 @@ describe('style tokens (BRD 26)', () => {
     expect(styleTokens.glass.dark.sidebarBg).toContain('85%');
   });
 
-  it('keeps cards solid in every style (D-26-3)', () => {
-    for (const style of INTERFACE_STYLES) {
+  it('keeps cards solid in every style but Premium (D-26-3; BRD 102.3 D-102.3-2)', () => {
+    for (const style of INTERFACE_STYLES.filter((id) => id !== 'premium')) {
       for (const mode of MODES) {
         expect(styleTokens[style][mode].cardBg).toBe('var(--surface)');
         expect(styleTokens[style][mode].insetBg).toBe('var(--surface-sunken)');
@@ -207,6 +203,17 @@ describe('glass fallbacks (D-26-6)', () => {
       expectFallback(blockVars(':root[data-style="glass"],\n  :root[data-theme="dark"][data-style="glass"]', body), prelude);
     });
   }
+
+  it('turns Premium solid when chosen, under High contrast and in each system case (BRD 102.3)', () => {
+    const chosen = ':root[data-style="premium"]:is([data-transparency="solid"], [data-contrast="high"]),\n:root[data-theme="dark"][data-style="premium"]:is([data-transparency="solid"], [data-contrast="high"])';
+    const blocks = [blockVars(chosen)];
+    for (const prelude of ['@media (prefers-contrast: more), (prefers-reduced-transparency: reduce)', '@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))']) {
+      blocks.push(blockVars(':root[data-style="premium"],\n  :root[data-theme="dark"][data-style="premium"]', css.slice(css.lastIndexOf(prelude))));
+    }
+    for (const vars of blocks) {
+      for (const [name, value] of Object.entries(premiumSolid)) expect(vars.get(name), name).toBe(value);
+    }
+  });
 
   it('places the fallbacks after the style blocks, so they win the cascade', () => {
     const lastStyleBlock = css.indexOf(`${styleBlockSelector('glass', 'dark')} {`);
