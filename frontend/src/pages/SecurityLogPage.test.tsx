@@ -55,7 +55,7 @@ describe('SecurityLogPage (V10, SEC-09-05)', () => {
   it('offers to try again when the log cannot be loaded (BR-104-1)', async () => {
     vi.mocked(getSecurityLog).mockRejectedValueOnce(new Error('Server unavailable'));
     page();
-    await userEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Login failed')).toBeInTheDocument();
     expect(screen.queryByText('No events match these filters.')).not.toBeInTheDocument();
   });

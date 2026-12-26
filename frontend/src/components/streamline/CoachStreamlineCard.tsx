@@ -29,7 +29,7 @@ export function CoachStreamlineCard({ token, userId, onPart, linkState }: { toke
   }, [token, userId, onPart, attempt]);
 
   if (failed) {
-    return <ErrorMessage message={tr('Streamline reviews could not be loaded.')} onRetry={() => setAttempt((current) => current + 1)} />;
+    return <ErrorMessage message={tr('Streamline reviews could not be loaded.')} tryAgain onRetry={() => setAttempt((current) => current + 1)} />;
   }
 
   if (!reviews || reviews.length === 0) return null;

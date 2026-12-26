@@ -229,7 +229,7 @@ export function IssueReportsPage() {
       ] : []} />
 
       {loading && <Loading variant="table" />}
-      {error && <ErrorMessage message={error} onRetry={reload} />}
+      {error && <ErrorMessage message={error} tryAgain onRetry={reload} />}
 
       {!loading && !error && shown.length === 0 && (
         <EmptyState>

@@ -74,7 +74,7 @@ export function CoachPage() {
     <PageSection title={tr('Coaching')} subtitle={tr('Who needs you first')}>
       <Stack spacing={2}>
         <SafetyAlertsCard token={token} />
-        {error && <ErrorMessage message={tr('Your participants could not be loaded. {reason}', { reason: error })} onRetry={load} />}
+        {error && <ErrorMessage message={tr('Your participants could not be loaded. {reason}', { reason: error })} tryAgain onRetry={load} />}
         {!participants && !error && <Loading />}
         {participants && participants.length === 0 && (
           <EmptyState>{tr('No participants yet. Ask an administrator to make you the coach of a cohort, then share its join code.')}</EmptyState>
