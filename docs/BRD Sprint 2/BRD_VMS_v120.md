@@ -19,8 +19,8 @@
 > the page's content was, or above it. The menu and top bar stay. If the owner sees something else, a screenshot and
 > the page address are needed (D-120-5).
 >
-> **Document ID:** BRD_VMS_v120 · **Status:** Draft; D-120-1 to D-120-4 accepted by the product owner on 26 Dec 2026,
-> D-120-5 is open, and building is not approved · **Date:** 26 Dec 2026
+> **Document ID:** BRD_VMS_v120 · **Status:** Built, UAT to do. The product owner accepted D-120-1 to D-120-4 and asked
+> for all phases on 26 Dec 2026; D-120-5 is open · **Date:** 26 Dec 2026
 
 ---
 
@@ -64,6 +64,9 @@ Steps, Tasks, Dreams, Obstacles and Partners already show the skeleton only when
 | Today | `components/today/useTodayDay.ts` | The day is cleared when the sign-in is renewed; ordinary actions keep it | P-4 |
 | Who can help → Resources | `pages/HelpersPage.tsx` | The list is cleared and an open item is closed when the sign-in is renewed | P-4 |
 | Partner detail, Work Style | `pages/PartnerDetailPage.tsx`, `pages/WorkStylePage.tsx` | The whole page becomes a skeleton when the sign-in is renewed | P-4 |
+
+**Found when building (Phase 0).** Issue reports hid its list while reading again after a change, and Import / Export
+showed a page skeleton while importing. Both are fixed too.
 
 **About P-4.** The access token lasts 15 minutes and is renewed one minute before it ends
 (`context/AuthContext.tsx`). Many pages start their first load again whenever the token value changes. This is not
@@ -198,6 +201,17 @@ Each is checked with the network slowed to about 3 seconds per request.
 | AC-120-05 | Leave the Vision Map, Timeline, Today, Resources, a Partner and Work Style open for 20 minutes: none of them shows a skeleton or closes anything |
 | AC-120-06 | Open a page for the first time: its skeleton shows as before |
 | AC-120-07 | Sign out and sign in as another user: nothing of the first user is shown |
+
+## 8.1 As built
+
+- **Confirmed in the running app** before the change: Vision areas, Past reviews, Messages, the Vision Map overview and
+  Who can help showed a skeleton after a change. `frontend/e2e/keepContentV120.e2e.ts` checks these, the Timeline and a
+  saving button.
+- **WP3:** instead of changing each page, `AuthContext` gives pages the same token for as long as one sign-in lasts, and
+  `apiClient` sends the newest one in its place. A new sign-in gives a new token.
+- **FR-120-10, partly:** the bulk Status, Priority and Date menus keep their "Saving…" words without a spinner.
+- **Not checked by hand:** AC-120-02 by dragging a date, AC-120-04, the 20-minute wait of AC-120-05 (a test covers the
+  token), phone width, and the Khmer words.
 
 ## 9. Project Timeline and Deliverables
 
