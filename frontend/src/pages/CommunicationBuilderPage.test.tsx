@@ -225,21 +225,21 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     );
   });
 
-  it('saves a message linked to a partner and dream, with its status and follow-up date', async () => {
+  it('saves a message linked to a partner and dream, with its follow-up date', async () => {
     renderPage(<CommunicationBuilderPage />);
     await screen.findByText('Request for guidance', { selector: 'td, td *' });
     const dialog = await openNewMessage();
     await chooseOption(dialog, 'To', 'Dr. Mentor');
     await openSection(dialog, 'Plan links and follow-up');
     await chooseOption(dialog, 'Dream', 'Become a researcher');
-    await chooseOption(dialog, 'Status', 'Sent');
+    await chooseOption(dialog, 'Status', 'Replied');
     await fill(dialog, /^Subject/, 'Quick question');
     await userEvent.type(within(dialog).getByLabelText(/^Follow up/), '2026-11-21');
     await fill(dialog, /^Message/, 'Hello');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save message' }));
 
     await waitFor(() => expect(communicationApi.createCommunicationMessage).toHaveBeenCalledWith('token', expect.objectContaining({
-      partnerId: 5, relatedDreamId: 1, subject: 'Quick question', status: 'SENT', followUpDate: '2026-11-21', messageBody: 'Hello',
+      partnerId: 5, relatedDreamId: 1, subject: 'Quick question', status: 'REPLIED', followUpDate: '2026-11-21', messageBody: 'Hello',
     })));
   });
 
@@ -325,6 +325,43 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
       vi.mocked(communicationApi.listCommunicationMessages).mockResolvedValue(pageOf([{ ...draft, followUpDate }]));
       await moveToSent();
       await waitFor(() => expect(communicationApi.markMessageSent).toHaveBeenCalledWith('token', 1, expected));
+    });
+
+    async function writeAsSent() {
+      vi.mocked(communicationApi.createCommunicationMessage).mockResolvedValue({ ...draft, id: 7 });
+      renderPage(<CommunicationBuilderPage />, { route: '/communication?create=message&request=Please+help&subject=Hello' });
+      const dialog = await screen.findByRole('dialog', { name: 'Write a message' });
+      await openSection(dialog, 'Plan links and follow-up');
+      await chooseOption(dialog, 'Status', 'Sent');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save message' }));
+      return dialog;
+    }
+
+    it('for a new message', async () => {
+      await writeAsSent();
+      expect(await screen.findByText(note)).toBeInTheDocument();
+      expect(communicationApi.createCommunicationMessage).toHaveBeenCalledWith('token', expect.objectContaining({ subject: 'Hello', status: 'DRAFT' }));
+      expect(communicationApi.markMessageSent).toHaveBeenCalledWith('token', 7, undefined);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('makes no second message when marking a new one failed and it is saved again', async () => {
+      vi.mocked(communicationApi.markMessageSent).mockRejectedValueOnce(new Error('No connection'));
+      const dialog = await writeAsSent();
+      expect(await within(dialog).findByText('No connection')).toBeInTheDocument();
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save message' }));
+      expect(await screen.findByText(note)).toBeInTheDocument();
+      expect(communicationApi.createCommunicationMessage).toHaveBeenCalledTimes(1);
+      expect(communicationApi.updateCommunicationMessage).toHaveBeenCalledWith('token', 7, expect.objectContaining({ status: 'DRAFT' }));
+    });
+
+    it('shows a new message as a draft when marking it failed and the form is closed', async () => {
+      vi.mocked(communicationApi.markMessageSent).mockRejectedValueOnce(new Error('No connection'));
+      const dialog = await writeAsSent();
+      await within(dialog).findByText('No connection');
+      const loads = vi.mocked(communicationApi.listCommunicationMessages).mock.calls.length;
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => expect(vi.mocked(communicationApi.listCommunicationMessages).mock.calls.length).toBeGreaterThan(loads));
     });
 
     it('in the form, after saving the new text', async () => {
