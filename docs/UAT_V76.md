@@ -1,6 +1,6 @@
 # UAT checklist – Clearer steps, tasks, dates and check (V76)
 
-For the acceptance criteria in [BRD 76.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v76.0.0.md) (Section 8).
+For the acceptance criteria in [BRD 76.0.0](BRD%20Sprint%202/BRD_VMS_v76.md) (Section 8).
 Each phase adds its rows when it is built.
 
 ## Before you start

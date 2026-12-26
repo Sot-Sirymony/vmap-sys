@@ -2,7 +2,7 @@
 
 How Vision Mapping protects its users' data, how to report a problem, and what
 to do when something goes wrong. The requirements behind this are in
-[BRD 10.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md) (OWASP Top 10:2025).
+[BRD 10.0.0](BRD%20Sprint%202/BRD_VMS_v70.md) (OWASP Top 10:2025).
 
 ## Reporting a vulnerability
 

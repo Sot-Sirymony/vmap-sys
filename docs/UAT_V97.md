@@ -1,6 +1,6 @@
 # UAT checklist – Wider titles in the Obstacles table (V97)
 
-For the acceptance criteria in [BRD 97.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v97.0.0.md) (Section 8). Built with option A of D-97-1 to D-97-4,
+For the acceptance criteria in [BRD 97.0.0](BRD%20Sprint%202/BRD_VMS_v97.md) (Section 8). Built with option A of D-97-1 to D-97-4,
 the recommended options, under the go-ahead of 24 Dec 2026 to implement all phases.
 
 **Status: not done yet.** The browser tests passed, but no person has tried this list.

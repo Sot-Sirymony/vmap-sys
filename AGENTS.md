@@ -638,14 +638,14 @@ Fields:
 - obstacleType: Knowledge, Skill, Time, Money, Motivation, Partner, System, Decision, Other
 - severity: Low, Medium, High, Critical
 - solution
-- helpers: 0 to 10 Helpers, each with a help status (To ask, Asked, Helping, Done) and a note (V38, D-38-3 in `docs/BRD Sprint 2/BRD_VisionMappingManagementSystem_v70.0.0.md`; replaces requiredPartnerId, whose column is kept unused)
+- helpers: 0 to 10 Helpers, each with a help status (To ask, Asked, Helping, Done) and a note (V38, D-38-3 in `docs/BRD Sprint 2/BRD_VMS_v70.md`; replaces requiredPartnerId, whose column is kept unused)
 - status: Open, In Progress, Resolved, Accepted
 - createdAt
 - updatedAt
 
 ### 10a. Helper (V38)
 
-A person or resource that can help remove an obstacle (`docs/BRD Sprint 2/BRD_VisionMappingManagementSystem_v70.0.0.md`).
+A person or resource that can help remove an obstacle (`docs/BRD Sprint 2/BRD_VMS_v70.md`).
 
 Fields:
 - id

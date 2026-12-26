@@ -1,6 +1,6 @@
 # UAT checklist – Coach and admin pages (V104)
 
-For [BRD 104.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v104.0.0.md). Deploy the backend first (no migration),
+For [BRD 104.0.0](BRD%20Sprint%202/BRD_VMS_v104.md). Deploy the backend first (no migration),
 then the frontend. Use a coach, a second coach, an admin and a few participants, on a computer and a phone, light and dark.
 
 | Do this | Expect | Pass |

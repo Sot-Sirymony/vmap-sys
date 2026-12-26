@@ -1,6 +1,6 @@
 # UAT checklist – Errors shown in the dialog they belong to (V94)
 
-For the acceptance criteria in [BRD 94.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v94.0.0.md) (Section 8).
+For the acceptance criteria in [BRD 94.0.0](BRD%20Sprint%202/BRD_VMS_v94.md) (Section 8).
 Built on the answers to D-94-1 to D-94-6 (all option A).
 
 ## Before you start

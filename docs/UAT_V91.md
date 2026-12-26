@@ -1,6 +1,6 @@
 # UAT checklist – Biometric sign-in (V91)
 
-For the acceptance criteria in [BRD 91.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v91.0.0.md) (Section 8).
+For the acceptance criteria in [BRD 91.0.0](BRD%20Sprint%202/BRD_VMS_v91.md) (Section 8).
 Built on the answers to D-91-1 to D-91-8 (each the recommended option); the differences are in the BRD's build note.
 
 ## Before you start

@@ -45,7 +45,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * V67 end-to-end (BRD 67 in docs/BRD Sprint 2/BRD_VisionMappingManagementSystem_v70.0.0.md, 67.0.1): extra reading, picking a
+ * V67 end-to-end (BRD 67 in docs/BRD Sprint 2/BRD_VMS_v70.md, 67.0.1): extra reading, picking a
  * verse, What happened?, Outcome, the weekly streak and open conflicts, the
  * monthly vision check and Focus next month, the 12-week chart data, reminder
  * hours, Hide the wisdom tools and Growth metrics. Every user's time zone is

@@ -1,6 +1,6 @@
 # UAT checklist – Calmer pages (V78)
 
-For the acceptance criteria in [BRD 78.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v78.0.0.md) (Section 8).
+For the acceptance criteria in [BRD 78.0.0](BRD%20Sprint%202/BRD_VMS_v78.md) (Section 8).
 No migration and no new setting. Use an account with a plan, an overdue step and an open obstacle.
 
 | AC | Do this | Expect | Pass |

@@ -1,6 +1,6 @@
 # UAT checklist – Know where you are, and get to work sooner (V101)
 
-For the acceptance criteria in [BRD 101.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v101.0.0.md) (Section 8). Built on the answers to D-101-1 to D-101-5 (all option A).
+For the acceptance criteria in [BRD 101.0.0](BRD%20Sprint%202/BRD_VMS_v101.md) (Section 8). Built on the answers to D-101-1 to D-101-5 (all option A).
 
 ## Before you start
 

@@ -1,6 +1,6 @@
 # UAT checklist – Restore, one truth, the Dashboard (V102)
 
-For the acceptance criteria in [BRD 102.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102.0.0.md) (Section 8). Built on the answers to D-102-1 to D-102-5 (all option A).
+For the acceptance criteria in [BRD 102.0.0](BRD%20Sprint%202/BRD_VMS_v102.md) (Section 8). Built on the answers to D-102-1 to D-102-5 (all option A).
 
 ## Before you start
 

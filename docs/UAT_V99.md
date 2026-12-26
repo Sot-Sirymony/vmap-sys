@@ -1,6 +1,6 @@
 # UAT checklist – Shorter forms and the first minutes (V99)
 
-For the acceptance criteria in [BRD 99.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v99.0.0.md) (Section 8). Built on the answers to D-99-1 to D-99-5 (all option A).
+For the acceptance criteria in [BRD 99.0.0](BRD%20Sprint%202/BRD_VMS_v99.md) (Section 8). Built on the answers to D-99-1 to D-99-5 (all option A).
 
 ## Before you start
 

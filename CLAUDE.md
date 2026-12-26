@@ -638,14 +638,14 @@ Fields:
 - obstacleType: Knowledge, Skill, Time, Money, Motivation, Partner, System, Decision, Other
 - severity: Low, Medium, High, Critical
 - solution
-- helpers: 0 to 10 Helpers, each with a help status (To ask, Asked, Helping, Done) and a note (V38, D-38-3 in `docs/BRD Sprint 2/BRD_VisionMappingManagementSystem_v70.0.0.md`; replaces requiredPartnerId, whose column is kept unused)
+- helpers: 0 to 10 Helpers, each with a help status (To ask, Asked, Helping, Done) and a note (V38, D-38-3 in `docs/BRD Sprint 2/BRD_VMS_v70.md`; replaces requiredPartnerId, whose column is kept unused)
 - status: Open, In Progress, Resolved, Accepted
 - createdAt
 - updatedAt
 
 ### 10a. Helper (V38)
 
-A person or resource that can help remove an obstacle (`docs/BRD Sprint 2/BRD_VisionMappingManagementSystem_v70.0.0.md`).
+A person or resource that can help remove an obstacle (`docs/BRD Sprint 2/BRD_VMS_v70.md`).
 
 Fields:
 - id
@@ -693,7 +693,7 @@ VisionStep 1 → many TaskItems
 Partner may link to VisionArea, Dream, Goal, VisionStep, or TaskItem.
 CommunicationMessage belongs to Partner when partner exists.
 Review may link to VisionArea or Dream.
-Obstacle is anchored to a VisionStep or TaskItem; its Goal and Dream are derived from that anchor (V17, decision D-17-1 in `docs/BRD Sprint 2/BRD_VisionMappingManagementSystem_v70.0.0.md`). Only a partner conflict may stay off the steps, with a Dream for context.
+Obstacle is anchored to a VisionStep or TaskItem; its Goal and Dream are derived from that anchor (V17, decision D-17-1 in `docs/BRD Sprint 2/BRD_VMS_v70.md`). Only a partner conflict may stay off the steps, with a Dream for context.
 ProgressLog belongs to TaskItem.
 Obstacle many ↔ many Helper, through ObstacleHelper (help status and note per link; at most 10 per obstacle). A Helper may stand for one Partner (V38).
 ```
@@ -920,7 +920,7 @@ Implement these validation rules:
 11. When all child tasks are Completed, automatically suggest marking the parent step or goal completed.
 12. Do not delete records permanently by default. Prefer archive or soft delete.
 13. User data must be scoped to the authenticated user.
-14. One user must not access another user’s data. The one exception (V9, decision D-6 in `docs/BRD Sprint 2/BRD_VisionMappingManagementSystem_v70.0.0.md`): a coach may read, never change, the participants of the active cohorts they coach, and their fear and attitude journals only when the participant shares them, and final reports the participant shares with them (V19, D-19-3). The server checks this on every coach request. An admin, or a role with the user management permissions, may see and manage account details (name, email, role, status, cohort), never another user's plan data (V23, decision D-23-3 in `docs/BRD Sprint 2/BRD_VisionMappingManagementSystem_v70.0.0.md`).
+14. One user must not access another user’s data. The one exception (V9, decision D-6 in `docs/BRD Sprint 2/BRD_VMS_v70.md`): a coach may read, never change, the participants of the active cohorts they coach, and their fear and attitude journals only when the participant shares them, and final reports the participant shares with them (V19, D-19-3). The server checks this on every coach request. An admin, or a role with the user management permissions, may see and manage account details (name, email, role, status, cohort), never another user's plan data (V23, decision D-23-3 in `docs/BRD Sprint 2/BRD_VMS_v70.md`).
 
 ---
 

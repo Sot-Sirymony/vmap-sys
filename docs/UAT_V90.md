@@ -1,6 +1,6 @@
 # UAT checklist – Many changes at once (V90)
 
-For the acceptance criteria in [BRD 90.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v90.0.0.md) (Section 8).
+For the acceptance criteria in [BRD 90.0.0](BRD%20Sprint%202/BRD_VMS_v90.md) (Section 8).
 Built on option A of D-90-1 to D-90-7; the differences are in the BRD's build note.
 
 ## Before you start

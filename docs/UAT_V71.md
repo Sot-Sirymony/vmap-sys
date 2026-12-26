@@ -1,6 +1,6 @@
 # UAT checklist – Daily flow, Catch up, stuck actions and safer forms (V71)
 
-For the acceptance criteria in [BRD 71.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v71.0.0.md) (Section 8).
+For the acceptance criteria in [BRD 71.0.0](BRD%20Sprint%202/BRD_VMS_v71.md) (Section 8).
 All requirements FR-71-01 to FR-71-23 are built, frontend and backend, on the proposed answers to Q-71-01 to Q-71-05:
 
 - **Q-71-01:** new accounts have Start on Today on.

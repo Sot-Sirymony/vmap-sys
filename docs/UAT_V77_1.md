@@ -1,6 +1,6 @@
 # UAT checklist – Icons, logo and type sizes (V77.1)
 
-For the acceptance criteria in [BRD 77.1.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v77.1.0.md) (Section 8).
+For the acceptance criteria in [BRD 77.1.0](BRD%20Sprint%202/BRD_VMS_v77.1.md) (Section 8).
 Built on the proposed answers to D-77.1-1 to D-77.1-10; the differences are in the BRD's build note.
 
 ## Before you start

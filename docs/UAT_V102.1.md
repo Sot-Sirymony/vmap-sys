@@ -1,6 +1,6 @@
 # UAT checklist – Show and hide (V102.1)
 
-For [BRD 102.1.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102.1.0.md). Deploy the backend first (migration V181),
+For [BRD 102.1.0](BRD%20Sprint%202/BRD_VMS_v102.1.md). Deploy the backend first (migration V181),
 then the frontend. Use a computer and a phone, light and dark.
 
 | Do this | Expect | Pass |

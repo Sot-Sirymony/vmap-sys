@@ -1,6 +1,6 @@
 # UAT checklist – Working directly in the lists and boards (V103)
 
-For the acceptance criteria in [BRD 103.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v103.0.0.md) (Section 8).
+For the acceptance criteria in [BRD 103.0.0](BRD%20Sprint%202/BRD_VMS_v103.md) (Section 8).
 Built on the recommended option of D-103-1 to D-103-8.
 
 ## Before you start

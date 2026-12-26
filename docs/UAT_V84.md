@@ -1,6 +1,6 @@
 # UAT checklist – The assistant for everyone (V84)
 
-For the acceptance criteria in [BRD 84.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v84.0.0.md) (Section 8).
+For the acceptance criteria in [BRD 84.0.0](BRD%20Sprint%202/BRD_VMS_v84.md) (Section 8).
 Built on the answers to D-84-1 to D-84-8 (all option A); the differences are in the BRD's build note.
 
 ## Before you start

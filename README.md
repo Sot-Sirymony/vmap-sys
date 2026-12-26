@@ -103,7 +103,7 @@ The fingerprint or face test (`e2e/biometricSignInV91.e2e.ts`, Chromium only) al
 
 Today, Journal, Assessment, Modules, Plan, milestones, plan PDF, data export, account
 deletion, optional daily reminders, and a Khmer language option under Account. See
-[the consolidated BRD](docs/BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md) and [docs/CHANGELOG.md](docs/CHANGELOG.md).
+[the consolidated BRD](docs/BRD%20Sprint%202/BRD_VMS_v70.md) and [docs/CHANGELOG.md](docs/CHANGELOG.md).
 Reminder emails need `MAIL_HOST`, described above, and `FRONTEND_URL` for their links.
 
 V87 phone notifications are off until the server has a key pair. Make it once with
@@ -443,7 +443,7 @@ Under the Vision Map, `Management Report` shows plan health for all dreams, one 
 
 Both are built on the server with Apache POI from one report model (no AI) and written straight to the response, never
 to disk. Downloads are limited per account: `RATE_LIMIT_REPORT_EXPORT` (default 30) per
-`RATE_LIMIT_REPORT_EXPORT_WINDOW` minutes (default 10). Requirements: [BRD 18.0.0](docs/BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md); acceptance
+`RATE_LIMIT_REPORT_EXPORT_WINDOW` minutes (default 10). Requirements: [BRD 18.0.0](docs/BRD%20Sprint%202/BRD_VMS_v70.md); acceptance
 checklist: [UAT_V18.md](docs/UAT_V18.md).
 
 To look at sample files without running the app, run the report tests with a folder for the downloads:

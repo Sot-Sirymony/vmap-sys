@@ -1,6 +1,6 @@
 # UAT checklist – Claude can use all of VMS (V73)
 
-For the acceptance criteria in [BRD 73.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v73.0.0.md) (Section 8).
+For the acceptance criteria in [BRD 73.0.0](BRD%20Sprint%202/BRD_VMS_v73.md) (Section 8).
 All phases (1 to 7) are built, frontend and backend, on the BRD's proposed answers to Q-73-01 to Q-73-07:
 
 - **Q-73-01:** `reflections` is offered, behind its own unticked box and AI consent, with a switch to stop it.
