@@ -79,6 +79,11 @@
   flex: 1;
 }
 
+/* V123: the 41px button does not make the card taller, so the plan still starts within 400px (AC-101-11). */
+.map-card-head > .MuiButton-root {
+  margin-block: -4px;
+}
+
 .map-card-facts {
   font-size: var(--font-body-sm);
   color: var(--text-label);
