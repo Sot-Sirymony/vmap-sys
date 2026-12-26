@@ -22,8 +22,9 @@
 > **Checked against** `main` at `4c2e488`, by reading the code and `DESIGN.md`, and by rendering the prototype at
 > 1,280, 900 and 390 px wide. The running app was not used.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v102.2.0 · **Status:** Draft; decisions D-102.2-1 to D-102.2-7 are
-> open, and building is not approved · **Date:** 26 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v102.2.0 · **Status:** Decisions D-102.2-1 to D-102.2-7 answered by
+> the product owner (each with option A, 26 Dec 2026); **not built**, waiting for the product owner's go-ahead ·
+> **Date:** 26 Dec 2026
 
 ---
 
@@ -146,17 +147,17 @@ Both are **Assumptions** drawn from the request, which names a design and no use
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-102.2-1 | What is Orbit? | **A.** A theme card that sets an Orbit interface style, Light mode and the Orbit blue. **B.** A theme card with colours only: no banner, no new sidebar or layout. **C.** Only a fifth interface style, no theme card. | **A**: the request says "theme" and describes shape and layout | Open |
-| D-102.2-2 | Dark mode | **A.** Orbit has a light and a dark set; Mode still works. **B.** Orbit is light only, and Mode is off while it is on. | **A**: a person who works in dark keeps it | Open |
-| D-102.2-3 | The wave banner | **A.** On Today, in Orbit only, decorative; `DESIGN.md` records the exception. **B.** Flat navy without waves. | **A**: it is the heart of the design | Open |
-| D-102.2-4 | Current page in the sidebar | **A.** Dark navy in Orbit only, recorded as an exception. **B.** Primary tint, as in every other style. | **A**: the request asks for it | Open |
-| D-102.2-5 | Capitals and small text | **A.** Keep VMS rules: sentence case, the existing type sizes, the person's chosen font; one larger title size for the banner. **B.** As drawn: capitals, 10 px, Inter. | **A**: Khmer has no capitals, and 10 px is hard to read | Open |
-| D-102.2-6 | Leaving Orbit by picking another theme | **A.** The style goes back to Modern. **B.** The style that was there before Orbit comes back. **C.** Orbit's shape stays and only colours change. | **A**: simple and predictable; other styles are one press away | Open |
-| D-102.2-7 | Reminders and Daily Log on Today | **A.** In Orbit, open in two cards above **Your day**; other styles keep the V86 fold. **B.** Keep the fold in Orbit too. | **A**: the request asks for the two columns | Open |
+| D-102.2-1 | What is Orbit? | **A.** A theme card that sets an Orbit interface style, Light mode and the Orbit blue. **B.** A theme card with colours only: no banner, no new sidebar or layout. **C.** Only a fifth interface style, no theme card. | **A**: the request says "theme" and describes shape and layout | **A** (recommended; chosen by the product owner) |
+| D-102.2-2 | Dark mode | **A.** Orbit has a light and a dark set; Mode still works. **B.** Orbit is light only, and Mode is off while it is on. | **A**: a person who works in dark keeps it | **A** (recommended; chosen by the product owner) |
+| D-102.2-3 | The wave banner | **A.** On Today, in Orbit only, decorative; `DESIGN.md` records the exception. **B.** Flat navy without waves. | **A**: it is the heart of the design | **A** (recommended; chosen by the product owner) |
+| D-102.2-4 | Current page in the sidebar | **A.** Dark navy in Orbit only, recorded as an exception. **B.** Primary tint, as in every other style. | **A**: the request asks for it | **A** (recommended; chosen by the product owner) |
+| D-102.2-5 | Capitals and small text | **A.** Keep VMS rules: sentence case, the existing type sizes, the person's chosen font; one larger title size for the banner. **B.** As drawn: capitals, 10 px, Inter. | **A**: Khmer has no capitals, and 10 px is hard to read | **A** (recommended; chosen by the product owner) |
+| D-102.2-6 | Leaving Orbit by picking another theme | **A.** The style goes back to Modern. **B.** The style that was there before Orbit comes back. **C.** Orbit's shape stays and only colours change. | **A**: simple and predictable; other styles are one press away | **A** (recommended; chosen by the product owner) |
+| D-102.2-7 | Reminders and Daily Log on Today | **A.** In Orbit, open in two cards above **Your day**; other styles keep the V86 fold. **B.** Keep the fold in Orbit too. | **A**: the request asks for the two columns | **A** (recommended; chosen by the product owner) |
 
 ## 6. Functional Requirements
 
-The requirements are written for the recommended option of every decision.
+The requirements are written for option A of every decision.
 
 ### 6.1 WP1 Choosing Orbit
 
