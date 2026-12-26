@@ -139,7 +139,7 @@ export function UserDetailPanel({ token, userId, viewer, roles, cohorts, coaches
       </Stack>
       <Divider />
       <Box sx={{ p: 2, overflowY: 'auto' }}>
-        {error && <ErrorMessage message={error} onRetry={() => void load()} />}
+        {error && <ErrorMessage message={error} tryAgain onRetry={() => void load()} />}
         {!detail || !account ? (!error && <Loading />) : (
           <Stack spacing={2}>
             <div>

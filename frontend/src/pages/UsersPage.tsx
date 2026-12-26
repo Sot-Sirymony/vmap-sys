@@ -175,7 +175,7 @@ export function UsersPage() {
             options: [{ value: 'joined', label: tr('Newest first') }, { value: 'name', label: tr('Name') }, { value: 'lastSignIn', label: tr('Last sign-in') }] },
         ]} />
 
-        {error && <ErrorMessage message={error} onRetry={() => void load()} />}
+        {error && <ErrorMessage message={error} tryAgain onRetry={() => void load()} />}
         {loading && !result ? <Loading variant="table" /> : !error && result && (
           <Card>
             <CardContent>

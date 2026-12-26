@@ -109,7 +109,7 @@ export function TwoFactorAdminPage() {
 
   return (
     <PageSection title={tr('Two-step sign-in')} subtitle={tr('Who uses it, and resetting it after a lost device')}>
-      {error && <ErrorMessage message={error} onRetry={load} />}
+      {error && <ErrorMessage message={error} tryAgain onRetry={load} />}
       {done && <Alert severity="success">{done}</Alert>}
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
         {tr('Reset only after confirming the person outside the app, for example by calling a number you already have.')}

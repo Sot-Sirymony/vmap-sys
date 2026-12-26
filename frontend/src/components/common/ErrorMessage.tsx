@@ -9,16 +9,18 @@ type ErrorMessageProps = {
    * provided, the alert carries a Retry action wired to the page's reload.
    */
   onRetry?: () => void;
+  /** V104 (FR-104-40): the coach and admin pages say "Try again". */
+  tryAgain?: boolean;
 };
 
-export function ErrorMessage({ message, onRetry }: ErrorMessageProps) {
+export function ErrorMessage({ message, onRetry, tryAgain }: ErrorMessageProps) {
   return (
     <MuiAlert
       severity="error"
       action={
         onRetry && (
           <MuiButton color="inherit" size="small" onClick={onRetry}>
-            {tr('Retry')}
+            {tryAgain ? tr('Try again') : tr('Retry')}
           </MuiButton>
         )
       }
