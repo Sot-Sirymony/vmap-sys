@@ -141,7 +141,7 @@ public class TaskRepeatRuleService {
             return null;
         }
         TaskItem created = TaskItem.builder()
-                .code(nextCode("T", taskItemRepository.findCodesByUserId(userId)))
+                .code(nextCode("T", lookup.codesForNewRecord(userId, taskItemRepository::findCodesByUserId)))
                 .user(rule.getUser())
                 .step(rule.getStep())
                 .title(rule.getTitle())

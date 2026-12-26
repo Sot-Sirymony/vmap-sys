@@ -1,5 +1,6 @@
 package com.visionmapping.service;
 
+import static org.mockito.Mockito.mock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -66,7 +67,8 @@ class IdealPartnerProfileServiceTest {
     void setUp() {
         EntityLookup lookup = new EntityLookup(userScope, visionAreaRepository, dreamRepository, goalRepository,
                 visionStepRepository, taskItemRepository, partnerRepository, communicationMessageRepository,
-                reviewRepository, obstacleRepository, progressLogRepository);
+                reviewRepository, obstacleRepository, progressLogRepository,
+                mock(com.visionmapping.repository.AppUserRepository.class));
         service = new IdealPartnerProfileService(lookup, new VisionMappingMapper(), idealPartnerProfileRepository);
         archiveCascade = new ArchiveCascade(lookup, dreamRepository, goalRepository,
                 visionStepRepository, taskItemRepository, idealPartnerProfileRepository);

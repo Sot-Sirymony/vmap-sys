@@ -80,7 +80,7 @@ public class DreamService {
         AppUser user = lookup.currentUser();
         VisionArea visionArea = lookup.visionArea(request.visionAreaId());
         Dream entity = Dream.builder()
-                .code(nextCode("D", dreamRepository.findCodesByUserId(user.getId())))
+                .code(nextCode("D", lookup.codesForNewRecord(user.getId(), dreamRepository::findCodesByUserId)))
                 .user(user)
                 .visionArea(visionArea)
                 .title(request.title())
