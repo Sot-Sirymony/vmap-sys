@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useFormLayer } from '../components/common/Modal';
 import { useLocation, useNavigate } from 'react-router';
 import type { DataTableAddress, SortDirection } from '../components/common/DataTable';
 import { isText, type FilterRule } from '../utils/listFilters';
@@ -41,9 +42,12 @@ const keptWords = (state: unknown): string => {
  * - Every change starts again from the first page, except changing the page itself.
  */
 export function useListAddress<K extends string>(rules: Record<K, FilterRule>, { privateSearch = false }: ListAddressOptions = {}) {
-  const location = useLocation();
+  const address = useLocation();
+  // V121: a page shown for its window has no filters of its own, and leaves the address alone.
+  const inWindow = useFormLayer() !== null;
+  const location = useMemo(() => (inWindow ? { ...address, search: '', state: null } : address), [address, inWindow]);
   const navigate = useNavigate();
-  useScrollMemory();
+  useScrollMemory(!inWindow);
 
   // What the person has just chosen or typed, until the address says the same.
   const [ahead, setAhead] = useState<Changes>({});
@@ -96,6 +100,7 @@ export function useListAddress<K extends string>(rules: Record<K, FilterRule>, {
   /** Puts what waits into the address now. */
   const commit = useCallback(() => {
     clearTimeout(timer.current);
+    if (inWindow) return;
     const changes = waiting.current;
     waiting.current = {};
     const params = new URLSearchParams(newest.current);
@@ -113,7 +118,7 @@ export function useListAddress<K extends string>(rules: Record<K, FilterRule>, {
     void navigateRef.current({ search }, typedWords.current
       ? { replace: true, state: { listSearch: typedWords.current } }
       : { replace: true });
-  }, []);
+  }, [inWindow]);
 
   const change = useCallback((changes: Changes, typed = false) => {
     const next = PAGE in changes ? changes : { ...changes, [PAGE]: '' };

@@ -1,6 +1,8 @@
+import { useGo } from '../components/in-place/useGo';
+import { usePageParams } from '../components/in-place/formLayer';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RecordCode } from '../components/common/RecordCode';
-import { Link as RouterLink, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link as RouterLink, Navigate, useParams, } from 'react-router';
 import { HelpersIcon } from '../components/common/concept-icons';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -84,7 +86,8 @@ const PEOPLE_KINDS = new Set(['PERSON', 'ORGANIZATION']);
  * the one Add button. ?obstacleId= still lists every helper of that obstacle, people included.
  */
 export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean }> = {}) {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = usePageParams();
+  const go = useGo();
   const obstacleId = obstacleIdFrom(searchParams.get('obstacleId'));
   const list = useListAddress({
     // D-38.1-5: an unknown category reads as All.
@@ -96,7 +99,6 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
   const [obstacleTitle, setObstacleTitle] = useState<string | null>(null);
   const { token, user } = useAuth();
   const { showToast } = useToast();
-  const navigate = useNavigate();
   const [helpers, setHelpers] = useState<Helper[] | null>(null);
   const [counts, setCounts] = useState<Record<ObstacleType, number> | null>(null);
   const [partners, setPartners] = useState<Partner[]>([]);
@@ -115,13 +117,6 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
   const [shownColumns, setShownColumns] = useStoredState<string[]>('vms.helpers.columns', []);
   // V48 (FR-48-04): helpers (and the story's other records) open in the record drawer.
   const drawer = useSupportDrawer({
-    onEdit: (kind, id) => {
-      const target = kind === 'helper' ? helpers?.find((item) => item.id === id) : undefined;
-      if (target && !target.archived) {
-        setEditing({ kind: 'edit', helper: target });
-      }
-      return Boolean(target && !target.archived);
-    },
     onChanged: () => void load(),
   });
   // V48 (FR-48-04): ?edit={id} opens a helper to edit, from the drawer or another page.
@@ -305,7 +300,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
   }
 
   function writeMessage(helper: Helper) {
-    navigate(`/communication?${new URLSearchParams({
+    go(`/communication?${new URLSearchParams({
       create: 'message', partnerId: String(helper.partnerId), audience: helper.name,
     }).toString()}`);
   }

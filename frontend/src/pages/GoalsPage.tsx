@@ -1,3 +1,5 @@
+import { useGo } from '../components/in-place/useGo';
+import { usePageParams } from '../components/in-place/formLayer';
 import { FormEvent, useEffect, useState } from 'react';
 import { isInView, offered } from '../utils/visibility';
 import { RecordCode } from '../components/common/RecordCode';
@@ -6,7 +8,7 @@ import { listTasks } from '../api/taskApi';
 import { BlockerRollupLink, blockerRollupText } from '../components/coaching/BlockerRollupLink';
 import { archiveQuestion, deleteManyDetail, deleteQuestion } from '../utils/archiveTexts';
 import { computeBlockerRollup, rollupFor, type BlockerCount } from '../utils/blockerRollup';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, } from 'react-router';
 import { Rocket, TriangleAlert } from 'lucide-react';
 import { GoalsIcon } from '../components/common/concept-icons';
 import { listDreams } from '../api/dreamApi';
@@ -86,6 +88,7 @@ export function GoalsPage() {
   const { token } = useAuth();
   const latestStreamline = useLatestStreamline(token);
   const navigate = useNavigate();
+  const go = useGo();
   const [autoOpenCreate, setAutoOpenCreate] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const crud = useCrudEntity<Goal, GoalRequest>({
@@ -131,7 +134,7 @@ export function GoalsPage() {
   const [synergyGoal, setSynergyGoal] = useState<Goal | null>(null);
   const [viewMode, setViewMode] = useStoredState<ViewMode>('vms-view-goals', 'list');
   const phoneSelect = usePhoneSelect();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = usePageParams();
   const { showToast } = useToast();
 
   // V99 (FR-99-20): Create is never off; what is missing is made first, then the form opens.
@@ -220,7 +223,7 @@ export function GoalsPage() {
       // The next one starts with the same dream, date and priority; the fields behind More details start again.
       setForm((current) => ({ ...NEW_GOAL, dreamId: current.dreamId, ...(editingId == null && { targetDate: current.targetDate, priority: current.priority }) }));
       if (token && editingId != null && previousStatus !== 'COMPLETED' && form.status === 'COMPLETED') {
-        void nudgeContributionForGoal({ token, goalId: editingId, showToast, navigate });
+        void nudgeContributionForGoal({ token, goalId: editingId, showToast, navigate: go });
       }
     }
     return success;
@@ -373,7 +376,7 @@ export function GoalsPage() {
       answers: nextStatus === 'COMPLETED' ? { confirmed: true } : undefined,
     });
     if (result?.saved && nextStatus === 'COMPLETED') {
-      void nudgeContributionForGoal({ token: token!, goalId: goal.id, showToast, navigate });
+      void nudgeContributionForGoal({ token: token!, goalId: goal.id, showToast, navigate: go });
     }
   }
 
@@ -402,7 +405,7 @@ export function GoalsPage() {
         confirmArchive={() => archiveQuestion(token ?? '', 'GOAL', goal)}
         extraActions={[
           { label: tr('View steps'), onClick: () => navigate(`/steps?goalId=${goal.id}`) },
-          { label: tr('Add step'), onClick: () => navigate(`/steps?create=step&parent=${goal.id}`) },
+          { label: tr('Add step'), onClick: () => go(`/steps?create=step&parent=${goal.id}`) },
           // V27 SR-FR-11: trim this goal's steps and tasks.
           ...(!goal.archived ? [{ label: tr('Streamline'), onClick: () => navigate(`/streamline/new?goalId=${goal.id}&from=PLAN`) }] : []),
           { label: tr('Synergy links'), onClick: () => setSynergyGoal(goal) },

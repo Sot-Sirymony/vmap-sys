@@ -17,6 +17,23 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 121.0.0 — Stay on the page (built; UAT to do)
+
+Implements [BRD 121.0.0](BRD%20Sprint%202/BRD_VMS_v121.md), with the recommended option of D-121-1 to D-121-5. No migration
+and no server change.
+
+- **One drawer.** A goal, step, task, blocker, helper, partner or message opens in the same drawer, from any of the
+  others. **Back to …** returns to the record before; **Close** leaves them all.
+- **Windows over the page.** Add, Edit, Write a message, Log contact and Add next action open in a window over the
+  drawer or the list. A record added from the drawer is linked to the record it was added from.
+- **A form inside a form.** A second window opens over the first, and what was typed stays. A step added from the
+  blocker form is chosen there.
+- **Lists.** Add goal, step, task, dream, partner from a row or a message keep the list, its filters and its place.
+  After adding, **Show** opens the new record.
+- **Full screen** is the one button in the drawer that still leaves the page.
+- **Different from the BRD:** closing a window with typed text does not ask first (FR-121-23); the text is kept as a
+  draft, as since V98. **Show** is not offered after adding a dream or a vision area, which have no drawer (FR-121-24).
+
 ## 120.0.0 — A page keeps its content while it reads again (built; UAT to do)
 
 Implements [BRD 120](BRD%20Sprint%202/BRD_VMS_v120.md). No migration, no API change.

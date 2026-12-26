@@ -1,9 +1,10 @@
+import { useFormLayer, usePageParams } from '../components/in-place/formLayer';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { FollowUpHistoryButton, followUpsBySource } from '../components/follow-ups/FollowUpHistory';
 import { useFollowUps } from '../hooks/useFollowUps';
 import { followUpDueDate } from '../utils/nextActionSuggestion';
 import { useConvertToNextAction } from '../hooks/useConvertToNextAction';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, } from 'react-router';
 import { HelpWithThis, PageAssistantProvider, PageHelpButton, type PageFormSource } from '../components/ai/page-assistant/PageAssistant';
 import { DraftPriorityCard } from '../components/communication/CommunicationListHelpers';
 import { FollowUpsDueTab, type NewFollowUp } from '../components/communication/FollowUpsDueTab';
@@ -60,6 +61,8 @@ import { useFormDraft } from '../hooks/useFormDraft';
 const LINK_FILL: [string, MessageTextField][] = [
   ['partnerId', 'partnerId'], ['audience', 'audience'], ['purpose', 'purpose'], ['problem', 'problem'], ['request', 'request'],
   ['obstacleId', 'relatedObstacleId'], ['helperId', 'relatedHelperId'], ['subject', 'subject'],
+  // V121 (FR-121-12): written from a goal or a task, the message stays linked to it.
+  ['dreamId', 'relatedDreamId'], ['goalId', 'relatedGoalId'], ['taskId', 'relatedTaskId'],
 ];
 
 /** The columns the server can sort messages by. */
@@ -143,19 +146,13 @@ export function CommunicationBuilderPage() {
   const [aiDrafting, setAiDrafting] = useState(false);
   const [aiDraftError, setAiDraftError] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = usePageParams();
+  const inWindow = useFormLayer() !== null;
   // V48 (FR-48-13): the Follow-ups due tab, linked as ?tab=follow-ups.
   const tab = searchParams.get('tab') === 'follow-ups' ? 'follow-ups' : 'messages';
   const [dueReload, setDueReload] = useState(0);
   // V48 (FR-48-04): messages (and the story's other records) open in the record drawer.
   const drawer = useSupportDrawer({
-    onEdit: (kind, id) => {
-      const target = kind === 'message' ? crud.items.find((item) => item.id === id) : undefined;
-      if (target) {
-        startEdit(target);
-      }
-      return Boolean(target);
-    },
     onChanged: () => {
       void crud.reload();
       setDueReload((count) => count + 1);
@@ -298,7 +295,8 @@ export function CommunicationBuilderPage() {
       const obstacleId = returnToObstacle;
       setReturnToObstacle(null);
       form.reset();
-      navigate(`/obstacles?edit=${obstacleId}`);
+      // V121: in a window, the person is still where they were.
+      if (!inWindow) navigate(`/obstacles?edit=${obstacleId}`);
       return success;
     }
     if (success) {

@@ -1,10 +1,10 @@
-import { Link } from 'react-router';
 import Tooltip from '@mui/material/Tooltip';
 import { Mail, MessagesSquare } from 'lucide-react';
 import { HelpersIcon, ObstaclesIcon, PartnersIcon } from '../common/concept-icons';
 import { tr } from '../../i18n/translate';
 import type { FollowUp, FollowUpSourceType } from '../../types/vision';
 import { ICON_SIZE } from '../../design/sizes';
+import { PlaceLink } from '../in-place/PlaceLink';
 
 const ICONS = { OBSTACLE: ObstaclesIcon, OBSTACLE_HELPER: HelpersIcon, PARTNER: PartnersIcon, MESSAGE: Mail, CONTACT_POINT: MessagesSquare } as const;
 
@@ -56,9 +56,9 @@ export function FollowUpSourceIcon({ followUp }: { followUp: FollowUp }) {
   const sentence = sourceSentence(followUp);
   return (
     <Tooltip title={sentence}>
-      <Link to={sourcePath(followUp)} className="follow-up-source" aria-label={sentence}>
+      <PlaceLink to={sourcePath(followUp)} className="follow-up-source" aria-label={sentence}>
         <Icon size={ICON_SIZE.inline} aria-hidden />
-      </Link>
+      </PlaceLink>
     </Tooltip>
   );
 }
@@ -70,7 +70,7 @@ export function FollowUpSourceLink({ followUp }: { followUp: FollowUp }) {
     <span className="follow-up-source-line">
       <Icon size={ICON_SIZE.inline} aria-hidden />
       <span>{sourceKindLabel(followUp.sourceType)}:</span>
-      <Link to={sourcePath(followUp)}>{followUp.sourceLabel}</Link>
+      <PlaceLink to={sourcePath(followUp)}>{followUp.sourceLabel}</PlaceLink>
       {followUp.sourceArchived && <span className="record-panel-meta">{tr('(archived)')}</span>}
     </span>
   );

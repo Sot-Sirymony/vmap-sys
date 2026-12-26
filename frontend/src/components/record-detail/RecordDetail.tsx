@@ -3,6 +3,8 @@ import { isInView } from '../../utils/visibility';
 import { VisibilityControl } from '../common/VisibilityControl';
 import { HiddenBanner } from '../common/HiddenBanner';
 import { Link } from 'react-router';
+import { PlaceLink } from '../in-place/PlaceLink';
+import { useRecordsChanged } from '../in-place/recordsChanged';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import IconButton from '@mui/material/IconButton';
@@ -206,6 +208,8 @@ export function RecordDetail({
   useEffect(() => {
     void load();
   }, [load]);
+  // V121: a window over the drawer saved something.
+  useRecordsChanged(() => void load());
 
   const record = useMemo(() => {
     if (!plan) return null;
@@ -480,20 +484,20 @@ export function RecordDetail({
   const quickAdd: { label: string; to: string }[] = locked ? [] : kind === 'task' && task
     ? [
         { label: tr('Obstacle'), to: `/obstacles?create=obstacle&taskId=${task.id}&stepId=${task.stepId}&title=${encodeURIComponent(task.title)}` },
-        { label: tr('Partner'), to: `/partners?create=partner${goal ? `&relatedGoalId=${goal.id}` : ''}` },
-        { label: tr('Message'), to: '/communication?create=message' },
+        { label: tr('Partner'), to: `/partners?create=partner${goal ? `&relatedGoalId=${goal.id}` : ''}&relatedTaskId=${task.id}` },
+        { label: tr('Message'), to: `/communication?create=message${goal ? `&goalId=${goal.id}` : ''}&taskId=${task.id}` },
       ]
     : kind === 'step' && step
       ? [
           { label: tr('Task'), to: `/tasks?create=task&parent=${step.id}` },
           { label: tr('Obstacle'), to: `/obstacles?create=obstacle&stepId=${step.id}&title=${encodeURIComponent(step.title)}` },
-          { label: tr('Partner'), to: `/partners?create=partner&relatedGoalId=${step.goalId}` },
+          { label: tr('Partner'), to: `/partners?create=partner&relatedGoalId=${step.goalId}&relatedStepId=${step.id}` },
         ]
       : goal
         ? [
             { label: tr('Step'), to: `/steps?create=step&parent=${goal.id}` },
             { label: tr('Partner'), to: `/partners?create=partner&relatedGoalId=${goal.id}` },
-            { label: tr('Message'), to: '/communication?create=message' },
+            { label: tr('Message'), to: `/communication?create=message&dreamId=${goal.dreamId}&goalId=${goal.id}` },
           ]
         : [];
 
@@ -655,7 +659,7 @@ export function RecordDetail({
     );
   } else if (goal) {
     detailRows.push(
-      { label: tr('Dream'), value: dream ? <Link to={`/dreams/${dream.id}`}>{dream.title}</Link> : <span>—</span> },
+      { label: tr('Dream'), value: dream ? <PlaceLink to={`/dreams/${dream.id}?edit=dream`}>{dream.title}</PlaceLink> : <span>—</span> },
       { label: tr('Priority'), value: prioritySelect(goal.priority, (next) => save(() => saveGoal({ priority: next }))()) },
       // V72.1 (FR-72.1-35): the start date, beside the target date.
       { label: tr('Start date'), value: dateInput(tr('Start date'), goal.startDate ?? undefined, (next) => save(() => saveGoal({ startDate: next || null }))()) },
@@ -681,10 +685,10 @@ export function RecordDetail({
       <header className="record-topbar">
         <nav aria-label={tr('Breadcrumb')} className="record-breadcrumbs">
           <ol>
-            {area && <li><Link to="/vision-areas">{area.name}</Link></li>}
-            {dream && <li><Link to={`/dreams/${dream.id}`}>{dream.title}</Link></li>}
-            {goal && kind !== 'goal' && <li><Link to={recordPath('goal', goal.id)}>{goal.title}</Link></li>}
-            {step && kind === 'task' && <li><Link to={recordPath('step', step.id)}><RecordCode code={step.code} /></Link></li>}
+            {area && <li><PlaceLink to={`/vision-areas?edit=${area.id}`}>{area.name}</PlaceLink></li>}
+            {dream && <li><PlaceLink to={`/dreams/${dream.id}?edit=dream`}>{dream.title}</PlaceLink></li>}
+            {goal && kind !== 'goal' && <li><PlaceLink from={record.code} to={recordPath('goal', goal.id)}>{goal.title}</PlaceLink></li>}
+            {step && kind === 'task' && <li><PlaceLink from={record.code} to={recordPath('step', step.id)}><RecordCode code={step.code} /></PlaceLink></li>}
             <li aria-current="page"><RecordCode code={record.code} /></li>
           </ol>
         </nav>
@@ -766,7 +770,7 @@ export function RecordDetail({
           {quickAdd.length > 0 && (
             <div className="record-quick-add" role="group" aria-label={tr('Add to this {kind}', { kind: kindLabel.toLowerCase() })}>
               {quickAdd.map((item) => (
-                <Link key={item.label} className="record-quick-add-link" to={item.to}><Plus size={ICON_SIZE.inline} aria-hidden /> {item.label}</Link>
+                <PlaceLink key={item.label} className="record-quick-add-link" from={record.code} to={item.to}><Plus size={ICON_SIZE.inline} aria-hidden /> {item.label}</PlaceLink>
               ))}
             </div>
           )}
@@ -812,7 +816,7 @@ export function RecordDetail({
                   {childTasks.map((child) => (
                     <tr key={child.id}>
                       <td><RecordCode code={child.code} /></td>
-                      <td><Link to={recordPath('task', child.id)}>{child.title}</Link></td>
+                      <td><PlaceLink from={record.code} to={recordPath('task', child.id)}>{child.title}</PlaceLink></td>
                       <td><StatusBadge status={child.status} /></td>
                       <td><OwnerInitials owner={child.owner} /></td>
                       <td><ProgressBar value={Number(child.progressPercent)} /></td>
@@ -821,7 +825,7 @@ export function RecordDetail({
                   {childSteps.map((child) => (
                     <tr key={child.id}>
                       <td><RecordCode code={child.code} /></td>
-                      <td><Link to={recordPath('step', child.id)}>{child.title}</Link></td>
+                      <td><PlaceLink from={record.code} to={recordPath('step', child.id)}>{child.title}</PlaceLink></td>
                       <td><StatusBadge status={child.status} /></td>
                       <td>{child.owner ? <OwnerInitials owner={child.owner} /> : '—'}</td>
                       <td><ProgressBar value={Number(child.progressPercent)} /></td>
@@ -830,7 +834,7 @@ export function RecordDetail({
                   {kind === 'task' && obstacles.map((child) => (
                     <tr key={child.id}>
                       <td>—</td>
-                      <td><Link to="/obstacles">{child.title}</Link></td>
+                      <td><PlaceLink from={record.code} to={`/obstacles/${child.id}`}>{child.title}</PlaceLink></td>
                       <td><StatusBadge status={child.status} /></td>
                       <td>{severityLabels[child.severity] ?? child.severity}</td>
                     </tr>
@@ -933,7 +937,7 @@ export function RecordDetail({
                 <ul className="record-panel-list">
                   {obstacles.map((obstacle) => (
                     <li key={obstacle.id}>
-                      <Link to="/obstacles">{obstacle.title}</Link>
+                      <PlaceLink from={record.code} to={`/obstacles/${obstacle.id}`}>{obstacle.title}</PlaceLink>
                       <span className="record-panel-meta">
                         {severityLabels[obstacle.severity] ?? obstacle.severity} · {tr('{count} helper(s)', { count: obstacle.helpers?.length ?? 0 })}
                       </span>
@@ -956,13 +960,13 @@ export function RecordDetail({
                 <ul className="record-panel-list">
                   {partners.map((partner) => (
                     <li key={`p-${partner.id}`}>
-                      <Link to={`/partners/${partner.id}`}>{partner.name}</Link>
+                      <PlaceLink from={record.code} to={`/partners/${partner.id}`}>{partner.name}</PlaceLink>
                       <span className="record-panel-meta">{partnerStatusLabels[partner.status] ?? partner.status}</span>
                     </li>
                   ))}
                   {messages.map((message) => (
                     <li key={`m-${message.id}`}>
-                      <Link to="/communication">{message.subject || tr('Message')}</Link>
+                      <PlaceLink from={record.code} to={`/communication/${message.id}`}>{message.subject || tr('Message')}</PlaceLink>
                       <span className="record-panel-meta">
                         {communicationStatusLabels[message.status] ?? message.status}
                         {message.followUpDate && <> · {tr('Follow up')} <RelativeDate date={message.followUpDate} /></>}

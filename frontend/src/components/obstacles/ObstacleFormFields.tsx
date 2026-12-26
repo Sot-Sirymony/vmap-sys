@@ -1,6 +1,6 @@
+import { PlaceLink } from '../in-place/PlaceLink';
 import { useEffect, useState } from 'react';
 import { offered } from '../../utils/visibility';
-import { Link as RouterLink } from 'react-router';
 import FormControl from '@mui/material/FormControl';
 import Link from '@mui/material/Link';
 import ListSubheader from '@mui/material/ListSubheader';
@@ -148,7 +148,7 @@ export function ObstacleFormFields(props: Readonly<Props>) {
         </span>
         {stepGroups.length === 0 && (
           // V17 BL-FR-16: with no steps yet, the first move is to add one.
-          <Link component={RouterLink} to="/steps?create=step" className="field-hint">{tr('Add a step first')}</Link>
+          <Link component={PlaceLink} to="/steps?create=step" className="field-hint">{tr('Add a step first')}</Link>
         )}
       </Field>
       <Field name="relatedTaskId">

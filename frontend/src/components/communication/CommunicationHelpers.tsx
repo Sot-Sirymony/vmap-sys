@@ -1,6 +1,6 @@
+import { useGo } from '../in-place/useGo';
 import { useEffect, useState, type ReactNode } from 'react';
 import { aiOnFor } from '../ai/aiFocus';
-import { useNavigate } from 'react-router';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -77,7 +77,7 @@ export function CommunicationHelpers({
   partnerMotivator = null, children,
 }: Readonly<Props>) {
   const { language } = useI18n();
-  const navigate = useNavigate();
+  const go = useGo();
   const [aiOn, setAiOn] = useState(false);
   // V99 (FR-99-09): the AI helpers wait behind one button, so all helpers stand in one line.
   const [aiOpen, setAiOpen] = useState(false);
@@ -217,7 +217,7 @@ export function CommunicationHelpers({
     if (meeting.dueDate) {
       params.set('dueDate', meeting.dueDate);
     }
-    navigate(`/tasks?${params.toString()}`);
+    go(`/tasks?${params.toString()}`);
   }
 
   const form = read();

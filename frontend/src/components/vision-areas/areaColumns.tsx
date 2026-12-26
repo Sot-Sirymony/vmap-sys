@@ -1,5 +1,5 @@
+import { PlaceLink } from '../in-place/PlaceLink';
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
 import { knownNumbers, type AreaNumbersState } from '../../hooks/useAreaNumbers';
 import { tr } from '../../i18n/translate';
 import type { VisionArea } from '../../types/vision';
@@ -20,7 +20,7 @@ function DreamsCell({ area, numbers }: { area: VisionArea; numbers: AreaNumbersS
       <span>{numbers.dreams}</span>
       <span className="area-cell-note">
         {numbers.dreams === 0
-          ? <Link to={`/dreams?create=dream&parent=${area.id}`} aria-label={tr('Add dream: {name}', { name: area.name })}>{tr('Add dream')}</Link>
+          ? <PlaceLink to={`/dreams?create=dream&parent=${area.id}`} aria-label={tr('Add dream: {name}', { name: area.name })}>{tr('Add dream')}</PlaceLink>
           : goalsText(numbers.goals)}
       </span>
     </>

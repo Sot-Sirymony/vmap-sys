@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { History } from 'lucide-react';
 import { tr } from '../../i18n/translate';
 import type { FollowUp } from '../../types/vision';
@@ -8,6 +7,7 @@ import { Modal } from '../common/Modal';
 import { RelativeDate } from '../common/RelativeDate';
 import { StatusBadge } from '../common/StatusBadge';
 import { ICON_SIZE } from '../../design/sizes';
+import { PlaceLink } from '../in-place/PlaceLink';
 
 /**
  * V44 (FR-05) — every action a source has had, newest first, with its status:
@@ -31,7 +31,7 @@ export function FollowUpHistoryButton({ followUps, sourceName }: { followUps: Fo
           <ol className="follow-up-history">
             {followUps.map((row) => (
               <li key={row.id}>
-                <Link to={row.kind === 'TASK' ? `/tasks/${row.recordId}` : `/steps/${row.recordId}`} onClick={() => setOpen(false)}>{row.title}</Link>
+                <PlaceLink to={row.kind === 'TASK' ? `/tasks/${row.recordId}` : `/steps/${row.recordId}`} onClick={() => setOpen(false)}>{row.title}</PlaceLink>
                 <span className="follow-up-history-meta">
                   {row.kind === 'TASK' ? tr('Task') : tr('Step')} · <StatusBadge status={row.status} />
                   {row.date && <> · <RelativeDate date={row.date} completed={row.status === 'COMPLETED'} /></>}

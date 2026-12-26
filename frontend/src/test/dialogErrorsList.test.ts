@@ -101,8 +101,7 @@ const NO_REQUEST = [
   'components/dashboard/BlockedDialog.tsx', 'components/dashboard/PhoneFilters.tsx', 'components/follow-ups/FollowUpHistory.tsx', 'components/layout/CustomiseSidebarDialog.tsx',
   'components/layout/Sidebar.tsx', 'components/plan-builder/BuilderNav.tsx',
   'components/plan-builder/GapSheet.tsx', 'components/plan-builder/Sheet.tsx', 'components/plan-builder/StepNeeds.tsx',
-  'components/plan-builder/parts.tsx', 'components/plan-checklist/NothingNeededDialog.tsx', 'components/record-detail/usePlanRecordDrawer.tsx',
-  'components/record-detail/useRecordDrawer.tsx', 'components/support/useSupportDrawer.tsx',
+  'components/plan-builder/parts.tsx', 'components/plan-checklist/NothingNeededDialog.tsx', 'components/in-place/RecordDrawer.tsx',
   'components/vision-map/tree/PhoneControls.tsx', 'pages/DreamDetailPage.tsx', 'pages/TodayPage.tsx',
 ];
 

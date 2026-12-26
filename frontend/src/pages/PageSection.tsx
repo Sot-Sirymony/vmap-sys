@@ -1,3 +1,4 @@
+import { useFormLayer } from '../components/common/Modal';
 import type { ReactNode } from 'react';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
@@ -32,6 +33,9 @@ type PageSectionProps = {
 // `page-has-heading-one`), subtitle under it, primary action in the title row.
 export function PageSection({ title, subtitle, summary, actions, createAction, titleActions, phoneCompact = false, head, children }: PageSectionProps) {
   const isPhone = useMediaQuery('(max-width:599.95px)');
+  // V121: shown only for its windows.
+  const inWindow = useFormLayer() !== null;
+  if (inWindow) return <>{children}</>;
   const create = createAction && (isPhone ? (
     <Tooltip title={createAction.label}>
       <span>

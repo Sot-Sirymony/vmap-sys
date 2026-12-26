@@ -1,3 +1,6 @@
+import { useRecordsChanged } from '../components/in-place/recordsChanged';
+import { Modal } from '../components/common/Modal';
+import { useFormLayer, usePageParams } from '../components/in-place/formLayer';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
@@ -55,7 +58,7 @@ import { useStoredState } from '../hooks/useStoredState';
 import { suggestForObstacle } from '../utils/nextActionSuggestion';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useListAddress } from '../hooks/useListAddress';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, } from 'react-router';
 import type { BlockedTask, Dream, Goal, Helper, Obstacle, ObstacleRequest, ObstacleStatus, Partner, TaskItem, VisionStep } from '../types/vision';
 import { whoCouldHelp } from '../utils/helperCategories';
 import { obstacleStatusLabels, obstacleTypeLabels, severityLabels } from '../utils/enumLabels';
@@ -125,18 +128,12 @@ export function ObstaclesPage() {
     await crud.reload();
     await followUps.reload();
   });
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = usePageParams();
+  const inWindow = useFormLayer() !== null;
   // V48 (FR-48-15): the extra columns, remembered in this browser.
   const [shownColumns, setShownColumns] = useStoredState<string[]>('vms.obstacles.columns', []);
   // V48 (FR-48-04): obstacles (and the story's other records) open in the record drawer.
   const drawer = useSupportDrawer({
-    onEdit: (kind, id) => {
-      const target = kind === 'obstacle' ? crud.items.find((item) => item.id === id) : undefined;
-      if (target) {
-        startEdit(target);
-      }
-      return Boolean(target);
-    },
     onChanged: () => void crud.reload(),
     extraActions: (kind, id) => {
       const target = kind === 'obstacle' ? crud.items.find((item) => item.id === id) : undefined;
@@ -470,6 +467,15 @@ export function ObstaclesPage() {
 
   // V15 (AH-FR-05, AH-FR-06): while the form is open, the assistant reads it as typed and a card fills one field.
   const formOpen = createOpen || crud.editingId !== null;
+  // V121 (FR-121-17): a step added from the open form, in a window over it, is chosen in the form.
+  useRecordsChanged(() => {
+    if (!token || !formOpen) return;
+    void listSteps(token).then((all) => {
+      const added = all.filter((step) => !steps.some((known) => known.id === step.id));
+      setSteps(all);
+      if (added.length === 1 && !form.text.relatedStepId) form.set('relatedStepId')(String(added[0].id));
+    });
+  });
   const formSource: PageFormSource | null = formOpen ? { itemId: crud.editingId, read: form.read, apply: form.apply } : null;
   const formTopic = formOpen ? { area: 'form', itemId: crud.editingId, title: form.text.title || tr('New obstacle') } : null;
 
@@ -550,7 +556,16 @@ export function ObstaclesPage() {
           onActionCreated={() => void crud.reload()}
         />
       </CrudModalForm>
-      {offerHelp && (
+      {offerHelp && inWindow && (
+        // V121 (FR-121-11): the form was a window, so the offer is one too.
+        <Modal title={tr('Added "{title}". Who or what could help with it?', { title: offerHelp.title })} onClose={() => setOfferHelp(null)}>
+          <div className="row-actions dialog-actions">
+            <Button type="button" onClick={() => { setGetHelp({ obstacle: offerHelp }); setOfferHelp(null); }}>{tr('Find who can help')}</Button>
+            <Button type="button" variant="secondary" onClick={() => setOfferHelp(null)}>{tr('Not now')}</Button>
+          </div>
+        </Modal>
+      )}
+      {offerHelp && !inWindow && (
         // FR-70-04 (D-70-1): after adding, offer the rest of Get help for this obstacle.
         <Alert severity="success" role="status" className="offer-help"
           action={(

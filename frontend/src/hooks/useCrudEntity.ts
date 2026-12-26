@@ -1,3 +1,4 @@
+import { useFormLayer } from '../components/common/Modal';
 import { useRef, useState } from 'react';
 import { useArchive } from '../context/ArchiveContext';
 import { useToast } from '../context/ToastContext';
@@ -62,6 +63,8 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
     deleteMessage = 'Permanently deleted.', undoableArchive = false, planKind,
   } = config;
   const { showToast } = useToast();
+  // V121: the window this form is in, if it is in one.
+  const formLayer = useFormLayer();
   const archives = useArchive();
   const [items, setItems] = useState<T[]>([]);
   // V120 (FR-120-02): a read is under way, and whether one has ever answered.
@@ -140,6 +143,7 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
 
   /** Whether it was saved. A refusal is in `form.failure`, and the form stays open. */
   async function save(request: TRequest) {
+    const adding = editingId === null;
     if (!token) {
       return false;
     }
@@ -150,6 +154,7 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
         { keepsText: true, onGone: () => void reload() }) as Hideable | undefined;
       // Only this record's form: another may have been opened after a long wait.
       setEditingId((current) => (current === editingId ? null : current));
+      if (adding && saved) formLayer?.created((saved as { id: number }).id);
       // FR-94-05: saved is saved. A list that cannot load again is the page's own error.
       await reload();
       // FR-102.1-11 and -12: something new, or moved, under a hidden parent is out of view, and the message says so.

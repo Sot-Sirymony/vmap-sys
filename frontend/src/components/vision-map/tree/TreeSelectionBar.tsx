@@ -48,10 +48,9 @@ type Asked = {
   detail?: string;
 };
 
-const SEND = {
-  archive: { dream: archiveDream, goal: archiveGoal, step: archiveStep, task: archiveTask },
-  delete: { dream: permanentlyDeleteDream, goal: permanentlyDeleteGoal, step: permanentlyDeleteStep, task: permanentlyDeleteTask },
-};
+const sendFor = (action: 'archive' | 'delete') => (action === 'archive'
+  ? { dream: archiveDream, goal: archiveGoal, step: archiveStep, task: archiveTask }
+  : { dream: permanentlyDeleteDream, goal: permanentlyDeleteGoal, step: permanentlyDeleteStep, task: permanentlyDeleteTask });
 
 const planItems = (items: SelectedItem[]) => items.map(({ kind, id }) => ({ kind: PLAN_KIND[kind], id }));
 const rowKey = ({ kind, id }: SelectedItem) => `${kind[0]}${id}`;
@@ -85,7 +84,7 @@ export function TreeSelectionBar({
    * ticked, and Try again repeats only those.
    */
   async function confirm({ action, count, total, left }: Asked) {
-    const result = await runForEach(left.map((_row, index) => index), (index) => SEND[action][left[index].item.kind](token, left[index].item.id),
+    const result = await runForEach(left.map((_row, index) => index), (index) => sendFor(action)[left[index].item.kind](token, left[index].item.id),
       tr('Something went wrong. Please try again.'));
     const kept = result.failed.map(({ id }) => rowKey(left[id].item));
     // A row under a kept row goes with it, so it stays ticked too.

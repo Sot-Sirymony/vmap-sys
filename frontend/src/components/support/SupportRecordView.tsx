@@ -1,5 +1,6 @@
+import { useRecordsChanged } from '../in-place/recordsChanged';
+import { useGo } from '../in-place/useGo';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
 import IconButton from '@mui/material/IconButton';
 import { X } from 'lucide-react';
 import { getCommunicationMessage } from '../../api/communicationApi';
@@ -44,7 +45,7 @@ export function editPathFor(kind: SupportKind, id: number): string {
     case 'helper':
       return `/helpers?edit=${id}`;
     case 'partner':
-      return `/partners/${id}`;
+      return `/partners?edit=${id}`;
     default:
       return `/communication?edit=${id}`;
   }
@@ -54,18 +55,17 @@ export function editPathFor(kind: SupportKind, id: number): string {
  * V48 (FR-48-04): an obstacle, helper, partner or message in the record
  * drawer (BRD 41): what it is, what can be done next, and its story.
  */
-export function SupportRecordView({ token, kind, id, onClose, onOpen, onEdit, onChanged, extraActions }: Readonly<{
+export function SupportRecordView({ token, kind, id, onClose, onOpen, onChanged, extraActions }: Readonly<{
   token: string;
   kind: SupportKind;
   id: number;
   onClose: () => void;
   onOpen: (kind: SupportKind, id: number) => void;
   /** The page edits its own kind of record; other kinds open their own page. */
-  onEdit?: (kind: SupportKind, id: number) => boolean;
   onChanged?: () => void;
   extraActions?: (kind: SupportKind, id: number) => ReactNode;
 }>) {
-  const navigate = useNavigate();
+  const go = useGo();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [story, setStory] = useState<Story | null>(null);
   const [error, setError] = useState('');
@@ -86,6 +86,8 @@ export function SupportRecordView({ token, kind, id, onClose, onOpen, onEdit, on
     setStory(null);
     void load();
   }, [load]);
+  // V121: a window over the drawer saved something.
+  useRecordsChanged(() => void load());
 
   function changed() {
     void load();
@@ -93,9 +95,8 @@ export function SupportRecordView({ token, kind, id, onClose, onOpen, onEdit, on
   }
 
   function edit() {
-    if (!onEdit?.(kind, id)) {
-      navigate(editPathFor(kind, id));
-    }
+    // FR-121-09: the form opens over the drawer.
+    go(editPathFor(kind, id));
   }
 
   const title = loaded ? titleOf(loaded) : '';
@@ -121,7 +122,7 @@ export function SupportRecordView({ token, kind, id, onClose, onOpen, onEdit, on
             )}
             {loaded.kind === 'helper' && <HelperActions token={token} helper={loaded.record} story={story} onChanged={changed} />}
             {loaded.kind === 'partner' && (
-              <Button variant="secondary" onClick={() => navigate(`/communication?create=message&partnerId=${loaded.record.id}`)}>
+              <Button variant="secondary" onClick={() => go(`/communication?create=message&partnerId=${loaded.record.id}`)}>
                 {tr('Write a message')}
               </Button>
             )}
@@ -137,12 +138,12 @@ export function SupportRecordView({ token, kind, id, onClose, onOpen, onEdit, on
 
 /** FR-48-08: a helper offers Write a message when it stands for a partner, else Link to a partner when it can. */
 function HelperActions({ token, helper, story, onChanged }: Readonly<{ token: string; helper: Helper; story: Story | null; onChanged: () => void }>) {
-  const navigate = useNavigate();
+  const go = useGo();
   if (helper.partnerId) {
     const onOne = story?.helpers.filter((row) => row.helperId === helper.id && row.obstacleId) ?? [];
     const obstacle = onOne.length === 1 ? `&obstacleId=${onOne[0].obstacleId}` : '';
     return (
-      <Button variant="secondary" onClick={() => navigate(`/communication?create=message&partnerId=${helper.partnerId}&helperId=${helper.id}${obstacle}`)}>
+      <Button variant="secondary" onClick={() => go(`/communication?create=message&partnerId=${helper.partnerId}&helperId=${helper.id}${obstacle}`)}>
         {tr('Write a message')}
       </Button>
     );

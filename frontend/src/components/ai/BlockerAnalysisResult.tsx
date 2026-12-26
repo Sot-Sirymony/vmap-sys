@@ -1,5 +1,5 @@
+import { PlaceLink } from '../in-place/PlaceLink';
 import { useState } from 'react';
-import { Link as RouterLink } from 'react-router';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
@@ -279,13 +279,13 @@ function BlockerCard({ item, rank, dreamId, task, onBreakDown }: {
         {task && (
           <Button variant="secondary" onClick={() => onBreakDown(task)}>{tr('Break into smaller tasks')}</Button>
         )}
-        <Link component={RouterLink} to={obstacleLink} variant="body2">
+        <Link component={PlaceLink} to={obstacleLink} variant="body2">
           {item.obstacleId ? tr('Open the obstacle') : tr('Record as an obstacle')}
         </Link>
         {!item.hasHelper && (
-          <Link component={RouterLink} to={partnerLink} variant="body2">{tr('Find a helper')}</Link>
+          <Link component={PlaceLink} to={partnerLink} variant="body2">{tr('Find a helper')}</Link>
         )}
-        <Link component={RouterLink} to={editLink} variant="body2">{tr('Edit')}</Link>
+        <Link component={PlaceLink} to={editLink} variant="body2">{tr('Edit')}</Link>
       </Box>
     </Box>
   );
