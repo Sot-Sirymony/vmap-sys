@@ -129,7 +129,7 @@ public class StreamlineReviewService {
         }
         Instant now = Instant.now(clock);
         StreamlineReview review = reviews.save(StreamlineReview.builder()
-                .code(nextCode("SR", reviews.findCodesByUserId(user.getId())))
+                .code(nextCode("SR", lookup.codesForNewRecord(user.getId(), reviews::findCodesByUserId)))
                 .user(user)
                 .goal(goal)
                 .step(step)

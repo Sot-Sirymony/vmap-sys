@@ -56,7 +56,7 @@ public class VisionAreaService {
     public VisionAreaResponse createVisionArea(VisionAreaRequest request) {
         AppUser user = lookup.currentUser();
         VisionArea entity = VisionArea.builder()
-                .code(nextCode("VA", visionAreaRepository.findCodesByUserId(user.getId())))
+                .code(nextCode("VA", lookup.codesForNewRecord(user.getId(), visionAreaRepository::findCodesByUserId)))
                 .user(user)
                 .name(request.name())
                 .description(request.description())

@@ -106,7 +106,7 @@ public class TaskItemService {
         AppUser user = lookup.currentUser();
         VisionStep step = lookup.step(request.stepId());
         TaskItem entity = TaskItem.builder()
-                .code(nextCode("T", taskItemRepository.findCodesByUserId(user.getId())))
+                .code(nextCode("T", lookup.codesForNewRecord(user.getId(), taskItemRepository::findCodesByUserId)))
                 .user(user)
                 .step(step)
                 .title(request.title())
@@ -206,7 +206,7 @@ public class TaskItemService {
         int count = request.rows().size();
         int stepPosition = makeRoomInStep(original, count);
         Integer listPosition = makeRoomInList(original, count);
-        List<String> codes = new ArrayList<>(taskItemRepository.findCodesByUserId(user.getId()));
+        List<String> codes = new ArrayList<>(lookup.codesForNewRecord(user.getId(), taskItemRepository::findCodesByUserId));
         List<TaskItem> created = new ArrayList<>();
         for (int index = 0; index < count; index++) {
             TaskSplitRequest.Row row = request.rows().get(index);

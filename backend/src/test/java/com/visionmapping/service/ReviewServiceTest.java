@@ -1,5 +1,6 @@
 package com.visionmapping.service;
 
+import static org.mockito.Mockito.mock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -68,7 +69,8 @@ class ReviewServiceTest {
     void setUp() {
         EntityLookup lookup = new EntityLookup(userScope, visionAreaRepository, dreamRepository, goalRepository,
                 visionStepRepository, taskItemRepository, partnerRepository, communicationMessageRepository,
-                reviewRepository, obstacleRepository, progressLogRepository);
+                reviewRepository, obstacleRepository, progressLogRepository,
+                mock(com.visionmapping.repository.AppUserRepository.class));
         service = new ReviewService(lookup, new VisionMappingMapper(), reviewRepository, gratitudeEntryRepository,
                 new com.visionmapping.service.support.GrowthClock(java.time.Clock.systemUTC()), verseRepository,
                 new ReviewLinks(lookup, reviewTopItemRepository, reviewDreamDecisionRepository, dreamService),

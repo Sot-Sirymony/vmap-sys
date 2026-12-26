@@ -17,6 +17,12 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## Records created at the same moment
+
+- Creating several records at once (tasks, steps, goals, dreams, vision areas, partners, helpers, reports, issue
+  reports and Streamline reviews) no longer fails with a server error. Each took "the highest code + 1", so two
+  requests could take the same code. A person's new codes are now handed out one at a time.
+
 ## Browser tests in CI
 
 - Every pull request to `main` now runs the browser tests, in four parts, with a real backend and database

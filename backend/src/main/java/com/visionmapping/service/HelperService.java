@@ -106,7 +106,7 @@ public class HelperService {
     public HelperResponse createHelper(HelperRequest request) {
         AppUser user = lookup.currentUser();
         Helper helper = Helper.builder()
-                .code(nextCode("H", helperRepository.findCodesByUserId(user.getId())))
+                .code(nextCode("H", lookup.codesForNewRecord(user.getId(), helperRepository::findCodesByUserId)))
                 .user(user)
                 .build();
         boolean matched = apply(helper, request);
@@ -145,7 +145,7 @@ public class HelperService {
         AppUser user = lookup.currentUser();
         return helperRepository.findFirstByUser_IdAndPartner_IdOrderByIdAsc(user.getId(), partner.getId())
                 .orElseGet(() -> helperRepository.save(Helper.builder()
-                        .code(nextCode("H", helperRepository.findCodesByUserId(user.getId())))
+                        .code(nextCode("H", lookup.codesForNewRecord(user.getId(), helperRepository::findCodesByUserId)))
                         .user(user)
                         .category(category)
                         .kind(HelperKind.PERSON)
@@ -339,7 +339,7 @@ public class HelperService {
         }
         AppUser user = lookup.currentUser();
         return partnerRepository.save(Partner.builder()
-                .code(nextCode("P", partnerRepository.findCodesByUserId(user.getId())))
+                .code(nextCode("P", lookup.codesForNewRecord(user.getId(), partnerRepository::findCodesByUserId)))
                 .user(user)
                 .name(name)
                 .supportType(GapStepService.supportFor(category))
