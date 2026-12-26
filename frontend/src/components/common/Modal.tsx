@@ -1,6 +1,5 @@
-import { Link } from 'react-router';
-import { useFormLayer } from '../in-place/formLayer';
-import { useEffect, useState, type ReactNode } from 'react';
+import type { SetURLSearchParams } from 'react-router';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
@@ -12,6 +11,27 @@ import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
 import { PartErrorBoundary } from './PartErrorBoundary';
 import { useKeyboardInset } from '../../hooks/useKeyboardInset';
+
+/**
+ * V121: a list page shown only for its window. It reads its parameters from here and not from the address,
+ * and draws nothing but what it opens.
+ *
+ * It lives with the dialog that reads it, so that the sign-in page loads no file of its own for it (NFR-100-01).
+ */
+export type FormLayer = {
+  params: URLSearchParams;
+  setParams: SetURLSearchParams;
+  /** A window of this layer is on the screen; the answer is called when it goes. */
+  opened: () => () => void;
+  /** The record the window's form has just added. */
+  created: (id: number) => void;
+  /** D-121-4: the way to the page of the record being edited, shown inside the window. */
+  link?: ReactNode;
+};
+
+export const FormLayerContext = createContext<FormLayer | null>(null);
+
+export const useFormLayer = () => useContext(FormLayerContext);
 
 type ModalProps = {
   title: string;
@@ -77,7 +97,7 @@ export function Modal({ title, children, onClose, footer, fullScreenOnPhone = fa
       </DialogTitle>
       {/* A long sheet with no field inside still scrolls from the keyboard. */}
       <DialogContent ref={setContent} tabIndex={scrolls ? 0 : undefined}><PartErrorBoundary>
-        {layer?.link && <p className="form-window-link"><Link to={layer.link.to}>{layer.link.label}</Link></p>}
+        {layer?.link}
         {children}
       </PartErrorBoundary></DialogContent>
       {footer && (

@@ -8,7 +8,7 @@ import { PartErrorBoundary } from '../common/PartErrorBoundary';
 import { RecordDetail } from '../record-detail/RecordDetail';
 import { SupportRecordView } from '../support/SupportRecordView';
 import type { SupportKind } from '../../types/vision';
-import { useFormLayer } from './formLayer';
+import { useFormLayer } from '../common/Modal';
 import { InPlaceContext, useInPlace, type InPlace } from './InPlaceContext';
 import type { RecordStack } from './useRecordStack';
 

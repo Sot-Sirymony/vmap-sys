@@ -1,14 +1,17 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
+import { lazyPart } from '../common/lazyPart';
 import { useToast } from '../../context/ToastContext';
 import { tr } from '../../i18n/translate';
-import { FormWindow } from './FormWindow';
-import { useFormLayer } from './formLayer';
+import { useFormLayer } from '../common/Modal';
 import { InPlaceContext, type FormTarget, type InPlace } from './InPlaceContext';
-import { RecordDrawer } from './RecordDrawer';
 import { announceRecordsChanged } from './recordsChanged';
 import { DRAWER_KINDS, type DrawerKind } from './target';
 import { useRecordStack } from './useRecordStack';
+
+// Read only when the first record is opened: the app's frame stays light (V100).
+const RecordDrawer = lazyPart(() => import('./RecordDrawer').then((module) => ({ default: module.RecordDrawer })));
+const FormWindow = lazyPart(() => import('./FormWindow').then((module) => ({ default: module.FormWindow })));
 
 /** A page with its own drawer says so, and the shared one then stays away. */
 export const DrawerClaimContext = createContext<(() => () => void) | null>(null);
@@ -64,9 +67,13 @@ export function InPlaceProvider({ children }: Readonly<{ children: ReactNode }>)
     <InPlaceContext.Provider value={inPlace}>
       <DrawerClaimContext.Provider value={claim}>
         {children}
-        {claims === 0 && <RecordDrawer stack={stack} options={{ onChanged: announceRecordsChanged }} />}
+        <Suspense fallback={null}>
+          {claims === 0 && stack.openId !== null && <RecordDrawer stack={stack} options={{ onChanged: announceRecordsChanged }} />}
+        </Suspense>
         {windows.map(({ key, target }) => (
-          <FormWindow key={key} target={target} onDone={(created) => done(key, target, created)} />
+          <Suspense key={key} fallback={null}>
+            <FormWindow target={target} onDone={(created) => done(key, target, created)} />
+          </Suspense>
         ))}
       </DrawerClaimContext.Provider>
     </InPlaceContext.Provider>

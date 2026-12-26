@@ -1,4 +1,4 @@
-import { useFormLayer } from '../components/in-place/formLayer';
+import { useFormLayer } from '../components/common/Modal';
 import { useRef, useState } from 'react';
 import { useArchive } from '../context/ArchiveContext';
 import { useToast } from '../context/ToastContext';

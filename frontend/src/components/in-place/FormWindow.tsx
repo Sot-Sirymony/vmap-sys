@@ -1,16 +1,19 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import Backdrop from '@mui/material/Backdrop';
 import CircularProgress from '@mui/material/CircularProgress';
-import type { SetURLSearchParams } from 'react-router';
+import { Link, type SetURLSearchParams } from 'react-router';
+import { lazyPart } from '../common/lazyPart';
 import { useToast } from '../../context/ToastContext';
 import { tr } from '../../i18n/translate';
 import { PartErrorBoundary } from '../common/PartErrorBoundary';
-import { FormLayerContext, type FormLayer } from './formLayer';
+import { FormLayerContext, type FormLayer } from '../common/Modal';
 import type { FormTarget } from './InPlaceContext';
-import { ContactWindow, DreamWindow } from './SingleWindows';
 
 const page = <T extends string>(load: () => Promise<Record<T, ComponentType>>, name: T) =>
-  lazy(() => load().then((module) => ({ default: module[name] })));
+  lazyPart(() => load().then((module) => ({ default: module[name] })));
+
+const DreamWindow = lazyPart(() => import('./SingleWindows').then((module) => ({ default: module.DreamWindow })));
+const ContactWindow = lazyPart(() => import('./SingleWindows').then((module) => ({ default: module.ContactWindow })));
 
 const PAGES = {
   goal: page(() => import('../../pages/GoalsPage'), 'GoalsPage'),
@@ -74,8 +77,9 @@ export function FormWindow({ target, onDone }: Readonly<{ target: FormTarget; on
 
   const id = Number(params.get('id') ?? params.get('edit'));
   const link = useMemo(() => {
-    if (target.form === 'dream' && params.has('id')) return { to: `/dreams/${params.get('id')}`, label: tr('Open the map') };
-    if (target.form === 'area' && params.has('edit')) return { to: `/dreams?visionAreaId=${params.get('edit')}`, label: tr('View dreams') };
+    const way = (to: string, label: string) => <p className="form-window-link"><Link to={to}>{label}</Link></p>;
+    if (target.form === 'dream' && params.has('id')) return way(`/dreams/${params.get('id')}`, tr('Open the map'));
+    if (target.form === 'area' && params.has('edit')) return way(`/dreams?visionAreaId=${params.get('edit')}`, tr('View dreams'));
     return undefined;
     // Fixed when the window opens: the page takes its parameters away once it has read them.
     // eslint-disable-next-line react-hooks/exhaustive-deps

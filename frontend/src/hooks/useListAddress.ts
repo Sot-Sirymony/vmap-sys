@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useFormLayer } from '../components/in-place/formLayer';
+import { useFormLayer } from '../components/common/Modal';
 import { useLocation, useNavigate } from 'react-router';
 import type { DataTableAddress, SortDirection } from '../components/common/DataTable';
 import { isText, type FilterRule } from '../utils/listFilters';

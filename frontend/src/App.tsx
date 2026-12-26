@@ -12,7 +12,6 @@ import { useKhmerMissing } from './hooks/useKhmerMissing';
 import { useLoadAhead } from './hooks/useLoadAhead';
 import { AuthLayout } from './layouts/AuthLayout';
 import { LoginPage } from './pages/LoginPage';
-import { RegisterPage } from './pages/RegisterPage';
 
 // The authenticated pages are code-split: each becomes its own chunk loaded on
 // navigation, instead of everything shipping in one bundle. This is what keeps
@@ -22,6 +21,8 @@ import { RegisterPage } from './pages/RegisterPage';
 // is lazy() that can load a file again after a failure.
 // V100 (NFR-100-01): the menu and top bar too; the sign-in page does not need them.
 // Only for someone signed in, so the sign-in page does not carry it (NFR-100-01).
+// V100 (NFR-100-01): most visits to the sign-in page never create an account.
+const RegisterPage = lazyPart(() => import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })));
 const StartOnToday = lazyPart(() => import('./components/today/StartOnToday').then((m) => ({ default: m.StartOnToday })));
 const AppLayout = lazyPart(() => import('./components/layout/AppLayout').then((m) => ({ default: m.AppLayout })));
 const DashboardPage = lazyPart(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
@@ -139,7 +140,7 @@ export function App() {
       <LanguageSync />
       <Routes>
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/register" element={<Suspense fallback={<Loading />}><RegisterPage /></Suspense>} />
         {/* Public: recovery is for users who cannot sign in. */}
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />

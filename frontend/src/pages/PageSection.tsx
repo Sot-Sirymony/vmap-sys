@@ -1,4 +1,4 @@
-import { useFormLayer } from '../components/in-place/formLayer';
+import { useFormLayer } from '../components/common/Modal';
 import type { ReactNode } from 'react';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
