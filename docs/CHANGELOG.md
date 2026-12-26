@@ -26,6 +26,11 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 - Every other style, the existing Liquid Glass included, looks as before. No account is moved.
 - Not measured: scrolling speed with 100 tasks on a mid-range phone (NFR-102.3-02).
 
+## Browser tests in CI
+
+- Every pull request to `main` now runs the browser tests, in four parts, with a real backend and database
+  (`.github/workflows/e2e.yml`). A test that fails once is tried twice more. Screenshot comparisons are not made there.
+
 ## 102.2.0 — Orbit theme (built; Khmer review and UAT to do)
 
 Implements [BRD 102.2.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102.2.0.md). No migration.
