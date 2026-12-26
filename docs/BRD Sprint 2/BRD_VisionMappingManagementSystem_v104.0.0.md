@@ -235,8 +235,8 @@ How long a round takes a coach today was not measured `[TBC]`. The first test (F
 ### 5.3 Decisions for the product owner
 
 **Answers.** On 26 December 2026 the product owner chose option **A** for all six, after phases 2 to 4 were built on
-those options. Two things are still open: the safeguarding confirmation behind FR-104-11, which is built, and the trials
-of FR-104-41 with real coaches and an admin.
+those options. The same day the product owner confirmed FR-104-11: open alerts go to the new coach of a cohort. Still
+open are the trials of FR-104-41 with real coaches and an admin.
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
@@ -265,7 +265,7 @@ The requirements are written for the recommended option of every decision. They 
 | FR-104-08 | When alerts, the list or a summary cannot be loaded, the page says which part is missing and offers **Try again**. It never looks as if there were no alerts. |
 | FR-104-09 | All open alerts are shown, the oldest first. Alerts already checked in are behind "Show earlier alerts". |
 | FR-104-10 | An open alert is announced as chosen in D-104-3. The announcement holds no name and no text, and goes away when the last open alert is checked in. |
-| FR-104-11 | When a cohort gets a new coach, open alerts of its members go to the new coach. **Assumption:** the safeguarding policy agrees; to be confirmed before building. |
+| FR-104-11 | When a cohort gets a new coach, open alerts of its members go to the new coach. Confirmed by the product owner on 26 Dec 2026, after it was built. |
 
 ### 6.2 WP2 One participant
 
@@ -450,7 +450,7 @@ are overdue than the participant's page shows. Phase 2 must settle this first `[
 |---|---|
 | Product owner | Answers D-104-1 to D-104-6; accepts each phase |
 | Lead coach | Checks the reasons, the words and the order of the Coaching page |
-| Person responsible for safeguarding `[TBC]` | Confirms FR-104-10 and FR-104-11 |
+| Person responsible for safeguarding `[TBC]` | Confirms FR-104-10. FR-104-11 was confirmed by the product owner on 26 Dec 2026 |
 | Program admin | Tries Cohorts, Users and the log in UAT |
 | Khmer reviewer | Checks the new texts and the names of events |
 | Developer (Claude Code) | Builds the phases, tests and documentation |
