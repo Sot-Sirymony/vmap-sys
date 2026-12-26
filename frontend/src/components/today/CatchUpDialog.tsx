@@ -24,6 +24,8 @@ export type CatchUpActions = {
   onSaveFocus: (items: { kind: 'STEP' | 'TASK'; id: number }[]) => Promise<void>;
   /** Archives the item (V29: no reason box). */
   onArchive: (item: DailyPlanItem) => Promise<void>;
+  /** V102 (R-7): the question before archiving a step, with the number of its tasks. */
+  archiveQuestion: (item: DailyPlanItem) => Promise<string>;
 };
 
 /**
@@ -49,6 +51,8 @@ export function CatchUpDialog({ today, items, focus, actions, onClose }: Readonl
   const [outcomes, setOutcomes] = useState<Outcome[]>([]);
   const [status, setStatus] = useState<SaveStatus>('idle');
   const [error, setError] = useState('');
+  const [question, setQuestion] = useState('');
+  const [archiving, setArchiving] = useState(false);
 
   const item = items[index];
   const finished = index >= items.length;
@@ -73,6 +77,7 @@ export function CatchUpDialog({ today, items, focus, actions, onClose }: Readonl
   };
 
   const doToday = async (replacing?: DailyPlanItem) => {
+    setArchiving(false);
     const inFocus = focus.some((row) => itemKey(row) === itemKey(item));
     if (inFocus) {
       next('focus');
@@ -93,6 +98,7 @@ export function CatchUpDialog({ today, items, focus, actions, onClose }: Readonl
   };
 
   const archive = async () => {
+    setArchiving(true);
     setStatus('saving');
     try {
       await actions.onArchive(item);
@@ -100,6 +106,18 @@ export function CatchUpDialog({ today, items, focus, actions, onClose }: Readonl
     } catch (failure) {
       failed(failure);
     }
+  };
+
+  /** V102 (FR-102-09): a task goes with one press, because Undo follows; a step is asked about with its tasks. */
+  const startArchive = async () => {
+    if (item.kind === 'TASK') {
+      await archive();
+      return;
+    }
+    setStatus('saving');
+    setQuestion(await actions.archiveQuestion(item));
+    setStatus('idle');
+    setMode('archive');
   };
 
   const count = (outcome: Outcome) => outcomes.filter((value) => value === outcome).length;
@@ -137,7 +155,7 @@ export function CatchUpDialog({ today, items, focus, actions, onClose }: Readonl
     footer = (
       <>
         <Button variant="text" disabled={busy} onClick={() => next('skipped')}>{tr('Skip')}</Button>
-        <Button variant="secondary" disabled={busy} onClick={() => setMode('archive')}>{tr('Archive')}</Button>
+        <Button variant="secondary" disabled={busy} onClick={() => void startArchive()}>{tr('Archive')}</Button>
         <Button variant="secondary" disabled={busy} onClick={() => setMode('move')}>{tr('Move')}</Button>
         <Button variant="secondary" disabled={busy} onClick={() => void doToday()}>{tr('Do today')}</Button>
         <Button disabled={busy} onClick={() => {
@@ -184,16 +202,14 @@ export function CatchUpDialog({ today, items, focus, actions, onClose }: Readonl
               slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: today } }} />
           )}
           {mode === 'archive' && (
-            <Typography variant="body2">
-              {tr('Archive "{title}"? It leaves your plan and Today. You can restore it later.', { title: item.title })}
-            </Typography>
+            <Typography variant="body2">{question}</Typography>
           )}
           {mode === 'focusFull' && (
             <FocusFullChoice title={item.title} focus={focus} busy={busy}
               onReplace={(out) => void doToday(out)}
               onKeep={() => setMode('choose')} />
           )}
-          <SaveState status={status} message={error} onRetry={() => (mode === 'archive' ? void archive() : void doToday())} />
+          <SaveState status={status} message={error} onRetry={() => (archiving ? void archive() : void doToday())} />
           {mode === 'move' && item.dueDate && (
             <Typography variant="caption" color="text.secondary">
               {tr('Tomorrow is {date}; next week starts {monday}.', { date: dayText(addDaysIso(today, 1), 'short'), monday: dayText(nextMondayIso(today), 'short') })}

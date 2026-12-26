@@ -1,21 +1,16 @@
-import { useEffect, useState } from 'react';
+import { Link as RouterLink } from 'react-router';
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { Link as RouterLink } from 'react-router';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis } from 'recharts';
-import { getGrowthDashboard } from '../../api/growthApi';
 import { useI18n } from '../../i18n/I18nContext';
-import { useHideWisdom } from '../../hooks/useHideWisdom';
+import { useIsPhone } from '../../hooks/useScreenSize';
 import type { GrowthDashboard, Measure } from '../../types/growth';
 import { CHAIN_LABELS } from '../../utils/chains';
-import { BAND_LABELS, LAUNCH_STAGE_LABELS } from '../../utils/growthContent';
-import { useIsCompact, useIsPhone } from '../../hooks/useScreenSize';
-import { ProgressBar } from '../common/ProgressBar';
-import { MobileCollapse } from '../dashboard/MobileCollapse';
+import { BAND_LABELS } from '../../utils/growthContent';
+import { RoutineChart } from '../dashboard/charts';
 import { cardSurface } from '../dashboard/surface';
-import { GrowthProgressChart } from './GrowthProgressChart';
+import { growthWeeks } from './growthWeeks';
 
 /** V78 (FR-78-03, R2-006): sections divided by space and a thin line, not stacked cards. */
 const sectionSx = { pt: 2, borderTop: '1px solid var(--divider)' } as const;
@@ -32,131 +27,73 @@ const MEASURE_LABELS: Record<string, string> = {
   stepsWithoutBackup: 'Open steps with no backup path',
 };
 
+/** Diligence and steps done have no value until a week is planned. */
+const isUnmeasured = (measure: Measure) => measure.value == null;
+
 /**
- * V66 (GS-FR-32, BR-09): the dashboard's growth view: the current dream's
- * launch stage, this week, the three framework panels against their targets
- * and, from V67 (GW-FR-12), a Routine chart and a Progress chart over 12 weeks.
- * Hide the wisdom tools (GW-FR-15) hides the Wisdom panel and the Routine chart.
- * Shows nothing if it cannot load.
+ * V66 (GS-FR-32, BR-09): this week, the three framework panels against their
+ * targets and, from V67 (GW-FR-12), a Routine chart over 12 weeks. Hide the
+ * wisdom tools (GW-FR-15) hides the Wisdom panel and the Routine chart.
+ * V102 (FR-102-18): the content of the topic Habits and growth; the current
+ * dream moved to the first screen and the Progress chart to its own topic.
  */
-export function GrowthDashboardPanel({ token }: { token: string }) {
+export function GrowthDashboardPanel({ data, hideWisdom }: Readonly<{ data: GrowthDashboard; hideWisdom: boolean }>) {
   const { t } = useI18n();
-  const [data, setData] = useState<GrowthDashboard | null>(null);
-  const { hidden: hideWisdom } = useHideWisdom(token);
-  const compact = useIsCompact();
-
-  useEffect(() => {
-    let live = true;
-    getGrowthDashboard(token).then((next) => live && setData(next)).catch(() => live && setData(null));
-    return () => {
-      live = false;
-    };
-  }, [token]);
-
-  if (!data) return null;
   const week = data.thisWeek;
-  // V67 (GW-FR-12): 12 weeks, the current week last and labelled "This week"; nothing to measure is a gap.
-  const chart = data.weeks.map((point, index) => ({
-    week: index === data.weeks.length - 1 ? t('This week') : point.weekStart.slice(5),
-    days: point.completeDays ?? 0,
-    diligence: point.taskDiligencePercent ?? null,
-    steps: point.stepsDonePercent ?? null,
-    tasks: point.tasksDonePercent ?? null,
-  }));
-  // An empty 12 weeks drew bare axes; say so in words instead.
-  const hasRoutine = chart.some((point) => point.days > 0);
-  const hasProgress = chart.some((point) => point.diligence != null || point.steps != null || point.tasks != null);
-  // V89 (FR-89-13): the folded card's one-line answer on a phone.
-  const answer = data.currentDreamTitle
-    ? t('{title}, {done} of {total} goals done', { title: data.currentDreamTitle, done: data.launchStage.goalsDone, total: data.launchStage.goalsTotal })
-    : t('No current dream yet');
+  const weeks = growthWeeks(data);
+  const wisdom = hideWisdom ? [] : data.wisdom;
+  const waiting = [...wisdom, ...data.mentoring, ...data.dreamConversion].filter(isUnmeasured);
+  const measured = (measures: Measure[]) => measures.filter((measure) => !isUnmeasured(measure));
+  const waitingNames = waiting.map((measure) => `${t(MEASURE_LABELS[measure.key] ?? measure.key)}${measure.target == null ? '' : ` (${t('target {target}', { target: measure.target })})`}`).join(', ');
 
   return (
-    <MobileCollapse name="growth" label={t('Growth')} summary={answer}>
-    {/* V89 (FR-89-17): below 900 px the panel sits in a card, like the sections around it. */}
-    <Box component="section" aria-label={t('Growth')} sx={compact ? { ...cardSurface, display: 'grid', gap: 2 } : { display: 'grid', gap: 2, mb: 2 }}>
-      <Box sx={compact ? undefined : sectionSx}>
-          <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' } }}>
-            <Box sx={{ flex: 1 }}>
-              <Typography variant="subtitle1" component="h2">
-                {data.currentDreamTitle
-                  ? t('Current dream: {title}', { title: data.currentDreamTitle })
-                  : t('No current dream yet')}
-              </Typography>
-              {data.currentDreamTitle ? (
-                <>
-                  <Typography variant="body2">
-                    {t('{stage}: {done} of {total} goals done', {
-                      stage: t(LAUNCH_STAGE_LABELS[data.launchStage.stage]), done: data.launchStage.goalsDone, total: data.launchStage.goalsTotal,
-                    })}
-                  </Typography>
-                  <ProgressBar value={data.launchStage.percent} />
-                </>
-              ) : (
-                <Link component={RouterLink} to="/dreams" className="dash-link">{t('Choose your current dream')}</Link>
-              )}
-            </Box>
-            <Box>
-              <Typography variant="body2">
-                {t('This week: {days} complete days, diligence {diligence}, {done} of {planned} planned steps done', {
-                  days: week.daysComplete,
-                  diligence: week.taskDiligencePercent == null ? t('not scored') : `${week.taskDiligencePercent}%`,
-                  done: week.stepsDone,
-                  planned: week.stepsPlanned,
-                })}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                {[
-                  data.profileBand ? t('Profile: {band}', { band: t(BAND_LABELS[data.profileBand]) }) : null,
-                  data.focusChain ? t('Focus chain: {chain}', { chain: t(CHAIN_LABELS[data.focusChain]) }) : null,
-                ].filter(Boolean).join(' · ')}
-              </Typography>
-            </Box>
-          </Stack>
+    <Box component="section" aria-labelledby="growth-week" sx={{ ...cardSurface, display: 'grid', gap: 2 }}>
+      <Box>
+        <Typography variant="subtitle1" component="h3" id="growth-week">{t('This week')}</Typography>
+        <Typography variant="body2">
+          {t('This week: {days} complete days, diligence {diligence}, {done} of {planned} planned steps done', {
+            days: week.daysComplete,
+            diligence: week.taskDiligencePercent == null ? t('not scored') : `${week.taskDiligencePercent}%`,
+            done: week.stepsDone,
+            planned: week.stepsPlanned,
+          })}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          {[
+            data.profileBand ? t('Profile: {band}', { band: t(BAND_LABELS[data.profileBand]) }) : null,
+            data.focusChain ? t('Focus chain: {chain}', { chain: t(CHAIN_LABELS[data.focusChain]) }) : null,
+          ].filter(Boolean).join(' · ')}
+        </Typography>
       </Box>
       <Box sx={{ ...sectionSx, display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', md: hideWisdom ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)' } }}>
-        {!hideWisdom && <MeasurePanel title={t('Wisdom-based management')} measures={data.wisdom} link="/daily-log" />}
-        <MeasurePanel title={t('Super-achiever management')} measures={data.mentoring} link="/modules" />
-        <MeasurePanel title={t('Dream conversion system')} measures={data.dreamConversion} link="/steps" />
+        {!hideWisdom && <MeasurePanel title={t('Wisdom-based management')} measures={measured(data.wisdom)} link="/daily-log" />}
+        <MeasurePanel title={t('Super-achiever management')} measures={measured(data.mentoring)} link="/modules" />
+        <MeasurePanel title={t('Dream conversion system')} measures={measured(data.dreamConversion)} link="/steps" />
       </Box>
-      <Box sx={{ ...sectionSx, display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: hideWisdom ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))', md: hideWisdom ? '1fr' : 'repeat(2, 1fr)' } }}>
-        {!hideWisdom && (
-          <Box component="section" aria-label={t('Routine')}>
-              <Typography variant="subtitle1" component="h2">{t('Routine')}</Typography>
-              <Typography variant="body2" color="text.secondary">
-                {t('Streak: {days} days', { days: data.streak })} · {t('Longest streak: {days} days', { days: data.longestStreak ?? 0 })}
-              </Typography>
-              {!hasRoutine ? (
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-                  {t('No complete Daily Log days in the last 12 weeks yet.')}{' '}
-                  <Link component={RouterLink} to="/daily-log">{t('Open the Daily Log')}</Link>
-                </Typography>
-              ) : (
-              <Box sx={{ height: 220 }} role="img" aria-label={t('Complete Daily Log days per week, last 12 weeks')}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chart} margin={{ top: 8, right: 16, bottom: 0, left: -16 }}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="week" fontSize={12} />
-                    <YAxis domain={[0, 7]} allowDecimals={false} fontSize={12} />
-                    <RechartsTooltip />
-                    <Bar dataKey="days" name={t('Complete days')} fill="var(--palette-primary-main, #1976d2)" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </Box>
-              )}
-          </Box>
-        )}
-        <Box component="section" aria-label={t('Progress')}>
-            <Typography variant="subtitle1" component="h2">{t('Progress')}</Typography>
-            {!hasProgress ? (
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-                {t('Nothing to chart yet. Lines appear once a week has planned steps or tasks.')}
-              </Typography>
-            ) : <GrowthProgressChart weeks={chart} />}
+      {/* V102 (FR-102-20): figures with nothing to measure yet share one line. */}
+      {waiting.length > 0 && (
+        <Typography variant="body2" color="text.secondary">
+          {t(weeks.slice(0, -1).some((point) => point.steps != null)
+            ? '{n} figure(s) start when you plan this week: {names}.'
+            : '{n} figure(s) start when you plan your first week: {names}.', { n: waiting.length, names: waitingNames })}{' '}
+          <Link component={RouterLink} to="/tasks?view=week">{t('Plan your week')}</Link>
+        </Typography>
+      )}
+      {!hideWisdom && (
+        <Box component="section" aria-labelledby="growth-routine" sx={sectionSx}>
+          <Typography variant="subtitle1" component="h3" id="growth-routine">{t('Routine')}</Typography>
+          <Typography variant="body2" color="text.secondary">
+            {t('Streak: {days} days', { days: data.streak })} · {t('Longest streak: {days} days', { days: data.longestStreak ?? 0 })}
+          </Typography>
+          {weeks.some((point) => point.days > 0) ? <RoutineChart weeks={weeks} /> : (
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+              {t('No complete Daily Log days in the last 12 weeks yet.')}{' '}
+              <Link component={RouterLink} to="/daily-log">{t('Open the Daily Log')}</Link>
+            </Typography>
+          )}
         </Box>
-      </Box>
+      )}
     </Box>
-    </MobileCollapse>
   );
 }
 
@@ -183,7 +120,7 @@ function MeasurePanel({ title, measures, link }: { title: string; measures: Meas
   const phone = useIsPhone();
   return (
     <Box>
-        <Typography variant="subtitle2" component="h3">
+        <Typography variant="subtitle2" component="h4">
           <Link component={RouterLink} to={link} className="dash-link">{title}</Link>
         </Typography>
         <Stack component="dl" spacing={0.5} sx={{ m: 0, mt: 1 }}>

@@ -25,6 +25,47 @@ const MAIN_PAGES: ((seed: Seed) => string)[] = [
   () => '/strengths',
   () => '/assessment',
   () => '/insights',
+  // V105 (FR-105-15): every other page of a signed-in person.
+  () => '/daily-log',
+  () => '/verses',
+  () => '/journal',
+  () => '/profile-assessment',
+  () => '/passion-check',
+  () => '/setbacks',
+  () => '/criticism-log',
+  () => '/character-log',
+  () => '/relationship-log',
+  () => '/chain-plans',
+  () => '/build-my-plan',
+  () => '/modules',
+  () => '/modules/1',
+  () => '/plan/new',
+  () => '/vision-map/timeline',
+  () => '/vision-map/report',
+  () => '/vision-map/reports',
+  () => '/steps/undated',
+  () => '/work-style',
+  () => '/reviews/history',
+  () => '/streamline',
+  () => '/streamline/new',
+  () => '/import-export',
+  () => '/issue-reports',
+  () => '/dream-coach',
+  () => '/connect/claude',
+  () => '/settings/appearance',
+  () => '/settings/security',
+  () => '/settings/account',
+  () => '/settings/appearance#theme',
+  () => '/settings/appearance#colours',
+  () => '/settings/appearance#font',
+  () => '/settings/appearance#style',
+  () => '/settings/appearance#menu',
+  () => '/settings/account#reminders',
+  () => '/settings/account#assistant',
+  () => '/settings/account#data',
+  () => '/settings/account#delete',
+  (seed) => `/dreams/${seed.dreamId}/build`,
+  (seed) => `/partners/${seed.partnerId}`,
 ];
 
 let seed: Seed;
@@ -74,7 +115,7 @@ async function solidPrimaryButtons(page: Page) {
 for (const language of ['en', 'km'] as const) {
   for (const width of [1366, 390]) {
     test(`each main page has one solid primary button and no status row wash (${language}, ${width} px)`, async ({ page }) => {
-      test.setTimeout(180_000);
+      test.setTimeout(420_000);
       await page.addInitScript((lang) => window.localStorage.setItem('vms.language', lang), language);
       await page.setViewportSize({ width, height: width > 400 ? 768 : 844 });
       await signIn(page, seed.email);
@@ -100,7 +141,7 @@ test('Steps shows the overdue step in words, in a date column, with no row colou
   await settle(page);
   expect(await page.locator('main .row-overdue').count()).toBeGreaterThan(0);
   await expect(page.getByRole('columnheader', { name: /^Target/ }).first()).toBeVisible();
-  await expect(page.locator('main').getByText(/overdue/i).first()).toBeVisible();
+  await expect(page.locator('main tbody').getByText(/overdue/i).first()).toBeVisible();
   expect(await colouredRows(page)).toBe(0);
 });
 

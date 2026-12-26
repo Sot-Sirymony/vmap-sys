@@ -158,6 +158,7 @@ public class TaskRepeatRuleService {
                 .repeatRuleId(rule.getId())
                 .build();
         created.checkNewTask(clock);
+        created.copyVisibilityFrom(template);
         TaskItem saved = taskItemRepository.save(created);
         statusHistory.record(saved, null);
         progress.recalculateStep(rule.getStep());

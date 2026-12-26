@@ -17,6 +17,8 @@ const SHORTCUTS: { keys: string; action: string }[] = [
   { keys: 'j / k', action: tr('Move to the next or previous row or card') },
   { keys: 'Enter · o', action: tr('Open the focused row or card') },
   { keys: 'x', action: tr('Select or clear the focused row') },
+  { keys: 's · p · d', action: tr('Change the status, priority or date of the focused row or card') },
+  { keys: 'u', action: tr('Undo the newest change') },
   { keys: 'Esc', action: tr('Close the drawer, menu or dialog') },
   { keys: '↑ ↓ → ← · Enter · N', action: tr('Vision Map: move, expand, rename, add child') },
 ];

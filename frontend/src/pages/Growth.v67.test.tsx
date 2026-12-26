@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as dailyPlanApi from '../api/dailyPlanApi';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
@@ -39,8 +39,14 @@ beforeAll(() => {
   } as unknown as typeof ResizeObserver;
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
+  // Eight in the morning of the log's day, so Reflect does not open by itself (D-101-4).
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-02-28T08:00:00Z') });
   resetHideWisdom();
   vi.mocked(growthApi.getGrowthSettings).mockResolvedValue({ hideWisdom: false });
   vi.mocked(visionAreaApi.listVisionAreas).mockResolvedValue([aVisionArea({ id: 3, name: 'Health' })]);
@@ -74,10 +80,12 @@ describe('Daily Log in five steps (V67 GW-FR-01 to GW-FR-05, GW-FR-09)', () => {
     renderPage(<DailyLogPage />);
     expect(await screen.findByText('1. Read: Proverbs 28')).toBeInTheDocument();
     expect(screen.getByText('2. Capture: your verse of the day')).toBeInTheDocument();
-    expect(screen.getByText('3. Plan: one action, the Next dream step and your top 3')).toBeInTheDocument();
+    expect(screen.getByText('3. Plan: one action for today')).toBeInTheDocument();
     expect(screen.getByText('4. Execute: score your top 3')).toBeInTheDocument();
     expect(screen.getByText('5. Reflect: this evening')).toBeInTheDocument();
-    expect(screen.getByText('0 of 4 required steps done')).toBeInTheDocument();
+    expect(screen.getByText('Today · 0 of 4 done · 2 days in a row')).toBeInTheDocument();
+    expect(await screen.findByText('Nothing to score: no top 3 today')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^4\. Execute/ }));
     expect(await screen.findByText('No top 3 for today. Add them in Plan.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Extra reading \(optional\)/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Proverbs 29' }));
@@ -89,10 +97,12 @@ describe('Daily Log in five steps (V67 GW-FR-01 to GW-FR-05, GW-FR-09)', () => {
     vi.mocked(growthApi.getTopThree).mockResolvedValue({ ...top, items: [] });
     vi.mocked(growthApi.createVerse).mockResolvedValue({} as never);
     renderPage(<DailyLogPage />);
-    expect(await screen.findByRole('button', { name: 'Show the chapter' })).toHaveAttribute('aria-expanded', 'true');
-    const verse = screen.getByRole('button', { name: 'Verse 2' });
+    expect(await screen.findByRole('button', { name: /^1\. Read/ })).toHaveAttribute('aria-expanded', 'true');
+    const verse = screen.getByRole('button', { name: /^2 / });
     await userEvent.click(verse);
     expect(verse).toHaveAttribute('aria-pressed', 'true');
+    // V101 (FR-101-15): the next press opens step 2 with the verse filled in.
+    await userEvent.click(screen.getByRole('button', { name: 'Capture this verse' }));
     const form = screen.getByRole('form', { name: 'Verse of the day' });
     expect(within(form).getByRole('textbox', { name: 'Reference' })).toHaveValue('Proverbs 28:2');
     await userEvent.type(within(form).getByRole('textbox', { name: 'In my own words' }), 'Order needs one leader');
@@ -107,13 +117,14 @@ describe('Daily Log in five steps (V67 GW-FR-01 to GW-FR-05, GW-FR-09)', () => {
     vi.mocked(growthApi.getTopThree).mockResolvedValue({ ...top, items: [] });
     vi.mocked(growthApi.createVerse).mockResolvedValue({} as never);
     renderPage(<DailyLogPage />);
-    expect(await screen.findByRole('button', { name: 'Show the chapter' })).toHaveAttribute('aria-expanded', 'true');
-    await userEvent.click(screen.getByRole('button', { name: 'Verse 1' }));
+    expect(await screen.findByRole('button', { name: /^1\. Read/ })).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(screen.getByRole('button', { name: /^1 / }));
+    await userEvent.click(screen.getByRole('button', { name: /^2\. Capture/ }));
     const form = screen.getByRole('form', { name: 'Verse of the day' });
     const reference = within(form).getByRole('textbox', { name: 'Reference' });
     await userEvent.clear(reference);
     await userEvent.type(reference, 'Proverbs 3:5');
-    expect(screen.getByRole('button', { name: 'Verse 1' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: /^1 / })).toHaveAttribute('aria-pressed', 'false');
     await userEvent.type(within(form).getByRole('textbox', { name: 'In my own words' }), 'Trust');
     await userEvent.click(within(form).getByRole('button', { name: 'Save verse' }));
     const request = vi.mocked(growthApi.createVerse).mock.calls[0][1];
@@ -127,7 +138,9 @@ describe('Daily Log in five steps (V67 GW-FR-01 to GW-FR-05, GW-FR-09)', () => {
     vi.mocked(growthApi.scoreTopItem).mockResolvedValue(top);
     vi.mocked(stepApi.updateStepStatus).mockResolvedValue({} as never);
     renderPage(<DailyLogPage />);
-    const execute = (await screen.findByText('4. Execute: score your top 3')).closest('.MuiCard-root') as HTMLElement;
+    const toggle = await screen.findByRole('button', { name: /^4\. Execute/ });
+    await userEvent.click(toggle);
+    const execute = toggle.closest('section') as HTMLElement;
     await within(execute).findByText('Call the bank');
     await userEvent.click(within(within(execute).getByRole('group', { name: 'Right thing?' })).getByRole('button', { name: 'Yes' }));
     expect(growthApi.scoreTopItem).toHaveBeenCalledWith('token', '2027-02-28', expect.objectContaining({ kind: 'TASK', itemId: 4, rightThing: true }));
@@ -142,6 +155,7 @@ describe('Daily Log in five steps (V67 GW-FR-01 to GW-FR-05, GW-FR-09)', () => {
     vi.mocked(growthApi.getTopThree).mockResolvedValue({ ...top, items: [] });
     vi.mocked(growthApi.saveDailyLog).mockResolvedValue(aLog());
     renderPage(<DailyLogPage />);
+    await userEvent.click(await screen.findByRole('button', { name: /^5\. Reflect/ }));
     const box = await screen.findByRole('textbox', { name: 'What happened? (optional)' });
     fireEvent.change(box, { target: { value: 'x'.repeat(2001) } });
     expect(screen.getByText('Keep it to 2,000 characters.')).toBeInTheDocument();

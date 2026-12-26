@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router';
+import { offered } from '../utils/visibility';
 import { FormEvent, useEffect, useState } from 'react';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -64,7 +65,7 @@ function nowForDateTimeInput(): string {
 
 /** Design review FINDING-001: "Nov 1, 2026", not the stored "2026-11-01T18:00:00". */
 export function reviewDay(review: Review) {
-  return formatDate(new Date(review.reviewDate), { year: true });
+  return formatDate(new Date(review.reviewDate));
 }
 
 function optionalNumber(value: string) {
@@ -224,6 +225,8 @@ export function ReviewsHistoryPage() {
   });
 
   const hasFilters = Boolean(searchTerm || filterReviewType || filterLetterRank || filterVisionAreaId || filterDreamId);
+  // V99 (FR-99-23): with nothing to filter, the explanation comes first.
+  const nothingYet = !crud.loading && crud.items.length === 0 && !hasFilters;
   // FR-57.4-style: only letters actually in use are offered.
   const letterRankOptions = letterRankFilterOptions(crud.items);
 
@@ -332,7 +335,7 @@ export function ReviewsHistoryPage() {
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': 'Vision Area' }} displayEmpty value={relatedVisionAreaId} onChange={(event) => handleVisionAreaChange(event.target.value)}>
             <MenuItem value="">{tr('None')}</MenuItem>
-            {visionAreas.map((area) => <MenuItem value={String(area.id)} key={area.id}>{area.name}</MenuItem>)}
+            {offered(visionAreas, relatedVisionAreaId).map((area) => <MenuItem value={String(area.id)} key={area.id}>{area.name}</MenuItem>)}
           </Select>
         </FormControl>
       </Field>
@@ -341,7 +344,7 @@ export function ReviewsHistoryPage() {
         <FormControl fullWidth size="small">
           <Select SelectDisplayProps={{ 'aria-label': 'Dream' }} displayEmpty value={relatedDreamId} onChange={(event) => setRelatedDreamId(event.target.value)}>
             <MenuItem value="">{tr('None')}</MenuItem>
-            {formDreams.map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}</MenuItem>)}
+            {offered(formDreams, relatedDreamId).map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}</MenuItem>)}
           </Select>
         </FormControl>
       </Field>
@@ -401,7 +404,7 @@ export function ReviewsHistoryPage() {
       </CrudModalForm>
       {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
-      <FilterPanel activeCount={[searchTerm, filterReviewType, filterLetterRank, filterVisionAreaId, filterDreamId].filter(Boolean).length}>
+      <FilterPanel activeCount={[searchTerm, filterReviewType, filterLetterRank, filterVisionAreaId, filterDreamId].filter(Boolean).length} emptyList={nothingYet}>
         <SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel="reviews" />
         <FilterSelect
           label={tr('Review Type')}
@@ -440,7 +443,7 @@ export function ReviewsHistoryPage() {
             pageResetKey={`${searchTerm}|${filterReviewType}|${filterLetterRank}|${filterVisionAreaId}|${filterDreamId}`}
             defaultSortKey="reviewDate"
             defaultSortDirection="desc"
-            rowClassName={(review) => (review.archived ? 'row-archived' : '')}
+            rowClassName={(review) => (review.archived ? 'row-archived says-archived' : '')}
             selection={{
               selectedIds,
               onChange: setSelectedIds,
@@ -450,7 +453,7 @@ export function ReviewsHistoryPage() {
                   selectedIds={selectedIds}
                   onSelectionChange={setSelectedIds}
                   items={crud.items}
-                  entityLabel={tr('review(s)')}
+                  entityLabel={tr('reviews')} singularLabel={tr('review')}
                   onArchive={crud.archiveMany}
                   onRestore={crud.restoreMany}
                   onDeletePermanently={crud.permanentlyDeleteMany}
@@ -460,6 +463,7 @@ export function ReviewsHistoryPage() {
           />
         </CardContent>
       </Card>
+      {nothingYet && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
     </PageSection>
   );
 }

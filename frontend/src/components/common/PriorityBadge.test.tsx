@@ -10,7 +10,7 @@ describe('PriorityBadge', () => {
   it('renders the priority label', () => {
     render(<PriorityBadge priority="CRITICAL" />);
 
-    expect(screen.getByText('CRITICAL')).toBeInTheDocument();
+    expect(screen.getByText('Critical')).toBeInTheDocument();
   });
 
   it('gives every level its own color, including HIGH vs CRITICAL', () => {
@@ -25,7 +25,7 @@ describe('PriorityBadge', () => {
 
     // HIGH and CRITICAL used to render as the same red chip, which made the top
     // of the escalation scale unreadable. All four levels must now differ.
-    const shades = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].map(
+    const shades = ['Low', 'Medium', 'High', 'Critical'].map(
       (level) => getComputedStyle(chipFor(level)).backgroundColor,
     );
 

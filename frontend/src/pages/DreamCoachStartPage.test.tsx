@@ -23,12 +23,18 @@ function Landing() {
   return <p>{`Builder ${location.pathname} ${JSON.stringify(location.state)}`}</p>;
 }
 
+function Elsewhere() {
+  const location = useLocation();
+  return <p>{`Elsewhere ${location.pathname}${location.search}`}</p>;
+}
+
 function renderPage(path = '/plan/new') {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/plan/new" element={<DreamCoachStartPage />} />
         <Route path="/dreams/:dreamId/build" element={<Landing />} />
+        <Route path="*" element={<Elsewhere />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -87,17 +93,21 @@ describe('DreamCoachStartPage (V31 v1 step 1)', () => {
     vi.mocked(createVisionArea).mockResolvedValue({ ...career, id: 7, name: 'Health' });
     renderPage();
 
-    expect(await screen.findByText(/AI suggestions are off/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Health' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Health' }));
+    // V99 (FR-99-18): nothing about AI where it would not help.
+    expect(screen.queryByText(/AI suggestions are off/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Word it for me' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
 
+    // V99 (FR-99-17): the fields at once, and one button that saves.
+    expect(screen.getAllByText('AI suggestions are off.')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Help me make it clear' })).not.toBeInTheDocument();
-    await userEvent.type(screen.getByRole('textbox', { name: /Your dream, in your own words/ }), 'Run a half marathon');
-    await userEvent.click(screen.getByRole('button', { name: 'Fill in the details myself' }));
-    expect(screen.getByRole('textbox', { name: 'Dream' })).toHaveValue('Run a half marathon');
-    await userEvent.click(screen.getByRole('button', { name: 'This is right, save it and plan' }));
+    expect(screen.queryByRole('textbox', { name: /in your own words/ })).not.toBeInTheDocument();
+    const save = screen.getByRole('button', { name: 'Save my dream and plan' });
+    expect(document.querySelectorAll('.MuiButton-contained.MuiButton-colorPrimary')).toHaveLength(1);
+    expect(save).toBeDisabled();
+    await userEvent.type(screen.getByRole('textbox', { name: 'Dream' }), 'Run a half marathon');
+    await userEvent.click(save);
 
     expect(await screen.findByText(/Builder \/dreams\/9\/build/)).toBeInTheDocument();
     expect(createVisionArea).toHaveBeenCalledWith('token', { name: 'Health', visionStatement: undefined, priority: 'MEDIUM', status: 'ACTIVE' });
@@ -113,13 +123,36 @@ describe('DreamCoachStartPage (V31 v1 step 1)', () => {
 
     await userEvent.type(await screen.findByRole('textbox', { name: 'Name' }), 'Health');
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-    await userEvent.type(screen.getByRole('textbox', { name: /Your dream, in your own words/ }), 'Sleep eight hours');
-    await userEvent.click(screen.getByRole('button', { name: 'Fill in the details myself' }));
-    await userEvent.click(screen.getByRole('button', { name: 'This is right, save it and plan' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Dream' }), 'Sleep eight hours');
+    await userEvent.click(screen.getByRole('button', { name: 'Save my dream and plan' }));
     expect(await screen.findByText('Title is required.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'This is right, save it and plan' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save my dream and plan' }));
 
     expect(await screen.findByText(/Builder \/dreams\/9\/build/)).toBeInTheDocument();
     expect(createVisionArea).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets the person write the dream without the questions, and comes back to the form that waited (V99 FR-99-22)', async () => {
+    vi.mocked(getAiStatus).mockResolvedValue(ready);
+    vi.mocked(listVisionAreas).mockResolvedValue([career]);
+    renderPage('/plan/new?areaId=3&then=goal,step');
+    await screen.findByRole('combobox', { name: 'Vision area' });
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled());
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.type(screen.getByRole('textbox', { name: /in your own words/ }), 'Teach a class');
+    await userEvent.click(screen.getByRole('button', { name: 'Fill in the details myself' }));
+    expect(screen.getByText('After that, the form you wanted opens.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'This is right, save it and plan' }));
+    expect(await screen.findByText('Elsewhere /goals?create=goal&then=step')).toBeInTheDocument();
+  });
+
+  it('keeps the plain form one press away (V99 FR-99-16), and works when the AI status cannot be read', async () => {
+    vi.mocked(getAiStatus).mockRejectedValue(new Error('Offline'));
+    vi.mocked(listVisionAreas).mockResolvedValue([career]);
+    renderPage('/plan/new?areaId=3');
+    await screen.findByRole('combobox', { name: 'Vision area' });
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled());
+    await userEvent.click(screen.getByRole('button', { name: 'Use the form instead' }));
+    expect(await screen.findByText('Elsewhere /dreams?create=dream&form=1&parent=3')).toBeInTheDocument();
   });
 });

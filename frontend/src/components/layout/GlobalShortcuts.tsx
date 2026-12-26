@@ -4,7 +4,7 @@ import { CommandPalette } from '../common/CommandPalette';
 import { ShortcutHelp } from '../common/ShortcutHelp';
 import { useCommandPalette } from './command-palette-context';
 import { tr } from '../../i18n/translate';
-import { moveNavFocus, openFocusedNavItem, toggleFocusedNavItem } from './navShortcuts';
+import { moveNavFocus, openFocusedNavItem, pressRowAction, pressUndo, toggleFocusedNavItem } from './navShortcuts';
 
 const GO_TARGETS: Record<string, string> = {
   d: '/',
@@ -32,7 +32,8 @@ function isEditable(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
     return false;
   }
-  return Boolean(target.closest('input, textarea, select, [contenteditable="true"], [role="combobox"]'));
+  // V103 (FR-103-31): a tick box takes no letters, so the keys go on working after it was pressed.
+  return Boolean(target.closest('input:not([type="checkbox"]), textarea, select, [contenteditable="true"], [role="combobox"]'));
 }
 
 /**
@@ -110,6 +111,10 @@ export function GlobalShortcuts() {
       } else if ((event.key === 'Enter' || event.key === 'o') && openFocusedNavItem()) {
         event.preventDefault();
       } else if (event.key === 'x' && toggleFocusedNavItem()) {
+        event.preventDefault();
+      } else if ((event.key === 's' || event.key === 'p' || event.key === 'd') && pressRowAction(event.key)) {
+        event.preventDefault();
+      } else if (event.key === 'u' && pressUndo()) {
         event.preventDefault();
       }
     }

@@ -1,6 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as archiveApi from '../api/archiveApi';
+import { mockArchiveApi } from '../test/archive';
 import * as aiApi from '../api/aiApi';
 import * as aiPlanApi from '../api/aiPlanApi';
 import * as dreamApi from '../api/dreamApi';
@@ -11,7 +13,11 @@ import { aDream, aGoal, aVisionArea } from '../test/builders';
 import { currentLocation, renderPage } from '../test/render';
 import { DECISION_CHECKLIST_QUESTIONS } from '../utils/enumLabels';
 import { DreamsPage } from './DreamsPage';
+import * as recordChangeApi from '../api/recordChangeApi';
+import { answerRecordChanges } from '../test/recordChanges';
 
+vi.mock('../api/recordChangeApi');
+vi.mock('../api/archiveApi');
 vi.mock('../api/aiApi');
 vi.mock('../api/aiPlanApi');
 vi.mock('../api/dreamApi');
@@ -31,6 +37,7 @@ const row = (title: string) => screen.getByText(title).closest('tr') as HTMLElem
 describe('DreamsPage (CLAUDE.md page 3)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockArchiveApi();
     localStorage.clear();
     answerEmptyLists([aiPlanApi, dreamApi, goalApi, visionAreaApi]);
     vi.mocked(aiApi.getAiStatus).mockResolvedValue({ available: false, reason: 'OFF', consentGiven: false, dailyLimit: 0, messagesLeftToday: 0 });
@@ -39,6 +46,7 @@ describe('DreamsPage (CLAUDE.md page 3)', () => {
     vi.mocked(goalApi.listGoals).mockResolvedValue([aGoal({ id: 1, dreamId: 1 }), aGoal({ id: 2, dreamId: 1 })]);
     vi.mocked(dreamApi.createDream).mockResolvedValue(book);
     vi.mocked(dreamApi.updateDream).mockResolvedValue(book);
+    answerRecordChanges();
     vi.mocked(dreamApi.archiveDream).mockResolvedValue(undefined);
     vi.mocked(dreamApi.reorderDreams).mockResolvedValue(undefined as never);
     vi.mocked(dreamApi.getDreamArchiveImpact).mockResolvedValue({ goals: 2, steps: 5, tasks: 9 } as never);
@@ -61,16 +69,16 @@ describe('DreamsPage (CLAUDE.md page 3)', () => {
     await screen.findByText('Become a researcher');
     await userEvent.click(screen.getByRole('button', { name: 'Create dream' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('Make this dream clearer')).toBeInTheDocument();
-    const question = (text: string) => within(dialog).getByText(text, { selector: 'li' });
-    expect(question('What exactly do you want to achieve?')).not.toHaveClass('coaching-item-done');
+    // V99 (FR-99-08): each question stands below its field, and stays there ticked.
+    const question = (text: string) => within(dialog).getByText(text, { selector: 'p' });
+    expect(question('What exactly do you want to achieve?')).toHaveTextContent('Not answered yet');
 
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Title/ }), 'Speak at a conference');
-    expect(question('What exactly do you want to achieve?')).toHaveClass('coaching-item-done');
+    expect(question('What exactly do you want to achieve?')).toHaveTextContent('✓ What exactly do you want to achieve? Answered');
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Why Important/ }), 'Share our research widely');
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Success Definition/ }), 'One accepted talk in 2027');
     await userEvent.type(within(dialog).getByLabelText(/^Target Date/), '2027-09-01');
-    await waitFor(() => expect(within(dialog).queryByText('Make this dream clearer')).not.toBeInTheDocument());
+    await waitFor(() => expect(within(dialog).queryByText('Not answered yet')).not.toBeInTheDocument());
 
     await userEvent.click(within(dialog).getAllByRole('button', { name: 'Create dream' }).at(-1)!);
     expect(dreamApi.createDream).toHaveBeenCalledWith('token', expect.objectContaining({
@@ -78,34 +86,40 @@ describe('DreamsPage (CLAUDE.md page 3)', () => {
     }));
   });
 
-  it('opens the coaching wizard when there are no dreams yet, under the area from the link', async () => {
+  it('opens the guide when there are no dreams yet, with the area from the link and the form that waits (V99 FR-99-16)', async () => {
     vi.mocked(dreamApi.listDreams).mockResolvedValue([]);
-    renderPage(<DreamsPage />, { route: '/dreams?create=dream&parent=2' });
-    expect(await screen.findByLabelText(/What exactly do you want to achieve/)).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Which area of life or work does this belong to?' })).toHaveTextContent('Health');
-    await waitFor(() => expect(currentLocation()).toBe('/dreams'));
+    renderPage(<DreamsPage />, { route: '/dreams?create=dream&parent=2&then=task' });
+    await waitFor(() => expect(currentLocation()).toBe('/plan/new?areaId=2&then=task'));
   });
 
-  it('cannot create a dream until a vision area exists', async () => {
+  it('says that a dream needs a vision area, and leads there (V99 FR-99-20, FR-99-21)', async () => {
     vi.mocked(visionAreaApi.listVisionAreas).mockResolvedValue([]);
     vi.mocked(dreamApi.listDreams).mockResolvedValue([]);
     renderPage(<DreamsPage />);
-    await waitFor(() => expect(visionAreaApi.listVisionAreas).toHaveBeenCalled());
-    expect(screen.getByRole('button', { name: 'Create dream' })).toBeDisabled();
-    // V78 (FR-78-08): the empty state's button is an outline button that leads to the areas.
-    const first = screen.getByRole('button', { name: 'Create a vision area first' });
-    expect(first).toHaveClass('MuiButton-outlined');
-    await userEvent.click(first);
-    expect(currentLocation()).toBe('/vision-areas?create=area');
+    await userEvent.click(await screen.findByRole('button', { name: 'Use the form instead' }));
+    const dialog = await screen.findByRole('dialog', { name: 'One thing first' });
+    expect(dialog).toHaveTextContent('A dream belongs to a vision area. Create a vision area first.');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole('button', { name: 'Use the form instead' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Create a vision area' }));
+    expect(currentLocation()).toBe('/vision-areas?create=area&then=dream');
   });
 
-  it('starts the first dream from the empty state (FR-78-08)', async () => {
+  it('starts the first dream in the guide, with the plain form beside it and no filters (V99 FR-99-16, FR-99-23)', async () => {
     vi.mocked(dreamApi.listDreams).mockResolvedValue([]);
-    renderPage(<DreamsPage />);
-    const start = await screen.findByRole('button', { name: 'Start your first dream' });
+    const first = renderPage(<DreamsPage />);
+    const start = await screen.findByRole('button', { name: 'Start my first dream' });
     expect(start).toHaveClass('MuiButton-outlined');
+    expect(screen.queryByRole('textbox', { name: /Search/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Dream view' })).not.toBeInTheDocument();
     await userEvent.click(start);
-    expect(await screen.findByLabelText(/What exactly do you want to achieve/)).toBeInTheDocument();
+    expect(currentLocation()).toBe('/plan/new');
+    first.unmount();
+
+    renderPage(<DreamsPage />, { route: '/dreams?create=dream&form=1' });
+    expect(await screen.findByRole('textbox', { name: /^Title/ })).toBeInTheDocument();
+    await waitFor(() => expect(currentLocation()).toBe('/dreams'));
   });
 
   it('edits a dream, and cancels an edit without saving', async () => {
@@ -133,7 +147,7 @@ describe('DreamsPage (CLAUDE.md page 3)', () => {
     await screen.findByText('Write a book');
     await userEvent.click(within(row('Write a book')).getByRole('button', { name: 'Dream actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
-    expect(await screen.findByText(/also archives 2 goal\(s\), 5 step\(s\), and 9 task\(s\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/also archives 2 goals, 5 steps and 9 tasks/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
     expect(dreamApi.archiveDream).toHaveBeenCalledWith('token', 2);
   });
@@ -183,7 +197,8 @@ describe('DreamsPage (CLAUDE.md page 3)', () => {
     const card = screen.getByText('Write a book').closest('article') as HTMLElement;
     await userEvent.click(within(card).getByRole('combobox', { name: 'Move to status' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Completed' }));
-    expect(dreamApi.updateDream).toHaveBeenCalledWith('token', 2, expect.objectContaining({ status: 'COMPLETED' }));
+    expect(recordChangeApi.applyRecordChanges).toHaveBeenCalledWith('token',
+      [expect.objectContaining({ kind: 'DREAM', id: 2, field: 'STATUS', to: 'COMPLETED' })], undefined);
     await userEvent.click(await screen.findByRole('button', { name: 'Add partner' }));
     expect(currentLocation()).toBe('/partners?create=partner&relatedDreamId=2');
   });
@@ -238,11 +253,12 @@ describe('DreamsPage (CLAUDE.md page 3)', () => {
     const card = screen.getByText('Write a book').closest('article') as HTMLElement;
     await userEvent.click(within(card).getByRole('combobox', { name: 'Move to status' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Active' }));
-    expect(dreamApi.updateDream).toHaveBeenCalledWith('token', 2, expect.objectContaining({ status: 'ACTIVE' }));
+    expect(recordChangeApi.applyRecordChanges).toHaveBeenCalledWith('token',
+      [expect.objectContaining({ kind: 'DREAM', id: 2, field: 'STATUS', to: 'ACTIVE' })], undefined);
   });
 
   it('shows why a board move failed', async () => {
-    vi.mocked(dreamApi.updateDream).mockRejectedValue(new Error('Target date is before its goals.'));
+    vi.mocked(recordChangeApi.applyRecordChanges).mockRejectedValue(new Error('Target date is before its goals.'));
     renderPage(<DreamsPage />);
     await screen.findByText('Write a book');
     await userEvent.click(screen.getByRole('button', { name: 'Board' }));

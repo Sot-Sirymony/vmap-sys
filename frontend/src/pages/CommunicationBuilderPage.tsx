@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { FollowUpHistoryButton, followUpsBySource } from '../components/follow-ups/FollowUpHistory';
 import { useFollowUps } from '../hooks/useFollowUps';
 import { followUpDueDate } from '../utils/nextActionSuggestion';
@@ -10,12 +10,11 @@ import { FollowUpsDueTab, type NewFollowUp } from '../components/communication/F
 import { MessageFormFields } from '../components/communication/MessageFormFields';
 import { useMessageForm, type MessageTextField } from '../components/communication/useMessageForm';
 import { progressLine } from '../utils/messageTemplates';
-import Box from '@mui/material/Box';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import {
   archiveCommunicationMessage, permanentlyDeleteCommunicationMessage, createCommunicationMessage, getCommunicationMessage,
-  listCommunicationMessages, restoreCommunicationMessage, updateCommunicationMessage,
+  listCommunicationMessages, markMessageSent, restoreCommunicationMessage, updateCommunicationMessage,
 } from '../api/communicationApi';
 import { listDreams } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
@@ -29,38 +28,42 @@ import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { DataTable, type DataTableColumn } from '../components/common/DataTable';
-import { FilterPanel } from '../components/common/FilterPanel';
-import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
+import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
+import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
+import { PhoneCard } from '../components/common/PhoneCard';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { ActionDialog, HelperActionSummary, actionIsOpen } from '../components/obstacles/HelperAction';
-import { SearchBar } from '../components/common/SearchBar';
-import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { StatusBoard } from '../components/common/StatusBoard';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
-import { JourneyHeader } from '../components/support/JourneyHeader';
+import { JourneyActions } from '../components/support/JourneyHeader';
 import { useSupportDrawer } from '../components/support/useSupportDrawer';
 import { showDay } from '../components/support/storyLine';
+import { useSentUndo } from '../components/support/useSentUndo';
 import { useAuth } from '../context/AuthContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
-import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { keepPageInList, serverSort, useListAddress } from '../hooks/useListAddress';
 import { useStoredState } from '../hooks/useStoredState';
-import type { CommunicationMessage, CommunicationMessageRequest, CommunicationStatus, Dream, Goal, NewMessageDraft, Partner, TaskItem, VisionStep } from '../types/vision';
+import type { CommunicationMessage, CommunicationMessageRequest, CommunicationStatus, Dream, Goal, MessageSentResult, NewMessageDraft, Partner, TaskItem, VisionStep } from '../types/vision';
+import { localDateIso } from '../utils/localDate';
 import { communicationStatusLabels } from '../utils/enumLabels';
+import { idOf, oneOf } from '../utils/listFilters';
 import { PageSection } from './PageSection';
 import { currentLanguage, tr } from '../i18n/translate';
 import { draftOutreach } from '../api/aiDailyApi';
 import { PitchCoachCard } from '../components/ai/PitchCoachCard';
 import { WhenAiOn } from '../components/ai/WhenAiOn';
-import { DraftRestoreBar } from '../components/common/DraftRestoreBar';
-import { useSessionDraft } from '../hooks/useSessionDraft';
+import { useFormDraft } from '../hooks/useFormDraft';
 
 /** The link parameters a new message may be filled from (AH-FR-36, V38.12). */
 const LINK_FILL: [string, MessageTextField][] = [
   ['partnerId', 'partnerId'], ['audience', 'audience'], ['purpose', 'purpose'], ['problem', 'problem'], ['request', 'request'],
   ['obstacleId', 'relatedObstacleId'], ['helperId', 'relatedHelperId'], ['subject', 'subject'],
 ];
+
+/** The columns the server can sort messages by. */
+const SORTABLE = ['subject', 'audience', 'status', 'followUpDate'];
 
 export function CommunicationBuilderPage() {
   const { token, user } = useAuth();
@@ -72,29 +75,52 @@ export function CommunicationBuilderPage() {
   const navigate = useNavigate();
   // Messages are paged and sorted by the server, so the table only renders what
   // the current request returned.
-  const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
-  const [sort, setSort] = useState('id,desc');
   const [totalRows, setTotalRows] = useState(0);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  // Search and the filters both run on the server, so they span every page.
-  const [searchTerm, setSearchTerm] = useState('');
-  const debouncedSearch = useDebouncedValue(searchTerm);
-  const [filterPartnerId, setFilterPartnerId] = useState('');
-  const [filterStatus, setFilterStatus] = useState('');
+  const [partners, setPartners] = useState<Partner[]>([]);
+  // V98: in the address. Search and the filters both run on the server, so they span every page.
+  const list = useListAddress({ partnerId: idOf(partners), status: oneOf(communicationStatusLabels) });
+  const { partnerId: filterPartnerId, status: filterStatus } = list.filters;
+  const { page } = list.table;
+  const sort = serverSort(list.table, SORTABLE);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
+  // The message in the form was a draft when it was opened, and what marking it as sent changed.
+  const editingDraft = useRef(false);
+  const justSent = useRef<MessageSentResult | null>(null);
+  // A new message that was saved but could not be marked as sent: saving again changes it, and makes no second one.
+  const unfinishedId = useRef<number | null>(null);
+
+  /** V106 (FR-106-15): saves the text as a draft, then does what "I sent it" does. */
+  async function saveAsSent(request: CommunicationMessageRequest, saveDraft: (draft: CommunicationMessageRequest) => Promise<CommunicationMessage>) {
+    const { id } = await saveDraft({ ...request, status: 'DRAFT' });
+    unfinishedId.current = id;
+    const result = await markMessageSent(token ?? '', id, keptFollowUp(request.followUpDate));
+    justSent.current = result;
+    return result.message;
+  }
+
   const crud = useCrudEntity<CommunicationMessage, CommunicationMessageRequest>({
     token,
     entityLabel: 'communication messages',
     list: async (currentToken, includeArchived) => {
       const result = await listCommunicationMessages(
-        currentToken, page, rowsPerPage, includeArchived, sort, debouncedSearch, { partnerId: filterPartnerId, status: filterStatus },
+        currentToken, page, rowsPerPage, includeArchived, sort, list.settledSearch, { partnerId: filterPartnerId, status: filterStatus },
       );
       setTotalRows(result.totalElements);
+      keepPageInList(list.table, result.totalElements, rowsPerPage);
       return result.content;
     },
-    create: createCommunicationMessage,
-    update: updateCommunicationMessage,
+    create: (currentToken, request) => {
+      const id = unfinishedId.current;
+      const save = (next: CommunicationMessageRequest) => (id === null
+        ? createCommunicationMessage(currentToken, next) : updateCommunicationMessage(currentToken, id, next));
+      return request.status === 'SENT' ? saveAsSent(request, save) : save(request);
+    },
+    update: (currentToken, id, request) => {
+      const save = (next: CommunicationMessageRequest) => updateCommunicationMessage(currentToken, id, next);
+      return editingDraft.current && request.status === 'SENT' ? saveAsSent(request, save) : save(request);
+    },
     archive: archiveCommunicationMessage,
     permanentlyDelete: permanentlyDeleteCommunicationMessage,
     restore: restoreCommunicationMessage,
@@ -107,7 +133,6 @@ export function CommunicationBuilderPage() {
     await crud.reload();
     await followUps.reload();
   });
-  const [partners, setPartners] = useState<Partner[]>([]);
   const [dreams, setDreams] = useState<Dream[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
@@ -135,6 +160,11 @@ export function CommunicationBuilderPage() {
       void crud.reload();
       setDueReload((count) => count + 1);
     },
+  });
+
+  const offerSentUndo = useSentUndo(token, () => {
+    void crud.reload();
+    setDueReload((count) => count + 1);
   });
 
   function stripParams(keys: string[]) {
@@ -171,7 +201,7 @@ export function CommunicationBuilderPage() {
       }
     }
     const fromObstacle = Number(searchParams.get('obstacleId'));
-    crud.cancelEdit();
+    cancelEdit();
     form.fillFrom(fill);
     setReturnToObstacle(Number.isInteger(fromObstacle) && fromObstacle > 0 ? fromObstacle : null);
     setCreateOpen(true);
@@ -202,7 +232,7 @@ export function CommunicationBuilderPage() {
     }
     void crud.reload();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, page, rowsPerPage, sort, debouncedSearch, filterPartnerId, filterStatus]);
+  }, [token, page, rowsPerPage, sort, list.settledSearch, filterPartnerId, filterStatus]);
 
   useEffect(() => {
     if (!token) {
@@ -218,14 +248,6 @@ export function CommunicationBuilderPage() {
       },
     );
   }, [token]);
-
-  // A filter change can shrink the result below the current page.
-  function applyFilter(setFilter: (value: string) => void) {
-    return (value: string) => {
-      setFilter(value);
-      setPage(0);
-    };
-  }
 
   async function handleAiDraft() {
     if (!token) {
@@ -255,24 +277,20 @@ export function CommunicationBuilderPage() {
     }
   }
 
-  // V71 (FR-71-18): the message survives a reload in this tab, until saved or cancelled.
-  const messageDraft = useSessionDraft((createOpen || crud.editingId !== null) ? `message:${crud.editingId ?? 'new'}` : null,
-    form.values, (draft) => !draft.subject.trim() && !draft.request.trim() && !draft.messageBody.trim() && !draft.purpose.trim());
-
-  function restoreMessageDraft() {
-    const draft = messageDraft.restore();
-    if (!draft) return;
-    const fields = Object.keys(draft) as MessageTextField[];
-    // Subject and body last, so the restored text is kept as written.
-    [...fields.filter((field) => field !== 'subject' && field !== 'messageBody'), 'subject' as const, 'messageBody' as const]
-      .forEach((field) => form.set(field)(draft[field] ?? ''));
-  }
+  const draft = useFormDraft({
+    name: 'message', id: crud.editingId, open: createOpen || crud.editingId !== null, values: form.kept, onRestore: form.restoreKept,
+  });
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    justSent.current = null;
     const success = await crud.save(form.toRequest());
+    const sent = justSent.current as MessageSentResult | null;
+    if (success && sent) {
+      offerSentUndo(sent.message.id, sent);
+    }
     if (success) {
-      messageDraft.clear();
+      unfinishedId.current = null;
       setDueReload((count) => count + 1);
     }
     if (success && returnToObstacle) {
@@ -291,13 +309,19 @@ export function CommunicationBuilderPage() {
 
   function startEdit(message: CommunicationMessage) {
     crud.startEdit(message.id);
+    unfinishedId.current = null;
+    editingDraft.current = isOpenDraft(message);
     form.load(message);
     setReturnToObstacle(null);
   }
 
   function cancelEdit() {
-    messageDraft.clear();
     crud.cancelEdit();
+    if (unfinishedId.current !== null) {
+      // Closed after it was saved but not marked as sent: the list shows it as a draft.
+      unfinishedId.current = null;
+      void crud.reload();
+    }
     form.reset();
     setReturnToObstacle(null);
   }
@@ -308,13 +332,19 @@ export function CommunicationBuilderPage() {
   }
 
   // Board drag/dropdown move. There is no status PATCH endpoint for messages,
-  // so the move sends a full update built from the loaded entity.
+  // so the move sends a full update built from the loaded entity. V106 (FR-106-15): a draft
+  // moved to Sent does what "I sent it" does instead, with the same note and Undo.
   async function handleMove(message: CommunicationMessage, nextStatus: CommunicationStatus) {
     if (!token || message.status === nextStatus) {
       return;
     }
     try {
-      await updateCommunicationMessage(token, message.id, requestFrom(message, nextStatus));
+      if (isOpenDraft(message) && nextStatus === 'SENT') {
+        offerSentUndo(message.id, await markMessageSent(token, message.id, keptFollowUp(message.followUpDate)));
+        setDueReload((count) => count + 1);
+      } else {
+        await updateCommunicationMessage(token, message.id, requestFrom(message, nextStatus));
+      }
       await crud.reload();
     } catch (moveError) {
       crud.setError(moveError instanceof Error ? moveError.message : tr('Unable to update message status.'));
@@ -397,22 +427,22 @@ export function CommunicationBuilderPage() {
   const linkedGoal = goals.find((goal) => String(goal.id) === form.values.relatedGoalId);
   const progressText = linkedTask ? progressLine(linkedTask.title, linkedTask.progressPercent)
     : progressLine(linkedGoal?.title, linkedGoal?.progressPercent);
-  const hasFilters = Boolean(searchTerm || filterPartnerId || filterStatus);
+
+  // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
+  const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
 
   return (
     // V15 (AH-FR-01): the page assistant on the Communication page.
     <PageAssistantProvider page="COMMUNICATION" form={formSource} current={formTopic}>
     <PageSection
-      title={tr('Communication')}
+      title={tr('Requests')}
       subtitle={tr('Prepare support requests and follow-up messages.')}
-      actions={(
-        <>
-          <PageHelpButton />
-          <Button type="button" onClick={openWriting}>{tr('Write a message')}</Button>
-        </>
-      )}
+      // V98 (FR-98-05, FR-98-26): Get help and Follow-ups due sit in the heading; on a phone the button is the +.
+      phoneCompact
+      createAction={{ label: tr('Write a message'), onClick: openWriting }}
+      titleActions={<PageHelpButton />}
+      actions={<JourneyActions token={token} reloadKey={dueReload} />}
     >
-      <JourneyHeader page="communication" token={token} reloadKey={dueReload} />
       <CrudModalForm
         creating={createOpen}
         onCreatingChange={setCreateOpen}
@@ -424,27 +454,27 @@ export function CommunicationBuilderPage() {
         form={crud.form}
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
-        extraActions={
-          <>
-            <Button type="button" variant="secondary" onClick={form.regenerate}>{tr('Generate message')}</Button>
-            {/* AI-NFR-02: no AI controls while AI is off. */}
-            <WhenAiOn token={token}>
-              <Button type="button" variant="secondary" disabled={aiDrafting} onClick={() => void handleAiDraft()}>
-                {aiDrafting ? tr('The Dream Coach is thinking…') : tr('Draft with AI')}
-              </Button>
-            </WhenAiOn>
-          </>
-        }
+        draft={draft}
       >
-        {messageDraft.offer && <DraftRestoreBar onRestore={restoreMessageDraft} onDiscard={messageDraft.discard} />}
         <MessageFormFields
           key={crud.editingId ?? 'new'}
           form={form} token={token} editingId={crud.editingId} partners={partners} dreams={dreams} goals={goals} tasks={tasks}
           progressText={progressText} strongerOpen={strongerOpen} onStrongerChange={setStrongerOpen}
           onNewMessage={openNewMessage} aiDraftError={aiDraftError}
+          helpers={(
+            <>
+              <Button type="button" variant="secondary" onClick={form.regenerate}>{tr('Generate message')}</Button>
+              {/* AI-NFR-02: no AI controls while AI is off. */}
+              <WhenAiOn token={token}>
+                <Button type="button" variant="secondary" disabled={aiDrafting} onClick={() => void handleAiDraft()}>
+                  {aiDrafting ? tr('The Dream Coach is thinking…') : tr('Draft with AI')}
+                </Button>
+              </WhenAiOn>
+            </>
+          )}
         />
       </CrudModalForm>
-      <Tabs value={tab} onChange={(_event, next: 'messages' | 'follow-ups') => setTab(next)} aria-label={tr('Communication views')} sx={{ mb: 2 }}>
+      <Tabs value={tab} onChange={(_event, next: 'messages' | 'follow-ups') => setTab(next)} aria-label={tr('Requests')} sx={{ mb: 2 }}>
         <Tab value="messages" label={tr('Messages')} />
         <Tab value="follow-ups" label={tr('Follow-ups due')} />
       </Tabs>
@@ -455,22 +485,22 @@ export function CommunicationBuilderPage() {
       )}
       {tab === 'messages' && (
       <>
-      {token && <Box sx={{ my: 2 }}><PitchCoachCard token={token} /></Box>}
       {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
-      {token && <DraftPriorityCard token={token} />}
-      <FilterPanel activeCount={[searchTerm, filterPartnerId, filterStatus].filter(Boolean).length}>
-        <SearchBar value={searchTerm} onChange={(value) => { setSearchTerm(value); setPage(0); }} entityLabel="messages" />
-        <FilterSelect label={tr('Partner')} value={filterPartnerId} onChange={applyFilter(setFilterPartnerId)}
-          options={optionsFromEntities(partners, (partner) => partner.name)} />
-        <FilterSelect label={tr('Status')} value={filterStatus} onChange={applyFilter(setFilterStatus)} options={optionsFromLabels(communicationStatusLabels)} />
-        <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />
-      </FilterPanel>
-      <div className="view-toggle-row">
-        <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Message view')} />
-        <HelpWithThis area="list" label={tr('your messages')} />
-      </div>
-      {viewMode === 'board' && (
+      <ListToolbar list={list} entityLabel="messages" results={crud.loading ? undefined : totalRows} emptyList={nothingYet}
+        archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
+        filters={[
+          { key: 'partnerId', label: tr('Partner'), kind: 'choice', options: optionsFromEntities(partners, (partner) => partner.name) },
+          { key: 'status', label: tr('Status'), kind: 'choice', options: optionsFromLabels(communicationStatusLabels) },
+        ]}
+        view={(
+          <>
+            <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Message view')} />
+            <HelpWithThis area="list" label={tr('your messages')} />
+          </>
+        )}
+      />
+      {viewMode === 'board' && !nothingYet && (
         // Messages are server-paged, so the board shows the currently loaded page.
         <StatusBoard
           boardKey="messages"
@@ -492,36 +522,33 @@ export function CommunicationBuilderPage() {
           cardActions={renderMessageActions}
         />
       )}
-      {viewMode === 'list' && (
+      {(viewMode === 'list' || nothingYet) && (
       <Card>
         <CardContent>
         <DataTable
           rows={crud.items}
           columns={columns}
           // V48 (FR-48-17): an empty list says where messages come from, with the button.
-          emptyMessage={hasFilters ? tr('No messages match these filters.') : tr('No messages yet. Messages start from a helper or partner: Write a message.')}
-          emptyAction={hasFilters ? undefined : <Button type="button" variant="secondary" onClick={openWriting}>{tr('Write a message')}</Button>}
+          emptyMessage={list.hasFilters ? tr('No messages match these filters.') : tr('No messages yet. Messages start from a helper or partner: Write a message.')}
+          emptyAction={list.hasFilters ? undefined : <Button type="button" variant="secondary" onClick={openWriting}>{tr('Write a message')}</Button>}
           rowClassName={(message) => (message.archived ? 'row-archived' : '')}
           // V48 (FR-48-18): a card per message on a phone.
           mobileCard={(message) => (
-            <div className="support-card">
-              <div className="support-card__head">
-                <button type="button" className="link-button support-card__title" onClick={() => openInDrawer(message)}>{subjectOf(message)}</button>
-                <StatusBadge status={message.status} />
-              </div>
-              <p className="support-card__story">
-                {tr('To {name}', { name: partnerName(message) })}
-                {message.followUpDate ? ` · ${tr('Follow up {date}', { date: showDay(message.followUpDate) })}` : ''}
-              </p>
+            // V98 (FR-98-27): the phone card of V86.
+            <PhoneCard title={subjectOf(message)} onOpen={() => openInDrawer(message)} menu={renderMessageActions(message)}
+              status={<StatusBadge status={message.status} />}
+              meta={message.followUpDate && tr('Follow up {date}', { date: showDay(message.followUpDate) })}
+              path={tr('To {name}', { name: partnerName(message) })}>
               {message.action && <div className="support-card__next"><HelperActionSummary action={message.action} /></div>}
-              <div className="support-card__actions">{renderMessageActions(message)}</div>
-            </div>
+            </PhoneCard>
           )}
+          address={list.table}
           serverPaging={{
             page, rowsPerPage, totalRows,
-            onPageChange: setPage,
-            onRowsPerPageChange: (nextRowsPerPage) => { setRowsPerPage(nextRowsPerPage); setPage(0); },
-            onSortChange: (key, direction) => { setSort(`${key},${direction}`); setPage(0); },
+            onPageChange: list.table.onPage,
+            onRowsPerPageChange: (nextRowsPerPage) => { setRowsPerPage(nextRowsPerPage); list.table.onPage(0); },
+            // The address keeps the sorting, and its change loads the list again.
+            onSortChange: () => undefined,
           }}
           selection={{
             selectedIds,
@@ -532,7 +559,7 @@ export function CommunicationBuilderPage() {
                 selectedIds={selectedIds}
                 onSelectionChange={setSelectedIds}
                 items={crud.items}
-                entityLabel={tr('message(s)')}
+                entityLabel={tr('messages')} singularLabel={tr('message')}
                 onArchive={crud.archiveMany}
                 onRestore={crud.restoreMany}
                 onDeletePermanently={crud.permanentlyDeleteMany}
@@ -543,6 +570,9 @@ export function CommunicationBuilderPage() {
         </CardContent>
       </Card>
       )}
+      {/* V98 (FR-98-05): under the list, so that the list starts high on the page. */}
+      {token && <DraftPriorityCard token={token} />}
+      {token && <PitchCoachCard token={token} />}
       </>
       )}
       {drawer.drawer}
@@ -573,6 +603,13 @@ export function CommunicationBuilderPage() {
   );
 }
 
+const isOpenDraft = (message: CommunicationMessage) => message.status === 'DRAFT' && !message.archived;
+
+/** A follow-up date chosen earlier stays, unless it has passed; without one the server sets its usual date. */
+function keptFollowUp(date?: string | null): string | undefined {
+  return date && date >= localDateIso() ? date : undefined;
+}
+
 /** The full update a board move sends (there is no status PATCH for messages). */
 function requestFrom(message: CommunicationMessage, status: CommunicationStatus): CommunicationMessageRequest {
   return {
@@ -580,6 +617,9 @@ function requestFrom(message: CommunicationMessage, status: CommunicationStatus)
     relatedDreamId: message.relatedDreamId,
     relatedGoalId: message.relatedGoalId,
     relatedTaskId: message.relatedTaskId,
+    // The server clears these two when they are left out.
+    relatedObstacleId: message.relatedObstacleId,
+    relatedHelperId: message.relatedHelperId,
     audience: message.audience,
     purpose: message.purpose,
     subject: message.subject,

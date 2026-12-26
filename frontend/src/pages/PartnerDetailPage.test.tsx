@@ -15,6 +15,7 @@ import { aDream, aGoal, aPartner, aStep, aTask, aVisionArea } from '../test/buil
 import { currentLocation, renderPage } from '../test/render';
 import type { CommunicationMessage, Partner } from '../types/vision';
 import { PartnerDetailPage } from './PartnerDetailPage';
+import { ApiError } from '../api/apiClient';
 
 vi.mock('../api/communicationApi');
 vi.mock('../api/dreamApi');
@@ -134,8 +135,8 @@ describe('PartnerDetailPage (FR-15.4, FR-50.3)', () => {
     open(aPartner());
     const table = await screen.findByRole('region', { name: 'Messages to this partner' });
     const [, first, second] = within(table).getAllByRole('row');
-    expect(within(first).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Request for guidance', 'Mentor', 'SENT', '2026-11-20']);
-    expect(within(second).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['(No subject)', '-', 'DRAFT', '-']);
+    expect(within(first).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Request for guidance', 'Mentor', 'Sent', '2026-11-20']);
+    expect(within(second).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['(No subject)', '-', 'Draft', '-']);
   });
 
   it('points to the Communication Builder when there are no messages', async () => {
@@ -148,6 +149,14 @@ describe('PartnerDetailPage (FR-15.4, FR-50.3)', () => {
     renderPage(<PartnerDetailPage />, { route: '/partners/99', path: '/partners/:partnerId' });
     expect(await screen.findByText('Partner not found')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Back to partners' }));
+    expect(currentLocation()).toBe('/partners');
+  });
+
+  it('says a missing or foreign partner was not found, with a way to the list (V102, FR-102-23)', async () => {
+    vi.mocked(partnerApi.getPartner).mockRejectedValue(new ApiError('Partner not found: 99', 404));
+    renderPage(<PartnerDetailPage />, { route: '/partners/99', path: '/partners/:partnerId' });
+    expect(await screen.findByText('This record was not found. It may belong to someone else or have been deleted.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Go to Partners' }));
     expect(currentLocation()).toBe('/partners');
   });
 

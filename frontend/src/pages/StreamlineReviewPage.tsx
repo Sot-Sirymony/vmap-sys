@@ -12,8 +12,8 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { ChevronLeft, ChevronRight, Lock } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { Link, useNavigate, useParams, useLocation } from 'react-router';
 import { ApiError } from '../api/apiClient';
 import { listPartners } from '../api/partnerApi';
 import {
@@ -22,6 +22,7 @@ import {
 import { Button } from '../components/common/Button';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { ErrorMessage } from '../components/common/ErrorMessage';
+import { isMissing, MissingRecord } from '../components/common/MissingRecord';
 import { FormError } from '../components/common/FormError';
 import { Loading } from '../components/common/Loading';
 import { Modal } from '../components/common/Modal';
@@ -92,6 +93,7 @@ type SaveState = 'idle' | 'saving' | 'saved';
 export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
   const params = useParams();
   const navigate = useNavigate();
+  const from = useLocation().state as { fromParticipant?: boolean; participantName?: string } | null;
   const { token } = useAuth();
   const { showToast } = useToast();
   const phone = useMediaQuery('(max-width:599.95px)');
@@ -99,6 +101,7 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
   const participantId = Number(params.userId);
   const [review, setReview] = useState<StreamlineReview | null>(null);
   const [error, setError] = useState('');
+  const [missing, setMissing] = useState(false);
   const [actionError, setActionError] = useState('');
   const [doneError, setDoneError] = useState('');
   const [rowErrors, setRowErrors] = useState<Record<number, RowFailure>>({});
@@ -128,6 +131,7 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
       const loaded = coach ? await getParticipantStreamlineReview(token, participantId, reviewId) : await getStreamlineReview(token, reviewId);
       setReview(loaded);
     } catch (loadError) {
+      setMissing(isMissing(loadError));
       setError(loadError instanceof Error ? tr(loadError.message) : tr('Could not load this review.'));
     }
   }, [token, coach, participantId, reviewId]);
@@ -301,6 +305,7 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
     });
   }, []);
 
+  if (missing && !coach) return <PageSection title={tr('Streamline review')} subtitle=""><MissingRecord kind="review" /></PageSection>;
   if (error) return <PageSection title={tr('Streamline review')} subtitle=""><ErrorMessage message={error} onRetry={() => void load()} /></PageSection>;
   if (!review || !actions || !safeActions || !token) return <PageSection title={tr('Streamline review')} subtitle=""><Loading /></PageSection>;
 
@@ -443,7 +448,12 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
       })}
       actions={
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-          <MuiButton size="small" variant="outlined" component={Link} to={coach ? `/coach/participants/${participantId}` : '/streamline'}>{tr('All reviews')}</MuiButton>
+          {/* V104 (FR-104-23): a coach goes back to the person, by name and at the same place. */}
+          <MuiButton size="small" variant="outlined" component={Link} to={coach ? `/coach/participants/${participantId}` : '/streamline'}
+            state={coach ? from : undefined}
+            onClick={coach && from?.fromParticipant ? (event: MouseEvent) => { event.preventDefault(); void navigate(-1); } : undefined}>
+            {coach && from?.participantName ? tr('Back to {name}', { name: from.participantName }) : tr('All reviews')}
+          </MuiButton>
           {/* FR-46-04: Cancel while nothing changed; Stop this review once something has. */}
           {!coach && review.status === 'OPEN' && (review.cancellable
             ? <Button variant="secondary" onClick={() => setCancelOpen(true)}>{tr('Cancel this review')}</Button>
@@ -512,7 +522,7 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
         }}>
           <TextField multiline minRows={2} label={tr('Reason (at least 10 characters)')} value={skipReason} onChange={(event) => setSkipReason(event.target.value)} autoFocus />
           <FormError failure={skipAction.failure} slow={skipAction.slow} />
-          <Box sx={{ display: 'flex', gap: 1 }}>
+          <Box className="dialog-actions" sx={{ display: 'flex', gap: 1 }}>
             <Button type="submit" disabled={skipAction.running || skipReason.trim().length < 10}>{tr('Skip this stage')}</Button>
             <Button variant="secondary" disabled={skipAction.locked} onClick={closeSkip}>{tr('Cancel')}</Button>
           </Box>

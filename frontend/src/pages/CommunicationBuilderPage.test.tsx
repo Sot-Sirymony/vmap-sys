@@ -17,7 +17,7 @@ import { answerEmptyLists, emptyPage, pageOf } from '../test/apiMocks';
 import { aDream, aGoal, aPartner, aStep } from '../test/builders';
 import { currentLocation, renderPage } from '../test/render';
 import { showDay } from '../components/support/storyLine';
-import type { CommunicationMessage, FollowUpDueRow } from '../types/vision';
+import type { CommunicationMessage, FollowUpDueRow, MessageSentResult } from '../types/vision';
 import { CommunicationBuilderPage } from './CommunicationBuilderPage';
 
 vi.mock('../api/aiApi');
@@ -125,7 +125,7 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     renderPage(<CommunicationBuilderPage />);
     expect(await screen.findByText('Request for guidance', { selector: 'td, td *' })).toBeInTheDocument();
     expect(within(row('Request for guidance')).getAllByRole('cell').map((cell) => cell.textContent).slice(1, 5))
-      .toEqual(['Request for guidance', 'Dr. Mentor', 'SENT', showDay('2026-11-20')]);
+      .toEqual(['Request for guidance', 'Dr. Mentor', 'Sent', showDay('2026-11-20')]);
     expect(communicationApi.listCommunicationMessages).toHaveBeenCalledWith('token', 0, 10, false, 'id,desc', '', { partnerId: '', status: '' });
   });
 
@@ -225,21 +225,21 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     );
   });
 
-  it('saves a message linked to a partner and dream, with its status and follow-up date', async () => {
+  it('saves a message linked to a partner and dream, with its follow-up date', async () => {
     renderPage(<CommunicationBuilderPage />);
     await screen.findByText('Request for guidance', { selector: 'td, td *' });
     const dialog = await openNewMessage();
     await chooseOption(dialog, 'To', 'Dr. Mentor');
     await openSection(dialog, 'Plan links and follow-up');
     await chooseOption(dialog, 'Dream', 'Become a researcher');
-    await chooseOption(dialog, 'Status', 'Sent');
+    await chooseOption(dialog, 'Status', 'Replied');
     await fill(dialog, /^Subject/, 'Quick question');
     await userEvent.type(within(dialog).getByLabelText(/^Follow up/), '2026-11-21');
     await fill(dialog, /^Message/, 'Hello');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save message' }));
 
     await waitFor(() => expect(communicationApi.createCommunicationMessage).toHaveBeenCalledWith('token', expect.objectContaining({
-      partnerId: 5, relatedDreamId: 1, subject: 'Quick question', status: 'SENT', followUpDate: '2026-11-21', messageBody: 'Hello',
+      partnerId: 5, relatedDreamId: 1, subject: 'Quick question', status: 'REPLIED', followUpDate: '2026-11-21', messageBody: 'Hello',
     })));
   });
 
@@ -250,7 +250,7 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit message' });
     expect(field(dialog, /^Subject/)).toHaveValue('Request for guidance');
-    await chooseOption(dialog, 'Status', 'Followed Up');
+    await chooseOption(dialog, 'Status', 'Followed up');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(communicationApi.updateCommunicationMessage).toHaveBeenCalledWith('token', 1, expect.objectContaining({
       status: 'FOLLOWED_UP', partnerId: 5, relatedDreamId: 1, request: 'Reviewing my draft',
@@ -270,6 +270,115 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     await waitFor(() => expect(communicationApi.updateCommunicationMessage).toHaveBeenCalledWith('token', 1, expect.objectContaining({
       subject: 'Request for guidance', messageBody: 'Dear Dr. Mentor, ...', status: 'REPLIED',
     })));
+  });
+
+  it('keeps the obstacle and the helper of a message moved on the board', async () => {
+    vi.mocked(communicationApi.listCommunicationMessages).mockResolvedValue(pageOf([{ ...request, relatedObstacleId: 44, relatedHelperId: 61 }]));
+    renderPage(<CommunicationBuilderPage />);
+    await screen.findByText('Request for guidance', { selector: 'td, td *' });
+    await userEvent.click(screen.getByRole('button', { name: 'Board' }));
+    const card = screen.getByText('Request for guidance').closest('article') as HTMLElement;
+    await userEvent.click(within(card).getByRole('combobox', { name: 'Move to status' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Replied' }));
+    await waitFor(() => expect(communicationApi.updateCommunicationMessage).toHaveBeenCalledWith('token', 1, expect.objectContaining({
+      status: 'REPLIED', relatedObstacleId: 44, relatedHelperId: 61,
+    })));
+  });
+
+  describe('a draft set to Sent does what "I sent it" does (V106, FR-106-15)', () => {
+    const draft: CommunicationMessage = { ...request, status: 'DRAFT', followUpDate: undefined, relatedObstacleId: 44, relatedHelperId: 61 };
+    const undo: MessageSentResult['undo'] = { followUpDate: null, obstacleId: 44, helperId: 61, helpStatus: 'TO_ASK' };
+    const note = 'Message marked Sent. Lina Chan is now Asked.';
+
+    beforeEach(() => {
+      vi.mocked(communicationApi.listCommunicationMessages).mockResolvedValue(pageOf([draft]));
+      vi.mocked(communicationApi.markMessageSent).mockResolvedValue({
+        message: { ...draft, status: 'SENT' }, undo,
+        changes: [{ kind: 'MESSAGE', id: 1, from: 'DRAFT', to: 'SENT' }, { kind: 'HELPER', id: 61, name: 'Lina Chan', from: 'TO_ASK', to: 'ASKED' }],
+      });
+      vi.mocked(communicationApi.undoMessageSent).mockResolvedValue(draft);
+    });
+
+    async function moveToSent() {
+      renderPage(<CommunicationBuilderPage />);
+      await screen.findByText('Request for guidance', { selector: 'td, td *' });
+      await userEvent.click(screen.getByRole('button', { name: 'Board' }));
+      const card = screen.getByText('Request for guidance').closest('article') as HTMLElement;
+      await userEvent.click(within(card).getByRole('combobox', { name: 'Move to status' }));
+      await userEvent.click(await screen.findByRole('option', { name: 'Sent' }));
+    }
+
+    it('on the board, with Undo', async () => {
+      await moveToSent();
+      expect(await screen.findByText(note)).toBeInTheDocument();
+      expect(communicationApi.markMessageSent).toHaveBeenCalledWith('token', 1, undefined);
+      expect(communicationApi.updateCommunicationMessage).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+      expect(communicationApi.undoMessageSent).toHaveBeenCalledWith('token', 1, undo);
+      expect(await screen.findByText('Undone. The message is a draft again.')).toBeInTheDocument();
+    });
+
+    it.each([
+      ['keeps a follow-up date that is still to come', '2999-01-31', '2999-01-31'],
+      ['leaves out a follow-up date that has passed', '2020-01-31', undefined],
+    ])('%s', async (_, followUpDate, expected) => {
+      vi.mocked(communicationApi.listCommunicationMessages).mockResolvedValue(pageOf([{ ...draft, followUpDate }]));
+      await moveToSent();
+      await waitFor(() => expect(communicationApi.markMessageSent).toHaveBeenCalledWith('token', 1, expected));
+    });
+
+    async function writeAsSent() {
+      vi.mocked(communicationApi.createCommunicationMessage).mockResolvedValue({ ...draft, id: 7 });
+      renderPage(<CommunicationBuilderPage />, { route: '/communication?create=message&request=Please+help&subject=Hello' });
+      const dialog = await screen.findByRole('dialog', { name: 'Write a message' });
+      await openSection(dialog, 'Plan links and follow-up');
+      await chooseOption(dialog, 'Status', 'Sent');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save message' }));
+      return dialog;
+    }
+
+    it('for a new message', async () => {
+      await writeAsSent();
+      expect(await screen.findByText(note)).toBeInTheDocument();
+      expect(communicationApi.createCommunicationMessage).toHaveBeenCalledWith('token', expect.objectContaining({ subject: 'Hello', status: 'DRAFT' }));
+      expect(communicationApi.markMessageSent).toHaveBeenCalledWith('token', 7, undefined);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('makes no second message when marking a new one failed and it is saved again', async () => {
+      vi.mocked(communicationApi.markMessageSent).mockRejectedValueOnce(new Error('No connection'));
+      const dialog = await writeAsSent();
+      expect(await within(dialog).findByText('No connection')).toBeInTheDocument();
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save message' }));
+      expect(await screen.findByText(note)).toBeInTheDocument();
+      expect(communicationApi.createCommunicationMessage).toHaveBeenCalledTimes(1);
+      expect(communicationApi.updateCommunicationMessage).toHaveBeenCalledWith('token', 7, expect.objectContaining({ status: 'DRAFT' }));
+    });
+
+    it('shows a new message as a draft when marking it failed and the form is closed', async () => {
+      vi.mocked(communicationApi.markMessageSent).mockRejectedValueOnce(new Error('No connection'));
+      const dialog = await writeAsSent();
+      await within(dialog).findByText('No connection');
+      const loads = vi.mocked(communicationApi.listCommunicationMessages).mock.calls.length;
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => expect(vi.mocked(communicationApi.listCommunicationMessages).mock.calls.length).toBeGreaterThan(loads));
+    });
+
+    it('in the form, after saving the new text', async () => {
+      renderPage(<CommunicationBuilderPage />);
+      await screen.findByText('Request for guidance', { selector: 'td, td *' });
+      await userEvent.click(within(row('Request for guidance')).getByRole('button', { name: 'Message actions' }));
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Edit message' });
+      await fill(dialog, /^Subject/, ' please');
+      await chooseOption(dialog, 'Status', 'Sent');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+      expect(await screen.findByText(note)).toBeInTheDocument();
+      expect(communicationApi.updateCommunicationMessage).toHaveBeenCalledWith('token', 1, expect.objectContaining({
+        subject: 'Request for guidance please', status: 'DRAFT', relatedObstacleId: 44, relatedHelperId: 61,
+      }));
+      expect(communicationApi.markMessageSent).toHaveBeenCalledWith('token', 1, undefined);
+    });
   });
 
   it('shows why a board move failed', async () => {

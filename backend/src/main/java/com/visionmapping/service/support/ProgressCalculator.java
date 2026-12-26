@@ -12,6 +12,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -78,6 +79,32 @@ public class ProgressCalculator {
         }
         if (planActionSync != null) {
             planActionSync.afterGoalChanged(goal.getId());
+        }
+    }
+
+    /**
+     * V102 (FR-102-07): works out progress again after records were archived or
+     * restored. Unlike the methods above it never completes a step or goal:
+     * nothing was finished, and Undo must find the status as it was.
+     */
+    public void refreshAfterArchiveChange(Collection<VisionStep> steps, Collection<Goal> goals) {
+        for (VisionStep step : steps) {
+            ProgressRollup tasks = taskItemRepository.rollUpForStep(step.getId(), step.getUser().getId());
+            if (!tasks.isEmpty()) {
+                step.applyRollup(average(tasks), false, clock);
+            }
+            if (planActionSync != null) {
+                planActionSync.afterStepChanged(step.getId());
+            }
+        }
+        for (Goal goal : goals) {
+            ProgressRollup children = visionStepRepository.rollUpForGoal(goal.getId(), goal.getUser().getId());
+            if (!children.isEmpty()) {
+                goal.applyRollup(average(children), false);
+            }
+            if (planActionSync != null) {
+                planActionSync.afterGoalChanged(goal.getId());
+            }
         }
     }
 

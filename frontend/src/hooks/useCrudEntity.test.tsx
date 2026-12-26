@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/apiClient';
+import { ArchiveProvider } from '../context/ArchiveContext';
 import { ToastProvider } from '../context/ToastContext';
 import { useCrudEntity } from './useCrudEntity';
 
@@ -20,7 +21,7 @@ function api() {
   };
 }
 
-const wrapper = ({ children }: { children: ReactNode }) => <ToastProvider>{children}</ToastProvider>;
+const wrapper = ({ children }: { children: ReactNode }) => <ToastProvider><ArchiveProvider>{children}</ArchiveProvider></ToastProvider>;
 
 function renderCrud(calls = api(), extra: Partial<Parameters<typeof useCrudEntity<Item, ItemRequest>>[0]> = {}) {
   const hook = renderHook(() => useCrudEntity<Item, ItemRequest>({ token: 'token', entityLabel: 'goals', ...calls, ...extra }), { wrapper });

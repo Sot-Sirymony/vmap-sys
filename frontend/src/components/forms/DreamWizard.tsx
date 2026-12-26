@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { offered } from '../../utils/visibility';
 import { useNavigate } from 'react-router';
 import { CheckCircle2 } from 'lucide-react';
 import { DreamsIcon, GoalsIcon } from '../common/concept-icons';
@@ -7,13 +8,14 @@ import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import { createDream } from '../../api/dreamApi';
 import { createGoal } from '../../api/goalApi';
+import { DraftRestoreBar } from '../common/DraftRestoreBar';
 import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
 import { Modal } from '../common/Modal';
 import { Textarea } from '../common/Textarea';
 import type { Dream, DreamType, Priority, VisionArea } from '../../types/vision';
-import { PreDreamCard } from '../coaching/PreDreamCard';
+import { useFormDraft } from '../../hooks/useFormDraft';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
 import { toFailure, type FormFailure } from '../../utils/formErrors';
@@ -28,8 +30,6 @@ type DreamWizardProps = {
   onSkip?: () => void;
   /** Fired after the dream (and any first goals) are saved, so the page reloads. */
   onCreated: (dream: Dream) => void;
-  /** V17 BL-FR-33: no dreams yet, so the chain check is offered first (never required). */
-  firstDream?: boolean;
 };
 
 /**
@@ -40,7 +40,7 @@ type DreamWizardProps = {
  * required (the backend's rules); the rest is coaching, not validation
  * (FR-21.4).
  */
-export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, onSkip, onCreated, firstDream = false }: DreamWizardProps) {
+export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, onSkip, onCreated }: DreamWizardProps) {
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const [error, setError] = useState<FormFailure | string>('');
@@ -65,9 +65,25 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
     }
   }, [visionAreas, visionAreaId]);
 
+  const draft = useFormDraft({
+    name: 'dream-guide', id: null, open: createdDream === null,
+    values: { visionAreaId, title, dreamType, whyImportant, successDefinition, targetDate, priority },
+    onRestore: (kept) => {
+      setVisionAreaId(kept.visionAreaId);
+      setTitle(kept.title);
+      setDreamType(kept.dreamType);
+      setWhyImportant(kept.whyImportant);
+      setSuccessDefinition(kept.successDefinition);
+      setTargetDate(kept.targetDate);
+      setPriority(kept.priority);
+    },
+    counts: ({ visionAreaId: _filledIn, ...typed }) => typed,
+  });
+
   async function handleCreateDream() {
     setSaving(true);
     setError('');
+    const forgetDraft = draft.saving();
     try {
       const dream = await createDream(token, {
         visionAreaId: Number(visionAreaId),
@@ -82,6 +98,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
         moonshot: false,
         scheduleMode: 'BOTTOM_UP',
       });
+      forgetDraft();
       setCreatedDream(dream);
       setStep(3);
     } catch (saveError) {
@@ -141,8 +158,8 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
 
   return (
     <Modal title={stepTitles[step]} onClose={handleClose}>
+      {draft.offered && <DraftRestoreBar onRestore={draft.restore} onDiscard={draft.discard} />}
       {step < 3 && <p className="wizard-progress">Step {step + 1} of 3</p>}
-      {step === 0 && firstDream && <PreDreamCard token={token} hasDreams={false} />}
 
       {step === 0 && (
         <form className="form-grid" onSubmit={handleStepSubmit}>
@@ -156,7 +173,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
             <FormControl fullWidth size="small" required>
               <Select SelectDisplayProps={{ 'aria-label': "Which area of life or work does this belong to?" }} displayEmpty value={visionAreaId} onChange={(event) => setVisionAreaId(event.target.value)}>
                 <MenuItem value="" disabled><em>{tr('Select a vision area')}</em></MenuItem>
-                {visionAreas.map((area) => <MenuItem value={String(area.id)} key={area.id}>{area.name}</MenuItem>)}
+                {offered(visionAreas, visionAreaId).map((area) => <MenuItem value={String(area.id)} key={area.id}>{area.name}</MenuItem>)}
               </Select>
             </FormControl>
           </label>
@@ -170,7 +187,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
               </Select>
             </FormControl>
           </label>
-          <div className="field-full row-actions">
+          <div className="field-full row-actions dialog-actions">
             <Button type="submit" disabled={!title.trim() || !visionAreaId}>{tr('Continue')}</Button>
             {onSkip && <Button type="button" variant="secondary" onClick={onSkip}>{tr('Skip the guide')}</Button>}
           </div>
@@ -189,7 +206,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
             <Textarea value={successDefinition} onChange={(event) => setSuccessDefinition(event.target.value)} />
             <span className="field-hint">{tr('Describe the finish line so clearly you could recognize the day you cross it.')}</span>
           </label>
-          <div className="field-full row-actions">
+          <div className="field-full row-actions dialog-actions">
             <Button type="submit">{tr('Continue')}</Button>
             <Button type="button" variant="secondary" onClick={() => setStep(0)}>{tr('Back')}</Button>
           </div>
@@ -215,7 +232,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
             </FormControl>
           </label>
           <FormError failure={error} />
-          <div className="field-full row-actions">
+          <div className="field-full row-actions dialog-actions">
             <Button type="submit" disabled={saving}>{saving ? tr('Creating...') : tr('Create dream')}</Button>
             <Button type="button" variant="secondary" onClick={() => setStep(1)}>{tr('Back')}</Button>
           </div>
@@ -247,7 +264,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
           </form>
           <span className="field-full field-hint"><GoalsIcon size={ICON_SIZE.inline} /> {tr('Aim for 2–4 goals; each one becomes steps and tasks on the Vision Map.')}</span>
           <FormError failure={error} />
-          <div className="field-full row-actions">
+          <div className="field-full row-actions dialog-actions">
             <Button type="button" onClick={() => { finish(); navigate(`/dreams/${createdDream.id}`); }}>{tr('Open the Vision Map')}</Button>
             <Button type="button" variant="secondary" onClick={finish}>{tr('Done')}</Button>
           </div>

@@ -8,11 +8,12 @@ import { getAiStatus } from '../api/aiApi';
 import { listSlippingSteps } from '../api/aiPlanApi';
 import { listMyCoachComments } from '../api/cohortApi';
 import { markBlocked } from '../api/blockApi';
-import { getObstacle } from '../api/obstacleApi';
+import { archiveObstacle, getObstacle } from '../api/obstacleApi';
 import { archiveHabit, restoreHabit } from '../api/habitApi';
 import { createReview } from '../api/reviewApi';
 import { getStep, updateStep, updateStepStatus } from '../api/stepApi';
 import { getTask, updateTask, updateTaskStatus } from '../api/taskApi';
+import { ArchiveProvider } from '../context/ArchiveContext';
 import { ToastProvider } from '../context/ToastContext';
 import type { DailyPlan, DailyPlanItem, TaskItem, VisionStep } from '../types/vision';
 import { localDateIso } from '../utils/localDate';
@@ -20,8 +21,10 @@ import { addDaysIso, nextMondayIso } from '../components/today/todayModel';
 import { TodayPage } from './TodayPage';
 
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ token: 'token', user: { fullName: 'Me' } }) }));
+// BRD 102.2: the one setting a test changes.
+const theme = vi.hoisted(() => ({ style: 'modern' }));
 vi.mock('../context/ThemeModeContext', () => ({
-  useThemeSettings: () => ({ settings: { highContrast: false }, resolvedMode: 'light' }),
+  useThemeSettings: () => ({ settings: { highContrast: false, interfaceStyle: theme.style }, resolvedMode: 'light' }),
 }));
 vi.mock('../api/dailyPlanApi', () => ({
   getDailyPlan: vi.fn(), saveAttitudeCheckIn: vi.fn(), saveDailyFocus: vi.fn(),
@@ -35,7 +38,7 @@ vi.mock('../api/aiApi', () => ({ getAiStatus: vi.fn() }));
 vi.mock('../api/aiPlanApi', () => ({ listSlippingSteps: vi.fn() }));
 vi.mock('../api/cohortApi', () => ({ listMyCoachComments: vi.fn() }));
 vi.mock('../api/blockApi', () => ({ markBlocked: vi.fn() }));
-vi.mock('../api/obstacleApi', () => ({ getObstacle: vi.fn() }));
+vi.mock('../api/obstacleApi', () => ({ getObstacle: vi.fn(), archiveObstacle: vi.fn() }));
 vi.mock('../api/reviewApi', () => ({ createReview: vi.fn(), getReview: vi.fn(), updateReview: vi.fn() }));
 vi.mock('../components/obstacles/GetHelpDialog', () => ({
   GetHelpDialog: ({ obstacle }: { obstacle: { obstacleType: string } }) => <div data-testid="get-help">Get help for {obstacle.obstacleType}</div>,
@@ -73,12 +76,13 @@ const plan: DailyPlan = {
 };
 
 function renderPage() {
-  return render(<MemoryRouter><ToastProvider><TodayPage /></ToastProvider></MemoryRouter>);
+  return render(<MemoryRouter><ToastProvider><ArchiveProvider><TodayPage /></ArchiveProvider></ToastProvider></MemoryRouter>);
 }
 
 describe('TodayPage (V52)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    theme.style = 'modern';
     window.localStorage.clear();
     vi.mocked(getDailyPlan).mockResolvedValue(plan);
     vi.mocked(listFollowUps).mockResolvedValue([]);
@@ -86,6 +90,18 @@ describe('TodayPage (V52)', () => {
     vi.mocked(listSlippingSteps).mockResolvedValue([]);
     vi.mocked(listMyCoachComments).mockResolvedValue([]);
     vi.mocked(getTodayPreferences).mockResolvedValue({ hiddenBlocks: [], startOnToday: false });
+  });
+
+  it('heads Today with the Orbit banner, one heading and the reminders open (BRD 102.2)', async () => {
+    theme.style = 'orbit';
+    renderPage();
+
+    const hero = await screen.findByTestId('today-hero');
+    await waitFor(() => expect(hero).toHaveTextContent('1 to do'));
+    expect(hero).toHaveTextContent('1 late');
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.queryByTestId('day-summary')).not.toBeInTheDocument();
+    expect(screen.getByTestId('today-notices')).toBeInTheDocument();
   });
 
   it('puts the day summary first, then the late and due-today groups (FR-52-01, FR-52-04)', async () => {
@@ -112,7 +128,7 @@ describe('TodayPage (V52)', () => {
     const top = await screen.findByRole('region', { name: "This week's top 3" });
     expect(top.closest('[aria-labelledby="your-day-heading"]')).not.toBeNull();
     const lines = within(top).getAllByRole('listitem').map((line) => line.textContent);
-    expect(lines).toEqual(['T-007 Call the bank · In Progress', 'S-003 Compare loans · Done']);
+    expect(lines).toEqual(['T-007 Call the bank · In progress', 'S-003 Compare loans · Done']);
     await userEvent.click(within(top).getByRole('button', { name: 'S-003 Compare loans' }));
     expect(await screen.findByTestId('record-drawer')).toHaveTextContent('step 3');
   });
@@ -156,7 +172,10 @@ describe('TodayPage (V52)', () => {
   it('ticks at once, moves the row to Done today and offers Undo (FR-52-06)', async () => {
     let finish: (value: unknown) => void = () => undefined;
     vi.mocked(updateTaskStatus).mockReturnValue(new Promise((resolve) => { finish = resolve; }) as never);
-    vi.mocked(getTask).mockResolvedValue({ id: 7, stepId: 2, title: 'Call the bank', status: 'COMPLETED', progressPercent: 100 } as TaskItem);
+    // V100: Undo compares the task with what the tick made of it, so the server answers with the whole task.
+    const open = { id: 7, stepId: 2, title: 'Call the bank', status: 'NOT_STARTED', progressPercent: 40 } as TaskItem;
+    const done = { ...open, status: 'COMPLETED', progressPercent: 100 } as TaskItem;
+    vi.mocked(getTask).mockResolvedValueOnce(open).mockResolvedValue(done);
     vi.mocked(updateTask).mockResolvedValue({} as TaskItem);
     renderPage();
 
@@ -168,7 +187,7 @@ describe('TodayPage (V52)', () => {
     expect(updateTaskStatus).toHaveBeenCalledWith('token', 7, 'COMPLETED');
     expect(getDailyPlan).toHaveBeenCalledTimes(1);
 
-    await act(async () => finish({}));
+    await act(async () => finish(done));
     expect(await screen.findByText('Done: Call the bank')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
 
@@ -214,7 +233,7 @@ describe('TodayPage (V52)', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Start' }));
 
     await waitFor(() => expect(updateTaskStatus).toHaveBeenCalledWith('token', 7, 'IN_PROGRESS'));
-    expect(within(screen.getByTestId('today-row-TASK-7')).getByText('In Progress')).toBeInTheDocument();
+    expect(within(screen.getByTestId('today-row-TASK-7')).getByText('In progress')).toBeInTheDocument();
   });
 
   it("flags an item as blocked, needs a reason, then opens Get help with the kind chosen (FR-52-08)", async () => {
@@ -271,11 +290,12 @@ describe('TodayPage (V52)', () => {
     await waitFor(() => expect(updateTaskStatus).toHaveBeenCalledWith('token', 8, 'IN_PROGRESS'));
   });
 
-  it('links to the first dream when the plan is empty', async () => {
+  // V99 (FR-99-16, AC-99-08): Today knows whether there is a dream; the first one starts in the welcome block (TodayPage.v99.test.tsx).
+  it('links to the plan when nothing is due and nothing is next', async () => {
     vi.mocked(getDailyPlan).mockResolvedValue({ ...plan, items: [], late: [], dueToday: [], doneToday: [] });
     renderPage();
 
-    expect(await screen.findByRole('link', { name: 'Create your first dream' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Open the plan' })).toHaveAttribute('href', '/vision-map');
   });
 
   it('offers Catch up for many late items; after Not now, Move dates comes back (FR-71-09, FR-71-10, FR-52-20)', async () => {
@@ -290,6 +310,36 @@ describe('TodayPage (V52)', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Not now:/ }));
     expect(await screen.findByText('Lots of late items? Move the ones that can wait.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Catch up' })).not.toBeInTheDocument();
+  });
+
+  /** Marks "Call the bank" as blocked on Today, then presses Undo. */
+  async function blockThenUndo(obstacleCreated: boolean) {
+    vi.mocked(markBlocked).mockResolvedValue({ itemType: 'TASK', itemId: 7, obstacleId: 55, obstacleCreated });
+    vi.mocked(getObstacle).mockRejectedValue(new Error('not needed here'));
+    vi.mocked(archiveObstacle).mockResolvedValue(undefined);
+    const open = { id: 7, stepId: 2, title: 'Call the bank', status: 'NOT_STARTED', progressPercent: 40 } as TaskItem;
+    vi.mocked(getTask).mockResolvedValueOnce(open).mockResolvedValue({ ...open, status: 'BLOCKED', blockerReason: 'No guarantor' });
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions for Call the bank' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: "I'm blocked" }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('combobox', { name: /What is missing/ }));
+    await userEvent.click(screen.getByRole('option', { name: 'Partner' }));
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /Why is it blocked/ }), 'No guarantor');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Mark as blocked' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(updateTask).toHaveBeenCalledWith('token', 7, expect.objectContaining({ status: 'NOT_STARTED', progressPercent: 40 })));
+  }
+
+  it("Undo of I'm blocked puts the task back and archives the obstacle it made (V100, FR-100-20)", async () => {
+    await blockThenUndo(true);
+    await waitFor(() => expect(archiveObstacle).toHaveBeenCalledWith('token', 55));
+  });
+
+  it("Undo of I'm blocked keeps an obstacle that was there before", async () => {
+    await blockThenUndo(false);
+    expect(await screen.findByText('Undone: Call the bank')).toBeInTheDocument();
+    expect(archiveObstacle).not.toHaveBeenCalled();
   });
 
   it('offers Catch up after three days away, and sorts one item at a time (FR-71-11, FR-71-12)', async () => {

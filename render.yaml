@@ -173,6 +173,11 @@ services:
       - path: /index.html
         name: Cache-Control
         value: no-cache
+      # V100 (FR-100-08): the name of the released build. Open tabs ask for it to
+      # notice a new release, so no copy may be kept anywhere.
+      - path: /version.json
+        name: Cache-Control
+        value: no-store
       # V10 (SEC-02-01, SEC-02-02): security headers on every page.
       # CSP: scripts, fonts and styles come only from this site (fonts are
       # self-hosted through @fontsource). 'unsafe-inline' for styles is needed

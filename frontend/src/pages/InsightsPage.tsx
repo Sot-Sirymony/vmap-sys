@@ -43,7 +43,7 @@ function formatDate(dateIso?: string): string {
   if (!dateIso) {
     return '';
   }
-  return formatLocalDate(new Date(`${dateIso}T00:00:00`), { year: true });
+  return formatLocalDate(new Date(`${dateIso}T00:00:00`));
 }
 
 /**

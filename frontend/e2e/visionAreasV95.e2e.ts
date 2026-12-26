@@ -107,7 +107,7 @@ test.describe('on a computer', () => {
     await expect(row(page, 'Health')).toHaveCount(0);
     await page.getByRole('link', { name: 'Career' }).first().click();
     await expect(page).toHaveURL(new RegExp(`/dreams\\?visionAreaId=${careerId}$`));
-    await expect(page.getByText('Lead a research team')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Lead a research team' })).toBeVisible();
     await expect(page.getByText('Run a marathon')).toHaveCount(0);
     await page.goBack();
     await expect(page).toHaveURL(/\/vision-areas\?overdue=true$/);
@@ -130,6 +130,7 @@ test.describe('on a computer', () => {
     await openAreas(page);
     await page.getByRole('button', { name: 'Board' }).click();
     await expect(page.locator('[data-column=ARCHIVED]')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Filters' }).click();
     await page.getByRole('checkbox', { name: 'Show archived' }).check();
     await expect(page.locator('[data-column=ARCHIVED]')).toBeVisible();
     const card = page.locator('article').filter({ hasText: 'Health' });
@@ -150,14 +151,16 @@ test.describe('on a computer', () => {
     await expect(row(page, 'Health')).toHaveCount(0);
     await expect(page.getByText('2 vision areas', { exact: true })).toBeVisible();
 
+    await page.getByRole('button', { name: 'Filters' }).click();
     await page.getByRole('checkbox', { name: 'Show archived' }).check();
     await expect(row(page, 'Health')).toContainText('—');
     await expect(row(page, 'Health').getByRole('link')).toHaveCount(0);
     await row(page, 'Health').getByRole('button', { name: 'Vision area actions' }).click();
     await page.getByRole('menuitem', { name: 'Restore' }).click();
-    // The area comes back as Paused; its dreams stay archived until they are restored.
-    await expect(row(page, 'Health').getByRole('link', { name: 'Add dream: Health' })).toBeVisible();
-    await expect(page.getByRole('button', { name: '2 without dreams' })).toBeVisible();
+    // Since V102 the area comes back with the dreams archived along with it, and with its own status.
+    await expect(row(page, 'Health')).toContainText('in 12 days');
+    await expect(row(page, 'Health').getByRole('link', { name: 'Add dream: Health' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '1 without dreams' })).toBeVisible();
   });
 
   test('a completed dream is no longer overdue (AC-95-05)', async ({ page }) => {

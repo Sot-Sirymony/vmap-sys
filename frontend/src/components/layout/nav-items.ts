@@ -11,7 +11,7 @@ import {
 } from '../common/concept-icons';
 
 /** V77 (FR-77-14, D-77-5): the attention count a link shows. */
-export type NavSignal = 'today' | 'obstacles' | 'requests' | 'weeklyReview' | 'monthlyReview';
+export type NavSignal = 'today' | 'obstacles' | 'requests' | 'weeklyReview' | 'monthlyReview' | 'coaching';
 
 export type NavItem = {
   to: string;
@@ -65,7 +65,13 @@ export function activeNavTo(pathname: string, items: NavItem[], search = ''): st
   return best;
 }
 
+/** V99 (FR-99-26, S-2): the guide and the plan builder are both Build my plan. */
+export const isPlanBuilderPath = (pathname: string) => pathname === '/plan/new' || /^\/dreams\/\d+\/build$/.test(pathname);
+
 export function navPathname(pathname: string): string {
+  if (isPlanBuilderPath(pathname)) {
+    return '/build-my-plan';
+  }
   if (/^\/modules\/\d+/.test(pathname)) {
     return '/modules';
   }
@@ -172,7 +178,7 @@ export const navGroups: NavGroup[] = [
     id: 'coaching',
     label: tr('Coaching'),
     flat: true,
-    items: [{ to: '/coach', label: tr('Coaching'), icon: Users, permission: 'COACH_COHORTS' }],
+    items: [{ to: '/coach', label: tr('Coaching'), icon: Users, permission: 'COACH_COHORTS', signal: 'coaching' }],
   },
   {
     // V37 (D-37-1, BR-37-2): shown only with a permission, as before (V23 UM-FR-05).
@@ -239,7 +245,11 @@ export function canSeeNavItem(user: AuthUser | null | undefined, item: NavItem):
 }
 
 /** V77 (FR-77-12): the user's sidebar choices; ids the sidebar no longer knows are ignored. */
-export type SidebarChoices = { hiddenGroups: string[]; hiddenLinks: string[]; pinned: string[]; signalsOff: string[] };
+export type SidebarChoices = {
+  hiddenGroups: string[]; hiddenLinks: string[]; pinned: string[]; signalsOff: string[];
+  /** V98 (FR-98-30): not a choice; the account was made before V77 changed the order. */
+  knewOldOrder?: boolean;
+};
 
 export const NO_CHOICES: SidebarChoices = { hiddenGroups: [], hiddenLinks: [], pinned: [], signalsOff: [] };
 

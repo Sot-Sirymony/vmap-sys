@@ -1,7 +1,7 @@
 import { alpha, createTheme, getContrastRatio } from '@mui/material/styles';
 import { tr } from './i18n/translate';
 import { FONT_CATALOG, HEADING_ONLY_CATEGORIES, type FontCategory, type StoredWebFont, type WebFontId } from './design/fontCatalog';
-import { brand as v25Brand, neutrals, statusTones, styleTokens, trackerNeutrals, type InterfaceStyle, type StatusFamily } from './design/tokens';
+import { brand as v25Brand, neutrals, orbitBrand, orbitNeutrals, statusTones, styleTokens, trackerNeutrals, type InterfaceStyle, type StatusFamily } from './design/tokens';
 
 /**
  * BRD 25 (D-25-6): colour values come from `design/tokens.ts`, the one token
@@ -214,20 +214,39 @@ export const fluentNeutrals = {
 } as const;
 
 /**
- * Semantic tile tints used by the dashboard stat tiles and the attention panel.
- *
- * FR-43 re-points these at the palette above, using each family's documented
- * roles: `lighter` as the wash and `darker` as the text on it. The previous
- * pairs put a `main`-weight hue on a pale tint (e.g. #d83b01 on #fdece3, 4.1:1);
- * every pair below clears 6.8:1, because the text now comes from the end of the
- * ramp meant to carry it.
+ * Semantic tile tints used by the dashboard stat tiles and the attention panel:
+ * a pale wash and the text on it, one pair for each mode (V105, FR-105-01).
+ * The light pairs are FR-43's (the palette's `lighter` with `darker` on it);
+ * a dark page takes a deep wash with light text, so both clear 4.5:1.
+ * global.css declares the same values as `--tint-*` variables, and
+ * design/modeColours.v105.test.ts fails on any drift.
  */
+export const semanticTintValues = {
+  light: {
+    neutral: { bg: grey[200], fg: grey[700] },
+    positive: { bg: palette.success.lighter, fg: palette.success.darker },
+    warning: { bg: palette.warning.lighter, fg: palette.warning.darker },
+    critical: { bg: palette.error.lighter, fg: palette.error.darker },
+    info: { bg: palette.info.lighter, fg: palette.info.darker },
+  },
+  dark: {
+    neutral: { bg: '#262B33', fg: '#DFE3E8' },
+    positive: { bg: '#12301F', fg: '#9BE6B0' },
+    warning: { bg: '#3A2A08', fg: '#FFD666' },
+    critical: { bg: '#42160F', fg: '#FFAC82' },
+    info: { bg: '#0A2E40', fg: '#9BDCF0' },
+  },
+} as const;
+
+const tintVar = (tone: keyof typeof semanticTintValues.light) => ({ bg: `var(--tint-${tone}-bg)`, fg: `var(--tint-${tone}-fg)` });
+
+/** What components use: the values of the present mode. */
 export const semanticTints = {
-  neutral: { bg: grey[200], fg: grey[700] },
-  positive: { bg: palette.success.lighter, fg: palette.success.darker },
-  warning: { bg: palette.warning.lighter, fg: palette.warning.darker },
-  critical: { bg: palette.error.lighter, fg: palette.error.darker },
-  info: { bg: palette.info.lighter, fg: palette.info.darker },
+  neutral: tintVar('neutral'),
+  positive: tintVar('positive'),
+  warning: tintVar('warning'),
+  critical: tintVar('critical'),
+  info: tintVar('info'),
 } as const;
 
 // Moonshot marker (FR-14). Audit note: violet is not a Fluent token and the
@@ -480,10 +499,11 @@ export type ThemePresetId =
   | 'forest'
   | 'slate'
   | 'midnight'
-  | 'stitch';
+  | 'stitch'
+  | 'orbit';
 
 /** The wire value stored per account; `CUSTOM` is computed, never selected. */
-export type StoredThemePreset = 'FLUENT_SYSTEM' | 'FLUENT_LIGHT' | 'FLUENT_DARK' | 'OCEAN' | 'FOREST' | 'SLATE' | 'MIDNIGHT' | 'STITCH' | 'CUSTOM';
+export type StoredThemePreset = 'FLUENT_SYSTEM' | 'FLUENT_LIGHT' | 'FLUENT_DARK' | 'OCEAN' | 'FOREST' | 'SLATE' | 'MIDNIGHT' | 'STITCH' | 'ORBIT' | 'CUSTOM';
 
 export type ThemePresetDefinition = {
   id: ThemePresetId;
@@ -491,7 +511,10 @@ export type ThemePresetDefinition = {
   label: string;
   description: string;
   mode: 'light' | 'dark' | 'system';
-  accent: AccentId;
+  /** Absent for Orbit, which has its own blue and keeps the chosen accent for other styles. */
+  accent?: AccentId;
+  /** BRD 102.2: a preset that is also an interface style. */
+  style?: 'orbit';
 };
 
 export const themePresets: ThemePresetDefinition[] = [
@@ -507,6 +530,8 @@ export const themePresets: ThemePresetDefinition[] = [
   // sidebar wash, soft-shadow cards — are the existing Font/Tone/Style knobs
   // (Inter / Cool / Modern), which a preset deliberately does not touch.
   { id: 'stitch', stored: 'STITCH', label: 'Stitch', description: tr('Light and cobalt blue'), mode: 'light', accent: 'cobalt' },
+  // BRD 102.2 (D-102.2-1): the one preset that sets an interface style too.
+  { id: 'orbit', stored: 'ORBIT', label: 'Orbit', description: tr('Navy and electric blue'), mode: 'light', style: 'orbit' },
 ];
 
 /**
@@ -515,8 +540,10 @@ export const themePresets: ThemePresetDefinition[] = [
  * user nudges an individual control, and a preset name that lies about what is
  * on screen is worse than no name at all.
  */
-export function matchPreset(mode: 'light' | 'dark' | 'system', accent: AccentId): StoredThemePreset {
-  return themePresets.find((preset) => preset.mode === mode && preset.accent === accent)?.stored ?? 'CUSTOM';
+export function matchPreset(mode: 'light' | 'dark' | 'system', accent: AccentId, style?: string): StoredThemePreset {
+  // FR-102.2-04: with the Orbit style only the Orbit card can match, and only in Light.
+  if (style === 'orbit') return mode === 'light' ? 'ORBIT' : 'CUSTOM';
+  return themePresets.find((preset) => !preset.style && preset.mode === mode && preset.accent === accent)?.stored ?? 'CUSTOM';
 }
 
 /**
@@ -880,7 +907,7 @@ export type InterfaceStyleId = InterfaceStyle;
 export type InterfaceStyleDefinition = {
   id: InterfaceStyleId;
   /** Backend enum name (unchanged by the Q-26-4 rename). */
-  stored: 'CLASSIC' | 'MODERN' | 'LIQUID_GLASS' | 'TRACKER';
+  stored: 'CLASSIC' | 'MODERN' | 'LIQUID_GLASS' | 'TRACKER' | 'ORBIT';
   label: string;
   /** The one-line "who it suits" (BRD 26 §7). */
   description: string;
@@ -911,6 +938,12 @@ export const interfaceStyles: InterfaceStyleDefinition[] = [
     stored: 'TRACKER',
     label: tr('Tracker'),
     description: tr('Dense and status-first, for tracking a lot of work.'),
+  },
+  {
+    id: 'orbit',
+    stored: 'ORBIT',
+    label: 'Orbit',
+    description: tr('Navy banner, dark current page and electric blue.'),
   },
 ];
 
@@ -1271,23 +1304,26 @@ export function createAppTheme({
   // off is what keeps that true here as well as in the stylesheet — and because
   // the tone is never written to the stored settings by this, turning high
   // contrast back off restores the user's choice untouched.
-  const toned = highContrast ? null : toneSurfaces(mode, tone);
+  // FR-102.2-06: Orbit brings its own surfaces and blue, whatever tone and accent are kept.
+  const orbit = shape.neutralSet === 'orbit';
+  const toned = highContrast || orbit ? null : toneSurfaces(mode, tone);
   // BRD 41 §3.2: Tracker's neutral surfaces, only with the Neutral tone and
   // without High contrast (both outrank the style, as in global.css).
   const trackerSurface = shape.neutralSet === 'tracker' && !highContrast && tone === 'neutral' ? trackerNeutrals[mode] : null;
   const baseTokens = surfaceTokens(mode, highContrast);
-  const tokens: SurfaceTokens = trackerSurface
+  const ownSurface = orbit && !highContrast ? orbitNeutrals[mode] : trackerSurface;
+  const tokens: SurfaceTokens = ownSurface
     ? {
         ...baseTokens,
-        background: trackerSurface.canvas,
-        card: trackerSurface.surface,
-        foreground: trackerSurface.textPrimary,
-        mutedForeground: trackerSurface.textSecondary,
-        secondary: trackerSurface.hovered,
-        border: trackerSurface.border,
+        background: ownSurface.canvas,
+        card: ownSurface.surface,
+        foreground: ownSurface.textPrimary,
+        mutedForeground: ownSurface.textSecondary,
+        secondary: ownSurface.hovered,
+        border: ownSurface.border,
       }
     : baseTokens;
-  const baseBrand = accentOptions[accent][mode];
+  const baseBrand = orbit ? orbitBrand[mode] : accentOptions[accent][mode];
   // FR-39.3: high contrast takes the accent one step further along its own ramp
   // rather than substituting a different colour — darker in light mode, lighter
   // in dark mode. The accent the user picked is still recognisably theirs.
@@ -1447,11 +1483,13 @@ export function createAppTheme({
       h5: { fontSize: '1rem', fontWeight: 700, lineHeight: 1.4 },
       h6: { fontSize: '1rem', fontWeight: 700, lineHeight: 1.4 },
       subtitle1: { fontSize: '1rem', fontWeight: 600, lineHeight: 1.45 },
-      subtitle2: { fontSize: '0.8125rem', fontWeight: 700, lineHeight: 1.4 },
+      subtitle2: { fontSize: 'var(--font-meta)', fontWeight: 700, lineHeight: 1.4 },
       body1: { fontSize: shape.bodySize, lineHeight: shape.bodyLineHeight },
-      body2: { fontSize: '0.875rem', lineHeight: 1.45 },
-      caption: { fontSize: '0.75rem', lineHeight: 1.4 },
-      overline: { fontSize: '0.8125rem', fontWeight: 700, lineHeight: 1.4, textTransform: 'none', letterSpacing: 0 },
+      body2: { fontSize: 'var(--font-body-sm)', lineHeight: 1.45 },
+      caption: { fontSize: 'var(--font-caption)', lineHeight: 1.4 },
+      overline: { fontSize: 'var(--font-meta)', fontWeight: 700, lineHeight: 1.4, textTransform: 'none', letterSpacing: 0 },
+      // V98 (FR-98-30, R2-004): tabs and switches take this one; MUI writes them in capitals.
+      button: { textTransform: 'none', letterSpacing: 0 },
     },
     components: {
       // MUI's contained Button defaults to uppercase text + a drop shadow;
@@ -1538,9 +1576,28 @@ export function createAppTheme({
           },
           // The left icon reads as a small badge beside the label.
           startIcon: { marginRight: 6, '& > *:nth-of-type(1)': { fontSize: '1.05em' } },
-          sizeSmall: { minHeight: 32, paddingBlock: 4 },
-          sizeMedium: { minHeight: 38, paddingBlock: 6 },
+          // V105 (FR-105-03): the type tokens, which never go below the smallest size.
+          sizeSmall: { minHeight: 32, paddingBlock: 4, fontSize: 'var(--font-meta)' },
+          sizeMedium: { minHeight: 38, paddingBlock: 6, fontSize: 'var(--font-body-sm)' },
           sizeLarge: { minHeight: 46, paddingBlock: 8, fontSize: '1rem' },
+        },
+      },
+      // V105 (FR-105-03): a text field is never under 16px, so iPhone Safari does not zoom.
+      MuiInputBase: { styleOverrides: { root: { fontSize: 'var(--font-input)' } } },
+      MuiBadge: { styleOverrides: { badge: { fontSize: 'var(--font-caption)' } } },
+      // V105 (FR-105-10, BR-105-2): information is not a state, so its box takes
+      // the surface colour, a thin line, normal text and a blue icon. Warning,
+      // error and success keep their colour.
+      MuiAlert: {
+        styleOverrides: {
+          root: ({ ownerState }) => (ownerState.severity === 'info' && (ownerState.variant ?? 'standard') === 'standard'
+            ? {
+                backgroundColor: toned?.card ?? tokens.card,
+                color: tokens.foreground,
+                border: `1px solid ${border}`,
+                '& .MuiAlert-icon': { color: brand.main },
+              }
+            : {}),
         },
       },
       MuiOutlinedInput: {
@@ -1572,7 +1629,7 @@ export function createAppTheme({
         styleOverrides: {
           tooltip: {
             borderRadius: 'var(--style-radius-menu)',
-            fontSize: '0.75rem',
+            fontSize: 'var(--font-caption)',
             color: 'var(--text-primary)',
             backgroundColor: 'var(--style-floating-bg)',
             backdropFilter: 'var(--style-blur)',
@@ -1613,7 +1670,7 @@ export function createAppTheme({
       // style's chip radius is stated explicitly. Chips are always solid.
       MuiChip: {
         styleOverrides: {
-          root: { fontWeight: 700, borderRadius: 'var(--style-radius-chip)' },
+          root: { fontWeight: 700, borderRadius: 'var(--style-radius-chip)', fontSize: 'var(--font-meta)' },
           label: { fontWeight: 700 },
         },
       },
@@ -1650,6 +1707,7 @@ export function createAppTheme({
       MuiToggleButton: {
         styleOverrides: {
           root: { color: 'var(--text-secondary)' },
+          sizeSmall: { fontSize: 'var(--font-meta)' },
         },
       },
       // BRD 26 §3.4: card padding follows the style's layout density — 20px in

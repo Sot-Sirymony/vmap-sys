@@ -3,8 +3,8 @@ import { ListChecks } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button } from '../common/Button';
 import { OwnerInitials } from '../common/OwnerInitials';
-import { PriorityBadge } from '../common/PriorityBadge';
 import { ProgressBar } from '../common/ProgressBar';
+import { PriorityBadge } from '../common/PriorityBadge';
 import { RecordCode } from '../common/RecordCode';
 import { RelativeDate } from '../common/RelativeDate';
 import { StatusBadge } from '../common/StatusBadge';
@@ -33,6 +33,9 @@ type TaskBoardCardProps = {
   onOpen: () => void;
   onGetHelp: () => void;
   onBreakDown: () => void;
+  /** V103 (FR-103-23): the date and the priority, changed on the card. */
+  due?: ReactNode;
+  priority?: ReactNode;
 };
 
 /**
@@ -56,7 +59,7 @@ export function TaskBoardCard(props: TaskBoardCardProps) {
             <span className="sr-only">{path}</span>
           </span>
         ))}
-        <span className="board-card-due">{tr('Due')} <RelativeDate date={task.dueDate} completed={task.status === 'COMPLETED'} /></span>
+        <span className="board-card-due">{tr('Due')} {props.due ?? <RelativeDate date={task.dueDate} completed={task.status === 'COMPLETED'} />}</span>
       </p>
       <div className="board-card-progress">
         <ProgressBar value={Number(task.progressPercent)} />
@@ -73,7 +76,7 @@ export function TaskBoardCard(props: TaskBoardCardProps) {
             <ListChecks size={ICON_SIZE.inline} aria-hidden />{checklist.done}/{checklist.total}
           </span>
         )}
-        <PriorityBadge priority={task.priority} />
+        {props.priority ?? <PriorityBadge priority={task.priority} />}
         <OwnerInitials owner={task.owner} />
       </div>
     </>

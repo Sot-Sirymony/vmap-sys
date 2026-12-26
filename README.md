@@ -88,6 +88,10 @@ npm run test:e2e
 
 Each run builds the frontend, then creates and deletes its own temporary accounts.
 
+Every pull request to `main` also runs them (`.github/workflows/e2e.yml`), in four parts, without the screenshot
+comparisons of `interface-styles`. Make those comparisons on your own machine, and after an intended change of look
+renew the pictures with `npx playwright test interface-styles --update-snapshots` and look at them before committing.
+
 The fingerprint or face test (`e2e/biometricSignInV91.e2e.ts`, Chromium only) also needs:
 
 - an Admin account, in `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD`; without them the test is skipped;

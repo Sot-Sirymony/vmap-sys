@@ -15,7 +15,8 @@ test.afterEach(async () => {
 test('a day on Today: attitude, habit, and finishing due work', async ({ page }) => {
   await page.goto('/today');
   await expect(page.getByText('Call the bank')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Start review' })).toBeVisible();
+  // V99 (D-99-5): the first weekly review is due seven days after the first dream, and this one is new.
+  await expect(page.getByRole('button', { name: 'Start review' })).toHaveCount(0);
 
   await page.getByRole('button', { name: '4 Good', exact: true }).click();
   await expect(page.getByRole('button', { name: '4 Good', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -91,12 +92,15 @@ test('plan, milestone, PDF, commitment and the objectives card', async ({ page }
   await page.goto(`/dreams/${seed.dreamId}`);
   // The dream's cards are in the Dream panel, hidden until it is shown.
   await expect(page.locator('#map-dream-panel')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Show dream panel' }).click();
+  await page.getByRole('button', { name: 'View', exact: true }).click();
+  await page.getByRole('menuitemcheckbox', { name: 'Show dream panel' }).click();
   await page.getByLabel('First action').fill('Call the bank');
   await page.getByRole('button', { name: 'Sign commitment' }).click();
   await expect(page.getByText('First action: Call the bank')).toBeVisible();
 
   await page.goto('/');
+  // V102: the objectives are in the topic Progress.
+  await page.getByRole('button', { name: /^Progress/ }).click();
   await expect(page.getByText('Dreams written and ranked: 1')).toBeVisible();
   await expect(page.getByText('Milestones reached: 1')).toBeVisible();
 });
@@ -151,7 +155,8 @@ test('NFR-01: the whole daily check-in fits a phone and takes a handful of taps'
 
 test('Change on the Dashboard\'s reminders line opens the settings, and the email saved there is kept', async ({ page }) => {
   await page.goto('/');
-  // V89 (D-89-1): the Dashboard has one line; the settings are on Account settings.
+  // V89 (D-89-1): the Dashboard has one line; the settings are on Account settings. V102: it is in Habits and growth.
+  await page.getByRole('button', { name: /^Habits and growth/ }).click();
   await page.getByRole('link', { name: /^Reminders.*Change$/ }).click();
   await expect(page).toHaveURL(/\/settings\/account#reminders$/);
   await expect(page.getByText(`Reminders now go to ${seed.email}.`, { exact: false })).toBeVisible();

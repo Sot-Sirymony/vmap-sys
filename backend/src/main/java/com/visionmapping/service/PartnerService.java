@@ -197,11 +197,11 @@ public class PartnerService {
     }
 
     public void archivePartner(Long id) {
-        lookup.partner(id).setArchived(true);
+        lookup.partner(id).archive(null);
     }
 
     public void restorePartner(Long id) {
-        lookup.partner(id).setArchived(false);
+        lookup.partner(id).restore();
     }
 
     public void permanentlyDeletePartner(Long id) {

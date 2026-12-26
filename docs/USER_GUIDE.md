@@ -15,6 +15,9 @@ Password123
 
 ## Dashboard (V25)
 
+Since V102 the Dashboard is shorter: see [A shorter Dashboard (V102)](#a-shorter-dashboard-v102). The parts below are all still there,
+most of them inside a topic; the chart **Progress trend** is gone.
+
 The Dashboard is the first page after you sign in. It answers two questions at a glance, *what should I do next* and
 *how am I doing*, and reads in three parts from top to bottom. A preview of the design is in
 [design/v25-dashboard-preview.html](design/v25-dashboard-preview.html).
@@ -94,7 +97,7 @@ Every status also has its word, so you never need to rely on colour alone.
      already chosen.
    - **Help me choose** (when AI is on) asks how much time you have and suggests the best next item; a suggestion
      opens that item.
-   - Nothing due? Today shows the next item due and **Start it early**, or a link to your first dream.
+   - Nothing due? Today shows the next item due and **Start it early**, or a link to your plan. No dream yet? See [The first minutes](#the-first-minutes-v99).
 4. **Also today.** Follow-ups due in the next three days and the reminders you asked Streamline for, each with
    **Done**.
 5. **Check-in.** How your attitude is today: 1 Low, 2 Flat, 3 Steady, 4 Good, 5 Great. A tap saves it. The note saves
@@ -274,14 +277,18 @@ Open a dream on the **Vision Map** to see its **Tree**: the dream, its goals, th
   - **Find in plan** looks for a title or a code (such as T-014). Matching rows stay with their parents; the rest
     fold away. **Enter** goes to the next match, **Shift+Enter** to the previous one, **Esc** clears it and brings
     the Tree back as it was.
-  - **Needs attention** shows only late or blocked work, **Due this week** what is due by Sunday, and
-    **Hide completed** hides what is finished. They combine with each other and with the page's Priority and
-    Status filters. When nothing matches, **Clear filters** turns them all off.
+  - **Needs attention** shows only late or blocked work, **Due this week** what is due by Sunday.
+  - **Filters** holds Vision Area, Priority, Status and **Show archived**. When nothing matches, **Clear filters** turns
+    them all off.
+  - **View** holds everything about how the plan is shown: **Hide completed**, **Select**, **Fold**, **Show assistant**,
+    **Show dream panel** and **Tree help**. What is on shows as a small chip below; press the chip to turn it off.
   - **Fold** opens or closes every branch at once: **Expand all**, **Collapse all**, **Goals only**, **Down to steps**.
+    The first time you open a dream with more than 15 tasks, its tasks are closed: each step says how many it has and how
+    many are late or blocked. What you open stays open.
   - **Select** shows a tick box on every row, to archive, restore or delete several rows at once. **Done** leaves
     Select and clears the ticks. Without Select, a row's tick box shows when you point at the row or move to it with
     the keyboard.
-  - **?** lists the keys and what the progress colours mean. It opens by itself the first time.
+  - **Tree help** (or **?** on a row) lists the keys and what the progress colours mean.
 - **What needs you.** The dream row sums up the plan, for example "4 late · 2 blocked · 6 due this week"; choose a
   part to show just those. Late and blocked tasks say **Late** or **Blocked**, and their steps and goals say how many
   sit under them ("2 late").
@@ -295,7 +302,7 @@ Open a dream on the **Vision Map** to see its **Tree**: the dream, its goals, th
   every field. The dream keeps its own form.
 - **Dream panel.** On a wide screen the dream's commitment, sharing and Build my plan sit in a panel to the right of
   the Tree. The panel is hidden at first: **Show dream panel** opens it, and it stays open for that dream in this browser
-  until you choose **Hide dream panel**. On smaller screens these parts come after the Tree.
+  until you turn it off. On smaller screens these parts come after the Tree.
 - **Keys.** ↑ ↓ move · → ← open or close · **Enter** rename · **N** add · **/** or **Ctrl/⌘+F** find · **\*** open all
   under the row · **-** close all · **S** Select.
 - **Phone.** Each row is one line (title, status, progress); owner, date and Late or Blocked go on a second line when
@@ -652,7 +659,7 @@ period.
 
 ## Management Report (V18)
 
-Open the `Management Report` tab at the top of the Vision Map, or use the `Management report` button on the Vision Map or
+Open the `Management Report` tab at the top of the Vision Map, or use the `Management report` button on the
 Timeline. From a dream's map, the report opens on that dream.
 
 Choose what to report on: **All dreams**, **One vision area** or **One dream**. The choice and the tab are kept in the
@@ -829,8 +836,14 @@ are protected by passwords only until `MAIL_HOST` is set.
 
 ## Appearance
 
-Open `Appearance` from your account menu (click your name at the bottom of the sidebar), or click the sun/moon icon in the header for
-the same controls without leaving the page.
+Open `Appearance` from your account menu (click your name at the bottom of the sidebar). The sun/moon icon in the header
+changes **Mode**, **Text size** and **High contrast** without leaving the page, and leads to **All appearance settings**.
+
+The page lists its topics with your present choice of each: **Reading** (text size, high contrast, reduce motion,
+density), **Theme and mode**, **Colours**, **Font**, **Interface style** and **Menu and tools**. One topic is open at a
+time; on a phone, **Back** returns to the list. **Account** works the same way (Language, Reminders, Time for your plans,
+Role and cohort, AI and connected apps, Sign-in, Your data, Delete your account). Search (Ctrl K) finds each topic, for
+example "dark mode" or "export". If you have typed something and not saved it, the app asks before it opens another topic.
 
 Everything here applies immediately and is saved to your account, so the look you
 choose follows you to any browser or device you sign in from.
@@ -854,7 +867,7 @@ Pick a preset again to go back to one.
 **Mode** — Light, Dark, or System. System follows your device and updates live
 when your device switches.
 
-**Accent** — twelve colours. Every one has been checked for readable contrast in
+**Accent** — the first colours show in one row; **Show all** shows the rest. The same is true of backgrounds. Every one has been checked for readable contrast in
 both light and dark, so no choice can leave text hard to read.
 
 **Background** — changes the page, cards, and sidebar together:
@@ -897,7 +910,7 @@ Liquid Glass turns its panels solid when **High contrast** is on, when your
 device asks for less transparency or more contrast, or when your browser cannot
 blur. The Liquid Glass card then tells you why. Shape and spacing stay as you chose.
 
-**Font** — the default is your device's own font and appears instantly. You can
+**Font** — the default is Nunito Sans. **System default** is your device's own font. You can
 also choose from **100 popular fonts** in five groups: Sans serif, Serif, Display,
 Handwriting and Monospace. Type in **Search fonts** to find one by name, or pick a
 group. Each card shows the font in its own face. A font downloads once, the first
@@ -906,8 +919,7 @@ so it keeps working offline.
 
 Display and Handwriting fonts change **headings only**. Body text, tables and forms
 stay in your device's font, so they are always easy to read. Khmer text always uses
-a proper Khmer font, whatever you pick. The Appearance quick menu lists the eight
-most used fonts; **More fonts…** opens the full list.
+a proper Khmer font, whatever you pick.
 
 **Density** — Comfortable or Compact. Compact fits more rows on screen without
 hiding anything.
@@ -924,7 +936,8 @@ motion, that continues to apply whether or not this is switched on.
 
 The **Preview** panel on the settings page shows real badges, buttons, tables,
 and progress bars — not mock-ups — so you can judge a choice before keeping it.
-Use **Reset to defaults** to go back to the shipped appearance.
+**Reset to defaults** goes back to the shipped appearance and says what it changed; **Undo** brings your choices back.
+On a phone a small preview stays at the top while you choose, and can be closed.
 
 If a change can't reach your account (you're offline, for example), it still
 applies on the device you're using and a notice explains that it wasn't saved.
@@ -1326,6 +1339,8 @@ In a message's story:
   email address and the message is short enough for an email link.
 - **I sent it** marks the message Sent with a follow-up in 3 days. Its helper moves from To ask to Asked and its
   partner from To contact to Contacted. One line says what changed, with **Undo** for a few seconds.
+  Moving a draft to **Sent** on the board, or choosing Sent when you write or edit it, does the same. A follow-up date you chose
+  earlier stays, unless it has passed.
 
 When a status changes because you completed a task (for example a "Send" task), a note says which message and
 partner changed.
@@ -1355,7 +1370,7 @@ Coaches see a participant's story read-only, without Copy, Open in email, I sent
 
 The Timeline shows your goals, steps and tasks on a calendar. There are two ways to see it:
 
-- **In a dream:** choose **Tree / Timeline** above the map. **See with other dreams** opens the Timeline tab with
+- **In a dream:** choose the **Timeline** tab; **Map** brings the Tree back. **See with other dreams** opens the Timeline tab with
   this dream open.
 - **The Timeline tab** (at the top of the Vision Map) shows every dream, grouped by vision area. **New dream** is at
   the top of the page.
@@ -1731,14 +1746,20 @@ Goals can have a **life area**, and each goal shows how many of its steps are do
 
 ### Daily Log (a few minutes, morning and evening)
 
-1. **Read**: the chapter of Proverbs for today's date (day 16 → chapter 16). Tick **I have read it**.
+The page opens at the next step that is not done. The other steps are one line each, with what you did. When you save a step
+it closes and the next one opens. Press the line of any step to open it yourself, also one that is done.
+
+1. **Read**: the chapter of Proverbs for today's date (day 16 → chapter 16). Press **I have read it**, or choose a verse and
+   press **Capture this verse**.
 2. **Capture**: write one verse of the day in your own words, with a life area and why it matters. More verses go to the
    **Verse Library**.
-3. **Plan**: one action for today from the verse, and one dream step. The log suggests the next open step planned for
-   this week; use it or choose another. Mark it done and log your minutes.
-4. **Reflect** (evening): did you live it out today? **Yes**, **Partly** or **No**, and one lesson.
+3. **Plan**: one action for today from the verse, one dream step and your top 3. The log suggests the next open step planned
+   for this week; use it or choose another. Mark it done and log your minutes.
+4. **Execute** (optional): score your top 3, then press **Done scoring**. Without a top 3 there is nothing to score.
+5. **Reflect** (evening): did you live it out today? **Yes**, **Partly** or **No**, and one lesson. It opens by itself from
+   5 p.m., or once the four other steps are done.
 
-A day with all four is **complete**; complete days in a row make your **streak**. Today does not break the streak until
+A day with Read, Capture, Plan and Reflect is **complete**; complete days in a row make your **streak**. Today does not break the streak until
 it is over. **Today** shows a short Daily Log card.
 
 ### Today's top 3 and task diligence
@@ -1928,6 +1949,8 @@ On a phone the board has not changed: one column at a time, chosen by the tabs.
 
 ## The Dashboard on a phone or tablet (V89)
 
+Since V102 the folded cards are inside three topics: see [A shorter Dashboard (V102)](#a-shorter-dashboard-v102).
+
 On a phone the Dashboard starts with your work.
 
 - **At the top:** your greeting, **Filters** and **+** (a new task). **Filters** holds the Vision Area and Period menus. When
@@ -2088,7 +2111,7 @@ If you see "Dream and goal numbers could not be loaded.", your areas still work.
 **Archiving an area.** Use **Archive** in the row menu. It archives the area and everything under it. "Archived" is no
 longer in the **Status** field, because it changed only the word. If an area still has that status, its form says "This area
 is not fully archived": choose another status, or use **Archive**. On the board, turn on **Show archived** to see it.
-**Restore** brings back the area as Paused; restore its dreams on the Dreams page.
+**Restore** brings back the area with all that was archived with it (see *Archive and restore* below).
 
 ## Long titles in tables (V96)
 
@@ -2097,3 +2120,242 @@ full. The title column is wider and takes all the free space; a long title conti
 
 If a table has more columns than fit on your screen, scroll it sideways to see the rest. Closing the sidebar also gives the
 title more room.
+
+## Long titles on Obstacles (V97)
+
+On a computer, the list on **Obstacles** shows every title in full, in a wider column. On a large screen, **Where** and
+**Next action** become wider too.
+
+In the **Action** column the next step, for example **Ask Dr Sok Dara**, stands on the first line. The help icon and the ⋮ menu
+are directly below it. If the table is wider than your screen, scroll it sideways to see the rest.
+
+## Shorter forms (V99)
+
+- **Save is always there.** In every form the buttons **Save**, **Save & add another** and **Cancel** stay at the bottom while you scroll the
+  fields. If something could not be saved, the reason is just above them.
+- **Only the first fields.** A new dream asks for six things; a goal, a step and a task for five.
+- **More details.** Everything else is behind **More details**; the line below it names what is inside. It opens by itself when you edit
+  something that already uses one of those fields, or when one of them needs correcting. Progress and actual hours appear when you
+  edit a task.
+- **Rank.** Press **What is this?** for the explanation.
+- **A clear dream.** Below the fields of a dream stands a small question. It gets a tick when your answer is clear enough.
+- **Messages.** The helpers are in one line above the message; slide the line sideways to see the rest. With AI on, **More with AI** opens
+  the AI helpers.
+
+## The first minutes (V99)
+
+1. A new account opens on **Today** with one button: **Start my first dream**.
+2. Choose a part of your life, press **Next**, and describe the dream. You can press **Use the form instead** for the plain form.
+3. **Build my plan** opens. Add goals, steps and first tasks, then add the plan.
+4. Until your first task exists, Today shows **Your first plan** with what is done, and a button to the next open line. **Hide** takes it
+   away.
+
+- Nothing is called due before you have a dream. Your first weekly review is due seven days after it.
+- The assessments and the 2-minute check are on **Build my plan**, once you have a dream.
+- **Create task** without a step (or a goal, or a dream) tells you what to make first and takes you there. Then the form you wanted opens.
+## Lists, search and unsaved text (V98)
+
+**One toolbar on every list.** Tasks, Goals, Steps, Dreams, Vision Areas, Obstacles, Who can help and Requests have the same
+line above the list: the search box, **Filters**, and **Board** or **List**. The number on **Filters** says how many are in use.
+
+**You always see why a list is short.** Each filter in use is a chip below the search box, for example "Status: In progress".
+Press its **x** to remove one, or **Clear all** to remove them all.
+
+**Your list waits for you.** The search, the filters, the sorting and the page number are in the page's address:
+
+- Open a record and press **Back**: you see the same list, at the same place.
+- Reload the page, or save it as a bookmark: the same list opens again.
+- To start from the full list, press the page's name in the menu.
+
+Because of this, the words you search for in a list also appear in your browser's history. Keep that in mind on a computer
+that other people use.
+
+**Today's top 3** on Tasks is one line. Press **Score today** to score your three tasks.
+
+**Unsaved text is kept.** You closed a form by accident, or the page reloaded? Open the same form again. It says "You have text here
+that was not saved." Press **Restore what you typed** to go on, or **Discard** to remove it.
+
+- It works for new and saved vision areas, dreams, goals, steps, tasks, obstacles, people, resources and messages.
+- The text belongs to that form and that record, and stays in this browser tab only. It goes when you save, discard, sign out or
+  close the tab.
+- Your private notes about a conflict, passwords, codes and settings are never kept this way.
+
+**Search finds your records.** Press **Ctrl+K** (**⌘K** on a Mac), or **Search** in the menu, and type at least two letters of a
+title, a name or a code such as T-012.
+
+- You see pages and actions first, then your vision areas, dreams, goals, steps, tasks, obstacles, people, resources and requests,
+  at most five of each. The small text says where a record belongs, for example the goal of a step.
+- Use the arrow keys and **Enter**, or press a result, to open it. **Show all in Tasks** opens the list with the same search.
+- Archived records and your private reflections, such as the journal, are never found. Nobody else's records are either.
+
+**On a phone,** press **+** beside the title to add a person or a resource, or to write a message. On the Timeline, press **Filters**
+to choose what you see.
+
+**One name for a page.** Communication is now called **Requests**, as in the menu, and Modules is called **Session Path**.
+
+## When a page cannot be opened, and new versions (V100)
+
+VMS no longer turns white when something goes wrong. The menu stays, and the place of the page says what happened.
+
+- **You are offline.** The page opens by itself when the connection is back. You can also go to another page, or back.
+- **The connection was lost,** or the page's file could not be loaded: press **Try again**.
+- **Something went wrong on this page.** Press **Try again** or **Go to Today**. If it happens again, use **Report an issue** and give
+  the reference shown.
+- **This part could not be shown.** Only one chart, window or panel failed. Press **Retry**; the rest of the page works.
+
+What you saved is safe in each case.
+
+**New versions.** When a new version of VMS comes out while you have it open, the next page you open loads it. You do not need to do
+anything. If a form is open or you have text that is not saved, VMS leaves it alone and says "A new version is ready". Save your text,
+then press **Update**.
+
+**In Khmer.** VMS loads the Khmer texts when you choose Khmer. If they cannot be loaded, VMS opens in English and tells you in Khmer.
+Press **ព្យាយាមម្តងទៀត** (Try again); your choice of language is kept.
+
+## Changing a status, and taking it back (V100)
+
+In the lists of tasks, steps and goals, press the status and choose the new one. This now works on a computer as on a phone. **Blocked**
+on a task asks what is blocking it.
+
+After each change of status a message says what changed and has **Undo**. It puts back the status, the progress and the reason for being
+blocked. It stays until you close it or go to another page. This works in the lists, on the boards, on the Dashboard, on Today, on the page
+of a task, step or goal, and in the Vision Map.
+
+- The row stays where it is until the list is loaded again, also when it no longer fits your filter.
+- If finishing a task also finished its step or goal, Undo opens those again.
+- If the item was changed somewhere else in the meantime, Undo changes nothing and tells you.
+
+## Archive and restore (V102)
+
+**Archive** hides a record and everything under it. Nothing is deleted. **Undo** in the message, or **Restore** later, brings all
+of it back as it was: status, progress, dates, order and links.
+
+- **Undo** shows after every archive: in the lists, on the Vision Map, on the Timeline, on a record's own page, in **Catch up** on
+  Today, and after archiving several records at once.
+- **A single task** is archived with one press, because Undo follows. A goal, step, dream or area asks first and says how many
+  records go with it.
+- **Restore** says what came back, for example "Restored: 1 goal, 2 steps, 6 tasks." If that was a mistake, press **Undo**: exactly
+  the same records are archived again.
+- **What you archived on its own earlier stays archived** when you restore the goal above it.
+- **Restore one step or task** of an archived goal: it comes back with the goal above it. The message says how many others are
+  still archived. **Restore all** brings them back too.
+- **Records archived before this version:** VMS does not know what was archived together, so it asks: **Restore all**, or only
+  that record.
+- **Left behind by an earlier Restore?** Open the goal, step or dream. A line such as "6 tasks under this step are still
+  archived." offers **Look at them**, **Restore all** and **Leave them archived**. It shows until you choose one.
+- **Delete permanently** is for archived records only and cannot be undone. The question names the record and says how many
+  goals, steps and tasks go with it, archived ones included.
+
+## Names, keyboard, Daily Log and the page of a dream (V101)
+
+### Page names
+
+Each page has its own name in the browser tab, the history and your bookmarks, for example "Tasks | Vision Map". The page of a
+dream, goal, step or task shows its title. Other people who use the same computer can read these titles in the browser
+history. Partners, journals, logs, reviews and messages are never named there.
+
+### Using VMS with the keyboard
+
+- **Skip to the page** appears when you press **Tab** once on a page. Press **Enter** to go past the menu; the next **Tab** is
+  the first button of the page.
+- **After you open another page,** you are at its heading, and a screen reader reads it. The next **Tab** goes to the first
+  button of that page.
+- **Going back** in the browser returns you to the place on the page where you were.
+
+## Show and hide (V102.1)
+
+Press the **eye** on a vision area, dream, goal, step or task to take it off your lists. A message says what was hidden,
+with **Undo**. A crossed eye shows it again.
+
+- Hiding a parent hides everything under it. Show the parent and each child returns to its own setting.
+- A row under a hidden parent says which one, such as "Hidden with goal G-004", and offers **Show goal G-004**.
+- Turn on **Show hidden** to see hidden rows, faded and marked "Hidden". With it off, a list says "3 hidden. Show".
+- Today, the Dashboard lists, Search and the choices in forms leave hidden records out. Search has its own **Show hidden**.
+
+| | Hide | Archive |
+|---|---|---|
+| What changes | Only what the screens show | The record is put away, with what is under it |
+| Progress and reports | Still counted | No longer counted |
+| Undo | The eye, at any time | Restore |
+
+Hiding is not privacy: reports, the PDF, the Excel file and your account export include hidden records.
+
+## Changing a value where it stands (V103)
+
+- In a list or on a card, press the **priority**, **date** or **status** and choose. It is saved at once.
+- For a date choose **Today**, **Tomorrow**, **Next Monday**, **A week later**, type a date, or choose **No date**.
+- On a phone a sheet opens from the bottom. The date sheet also offers the priority.
+- **Undo** in the message puts the record back. If a change cannot be made, the reason stands under the row with
+  **Try again** or a link to what is needed.
+- Completed records show priority and date as text; change them in the record's details.
+
+## Keys, selecting on a phone and Columns (V103)
+
+- With a computer keyboard, press `j` or `k` to go to a row or card. Then `s` changes its status, `p` its priority, `d`
+  its date, `x` selects it and `u` undoes the last change. Press `?` for the whole list.
+- On a phone, press **Select** in the toolbar, tick the cards and use the bar at the bottom. Press **Done** to leave.
+- On Tasks, Goals, Steps and Dreams, press **Columns** to hide what you do not need. It is remembered on this device.
+
+## Changing several records at once (V103)
+
+1. Tick the records on Tasks, Goals, Steps, Dreams, Obstacles or People. Tick the box in the heading for a whole page;
+   **Select all … results** then takes the rest.
+2. In the bar choose **Status**, **Priority** (**Severity** on Obstacles) or **Date**. The choice is saved at once.
+   **Date** sets one date for all, or moves each date by days or weeks.
+3. Press **Undo** in the message to put everything back.
+
+VMS asks once when it needs something, such as what is blocking the tasks. When some records cannot be changed, it lists
+them with the reason; they stay selected. Records hidden by a filter or search leave the selection, so only what you see
+is changed. Archived records are left out, and completed ones keep their priority and date.
+
+## The same numbers everywhere (V102)
+
+- **Late, blocked, at risk and off track** mean the same on the Dashboard and in the Management report. **What is this?** next to
+  the figures gives each rule in one sentence.
+- **Blocked** counts blocked tasks, and steps with an open critical obstacle. Press it to see both, each with what holds it up.
+- **"All clear"** shows only while no goal is off track and no critical obstacle is open, also not on something you hid. Hidden
+  items count here without their names: "1 more in hidden items".
+- **A wrong address** shows "This page does not exist" with **Go to Today** and **Search**.
+- **Dates** in lists show the year only when it is not the present one.
+
+## Coach and admin pages (V104)
+
+**Coaching (coaches).** Open wellbeing alerts stand first, then **Needs you**: everyone quiet for 7 days or more, or with a
+reason such as overdue work. The row says why and when you last wrote. Search by name or filter by cohort and reason.
+
+On a participant's page the reasons and **Write a comment** are at the top; **Comment** beside a goal or step fills in what
+it is about. **Previous** and **Next** follow the list you came from. Text you have not sent is kept for that person. The
+plan is read-only.
+
+A number beside **Coaching**, and a line on Today, mean that a wellbeing alert is open. While a coach is blocked,
+their open alerts show to the administrators. VMS is not an emergency service.
+
+**Cohorts (admins).** **New cohort** asks for the name and coach and then shows the join code. **Open** a cohort for its
+members, AI switches and actions. A new join code stops the old one and cannot be undone; archiving a cohort and removing a
+member can be undone from the message that follows.
+
+**Security log.** Choose a topic or event, an outcome and dates. With *View users* you see names; otherwise account numbers.
+From a person's panel on **Users**, **See in the security log** opens the log for that account.
+
+## A shorter Dashboard (V102)
+
+The first screen answers three questions: what do I do next, what is wrong, and how far am I.
+
+- **Next up** and **Overall progress** are as before, with your current dream below them.
+- **Needs attention** shows at most three lines, the most serious first: critical obstacles, blocked work, late tasks, then gaps in
+  the plan. Press a line to go there. When nothing is wrong, one line says so.
+- **Progress, Habits and growth** and **Plan quality** are three topics, each one line with its most important figure. Press one to
+  open it. VMS remembers on this device which ones you opened, for each person.
+- **One progress chart** is left, under **Progress**: steps and tasks done each week, for the last 12 weeks. Each line has its own
+  shape as well as its own colour. Press a name to hide or show its line, or choose **View as table**.
+- Figures that need a week plan first are one line, such as "3 figures start when you plan this week", with **Plan your week**.
+
+## The Orbit theme (V102.2)
+
+In **Settings → Appearance → Theme**, choose **Orbit** (navy and electric blue). You can also pick it under
+**Interface style** and keep Light, Dark or System.
+
+- Today starts with a banner. Tap a count (to do, late, done today, waiting) to jump to that group.
+- Your reminders and Daily Log sit side by side on a wide screen, and one above the other on a phone.
+- Orbit uses its own blue. Your accent and background are kept for the other styles.
+- To go back, choose another theme. **Undo** brings Orbit back.

@@ -7,15 +7,6 @@ import { tr } from '../../i18n/translate';
 import { Button } from '../common/Button';
 import { ICON_SIZE } from '../../design/sizes';
 
-export type JourneyPage = 'obstacles' | 'helpers' | 'partners' | 'communication';
-
-const PURPOSE: Record<JourneyPage, string> = {
-  obstacles: 'Obstacles: what is in your way. Start from Get help when you are stuck.',
-  helpers: 'Helpers: the people and resources that could help. Start from Get help when you are stuck.',
-  partners: 'Partners: the people who can help. Start from Get help when you are stuck.',
-  communication: 'Communication: the messages you send to ask for help, and their follow-ups.',
-};
-
 /** V48 (FR-48-13): how many follow-ups are due, or null until known (a failure shows no count). */
 export function useFollowUpsDueCount(token: string | null | undefined, reloadKey: unknown = 0): number | null {
   const [count, setCount] = useState<number | null>(null);
@@ -28,20 +19,6 @@ export function useFollowUpsDueCount(token: string | null | undefined, reloadKey
   return count;
 }
 
-/**
- * V48 (FR-48-01): the same strip under the title of Obstacles, Helpers,
- * Partners and Communication: how the page fits the journey, Get help and
- * Follow-ups due ({n}).
- */
-export function JourneyHeader({ page, ...actions }: Readonly<{ page: JourneyPage } & JourneyActionsProps>) {
-  return (
-    <div className="journey-header" role="region" aria-label={tr('Getting unstuck')}>
-      <p className="journey-header__purpose">{tr(PURPOSE[page])}</p>
-      <JourneyActions {...actions} />
-    </div>
-  );
-}
-
 type JourneyActionsProps = {
   token: string | null | undefined;
   /** The Obstacles page opens Get help itself; the others go there. */
@@ -49,7 +26,7 @@ type JourneyActionsProps = {
   reloadKey?: unknown;
 };
 
-/** Get help and Follow-ups due. V78 (FR-78-05): Obstacles shows them beside its title, without the strip. */
+/** V48 (FR-48-01): Get help and Follow-ups due, beside the title of Obstacles, Who can help and Requests (V78, V98). */
 export function JourneyActions({ token, onGetHelp, reloadKey }: Readonly<JourneyActionsProps>) {
   const navigate = useNavigate();
   const count = useFollowUpsDueCount(token, reloadKey);

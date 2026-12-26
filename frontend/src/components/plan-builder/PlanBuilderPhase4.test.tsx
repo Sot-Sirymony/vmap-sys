@@ -59,12 +59,12 @@ describe('Build my plan, phase 4', () => {
     expect(save.steps[0]).toMatchObject({ title: 'Gather papers', priority: 'HIGH', estimatedHours: 2, owner: 'Me' });
     expect(save.steps[1]).toMatchObject({ complex: true, startsAfterKey: save.steps[0].key });
     // V53 (FR-53-10, FR-53-11): one goal at a time; a suggestion shows its details in one line.
-    expect(screen.getByText('Goal 1 of 2 · 2 step(s)')).toBeInTheDocument();
+    expect(screen.getByText('Goal 1 of 2 · 2 steps')).toBeInTheDocument();
     expect(screen.getByText('Owner: Me · High · 2 h')).toBeInTheDocument();
     expect(screen.queryByText('Get credit report')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Next goal' }));
     expect(screen.getByText('Get credit report')).toBeInTheDocument();
-    expect(screen.getByText('Goal 2 of 2 · 1 step(s)')).toBeInTheDocument();
+    expect(screen.getByText('Goal 2 of 2 · 1 step')).toBeInTheDocument();
   });
 
   it('breaks an existing complex step into suggested tasks through a container (PB-FR-14)', async () => {

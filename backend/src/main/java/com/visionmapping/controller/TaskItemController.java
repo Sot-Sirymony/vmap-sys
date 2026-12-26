@@ -5,6 +5,7 @@ import com.visionmapping.dto.request.SimpleReorderRequest;
 import com.visionmapping.dto.request.TaskSplitRequest;
 import com.visionmapping.dto.request.TaskStatusUpdateRequest;
 import com.visionmapping.dto.request.TaskItemRequest;
+import com.visionmapping.dto.response.RestoreImpactResponse;
 import com.visionmapping.dto.response.TaskItemResponse;
 import com.visionmapping.dto.response.TaskSplitResponse;
 import com.visionmapping.service.TaskItemService;
@@ -50,8 +51,9 @@ public class TaskItemController {
     @GetMapping
     public ResponseEntity<PagedResponse<TaskItemResponse>> list(
             @RequestParam(defaultValue = "false") boolean includeArchived,
+            @RequestParam(defaultValue = "true") boolean includeHidden,
             @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.ASC) Pageable pageable) {
-        return ResponseEntity.ok(service.pageTasks(ArchiveFilter.of(includeArchived), pageable));
+        return ResponseEntity.ok(service.pageTasks(ArchiveFilter.of(includeArchived), includeHidden, pageable));
     }
 
     @Operation(summary = "Create a task")
@@ -131,4 +133,9 @@ public class TaskItemController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Count what restoring a task would bring back, and what would stay archived")
+    @GetMapping("/{id}/restore-impact")
+    public ResponseEntity<RestoreImpactResponse> restoreImpact(@PathVariable @Positive Long id) {
+        return ResponseEntity.ok(service.taskRestoreImpact(id));
+    }
 }

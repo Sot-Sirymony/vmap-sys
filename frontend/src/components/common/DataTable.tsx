@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useStoredState } from '../../hooks/useStoredState';
 import Checkbox from '@mui/material/Checkbox';
@@ -19,6 +20,8 @@ import { TablePaginationActions } from './TablePaginationActions';
 import { tr } from '../../i18n/translate';
 import { usePointerReorder } from './usePointerReorder';
 import { useOptionalToast } from '../../context/ToastContext';
+import { MAX_RECORDS } from '../../api/recordChangeApi';
+import './DataTable.css';
 
 export type SortDirection = 'asc' | 'desc';
 
@@ -46,6 +49,8 @@ export type DataTableSelection<T> = {
   rowLabel: (row: T) => string;
   /** Extra bulk controls rendered in the selection toolbar. */
   actions?: ReactNode;
+  /** V103 (FR-103-32): selecting on a phone, turned on by Select in the list's toolbar. */
+  phone?: boolean;
 };
 
 /**
@@ -83,6 +88,19 @@ export type DataTableServerPaging = {
   onSortChange: (key: string, direction: SortDirection) => void;
 };
 
+/**
+ * V98 (FR-98-07): the sorting and the page kept outside the table, in the page address
+ * (`useListAddress`). An unknown sort key falls back to the default sorting.
+ */
+export type DataTableAddress = {
+  sortKey?: string;
+  sortDirection: SortDirection;
+  /** From 0. */
+  page: number;
+  onSort: (key: string, direction: SortDirection) => void;
+  onPage: (page: number) => void;
+};
+
 type DataTableProps<T> = {
   rows: T[];
   columns: DataTableColumn<T>[];
@@ -91,6 +109,8 @@ type DataTableProps<T> = {
   /** V48 (FR-48-17): the button that leads on from an empty list. */
   emptyAction?: ReactNode;
   rowClassName?: (row: T) => string;
+  /** V103 (FR-103-26): a line under one row, such as why a change was not made. */
+  rowNote?: (row: T) => ReactNode;
   /**
    * Optional phone card (below the sm breakpoint). When given, it replaces
    * the generic label/value card, so a page can show a short card with only
@@ -113,7 +133,11 @@ type DataTableProps<T> = {
   pageResetKey?: string | number;
   /** Persist the rows-per-page choice under this key (FR-23.3). */
   storageKey?: string;
+  /** Keeps the sorting and the page in the page address. `pageResetKey` is then not needed. */
+  address?: DataTableAddress;
   reorder?: DataTableReorder;
+  /** V103 (FR-103-33): columns the person has hidden; the title and the actions always show. */
+  hiddenColumns?: string[];
 };
 
 function compare(left: SortValue, right: SortValue, direction: 1 | -1) {
@@ -149,6 +173,7 @@ export function DataTable<T extends { id: number }>({
   emptyMessage,
   emptyAction,
   rowClassName,
+  rowNote,
   mobileCard,
   defaultSortKey,
   defaultSortDirection = 'asc',
@@ -158,19 +183,25 @@ export function DataTable<T extends { id: number }>({
   defaultRowsPerPage = 10,
   pageResetKey,
   storageKey,
+  address,
   reorder,
+  hiddenColumns,
 }: DataTableProps<T>) {
   const { showToast } = useOptionalToast();
-  const [sortKey, setSortKey] = useState<string | undefined>(defaultSortKey);
-  const [sortDirection, setSortDirection] = useState<SortDirection>(defaultSortDirection);
-  const [page, setPage] = useState(0);
+  const [ownSort, setOwnSort] = useState({ key: defaultSortKey, direction: defaultSortDirection });
+  const [ownPage, setOwnPage] = useState(0);
+  const addressSorts = address !== undefined && columns.some((column) => column.key === address.sortKey && column.sortValue);
+  const { key: sortKey, direction: sortDirection } = addressSorts
+    ? { key: address.sortKey, direction: address.sortDirection }
+    : ownSort;
+  const page = address ? address.page : ownPage;
   const [draggedId, setDraggedId] = useState<number | null>(null);
   const [dragOverId, setDragOverId] = useState<number | null>(null);
   // FR-23.3: with a storageKey, the rows-per-page choice survives reloads.
   const [rowsPerPage, setRowsPerPage] = useStoredState(storageKey ? `vms-rows-${storageKey}` : null, defaultRowsPerPage);
 
   useEffect(() => {
-    setPage(0);
+    setOwnPage(0);
   }, [pageResetKey]);
 
   const sortedRows = useMemo(() => {
@@ -198,7 +229,7 @@ export function DataTable<T extends { id: number }>({
   // See DataTableReorder: only while sorted ascending by its column and not
   // server-paged. Paging is fine — a drop names rows by id.
   const reorderActive = Boolean(
-    reorder && !serverPaging && sortKey === reorder.columnKey && sortDirection === 'asc',
+    reorder && !selection?.phone && !serverPaging && sortKey === reorder.columnKey && sortDirection === 'asc',
   );
 
   function rowDragProps(rowId: number) {
@@ -296,17 +327,22 @@ export function DataTable<T extends { id: number }>({
 
   function handleSort(key: string) {
     const nextDirection: SortDirection = sortKey === key && sortDirection === 'asc' ? 'desc' : 'asc';
-    setSortKey(key);
-    setSortDirection(nextDirection);
-    setPage(0);
+    if (address) {
+      address.onSort(key, nextDirection);
+    } else {
+      setOwnSort({ key, direction: nextDirection });
+      setOwnPage(0);
+    }
     serverPaging?.onSortChange(key, nextDirection);
   }
+
+  const goToPage = address ? address.onPage : setOwnPage;
 
   function handlePageChange(nextPage: number) {
     if (serverPaging) {
       serverPaging.onPageChange(nextPage);
     } else {
-      setPage(nextPage);
+      goToPage(nextPage);
     }
   }
 
@@ -315,23 +351,33 @@ export function DataTable<T extends { id: number }>({
       serverPaging.onRowsPerPageChange(nextRowsPerPage);
     } else {
       setRowsPerPage(nextRowsPerPage);
-      setPage(0);
+      goToPage(0);
     }
   }
 
   const selectedCount = selection ? visibleRows.filter((row) => selection.selectedIds.has(row.id)).length : 0;
   const allVisibleSelected = selectedCount > 0 && selectedCount === visibleRows.length;
 
-  function toggleRow(id: number) {
+  // V103 (FR-103-31): Shift and a press on a second tick box do the same to the rows between.
+  const lastToggled = useRef<number | null>(null);
+  function toggleRow(id: number, range = false) {
     if (!selection) {
       return;
     }
+    const ids = visibleRows.map((row) => row.id);
+    const from = range && lastToggled.current !== null ? ids.indexOf(lastToggled.current) : -1;
+    const to = ids.indexOf(id);
+    const changed = from === -1 ? [id] : ids.slice(Math.min(from, to), Math.max(from, to) + 1);
+    const select = !selection.selectedIds.has(id);
     const next = new Set(selection.selectedIds);
-    if (next.has(id)) {
-      next.delete(id);
-    } else {
-      next.add(id);
+    for (const each of changed) {
+      if (select) {
+        next.add(each);
+      } else {
+        next.delete(each);
+      }
     }
+    lastToggled.current = id;
     selection.onChange(next);
   }
 
@@ -350,11 +396,30 @@ export function DataTable<T extends { id: number }>({
     selection.onChange(next);
   }
 
+  // V105 (FR-105-02): an archived row says so in words, beside its title.
+  const titleColumn = columns.find((column) => column.key === 'title' || column.key === 'name') ?? columns[0];
+  const shownColumns = columns.filter((column) => column === titleColumn || column.key === 'actions' || !hiddenColumns?.includes(column.key));
+  function cell(column: DataTableColumn<T>, row: T): ReactNode {
+    const content = column.render(row);
+    const classes = rowClassName?.(row).split(' ') ?? [];
+    // A row whose status already reads "Archived" (or that says so itself) does not say it twice.
+    const saysSo = classes.includes('says-archived') || (row as { status?: string }).status === 'ARCHIVED';
+    if (column !== titleColumn || !classes.includes('row-archived') || saysSo) return content;
+    return <>{content}<span className="archived-word">{tr('Archived')}</span></>;
+  }
+
   // FR-28.1: below the sm breakpoint the table becomes a card list — same
   // columns, stacked as label/value pairs, with the title column as the card
-  // header and row actions in the header corner. Selection (a bulk-work tool)
-  // stays desktop-only.
+  // header and row actions in the header corner. Selection is turned on by Select (V103).
   const isNarrow = useMediaQuery('(max-width:599.95px)');
+  const selecting = Boolean(selection?.phone);
+
+  // V103 (FR-103-32): Done, or Back, leaves the selection behind.
+  const wasSelecting = useRef(selecting);
+  useEffect(() => {
+    if (wasSelecting.current && !selecting && selection?.selectedIds.size) selection.onChange(new Set());
+    wasSelecting.current = selecting;
+  }, [selecting, selection]);
 
   if (rows.length === 0) {
     return <EmptyState action={emptyAction}>{emptyMessage}</EmptyState>;
@@ -362,17 +427,31 @@ export function DataTable<T extends { id: number }>({
 
   const totalSelected = selection?.selectedIds.size ?? 0;
 
+  function selectionBar(className: string, offer?: ReactNode) {
+    if (!selection || totalSelected === 0) return null;
+    return (
+      <Toolbar
+        className={className}
+        sx={{ gap: 1.5, flexWrap: 'wrap', borderRadius: 'var(--style-radius-control)', mb: 1.5, minHeight: 56 }}
+      >
+        <Typography className="bulk-count" variant="subtitle2" component="span">
+          {tr('{count} selected', { count: totalSelected })}
+        </Typography>
+        {offer}
+        {selection.actions}
+        <Button type="button" variant="secondary" onClick={() => selection.onChange(new Set())}>
+          {tr('Clear selection')}
+        </Button>
+      </Toolbar>
+    );
+  }
+
   if (isNarrow) {
-    const headerColumn = columns.find((column) => column.key === 'title' || column.key === 'name') ?? columns[0];
+    const headerColumn = titleColumn;
     const actionsColumn = columns.find((column) => column.key === 'actions');
-    const detailColumns = columns.filter((column) => column !== headerColumn && column !== actionsColumn);
+    const detailColumns = shownColumns.filter((column) => column !== headerColumn && column !== actionsColumn);
     return (
       <>
-        {reorder && (
-          <p className="field-hint">
-            {reorderActive ? tr('Hold ⠿ and drag a card, or use ⋮ › Move up or Move down.') : reorderStatusMessage()}
-          </p>
-        )}
         <div className={`table-cards${pointerReorder.dragging ? ' table-cards--dragging' : ''}`} ref={pointerReorder.listRef}>
           {visibleRows.map((row) => {
             const handle = pointerReorder.handle(row.id);
@@ -380,7 +459,7 @@ export function DataTable<T extends { id: number }>({
             const body = mobileCard ? mobileCard(row, { moveActions: moveActionsFor(row.id) }) : (
               <>
                 <div className="table-card-header">
-                  <div className="table-card-title">{headerColumn.render(row)}</div>
+                  <div className="table-card-title">{cell(headerColumn, row)}</div>
                   {actionsColumn && <div>{actionsColumn.render(row)}</div>}
                 </div>
                 <div className="table-card-details">
@@ -395,17 +474,32 @@ export function DataTable<T extends { id: number }>({
             );
             return (
               <article
-                className={`table-card${mobileCard ? ' table-card--custom' : ''}${handle ? ' table-card--reorderable' : ''}${pointerReorder.cardClassName(row.id, 'table-card')} ${rowClassName?.(row) ?? ''}`}
+                className={`table-card${mobileCard ? ' table-card--custom' : ''}${handle ? ' table-card--reorderable' : ''}${selecting ? ' table-card--selecting' : ''}${pointerReorder.cardClassName(row.id, 'table-card')} ${rowClassName?.(row) ?? ''}`}
                 key={row.id}
                 data-row-id={row.id}
                 style={style}
               >
                 {handle}
-                {handle ? <div className="table-card-body">{body}</div> : body}
+                {selecting && selection && (
+                  <Checkbox
+                    className="table-card-tick"
+                    checked={selection.selectedIds.has(row.id)}
+                    onChange={() => toggleRow(row.id)}
+                    slotProps={{ input: { 'aria-label': tr('Select {name}', { name: selection.rowLabel(row) }) } }}
+                  />
+                )}
+                {handle || selecting ? <div className="table-card-body">{body}</div> : body}
+                {rowNote?.(row)}
               </article>
             );
           })}
         </div>
+        {/* V98 (FR-98-06): below the list, so that it does not push the list down. */}
+        {reorder && !selecting && (
+          <p className="field-hint">
+            {reorderActive ? tr('Hold ⠿ and drag a card, or use ⋮ › Move up or Move down.') : reorderStatusMessage()}
+          </p>
+        )}
         <TablePagination
           component="div"
           count={totalRows}
@@ -418,29 +512,34 @@ export function DataTable<T extends { id: number }>({
           labelRowsPerPage={tr('Rows per page:')}
           labelDisplayedRows={({ from, to, count }) => tr('{from}–{to} of {count}', { from, to, count })}
         />
+        {/* Outside the card, which would hold it in place; the space keeps the last card clear of it. */}
+        {selecting && totalSelected > 0 && (
+          <>
+            <div className="bulk-actions-space" />
+            {createPortal(selectionBar('bulk-actions-bar bulk-actions-bar--phone'), document.body)}
+          </>
+        )}
       </>
     );
   }
 
   const reorderStatus = reorderStatusMessage();
+  // V103 (FR-103-17, FR-103-18): the selection keeps across pages; say so, and offer the other results.
+  const elsewhere = totalSelected - selectedCount;
+  const offerAll = !serverPaging && allVisibleSelected && sortedRows.length > totalSelected && sortedRows.length <= MAX_RECORDS;
 
   return (
     <>
-      {reorderStatus && <p className="field-hint">{reorderStatus}</p>}
-      {selection && totalSelected > 0 && (
-        <Toolbar
-          className="bulk-actions-bar"
-          sx={{ gap: 1.5, flexWrap: 'wrap', bgcolor: 'action.selected', borderRadius: 'var(--style-radius-control)', mb: 1.5, minHeight: 56 }}
-        >
-          <Typography className="bulk-count" variant="subtitle2" component="span">
-            {tr('{count} selected', { count: totalSelected })}
-          </Typography>
-          {selection.actions}
-          <Button type="button" variant="secondary" onClick={() => selection.onChange(new Set())}>
-            {tr('Clear selection')}
-          </Button>
-        </Toolbar>
-      )}
+      {selectionBar('bulk-actions-bar', (
+        <>
+          {elsewhere > 0 && <span className="field-hint">{tr('{count} on other pages', { count: elsewhere })}</span>}
+          {offerAll && (
+            <Button type="button" variant="text" onClick={() => selection?.onChange(new Set([...selection.selectedIds, ...sortedRows.map((row) => row.id)]))}>
+              {tr('Select all {count} results', { count: sortedRows.length })}
+            </Button>
+          )}
+        </>
+      ))}
       <TableContainer tabIndex={0} role="region" aria-label={tr('Records')}>
         <Table className="data-table">
           <TableHead>
@@ -455,7 +554,7 @@ export function DataTable<T extends { id: number }>({
                   />
                 </TableCell>
               )}
-              {columns.map((column) => (
+              {shownColumns.map((column) => (
                 <TableCell key={column.key} align={column.align} sortDirection={sortKey === column.key ? sortDirection : false}>
                   {column.sortValue ? (
                     <TableSortLabel
@@ -473,9 +572,11 @@ export function DataTable<T extends { id: number }>({
             </TableRow>
           </TableHead>
           <TableBody>
-            {visibleRows.map((row) => (
+            {visibleRows.map((row) => {
+              const note = rowNote?.(row);
+              return (
+              <Fragment key={row.id}>
               <TableRow
-                key={row.id}
                 className={`${rowClassName?.(row) ?? ''} ${rowDragClassName(row.id)}`.trim()}
                 selected={selection?.selectedIds.has(row.id) ?? false}
                 // BRD 41 §5.4: j / k move focus between rows; Enter or o opens
@@ -488,33 +589,44 @@ export function DataTable<T extends { id: number }>({
                   <TableCell padding="checkbox">
                     <Checkbox
                       checked={selection.selectedIds.has(row.id)}
-                      onChange={() => toggleRow(row.id)}
+                      onChange={(event) => toggleRow(row.id, (event.nativeEvent as MouseEvent).shiftKey)}
                       slotProps={{ input: { 'aria-label': tr('Select {name}', { name: selection.rowLabel(row) }) } }}
                     />
                   </TableCell>
                 )}
-                {columns.map((column) => (
+                {shownColumns.map((column) => (
                   <TableCell key={column.key} align={column.align} className={column.className} sx={column.sx}>
-                    {column.render(row)}
+                    {cell(column, row)}
                   </TableCell>
                 ))}
               </TableRow>
-            ))}
+              {note && (
+                <TableRow className="row-note-row">
+                  <TableCell colSpan={shownColumns.length + (selection ? 1 : 0)}>{note}</TableCell>
+                </TableRow>
+              )}
+              </Fragment>
+              );
+            })}
           </TableBody>
         </Table>
       </TableContainer>
-      <TablePagination
-        component="div"
-        count={totalRows}
-        page={safePage}
-        rowsPerPage={currentRowsPerPage}
-        rowsPerPageOptions={rowsPerPageOptions}
-        onPageChange={(_event, nextPage) => handlePageChange(nextPage)}
-        onRowsPerPageChange={(event) => handleRowsPerPageChange(Number(event.target.value))}
-        ActionsComponent={TablePaginationActions}
-        labelRowsPerPage={tr('Rows per page:')}
-        labelDisplayedRows={({ from, to, count }) => tr('{from}–{to} of {count}', { from, to, count })}
-      />
+      {/* V98 (FR-98-06): on the page line below the table, so that it does not push the list down. */}
+      <div className="table-foot">
+        {reorderStatus && <p className="field-hint">{reorderStatus}</p>}
+        <TablePagination
+          component="div"
+          count={totalRows}
+          page={safePage}
+          rowsPerPage={currentRowsPerPage}
+          rowsPerPageOptions={rowsPerPageOptions}
+          onPageChange={(_event, nextPage) => handlePageChange(nextPage)}
+          onRowsPerPageChange={(event) => handleRowsPerPageChange(Number(event.target.value))}
+          ActionsComponent={TablePaginationActions}
+          labelRowsPerPage={tr('Rows per page:')}
+          labelDisplayedRows={({ from, to, count }) => tr('{from}–{to} of {count}', { from, to, count })}
+        />
+      </div>
     </>
   );
 }

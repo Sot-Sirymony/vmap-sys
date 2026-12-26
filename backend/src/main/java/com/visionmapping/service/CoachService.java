@@ -1,5 +1,6 @@
 package com.visionmapping.service;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import com.visionmapping.dto.request.CoachCommentRequest;
 import com.visionmapping.dto.request.PitchRatingRequest;
 import com.visionmapping.dto.response.CoachCommentResponse;
@@ -94,10 +95,10 @@ public class CoachService {
         boolean shared = participant.isShareJournalsWithCoach();
         return new CoachParticipantDetailResponse(
                 summary(participant),
-                dreamRepository.findByUser_IdAndArchivedFalse(id).stream().map(mapper::toResponse).toList(),
-                goalRepository.findByUser_IdAndArchivedFalse(id).stream().map(mapper::toResponse).toList(),
-                visionStepRepository.findByUser_IdAndArchivedFalse(id).stream().map(mapper::toResponse).toList(),
-                taskItemRepository.findByUser_IdAndArchivedFalse(id).stream().map(mapper::toResponse).toList(),
+                inView(dreamRepository.findByUser_IdAndArchivedFalse(id)).stream().map(mapper::toResponse).toList(),
+                inView(goalRepository.findByUser_IdAndArchivedFalse(id)).stream().map(mapper::toResponse).toList(),
+                inView(visionStepRepository.findByUser_IdAndArchivedFalse(id)).stream().map(mapper::toResponse).toList(),
+                inView(taskItemRepository.findByUser_IdAndArchivedFalse(id)).stream().map(mapper::toResponse).toList(),
                 shared,
                 shared ? fearEntryRepository.findByUser_IdAndArchivedFalse(id).stream().map(mapper::toResponse).toList() : null,
                 shared ? attitudeCheckInRepository.findByUser_IdOrderByCheckInDateAsc(id).stream().map(mapper::toResponse).toList() : null,
@@ -155,13 +156,18 @@ public class CoachService {
 
     private CoachParticipantResponse summary(AppUser participant) {
         Instant now = Instant.now(clock);
-        Instant lastActive = activityService.lastActivity(participant);
+        Instant changed = activityService.lastChange(participant).orElse(null);
+        Instant lastActive = changed == null ? participant.getCreatedAt() : changed;
         long daysInactive = Math.max(0, Duration.between(lastActive, now).toDays());
         Cohort cohort = participant.getCohort();
+        List<CoachRiskSignals.Signal> signals = coachRiskSignals.signals(participant);
         return new CoachParticipantResponse(participant.getId(), participant.getFullName(), participant.getEmail(),
                 cohort.getId(), cohort.getName(), lastActive, daysInactive, daysInactive >= AT_RISK_AFTER_DAYS,
                 progressMetricsService.metricsFor(participant.getId(), LocalDate.now(clock)),
-                coachRiskSignals.reasons(participant), participant.getAiConsentAt() != null);
+                signals.stream().map(CoachRiskSignals.Signal::text).toList(), participant.getAiConsentAt() != null,
+                signals.stream().map(CoachRiskSignals.Signal::code).toList(),
+                coachCommentService.lastWritten(participant.getId(), lookup.userId()),
+                changed == null, participant.getCreatedAt(), participant.isShareJournalsWithCoach());
     }
 
     /** For the coach co-pilot: the same check as every coach request (D-6), then the participant. */

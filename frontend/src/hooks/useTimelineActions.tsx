@@ -1,8 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { archiveDream, getDreamArchiveImpact, restoreDream } from '../api/dreamApi';
-import { archiveGoal, createGoal, getGoalArchiveImpact, restoreGoal } from '../api/goalApi';
-import { archiveStep, createStep, getStepArchiveImpact, restoreStep } from '../api/stepApi';
-import { archiveTask, createTask, restoreTask } from '../api/taskApi';
+import { archiveDream } from '../api/dreamApi';
+import { archiveGoal, createGoal } from '../api/goalApi';
+import { archiveStep, createStep } from '../api/stepApi';
+import { archiveTask, createTask } from '../api/taskApi';
 import { Button } from '../components/common/Button';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { ErrorMessage } from '../components/common/ErrorMessage';
@@ -12,12 +12,14 @@ import { FormErrorScope } from '../components/common/formErrorScope';
 import { Input } from '../components/common/Input';
 import { Modal } from '../components/common/Modal';
 import { Select } from '../components/common/Select';
+import { useArchive } from '../context/ArchiveContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useDialogAction } from './useDialogAction';
 import { tr } from '../i18n/translate';
 import type { Dream, Goal, Priority, VisionStep } from '../types/vision';
 import { formatDate } from '../i18n/formatDate';
+import { archiveQuestion, PLAN_KIND } from '../utils/archiveTexts';
 import { askServer, fieldFailure } from '../utils/formErrors';
 import type { TimelineKind } from '../utils/timeline';
 
@@ -66,6 +68,7 @@ type AddState = { parent: TimelineActionTarget; kind: Exclude<TimelineKind, 'dre
 export function useTimelineActions({ token, steps, goals = [], dreams = [], onChanged, onDreamArchived }: Options) {
   const { user } = useAuth();
   const { showToast } = useToast();
+  const archives = useArchive();
   const [adding, setAdding] = useState<AddState | null>(null);
   const [title, setTitle] = useState('');
   const [owner, setOwner] = useState('');
@@ -139,33 +142,22 @@ export function useTimelineActions({ token, steps, goals = [], dreams = [], onCh
     }
   }
 
-  async function archiveMessage(target: TimelineActionTarget) {
-    if (!token) return '';
-    try {
-      if (target.kind === 'dream') {
-        const impact = await getDreamArchiveImpact(token, target.id);
-        return tr('Archiving "{title}" also archives {goals} goal(s), {steps} step(s), and {tasks} task(s). Everything can be restored later with "Show archived".', { title: target.title, goals: impact.goals, steps: impact.steps, tasks: impact.tasks });
-      }
-      if (target.kind === 'goal') {
-        const impact = await getGoalArchiveImpact(token, target.id);
-        return tr('Archiving "{title}" also archives {steps} step(s) and {tasks} task(s). Everything can be restored later with "Show archived".', { title: target.title, steps: impact.steps, tasks: impact.tasks });
-      }
-      if (target.kind === 'step') {
-        const impact = await getStepArchiveImpact(token, target.id);
-        return tr('Archiving "{title}" also archives {tasks} task(s). Everything can be restored later with "Show archived".', { title: target.title, tasks: impact.tasks });
-      }
-    } catch {
-      // Fall through to the plain question.
-    }
-    return tr('Archive "{title}"? You can bring it back later with "Show archived".', { title: target.title });
-  }
-
   async function archive(target: TimelineActionTarget) {
     setActionError('');
+    if (!token) return;
+    // FR-102-09: a task has nothing under it, so it is archived at once and can be undone.
+    if (target.kind === 'task') {
+      try {
+        await confirmArchive(target);
+      } catch (error) {
+        setActionError(error instanceof Error ? error.message : tr('Unable to archive.'));
+      }
+      return;
+    }
     const fallback = tr('Archive "{title}"? You can bring it back later with "Show archived".', { title: target.title });
     // Show the question at once; swap in the cascade counts when they arrive.
     setArchiving({ target, message: fallback });
-    const message = await archiveMessage(target);
+    const message = await archiveQuestion(token, PLAN_KIND[target.kind], target);
     setArchiving((current) => (current && current.target === target ? { target, message } : current));
   }
 
@@ -174,8 +166,8 @@ export function useTimelineActions({ token, steps, goals = [], dreams = [], onCh
     if (!token) return;
     const send = { dream: archiveDream, goal: archiveGoal, step: archiveStep, task: archiveTask }[target.kind];
     await askServer(() => send(token, target.id), tr('Unable to archive.'), { onGone: () => void onChanged() });
-    showToast(tr('Archived "{title}".', { title: target.title }), {
-      action: { label: tr('Undo'), onClick: () => void restore(target) },
+    archives.announceArchived({
+      token, items: [{ kind: PLAN_KIND[target.kind], id: target.id }], message: tr('Archived "{title}".', { title: target.title }), onChanged,
     });
     await onChanged();
     if (target.kind === 'dream') onDreamArchived?.(target.id);
@@ -185,12 +177,7 @@ export function useTimelineActions({ token, steps, goals = [], dreams = [], onCh
     setActionError('');
     if (!token) return;
     try {
-      if (target.kind === 'dream') await restoreDream(token, target.id);
-      else if (target.kind === 'goal') await restoreGoal(token, target.id);
-      else if (target.kind === 'step') await restoreStep(token, target.id);
-      else await restoreTask(token, target.id);
-      showToast(tr('Restored "{title}".', { title: target.title }));
-      await onChanged();
+      await archives.restore({ token, items: [{ kind: PLAN_KIND[target.kind], id: target.id }], title: target.title, onChanged });
     } catch (restoreError) {
       setActionError(restoreError instanceof Error ? restoreError.message : tr('Unable to restore.'));
     }
@@ -239,13 +226,13 @@ export function useTimelineActions({ token, steps, goals = [], dreams = [], onCh
               {adding.kind === 'task' && !endDate && (
                 <span className="field-hint">
                   {fallback
-                    ? tr(DUE_WITH[fallback.parent], { date: formatDate(new Date(`${fallback.date}T00:00:00`), { year: true }) })
+                    ? tr(DUE_WITH[fallback.parent], { date: formatDate(new Date(`${fallback.date}T00:00:00`)) })
                     : tr('Its step, goal and dream have no date, so choose a due date.')}
                 </span>
               )}
             </Field>
             <FormError failure={addFailure} slow={addAction.slow} />
-            <div className="field-full row-actions">
+            <div className="field-full row-actions dialog-actions">
               <Button type="submit" disabled={saving || !title.trim() || (needsOwner && !owner.trim())}>
                 {saving ? tr('Saving...') : ADD_TITLE[adding.kind]}
               </Button>

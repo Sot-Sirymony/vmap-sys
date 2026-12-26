@@ -5,7 +5,7 @@ import {
   createAppTheme,
   grey,
   palette,
-  semanticTints,
+  semanticTintValues,
   matchPreset,
   priorityColor,
   priorityColors,
@@ -106,14 +106,15 @@ describe('accent palette (FR-39.2)', () => {
 describe('theme presets (FR-39.1)', () => {
   it('is a bundle of existing knobs — every preset resolves to a real accent', () => {
     for (const preset of themePresets) {
-      expect(accentOptions[preset.accent]).toBeDefined();
+      // Orbit has its own blue (BRD 102.2); every other preset names an accent.
+      if (preset.style !== 'orbit') expect(accentOptions[preset.accent!]).toBeDefined();
       expect(['light', 'dark', 'system']).toContain(preset.mode);
     }
   });
 
   it('recognises each preset from its own mode and accent', () => {
     for (const preset of themePresets) {
-      expect(matchPreset(preset.mode, preset.accent)).toBe(preset.stored);
+      expect(matchPreset(preset.mode, preset.accent ?? 'blue', preset.style)).toBe(preset.stored);
     }
   });
 
@@ -126,8 +127,14 @@ describe('theme presets (FR-39.1)', () => {
     expect(matchPreset('dark', 'brass')).toBe('CUSTOM');
   });
 
+  it('matches Orbit only with its style and in Light, whatever the accent (FR-102.2-04)', () => {
+    expect(matchPreset('light', 'teal', 'orbit')).toBe('ORBIT');
+    expect(matchPreset('dark', 'blue', 'orbit')).toBe('CUSTOM');
+    expect(matchPreset('light', 'blue', 'modern')).toBe('FLUENT_LIGHT');
+  });
+
   it('has no two presets claiming the same combination', () => {
-    const combos = themePresets.map((preset) => `${preset.mode}:${preset.accent}`);
+    const combos = themePresets.map((preset) => `${preset.mode}:${preset.accent}:${preset.style}`);
     expect(new Set(combos).size).toBe(combos.length);
   });
 });
@@ -202,10 +209,10 @@ describe('semantic palette and grey ramp (FR-43)', () => {
   });
 
   it('wires the tiles to the lighter/darker pair, not to main', () => {
-    expect(semanticTints.positive).toEqual({ bg: palette.success.lighter, fg: palette.success.darker });
-    expect(semanticTints.warning).toEqual({ bg: palette.warning.lighter, fg: palette.warning.darker });
-    expect(semanticTints.critical).toEqual({ bg: palette.error.lighter, fg: palette.error.darker });
-    for (const tint of Object.values(semanticTints)) {
+    expect(semanticTintValues.light.positive).toEqual({ bg: palette.success.lighter, fg: palette.success.darker });
+    expect(semanticTintValues.light.warning).toEqual({ bg: palette.warning.lighter, fg: palette.warning.darker });
+    expect(semanticTintValues.light.critical).toEqual({ bg: palette.error.lighter, fg: palette.error.darker });
+    for (const tint of Object.values(semanticTintValues.light)) {
       expect(contrast(tint.fg, tint.bg)).toBeGreaterThanOrEqual(4.5);
     }
   });

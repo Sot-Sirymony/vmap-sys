@@ -40,7 +40,7 @@ import org.jspecify.annotations.Nullable;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Entity
 @Table(name = "vision_steps")
-public class VisionStep extends BaseAuditableEntity {
+public class VisionStep extends HideableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -186,6 +186,12 @@ public class VisionStep extends BaseAuditableEntity {
         stampCompletion(clock);
     }
 
+    /** V103 (FR-103-06): puts back the status and completion time a change replaced. */
+    public void putBackStatus(WorkStatus oldStatus, Instant oldCompletedAt) {
+        status = Objects.requireNonNull(oldStatus, "status");
+        completedAt = oldCompletedAt;
+    }
+
     /** V52: keeps the first completion time while Completed; any other status has none. */
     private void stampCompletion(Clock clock) {
         if (status != WorkStatus.COMPLETED) {
@@ -231,8 +237,14 @@ public class VisionStep extends BaseAuditableEntity {
      * not archived yet, so an earlier archive keeps its own reason.
      */
     public void archive(@org.jspecify.annotations.Nullable String reason) {
+        archive(reason, null);
+    }
+
+    /** V102 (FR-102-01): the same, and marks it as part of what one action archived; an earlier mark stays. */
+    public void archive(@org.jspecify.annotations.Nullable String reason, @org.jspecify.annotations.Nullable String group) {
         if (!archived) {
             archiveReason = reason == null || reason.isBlank() ? null : reason.strip();
+            joinArchiveGroup(group);
         }
         archive();
     }
@@ -246,11 +258,28 @@ public class VisionStep extends BaseAuditableEntity {
     public void restore() {
         archived = false;
         archiveReason = null;
+        leaveArchiveGroup();
     }
 
     /** The id of its goal's area, or null while the link is missing. */
     @Nullable
     public Long visionAreaId() {
         return getGoal() == null ? null : getGoal().visionAreaId();
+    }
+
+    @Override
+    public com.visionmapping.entity.enums.ArchivedKind hideableKind() {
+        return com.visionmapping.entity.enums.ArchivedKind.STEP;
+    }
+
+    @Override
+    public String visibleName() {
+        return getTitle();
+    }
+
+    @Override
+    @org.jspecify.annotations.Nullable
+    public HideableEntity visibilityParent() {
+        return getGoal();
     }
 }

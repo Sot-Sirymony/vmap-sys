@@ -38,7 +38,7 @@ export function WhatChangedDialog({ taskTitle, onSubmit, onCancel }: {
           <Input value={note} maxLength={1000} autoFocus placeholder={tr('Optional')} onChange={(event) => setNote(event.target.value)} />
         </label>
         <FormError failure={action.failure} slow={action.slow} />
-        <div className="row-actions">
+        <div className="row-actions dialog-actions">
           <Button type="submit" disabled={action.running}>{action.running ? tr('Saving...') : tr('Save')}</Button>
           <Button type="button" variant="secondary" disabled={action.running} onClick={() => submit(undefined)}>{tr('Skip')}</Button>
         </div>

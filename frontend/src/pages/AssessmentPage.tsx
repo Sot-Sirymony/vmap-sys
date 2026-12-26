@@ -115,7 +115,7 @@ export function AssessmentPage() {
     // V15 (AH-FR-01): the page assistant on the Assessment page. It never suggests a score (AH-FR-24).
     <PageAssistantProvider page="ASSESSMENT">
     <PageSection
-      title={t('Assessment')}
+      title={t('Chain Assessment')}
       subtitle={t('See how much each of six common barriers holds you back')}
       actions={(
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>

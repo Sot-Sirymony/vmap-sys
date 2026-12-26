@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import Box from '@mui/material/Box';
 import Skeleton from '@mui/material/Skeleton';
@@ -6,7 +7,9 @@ import { ICON_SIZE } from '../../design/sizes';
 import { tr } from '../../i18n/translate';
 import { formatDelta, formatNumber } from '../../utils/format';
 import { ConfettiBurst } from './Celebration';
+import { mainRules } from './planSignals';
 import { cardSurface, srOnly, tabular } from './surface';
+import { WhatIsThis } from './WhatIsThis';
 
 export type SummaryFigure = {
   key: string;
@@ -36,6 +39,8 @@ export type PlanSummary = {
   figures: SummaryFigure[];
   /** Increments to play the goal-completed burst (DA-FR-14). */
   celebration: number;
+  /** V102 (FR-102-16): the current dream, with the overall progress. */
+  dream?: ReactNode;
 };
 
 /** "+3 pts over 12 weeks". */
@@ -74,7 +79,7 @@ function spokenName(figure: SummaryFigure): string {
  * the three task pressure figures are one card: a bar, the plan's counts, and
  * Due, Overdue and Blocked in one row, each a link to the list it counts.
  */
-export function SummaryCard({ loading, progress, delta, counts, moonshots, figures, celebration, fullLabels = false }: Readonly<PlanSummary & { fullLabels?: boolean }>) {
+export function SummaryCard({ loading, progress, delta, counts, moonshots, figures, celebration, dream, fullLabels = false }: Readonly<PlanSummary & { fullLabels?: boolean }>) {
   const percent = Math.min(100, Math.max(0, Math.round(progress)));
   if (loading) {
     return (
@@ -101,7 +106,7 @@ export function SummaryCard({ loading, progress, delta, counts, moonshots, figur
         {figures.map((figure) => (
           <Box component="li" key={figure.key} sx={{ minWidth: 0, display: 'grid' }}>
             <Box component={Link} to={figure.to} className="summary-figure"
-              sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 0.25, minHeight: 56, px: 0.5, borderRadius: 'var(--radius-md)', color: 'inherit', textDecoration: 'none', '&:hover': { bgcolor: 'var(--surface-sunken)' } }}>
+              sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', gap: 0.25, minHeight: 56, px: 0.5, pt: 0.5, borderRadius: 'var(--radius-md)', color: 'inherit', textDecoration: 'none', '&:hover': { bgcolor: 'var(--surface-sunken)' } }}>
               <Box component="span" sx={srOnly}>{spokenName(figure)}</Box>
               <Box component="span" aria-hidden="true" data-testid={`summary-label-${figure.key}`}
                 sx={{ fontSize: 'var(--font-meta)', lineHeight: 1.4, color: 'var(--text-secondary)', whiteSpace: fullLabels ? 'normal' : 'nowrap' }}>
@@ -124,6 +129,8 @@ export function SummaryCard({ loading, progress, delta, counts, moonshots, figur
           {captions.map((figure) => `${figure.short}: ${figure.caption}`).join(' · ')}
         </Box>
       )}
+      {dream}
+      <WhatIsThis rules={mainRules()} about={tr('Summary')} />
       <ConfettiBurst play={celebration} />
     </Box>
   );

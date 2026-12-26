@@ -1,0 +1,114 @@
+/* Loaded with the list pages only, so the sign-in page stays within its size limit (NFR-100-01). */
+
+/* V103 (WP3): values changed where they stand in a list. */
+.row-value-button {
+  /* Holds the words for a screen reader; without it they widen the whole page from inside a scrolling table. */
+  position: relative;
+}
+
+.row-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* The Tasks table does not grow: the arrow of a date or priority sits in the cell's own padding. */
+.tasks-list-card .data-table .row-value-button {
+  gap: 0;
+  padding-inline: 0;
+  margin-inline: -4px -14px;
+}
+
+/* The row keeps its height: the button reaches into the cell's own padding. */
+.data-table .row-value-button {
+  min-height: 24px;
+  padding-block: 0;
+}
+
+.row-value-phase {
+  color: var(--foreground);
+  font-size: var(--font-caption);
+  white-space: nowrap;
+}
+
+.row-value-choices,
+.row-value-dates {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 200px;
+  padding: 8px;
+}
+
+.row-value-choice {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--style-radius-control);
+  background: transparent;
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+}
+
+.row-value-choice:hover,
+.row-value-choice[aria-pressed='true'] {
+  background: var(--style-hover-bg);
+}
+
+.row-value-typed {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.row-value-heading {
+  margin: 8px 8px 0;
+  font-size: var(--font-body);
+}
+
+.row-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  white-space: normal;
+}
+
+.row-note--error {
+  color: var(--destructive);
+}
+
+.data-table .row-note-row > td {
+  padding-block: 4px;
+}
+
+@media (max-width: 599.95px) {
+  .row-value-button,
+  .row-value-choice {
+    min-height: 44px;
+  }
+}
+
+/* V88: the due date of a board card stays on one low line; the press area still reaches 24px. */
+.board-card-due .row-value-button {
+  position: relative;
+  min-height: 0;
+  height: 20px;
+  padding-block: 0;
+}
+
+.board-card-due .row-value-button::after {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
+}
+
+/* V96: the wide tables do not grow; a date's arrow sits in the cell's own padding. */
+.wide-title-table .data-table .date-col .row-value-button {
+  gap: 0;
+  padding-inline: 0;
+  margin-inline: -4px -12px;
+}

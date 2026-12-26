@@ -1,3 +1,4 @@
+import { isInView, type Hideable } from '../../../utils/visibility';
 import type { Dream, Goal, TaskItem, VisionStep } from '../../../types/vision';
 
 /**
@@ -103,6 +104,8 @@ export type TreeFilters = {
   /** FR-47-03: Find in plan, on titles and codes only (§7.6). */
   find: string;
   today: string;
+  /** V102.1: false leaves out what is hidden. */
+  showHidden?: boolean;
 };
 
 type Filterable = { priority: string; status: string; title: string; code: string; archived?: boolean };
@@ -141,13 +144,14 @@ export function visibleTree(index: PlanIndex, filters: TreeFilters): GoalNode[] 
   const strictMatch = (record: Filterable, date: string | null | undefined) => !strict
     || (quickMatches(record, date, filters) && (filters.find.trim() === '' || findMatches(record, filters.find)));
 
+  const offered = <T extends Hideable>(records: T[]) => (filters.showHidden === false ? records.filter(isInView) : records);
   const result: GoalNode[] = [];
-  for (const goal of index.dreamGoals) {
+  for (const goal of offered(index.dreamGoals)) {
     const goalInherited = !paging || pageMatch(goal);
     const stepNodes: StepNode[] = [];
-    for (const step of index.stepsOf(goal.id)) {
+    for (const step of offered(index.stepsOf(goal.id))) {
       const stepInherited = goalInherited || pageMatch(step);
-      const shownTasks = index.tasksOf(step.id)
+      const shownTasks = offered(index.tasksOf(step.id))
         .filter((task) => (stepInherited || pageMatch(task)) && strictMatch(task, task.dueDate));
       if ((stepInherited && strictMatch(step, step.targetDate)) || shownTasks.length > 0) {
         stepNodes.push({ step, tasks: shownTasks });
@@ -252,6 +256,15 @@ export function foldKeys(choice: FoldChoice, index: PlanIndex): string[] {
   if (choice === 'collapseAll') return [DREAM_KEY];
   if (choice === 'goalsOnly') return index.dreamGoals.map((goal) => goalKey(goal.id));
   return index.dreamGoals.flatMap((goal) => index.stepsOf(goal.id).map((step) => stepKey(step.id)));
+}
+
+/** D-101-5: a plan with more tasks than this opens at its steps. */
+const TASKS_ALL_OPEN = 15;
+
+/** V101 (FR-101-21): what is folded on the first visit to a dream. */
+export function firstFold(index: PlanIndex): string[] {
+  const tasks = index.dreamGoals.flatMap((goal) => index.stepsOf(goal.id)).flatMap((step) => index.tasksOf(step.id));
+  return tasks.filter((task) => !task.archived).length > TASKS_ALL_OPEN ? foldKeys('downToSteps', index) : [];
 }
 
 /** FR-47-16 (`*`): unfolds a row and everything under it. */

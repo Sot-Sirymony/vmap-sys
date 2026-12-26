@@ -17,23 +17,24 @@ import { getGrowthMetrics } from '../api/growthApi';
 import { Loading } from '../components/common/Loading';
 import { useAuth } from '../context/AuthContext';
 import { formatDate } from '../i18n/formatDate';
+import { adminDateTime } from '../utils/adminDate';
 import { tr } from '../i18n/translate';
 import type { GrowthMetric, GrowthMetricsReport, ReminderWeek } from '../types/growth';
 import { PageSection } from './PageSection';
 
 /** What each figure means, in one line (GW-FR-14). */
 const LABELS: Record<string, { name: string; help: string }> = {
-  habit: { name: 'BO-1 Habit', help: 'Active users with 5 or more complete days in a week' },
-  rightThings: { name: 'BO-2 Right things', help: 'Average Task diligence %' },
-  reflection: { name: 'BO-3 Reflection', help: 'Active users with 3 or more Weekly Reviews in the month' },
-  routineTime: { name: 'BO-5 Routine time', help: 'Median minutes per complete day' },
-  retention: { name: 'Retention (Wisdom BO-4)', help: 'Users who signed up 90 to 120 days before the month ends and are still active' },
+  habit: { name: 'Habit', help: 'Active users with 5 or more complete days in a week' },
+  rightThings: { name: 'Right things', help: 'Average Task diligence %' },
+  reflection: { name: 'Reflection', help: 'Active users with 3 or more Weekly Reviews in the month' },
+  routineTime: { name: 'Routine time', help: 'Median minutes per complete day' },
+  retention: { name: 'Retention', help: 'Users who signed up 90 to 120 days before the month ends and are still active' },
   activeUsers: { name: 'Active users', help: 'Signed in, or saved a Daily Log day, in the month' },
   // V68 GM-FR-11: Mentoring.
-  quickStart: { name: 'BO-1 Quick start', help: 'New users who made a dream, goal, step and task within 7 days of signing up' },
-  pathFinished: { name: 'BO-2 Path finished', help: 'Users who signed up 6 to 7 months ago and finished all 15 modules' },
-  partnerAgreed: { name: 'BO-3 Partner agreed', help: 'Users with a partner at the Agreed stage within 90 days of signing up' },
-  weeklyTasksDone: { name: 'BO-4 Weekly tasks done', help: 'Average Tasks done % over weeks with at least one task planned' },
+  quickStart: { name: 'Quick start', help: 'New users who made a dream, goal, step and task within 7 days of signing up' },
+  pathFinished: { name: 'Path finished', help: 'Users who signed up 6 to 7 months ago and finished all 15 modules' },
+  partnerAgreed: { name: 'Partner agreed', help: 'Users with a partner at the Agreed stage within 90 days of signing up' },
+  weeklyTasksDone: { name: 'Weekly tasks done', help: 'Average Tasks done % over weeks with at least one task planned' },
   sessionTime: { name: 'Session time', help: 'Median minutes from opening a module to ticking its action step' },
   profileImproves: { name: 'Profile improves', help: 'Profile retakes with a higher total than the take before' },
 };
@@ -90,7 +91,7 @@ export function GrowthMetricsPage() {
             onChange={(event) => event.target.value && setMonth(event.target.value)} />
           {report && (
             <Typography variant="body2" color="text.secondary">
-              {tr('Active users: {count}', { count: report.activeUsers })} · {tr('Updated {time}', { time: new Date(report.updatedAt).toLocaleString() })}
+              {tr('Active users: {count}', { count: report.activeUsers })} · {tr('Updated {time}', { time: adminDateTime(report.updatedAt) })}
             </Typography>
           )}
         </Stack>
@@ -105,7 +106,7 @@ export function GrowthMetricsPage() {
               </Box>
               {section.key === 'mentoring' && report.stageHistorySince && (
                 <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1 }}>
-                  {tr('BO-3 Partner agreed')}: {tr('Users who signed up before {date} are left out.', { date: report.stageHistorySince.slice(0, 10) })}
+                  {tr('Partner agreed')}: {tr('Users who signed up before {date} are left out.', { date: report.stageHistorySince.slice(0, 10) })}
                 </Typography>
               )}
             </CardContent>
@@ -143,7 +144,7 @@ function ReminderWeeks({ weeks }: { weeks: ReminderWeek[] }) {
                 <TableBody>
                   {weeks.map((row) => (
                     <TableRow key={`${row.week}-${row.channel}`}>
-                      <TableCell component="th" scope="row">{formatDate(new Date(`${row.week}T00:00:00`), { year: true })}</TableCell>
+                      <TableCell component="th" scope="row">{formatDate(new Date(`${row.week}T00:00:00`))}</TableCell>
                       <TableCell>{row.channel === 'EMAIL' ? tr('Email') : tr('Device')}</TableCell>
                       <TableCell align="right">{figure(row.sent)}</TableCell>
                       <TableCell align="right">{figure(row.used)}</TableCell>

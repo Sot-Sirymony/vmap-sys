@@ -4,6 +4,7 @@ import com.visionmapping.dto.request.DreamCommitmentRequest;
 import com.visionmapping.dto.request.DreamRequest;
 import com.visionmapping.dto.request.ReorderRequest;
 import com.visionmapping.dto.request.StatusUpdateRequest;
+import com.visionmapping.dto.response.RestoreImpactResponse;
 import com.visionmapping.dto.response.ArchiveImpactResponse;
 import com.visionmapping.dto.response.DreamClarityResponse;
 import com.visionmapping.dto.response.DreamResponse;
@@ -137,8 +138,10 @@ public class DreamController {
 
     @Operation(summary = "Restore an archived dream")
     @PostMapping("/{id}/restore")
-    public ResponseEntity<Void> restore(@PathVariable @Positive Long id) {
-        service.restoreDream(id);
+    public ResponseEntity<Void> restore(@PathVariable @Positive Long id,
+                                        @RequestParam(defaultValue = "false") boolean includeBelow) {
+        // V102: what was archived with it comes back too; includeBelow also brings back older archived records under it.
+        service.restoreDream(id, includeBelow);
         return ResponseEntity.noContent().build();
     }
 
@@ -161,10 +164,15 @@ public class DreamController {
         return ResponseEntity.ok(new LinkedPartnerResponse(service.hasLinkedPartner(id)));
     }
 
-
     @Operation(summary = "Make this the current dream (V66, D-66-3)")
     @PutMapping("/{id}/current")
     public ResponseEntity<DreamResponse> markCurrent(@PathVariable @Positive Long id) {
         return ResponseEntity.ok(service.markCurrent(id));
+    }
+
+    @Operation(summary = "Count what restoring a dream would bring back, and what would stay archived")
+    @GetMapping("/{id}/restore-impact")
+    public ResponseEntity<RestoreImpactResponse> restoreImpact(@PathVariable @Positive Long id) {
+        return ResponseEntity.ok(service.dreamRestoreImpact(id));
     }
 }

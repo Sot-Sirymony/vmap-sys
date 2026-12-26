@@ -140,18 +140,19 @@ test.describe('Dashboard on a 360 px phone', () => {
     await expect(page.getByText('Collect the last three payslips').first()).toBeVisible();
   });
 
-  test('the cards for later ask for their data when they are reached or opened (NFR-89-03)', async ({ page }) => {
+  test('the cards for later ask for their data when their topic is opened (NFR-89-03, V102)', async ({ page }) => {
     const asked: string[] = [];
     page.on('request', (request) => asked.push(new URL(request.url()).pathname));
     await open(page);
     expect(asked.filter((path) => /progress-metrics|streamline.*candidates/.test(path))).toEqual([]);
-    const objectives = page.getByRole('button', { name: /^Your objectives/ });
-    await objectives.scrollIntoViewIfNeeded();
-    await expect(objectives).toHaveText(/\d of 6 met/);
+    await page.getByRole('button', { name: /^Progress/ }).tap();
+    await expect(page.getByText('Your objectives')).toBeVisible();
+    await expect.poll(() => asked.some((path) => path.includes('progress-metrics'))).toBe(true);
   });
 
   test('the reminders line opens the reminders on Account settings (AC-89-06)', async ({ page }) => {
     await open(page);
+    await page.getByRole('button', { name: /^Habits and growth/ }).tap();
     await page.getByRole('link', { name: /^Reminders: off · Change$/ }).tap();
     await expect(page).toHaveURL(/\/settings\/account#reminders$/);
     await settle(page);
@@ -169,15 +170,16 @@ for (const [width, language] of [[600, 'en'], [768, 'en'], [768, 'km'], [1024, '
       expect(measures.small).toEqual([]);
       expect(measures.tinyText).toEqual([]);
       if (width < 900) {
-        // Summary and the Insights tabs share a row, and so do the header's menus and buttons.
-        const [summary, tabs] = await Promise.all([page.locator('main section:has(> ul .summary-figure)').boundingBox(), page.getByRole('tablist').locator('..').boundingBox()]);
-        expect(Math.abs(summary!.y - tabs!.y)).toBeLessThan(2);
-        expect(tabs!.x).toBeGreaterThan(summary!.x + summary!.width);
+        // V102: Needs attention and the Summary share a row, and so do the header's menus and buttons.
+        const [needs, summary] = await Promise.all([page.locator('main section[aria-labelledby=needs-attention]').boundingBox(), page.locator('main section:has(> ul .summary-figure)').boundingBox()]);
+        expect(Math.abs(needs!.y - summary!.y)).toBeLessThan(2);
+        expect(summary!.x).toBeGreaterThan(needs!.x + needs!.width);
         const bottoms = await page.locator('.page-heading-actions > .MuiButton-root, .page-heading-actions label .MuiInputBase-root').evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().bottom)));
         expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeLessThanOrEqual(2);
       }
       // BO-89-5: at least 30% lower than the 5,652 px measured before V89.
-      if (width === 768) expect(measures.height).toBeLessThanOrEqual(3956);
+      // V105 (NFR-105-05): Khmer lines are now 1.7 everywhere, which made this page 36 px longer (3,992 px).
+      if (width === 768) expect(measures.height).toBeLessThanOrEqual(language === 'km' ? 4020 : 3956);
       await expectNoSidewaysScroll(page);
       // From 900 px the sidebar shows; V89 answers for the page itself.
       const { violations } = await new AxeBuilder({ page }).include('main').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
@@ -196,6 +198,7 @@ for (const width of [1024, 1280]) {
     const tick = await page.locator('.next-tick').first().boundingBox();
     expect([tick!.width, tick!.height]).toEqual([20, 20]);
     expect((await page.getByRole('link', { name: 'View all tasks' }).boundingBox())!.height).toBeLessThan(24);
+    await page.getByRole('button', { name: /^Habits and growth/ }).click();
     await expect(page.getByRole('link', { name: /^Reminders: .* · Change$/ })).toBeVisible();
     await expectNoSidewaysScroll(page);
   });

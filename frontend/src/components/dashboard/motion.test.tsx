@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConfettiBurst, rememberCompletedGoals, shouldCelebrate } from './Celebration';
-import { MobileCollapse } from './MobileCollapse';
 
 function stubMatchMedia(matching: (query: string) => boolean) {
   vi.stubGlobal('matchMedia', (query: string) => ({
@@ -62,27 +61,5 @@ describe('goal celebration (DA-FR-14)', () => {
     const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext');
     render(<ConfettiBurst play={0} />);
     expect(getContext).not.toHaveBeenCalled();
-  });
-});
-
-describe('MobileCollapse (BRD 25 §10)', () => {
-  beforeEach(() => window.localStorage.clear());
-
-  it('puts the card behind one tap on a phone', async () => {
-    stubMatchMedia((query) => query.includes('max-width:599.95px'));
-    render(<MobileCollapse label="Show the progress trend"><p>trend card</p></MobileCollapse>);
-    const toggle = screen.getByRole('button', { name: 'Show the progress trend' });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByText('trend card')).not.toBeInTheDocument();
-    await userEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText('trend card')).toBeInTheDocument();
-  });
-
-  it('shows the card as it is from tablet width up', () => {
-    stubMatchMedia(() => false);
-    render(<MobileCollapse label="Show the progress trend"><p>trend card</p></MobileCollapse>);
-    expect(screen.getByText('trend card')).toBeInTheDocument();
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });

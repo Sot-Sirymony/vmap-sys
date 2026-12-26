@@ -1,37 +1,40 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { isInView, offered } from '../utils/visibility';
 import { RecordCode } from '../components/common/RecordCode';
 import { listObstacles } from '../api/obstacleApi';
 import { listTasks } from '../api/taskApi';
 import { BlockerRollupLink, blockerRollupText } from '../components/coaching/BlockerRollupLink';
+import { archiveQuestion, deleteManyDetail, deleteQuestion } from '../utils/archiveTexts';
 import { computeBlockerRollup, rollupFor, type BlockerCount } from '../utils/blockerRollup';
-import { OutcomeOnlyHint } from '../components/coaching/OutcomeOnlyHint';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Rocket, TriangleAlert } from 'lucide-react';
 import { GoalsIcon } from '../components/common/concept-icons';
 import { listDreams } from '../api/dreamApi';
 import { listSteps } from '../api/stepApi';
-import { archiveGoal, permanentlyDeleteGoal, createGoal, getGoalArchiveImpact, listGoals, reorderGoals, restoreGoal, updateGoal, updateGoalStatus } from '../api/goalApi';
+import { archiveGoal, permanentlyDeleteGoal, createGoal, listGoals, reorderGoals, updateGoal } from '../api/goalApi';
 import { listVisionAreas } from '../api/visionAreaApi';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import Checkbox from '@mui/material/Checkbox';
-import FormControl from '@mui/material/FormControl';
 import Tooltip from '@mui/material/Tooltip';
-import Select from '@mui/material/Select';
-import MenuItem from '@mui/material/MenuItem';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { useHiddenColumns } from '../components/common/useHiddenColumns';
+import { useBulkChange } from '../hooks/useBulkChange';
+import { usePhoneSelect } from '../hooks/usePhoneSelect';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { DataTable, type DataTableColumn, type PhoneCardTools } from '../components/common/DataTable';
 import { PhoneCard } from '../components/common/PhoneCard';
+import { StatusMenuButton } from '../components/common/StatusMenuButton';
+import { useRowChange, type RowChangeConfig } from '../hooks/useRowChange';
+import { DateCell, Phase, RowNoteLine, ValueCell } from '../components/common/RowValue';
 import { PhoneStatusChip, usePhoneStatusSheet } from '../components/vision-map/tree/PhoneControls';
 import { EmptyState } from '../components/common/EmptyState';
-import { FilterPanel } from '../components/common/FilterPanel';
-import { Field } from '../components/common/Field';
-import { Input } from '../components/common/Input';
+import { GoalFormFields, goalFormValues, NEW_GOAL } from '../components/forms/GoalFormFields';
+import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
 import { PriorityBadge } from '../components/common/PriorityBadge';
 import { QuickAddRow } from '../components/common/QuickAddRow';
@@ -41,25 +44,27 @@ import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { StreamlineChip } from '../components/streamline/StreamlineChip';
 import { useLatestStreamline } from '../hooks/useLatestStreamline';
 import { GoalSynergyDialog } from '../components/common/GoalSynergyDialog';
-import { SearchBar } from '../components/common/SearchBar';
-import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { SummaryStrip } from '../components/common/SummaryStrip';
 import { StatusBoard } from '../components/common/StatusBoard';
-import { Textarea } from '../components/common/Textarea';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
+import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
+import { useParentFirst, type ParentsState } from '../hooks/useParentFirst';
+import { ParentFirstDialog, parentFirstLabel } from '../components/common/ParentFirstDialog';
+import { useFormValues } from '../hooks/useFormValues';
+import { useFormDraft } from '../hooks/useFormDraft';
 import { useStoredState } from '../hooks/useStoredState';
-import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
-import { useUrlFilter, useUrlFlag } from '../hooks/useUrlFilter';
-import type { Dream, Goal, GoalRequest, Priority, ScheduleMode, VisionArea, WorkStatus } from '../types/vision';
+import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
+import type { Dream, Goal, GoalRequest, VisionArea, WorkStatus } from '../types/vision';
+import { useListAddress } from '../hooks/useListAddress';
 import { moonshotViolet } from '../theme';
 import { nudgeContributionForGoal } from '../utils/contributionNudge';
-import { goalRequest } from '../utils/entityRequests';
-import { priorityLabels, scheduleModeLabels } from '../utils/enumLabels';
+import { priorityLabels, workStatusLabels } from '../utils/enumLabels';
 import { isOverdue } from '../utils/overdue';
+import { idOf, isDate, isFlag, isLetter, oneOf } from '../utils/listFilters';
 import { matchesSearch } from '../utils/search';
 import { priorityRank, workStatusRank, letterRankFilterOptions } from '../utils/sortRank';
 import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
@@ -69,8 +74,8 @@ import { fieldFailure } from '../utils/formErrors';
 import { ICON_SIZE } from '../design/sizes';
 
 const statusOptions: { value: WorkStatus; label: string }[] = [
-  { value: 'NOT_STARTED', label: tr('Not Started') },
-  { value: 'IN_PROGRESS', label: tr('In Progress') },
+  { value: 'NOT_STARTED', label: tr('Not started') },
+  { value: 'IN_PROGRESS', label: tr('In progress') },
   { value: 'WAITING', label: tr('Waiting') },
   { value: 'BLOCKED', label: tr('Blocked') },
   { value: 'PAUSED', label: tr('Paused') },
@@ -91,57 +96,46 @@ export function GoalsPage() {
     update: updateGoal,
     archive: archiveGoal,
     permanentlyDelete: permanentlyDeleteGoal,
-    restore: restoreGoal,
+    planKind: 'GOAL',
   });
   // BRD 41 §5.1: the record detail opens as a drawer over this list (?open=<id>).
   const recordDrawer = useRecordDrawer('goal', () => void crud.reload());
   const statusSheet = usePhoneStatusSheet();
   const [dreams, setDreams] = useState<Dream[]>([]);
+  const [parents, setParents] = useState<ParentsState>('loading');
   const [visionAreas, setVisionAreas] = useState<VisionArea[]>([]);
   // Count of live steps per goal, for the Steps column.
   const [goalBlockers, setGoalBlockers] = useState<Map<number, BlockerCount>>(new Map());
   const [stepCounts, setStepCounts] = useState<Map<number, number>>(new Map());
   // V66 (GS-FR-05): completed steps per goal, for "x of y steps".
   const [stepsDone, setStepsDone] = useState<Map<number, number>>(new Map());
-  // V66 (GS-FR-05): the goal's life area; blank uses the dream's.
-  const [goalAreaId, setGoalAreaId] = useState('');
-  const [dreamId, setDreamId] = useState('');
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [successCriteria, setSuccessCriteria] = useState('');
-  const [priority, setPriority] = useState<Priority>('HIGH');
-  const [letterRank, setLetterRank] = useState('');
-  const [targetDate, setTargetDate] = useState('');
-  // V72.1 (FR-72.1-35): optional start date.
-  const [startDate, setStartDate] = useState('');
-  const [status, setStatus] = useState<WorkStatus>('NOT_STARTED');
-  const [moonshot, setMoonshot] = useState(false);
-  const [moonshotVision, setMoonshotVision] = useState('');
-  const [scheduleMode, setScheduleMode] = useState<ScheduleMode>('BOTTOM_UP');
-  // In the URL, not component state: the dashboard links straight into a
+  // V99: the fields live in GoalFormFields; the values stay here.
+  const { values: form, change: changeForm, replace: setForm } = useFormValues(NEW_GOAL);
+  // In the address, not component state: the dashboard links straight into a
   // filtered view, and a filtered list stays shareable and bookmarkable.
-  const [filterVisionAreaId, setFilterVisionAreaId] = useUrlFilter('visionAreaId');
-  const [filterDreamId, setFilterDreamId] = useUrlFilter('dreamId');
-  const [filterStatus, setFilterStatus] = useUrlFilter('status');
-  const [filterPriority, setFilterPriority] = useUrlFilter('priority');
-  const [filterLetterRank, setFilterLetterRank] = useUrlFilter('letterRank');
-  const [filterOverdueOnly, setFilterOverdueOnly] = useUrlFlag('overdue');
-  const [filterMoonshotOnly, setFilterMoonshotOnly] = useUrlFlag('moonshot');
-  // Target-date range (BRD C-6). Inclusive on both ends; either bound may be
+  // The target-date range (BRD C-6) is inclusive on both ends; either bound may be
   // empty. Goals without a target date drop out while a bound is set.
-  const [filterTargetFrom, setFilterTargetFrom] = useUrlFilter('targetFrom');
-  const [filterTargetTo, setFilterTargetTo] = useUrlFilter('targetTo');
+  const list = useListAddress({
+    visionAreaId: idOf(visionAreas), dreamId: idOf(dreams), status: oneOf(statusOptions.map((option) => option.value)), priority: oneOf(priorityLabels), letterRank: isLetter,
+    targetFrom: isDate, targetTo: isDate, overdue: isFlag, moonshot: isFlag,
+  });
+  const {
+    visionAreaId: filterVisionAreaId, dreamId: filterDreamId, status: filterStatus, priority: filterPriority, letterRank: filterLetterRank,
+    targetFrom: filterTargetFrom, targetTo: filterTargetTo, overdue: filterOverdueOnly, moonshot: filterMoonshotOnly,
+  } = list.filters;
   const [quickParentId, setQuickParentId] = useState('');
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  const [bulkStatus, setBulkStatus] = useState<WorkStatus>('IN_PROGRESS');
-  const [bulkPriority, setBulkPriority] = useState<Priority>('HIGH');
-  const [bulkApplying, setBulkApplying] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
+  // V103 (R-5): a goal with open steps asks before it is completed.
+  const [completeAsk, setCompleteAsk] = useState<Goal | null>(null);
   // FR-35: the goal whose synergy links are open in the dialog, if any.
   const [synergyGoal, setSynergyGoal] = useState<Goal | null>(null);
   const [viewMode, setViewMode] = useStoredState<ViewMode>('vms-view-goals', 'list');
+  const phoneSelect = usePhoneSelect();
   const [searchParams, setSearchParams] = useSearchParams();
   const { showToast } = useToast();
+
+  // V99 (FR-99-20): Create is never off; what is missing is made first, then the form opens.
+  const parentFirst = useParentFirst('goal', parents === 'known' ? { dream: dreams.length } : {});
 
   // Arrived from a dream's "Add goal" shortcut: pre-select that dream and open
   // the create form. The create params are then stripped so a refresh or back
@@ -152,12 +146,13 @@ export function GoalsPage() {
     }
     const parent = searchParams.get('parent');
     if (parent) {
-      setDreamId(parent);
+      changeForm({ dreamId: parent });
     }
     setAutoOpenCreate(true);
     const next = new URLSearchParams(searchParams);
     next.delete('create');
     next.delete('parent');
+    next.delete('then');
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
@@ -170,9 +165,9 @@ export function GoalsPage() {
     void Promise.all([listDreams(token), listVisionAreas(token)]).then(([dreamData, areaData]) => {
       setDreams(dreamData.filter((dream) => dream.status !== 'ARCHIVED'));
       setVisionAreas(areaData);
-      setDreamId((current) => current || String(dreamData[0]?.id ?? ''));
-      setQuickParentId((current) => current || String(dreamData[0]?.id ?? ''));
-    });
+      setForm((current) => ({ ...current, dreamId: current.dreamId || String(dreamData.find(isInView)?.id ?? '') }));
+      setQuickParentId((current) => current || String(dreamData.find(isInView)?.id ?? ''));
+    }).then(() => setParents('known'), () => setParents('failed'));
     void listSteps(token).then((steps) => {
       const counts = new Map<number, number>();
       const done = new Map<number, number>();
@@ -197,9 +192,14 @@ export function GoalsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
+  const draft = useFormDraft({
+    name: 'goal', id: crud.editingId, open: createOpen || crud.editingId !== null, values: form, onRestore: setForm,
+    counts: ({ dreamId: _filledIn, ...typed }) => typed,
+  });
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!dreamId) {
+    if (!form.dreamId) {
       crud.form.setFailure(fieldFailure({ dreamId: tr('Choose one from the list.') }));
       return false;
     }
@@ -208,30 +208,18 @@ export function GoalsPage() {
     const editingId = crud.editingId;
     const previousStatus = editingId != null ? crud.items.find((item) => item.id === editingId)?.status : undefined;
     const success = await crud.save({
-      dreamId: Number(dreamId),
-      title,
-      description,
-      successCriteria,
-      priority,
-      letterRank: letterRank || undefined,
-      startDate: startDate || null,
-      targetDate: targetDate || undefined,
-      status,
-      moonshot,
-      moonshotVision: moonshot ? moonshotVision : undefined,
-      scheduleMode,
-      visionAreaId: goalAreaId ? Number(goalAreaId) : undefined,
+      ...form,
+      dreamId: Number(form.dreamId),
+      letterRank: form.letterRank || undefined,
+      startDate: form.startDate || null,
+      targetDate: form.targetDate || undefined,
+      moonshotVision: form.moonshot ? form.moonshotVision : undefined,
+      visionAreaId: form.visionAreaId ? Number(form.visionAreaId) : undefined,
     });
     if (success) {
-      setGoalAreaId('');
-      setTitle('');
-      setDescription('');
-      setSuccessCriteria('');
-      setLetterRank('');
-      setMoonshot(false);
-      setMoonshotVision('');
-      setScheduleMode('BOTTOM_UP');
-      if (token && editingId != null && previousStatus !== 'COMPLETED' && status === 'COMPLETED') {
+      // The next one starts with the same dream, date and priority; the fields behind More details start again.
+      setForm((current) => ({ ...NEW_GOAL, dreamId: current.dreamId, ...(editingId == null && { targetDate: current.targetDate, priority: current.priority }) }));
+      if (token && editingId != null && previousStatus !== 'COMPLETED' && form.status === 'COMPLETED') {
         void nudgeContributionForGoal({ token, goalId: editingId, showToast, navigate });
       }
     }
@@ -240,35 +228,12 @@ export function GoalsPage() {
 
   function startEdit(goal: Goal) {
     crud.startEdit(goal.id);
-    setDreamId(String(goal.dreamId));
-    setGoalAreaId(goal.visionAreaId ? String(goal.visionAreaId) : '');
-    setTitle(goal.title);
-    setDescription(goal.description ?? '');
-    setSuccessCriteria(goal.successCriteria ?? '');
-    setPriority(goal.priority);
-    setLetterRank(goal.letterRank ?? '');
-    setTargetDate(goal.targetDate ?? '');
-    setStartDate(goal.startDate ?? '');
-    setStatus(goal.status);
-    setMoonshot(goal.moonshot);
-    setMoonshotVision(goal.moonshotVision ?? '');
-    setScheduleMode(goal.scheduleMode);
+    setForm(goalFormValues(goal));
   }
 
   function cancelEdit() {
     crud.cancelEdit();
-    setGoalAreaId('');
-    setTitle('');
-    setDescription('');
-    setSuccessCriteria('');
-    setPriority('HIGH');
-    setLetterRank('');
-    setTargetDate('');
-    setStartDate('');
-    setStatus('NOT_STARTED');
-    setMoonshot(false);
-    setMoonshotVision('');
-    setScheduleMode('BOTTOM_UP');
+    setForm((current) => ({ ...NEW_GOAL, dreamId: current.dreamId }));
   }
 
   // Drag-and-drop reorder (List view only, see DataTableReorder): siblings
@@ -301,15 +266,8 @@ export function GoalsPage() {
     }
   }
 
-  async function archiveImpactMessage(goal: Goal) {
-    if (!token) {
-      return 'Archive this goal?';
-    }
-    const impact = await getGoalArchiveImpact(token, goal.id);
-    return tr('Archiving "{title}" also archives {steps} step(s) and {tasks} task(s). Everything can be restored later with "Show archived".', { title: goal.title, steps: impact.steps, tasks: impact.tasks });
-  }
-
   const filteredGoals = crud.items.filter((goal) => {
+    if (!crud.isShown(goal)) return false;
     if (filterDreamId && String(goal.dreamId) !== filterDreamId) {
       return false;
     }
@@ -319,29 +277,32 @@ export function GoalsPage() {
         return false;
       }
     }
-    if (filterStatus && goal.status !== filterStatus) {
+    // V100 (FR-100-24): a row changed here stays until the list is loaded again.
+    const { status: statusLoaded } = crud.asLoaded(goal);
+    if (filterStatus && statusLoaded !== filterStatus) {
       return false;
     }
-    if (filterPriority && goal.priority !== filterPriority) {
+    if (filterPriority && crud.asLoaded(goal).priority !== filterPriority) {
       return false;
     }
     if (filterLetterRank && goal.letterRank !== filterLetterRank) {
       return false;
     }
-    if (filterOverdueOnly && !isOverdue(goal.targetDate, goal.status)) {
+    const { targetDate: targetLoaded } = crud.asLoaded(goal);
+    if (filterOverdueOnly && !isOverdue(targetLoaded, statusLoaded)) {
       return false;
     }
     if (filterMoonshotOnly && !goal.moonshot) {
       return false;
     }
     // Target-date range: string compare is safe because targetDate is ISO yyyy-MM-dd.
-    if (filterTargetFrom && (!goal.targetDate || goal.targetDate < filterTargetFrom)) {
+    if (filterTargetFrom && (!targetLoaded || targetLoaded < filterTargetFrom)) {
       return false;
     }
-    if (filterTargetTo && (!goal.targetDate || goal.targetDate > filterTargetTo)) {
+    if (filterTargetTo && (!targetLoaded || targetLoaded > filterTargetTo)) {
       return false;
     }
-    if (!matchesSearch(searchTerm, goal.code, goal.title, goal.description, goal.successCriteria)) {
+    if (!matchesSearch(list.search, goal.code, goal.title, goal.description, goal.successCriteria)) {
       return false;
     }
     return true;
@@ -349,13 +310,12 @@ export function GoalsPage() {
 
   // FR-57.4-style: only letters actually in use are offered, so the dropdown
   // doesn't show 26 mostly-empty options.
-  const letterRankOptions = letterRankFilterOptions(crud.items);
 
   // Same idea as the quick-add row below: an active dream filter is a strong
   // hint of which dream the next goal belongs under.
   function openCreateGoal() {
     if (filterDreamId) {
-      setDreamId(filterDreamId);
+      changeForm({ dreamId: filterDreamId });
     }
     setCreateOpen(true);
   }
@@ -368,7 +328,7 @@ export function GoalsPage() {
   function handleQuickParentChange(value: string) {
     setQuickParentId(value);
     if (filterDreamId) {
-      setFilterDreamId(value);
+      list.setFilters({ dreamId: value });
     }
   }
 
@@ -397,51 +357,23 @@ export function GoalsPage() {
     if (!token || goal.status === nextStatus) {
       return;
     }
-    try {
-      await updateGoalStatus(token, goal.id, nextStatus);
-      await crud.reload();
-      if (nextStatus === 'COMPLETED') {
-        void nudgeContributionForGoal({ token, goalId: goal.id, showToast, navigate });
-      }
-    } catch (moveError) {
-      crud.setError(moveError instanceof Error ? moveError.message : tr('Unable to update goal status.'));
-    }
-  }
-
-  async function handleBulkPriority() {
-    if (!token || selectedIds.size === 0) {
+    if (nextStatus === 'COMPLETED' && openSteps(goal) > 0) {
+      setCompleteAsk(goal);
       return;
     }
-    setBulkApplying(true);
-    try {
-      await Promise.all([...selectedIds].map((id) => {
-        const goal = crud.items.find((item) => item.id === id);
-        return goal ? updateGoal(token, goal.id, { ...goalRequest(goal), priority: bulkPriority }) : Promise.resolve();
-      }));
-      await crud.reload();
-      showToast(tr(selectedIds.size === 1 ? tr('Updated 1 goal.') : 'Updated {count} goals.', { count: selectedIds.size }));
-      setSelectedIds(new Set());
-    } catch (bulkError) {
-      crud.setError(bulkError instanceof Error ? bulkError.message : tr('Unable to update selected goals.'));
-    } finally {
-      setBulkApplying(false);
-    }
+    await move(goal, nextStatus);
   }
 
-  async function handleBulkApply() {
-    if (!token || selectedIds.size === 0) {
-      return;
-    }
-    setBulkApplying(true);
-    try {
-      await Promise.all([...selectedIds].map((id) => updateGoalStatus(token, id, bulkStatus)));
-      await crud.reload();
-      showToast(tr(selectedIds.size === 1 ? tr('Updated 1 goal.') : 'Updated {count} goals.', { count: selectedIds.size }));
-      setSelectedIds(new Set());
-    } catch (bulkError) {
-      crud.setError(bulkError instanceof Error ? bulkError.message : tr('Unable to update selected goals.'));
-    } finally {
-      setBulkApplying(false);
+  function openSteps(goal: Goal) {
+    return (stepCounts.get(goal.id) ?? 0) - (stepsDone.get(goal.id) ?? 0);
+  }
+
+  async function move(goal: Goal, nextStatus: WorkStatus) {
+    const result = await inRow.change(goal.id, 'STATUS', nextStatus, {
+      answers: nextStatus === 'COMPLETED' ? { confirmed: true } : undefined,
+    });
+    if (result?.saved && nextStatus === 'COMPLETED') {
+      void nudgeContributionForGoal({ token: token!, goalId: goal.id, showToast, navigate });
     }
   }
 
@@ -460,12 +392,14 @@ export function GoalsPage() {
   function renderGoalActions(goal: Goal, more: { label: string; onClick: () => void }[] = []) {
     return (
       <RowActionsMenu
+        visibility={{ kind: 'GOAL', record: goal, onChanged: () => crud.reload() }}
         onEdit={() => startEdit(goal)}
         onArchive={() => crud.archive(goal.id)}
         onRestore={() => void crud.restore(goal.id)}
         onDeletePermanently={() => crud.permanentlyDelete(goal.id)}
+        confirmDelete={() => deleteQuestion(token ?? '', 'GOAL', goal)}
         archived={goal.archived}
-        confirmArchive={() => archiveImpactMessage(goal)}
+        confirmArchive={() => archiveQuestion(token ?? '', 'GOAL', goal)}
         extraActions={[
           { label: tr('View steps'), onClick: () => navigate(`/steps?goalId=${goal.id}`) },
           { label: tr('Add step'), onClick: () => navigate(`/steps?create=step&parent=${goal.id}`) },
@@ -496,14 +430,15 @@ export function GoalsPage() {
         progress={Number(goal.progressPercent)}
         meta={(
           <>
-            {tr('Target')} <RelativeDate date={goal.targetDate ?? undefined} completed={done} />
+            {tr('Target')} {targetCell(goal)}
             {goal.moonshot && <> · {tr('Moonshot goal')}</>}
             {goal.scheduleOverrun && <> · {tr('Schedule overrun')}</>}
-            {(goal.priority === 'HIGH' || goal.priority === 'CRITICAL') && <> · <PriorityBadge priority={goal.priority} /></>}
+            {(goal.priority === 'HIGH' || goal.priority === 'CRITICAL') && <> · {priorityCell(goal)}</>}
           </>
         )}
       >
         <StreamlineChip review={latestStreamline.byGoal.get(goal.id)} />
+        {noteLine(goal.id)}
       </PhoneCard>
     );
   }
@@ -552,14 +487,14 @@ export function GoalsPage() {
       key: 'targetDate',
       label: tr('Target'),
       className: 'date-col',
-      sortValue: (goal) => goal.targetDate ?? '',
-      render: (goal) => <RelativeDate date={goal.targetDate ?? undefined} completed={goal.status === 'COMPLETED'} />,
+      sortValue: (goal) => crud.asLoaded(goal).targetDate ?? '',
+      render: targetCell,
     },
     {
       key: 'priority',
       label: tr('Priority'),
-      sortValue: (goal) => priorityRank(goal.priority),
-      render: (goal) => <PriorityBadge priority={goal.priority} />,
+      sortValue: (goal) => priorityRank(crud.asLoaded(goal).priority),
+      render: priorityCell,
     },
     {
       key: 'letterRank',
@@ -570,8 +505,13 @@ export function GoalsPage() {
     {
       key: 'status',
       label: tr('Status'),
-      sortValue: (goal) => workStatusRank(goal.status),
-      render: (goal) => <StatusBadge status={goal.status} />,
+      sortValue: (goal) => workStatusRank(crud.asLoaded(goal).status),
+      render: (goal) => (goal.archived ? <StatusBadge status={goal.status} /> : (
+        <span className="row-value">
+          <StatusMenuButton status={inRow.shown(goal.id, 'STATUS', goal.status)} title={goal.title} onStatus={(next) => void handleMove(goal, next)} />
+          <Phase phase={inRow.phase(goal.id, 'STATUS')} />
+        </span>
+      )),
     },
     {
       key: 'steps',
@@ -611,212 +551,121 @@ export function GoalsPage() {
       render: (goal) => renderGoalActions(goal),
     },
   ];
+  const hiddenColumns = useHiddenColumns('goals', columns);
 
-  const formFields = (
-    <>
-      <Field name="dreamId">
-        {tr('Dream')}
-        <FormControl fullWidth size="small" required>
-          <Select SelectDisplayProps={{ 'aria-label': "Dream" }} value={dreamId} onChange={(event) => setDreamId(event.target.value)}>
-            {dreams.map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}</MenuItem>)}
-          </Select>
-        </FormControl>
-      </Field>
-      <Field name="visionAreaId">
-        {tr('Life area')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': tr('Life area') }} displayEmpty value={goalAreaId} onChange={(event) => setGoalAreaId(event.target.value)}>
-            <MenuItem value="">{tr('Same as the dream')}</MenuItem>
-            {visionAreas.map((area) => <MenuItem value={String(area.id)} key={area.id}>{area.name}</MenuItem>)}
-          </Select>
-        </FormControl>
-      </Field>
-      <Field name="title">
-        {tr('Title')}
-        <Input value={title} onChange={(event) => setTitle(event.target.value)} required autoFocus />
-      </Field>
-      <Field name="priority">
-        {tr('Priority')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Priority" }} value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>
-            <MenuItem value="LOW">{tr('Low')}</MenuItem>
-            <MenuItem value="MEDIUM">{tr('Medium')}</MenuItem>
-            <MenuItem value="HIGH">{tr('High')}</MenuItem>
-            <MenuItem value="CRITICAL">{tr('Critical')}</MenuItem>
-          </Select>
-        </FormControl>
-      </Field>
-      <Field name="letterRank">
-        {tr('Rank')}
-        <Input
-          value={letterRank}
-          onChange={(event) => setLetterRank(event.target.value.slice(-1).toUpperCase().replace(/[^A-Z]/, ''))}
-          placeholder={tr('e.g. A')}
-          maxLength={1}
-        />
-        <span className="field-hint">
-          {tr('Optional. A, B, C… — assigned after listing everything, to mark which goals under this dream come first. Ties are fine; nothing enforces a unique order.')}
-        </span>
-      </Field>
-      <Field name="status">
-        {tr('Status')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Status" }} value={status} onChange={(event) => setStatus(event.target.value as WorkStatus)}>
-            <MenuItem value="NOT_STARTED">{tr('Not Started')}</MenuItem>
-            <MenuItem value="IN_PROGRESS">{tr('In Progress')}</MenuItem>
-            <MenuItem value="WAITING">{tr('Waiting')}</MenuItem>
-            <MenuItem value="BLOCKED">{tr('Blocked')}</MenuItem>
-            <MenuItem value="PAUSED">{tr('Paused')}</MenuItem>
-            <MenuItem value="COMPLETED">{tr('Completed')}</MenuItem>
-          </Select>
-        </FormControl>
-      </Field>
-      <Field name="startDate">
-        {tr('Start Date')}
-        <Input type="date" value={startDate} max={targetDate || undefined}
-          onChange={(event) => setStartDate(event.target.value)} />
-      </Field>
-      <Field name="targetDate">
-        {tr('Target Date')}
-        <Input type="date" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} />
-      </Field>
-      {/* V17 BL-FR-12, BL-FR-13: the goal is the result only. */}
-      <OutcomeOnlyHint level="goal" texts={[title, description, successCriteria]}
-        recordKey={crud.editingId != null ? `goal-${crud.editingId}` : undefined} />
-      <Field name="successCriteria" className="field-full">
-        {tr("How you'll know it's done")}
-        <Textarea value={successCriteria} onChange={(event) => setSuccessCriteria(event.target.value)} />
-      </Field>
-      <label className="field-full">
-        <span className="inline-meta">
-          <Checkbox checked={moonshot} onChange={(event) => setMoonshot(event.target.checked)} />
-          {tr('Moonshot goal')}
-        </span>
-      </label>
-      {moonshot && (
-        <Field name="moonshotVision" className="field-full">
-          {tr('Moonshot vision')}
-          <Textarea value={moonshotVision} onChange={(event) => setMoonshotVision(event.target.value)} />
-          <span className="field-hint">
-            {tr('If resources were no limit, what would the ideal result look like? Aim beyond what feels achievable — this is aspirational only and never changes the goal\'s progress or completion.')}
-          </span>
-        </Field>
-      )}
-      <Field name="scheduleMode" className="field-full">
-        {tr('Target date scheduling')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': 'Target date scheduling' }} value={scheduleMode} onChange={(event) => setScheduleMode(event.target.value as ScheduleMode)}>
-            <MenuItem value="BOTTOM_UP">{scheduleModeLabels.BOTTOM_UP}</MenuItem>
-            <MenuItem value="TOP_DOWN_FIXED">{scheduleModeLabels.TOP_DOWN_FIXED}</MenuItem>
-          </Select>
-        </FormControl>
-        <span className="field-hint">
-          {scheduleMode === 'BOTTOM_UP'
-            ? "This goal's target date must be on or after its steps' target dates — set from the bottom up."
-            : tr('A real external deadline that cannot move. Steps running past it are flagged, not blocked.')}
-        </span>
-      </Field>
-      <Field name="description" className="field-full">
-        Description
-        <Textarea value={description} onChange={(event) => setDescription(event.target.value)} />
-      </Field>
-    </>
-  );
+  // V103: the bar and the values in the row save through the same calls.
+  const changes: RowChangeConfig = {
+    token,
+    kind: 'GOAL',
+    recordOf: (id) => {
+      const goal = crud.items.find((item) => item.id === id);
+      return goal && {
+        code: goal.code, title: goal.title, archived: goal.archived, completed: goal.status === 'COMPLETED',
+        values: { STATUS: goal.status, PRIORITY: goal.priority, DATE: goal.targetDate ?? null }, openSteps: openSteps(goal),
+      };
+    },
+    statuses: statusOptions,
+    level: { field: 'PRIORITY', options: optionsFromLabels(priorityLabels) },
+    onSaved: (result) => {
+      if (result.record) crud.replace(result.record as Goal);
+    },
+    openRecord: (id) => recordDrawer.open(id),
+  };
+  const bulk = useBulkChange({
+    ...changes, date: { optional: true }, selectedIds, onSelectionChange: setSelectedIds,
+    visibleIds: filteredGoals.map((goal) => goal.id), ready: !crud.loading,
+  });
+  const inRow = useRowChange(changes);
+  const noteLine = (id: number) => inRow.note(id) && <RowNoteLine note={inRow.note(id)} onClose={() => inRow.dismiss(id)} />;
+
+  function priorityCell(goal: Goal) {
+    return (
+      <ValueCell row={inRow} id={goal.id} field="PRIORITY" label={tr('Priority')} title={goal.title} value={goal.priority}
+        options={optionsFromLabels(priorityLabels)} locked={goal.archived || goal.status === 'COMPLETED'}
+        badge={(value) => <PriorityBadge priority={value} />} />
+    );
+  }
+  function targetCell(goal: Goal) {
+    return (
+      <DateCell row={inRow} id={goal.id} label={tr('Target date')} title={goal.title} date={goal.targetDate} optional
+        completed={goal.status === 'COMPLETED'} archived={goal.archived}
+        priority={{ value: goal.priority, options: optionsFromLabels(priorityLabels) }} />
+    );
+  }
+
+  // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
+  const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
 
   return (
     <PageSection
       title={tr('Goals')}
       subtitle={tr('Define specific results for each dream.')}
-      createAction={{ label: tr('Create goal'), onClick: openCreateGoal, disabled: dreams.length === 0 }}
+      createAction={{ label: tr('Create goal'), onClick: openCreateGoal }}
       phoneCompact
+      summary={(
+        <SummaryStrip
+          chips={[
+            { key: 'total', label: crud.items.length === 1 ? 'goal' : 'goals', count: crud.items.length },
+            { key: 'overdue', label: 'overdue', count: crud.items.filter((goal) => isOverdue(goal.targetDate, goal.status)).length, tone: 'critical', active: Boolean(filterOverdueOnly), onClick: () => list.toggleFilter('overdue') },
+            { key: 'blocked', label: 'blocked', count: crud.items.filter((goal) => goal.status === 'BLOCKED').length, tone: 'warning', active: filterStatus === 'BLOCKED', onClick: () => list.toggleFilter('status', 'BLOCKED') },
+            { key: 'completed', label: 'completed', count: crud.items.filter((goal) => goal.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => list.toggleFilter('status', 'COMPLETED') },
+          ]}
+        />
+      )}
     >
       <CrudModalForm
         editing={crud.editingId !== null}
         createLabel={tr('Create goal')}
         editTitle="Edit Goal"
         form={crud.form}
-        disabled={dreams.length === 0}
         autoOpenCreate={autoOpenCreate}
-        creating={createOpen}
+        creating={createOpen && parents !== 'loading' && !parentFirst.missing}
         onCreatingChange={setCreateOpen}
+        onCreated={parentFirst.comeBack}
+        onCancelCreate={parentFirst.forget}
         hideTrigger
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
+        draft={draft}
       >
-        {formFields}
+        <GoalFormFields values={form} change={changeForm} dreams={dreams} visionAreas={visionAreas} editingId={crud.editingId} />
       </CrudModalForm>
+      {createOpen && parentFirst.missing && (
+        <ParentFirstDialog wanted="goal" missing={parentFirst.missing} onGo={parentFirst.goToMissing} onClose={() => {
+          setCreateOpen(false);
+          parentFirst.forget();
+        }} />
+      )}
       {synergyGoal && token && (
         <GoalSynergyDialog goal={synergyGoal} goals={crud.items} token={token} onClose={() => setSynergyGoal(null)} />
       )}
-      {crud.loading && <Loading variant="table" />}
+      {crud.loading && crud.items.length === 0 && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
-      <SummaryStrip
-        chips={[
-          { key: 'total', label: crud.items.length === 1 ? 'goal' : 'goals', count: crud.items.length },
-          { key: 'overdue', label: 'overdue', count: crud.items.filter((goal) => isOverdue(goal.targetDate, goal.status)).length, tone: 'critical', active: filterOverdueOnly, onClick: () => setFilterOverdueOnly(!filterOverdueOnly) },
-          { key: 'blocked', label: 'blocked', count: crud.items.filter((goal) => goal.status === 'BLOCKED').length, tone: 'warning', active: filterStatus === 'BLOCKED', onClick: () => setFilterStatus(filterStatus === 'BLOCKED' ? '' : 'BLOCKED') },
-          { key: 'completed', label: 'completed', count: crud.items.filter((goal) => goal.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => setFilterStatus(filterStatus === 'COMPLETED' ? '' : 'COMPLETED') },
+      <ListToolbar list={list} select={viewMode === 'list' ? phoneSelect : undefined} entityLabel="goals" results={filteredGoals.length} emptyList={nothingYet}
+        archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
+        hidden={crud.hiddenFilter}
+        filters={[
+          { key: 'visionAreaId', label: tr('Vision Area'), kind: 'choice', options: optionsFromEntities(visionAreas, (area) => area.name) },
+          { key: 'dreamId', label: tr('Dream'), kind: 'choice', options: optionsFromEntities(dreams, (dream) => dream.title) },
+          { key: 'status', label: tr('Status'), kind: 'choice', options: statusOptions },
+          { key: 'priority', label: tr('Priority'), kind: 'choice', options: optionsFromLabels(priorityLabels) },
+          { key: 'letterRank', label: tr('Rank'), kind: 'choice', options: letterRankFilterOptions(crud.items) },
+          { key: 'targetFrom', label: tr('Target from'), kind: 'date' },
+          { key: 'targetTo', label: tr('Target to'), kind: 'date' },
+          { key: 'overdue', label: tr('Overdue only'), kind: 'flag' },
+          { key: 'moonshot', label: tr('Moonshots only'), kind: 'flag' },
         ]}
-      />
-      <FilterPanel activeCount={[searchTerm, filterVisionAreaId, filterDreamId, filterStatus, filterPriority, filterLetterRank, filterOverdueOnly, filterMoonshotOnly, filterTargetFrom, filterTargetTo].filter(Boolean).length}>
-        <SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel="goals" />
-        <FilterSelect
-          label={tr('Vision Area')}
-          value={filterVisionAreaId}
-          onChange={setFilterVisionAreaId}
-          options={optionsFromEntities(visionAreas, (area) => area.name)}
-        />
-        <FilterSelect
-          label={tr('Dream')}
-          value={filterDreamId}
-          onChange={setFilterDreamId}
-          options={optionsFromEntities(dreams, (dream) => dream.title)}
-        />
-        <FilterSelect
-          label={tr('Status')}
-          value={filterStatus}
-          onChange={setFilterStatus}
-          options={statusOptions.map((option) => ({ value: option.value, label: option.label }))}
-        />
-        <FilterSelect
-          label={tr('Priority')}
-          value={filterPriority}
-          onChange={setFilterPriority}
-          options={optionsFromLabels(priorityLabels)}
-        />
-        {letterRankOptions.length > 0 && (
-          <FilterSelect
-            label={tr('Rank')}
-            value={filterLetterRank}
-            onChange={setFilterLetterRank}
-            options={letterRankOptions}
-          />
+        view={(
+          <>
+            <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Goal view')} />
+            {viewMode === 'list' && hiddenColumns.chooser}
+          </>
         )}
-        <label>
-          {tr('Target from')}
-          <Input type="date" value={filterTargetFrom} onChange={(event) => setFilterTargetFrom(event.target.value)} />
-        </label>
-        <label>
-          {tr('Target to')}
-          <Input type="date" value={filterTargetTo} onChange={(event) => setFilterTargetTo(event.target.value)} />
-        </label>
-        <label className="checkbox-field">
-          <Checkbox checked={filterOverdueOnly} onChange={(event) => setFilterOverdueOnly(event.target.checked)} />
-          {tr('Overdue only')}
-        </label>
-        <label className="checkbox-field">
-          <Checkbox checked={filterMoonshotOnly} onChange={(event) => setFilterMoonshotOnly(event.target.checked)} />
-          {tr('Moonshots only')}
-        </label>
-        <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />
-      </FilterPanel>
-      <div className="view-toggle-row">
-        <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Goal view')} />
-      </div>
+      />
       {crud.items.length > 0 && dreams.length > 0 && (
         <QuickAddRow
           parentLabel={tr('Dream')}
-          parents={dreams.map((dream) => ({ value: String(dream.id), label: dream.title }))}
+          parents={offered(dreams, quickAddParentId).map((dream) => ({ value: String(dream.id), label: dream.title }))}
           parentValue={quickAddParentId}
           onParentChange={handleQuickParentChange}
           placeholder={tr('New goal title — Enter to add')}
@@ -828,8 +677,8 @@ export function GoalsPage() {
           headline={tr('No goals yet')}
           icon={GoalsIcon}
           action={
-            dreams.length === 0 ? (
-              <Button type="button" variant="secondary" onClick={() => navigate('/dreams?create=dream')}>{tr('Create a dream first')}</Button>
+            parentFirst.missing ? (
+              <Button type="button" variant="secondary" onClick={parentFirst.goToMissing}>{parentFirstLabel(parentFirst.missing)}</Button>
             ) : (
               <Button type="button" variant="secondary" onClick={() => setCreateOpen(true)}>{tr('Create your first goal')}</Button>
             )
@@ -838,6 +687,7 @@ export function GoalsPage() {
           {tr('Goals are the major results that make a dream real. Each goal breaks down into steps and tasks.')}
         </EmptyState>
       ) : null}
+      {nothingYet && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       {crud.items.length > 0 && viewMode === 'board' && (
         <StatusBoard
           boardKey="goals"
@@ -866,12 +716,13 @@ export function GoalsPage() {
                 )}
                 {goal.title}
               </strong>
-              <p><RecordCode code={goal.code} /> · {tr('{done} of {total} steps', { done: stepsDone.get(goal.id) ?? 0, total: stepCounts.get(goal.id) ?? 0 })}{goal.targetDate ? <> {tr('· Target')} <RelativeDate date={goal.targetDate} completed={goal.status === 'COMPLETED'} /></> : ''}</p>
+              <p><RecordCode code={goal.code} /> · {tr('{done} of {total} steps', { done: stepsDone.get(goal.id) ?? 0, total: stepCounts.get(goal.id) ?? 0 })} {tr('· Target')} {targetCell(goal)}</p>
               <div className="inline-meta">
-                <PriorityBadge priority={goal.priority} />
+                {priorityCell(goal)}
                 <span>{goal.progressPercent}%</span>
               </div>
               <ProgressBar value={Number(goal.progressPercent)} />
+              {noteLine(goal.id)}
             </>
           )}
           cardActions={(goal) => renderGoalActions(goal)}
@@ -883,50 +734,33 @@ export function GoalsPage() {
           <DataTable
             mobileCard={goalMobileCard}
             storageKey="goals"
+              hiddenColumns={hiddenColumns.hidden}
             rows={filteredGoals}
             columns={columns}
-            emptyMessage={tr('No goals match these filters.')}
+            emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : tr('No goals match these filters.')}
             defaultSortKey="position"
             defaultSortDirection="asc"
             reorder={{ columnKey: 'position', onReorder: (draggedId, targetId) => void handleReorderGoals(draggedId, targetId) }}
-            pageResetKey={`${searchTerm}|${filterVisionAreaId}|${filterDreamId}|${filterStatus}|${filterPriority}|${filterLetterRank}|${filterOverdueOnly}|${filterMoonshotOnly}|${filterTargetFrom}|${filterTargetTo}`}
+            address={list.table}
+            rowNote={(goal) => noteLine(goal.id)}
             rowClassName={(goal) => (goal.archived ? 'row-archived' : isOverdue(goal.targetDate, goal.status) ? 'row-overdue' : '')}
             selection={{
               selectedIds,
+              phone: phoneSelect.on,
               onChange: setSelectedIds,
               rowLabel: (goal) => goal.title,
               actions: (
                 <>
-                  <label>
-                    {tr('Set status')}
-                    <FormControl fullWidth size="small">
-                      <Select SelectDisplayProps={{ 'aria-label': "Set status" }} value={bulkStatus} onChange={(event) => setBulkStatus(event.target.value as WorkStatus)}>
-                        {statusOptions.map((option) => <MenuItem value={option.value} key={option.value}>{option.label}</MenuItem>)}
-                      </Select>
-                    </FormControl>
-                  </label>
-                  <Button type="button" variant="secondary" onClick={() => void handleBulkApply()} disabled={bulkApplying}>
-                    {bulkApplying ? tr('Applying...') : tr('Apply')}
-                  </Button>
-                  <label>
-                    {tr('Set priority')}
-                    <FormControl fullWidth size="small">
-                      <Select SelectDisplayProps={{ 'aria-label': 'Set priority' }} value={bulkPriority} onChange={(event) => setBulkPriority(event.target.value as Priority)}>
-                        <MenuItem value="LOW">{tr('Low')}</MenuItem>
-                        <MenuItem value="MEDIUM">{tr('Medium')}</MenuItem>
-                        <MenuItem value="HIGH">{tr('High')}</MenuItem>
-                        <MenuItem value="CRITICAL">{tr('Critical')}</MenuItem>
-                      </Select>
-                    </FormControl>
-                  </label>
-                  <Button type="button" variant="secondary" onClick={() => void handleBulkPriority()} disabled={bulkApplying}>{tr('Apply')}</Button>
+                  {bulk.menus}
                   <BulkArchiveAction
                     selectedIds={selectedIds}
                     onSelectionChange={setSelectedIds}
                     items={crud.items}
-                    entityLabel={tr('goal(s)')}
+                    entityLabel={tr('goals')} singularLabel={tr('goal')}
                     onArchive={crud.archiveMany}
                     onRestore={crud.restoreMany}
+                    restoreDirectly
+                    deleteDetail={(ids) => deleteManyDetail(token ?? '', ids.map((id) => ({ kind: 'GOAL', id })))}
                     onDeletePermanently={crud.permanentlyDeleteMany}
                   />
                 </>
@@ -935,6 +769,17 @@ export function GoalsPage() {
           />
         </CardContent>
       </Card>
+      )}
+      {bulk.dialogs}
+      {inRow.dialogs}
+      {completeAsk && (
+        <ConfirmDialog title={tr('Complete "{title}"?', { title: completeAsk.title })}
+          message={tr('{count} steps are still open.', { count: openSteps(completeAsk) })} confirmLabel={tr('Complete anyway')}
+          onClose={() => setCompleteAsk(null)}
+          onConfirm={() => {
+            void move(completeAsk, 'COMPLETED');
+            setCompleteAsk(null);
+          }} />
       )}
       {recordDrawer.drawer}
       {statusSheet.sheet}

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { inViewOnly } from '../../utils/visibility';
 import Checkbox from '@mui/material/Checkbox';
 import FormControl from '@mui/material/FormControl';
 import MenuItem from '@mui/material/MenuItem';
@@ -108,7 +109,7 @@ export function GapStepDialog({ token, source, goals, ownerName, onClose, onSave
             <FormControl fullWidth size="small" required>
               <Select SelectDisplayProps={{ 'aria-label': tr('Goal') }} value={goalId} onChange={(event) => setGoalId(event.target.value)} displayEmpty>
                 <MenuItem value="">{tr('Choose a goal')}</MenuItem>
-                {goals.filter((goal) => !goal.archived).map((goal) => (
+                {inViewOnly(goals).filter((goal) => !goal.archived).map((goal) => (
                   <MenuItem value={String(goal.id)} key={goal.id}>{goal.title}</MenuItem>
                 ))}
               </Select>
@@ -173,10 +174,10 @@ export function GapStepDialog({ token, source, goals, ownerName, onClose, onSave
           </>
         )}
         {!fromStep && (
-          <p className="field-hint">{tr('The blocker will sit on the new step and move to In Progress.')}</p>
+          <p className="field-hint">{tr('The blocker will sit on the new step and move to In progress.')}</p>
         )}
         <FormError failure={error} />
-        <div className="row-actions">
+        <div className="row-actions dialog-actions">
           <Button type="submit" disabled={saving}>{saving ? tr('Saving...') : tr('Save step')}</Button>
           <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>{tr('Cancel')}</Button>
         </div>

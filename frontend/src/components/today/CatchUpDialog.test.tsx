@@ -15,6 +15,7 @@ function open(items: DailyPlanItem[], focus: DailyPlanItem[] = []) {
   const actions: CatchUpActions = {
     onDone: vi.fn(), onMove: vi.fn(),
     onSaveFocus: vi.fn().mockResolvedValue(undefined), onArchive: vi.fn().mockResolvedValue(undefined),
+    archiveQuestion: vi.fn().mockResolvedValue('Archiving "Old idea" also archives 2 tasks.'),
   };
   const onClose = vi.fn();
   render(<CatchUpDialog today={TODAY} items={items} focus={focus} actions={actions} onClose={onClose} />);
@@ -28,7 +29,7 @@ describe('Catch up (V71, FR-71-11, FR-71-12)', () => {
     const a = item(1, 'Call the bank');
     const b = item(2, 'Send the form');
     const c = item(3, 'Book a room');
-    const d = item(4, 'Old idea');
+    const d = item(4, 'Old idea', { kind: 'STEP' });
     const e = item(5, 'Maybe later');
     const { actions, onClose } = open([a, b, c, d, e]);
 
@@ -46,7 +47,7 @@ describe('Catch up (V71, FR-71-11, FR-71-12)', () => {
 
     await screen.findByText('4 of 5');
     await click('Archive');
-    expect(screen.getByText('Archive "Old idea"? It leaves your plan and Today. You can restore it later.')).toBeInTheDocument();
+    expect(await screen.findByText('Archiving "Old idea" also archives 2 tasks.')).toBeInTheDocument();
     expect(actions.onArchive).not.toHaveBeenCalled();
     await click('Archive');
     await waitFor(() => expect(actions.onArchive).toHaveBeenCalledWith(d));
@@ -93,7 +94,6 @@ describe('Catch up (V71, FR-71-11, FR-71-12)', () => {
   it('keeps the item when archiving fails, with Try again', async () => {
     const { actions } = open([item(1, 'A')]);
     vi.mocked(actions.onArchive).mockRejectedValueOnce(new Error('Server busy'));
-    await click('Archive');
     await click('Archive');
     expect(await screen.findByText(/Not saved\. Server busy/)).toBeInTheDocument();
     expect(screen.getByText('1 of 1')).toBeInTheDocument();

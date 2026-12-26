@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useArchive } from '../context/ArchiveContext';
 import { useToast } from '../context/ToastContext';
 import { tr } from '../i18n/translate';
+import type { PlanKind } from '../utils/archiveTexts';
 import { runForEach, type BulkResult } from '../utils/bulkResult';
 import { askServer, toFailure } from '../utils/formErrors';
+import { hiddenAfterSaving, isInView, type Hideable } from '../utils/visibility';
 import { useDialogAction } from './useDialogAction';
 import { useStoredState } from './useStoredState';
 
@@ -29,10 +32,12 @@ type UseCrudEntityConfig<T, TRequest> = {
   saveMessage?: string;
   archiveMessage?: string;
   /**
-   * FR-29.3: offer Undo on the archive toast. Enabled only for leaf entities
-   * (no cascade), where restore provably recreates the exact prior state —
-   * parents with archived children keep the confirm + show-archived flow.
+   * V102 (FR-102-28): set for the plan's own records. Archiving then always
+   * offers Undo, and Restore brings back what was archived together, says how
+   * much, and asks about older records. `restore` is not used for them.
    */
+  planKind?: PlanKind;
+  /** FR-29.3: offer Undo on the archive toast of any other kind of record. */
   undoableArchive?: boolean;
   restoreMessage?: string;
   deleteMessage?: string;
@@ -54,11 +59,14 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
   const {
     token, entityLabel, list, create, update, archive, restore, permanentlyDelete,
     saveMessage = 'Saved.', archiveMessage = 'Archived.', restoreMessage = 'Restored.',
-    deleteMessage = 'Permanently deleted.', undoableArchive = false,
+    deleteMessage = 'Permanently deleted.', undoableArchive = false, planKind,
   } = config;
   const { showToast } = useToast();
+  const archives = useArchive();
   const [items, setItems] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
+  // V100 (FR-100-24): records changed since the list was loaded, as they were then.
+  const [asItWas, setAsItWas] = useState<ReadonlyMap<number, T>>(new Map());
   // V94 (FR-94-06): three separate errors. The list did not load (shown on the
   // page, with Retry), the form was refused (`form.failure`, shown in the form),
   // and an action made on the page itself was refused (shown on the page).
@@ -68,6 +76,9 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
   const [editingId, setEditingId] = useState<number | null>(null);
   // FR-23.3: the show-archived choice is remembered per entity per browser.
   const [showArchived, setShowArchived] = useStoredState(`vms-show-archived-${entityLabel}`, false);
+
+  // V102.1 (FR-102.1-15): off at first, remembered like "Show archived".
+  const [showHidden, setShowHidden] = useStoredState(`vms-show-hidden-${entityLabel}`, false);
 
   function unableTo(action: keyof typeof UNABLE_TO) {
     return tr(UNABLE_TO[action], { items: tr(entityLabel) });
@@ -80,6 +91,7 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
     setLoading(true);
     try {
       setItems(await list(token, includeArchived));
+      setAsItWas(new Map());
       setLoadError('');
       setActionError('');
     } catch (error) {
@@ -88,6 +100,23 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
       setLoading(false);
     }
   }
+
+  /**
+   * V100 (FR-100-24): shows a changed record without loading the list again.
+   * Its row stays where it is when the page filters and sorts by `asLoaded`.
+   */
+  function replace(next: T) {
+    const before = items.find((item) => item.id === next.id);
+    if (!before) return;
+    setAsItWas((current) => (current.has(next.id) ? current : new Map(current).set(next.id, before)));
+    setItems((current) => current.map((item) => (item.id === next.id ? next : item)));
+  }
+
+  const asLoaded = (item: T) => asItWas.get(item.id) ?? item;
+
+  // Undo is pressed later than the archive: it loads the list as it is shown then.
+  const latestReload = useRef(reload);
+  latestReload.current = reload;
 
   function toggleShowArchived() {
     const next = !showArchived;
@@ -101,33 +130,55 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
       return false;
     }
     return form.run(async () => {
-      await askServer(() => (editingId === null ? create(token, request) : update(token, editingId, request)), unableTo('save'),
-        { keepsText: true, onGone: () => void reload() });
+      const creating = editingId === null;
+      const before = items.find((item) => item.id === editingId) as Hideable | undefined;
+      const saved = await askServer(() => (editingId === null ? create(token, request) : update(token, editingId, request)), unableTo('save'),
+        { keepsText: true, onGone: () => void reload() }) as Hideable | undefined;
       // Only this record's form: another may have been opened after a long wait.
       setEditingId((current) => (current === editingId ? null : current));
       // FR-94-05: saved is saved. A list that cannot load again is the page's own error.
       await reload();
-      showToast(tr(saveMessage));
+      // FR-102.1-11 and -12: something new, or moved, under a hidden parent is out of view, and the message says so.
+      const newlyHidden = saved?.hiddenBy && (creating || !before?.hiddenBy);
+      showToast(newlyHidden && saved?.hiddenBy ? hiddenAfterSaving(saved.hiddenBy) : tr(saveMessage));
     }, unableTo('save'));
   }
 
   /** Restore has no window (FR-94-26), so its failure is shown on the page. */
-  async function restoreAll(ids: number[]) {
-    if (!token || !restore) {
-      return;
+  async function restoreAll(ids: number[]): Promise<boolean> {
+    if (!token || (!restore && !planKind)) {
+      return false;
+    }
+    if (planKind) {
+      try {
+        const named = ids.length === 1 ? items.find((item) => item.id === ids[0]) as { title?: string; name?: string } | undefined : undefined;
+        await archives.restore({
+          token, items: ids.map((id) => ({ kind: planKind, id })), title: named?.title ?? named?.name, onChanged: () => latestReload.current(),
+        });
+        return true;
+      } catch (error) {
+        setActionError(toFailure(error, unableTo('restore'), { keepsText: false }).message);
+        return false;
+      }
     }
     try {
       for (const id of ids) {
-        await restore(token, id);
+        await restore?.(token, id);
       }
       await reload();
       showToast(tr(restoreMessage));
+      return true;
     } catch (error) {
       setActionError(toFailure(error, unableTo('restore'), { keepsText: false }).message);
+      return false;
     }
   }
 
   function confirmArchived(message: string, ids: number[]) {
+    if (planKind && token) {
+      archives.announceArchived({ token, items: ids.map((id) => ({ kind: planKind, id })), message, onChanged: () => latestReload.current() });
+      return;
+    }
     showToast(message, undoableArchive ? { action: { label: tr('Undo'), onClick: () => void restoreAll(ids) } } : undefined);
   }
 
@@ -158,7 +209,10 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
     return tr(count === 1 ? `${verb} 1 item.` : `${verb} {count} items.`, { count });
   }
 
-  async function restoreMany(ids: number[]) {
+  async function restoreMany(ids: number[]): Promise<BulkResult> {
+    if (planKind) {
+      return { done: await restoreAll(ids) ? ids : [], failed: [] };
+    }
     return runMany(restore ? ids : [], restore ?? noRequest, 'restore', (done) => showToast(countItems('Restored', done.length)));
   }
 
@@ -189,11 +243,23 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
     editingId,
     showArchived,
     toggleShowArchived,
+    /** V102.1: whether a list shows this record. */
+    isShown: (item: T) => showHidden || isInView(item as Hideable),
+    /** For ListToolbar and HiddenNote. */
+    hiddenFilter: {
+      shown: showHidden,
+      toggle: () => setShowHidden(!showHidden),
+      count: items.filter((item) => !isInView(item as Hideable)).length,
+    },
     reload,
+    replace,
+    asLoaded,
     save,
     archive: (id: number) => runOne(id, archive, 'archive', () => confirmArchived(tr(archiveMessage), [id])),
     archiveMany: (ids: number[]) => runMany(ids, archive, 'archive',
       (done) => confirmArchived(countItems('Archived', done.length), done)),
+    /** V102: for an archive the page itself sent, such as a step with its partner. */
+    announceArchived: (id: number) => confirmArchived(tr(archiveMessage), [id]),
     restore: (id: number) => restoreAll([id]),
     restoreMany,
     permanentlyDelete: async (id: number) => {

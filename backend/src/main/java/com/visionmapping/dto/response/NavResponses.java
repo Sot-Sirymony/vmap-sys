@@ -9,9 +9,13 @@ public final class NavResponses {
     private NavResponses() {
     }
 
-    /** FR-77-12: the saved sidebar choices; empty lists mean the default sidebar. */
+    /**
+     * FR-77-12: the saved sidebar choices; empty lists mean the default sidebar.
+     * {@code knewOldOrder} (V98, FR-98-30) is not a choice: true for an account made
+     * before V77 changed the order, the only ones the note about it is for.
+     */
     public record SidebarPreferencesResponse(List<String> hiddenGroups, List<String> hiddenLinks, List<String> pinned,
-                                             List<String> signalsOff) {
+                                             List<String> signalsOff, Boolean knewOldOrder) {
 
         public SidebarPreferencesResponse {
             hiddenGroups = Copies.list(hiddenGroups);
@@ -23,7 +27,11 @@ public final class NavResponses {
         /** A stored value written before a list existed: the missing list means none. */
         public SidebarPreferencesResponse withDefaults() {
             return new SidebarPreferencesResponse(orEmpty(hiddenGroups), orEmpty(hiddenLinks), orEmpty(pinned),
-                    orEmpty(signalsOff));
+                    orEmpty(signalsOff), false);
+        }
+
+        public SidebarPreferencesResponse withKnewOldOrder(boolean knew) {
+            return new SidebarPreferencesResponse(hiddenGroups, hiddenLinks, pinned, signalsOff, knew);
         }
 
         private static List<String> orEmpty(List<String> values) {
@@ -31,7 +39,7 @@ public final class NavResponses {
         }
 
         public static SidebarPreferencesResponse empty() {
-            return new SidebarPreferencesResponse(List.of(), List.of(), List.of(), List.of());
+            return new SidebarPreferencesResponse(List.of(), List.of(), List.of(), List.of(), false);
         }
     }
 
@@ -41,6 +49,8 @@ public final class NavResponses {
      * obstacles on blocked work; {@code followUpsDue} the Follow-ups due rows.
      */
     public record NavAttentionResponse(int today, int blockingObstacles, int followUpsDue, boolean weeklyReviewDue,
-                                       boolean monthlyReviewDue) {
+                                       boolean monthlyReviewDue,
+                                       // V104 (FR-104-10): open wellbeing alerts for a coach; a number only, no name.
+                                       int openAlerts) {
     }
 }

@@ -11,6 +11,8 @@ import com.visionmapping.dto.request.TaskItemRequest;
 import com.visionmapping.dto.request.VisionAreaRequest;
 import com.visionmapping.dto.request.VisionStepRequest;
 import com.visionmapping.dto.response.ArchiveImpactResponse;
+import com.visionmapping.entity.enums.ArchivedKind;
+import com.visionmapping.service.ArchiveService;
 import com.visionmapping.service.CommunicationMessageService;
 import com.visionmapping.service.DreamService;
 import com.visionmapping.service.GoalService;
@@ -55,6 +57,7 @@ public class McpRecords {
     private final CommunicationMessageService messages;
     private final ReviewService reviews;
     private final ProgressLogService progressLogs;
+    private final ArchiveService archives;
     private final McpRecordMerge merge;
     private final EntityLookup lookup;
 
@@ -127,6 +130,25 @@ public class McpRecords {
         }
     }
 
+    /** V102 (FR-102-11): the plan kinds that are archived with others, or null. */
+    @Nullable
+    static ArchivedKind groupKind(McpKind kind) {
+        return switch (kind) {
+            case AREA -> ArchivedKind.VISION_AREA;
+            case DREAM -> ArchivedKind.DREAM;
+            case GOAL -> ArchivedKind.GOAL;
+            case STEP -> ArchivedKind.STEP;
+            case TASK -> ArchivedKind.TASK;
+            default -> null;
+        };
+    }
+
+    /** V102: archived records and groups, by the same rules as the app. */
+    ArchiveService archives() {
+        return archives;
+    }
+
+    /** Brings back a record; a plan record with everything that was archived with it (V102). */
     public void restore(McpKind kind, Long id) {
         switch (kind) {
             case AREA -> areas.restoreVisionArea(id);

@@ -17,6 +17,7 @@ const SHARED = 'components/common/dialogErrors.test.tsx';
 /** Groups A, B and C: the action's error used to show behind the dialog. File → the test that refuses its request. */
 const TESTED: Record<string, string> = {
   'components/common/BulkArchiveAction.tsx': 'components/common/BulkArchiveAction.test.tsx',
+  'components/cohorts/CohortRow.tsx': 'pages/CohortsPage.test.tsx',
   'components/common/ConfirmDialog.tsx': SHARED,
   'components/common/ConnectedAppsCard.tsx': GROUPS,
   'components/common/CrudModalForm.tsx': SHARED,
@@ -26,6 +27,7 @@ const TESTED: Record<string, string> = {
   'components/inner-blockers/InnerBlockerList.tsx': GROUPS,
   'components/plan-builder/DatePreview.tsx': 'components/plan-builder/PlanBuilderV76When.test.tsx',
   'components/plan-builder/UndoLastAdd.tsx': GROUPS,
+  'components/record-detail/BlockerReasonDialog.tsx': 'components/record-detail/RecordDetail.test.tsx',
   'components/record-detail/RecordDetail.tsx': GROUPS,
   'components/report/FinaliseCheckDialog.tsx': GROUPS,
   'components/report/MoveToSeriesDialog.tsx': GROUPS,
@@ -35,7 +37,10 @@ const TESTED: Record<string, string> = {
   'components/today/TodayRow.tsx': GROUPS,
   'components/vision-map/timeline/MoveWholeDialog.tsx': 'components/vision-map/VisionMapTimeline.v49.test.tsx',
   'components/vision-map/tree/TreeSelectionBar.tsx': 'components/vision-map/VisionMapTree.flows.test.tsx',
+  'context/ArchiveContext.tsx': 'context/ArchiveContext.test.tsx',
+  'hooks/useBulkChange.tsx': 'hooks/useBulkChange.test.tsx',
   'hooks/useTimelineActions.tsx': 'hooks/useTimelineActions.test.tsx',
+  'pages/CohortsPage.tsx': 'pages/CohortsPage.test.tsx',
   'pages/CommunicationBuilderPage.tsx': PAGES,
   'pages/DreamsPage.tsx': PAGES,
   'pages/GoalsPage.tsx': PAGES,
@@ -67,6 +72,8 @@ const SHARED_LOOK = [
 
 /** Shows its own error or save state inside the dialog, in a form that fits it, as before V94. */
 const OWN_LOOK: Record<string, string> = {
+  'components/common/BulkDialogs.tsx': 'asks before anything is sent; nothing can be refused yet',
+  'components/common/RowValue.tsx': 'the date window only picks; a refusal stands under the row (V103)',
   'components/admin/BehaviourAccessCard.tsx': 'the save dialog shows its own error',
   'components/admin/UserDetailPanel.tsx': 'the side panel shows its own error',
   'components/common/GoalSynergyDialog.tsx': 'each link shows its own error',
@@ -89,8 +96,9 @@ const OWN_LOOK: Record<string, string> = {
 const NO_REQUEST = [
   'components/ai/DreamCoachLauncher.tsx', 'components/ai/page-assistant/PageAssistant.tsx',
   'components/ai/plan-assistant/PlanAssistant.tsx', 'components/common/BottomSheet.tsx', 'components/common/CommandPalette.tsx',
-  'components/common/EnergyOvercommitDialog.tsx', 'components/common/Modal.tsx', 'components/common/ShortcutHelp.tsx',
-  'components/dashboard/PhoneFilters.tsx', 'components/follow-ups/FollowUpHistory.tsx', 'components/layout/CustomiseSidebarDialog.tsx',
+  'components/common/EnergyOvercommitDialog.tsx', 'components/common/Modal.tsx', 'components/common/ParentFirstDialog.tsx',
+  'components/common/ShortcutHelp.tsx',
+  'components/dashboard/BlockedDialog.tsx', 'components/dashboard/PhoneFilters.tsx', 'components/follow-ups/FollowUpHistory.tsx', 'components/layout/CustomiseSidebarDialog.tsx',
   'components/layout/Sidebar.tsx', 'components/plan-builder/BuilderNav.tsx',
   'components/plan-builder/GapSheet.tsx', 'components/plan-builder/Sheet.tsx', 'components/plan-builder/StepNeeds.tsx',
   'components/plan-builder/parts.tsx', 'components/plan-checklist/NothingNeededDialog.tsx', 'components/record-detail/usePlanRecordDrawer.tsx',
@@ -118,7 +126,7 @@ describe('every dialog says where its errors go (V94, FR-94-40)', () => {
     expect(read(test)).toMatch(/expectErrorInDialog\(|refusedFields\(/);
     if (test === PAGES || test === GROUPS) {
       const name = file.split('/').at(-1)!.replace('.tsx', '');
-      const opened = { FinaliseCheckDialog: 'SavedReportPage', MoveToSeriesDialog: 'SavedReportPage', UndoLastAdd: 'useLastPlanNotice', HabitsBlock: 'TodayPage', TodayRow: 'TodayPage' }[name] ?? name;
+      const opened = { FinaliseCheckDialog: 'SavedReportPage', MoveToSeriesDialog: 'SavedReportPage', UndoLastAdd: 'useLastPlanNotice', HabitsBlock: 'TodayPage', TodayRow: 'TodayPage', CohortRow: 'CohortsPage' }[name] ?? name;
       expect(read(test)).toContain(opened);
     }
   });

@@ -1,6 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as archiveApi from '../api/archiveApi';
+import { aRestore, mockArchiveApi } from '../test/archive';
 import * as aiApi from '../api/aiApi';
 import * as aiPlanApi from '../api/aiPlanApi';
 import * as dreamApi from '../api/dreamApi';
@@ -13,6 +15,7 @@ import { stubScreen } from '../test/screenSize';
 import type { Dream, Goal, VisionArea } from '../types/vision';
 import { VisionAreasPage } from './VisionAreasPage';
 
+vi.mock('../api/archiveApi');
 vi.mock('../api/aiApi');
 vi.mock('../api/aiPlanApi');
 vi.mock('../api/dreamApi');
@@ -58,6 +61,7 @@ let server: { areas: VisionArea[]; dreams: Dream[]; goals: Goal[] };
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  mockArchiveApi();
   answerEmptyLists([aiPlanApi, dreamApi, goalApi, visionAreaApi]);
   server = { areas: [career, health, family], dreams, goals };
   vi.mocked(aiApi.getAiStatus).mockResolvedValue({ available: false, reason: 'OFF', consentGiven: false, dailyLimit: 0, messagesLeftToday: 0 });
@@ -178,8 +182,10 @@ describe('Vision Areas table (V95 WP1, WP2)', () => {
     vi.mocked(visionAreaApi.archiveVisionArea).mockImplementation(async () => {
       server = { areas: [{ ...career, archived: true, status: 'ARCHIVED' }, health, family], dreams: [dreams[3]], goals: [goals[2]] };
     });
-    vi.mocked(visionAreaApi.restoreVisionArea).mockImplementation(async () => {
-      server = { ...server, areas: [{ ...career, status: 'PAUSED' }, health, family] };
+    const before = server;
+    vi.mocked(archiveApi.restoreRecords).mockImplementation(async () => {
+      server = before;
+      return aRestore();
     });
     renderPage(<VisionAreasPage />);
     await loadedNumbers();
@@ -194,14 +200,13 @@ describe('Vision Areas table (V95 WP1, WP2)', () => {
     expect(within(row('Career')).queryByText('0')).not.toBeInTheDocument();
     await openRowMenu(row('Career'));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Restore' }));
-    // Restoring an area brings back the area; its dreams are restored one by one.
-    expect(await within(row('Career')).findByText('0')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '2 without dreams' })).toBeInTheDocument();
+    // V102 (FR-102-02): its dreams come back with it.
+    expect(await within(row('Career')).findByText('3')).toBeInTheDocument();
   });
 
   it.each([
-    ['permanentlyDeleteVisionArea' as const, 'Delete permanently'],
-    ['restoreVisionArea' as const, 'Restore'],
+    ['permanentlyDeleteVisionArea', 'Delete permanently'],
+    ['restoreRecords', 'Restore'],
   ])('loads the numbers again after the bulk action %s', async (request, button) => {
     server.areas = [career, oldArea];
     localStorage.setItem('vms-show-archived-vision areas', 'true');
@@ -210,8 +215,12 @@ describe('Vision Areas table (V95 WP1, WP2)', () => {
     const before = vi.mocked(goalApi.listGoals).mock.calls.length;
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Old area' }));
     await userEvent.click(screen.getByRole('button', { name: new RegExp(button) }));
-    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: button }));
-    await waitFor(() => expect(visionAreaApi[request]).toHaveBeenCalledWith('token', 9));
+    if (request === 'restoreRecords') {
+      await waitFor(() => expect(archiveApi.restoreRecords).toHaveBeenCalledWith('token', { items: [{ kind: 'VISION_AREA', id: 9 }] }));
+    } else {
+      await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: button }));
+      await waitFor(() => expect(visionAreaApi.permanentlyDeleteVisionArea).toHaveBeenCalledWith('token', 9));
+    }
     await waitFor(() => expect(goalApi.listGoals).toHaveBeenCalledTimes(before + 1));
     expect(dreamApi.listDreams).toHaveBeenCalledTimes(before + 1);
   });

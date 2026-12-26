@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -13,12 +13,15 @@ import { getAiStatus } from '../api/aiApi';
 import { getReminderDevices } from '../api/reminderDeviceApi';
 import { listSlippingSteps } from '../api/aiPlanApi';
 import { listMyCoachComments } from '../api/cohortApi';
+import { useCoachAlertNotice } from '../components/coaching/useCoachAlertNotice';
 import { getTodayPreferences } from '../api/dailyPlanApi';
-import { getObstacle } from '../api/obstacleApi';
+import { archiveObstacle, getObstacle } from '../api/obstacleApi';
 import { archiveStep, getStep } from '../api/stepApi';
 import { archiveTask, getTask } from '../api/taskApi';
 import { CatchUpDialog } from '../components/today/CatchUpDialog';
 import { BreakDownDialog } from '../components/coaching/BreakDownDialog';
+import { FirstPlanBlock } from '../components/today/FirstPlanBlock';
+import { useFirstPlan } from '../components/today/firstPlan';
 import { FocusFullChoice } from '../components/today/FocusFullChoice';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
@@ -43,6 +46,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { NoticesBlock, type Notice } from '../components/today/NoticesBlock';
 import { FOCUS_LIMIT, PlanMyDayDialog } from '../components/today/PlanMyDayDialog';
 import { DailyLogTodayCard } from '../components/growth/DailyLogTodayCard';
+import { TodayHero } from '../components/today/TodayHero';
 import { TodayRow } from '../components/today/TodayRow';
 import { TomorrowPanel } from '../components/today/TomorrowPanel';
 import {
@@ -53,12 +57,18 @@ import { WeekStrip } from '../components/today/WeekStrip';
 import { WeekTopThree } from '../components/today/WeekTopThree';
 import { useTodayDay } from '../components/today/useTodayDay';
 import { useAuth } from '../context/AuthContext';
+import { useArchive } from '../context/ArchiveContext';
 import { useToast } from '../context/ToastContext';
+import { useStatusUndo } from '../hooks/useStatusUndo';
+import { changeBetween, readRecord } from '../utils/statusChange';
 import { useFollowUps } from '../hooks/useFollowUps';
+import { useInterfaceStyle } from '../hooks/useInterfaceStyle';
 import { tr } from '../i18n/translate';
 import { useI18n } from '../i18n/I18nContext';
-import type { DailyPlanItem, Obstacle, ObstacleType, TaskItem, TodayBlock, TodayPreferences, VisionStep } from '../types/vision';
+import type { DailyPlanItem, MarkBlockedResult, Obstacle, ObstacleType, TaskItem, TodayBlock, TodayPreferences, VisionStep } from '../types/vision';
+import { archiveQuestion } from '../utils/archiveTexts';
 import { localDateIso } from '../utils/localDate';
+import { guidePath } from '../utils/planChain';
 import { PageSection } from './PageSection';
 import { ICON_SIZE } from '../design/sizes';
 
@@ -85,24 +95,54 @@ const DEFAULT_PREFERENCES: TodayPreferences = { hiddenBlocks: [], startOnToday: 
 export function TodayPage() {
   const { t } = useI18n();
   const { token, user } = useAuth();
+  const archives = useArchive();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [date, setDate] = useState(() => localDateIso());
   const [newDay, setNewDay] = useState(false);
   const day = useTodayDay(token, date);
   const { plan, groups } = day;
+  // V99 (FR-99-12 to FR-99-15): a person without a dream is welcomed; without a task, shown the next line.
+  const hasTask = Object.values(groups).some((items) => items.some((item) => item.kind === 'TASK')) || plan?.nextDue?.kind === 'TASK';
+  const first = useFirstPlan(token, user?.id, hasTask);
+  const isNew = first.plan.state === 'new';
+  const firstPlanShown = !first.hidden && (isNew || first.plan.state === 'building');
   const followUps = useFollowUps(token);
+  const alerts = useCoachAlertNotice(token, user);
   const drawer = usePlanRecordDrawer(() => void day.load());
   const [hidden, setHidden] = useState<string[]>(() => hiddenNotices(date));
   // V86 (FR-86-12, D-86-3): on a phone the reminders fold into one line under Focus.
   const isPhone = useMediaQuery('(max-width:599.95px)');
   const [dailyLogShown, setDailyLogShown] = useState(false);
   const [remindersOpen, setRemindersOpen] = useState(false);
+  // BRD 102.2: the Orbit style heads Today with a banner and shows the reminders open (D-102.2-7).
+  const banner = useInterfaceStyle().todayHead === 'banner';
   const [unreadComments, setUnreadComments] = useState(0);
   const [slipping, setSlipping] = useState(0);
   const [aiOn, setAiOn] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
   const [blocking, setBlocking] = useState<DailyPlanItem | null>(null);
+  // V100: the item as it is when "I'm blocked" opens, for Undo.
+  const beforeBlocked = useRef<ReturnType<typeof readRecord>>(Promise.resolve(null));
+  const offerUndo = useStatusUndo(token);
+
+  /** V100 (FR-100-20): "I'm blocked" also records an obstacle, so Undo archives that again; one that was already there stays. */
+  async function offerBlockedUndo(item: DailyPlanItem, { obstacleId, obstacleCreated }: MarkBlockedResult) {
+    const was = await beforeBlocked.current;
+    const change = token ? changeBetween(item.kind, was, await readRecord(token, item.kind, item.id)) : null;
+    offerUndo(tr('Marked as blocked: {title}', { title: item.title }), change, (undone) => {
+      if (!undone || !token) {
+        void day.load();
+        return;
+      }
+      setHelpWith(null);
+      if (!obstacleCreated) {
+        void day.load();
+        return;
+      }
+      archiveObstacle(token, obstacleId).catch(() => showToast(tr('Unable to undo this.'), { kind: 'error' })).finally(() => void day.load());
+    });
+  }
   const [helpWith, setHelpWith] = useState<Obstacle | null>(null);
   // V71 (FR-71-14, FR-71-15): Get help for a blocked item with no obstacle yet, and Break into smaller tasks.
   const [helpTask, setHelpTask] = useState<TaskItem | null>(null);
@@ -196,8 +236,9 @@ export function TodayPage() {
   const catchUpOffered = Boolean(plan) && offerCatchUp(lateItems.length, plan?.daysSinceActivity) && !hidden.includes('catchup');
 
   const notices = useMemo<Notice[]>(() => {
-    if (!plan) return [];
-    const all: Notice[] = [];
+    // V104 (FR-104-10): first, and also while the plan itself has not loaded.
+    if (!plan) return alerts ? [alerts] : [];
+    const all: Notice[] = alerts ? [alerts] : [];
     // V71 (FR-71-09, FR-71-10, FR-71-13): Catch up first, with Not now (until tomorrow, on this device).
     if (offerCatchUp(lateItems.length, plan.daysSinceActivity)) {
       all.push({
@@ -205,7 +246,8 @@ export function TodayPage() {
         text: tr(lateItems.length === 1 ? '1 item moved past its date. Sort it now?' : '{n} items moved past their dates. Sort them one at a time?', { n: lateItems.length }),
         actionLabel: tr('Catch up'),
         onAction: () => setCatchingUp(lateItems),
-        primary: true,
+        // V99: the first plan's button is the one primary button while it shows.
+        primary: !firstPlanShown,
         hideLabel: tr('Not now'),
       });
     }
@@ -237,8 +279,8 @@ export function TodayPage() {
         onAction: () => navigate('/steps/undated'),
       });
     }
-    return all.filter((notice) => !hidden.includes(notice.id));
-  }, [plan, unreadComments, slipping, hidden, navigate, lateItems, nowhere]);
+    return all.filter((notice) => notice.keep || !hidden.includes(notice.id));
+  }, [plan, unreadComments, slipping, hidden, navigate, lateItems, nowhere, firstPlanShown, alerts]);
 
   const openItem = useCallback((item: Pick<DailyPlanItem, 'kind' | 'id'>) => {
     drawer.open(item.kind === 'STEP' ? 'step' : 'task', item.id);
@@ -287,7 +329,10 @@ export function TodayPage() {
     onStart: day.start,
     onMove: day.move,
     onMoveInDialog: day.moveInDialog,
-    onBlocked: (item: DailyPlanItem) => setBlocking(item),
+    onBlocked: (item: DailyPlanItem) => {
+      setBlocking(item);
+      if (token) beforeBlocked.current = readRecord(token, item.kind, item.id);
+    },
     onOpen: openItem,
     onUnblock: day.unblock,
     onGetHelp: getHelp,
@@ -333,7 +378,7 @@ export function TodayPage() {
   const reminders = plan && token ? (
     <>
       <NoticesBlock notices={notices} onHide={(id) => setHidden(hideNotice(date, id))} />
-      <DailyLogTodayCard token={token} visible={shows('DAILY_LOG')} onShown={setDailyLogShown} />
+      <DailyLogTodayCard token={token} visible={shows('DAILY_LOG') && !isNew} onShown={setDailyLogShown} />
     </>
   ) : null;
   const reminderCount = notices.length + (dailyLogShown ? 1 : 0);
@@ -361,35 +406,43 @@ export function TodayPage() {
     </>
   ) : null;
 
+  const customise = plan && !isNew ? (
+    <IconButton aria-label={tr('Customise Today')} onClick={() => setCustomising(true)} sx={{ width: 44, height: 44 }}>
+      <MoreHorizontal size={ICON_SIZE.nav} />
+    </IconButton>
+  ) : undefined;
+
   return (
-    <PageSection title={t('Today')} subtitle={subtitle} titleActions={plan ? (
-      <IconButton aria-label={tr('Customise Today')} onClick={() => setCustomising(true)} sx={{ width: 44, height: 44 }}>
-        <MoreHorizontal size={ICON_SIZE.nav} />
-      </IconButton>
+    <PageSection title={t('Today')} subtitle={subtitle} titleActions={customise} head={banner ? (
+      <TodayHero title={t('Today')} date={subtitle} actions={customise}
+        counts={plan && !isNew && first.plan.state !== 'loading' ? counts : null}
+        onTomorrow={() => setPanel('tomorrow')}
+        onCloseDay={evening && !dayClosed ? () => setClosing(true) : undefined} />
     ) : undefined}>
       {day.loadError && <ErrorMessage message={day.loadError} onRetry={() => void day.load()} />}
-      {!plan && !day.loadError && <Loading />}
-      {plan && token && (
+      {(!plan || first.plan.state === 'loading') && !day.loadError && <Loading />}
+      {plan && token && first.plan.state !== 'loading' && (
         <Stack spacing={2}>
           {newDay && (
             <Alert severity="info" role="status" onClose={() => setNewDay(false)}>{tr('It is a new day.')}</Alert>
           )}
-          <Box>
+          {!first.hidden && <FirstPlanBlock plan={first.plan} onHide={first.hide} />}
+          {!isNew && !banner && <Box>
             <DaySummary toDo={counts.toDo} late={counts.late} done={counts.done} stuck={counts.stuck} waiting={counts.waiting} />
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
               <Button variant="text" onClick={() => setPanel('tomorrow')}>{tr('Tomorrow')}</Button>
               {evening && !dayClosed && <Button variant="text" onClick={() => setClosing(true)}>{tr('Close the day')}</Button>}
             </Box>
-          </Box>
+          </Box>}
 
-          {!isPhone && reminders}
+          {banner ? <Box className="today-pair-frame"><Box className="today-pair">{reminders}</Box></Box> : !isPhone && reminders}
 
           <Card component="section" aria-labelledby="your-day-heading">
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                 <Typography id="your-day-heading" variant="h6" component="h2" sx={{ flex: 1 }}>{tr('Your day')}</Typography>
-                <Button variant="secondary" startIcon={<Plus size={ICON_SIZE.control} />} onClick={() => setAdding(true)}>{tr('Add to today')}</Button>
-                {aiOn && <Button variant="secondary" onClick={() => setPanel('choose')}>{tr('Help me choose')}</Button>}
+                {!isNew && <Button variant="secondary" startIcon={<Plus size={ICON_SIZE.control} />} onClick={() => setAdding(true)}>{tr('Add to today')}</Button>}
+                {aiOn && !isNew && <Button variant="secondary" onClick={() => setPanel('choose')}>{tr('Help me choose')}</Button>}
               </Box>
               {focusAdd && (
                 <Box sx={{ mt: 1 }}>
@@ -403,7 +456,7 @@ export function TodayPage() {
                   border: 1, borderColor: 'divider', borderRadius: 'var(--style-radius-control)' }}>
                   <Typography variant="body2" sx={{ flex: 1, fontWeight: 600 }}>{tr('Plan your day · 1 minute')}</Typography>
                   {/* V71 (FR-71-13): while Catch up is offered it is the one primary button. */}
-                  <Button variant={catchUpOffered ? 'secondary' : 'primary'} onClick={() => setPlanning(true)}>{tr('Plan my day')}</Button>
+                  <Button variant={catchUpOffered || firstPlanShown ? 'secondary' : 'primary'} onClick={() => setPlanning(true)}>{tr('Plan my day')}</Button>
                   <Button variant="text" onClick={() => {
                     hidePlanInvite(date);
                     setInviteHidden(true);
@@ -413,8 +466,8 @@ export function TodayPage() {
               {!isPhone && dayExtras}
               {nothingDue ? (
                 <Box sx={{ mt: 1 }} data-testid="today-empty">
-                  <EmptyState>{tr('Nothing is due today.')}</EmptyState>
-                  {isPhone && reminderFold}
+                  <EmptyState>{isNew ? tr('Your tasks for the day show here once you have a plan.') : tr('Nothing is due today.')}</EmptyState>
+                  {isPhone && !banner && reminderFold}
                   {plan.nextDue ? (
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', mt: 1 }}>
                       <Typography variant="body2">
@@ -425,9 +478,9 @@ export function TodayPage() {
                       )}
                       <Link to="/vision-map">{tr('Open the plan')}</Link>
                     </Stack>
-                  ) : (
+                  ) : !firstPlanShown && (
                     <Typography variant="body2" sx={{ mt: 1 }}>
-                      <Link to="/dreams">{tr('Create your first dream')}</Link>
+                      {isNew ? <Link to={guidePath()}>{tr('Create your first dream')}</Link> : <Link to="/vision-map">{tr('Open the plan')}</Link>}
                     </Typography>
                   )}
                 </Box>
@@ -452,7 +505,7 @@ export function TodayPage() {
                   {focusTotal > 0 && groups.focus.length === 0 && day.focusDone === focusTotal && (
                     <Alert severity="success" sx={{ mt: 1 }} role="status">{tr('Focus done. Anything else is a bonus.')}</Alert>
                   )}
-                  {isPhone && reminderFold}
+                  {isPhone && !banner && reminderFold}
                   <DayGroup id="today-stuck" title={tr('Stuck')} count={groups.stuck.length}>
                     {renderRows(groups.stuck, 'stuck')}
                   </DayGroup>
@@ -483,7 +536,7 @@ export function TodayPage() {
             </CardContent>
           </Card>
 
-          {shows('ALSO_TODAY') && <AlsoToday
+          {!isNew && shows('ALSO_TODAY') && <AlsoToday
             followUps={followUpsDue}
             reminders={plan.streamlineReminders ?? []}
             onOpen={(kind, id) => openItem({ kind, id })}
@@ -493,16 +546,16 @@ export function TodayPage() {
             }}
           />}
 
-          {shows('CHECK_IN') && <CheckInBlock token={token} date={date} attitude={plan.attitude}
+          {!isNew && shows('CHECK_IN') && <CheckInBlock token={token} date={date} attitude={plan.attitude}
             onSaved={(saved) => day.setPlan((current) => (current ? { ...current, attitude: saved } : current))} />}
 
-          {(shows('HABITS') || suggestedHabit) && (
+          {((!isNew && shows('HABITS')) || suggestedHabit) && (
             <HabitsBlock token={token} date={date} habits={plan.habits} initialName={suggestedHabit} onChanged={() => void day.load()} />
           )}
 
-          {shows('WEEK') && <WeekStrip week={plan.week ?? []} today={date} />}
+          {!isNew && shows('WEEK') && <WeekStrip week={plan.week ?? []} today={date} />}
 
-          <Card component="section" aria-label={tr('Close the day')} data-testid="close-the-day">
+          {!isNew && <Card component="section" aria-label={tr('Close the day')} data-testid="close-the-day">
             <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
               <Typography variant="body2" sx={{ flex: 1 }}>
                 {dayClosed ? tr('Day closed.') : tr('Five short questions about today, drafted for you. Under two minutes.')}
@@ -512,7 +565,7 @@ export function TodayPage() {
                 {dayClosed ? tr('Edit') : tr('Close the day')}
               </Button>
             </CardContent>
-          </Card>
+          </Card>}
         </Stack>
       )}
 
@@ -553,7 +606,7 @@ export function TodayPage() {
             const item = blocking;
             setBlocking(null);
             day.markedBlocked(item);
-            showToast(tr('Marked as blocked: {title}', { title: item.title }));
+            void offerBlockedUndo(item, result);
             // FR-52-08 (AC-52-10): Get help opens with what is missing already chosen.
             getObstacle(token, result.obstacleId).then(setHelpWith)
               .catch(() => showToast(tr('Unable to open Get help.'), { kind: 'error' }));
@@ -588,8 +641,12 @@ export function TodayPage() {
             onArchive: async (item) => {
               if (item.kind === 'TASK') await archiveTask(token, item.id);
               else await archiveStep(token, item.id);
+              archives.announceArchived({
+                token, items: [{ kind: item.kind, id: item.id }], message: tr('Archived "{title}".', { title: item.title }), onChanged: day.load,
+              });
               await day.load();
             },
+            archiveQuestion: (item) => archiveQuestion(token, item.kind, item),
           }}
           onClose={() => {
             setCatchingUp(null);

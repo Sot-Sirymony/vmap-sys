@@ -15,6 +15,8 @@ export type Notice = {
   primary?: boolean;
   /** V71 (FR-71-10): "Not now" instead of "Hide for today". It still hides until tomorrow, on this device (Q-71-03). */
   hideLabel?: string;
+  /** V104 (FR-104-10): stays until what it says is dealt with; it has no Hide. */
+  keep?: boolean;
 };
 
 /** FR-52-03: at most three show; the rest wait behind "{n} more". */
@@ -38,10 +40,12 @@ export function NoticesBlock({ notices, onHide }: Readonly<{ notices: Notice[]; 
               sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', py: 0.5, borderBottom: 1, borderColor: 'divider', '&:last-child': { borderBottom: 0 } }}>
               <Typography variant="body2" sx={{ flex: '1 1 14rem' }}>{notice.text}</Typography>
               <Button variant={notice.primary ? 'primary' : 'secondary'} onClick={notice.onAction}>{notice.actionLabel}</Button>
-              <Button variant="text" onClick={() => onHide(notice.id)}
-                aria-label={`${notice.hideLabel ?? tr('Hide for today')}: ${notice.text}`}>
-                {notice.hideLabel ?? tr('Hide for today')}
-              </Button>
+              {!notice.keep && (
+                <Button variant="text" onClick={() => onHide(notice.id)}
+                  aria-label={`${notice.hideLabel ?? tr('Hide for today')}: ${notice.text}`}>
+                  {notice.hideLabel ?? tr('Hide for today')}
+                </Button>
+              )}
             </Box>
           ))}
         </Box>

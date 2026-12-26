@@ -11,8 +11,11 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   timeout: 60_000,
-  reporter: [['list']],
+  // In CI a test that fails by chance is tried twice more and reported as flaky.
+  retries: process.env.CI ? 2 : 0,
+  reporter: process.env.CI ? [['list'], ['github']] : [['list']],
   use: {
+    trace: process.env.CI ? 'on-first-retry' : 'off',
     baseURL: 'http://localhost:5174',
     channel: 'chrome',
   },

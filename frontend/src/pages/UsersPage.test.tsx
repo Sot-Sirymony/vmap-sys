@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { pageOf } from '../test/apiMocks';
 import * as adminUsersApi from '../api/adminUsersApi';
 import * as rolesApi from '../api/rolesApi';
-import { renderPage } from '../test/render';
+import { currentLocation, renderPage } from '../test/render';
 import type { AdminUserDetail, AdminUserSummary, RoleInfo } from '../types/admin';
 import { UsersPage } from './UsersPage';
 
@@ -61,7 +61,7 @@ describe('UsersPage (V23 UM-FR-17 to UM-FR-22, UM-FR-35, UM-FR-39)', () => {
     expect(screen.getByText('1 blocked')).toBeInTheDocument();
     expect(screen.getByText('Participant: 2')).toBeInTheDocument();
 
-    await userEvent.type(screen.getByLabelText('Search by name or email'), 'nary');
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search accounts' }), 'nary');
     await waitFor(() => expect(adminUsersApi.listAdminUsers).toHaveBeenLastCalledWith(
       'token', expect.objectContaining({ q: 'nary' }), 0, 25));
   });
@@ -173,5 +173,27 @@ describe('UsersPage (V23 UM-FR-17 to UM-FR-22, UM-FR-35, UM-FR-39)', () => {
 
     await waitFor(() => expect(adminUsersApi.changeAdminUserRole).toHaveBeenCalledWith('token', 13,
       { role: 'USER', reason: 'Moving to a participant seat', cohortChanges: [{ cohortId: 5, newCoachId: null }] }, undefined));
+  });
+
+  it('keeps the searched name out of the address, and the open account in it (V104 FR-104-34, BR-104-4)', async () => {
+    vi.mocked(adminUsersApi.getAdminUser).mockResolvedValue(detail(dara));
+    renderPage(<UsersPage />, admin);
+    await screen.findByRole('button', { name: 'Sok Dara' });
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search accounts' }), 'dara@example.com');
+    await waitFor(() => expect(adminUsersApi.listAdminUsers).toHaveBeenLastCalledWith(
+      'token', expect.objectContaining({ q: 'dara@example.com' }), 0, 25));
+    expect(currentLocation()).not.toContain('dara');
+    await userEvent.click(screen.getByRole('button', { name: 'Sok Dara' }));
+    expect(currentLocation()).toContain('account=10');
+    expect(await screen.findByRole('link', { name: 'See in the security log' })).toHaveAttribute('href', '/settings/security-log?account=10');
+  });
+
+  it('names the cohorts left without a coach before a coach is blocked (V104 FR-104-31)', async () => {
+    const coach = account({ id: 13, fullName: 'Coach Vanna', role: 'COACH', roleName: 'Coach' });
+    vi.mocked(adminUsersApi.getAdminUser).mockResolvedValue(detail(coach, { coachedCohorts: [{ id: 5, name: 'Spring 2027' }] }));
+    renderPage(<UsersPage />, { ...admin, route: '/settings/users?account=13' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Block' }));
+    expect(screen.getByText(/nobody to read their plans.*Spring 2027.*alerts go to the administrators/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Choose a new coach' })).toHaveAttribute('href', '/settings/cohorts');
   });
 });

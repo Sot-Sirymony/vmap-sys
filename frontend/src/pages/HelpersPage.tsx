@@ -13,6 +13,7 @@ import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import {
   archiveHelper, createHelper, getHelper, getHelperSummary, listHelpers, permanentlyDeleteHelper, restoreHelper, suggestHelperReferenceCode, updateHelper,
 } from '../api/helperApi';
@@ -22,25 +23,26 @@ import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { DataTable, type DataTableColumn } from '../components/common/DataTable';
+import { PhoneCard } from '../components/common/PhoneCard';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { EmptyState } from '../components/common/EmptyState';
-import { FilterPanel } from '../components/common/FilterPanel';
-import { FilterSelect, optionsFromLabels } from '../components/common/FilterSelect';
-import { SearchBar } from '../components/common/SearchBar';
+import { optionsFromLabels } from '../components/common/FilterSelect';
 import { SummaryStrip } from '../components/common/SummaryStrip';
 import { ErrorMessage } from '../components/common/ErrorMessage';
+import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
 import { Modal } from '../components/common/Modal';
-import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { ColumnsChooser } from '../components/common/ColumnsChooser';
-import { JourneyHeader } from '../components/support/JourneyHeader';
 import { useSupportDrawer } from '../components/support/useSupportDrawer';
 import { HelperForm } from '../components/forms/HelperForm';
 import { HelperActionDialog, HelperActionSummary, actionIsOpen } from '../components/obstacles/HelperAction';
+import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useListAddress } from '../hooks/useListAddress';
 import { useStoredState } from '../hooks/useStoredState';
 import { tr } from '../i18n/translate';
+import { oneOf } from '../utils/listFilters';
 import { runForEach } from '../utils/bulkResult';
 import { askServer } from '../utils/formErrors';
 import { SectionShell } from '../components/who-can-help/SectionShell';
@@ -60,8 +62,6 @@ type HelperView = 'table' | 'list';
 
 /** The narrowing filters above the list, applied in the browser to the loaded helpers. */
 type HelperFilters = { search: string; kind: string; helpStatus: string; partner: string };
-
-const NO_FILTERS: HelperFilters = { search: '', kind: '', helpStatus: '', partner: '' };
 
 /**
  * V38.1 (D-38.1-2 to D-38.1-6): every helper on one page, reached from one
@@ -86,8 +86,13 @@ const PEOPLE_KINDS = new Set(['PERSON', 'ORGANIZATION']);
 export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean }> = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
   const obstacleId = obstacleIdFrom(searchParams.get('obstacleId'));
-  // D-38.1-5: an unknown category reads as All. V38.3: one obstacle's helpers ignore the category.
-  const category = obstacleId ? undefined : helperCategoryBySlug(searchParams.get('category') ?? undefined);
+  const list = useListAddress({
+    // D-38.1-5: an unknown category reads as All.
+    category: oneOf(HELPER_CATEGORIES.map((item) => item.slug)), kind: oneOf(HELPER_KIND_LABELS), helpStatus: oneOf(HELP_STATUS_LABELS),
+    partner: oneOf(['linked', 'none']),
+  });
+  // V38.3: one obstacle's helpers ignore the category.
+  const category = obstacleId ? undefined : helperCategoryBySlug(list.filters.category || undefined);
   const [obstacleTitle, setObstacleTitle] = useState<string | null>(null);
   const { token, user } = useAuth();
   const { showToast } = useToast();
@@ -102,9 +107,10 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
   const [acting, setActing] = useState<Acting>(null);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [error, setError] = useState('');
-  const [filters, setFilters] = useState<HelperFilters>(NO_FILTERS);
   const [storedView, setView] = useStoredState<HelperView>('vms.helpers.view', 'table');
-  const view: HelperView = storedView === 'list' ? 'list' : 'table';
+  // V98 (FR-98-27): a phone always has the phone cards, so there is nothing to switch.
+  const isPhone = useMediaQuery('(max-width:599.95px)');
+  const view: HelperView = storedView === 'list' && !isPhone ? 'list' : 'table';
   // V48 (FR-48-15): the extra columns, remembered in this browser.
   const [shownColumns, setShownColumns] = useStoredState<string[]>('vms.helpers.columns', []);
   // V48 (FR-48-04): helpers (and the story's other records) open in the record drawer.
@@ -187,7 +193,13 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
 
   /** D-38.1-6: a new history entry, so Back returns to the last filter. */
   function choose(next: HelperCategory | null) {
-    setSearchParams(next ? { category: next.slug } : {});
+    setSearchParams((current) => {
+      const params = new URLSearchParams(current);
+      params.delete('page');
+      params.delete('category');
+      if (next) params.set('category', next.slug);
+      return params;
+    });
   }
 
   async function save(request: HelperRequest) {
@@ -225,12 +237,10 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
     }
   }
 
-  const shown = useMemo(() => (helpers ? helpers.filter((helper) => matchesFilters(helper, filters)) : null), [helpers, filters]);
-  const activeFilters = Object.values(filters).filter(Boolean).length;
-
-  function setFilter(key: keyof HelperFilters) {
-    return (value: string) => setFilters((current) => ({ ...current, [key]: value }));
-  }
+  const { search, filters: { kind, helpStatus, partner } } = list;
+  const shown = useMemo(() => (helpers ? helpers.filter((helper) => matchesFilters(helper, { search, kind, helpStatus, partner })) : null),
+    [helpers, search, kind, helpStatus, partner]);
+  const narrowed = Boolean(search || kind || helpStatus || partner);
 
   // V38.11: ticks on helpers no longer listed (another filter, archived out of view) are dropped.
   useEffect(() => {
@@ -268,7 +278,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
       selectedIds={selectedIds}
       onSelectionChange={setSelectedIds}
       items={shown ?? []}
-      entityLabel={tr('helper(s)')}
+      entityLabel={tr('helpers')} singularLabel={tr('helper')}
       onArchive={(ids) => runMany(ids, (id) => archiveHelper(token ?? '', id), (count) => tr('{count} helper(s) archived.', { count }))}
       onRestore={(ids) => runMany(ids, (id) => restoreHelper(token ?? '', id), (count) => tr('{count} helper(s) restored.', { count }))}
       onDeletePermanently={(ids) => runMany(ids, (id) => permanentlyDeleteHelper(token ?? '', id),
@@ -380,7 +390,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
             {helper.archived ? (
               <>
                 <Button variant="secondary" onClick={() => restore(helper)}>{tr('Restore')}</Button>
-                <Button variant="danger" onClick={() => setDeleting(helper)}>{tr('Delete permanently')}</Button>
+                <Button variant="dangerOutline" onClick={() => setDeleting(helper)}>{tr('Delete permanently')}</Button>
               </>
             ) : (
               <Button variant="secondary" onClick={() => archive(helper)}>{tr('Archive')}</Button>
@@ -428,7 +438,6 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
             <Link href={helper.linkUrl} target="_blank" rel="noopener noreferrer" sx={{ ml: 1 }}
               aria-label={tr('Open the link for {name}', { name: helper.name })}>{tr('Link')}</Link>
           )}
-          {helper.archived && <Chip size="small" variant="outlined" label={tr('Archived')} sx={{ ml: 1 }} />}
         </>
       ),
     },
@@ -483,14 +492,14 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
     (count === null || count === undefined ? label : tr('{label} ({count})', { label, count }));
   const all = helpers ?? [];
   // Like the Partners page: a first-run page shows one invitation instead of an empty table.
-  const showFirstRun = helpers !== null && helpers.length === 0 && activeFilters === 0;
+  const showFirstRun = helpers !== null && helpers.length === 0 && !narrowed;
   const helpChip = (key: HelpStatus, label: string, tone?: 'warning' | 'positive') => ({
     key,
     label,
     tone,
     count: all.filter((helper) => HELP_STATUS_COUNT[key](helper) > 0).length,
-    active: filters.helpStatus === key,
-    onClick: () => setFilter('helpStatus')(filters.helpStatus === key ? '' : key),
+    active: helpStatus === key,
+    onClick: () => list.toggleFilter('helpStatus', key),
   });
 
   return (
@@ -500,7 +509,6 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
       subtitle={category ? category.hint : tr('The people and resources that can help you get past your obstacles.')}
       actions={<Button onClick={() => setEditing({ kind: 'new' })}>{tr('Add helper')}</Button>}
     >
-      <JourneyHeader page="helpers" token={token} reloadKey={helpers} />
       {obstacleId && (
         <Alert severity="info" role="status" action={
           <Button variant="secondary" onClick={() => setSearchParams({})}>{tr('Show all helpers')}</Button>
@@ -520,29 +528,27 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
         ]}
       />
       {/* FR-70-06: search in view; the other filters behind "Filters". */}
-      <FilterPanel activeCount={activeFilters - (filters.search ? 1 : 0) + (category ? 1 : 0)}
-        lead={<SearchBar value={filters.search} onChange={setFilter('search')} entityLabel="helpers" />}>
-        {/* D-38.1-3: the nine categories with their counts; the choice stays in the address as ?category=. */}
-        {!obstacleId && (
-          <FilterSelect label={tr('Helps with')} value={category?.slug ?? ''} allLabel={tr('All')}
-            onChange={(slug) => choose(helperCategoryBySlug(slug || undefined) ?? null)}
-            options={HELPER_CATEGORIES.map((item) => ({ value: item.slug, label: withCount(obstacleTypeLabels[item.type], counts?.[item.type]) }))} />
+      <ListToolbar list={list} entityLabel="helpers" results={shown?.length} emptyList={showFirstRun}
+        archived={obstacleId ? undefined : { shown: showArchived, toggle: () => setShowArchived((current) => !current) }}
+        filters={[
+          // D-38.1-3: the nine categories with their counts.
+          { key: 'category', label: tr('Helps with'), kind: 'choice', linkOnly: Boolean(obstacleId), onChange: (slug) => choose(helperCategoryBySlug(slug || undefined)),
+            options: HELPER_CATEGORIES.map((item) => ({ value: item.slug, label: withCount(obstacleTypeLabels[item.type], counts?.[item.type]) })) },
+          { key: 'kind', label: tr('Kind'), kind: 'choice', options: optionsFromLabels(HELPER_KIND_LABELS) },
+          { key: 'helpStatus', label: tr('Help status'), kind: 'choice', options: optionsFromLabels(HELP_STATUS_LABELS) },
+          { key: 'partner', label: tr('Partner'), kind: 'choice', options: [{ value: 'linked', label: tr('Linked to a partner') }, { value: 'none', label: tr('No partner') }] },
+        ]}
+        view={!isPhone && (
+          <>
+            <ToggleButtonGroup className="view-toggle" value={view} exclusive size="small" aria-label={tr('Helper view')}
+              onChange={(_event, next: HelperView | null) => { if (next) { setView(next); } }}>
+              <ToggleButton value="table">{tr('Table')}</ToggleButton>
+              <ToggleButton value="list">{tr('List')}</ToggleButton>
+            </ToggleButtonGroup>
+            {view === 'table' && <ColumnsChooser options={optionalColumns} shown={shownColumns} onChange={setShownColumns} />}
+          </>
         )}
-        <FilterSelect label={tr('Kind')} value={filters.kind} onChange={setFilter('kind')} options={optionsFromLabels(HELPER_KIND_LABELS)} />
-        <FilterSelect label={tr('Help status')} value={filters.helpStatus} onChange={setFilter('helpStatus')}
-          options={optionsFromLabels(HELP_STATUS_LABELS)} />
-        <FilterSelect label={tr('Partner')} value={filters.partner} onChange={setFilter('partner')}
-          options={[{ value: 'linked', label: tr('Linked to a partner') }, { value: 'none', label: tr('No partner') }]} />
-        {!obstacleId && <ShowArchivedToggle checked={showArchived} onToggle={() => setShowArchived((current) => !current)} />}
-      </FilterPanel>
-      <div className="view-toggle-row">
-        <ToggleButtonGroup className="view-toggle" value={view} exclusive size="small" aria-label={tr('Helper view')}
-          onChange={(_event, next: HelperView | null) => { if (next) { setView(next); } }}>
-          <ToggleButton value="table">{tr('Table')}</ToggleButton>
-          <ToggleButton value="list">{tr('List')}</ToggleButton>
-        </ToggleButtonGroup>
-        {view === 'table' && <ColumnsChooser options={optionalColumns} shown={shownColumns} onChange={setShownColumns} />}
-      </div>
+      />
       {showFirstRun && (
         <EmptyState
           headline={obstacleId ? tr('This obstacle has no helpers yet.') : tr('No helpers yet')}
@@ -552,6 +558,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
           {tr('No helpers here yet. Add one, or add them from an obstacle.')}
         </EmptyState>
       )}
+      {showFirstRun && !category && !obstacleId && <ShowArchivedToggle checked={showArchived} onToggle={() => setShowArchived((current) => !current)} />}
       {!showFirstRun && shown && view === 'list' && shown.length === 0 && (
         <EmptyState>{tr('No helpers match these filters.')}</EmptyState>
       )}
@@ -568,22 +575,18 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
         <Card className="helpers-table">
           <CardContent>
             <DataTable rows={shown} columns={columns}
-              emptyMessage={activeFilters > 0 ? tr('No helpers match these filters.') : tr('No helpers here yet. Add one, or add them from an obstacle.')}
+              emptyMessage={narrowed ? tr('No helpers match these filters.') : tr('No helpers here yet. Add one, or add them from an obstacle.')}
               rowClassName={(helper) => (helper.archived ? 'row-archived' : '')}
               // V48 (FR-48-18): a card per helper on a phone.
               mobileCard={(helper) => (
-                <div className="support-card">
-                  <div className="support-card__head">
-                    <button type="button" className="link-button support-card__title" onClick={() => drawer.open('helper', helper.id)}>{helper.name}</button>
-                    <span className="muted">{HELPER_KIND_LABELS[helper.kind]}</span>
-                  </div>
-                  <p className="support-card__story">
-                    {[obstacleTypeLabels[helper.category], helper.partnerName, helpSummary(helper)].filter(Boolean).join(' · ')}
-                  </p>
-                  <div className="support-card__actions">{renderActions(helper)}</div>
-                </div>
+                // V98 (FR-98-27): the phone card of V86.
+                <PhoneCard title={helper.name} onOpen={() => drawer.open('helper', helper.id)} menu={renderActions(helper)}
+                  meta={HELPER_KIND_LABELS[helper.kind]}
+                  path={[obstacleTypeLabels[helper.category], helper.partnerName].filter(Boolean).join(' · ')}>
+                  <p className="phone-card-meta">{helpSummary(helper)}</p>
+                </PhoneCard>
               )}
-              defaultSortKey="name" storageKey="vms.helpers.table" pageResetKey={`${category?.type ?? 'all'}-${obstacleId ?? ''}-${JSON.stringify(filters)}`}
+              defaultSortKey="name" storageKey="vms.helpers.table" address={list.table}
               selection={{ selectedIds, onChange: setSelectedIds, rowLabel: (helper) => helper.name, actions: bulkActions }} />
           </CardContent>
         </Card>

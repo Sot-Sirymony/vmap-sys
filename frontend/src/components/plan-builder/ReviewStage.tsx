@@ -64,7 +64,7 @@ export function ReviewStage({
       {total === 0 && <Typography variant="body1">{tr('Nothing new to add yet.')}</Typography>}
       {/* FR-76-48: the last answer stays, greyed, while the check runs again. */}
       {check.preview && (
-        <Stack spacing={2} sx={{ opacity: waiting ? 0.6 : 1 }}>
+        <Stack spacing={2} className={waiting ? 'plan-check-stale' : undefined}>
           <AddSummary preview={check.preview} rhythm={content.reviewRhythm} onOpen={(target) => onOpen({ goalKey: locateKey(content, target.itemKey).goalKey, ...target })} />
         </Stack>
       )}
@@ -89,7 +89,7 @@ export function ReviewStage({
             </Box>
           </Box>
 
-          <Stack spacing={2} sx={{ opacity: waiting ? 0.6 : 1 }}>
+          <Stack spacing={2} className={waiting ? 'plan-check-stale' : undefined}>
             {before.fixing.length > 0 && (
               <Group id="pb-needs-fixing" title={tr('Needs fixing ({count})', { count: before.fixing.length })}>
                 <PlaceList places={place(before.fixing)} row={row} />

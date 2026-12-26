@@ -1,6 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as archiveApi from '../api/archiveApi';
+import { mockArchiveApi } from '../test/archive';
 import * as aiApi from '../api/aiApi';
 import * as aiPlanApi from '../api/aiPlanApi';
 import * as dreamApi from '../api/dreamApi';
@@ -11,6 +13,7 @@ import { aDream, aVisionArea } from '../test/builders';
 import { currentLocation, renderPage } from '../test/render';
 import { VisionAreasPage } from './VisionAreasPage';
 
+vi.mock('../api/archiveApi');
 vi.mock('../api/aiApi');
 vi.mock('../api/aiPlanApi');
 vi.mock('../api/dreamApi');
@@ -30,6 +33,7 @@ async function openRowMenu(name: string) {
 describe('VisionAreasPage (CLAUDE.md page 2)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockArchiveApi();
     localStorage.clear();
     answerEmptyLists([aiPlanApi, dreamApi, goalApi, visionAreaApi]);
     vi.mocked(aiApi.getAiStatus).mockResolvedValue({ available: false, reason: 'OFF', consentGiven: false, dailyLimit: 0, messagesLeftToday: 0 });
@@ -39,7 +43,6 @@ describe('VisionAreasPage (CLAUDE.md page 2)', () => {
     vi.mocked(visionAreaApi.updateVisionArea).mockResolvedValue(career);
     vi.mocked(visionAreaApi.updateVisionAreaStatus).mockResolvedValue(career);
     vi.mocked(visionAreaApi.archiveVisionArea).mockResolvedValue(undefined);
-    vi.mocked(visionAreaApi.restoreVisionArea).mockResolvedValue(undefined);
     vi.mocked(visionAreaApi.reorderVisionAreas).mockResolvedValue(undefined as never);
     vi.mocked(visionAreaApi.getVisionAreaArchiveImpact).mockResolvedValue({ dreams: 2, goals: 3, steps: 4, tasks: 5 } as never);
   });
@@ -190,7 +193,7 @@ describe('VisionAreasPage (CLAUDE.md page 2)', () => {
     expect(await screen.findByText('Old area', { selector: '.area-dot-label' })).toBeInTheDocument();
     await openRowMenu('Old area');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Restore' }));
-    expect(visionAreaApi.restoreVisionArea).toHaveBeenCalledWith('token', 9);
+    expect(archiveApi.restoreRecords).toHaveBeenCalledWith('token', { items: [{ kind: 'VISION_AREA', id: 9 }] });
   });
 
   it('shows why the areas could not load, with a retry', async () => {
@@ -229,8 +232,8 @@ describe('VisionAreasPage (CLAUDE.md page 2)', () => {
     await screen.findByText('Old area', { selector: '.area-dot-label' });
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Old area' }));
     await userEvent.click(screen.getByRole('button', { name: /Restore/ }));
-    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Restore' }));
-    await waitFor(() => expect(visionAreaApi.restoreVisionArea).toHaveBeenCalledWith('token', 9));
+    // V102: no question first, because the message has Undo.
+    await waitFor(() => expect(archiveApi.restoreRecords).toHaveBeenCalledWith('token', { items: [{ kind: 'VISION_AREA', id: 9 }] }));
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Old area' }));
     await userEvent.click(screen.getByRole('button', { name: /Delete permanently/ }));

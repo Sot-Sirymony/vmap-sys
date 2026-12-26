@@ -28,6 +28,7 @@ function clean(value: Partial<SidebarChoices> | null | undefined): SidebarChoice
     hiddenLinks: value?.hiddenLinks ?? [],
     pinned: value?.pinned ?? [],
     signalsOff: value?.signalsOff ?? [],
+    knewOldOrder: value?.knewOldOrder ?? false,
   };
 }
 
@@ -53,7 +54,7 @@ export function useSidebarChoices(token: string | null | undefined) {
   const save = useCallback(async (next: SidebarChoices) => {
     if (!token) return;
     const before = choices;
-    publish(next);
+    publish({ ...next, knewOldOrder: before.knewOldOrder });
     try {
       publish(clean(await saveSidebarChoices(token, next)));
     } catch (error) {

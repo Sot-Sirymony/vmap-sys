@@ -1,72 +1,69 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { isInView } from '../utils/visibility';
 import { RecordCode } from '../components/common/RecordCode';
-import { OutcomeOnlyHint } from '../components/coaching/OutcomeOnlyHint';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { archiveDream, permanentlyDeleteDream, createDream, getDreamArchiveImpact, listDreams, reorderDreams, restoreDream, updateDream } from '../api/dreamApi';
+import { archiveDream, permanentlyDeleteDream, createDream, listDreams, reorderDreams, updateDream } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
 import { listVisionAreas } from '../api/visionAreaApi';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import Checkbox from '@mui/material/Checkbox';
-import FormControl from '@mui/material/FormControl';
 import Tooltip from '@mui/material/Tooltip';
-import Select from '@mui/material/Select';
-import MenuItem from '@mui/material/MenuItem';
-import ToggleButton from '@mui/material/ToggleButton';
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { Rocket, TriangleAlert } from 'lucide-react';
 import { DreamsIcon } from '../components/common/concept-icons';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
+import { useHiddenColumns } from '../components/common/useHiddenColumns';
+import { useBulkChange } from '../hooks/useBulkChange';
+import { usePhoneSelect } from '../hooks/usePhoneSelect';
+import { useRowChange, type RowChangeConfig } from '../hooks/useRowChange';
+import { DateCell, RowNoteLine, ValueCell } from '../components/common/RowValue';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { EmptyState } from '../components/common/EmptyState';
-import { DreamWizard } from '../components/forms/DreamWizard';
-import { PreDreamCard } from '../components/coaching/PreDreamCard';
+import { DreamFormFields, dreamFormValues, NEW_DREAM } from '../components/forms/DreamFormFields';
 import { DataTable, type DataTableColumn } from '../components/common/DataTable';
-import { FilterPanel } from '../components/common/FilterPanel';
-import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
-import { Field } from '../components/common/Field';
-import { Input } from '../components/common/Input';
+import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
+import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
 import { PriorityBadge } from '../components/common/PriorityBadge';
 import Chip from '@mui/material/Chip';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { markCurrentDream } from '../api/growthApi';
-import { SearchBar } from '../components/common/SearchBar';
-import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { RelativeDate } from '../components/common/RelativeDate';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { SummaryStrip } from '../components/common/SummaryStrip';
 import { StatusBoard } from '../components/common/StatusBoard';
-import { Textarea } from '../components/common/Textarea';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { AiDreamAssistant } from '../components/ai/AiStartAssistant';
+import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
+import { useParentFirst, type ParentsState } from '../hooks/useParentFirst';
+import { ParentFirstDialog } from '../components/common/ParentFirstDialog';
+import { guidePath, thenFrom } from '../utils/planChain';
+import { useFormValues } from '../hooks/useFormValues';
 import { useStoredState } from '../hooks/useStoredState';
-import { useUrlFilter, useUrlFlag } from '../hooks/useUrlFilter';
-import type { Dream, DreamRequest, DreamStatus, DreamType, Priority, ScheduleMode, VisionArea } from '../types/vision';
+import type { Dream, DreamRequest, DreamStatus, VisionArea } from '../types/vision';
+import { useListAddress } from '../hooks/useListAddress';
 import { moonshotViolet } from '../theme';
+import { archiveQuestion, deleteManyDetail, deleteQuestion } from '../utils/archiveTexts';
 import { nudgeContributionForDream } from '../utils/contributionNudge';
 import { dreamRequest } from '../utils/entityRequests';
-import {
-  DECISION_CHECKLIST_QUESTIONS, dreamStatusLabels, dreamTypeLabels, EMPTY_DECISION_ANSWERS, isDecisionChecklistComplete,
-  priorityLabels, scheduleModeLabels, type DecisionChecklistKey,
-} from '../utils/enumLabels';
+import { dreamStatusLabels, dreamTypeLabels, EMPTY_DECISION_ANSWERS, priorityLabels, type DecisionChecklistKey } from '../utils/enumLabels';
 import { isOverdue } from '../utils/overdue';
+import { idOf, isFlag, isLetter, oneOf } from '../utils/listFilters';
 import { matchesSearch } from '../utils/search';
 import { priorityRank, letterRankFilterOptions } from '../utils/sortRank';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
 import { fieldFailure } from '../utils/formErrors';
 import { safeHttpUrl } from '../utils/safeUrl';
-import { DraftRestoreBar } from '../components/common/DraftRestoreBar';
-import { useSessionDraft } from '../hooks/useSessionDraft';
+import { useFormDraft } from '../hooks/useFormDraft';
 import { ICON_SIZE } from '../design/sizes';
+import { countOf } from '../utils/plural';
 
 export function DreamsPage() {
   const { token } = useAuth();
@@ -80,63 +77,55 @@ export function DreamsPage() {
     update: updateDream,
     archive: archiveDream,
     permanentlyDelete: permanentlyDeleteDream,
-    restore: restoreDream,
+    planKind: 'DREAM',
   });
   const [visionAreas, setVisionAreas] = useState<VisionArea[]>([]);
+  const [parents, setParents] = useState<ParentsState>('loading');
   // Count of live goals per dream, for the Goals column.
   const [goalCounts, setGoalCounts] = useState<Map<number, number>>(new Map());
-  const [visionAreaId, setVisionAreaId] = useState('');
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [whyImportant, setWhyImportant] = useState('');
-  const [successDefinition, setSuccessDefinition] = useState('');
-  const [dreamType, setDreamType] = useState<DreamType>('LONG_TERM');
-  const [priority, setPriority] = useState<Priority>('HIGH');
-  const [letterRank, setLetterRank] = useState('');
-  const [targetDate, setTargetDate] = useState('');
-  // V72.1 (FR-72.1-35): optional start date.
-  const [startDate, setStartDate] = useState('');
-  const [status, setStatus] = useState<DreamStatus>('ACTIVE');
-  const [moonshot, setMoonshot] = useState(false);
-  const [moonshotVision, setMoonshotVision] = useState('');
-  const [imageUrl, setImageUrl] = useState('');
-  const [scheduleMode, setScheduleMode] = useState<ScheduleMode>('BOTTOM_UP');
+  // V99: the fields live in DreamFormFields; the values stay here, for saving and for the kept draft.
+  const { values: form, change: changeForm, replace: setForm } = useFormValues(NEW_DREAM);
   const [decisionAnswers, setDecisionAnswers] = useState<Record<DecisionChecklistKey, boolean | null>>(EMPTY_DECISION_ANSWERS);
   // FR-55.4: null until the BR-44 gate has cleared for the dream being
   // edited (or when creating a new one) — that's when the checklist below
   // is shown; once cleared, it never re-fires.
   const [editingDecisionGateClearedAt, setEditingDecisionGateClearedAt] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  const [searchTerm, setSearchTerm] = useState('');
   // In the URL, not component state: the dashboard links straight into a
   // filtered view, and a filtered list stays shareable and bookmarkable.
-  const [filterVisionAreaId, setFilterVisionAreaId] = useUrlFilter('visionAreaId');
-  const [filterDreamType, setFilterDreamType] = useUrlFilter('type');
-  const [filterPriority, setFilterPriority] = useUrlFilter('priority');
-  const [filterLetterRank, setFilterLetterRank] = useUrlFilter('letterRank');
-  const [filterStatus, setFilterStatus] = useUrlFilter('status');
-  const [filterOverdueOnly, setFilterOverdueOnly] = useUrlFlag('overdue');
-  const [filterMoonshotOnly, setFilterMoonshotOnly] = useUrlFlag('moonshot');
+  const list = useListAddress({
+    visionAreaId: idOf(visionAreas), type: oneOf(dreamTypeLabels), status: oneOf(dreamStatusLabels), priority: oneOf(priorityLabels),
+    letterRank: isLetter, overdue: isFlag, moonshot: isFlag,
+  });
+  const {
+    visionAreaId: filterVisionAreaId, type: filterDreamType, status: filterStatus, priority: filterPriority, letterRank: filterLetterRank,
+    overdue: filterOverdueOnly, moonshot: filterMoonshotOnly,
+  } = list.filters;
+  const { hasFilters } = list;
   const [searchParams, setSearchParams] = useSearchParams();
   // FR-21.3: creation goes through the coaching wizard for first-timers; once
   // someone already has a dream, they know the drill and the flat form —
   // reachable via the wizard's own "skip" too — is faster.
-  const [wizardOpen, setWizardOpen] = useState(false);
   const [flatCreateOpen, setFlatCreateOpen] = useState(false);
   const [viewMode, setViewMode] = useStoredState<ViewMode>('vms-view-dreams', 'list');
+  const phoneSelect = usePhoneSelect();
 
   function openCreateFlow() {
     // A vision area filter is a strong hint of which one the next dream
     // belongs under.
     if (filterVisionAreaId) {
-      setVisionAreaId(filterVisionAreaId);
+      changeForm({ visionAreaId: filterVisionAreaId });
     }
     if (crud.items.length > 0) {
       setFlatCreateOpen(true);
     } else {
-      setWizardOpen(true);
+      // V99 (D-99-4, FR-99-16): the first dream starts in the guide.
+      navigate(guidePath([], filterVisionAreaId));
     }
   }
+
+  // V99 (FR-99-20): Create is never off; a missing vision area is made first, then the form opens.
+  const parentFirst = useParentFirst('dream', parents === 'known' ? { area: visionAreas.length } : {});
 
   // Arrived from a vision area's "Add dream" shortcut or the dashboard's
   // getting-started checklist: pre-select the area and open the guide (new
@@ -149,12 +138,18 @@ export function DreamsPage() {
     }
     const parent = searchParams.get('parent');
     if (parent) {
-      setVisionAreaId(parent);
+      changeForm({ visionAreaId: parent });
     }
-    openCreateFlow();
+    if (crud.items.length === 0 && searchParams.get('form') !== '1') {
+      navigate(guidePath(thenFrom(searchParams), parent ?? filterVisionAreaId), { replace: true });
+      return;
+    }
+    setFlatCreateOpen(true);
     const next = new URLSearchParams(searchParams);
     next.delete('create');
     next.delete('parent');
+    next.delete('form');
+    next.delete('then');
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, crud.loading]);
@@ -166,8 +161,8 @@ export function DreamsPage() {
     void crud.reload();
     void listVisionAreas(token).then((areaData) => {
       setVisionAreas(areaData.filter((area) => area.status !== 'ARCHIVED'));
-      setVisionAreaId((current) => current || String(areaData[0]?.id ?? ''));
-    });
+      setForm((current) => ({ ...current, visionAreaId: current.visionAreaId || String(areaData.find(isInView)?.id ?? '') }));
+    }).then(() => setParents('known'), () => setParents('failed'));
     void reloadGoalCounts(token);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
@@ -188,19 +183,23 @@ export function DreamsPage() {
   // frontend doesn't have that count cheaply on hand; the backend enforces
   // the real either/or rule and shows its message in the form on save.
   const showDecisionChecklist = !editingDecisionGateClearedAt
-    && moonshot
-    && (priority === 'HIGH' || priority === 'CRITICAL')
-    && status === 'ACTIVE';
+    && form.moonshot
+    && (form.priority === 'HIGH' || form.priority === 'CRITICAL')
+    && form.status === 'ACTIVE';
 
-  // V71 (FR-71-18): the dream's text survives a reload in this tab, until saved or cancelled.
-  const dreamFormOpen = flatCreateOpen || crud.editingId != null;
-  const dreamDraft = useSessionDraft(dreamFormOpen ? `dream:${crud.editingId ?? 'new'}` : null,
-    useMemo(() => ({ title, description, whyImportant, successDefinition }), [title, description, whyImportant, successDefinition]),
-    (draft) => !draft.title.trim() && !draft.description.trim() && !draft.whyImportant.trim() && !draft.successDefinition.trim());
+  const draft = useFormDraft({
+    name: 'dream', id: crud.editingId, open: flatCreateOpen || crud.editingId !== null,
+    values: useMemo(() => ({ ...form, decisionAnswers }), [form, decisionAnswers]),
+    onRestore: ({ decisionAnswers: answers, ...fields }) => {
+      setForm(fields);
+      setDecisionAnswers(answers);
+    },
+    counts: ({ visionAreaId: _filledIn, ...typed }) => typed,
+  });
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!visionAreaId) {
+    if (!form.visionAreaId) {
       crud.form.setFailure(fieldFailure({ visionAreaId: tr('Choose one from the list.') }));
       return false;
     }
@@ -209,21 +208,13 @@ export function DreamsPage() {
     const editingId = crud.editingId;
     const previousStatus = editingId != null ? crud.items.find((item) => item.id === editingId)?.status : undefined;
     const success = await crud.save({
-      visionAreaId: Number(visionAreaId),
-      title,
-      description,
-      whyImportant,
-      successDefinition,
-      dreamType,
-      priority,
-      letterRank: letterRank || undefined,
-      startDate: startDate || null,
-      targetDate: targetDate || undefined,
-      status,
-      moonshot,
-      moonshotVision: moonshot ? moonshotVision : undefined,
-      imageUrl: imageUrl.trim() || undefined,
-      scheduleMode,
+      ...form,
+      visionAreaId: Number(form.visionAreaId),
+      letterRank: form.letterRank || undefined,
+      startDate: form.startDate || null,
+      targetDate: form.targetDate || undefined,
+      moonshotVision: form.moonshot ? form.moonshotVision : undefined,
+      imageUrl: form.imageUrl.trim() || undefined,
       decisionSkippedResearch: decisionAnswers.decisionSkippedResearch ?? undefined,
       decisionAssumedNoChange: decisionAnswers.decisionAssumedNoChange ?? undefined,
       decisionTrustedUnverifiedClaim: decisionAnswers.decisionTrustedUnverifiedClaim ?? undefined,
@@ -234,19 +225,11 @@ export function DreamsPage() {
       decisionDismissedDisagreeingAdvice: decisionAnswers.decisionDismissedDisagreeingAdvice ?? undefined,
     });
     if (success) {
-      dreamDraft.clear();
-      setTitle('');
-      setDescription('');
-      setWhyImportant('');
-      setSuccessDefinition('');
-      setLetterRank('');
-      setMoonshot(false);
-      setMoonshotVision('');
-      setImageUrl('');
-      setScheduleMode('BOTTOM_UP');
+      // The next one starts with the same area, date and priority; the fields behind More details start again.
+      setForm((current) => ({ ...NEW_DREAM, visionAreaId: current.visionAreaId, ...(editingId == null && { targetDate: current.targetDate, priority: current.priority }) }));
       setDecisionAnswers(EMPTY_DECISION_ANSWERS);
       setEditingDecisionGateClearedAt(null);
-      if (token && editingId != null && previousStatus !== 'COMPLETED' && status === 'COMPLETED') {
+      if (token && editingId != null && previousStatus !== 'COMPLETED' && form.status === 'COMPLETED') {
         void nudgeContributionForDream({ token, dreamId: editingId, showToast, navigate });
       }
     }
@@ -255,21 +238,7 @@ export function DreamsPage() {
 
   function startEdit(dream: Dream) {
     crud.startEdit(dream.id);
-    setVisionAreaId(String(dream.visionAreaId));
-    setTitle(dream.title);
-    setDescription(dream.description ?? '');
-    setWhyImportant(dream.whyImportant ?? '');
-    setSuccessDefinition(dream.successDefinition ?? '');
-    setDreamType(dream.dreamType);
-    setPriority(dream.priority);
-    setLetterRank(dream.letterRank ?? '');
-    setTargetDate(dream.targetDate ?? '');
-    setStartDate(dream.startDate ?? '');
-    setStatus(dream.status);
-    setMoonshot(dream.moonshot);
-    setMoonshotVision(dream.moonshotVision ?? '');
-    setImageUrl(dream.imageUrl ?? '');
-    setScheduleMode(dream.scheduleMode);
+    setForm(dreamFormValues(dream));
     setDecisionAnswers({
       decisionSkippedResearch: dream.decisionSkippedResearch ?? null,
       decisionAssumedNoChange: dream.decisionAssumedNoChange ?? null,
@@ -284,22 +253,8 @@ export function DreamsPage() {
   }
 
   function cancelEdit() {
-    dreamDraft.clear();
     crud.cancelEdit();
-    setTitle('');
-    setDescription('');
-    setWhyImportant('');
-    setSuccessDefinition('');
-    setDreamType('LONG_TERM');
-    setPriority('HIGH');
-    setLetterRank('');
-    setTargetDate('');
-    setStartDate('');
-    setStatus('ACTIVE');
-    setMoonshot(false);
-    setMoonshotVision('');
-    setImageUrl('');
-    setScheduleMode('BOTTOM_UP');
+    setForm((current) => ({ ...NEW_DREAM, visionAreaId: current.visionAreaId }));
     setDecisionAnswers(EMPTY_DECISION_ANSWERS);
     setEditingDecisionGateClearedAt(null);
   }
@@ -318,17 +273,12 @@ export function DreamsPage() {
       && dream.moonshot && (dream.priority === 'HIGH' || dream.priority === 'CRITICAL');
     if (needsDecisionGate) {
       startEdit(dream);
-      setStatus('ACTIVE');
+      changeForm({ status: 'ACTIVE' });
       return;
     }
-    try {
-      await updateDream(token, dream.id, { ...dreamRequest(dream), status: nextStatus });
-      await crud.reload();
-      if (nextStatus === 'COMPLETED') {
-        void nudgeContributionForDream({ token, dreamId: dream.id, showToast, navigate });
-      }
-    } catch (moveError) {
-      crud.setError(moveError instanceof Error ? moveError.message : tr('Unable to update dream status.'));
+    const result = await inRow.change(dream.id, 'STATUS', nextStatus);
+    if (result?.saved && nextStatus === 'COMPLETED') {
+      void nudgeContributionForDream({ token, dreamId: dream.id, showToast, navigate });
     }
   }
 
@@ -362,14 +312,6 @@ export function DreamsPage() {
     }
   }
 
-  async function archiveImpactMessage(dream: Dream) {
-    if (!token) {
-      return 'Archive this dream?';
-    }
-    const impact = await getDreamArchiveImpact(token, dream.id);
-    return tr('Archiving "{title}" also archives {goals} goal(s), {steps} step(s), and {tasks} task(s). Everything can be restored later with "Show archived".', { title: dream.title, goals: impact.goals, steps: impact.steps, tasks: impact.tasks });
-  }
-
   // Only the Archive action archives, so no card can be moved into "Archived". The column shows with
   // "Show archived", or while a dream has only the word (set on the board before) and can be moved out.
   const showsArchivedColumn = crud.showArchived || crud.items.some((dream) => dream.status === 'ARCHIVED');
@@ -378,38 +320,86 @@ export function DreamsPage() {
     .map(([value, label]) => ({ value: value as DreamStatus, label }));
 
   const filteredDreams = crud.items.filter((dream) => {
+    if (!crud.isShown(dream)) return false;
     if (filterVisionAreaId && String(dream.visionAreaId) !== filterVisionAreaId) {
       return false;
     }
     if (filterDreamType && dream.dreamType !== filterDreamType) {
       return false;
     }
-    if (filterPriority && dream.priority !== filterPriority) {
+    const loaded = crud.asLoaded(dream);
+    if (filterPriority && loaded.priority !== filterPriority) {
       return false;
     }
     if (filterLetterRank && dream.letterRank !== filterLetterRank) {
       return false;
     }
-    if (filterStatus && dream.status !== filterStatus) {
+    if (filterStatus && loaded.status !== filterStatus) {
       return false;
     }
-    if (filterOverdueOnly && !isOverdue(dream.targetDate, dream.status)) {
+    if (filterOverdueOnly && !isOverdue(loaded.targetDate, loaded.status)) {
       return false;
     }
     if (filterMoonshotOnly && !dream.moonshot) {
       return false;
     }
-    return matchesSearch(searchTerm, dream.code, dream.title, dream.description, dream.whyImportant, dream.successDefinition);
+    return matchesSearch(list.search, dream.code, dream.title, dream.description, dream.whyImportant, dream.successDefinition);
   });
 
-  const hasFilters = Boolean(
-    searchTerm || filterVisionAreaId || filterDreamType || filterPriority || filterLetterRank || filterStatus
-      || filterOverdueOnly || filterMoonshotOnly,
-  );
+  // V103: the bar and the values in the row save through the same calls.
+  const changes: RowChangeConfig = {
+    token,
+    kind: 'DREAM',
+    recordOf: (id) => {
+      const dream = crud.items.find((item) => item.id === id);
+      return dream && {
+        code: dream.code, title: dream.title, archived: dream.archived, completed: dream.status === 'COMPLETED',
+        values: { STATUS: dream.status, PRIORITY: dream.priority, DATE: dream.targetDate ?? null },
+      };
+    },
+    // Only the Archive action archives.
+    statuses: optionsFromLabels(dreamStatusLabels).filter((option) => option.value !== 'ARCHIVED'),
+    level: { field: 'PRIORITY', options: optionsFromLabels(priorityLabels) },
+    onSaved: (result) => {
+      if (result.record) crud.replace(result.record as Dream);
+    },
+    openRecord: (id) => {
+      const dream = crud.items.find((item) => item.id === id);
+      if (dream) startEdit(dream);
+    },
+  };
+  const bulk = useBulkChange({
+    ...changes,
+    date: { optional: true },
+    selectedIds,
+    onSelectionChange: setSelectedIds,
+    visibleIds: filteredDreams.map((dream) => dream.id),
+    ready: !crud.loading,
+  });
+  const inRow = useRowChange(changes);
+  const noteLine = (id: number) => inRow.note(id) && <RowNoteLine note={inRow.note(id)} onClose={() => inRow.dismiss(id)} />;
 
-  // FR-57.4: only letters actually in use are offered, so the dropdown
-  // doesn't show 26 mostly-empty options.
-  const letterRankOptions = letterRankFilterOptions(crud.items);
+  // Declared with `function`, as the columns above use them.
+  function priorityCell(dream: Dream) {
+    return (
+      <ValueCell row={inRow} id={dream.id} field="PRIORITY" label={tr('Priority')} title={dream.title} value={dream.priority}
+        options={optionsFromLabels(priorityLabels)} locked={dream.archived || dream.status === 'COMPLETED'}
+        badge={(value) => <PriorityBadge priority={value} />} />
+    );
+  }
+  function statusCell(dream: Dream) {
+    return (
+      <ValueCell row={inRow} id={dream.id} field="STATUS" label={tr('Status')} title={dream.title} value={dream.status}
+        options={changes.statuses} locked={dream.archived} badge={(value) => <StatusBadge status={value} />} />
+    );
+  }
+  function targetCell(dream: Dream) {
+    return (
+      <DateCell row={inRow} id={dream.id} label={tr('Target date')} title={dream.title} date={dream.targetDate} optional
+        completed={dream.status === 'COMPLETED'} archived={dream.archived}
+        priority={{ value: dream.priority, options: optionsFromLabels(priorityLabels) }} />
+    );
+  }
 
   // FR-23.1-style ancestry: shows which vision area a dream belongs to,
   // navigable, the same pattern the Tasks board uses under each row's title.
@@ -435,12 +425,14 @@ export function DreamsPage() {
   function renderDreamActions(dream: Dream) {
     return (
       <RowActionsMenu
+        visibility={{ kind: 'DREAM', record: dream, onChanged: () => crud.reload() }}
         onEdit={() => startEdit(dream)}
         onArchive={() => crud.archive(dream.id)}
         onRestore={() => void crud.restore(dream.id)}
         onDeletePermanently={() => crud.permanentlyDelete(dream.id)}
+        confirmDelete={() => deleteQuestion(token ?? '', 'DREAM', dream)}
         archived={dream.archived}
-        confirmArchive={() => archiveImpactMessage(dream)}
+        confirmArchive={() => archiveQuestion(token ?? '', 'DREAM', dream)}
         extraActions={[
           { label: tr('View map'), onClick: () => navigate(`/dreams/${dream.id}`) },
           { label: tr('View goals'), onClick: () => navigate(`/goals?dreamId=${dream.id}`) },
@@ -506,8 +498,8 @@ export function DreamsPage() {
     {
       key: 'priority',
       label: tr('Priority'),
-      sortValue: (dream) => priorityRank(dream.priority),
-      render: (dream) => <PriorityBadge priority={dream.priority} />,
+      sortValue: (dream) => priorityRank(crud.asLoaded(dream).priority),
+      render: priorityCell,
     },
     {
       key: 'letterRank',
@@ -518,8 +510,8 @@ export function DreamsPage() {
     {
       key: 'status',
       label: tr('Status'),
-      sortValue: (dream) => dream.status,
-      render: (dream) => <StatusBadge status={dream.status} />,
+      sortValue: (dream) => crud.asLoaded(dream).status,
+      render: statusCell,
     },
     {
       key: 'goals',
@@ -531,8 +523,8 @@ export function DreamsPage() {
       key: 'targetDate',
       label: tr('Target'),
       className: 'date-col',
-      sortValue: (dream) => dream.targetDate,
-      render: (dream) => <RelativeDate date={dream.targetDate} completed={dream.status === 'COMPLETED'} />,
+      sortValue: (dream) => crud.asLoaded(dream).targetDate,
+      render: targetCell,
     },
     {
       key: 'actions',
@@ -541,202 +533,17 @@ export function DreamsPage() {
       render: (dream) => renderDreamActions(dream),
     },
   ];
-
-  const clarityChecks = [
-    { label: tr('What exactly do you want to achieve?'), met: title.trim().length >= 8 },
-    { label: tr('Why does this matter to you?'), met: whyImportant.trim().length >= 15 },
-    { label: tr('What will success look like?'), met: successDefinition.trim().length >= 15 },
-    { label: tr('When do you want to achieve it?'), met: Boolean(targetDate) },
-    { label: tr('Which area of life or work does this belong to?'), met: Boolean(visionAreaId) },
-  ];
-  const isVague = clarityChecks.some((check) => !check.met);
+  const hiddenColumns = useHiddenColumns('dreams', columns);
 
   const formFields = (
     <>
-      {dreamDraft.offer && (
-        <DraftRestoreBar
-          onRestore={() => {
-            const draft = dreamDraft.restore();
-            if (!draft) return;
-            setTitle(draft.title);
-            setDescription(draft.description);
-            setWhyImportant(draft.whyImportant);
-            setSuccessDefinition(draft.successDefinition);
-          }}
-          onDiscard={dreamDraft.discard} />
-      )}
-      <Field name="visionAreaId">
-        {tr('Vision Area')}
-        <FormControl fullWidth size="small" required>
-          <Select SelectDisplayProps={{ 'aria-label': "Vision Area" }} displayEmpty value={visionAreaId} onChange={(event) => setVisionAreaId(event.target.value)}>
-            <MenuItem value="" disabled><em>{tr('Select a vision area')}</em></MenuItem>
-            {visionAreas.map((area) => <MenuItem value={String(area.id)} key={area.id}>{area.name}</MenuItem>)}
-          </Select>
-        </FormControl>
-      </Field>
-      <Field name="title">
-        {tr('Title')}
-        <Input value={title} onChange={(event) => setTitle(event.target.value)} required autoFocus />
-      </Field>
-      <Field name="dreamType">
-        {tr('Type')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Type" }} value={dreamType} onChange={(event) => setDreamType(event.target.value as DreamType)}>
-            <MenuItem value="SHORT_TERM">{tr('Short Term')}</MenuItem>
-            <MenuItem value="LONG_TERM">{tr('Long Term')}</MenuItem>
-            <MenuItem value="LIFETIME">{tr('Lifetime')}</MenuItem>
-          </Select>
-        </FormControl>
-      </Field>
-      <Field name="startDate">
-        {tr('Start Date')}
-        <Input type="date" value={startDate} max={targetDate || undefined}
-          onChange={(event) => setStartDate(event.target.value)} />
-      </Field>
-      <Field name="targetDate">
-        {tr('Target Date')}
-        <Input type="date" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} />
-      </Field>
-      <Field name="priority">
-        {tr('Priority')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Priority" }} value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>
-            <MenuItem value="LOW">{tr('Low')}</MenuItem>
-            <MenuItem value="MEDIUM">{tr('Medium')}</MenuItem>
-            <MenuItem value="HIGH">{tr('High')}</MenuItem>
-            <MenuItem value="CRITICAL">{tr('Critical')}</MenuItem>
-          </Select>
-        </FormControl>
-      </Field>
-      <Field name="letterRank">
-        {tr('Rank within this area')}
-        <Input
-          value={letterRank}
-          onChange={(event) => setLetterRank(event.target.value.slice(-1).toUpperCase().replace(/[^A-Z]/, ''))}
-          placeholder={tr('e.g. A')}
-          maxLength={1}
-        />
-        <span className="field-hint">
-          {tr('Optional. A, B, C… — assigned after listing everything, to mark which dreams in this area come first. Ties are fine; nothing enforces a unique order.')}
-        </span>
-      </Field>
-      <Field name="status">
-        {tr('Status')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': "Status" }} value={status} onChange={(event) => setStatus(event.target.value as DreamStatus)}>
-            <MenuItem value="IDEA">{tr('Idea')}</MenuItem>
-            <MenuItem value="ACTIVE">{tr('Active')}</MenuItem>
-            <MenuItem value="PAUSED">{tr('Paused')}</MenuItem>
-            <MenuItem value="COMPLETED">{tr('Completed')}</MenuItem>
-          </Select>
-        </FormControl>
-      </Field>
-      {isVague && (
-        <div className="field-full coaching-panel">
-          <strong>{tr('Make this dream clearer')}</strong>
-          <p>{tr('A vague dream is hard to turn into goals. Answer these before saving:')}</p>
-          <ul>
-            {clarityChecks.map((check) => (
-              <li key={check.label} className={check.met ? 'coaching-item-done' : ''}>
-                <span aria-hidden="true">{check.met ? '✓' : '○'}</span> {check.label}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {/* V17 BL-FR-11, BL-FR-13: the dream is the outcome only. */}
-      <OutcomeOnlyHint level="dream" texts={[title, description, successDefinition]}
-        recordKey={crud.editingId != null ? `dream-${crud.editingId}` : undefined} />
-      <Field name="whyImportant" className="field-full">
-        {tr('Why Important')}
-        <Textarea value={whyImportant} onChange={(event) => setWhyImportant(event.target.value)} />
-        {/* V66 (GS-FR-03): needed to leave Idea, and kept once written. */}
-        <span className="field-hint">{tr('Needed before this dream leaves Idea. It keeps you going when it gets hard.')}</span>
-      </Field>
-      <Field name="successDefinition" className="field-full">
-        {tr('Success Definition')}
-        <Textarea value={successDefinition} onChange={(event) => setSuccessDefinition(event.target.value)} />
-      </Field>
-      <label className="field-full">
-        <span className="inline-meta">
-          <Checkbox checked={moonshot} onChange={(event) => setMoonshot(event.target.checked)} />
-          {tr('Moonshot dream')}
-        </span>
-      </label>
-      {moonshot && (
-        <Field name="moonshotVision" className="field-full">
-          {tr('Moonshot vision')}
-          <Textarea value={moonshotVision} onChange={(event) => setMoonshotVision(event.target.value)} />
-          <span className="field-hint">
-            {tr('If resources were no limit, what would the ideal result look like? Aim beyond what feels achievable — this is aspirational only and never changes the dream\'s progress or completion.')}
-          </span>
-        </Field>
-      )}
-      <Field name="imageUrl" className="field-full">
-        Visual anchor (image link)
-        <Input
-          type="url"
-          value={imageUrl}
-          onChange={(event) => setImageUrl(event.target.value)}
-          placeholder="https://..."
-        />
-        <span className="field-hint">
-          {tr('Optional. A link to a picture of what achieving this dream looks like — no upload, just paste a link to an image hosted elsewhere.')}
-        </span>
-      </Field>
-      <Field name="scheduleMode" className="field-full">
-        {tr('Target date scheduling')}
-        <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': 'Target date scheduling' }} value={scheduleMode} onChange={(event) => setScheduleMode(event.target.value as ScheduleMode)}>
-            <MenuItem value="BOTTOM_UP">{scheduleModeLabels.BOTTOM_UP}</MenuItem>
-            <MenuItem value="TOP_DOWN_FIXED">{scheduleModeLabels.TOP_DOWN_FIXED}</MenuItem>
-          </Select>
-        </FormControl>
-        <span className="field-hint">
-          {scheduleMode === 'BOTTOM_UP'
-            ? "This dream's target date must be on or after its goals' target dates — set from the bottom up."
-            : tr('A real external deadline that cannot move. Goals running past it are flagged, not blocked.')}
-        </span>
-      </Field>
-      {showDecisionChecklist && (
-        <div className="field-full diligence-checklist">
-          <strong>{tr('Before you move this moonshot dream to Active…')}</strong>
-          <p>
-            {tr('This is a high-priority moonshot dream. Answer all eight questions honestly, or instead link at least two Advisor or Mentor partners to it (directly or through one of its goals) on the Partners page. Either one clears this check — there\'s no right answer here, only an honest one.')}
-          </p>
-          {DECISION_CHECKLIST_QUESTIONS.map((question) => (
-            <div className="diligence-row" key={question.key}>
-              <span>{question.label}</span>
-              <ToggleButtonGroup
-                size="small"
-                exclusive
-                value={decisionAnswers[question.key] === null ? '' : decisionAnswers[question.key] ? 'yes' : 'no'}
-                onChange={(_event, value) => {
-                  if (value === null) {
-                    return;
-                  }
-                  setDecisionAnswers((current) => ({ ...current, [question.key]: value === 'yes' }));
-                }}
-                aria-label={question.label}
-              >
-                <ToggleButton value="no">{tr('No')}</ToggleButton>
-                <ToggleButton value="yes">{tr('Yes')}</ToggleButton>
-              </ToggleButtonGroup>
-            </div>
-          ))}
-          <span className="field-hint">
-            {isDecisionChecklistComplete(decisionAnswers)
-              ? tr('All eight answered — this checklist clears the gate on save.')
-              : tr('{done} of {total} answered.', { done: DECISION_CHECKLIST_QUESTIONS.filter((question) => decisionAnswers[question.key] !== null).length, total: DECISION_CHECKLIST_QUESTIONS.length })}
-          </span>
-        </div>
-      )}
-      <Field name="description" className="field-full">
-        Description
-        <Textarea value={description} onChange={(event) => setDescription(event.target.value)} />
-      </Field>
+      <DreamFormFields values={form} change={changeForm} visionAreas={visionAreas} editingId={crud.editingId}
+        asksDecision={showDecisionChecklist} decisions={decisionAnswers} onDecisions={setDecisionAnswers} />
     </>
   );
+
+  // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
+  const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
 
   return (
     <PageSection
@@ -745,128 +552,80 @@ export function DreamsPage() {
       actions={
         <>
           {/* V31 v1 (DC-FR-02): the guided path from a dream in your own words to a plan. */}
-          <Button type="button" variant="secondary" onClick={() => navigate('/plan/new')}>{tr('Plan a new dream with the Dream Coach')}</Button>
-          <Button type="button" onClick={openCreateFlow} disabled={visionAreas.length === 0}>
+          {!nothingYet && <Button type="button" variant="secondary" onClick={() => navigate('/plan/new')}>{tr('Plan a new dream with the Dream Coach')}</Button>}
+          <Button type="button" onClick={openCreateFlow}>
             {tr('Create dream')}
           </Button>
         </>
       }
+      phoneCompact
+      summary={(
+        <SummaryStrip
+          chips={[
+            { key: 'total', label: crud.items.length === 1 ? 'dream' : 'dreams', count: crud.items.length },
+            { key: 'overdue', label: 'overdue', count: crud.items.filter((dream) => isOverdue(dream.targetDate, dream.status)).length, tone: 'critical', active: Boolean(filterOverdueOnly), onClick: () => list.toggleFilter('overdue') },
+            { key: 'active', label: 'active', count: crud.items.filter((dream) => dream.status === 'ACTIVE').length, active: filterStatus === 'ACTIVE', onClick: () => list.toggleFilter('status', 'ACTIVE') },
+            { key: 'completed', label: 'completed', count: crud.items.filter((dream) => dream.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => list.toggleFilter('status', 'COMPLETED') },
+          ]}
+        />
+      )}
     >
       <CrudModalForm
         editing={crud.editingId !== null}
         createLabel={tr('Create dream')}
         editTitle="Edit Dream"
         form={crud.form}
-        disabled={visionAreas.length === 0}
-        creating={flatCreateOpen}
+        creating={flatCreateOpen && parents !== 'loading' && !parentFirst.missing}
         onCreatingChange={setFlatCreateOpen}
+        onCreated={parentFirst.comeBack}
+        onCancelCreate={parentFirst.forget}
         hideTrigger
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
+        draft={draft}
       >
         {formFields}
       </CrudModalForm>
-      {wizardOpen && (
-        <DreamWizard
-          token={token ?? ''}
-          visionAreas={visionAreas}
-          initialVisionAreaId={visionAreaId || undefined}
-          firstDream={crud.items.length === 0}
-          onClose={() => setWizardOpen(false)}
-          onSkip={() => {
-            setWizardOpen(false);
-            setFlatCreateOpen(true);
-          }}
-          onCreated={() => {
-            void crud.reload();
-            if (token) {
-              void reloadGoalCounts(token);
-            }
-          }}
-        />
+      {flatCreateOpen && parentFirst.missing && (
+        <ParentFirstDialog wanted="dream" missing={parentFirst.missing} onGo={parentFirst.goToMissing} onClose={() => {
+          setFlatCreateOpen(false);
+          parentFirst.forget();
+        }} />
       )}
-      {crud.loading && <Loading variant="table" />}
+      {crud.loading && crud.items.length === 0 && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
-      {token && (
-        <AiDreamAssistant
-          key={filterVisionAreaId}
-          token={token}
-          visionAreas={visionAreas}
-          initialVisionAreaId={filterVisionAreaId}
-          onDataChange={() => crud.reload()}
-        />
-      )}
-      <SummaryStrip
-        chips={[
-          { key: 'total', label: crud.items.length === 1 ? 'dream' : 'dreams', count: crud.items.length },
-          { key: 'overdue', label: 'overdue', count: crud.items.filter((dream) => isOverdue(dream.targetDate, dream.status)).length, tone: 'critical', active: filterOverdueOnly, onClick: () => setFilterOverdueOnly(!filterOverdueOnly) },
-          { key: 'active', label: 'active', count: crud.items.filter((dream) => dream.status === 'ACTIVE').length, active: filterStatus === 'ACTIVE', onClick: () => setFilterStatus(filterStatus === 'ACTIVE' ? '' : 'ACTIVE') },
-          { key: 'completed', label: 'completed', count: crud.items.filter((dream) => dream.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => setFilterStatus(filterStatus === 'COMPLETED' ? '' : 'COMPLETED') },
-        ]}
-      />
-      <FilterPanel activeCount={[searchTerm, filterVisionAreaId, filterDreamType, filterPriority, filterLetterRank, filterStatus, filterOverdueOnly, filterMoonshotOnly].filter(Boolean).length}>
-        <SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel="dreams" />
-        <FilterSelect
-          label={tr('Vision Area')}
-          value={filterVisionAreaId}
-          onChange={setFilterVisionAreaId}
-          options={optionsFromEntities(visionAreas, (area) => area.name)}
-        />
-        <FilterSelect
-          label={tr('Type')}
-          value={filterDreamType}
-          onChange={setFilterDreamType}
-          options={optionsFromLabels(dreamTypeLabels)}
-        />
-        <FilterSelect
-          label={tr('Priority')}
-          value={filterPriority}
-          onChange={setFilterPriority}
-          options={optionsFromLabels(priorityLabels)}
-        />
-        {letterRankOptions.length > 0 && (
-          <FilterSelect
-            label={tr('Rank')}
-            value={filterLetterRank}
-            onChange={setFilterLetterRank}
-            options={letterRankOptions}
-          />
-        )}
-        <FilterSelect
-          label={tr('Status')}
-          value={filterStatus}
-          onChange={setFilterStatus}
+      <ListToolbar list={list} select={viewMode === 'list' ? phoneSelect : undefined} entityLabel="dreams" results={filteredDreams.length} emptyList={nothingYet}
+        archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
+        hidden={crud.hiddenFilter}
+        filters={[
+          { key: 'visionAreaId', label: tr('Vision Area'), kind: 'choice', options: optionsFromEntities(visionAreas, (area) => area.name) },
+          { key: 'type', label: tr('Type'), kind: 'choice', options: optionsFromLabels(dreamTypeLabels) },
           // "Archived" can only ever match hidden rows, so the option appears
           // only while "Show archived" is on — otherwise it filters to nothing.
-          options={optionsFromLabels(dreamStatusLabels).filter(
-            (option) => crud.showArchived || option.value !== 'ARCHIVED',
-          )}
-        />
-        <label className="checkbox-field">
-          <Checkbox checked={filterOverdueOnly} onChange={(event) => setFilterOverdueOnly(event.target.checked)} />
-          {tr('Overdue only')}
-        </label>
-        <label className="checkbox-field">
-          <Checkbox checked={filterMoonshotOnly} onChange={(event) => setFilterMoonshotOnly(event.target.checked)} />
-          {tr('Moonshots only')}
-        </label>
-        <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />
-      </FilterPanel>
-      <div className="view-toggle-row">
-        <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Dream view')} />
-      </div>
-      {/* V17 BL-FR-33: the chain check, offered before the first dream. */}
-      {!crud.loading && crud.items.length === 0 && !hasFilters && token && <PreDreamCard token={token} hasDreams={false} />}
-      {!crud.loading && crud.items.length === 0 && !hasFilters ? (
+          { key: 'status', label: tr('Status'), kind: 'choice',
+            options: optionsFromLabels(dreamStatusLabels).filter((option) => crud.showArchived || option.value !== 'ARCHIVED') },
+          { key: 'priority', label: tr('Priority'), kind: 'choice', options: optionsFromLabels(priorityLabels) },
+          { key: 'letterRank', label: tr('Rank'), kind: 'choice', options: letterRankFilterOptions(crud.items) },
+          { key: 'overdue', label: tr('Overdue only'), kind: 'flag' },
+          { key: 'moonshot', label: tr('Moonshots only'), kind: 'flag' },
+        ]}
+        view={(
+          <>
+            <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Dream view')} />
+            {viewMode === 'list' && hiddenColumns.chooser}
+          </>
+        )}
+      />
+      {nothingYet ? (
         <EmptyState
           headline={tr('No dreams yet')}
           icon={DreamsIcon}
           action={
-            visionAreas.length === 0 ? (
-              <Button type="button" variant="secondary" onClick={() => navigate('/vision-areas?create=area')}>{tr('Create a vision area first')}</Button>
-            ) : (
-              <Button type="button" variant="secondary" onClick={() => setWizardOpen(true)}>{tr('Start your first dream')}</Button>
-            )
+            <div className="row-actions">
+              <Button type="button" variant="secondary" onClick={openCreateFlow}>{tr('Start my first dream')}</Button>
+              {/* FR-99-16: the plain form stays. */}
+              <Button type="button" variant="text" onClick={() => setFlatCreateOpen(true)}>{tr('Use the form instead')}</Button>
+            </div>
           }
         >
           {tr('A dream is a meaningful outcome you want to reach — the guide asks a few questions to make it clear enough to plan.')}
@@ -876,28 +635,36 @@ export function DreamsPage() {
           <CardContent>
           <DataTable
             storageKey="dreams"
+              hiddenColumns={hiddenColumns.hidden}
             rows={filteredDreams}
             columns={columns}
-            emptyMessage={hasFilters ? tr('No dreams match these filters.') : tr('No dreams yet.')}
+            emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : hasFilters ? tr('No dreams match these filters.') : tr('No dreams yet.')}
             defaultSortKey="position"
             defaultSortDirection="asc"
             reorder={{ columnKey: 'position', onReorder: (draggedId, targetId) => void handleReorderDreams(draggedId, targetId) }}
-            pageResetKey={`${searchTerm}|${filterVisionAreaId}|${filterDreamType}|${filterPriority}|${filterLetterRank}|${filterStatus}|${filterOverdueOnly}|${filterMoonshotOnly}`}
+            address={list.table}
+            rowNote={(dream) => noteLine(dream.id)}
             rowClassName={(dream) => (dream.archived ? 'row-archived' : '')}
             selection={{
               selectedIds,
+              phone: phoneSelect.on,
               onChange: setSelectedIds,
               rowLabel: (dream) => dream.title,
               actions: (
-                <BulkArchiveAction
-                  selectedIds={selectedIds}
-                  onSelectionChange={setSelectedIds}
-                  items={crud.items}
-                  entityLabel={tr('dream(s)')}
-                  onArchive={crud.archiveMany}
-                  onRestore={crud.restoreMany}
-                  onDeletePermanently={crud.permanentlyDeleteMany}
-                />
+                <>
+                  {bulk.menus}
+                  <BulkArchiveAction
+                    selectedIds={selectedIds}
+                    onSelectionChange={setSelectedIds}
+                    items={crud.items}
+                    entityLabel={tr('dreams')} singularLabel={tr('dream')}
+                    onArchive={crud.archiveMany}
+                    onRestore={crud.restoreMany}
+                    restoreDirectly
+                    deleteDetail={(ids) => deleteManyDetail(token ?? '', ids.map((id) => ({ kind: 'DREAM', id })))}
+                    onDeletePermanently={crud.permanentlyDeleteMany}
+                  />
+                </>
               ),
             }}
           />
@@ -932,17 +699,31 @@ export function DreamsPage() {
                 )}
                 {dream.title}
               </strong>
-              <p><RecordCode code={dream.code} /> · {goalCounts.get(dream.id) ?? 0} goal(s){dream.targetDate ? <> {tr('· Target')} <RelativeDate date={dream.targetDate} completed={dream.status === 'COMPLETED'} /></> : ''}</p>
+              <p><RecordCode code={dream.code} /> · {countOf('goals', goalCounts.get(dream.id) ?? 0)} {tr('· Target')} {targetCell(dream)}</p>
               <div className="inline-meta">
-                <PriorityBadge priority={dream.priority} />
+                {priorityCell(dream)}
                 {dream.letterRank && <span>Rank {dream.letterRank}</span>}
                 <span>{dreamTypeLabels[dream.dreamType]}</span>
               </div>
+              {noteLine(dream.id)}
             </>
           )}
           cardActions={(dream) => renderDreamActions(dream)}
         />
       )}
+      {nothingYet && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
+      {/* V98 (FR-98-01): under the list, so that the list starts high on the page. */}
+      {token && !nothingYet && (
+        <AiDreamAssistant
+          key={filterVisionAreaId}
+          token={token}
+          visionAreas={visionAreas}
+          initialVisionAreaId={filterVisionAreaId}
+          onDataChange={() => crud.reload()}
+        />
+      )}
+      {bulk.dialogs}
+      {inRow.dialogs}
     </PageSection>
   );
 }

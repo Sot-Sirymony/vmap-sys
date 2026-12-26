@@ -1,0 +1,76 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { loadKhmerTexts } from './i18n/khmerTexts';
+import { currentLanguage, khmerCouldNotLoad, setCurrentLanguage } from './i18n/translate';
+import { startApp } from './start';
+import { startUp } from './startUp';
+import { browser } from './utils/release';
+
+vi.mock('./start', () => ({ startApp: vi.fn() }));
+vi.mock('./i18n/khmerTexts', async (original) => ({ ...await original<typeof import('./i18n/khmerTexts')>(), loadKhmerTexts: vi.fn(async () => undefined) }));
+
+/** V100 (FR-100-05, FR-100-12 to FR-100-14): the order in which the first file loads the rest. */
+describe('startUp', () => {
+  let root: HTMLElement;
+  beforeEach(() => {
+    vi.clearAllMocks();
+    root = document.createElement('div');
+  });
+  afterEach(() => {
+    setCurrentLanguage('en');
+    // Uses up the one reload a problem page of an earlier test still waits for.
+    vi.spyOn(browser, 'reload').mockImplementation(() => undefined);
+    window.dispatchEvent(new Event('online'));
+    vi.restoreAllMocks();
+  });
+
+  it('in English the Khmer texts are never asked for', async () => {
+    await startUp(root);
+    expect(loadKhmerTexts).not.toHaveBeenCalled();
+    expect(startApp).toHaveBeenCalledWith(root);
+  });
+
+  it('in Khmer the app waits for its texts', async () => {
+    setCurrentLanguage('km');
+    let arrive: () => void = () => undefined;
+    vi.mocked(loadKhmerTexts).mockReturnValueOnce(new Promise((resolve) => { arrive = () => resolve(); }));
+    const started = startUp(root);
+    await Promise.resolve();
+    expect(startApp).not.toHaveBeenCalled();
+    expect(document.documentElement.lang).toBe('km');
+    arrive();
+    await started;
+    expect(startApp).toHaveBeenCalledTimes(1);
+    expect(khmerCouldNotLoad()).toBe(false);
+  });
+
+  it('without the Khmer texts it opens in English and remembers why', async () => {
+    setCurrentLanguage('km');
+    vi.mocked(loadKhmerTexts).mockRejectedValueOnce(new Error('gone'));
+    await startUp(root);
+    expect(startApp).toHaveBeenCalledTimes(1);
+    expect(currentLanguage()).toBe('en');
+    expect(khmerCouldNotLoad()).toBe(true);
+  });
+
+  it('when the app cannot be loaded, a simple page with Reload is left', async () => {
+    vi.mocked(startApp).mockImplementationOnce(() => { throw new Error('gone'); });
+    const reload = vi.spyOn(browser, 'reload').mockImplementation(() => undefined);
+    await startUp(root);
+    expect(root.querySelector('h1')).toHaveTextContent('Vision Map could not be shown');
+    expect(root).toHaveTextContent('The connection was lost. Your saved work is safe.');
+    root.querySelector('button')!.click();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('offline it says so, in Khmer too, and reloads once when the connection is back', async () => {
+    setCurrentLanguage('km');
+    vi.mocked(startApp).mockImplementationOnce(() => { throw new Error('gone'); });
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const reload = vi.spyOn(browser, 'reload').mockImplementation(() => undefined);
+    await startUp(root);
+    expect(root).toHaveTextContent('អ្នកគ្មានអ៊ីនធឺណិតទេ។');
+    window.dispatchEvent(new Event('online'));
+    window.dispatchEvent(new Event('online'));
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+});

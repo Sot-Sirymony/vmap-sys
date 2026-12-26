@@ -6,6 +6,11 @@ export function listGoals(token: string, includeArchived = false) {
   return apiClient<Goal[]>(`/goals?includeArchived=${includeArchived}`, { token });
 }
 
+/** V100: one goal, for Undo of a change of status. */
+export function getGoal(token: string, id: number) {
+  return apiClient<Goal>(`/goals/${id}`, { token });
+}
+
 export function createGoal(token: string, request: GoalRequest) {
   return apiClient<Goal>('/goals', {
     method: 'POST',
@@ -48,13 +53,6 @@ export function reorderGoals(token: string, dreamId: number, orderedIds: number[
     method: 'PATCH',
     token,
     body: JSON.stringify({ parentId: dreamId, orderedIds }),
-  });
-}
-
-export function restoreGoal(token: string, id: number) {
-  return apiClient<void>(`/goals/${id}/restore`, {
-    method: 'POST',
-    token,
   });
 }
 

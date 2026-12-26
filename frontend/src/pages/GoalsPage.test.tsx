@@ -1,9 +1,12 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as archiveApi from '../api/archiveApi';
+import { mockArchiveApi } from '../test/archive';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
 import * as obstacleApi from '../api/obstacleApi';
+import * as recordChangeApi from '../api/recordChangeApi';
 import * as taskApi from '../api/taskApi';
 import * as stepApi from '../api/stepApi';
 import * as visionAreaApi from '../api/visionAreaApi';
@@ -11,10 +14,13 @@ import { answerEmptyLists } from '../test/apiMocks';
 import { aDream, aGoal, anObstacle, aStep, aTask, aVisionArea } from '../test/builders';
 import { currentLocation, renderPage } from '../test/render';
 import { GoalsPage } from './GoalsPage';
+import { answerRecordChanges } from '../test/recordChanges';
 
+vi.mock('../api/archiveApi');
 vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
 vi.mock('../api/obstacleApi');
+vi.mock('../api/recordChangeApi');
 vi.mock('../api/taskApi');
 vi.mock('../api/stepApi');
 vi.mock('../api/visionAreaApi');
@@ -26,9 +32,16 @@ const training = aGoal({ id: 12, code: 'G-012', dreamId: 2, title: 'Train four d
 
 const row = (title: string) => screen.getByText(title).closest('tr') as HTMLElement;
 
+async function chooseInBar(menu: string, choice: string) {
+  const bar = document.querySelector('.bulk-actions-bar') as HTMLElement;
+  await userEvent.click(within(bar).getByRole('button', { name: menu }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: choice }));
+}
+
 describe('GoalsPage (CLAUDE.md page 5)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockArchiveApi();
     localStorage.clear();
     answerEmptyLists([dreamApi, goalApi, stepApi, visionAreaApi]);
     vi.mocked(goalApi.listGoals).mockResolvedValue([conceptNote, tools, training]);
@@ -38,6 +51,7 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
     vi.mocked(goalApi.createGoal).mockResolvedValue(tools);
     vi.mocked(goalApi.updateGoal).mockResolvedValue(tools);
     vi.mocked(goalApi.updateGoalStatus).mockResolvedValue(tools);
+    answerRecordChanges();
     vi.mocked(goalApi.archiveGoal).mockResolvedValue(undefined);
     vi.mocked(goalApi.reorderGoals).mockResolvedValue(undefined as never);
     vi.mocked(goalApi.getGoalArchiveImpact).mockResolvedValue({ steps: 3, tasks: 7 } as never);
@@ -84,6 +98,8 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit Goal' });
     expect(within(dialog).getByRole('textbox', { name: /^Title/ })).toHaveValue('Learn AI research tools');
+    // V99 (FR-99-04): not among the first fields.
+    await userEvent.click(within(dialog).getByRole('button', { name: /^More details/ }));
     await userEvent.click(within(dialog).getByRole('checkbox', { name: /Moonshot goal/ }));
     await userEvent.type(within(dialog).getByRole('textbox', { name: /Moonshot vision/ }), 'Publish in a top journal');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
@@ -95,7 +111,7 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
     await screen.findByText('Learn AI research tools');
     await userEvent.click(within(row('Learn AI research tools')).getByRole('button', { name: 'Goal actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
-    expect(await screen.findByText(/also archives 3 step\(s\) and 7 task\(s\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/also archives 3 steps and 7 tasks/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
     expect(goalApi.archiveGoal).toHaveBeenCalledWith('token', 11);
   });
@@ -145,29 +161,42 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
     await screen.findByText('Prepare one concept note');
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Prepare one concept note' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Learn AI research tools' }));
-    await userEvent.click(screen.getByRole('combobox', { name: 'Set status' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Waiting' }));
-    const [applyStatus, applyPriority] = screen.getAllByRole('button', { name: 'Apply' });
-    await userEvent.click(applyStatus);
-    await waitFor(() => expect(goalApi.updateGoalStatus).toHaveBeenCalledTimes(2));
-    expect(goalApi.updateGoalStatus).toHaveBeenCalledWith('token', 10, 'WAITING');
-    expect(await screen.findByText('Updated 2 goals.')).toBeInTheDocument();
+    await chooseInBar('Status', 'Waiting');
+    await waitFor(() => expect(recordChangeApi.applyRecordChanges).toHaveBeenCalledWith('token', [
+      expect.objectContaining({ kind: 'GOAL', field: 'STATUS', to: 'WAITING' }),
+      expect.objectContaining({ kind: 'GOAL', field: 'STATUS', to: 'WAITING' }),
+    ], {}));
+    expect(await screen.findByText('2 goals set to Waiting.')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Prepare one concept note' }));
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Learn AI research tools' }));
-    await userEvent.click(screen.getByRole('combobox', { name: 'Set priority' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Critical' }));
-    await userEvent.click(screen.getAllByRole('button', { name: 'Apply' })[1] ?? applyPriority);
-    await waitFor(() => expect(goalApi.updateGoal).toHaveBeenCalledWith('token', expect.any(Number), expect.objectContaining({ priority: 'CRITICAL' })));
+    await chooseInBar('Priority', 'Critical');
+    await waitFor(() => expect(recordChangeApi.applyRecordChanges).toHaveBeenLastCalledWith('token', [
+      expect.objectContaining({ kind: 'GOAL', field: 'PRIORITY', to: 'CRITICAL' }),
+    ], {}));
   });
 
-  it('shows why a bulk update failed', async () => {
-    vi.mocked(goalApi.updateGoalStatus).mockRejectedValue(new Error('Steps are still open.'));
+  it('asks before completing goals with open steps, and can leave them out (AC-103, R-5)', async () => {
     renderPage(<GoalsPage />);
     await screen.findByText('Prepare one concept note');
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Prepare one concept note' }));
-    await userEvent.click(screen.getAllByRole('button', { name: 'Apply' })[0]);
-    expect(await screen.findByText('Steps are still open.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Learn AI research tools' }));
+    await chooseInBar('Status', 'Completed');
+    const question = await screen.findByRole('dialog', { name: 'Some goals still have open steps' });
+    expect(recordChangeApi.applyRecordChanges).not.toHaveBeenCalled();
+    await userEvent.click(within(question).getByRole('button', { name: 'Only the others' }));
+    await waitFor(() => expect(recordChangeApi.applyRecordChanges).toHaveBeenCalledWith('token', [
+      expect.objectContaining({ id: 11, to: 'COMPLETED' }),
+    ], {}));
+  });
+
+  it('shows why a bulk update failed', async () => {
+    vi.mocked(recordChangeApi.applyRecordChanges).mockRejectedValue(new Error('Steps are still open.'));
+    renderPage(<GoalsPage />);
+    await screen.findByText('Prepare one concept note');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Prepare one concept note' }));
+    await chooseInBar('Status', 'Waiting');
+    const report = await screen.findByRole('dialog', { name: 'Nothing was changed' });
+    expect(within(report).getByRole('alert')).toHaveTextContent('Steps are still open.');
   });
 
   it('reorders goals only within their dream, and moves a goal on the board', async () => {
@@ -196,9 +225,56 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
     vi.mocked(dreamApi.listDreams).mockResolvedValue([]);
     renderPage(<GoalsPage />);
     expect(await screen.findByText('No goals yet')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Create goal' })).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Create a dream first' }));
-    expect(currentLocation()).toBe('/dreams?create=dream');
+    // V99 (FR-99-23): nothing to filter, so no filters and no views yet.
+    expect(screen.queryByRole('textbox', { name: /Search/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Goal view' })).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Start my first dream' }));
+    expect(currentLocation()).toBe('/plan/new?then=goal');
+  });
+
+  it('says what a goal needs and leads there, instead of a button that is off (V99 FR-99-20, FR-99-21)', async () => {
+    vi.mocked(goalApi.listGoals).mockResolvedValue([]);
+    vi.mocked(dreamApi.listDreams).mockResolvedValue([]);
+    renderPage(<GoalsPage />);
+    await screen.findByText('No goals yet');
+    await userEvent.click(screen.getByRole('button', { name: 'Create goal' }));
+    const dialog = await screen.findByRole('dialog', { name: 'One thing first' });
+    expect(dialog).toHaveTextContent('A goal belongs to a dream. Start with your dream.');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole('button', { name: 'Create goal' }));
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'One thing first' })).getByRole('button', { name: 'Start my first dream' }));
+    expect(currentLocation()).toBe('/plan/new?then=goal');
+  });
+
+  it('goes on to the forms that waited for this goal once it is saved, and only then (V99 FR-99-22)', async () => {
+    renderPage(<GoalsPage />, { route: '/goals?create=goal&then=step,task' });
+    const dialog = await screen.findByRole('dialog');
+    expect(currentLocation()).toBe('/goals');
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /^Title/ }), { target: { value: 'Learn statistics' } });
+    await userEvent.click(within(dialog).getAllByRole('button', { name: 'Create goal' }).at(-1)!);
+    await waitFor(() => expect(currentLocation()).toBe('/steps?create=step&then=task'));
+  });
+
+  it('forgets the waiting form when the person cancels', async () => {
+    renderPage(<GoalsPage />, { route: '/goals?create=goal&then=step' });
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole('button', { name: 'Create goal' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /^Title/ }), { target: { value: 'Learn statistics' } });
+    await userEvent.click(within(dialog).getAllByRole('button', { name: 'Create goal' }).at(-1)!);
+    await waitFor(() => expect(goalApi.createGoal).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(currentLocation()).toBe('/goals');
+  });
+
+  it('opens the form when the dreams could not be read, rather than say there are none', async () => {
+    vi.mocked(dreamApi.listDreams).mockRejectedValue(new Error('Offline'));
+    renderPage(<GoalsPage />);
+    await userEvent.click(screen.getByRole('button', { name: 'Create goal' }));
+    expect(await screen.findByRole('textbox', { name: /^Title/ })).toBeInTheDocument();
+    expect(screen.queryByText('One thing first')).not.toBeInTheDocument();
   });
 
   it('opens the create form from the empty state (FR-78-08)', async () => {
@@ -248,6 +324,8 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
     await userEvent.click(within(row('Learn AI research tools')).getByRole('button', { name: 'Goal actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
     let dialog = await screen.findByRole('dialog', { name: 'Edit Goal' });
+    // V99 (FR-99-04): not among the first fields.
+    await userEvent.click(within(dialog).getByRole('button', { name: /^More details/ }));
     await userEvent.click(within(dialog).getByRole('combobox', { name: 'Status' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Completed' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
@@ -279,7 +357,6 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
   it('shows archived goals on request, restores one, and permanently deletes another', async () => {
     const old = aGoal({ id: 19, dreamId: 1, title: 'Old goal', archived: true });
     vi.mocked(goalApi.listGoals).mockImplementation(async (_token, includeArchived) => (includeArchived ? [conceptNote, old] : [conceptNote]));
-    vi.mocked(goalApi.restoreGoal).mockResolvedValue(undefined);
     vi.mocked(goalApi.permanentlyDeleteGoal).mockResolvedValue(undefined);
     renderPage(<GoalsPage />);
     await screen.findByText('Prepare one concept note');
@@ -288,7 +365,7 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
     expect(row('Old goal')).toHaveClass('row-archived');
     await userEvent.click(within(row('Old goal')).getByRole('button', { name: 'Goal actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Restore' }));
-    expect(goalApi.restoreGoal).toHaveBeenCalledWith('token', 19);
+    expect(archiveApi.restoreRecords).toHaveBeenCalledWith('token', { items: [{ kind: 'GOAL', id: 19 }] });
     await userEvent.click(within(row('Old goal')).getByRole('button', { name: 'Goal actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Delete permanently' }));
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Delete/ }));
@@ -334,7 +411,7 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
       const moonshot = screen.getByRole('button', { name: 'Train four days a week' }).closest('article') as HTMLElement;
       expect(within(moonshot).getByText(/Moonshot goal/)).toBeInTheDocument();
       await userEvent.click(within(card).getByRole('button', { name: /^Status of Learn AI research tools/ }));
-      await userEvent.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: /In Progress/ }));
+      await userEvent.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: /In progress/ }));
       await waitFor(() => expect(goalApi.updateGoalStatus).toHaveBeenCalledWith('token', 11, 'IN_PROGRESS'));
       await userEvent.click(within(card).getByRole('button', { name: 'Goal actions' }));
       expect(screen.getByRole('menuitem', { name: 'Move up' })).toBeInTheDocument();

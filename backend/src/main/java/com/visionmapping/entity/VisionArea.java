@@ -20,12 +20,13 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A major life or work area, such as Career or Health: the top of the method's
  * hierarchy (Vision Area → Dream → Goal → Step → Task). Its status and archive
  * flag change only through {@link #changeStatus}, {@link #archive} and
- * {@link #restore}, so a restored area always comes back as Paused.
+ * {@link #restore}.
  */
 @Getter
 @Setter
@@ -34,7 +35,7 @@ import lombok.Setter;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Entity
 @Table(name = "vision_areas")
-public class VisionArea extends BaseAuditableEntity {
+public class VisionArea extends HideableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -83,6 +84,12 @@ public class VisionArea extends BaseAuditableEntity {
     @Setter(AccessLevel.NONE)
     private boolean archived;
 
+    /** V102 (FR-102-07): the status it had when it was archived, or null when that is not known. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status_before_archive", length = 40)
+    @Setter(AccessLevel.NONE)
+    private LifecycleStatus statusBeforeArchive;
+
     /** A status the participant chose. The decision gate is checked by the service. */
     public void changeStatus(LifecycleStatus newStatus) {
         status = Objects.requireNonNull(newStatus, "status");
@@ -90,21 +97,49 @@ public class VisionArea extends BaseAuditableEntity {
 
     /** Rule 12: hidden, never deleted, and marked Archived. Children are archived by ArchiveCascade. */
     public void archive() {
+        archive(null);
+    }
+
+    /** V102 (FR-102-01): the same, and marks it as part of what one action archived; an earlier mark stays. */
+    public void archive(@Nullable String group) {
+        if (!archived) {
+            statusBeforeArchive = status == LifecycleStatus.ARCHIVED ? null : status;
+            joinArchiveGroup(group);
+        }
         status = LifecycleStatus.ARCHIVED;
         archived = true;
     }
 
     /**
-     * Brings an archived vision area back. Its status before the archive is not kept,
-     * so it returns as Paused rather than silently Active.
+     * Brings an archived vision area back with the status it had before (V102,
+     * FR-102-07), or as Paused when that is not known. A status chosen while it
+     * was archived stays.
      */
     public void restore() {
         if (!archived) {
             return;
         }
         archived = false;
+        leaveArchiveGroup();
         if (status == LifecycleStatus.ARCHIVED) {
-            status = LifecycleStatus.PAUSED;
+            status = statusBeforeArchive == null ? LifecycleStatus.PAUSED : statusBeforeArchive;
         }
+        statusBeforeArchive = null;
+    }
+
+    @Override
+    public com.visionmapping.entity.enums.ArchivedKind hideableKind() {
+        return com.visionmapping.entity.enums.ArchivedKind.VISION_AREA;
+    }
+
+    @Override
+    public String visibleName() {
+        return getName();
+    }
+
+    @Override
+    @Nullable
+    public HideableEntity visibilityParent() {
+        return null;
     }
 }

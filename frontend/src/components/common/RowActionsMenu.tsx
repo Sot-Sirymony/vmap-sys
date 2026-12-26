@@ -2,8 +2,11 @@ import { useState, type MouseEvent } from 'react';
 import { MoreVertical } from 'lucide-react';
 import IconButton from '@mui/material/IconButton';
 import Menu from '@mui/material/Menu';
+import Divider from '@mui/material/Divider';
 import MenuItem from '@mui/material/MenuItem';
 import { ConfirmDialog } from './ConfirmDialog';
+import { VisibilityControl, type VisibilityTarget } from './VisibilityControl';
+import { useOptionalToast } from '../../context/ToastContext';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
 
@@ -25,11 +28,12 @@ type RowActionsMenuProps = {
   /**
    * Confirmation text shown before archiving. A function may fetch it lazily
    * (e.g. cascade counts from the archive-impact endpoint). Falls back to a
-   * generic message.
+   * generic message. V102 (FR-102-09): `false` archives with this one press,
+   * for a record with nothing under it, because Undo follows.
    */
-  confirmArchive?: string | (() => Promise<string>);
-  /** Confirmation text shown before permanently deleting. Falls back to a generic warning. */
-  confirmDelete?: string;
+  confirmArchive?: false | string | (() => Promise<string>);
+  /** Confirmation text shown before permanently deleting, or a function that fetches it (FR-102-10). Falls back to a generic warning. */
+  confirmDelete?: string | (() => Promise<string>);
   /**
    * Extra menu items shown (for a live record) above Edit — e.g. "Add goal" on a
    * dream, which jumps to creating its child. Hidden once archived, where the
@@ -37,12 +41,16 @@ type RowActionsMenuProps = {
    */
   extraActions?: { label: string; onClick: () => void }[];
   label?: string;
+  /** V102.1: the record's eye, before the menu. */
+  visibility?: VisibilityTarget;
 };
 
-export function RowActionsMenu({ onEdit, onArchive, onRestore, onDeletePermanently, archived = false, confirmArchive, confirmDelete, extraActions = [], label = 'Row actions' }: RowActionsMenuProps) {
+export function RowActionsMenu({ onEdit, onArchive, onRestore, onDeletePermanently, archived = false, confirmArchive, confirmDelete, extraActions = [], label = 'Row actions', visibility }: RowActionsMenuProps) {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [confirmMessage, setConfirmMessage] = useState<string | null>(null);
   const [deleteMessage, setDeleteMessage] = useState<string | null>(null);
+
+  const { showToast } = useOptionalToast();
 
   function handleOpen(event: MouseEvent<HTMLElement>) {
     event.stopPropagation();
@@ -53,8 +61,26 @@ export function RowActionsMenu({ onEdit, onArchive, onRestore, onDeletePermanent
     setAnchorEl(null);
   }
 
+  async function handleDeleteClick() {
+    handleClose();
+    setDeleteMessage(typeof confirmDelete === 'string' ? confirmDelete : DEFAULT_DELETE_MESSAGE);
+    if (typeof confirmDelete === 'function') {
+      const message = await confirmDelete();
+      // Not when the question was closed before the numbers came.
+      setDeleteMessage((current) => (current === null ? null : message));
+    }
+  }
+
   async function handleArchiveClick() {
     handleClose();
+    if (confirmArchive === false) {
+      try {
+        await onArchive();
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : tr('Unable to archive.'), { kind: 'error' });
+      }
+      return;
+    }
     if (typeof confirmArchive === 'function') {
       // Show the dialog immediately with the fallback text, then swap in the
       // fetched message so a slow impact call never blocks the dialog.
@@ -71,16 +97,19 @@ export function RowActionsMenu({ onEdit, onArchive, onRestore, onDeletePermanent
 
   return (
     <>
+      {visibility && <VisibilityControl {...visibility} />}
       <IconButton size="small" onClick={handleOpen} aria-label={label}>
         <MoreVertical size={ICON_SIZE.control} />
       </IconButton>
       <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleClose}>
         {archived ? ([
           onRestore && <MenuItem key="restore" onClick={() => { handleClose(); onRestore(); }}>{tr('Restore')}</MenuItem>,
+          // FR-102-10: apart from Restore, so one is not pressed for the other.
+          onRestore && onDeletePermanently && <Divider key="apart" />,
           onDeletePermanently && (
             <MenuItem
               key="delete"
-              onClick={() => { handleClose(); setDeleteMessage(confirmDelete ?? DEFAULT_DELETE_MESSAGE); }}
+              onClick={() => void handleDeleteClick()}
               sx={{ color: 'error.main' }}
             >
               {tr('Delete permanently')}

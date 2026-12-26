@@ -1,5 +1,6 @@
 package com.visionmapping.service;
 
+import static com.visionmapping.entity.HideableEntity.inView;
 import com.visionmapping.dto.response.AttitudeCheckInResponse;
 import com.visionmapping.dto.response.DailyPlanResponse.Item;
 import com.visionmapping.dto.response.DailyPlanResponse.ItemRef;
@@ -16,6 +17,7 @@ import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.exception.ResourceNotFoundException;
 import com.visionmapping.mapper.VisionMappingMapper;
 import com.visionmapping.repository.AttitudeCheckInRepository;
+import com.visionmapping.repository.DreamRepository;
 import com.visionmapping.repository.DreamReviewRhythmRepository;
 import com.visionmapping.repository.ReviewRepository;
 import com.visionmapping.repository.TaskItemRepository;
@@ -66,6 +68,7 @@ public class DailyPlanService {
     private final ActivityService activityService;
     private final ReviewRhythmService reviewRhythms;
     private final DreamReviewRhythmRepository rhythmRepository;
+    private final DreamRepository dreamRepository;
     private final Clock clock;
 
     public DailyPlanResponse planFor(LocalDate date) {
@@ -140,9 +143,9 @@ public class DailyPlanService {
         Instant from = date.atStartOfDay(zone).toInstant();
         Instant to = date.plusDays(1).atStartOfDay(zone).toInstant();
         return Stream.concat(
-                        visionStepRepository.findCompletedBetween(userId, from, to).stream()
+                        inView(visionStepRepository.findCompletedBetween(userId, from, to)).stream()
                                 .map(step -> new Done(step.getCompletedAt(), toItem(step, date))),
-                        taskItemRepository.findCompletedBetween(userId, from, to).stream()
+                        inView(taskItemRepository.findCompletedBetween(userId, from, to)).stream()
                                 .map(task -> new Done(task.getCompletedAt(), toItem(task, date))))
                 .sorted(Comparator.comparing(Done::at))
                 .map(Done::item)
@@ -194,8 +197,8 @@ public class DailyPlanService {
     /** Takes the user explicitly because the reminder job runs with nobody signed in. */
     public List<Item> itemsFor(Long userId, LocalDate date) {
         return Stream.concat(
-                        visionStepRepository.findDueForDailyPlan(userId, date, NOT_ACTIONABLE).stream().map(step -> toItem(step, date)),
-                        taskItemRepository.findDueForDailyPlan(userId, date, NOT_ACTIONABLE).stream().map(task -> toItem(task, date)))
+                        inView(visionStepRepository.findDueForDailyPlan(userId, date, NOT_ACTIONABLE)).stream().map(step -> toItem(step, date)),
+                        inView(taskItemRepository.findDueForDailyPlan(userId, date, NOT_ACTIONABLE)).stream().map(task -> toItem(task, date)))
                 .sorted(Comparator.comparing(Item::priority).reversed()
                         .thenComparing(Item::dueDate)
                         .thenComparing(Item::title))
@@ -205,11 +208,17 @@ public class DailyPlanService {
     /**
      * V76 (FR-76-41, D-76-7): with a weekly review day on any active dream, due from that day until the review is
      * written; without one, seven days after the last. A weekly review that names no dream looks back at every dream.
+     * V99 (D-99-5, BR-99-3): never before the person has a dream, and the first one seven days after the first dream.
      */
     public boolean weeklyReviewDueFor(Long userId, LocalDate date) {
+        LocalDate lastReview = lastWeeklyReview(userId);
+        LocalDate firstDream = firstDreamSaved(userId);
+        if (firstDream == null || (lastReview == null && firstDream.plusDays(WEEKLY_REVIEW_INTERVAL_DAYS).isAfter(date))) {
+            return false;
+        }
         boolean chosen = rhythmRepository.findByUser_IdAndDream_ArchivedFalse(userId).stream().anyMatch(rhythm -> rhythm.getWeeklyDay() != null);
         if (!chosen) {
-            return weeklyReviewDue(lastWeeklyReview(userId), date);
+            return weeklyReviewDue(lastReview, date);
         }
         return reviewRhythms.dueFor(userId, date).stream()
                 .filter(due -> ReviewType.WEEKLY.name().equals(due.reviewType()))
@@ -218,6 +227,14 @@ public class DailyPlanService {
                                 userId, ReviewType.WEEKLY, due.dueSince().atStartOfDay()));
     }
 
+    @Nullable
+    private LocalDate firstDreamSaved(Long userId) {
+        return dreamRepository.findFirstByUser_IdOrderByCreatedAtAsc(userId)
+                .map(dream -> LocalDate.ofInstant(dream.getCreatedAt(), clock.getZone()))
+                .orElse(null);
+    }
+
+    @Nullable
     private LocalDate lastWeeklyReview(Long userId) {
         return reviewRepository
                 .findFirstByUser_IdAndReviewTypeAndArchivedFalseAndDraftFalseOrderByReviewDateDesc(userId, ReviewType.WEEKLY)

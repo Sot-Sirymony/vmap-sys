@@ -244,7 +244,7 @@ export function ActionDialog({
         </label>
         <p className="field-full field-hint">{followText}</p>
         <FormError failure={error} />
-        <div className="field-full row-actions">
+        <div className="field-full row-actions dialog-actions">
           <Button type="submit" disabled={saving || !title.trim() || !owner.trim() || !date || placeMissing || checklistMissing}>
             {kind === 'TASK' ? tr('Add task') : tr('Add step')}
           </Button>

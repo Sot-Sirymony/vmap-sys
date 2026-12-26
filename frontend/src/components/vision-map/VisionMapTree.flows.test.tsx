@@ -2,6 +2,8 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as archiveApi from '../../api/archiveApi';
+import { mockArchiveApi } from '../../test/archive';
 import { expectErrorInDialog } from '../../test/dialogErrors';
 import * as dreamApi from '../../api/dreamApi';
 import * as goalApi from '../../api/goalApi';
@@ -13,6 +15,7 @@ import type { Dream, Goal, TaskItem, VisionStep } from '../../types/vision';
 import { DECISION_CHECKLIST_QUESTIONS } from '../../utils/enumLabels';
 import { VisionMapTree } from './VisionMapTree';
 
+vi.mock('../../api/archiveApi');
 vi.mock('../../api/dreamApi');
 vi.mock('../../api/goalApi');
 vi.mock('../../api/stepApi');
@@ -68,11 +71,15 @@ const menu = async (title: string, label: string) => userEvent.click(within(item
 /** FR-47-09: add rows open on demand, from the "+ Add …" link at the end of a parent's children. */
 const openAdd = async (kind: 'goal' | 'step' | 'task', parent: string) => userEvent.click(screen.getByRole('button', { name: `Add ${kind} to ${parent}` }));
 /** FR-47-08: tick boxes show in Select mode. */
-const selectMode = async () => userEvent.click(screen.getByRole('button', { name: 'Select' }));
+const selectMode = async () => {
+  await userEvent.click(screen.getByRole('button', { name: 'View' }));
+  await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Select' }));
+};
 
 describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockArchiveApi();
     localStorage.clear();
     for (const module of [dreamApi, goalApi, stepApi, taskApi]) {
       for (const value of Object.values(module)) {
@@ -224,7 +231,7 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     };
     await pick('Prepare one concept note', 'Waiting');
     expect(goalApi.updateGoalStatus).toHaveBeenCalledWith('token', 10, 'WAITING');
-    await pick('Search literature', 'In Progress');
+    await pick('Search literature', 'In progress');
     expect(stepApi.updateStepStatus).toHaveBeenCalledWith('token', 20, 'IN_PROGRESS');
     await pick('Become a researcher', 'Paused');
     expect(dreamApi.updateDream).toHaveBeenCalledWith('token', 1, expect.objectContaining({ status: 'PAUSED' }));
@@ -292,19 +299,19 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     renderTree();
     await menu('Learn AI research tools', 'Goal actions');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
-    expect(await screen.findByText(/also archives 2 step\(s\) and 2 task\(s\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/also archives 2 steps and 2 tasks/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
     expect(goalApi.archiveGoal).toHaveBeenCalledWith('token', 11);
 
     await menu('Search literature', 'Step actions');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
-    expect(await screen.findByText(/also archives 2 task\(s\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/also archives 2 tasks/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
     expect(stepApi.archiveStep).toHaveBeenCalledWith('token', 20);
 
     await menu('Search PubMed', 'Task actions');
+    // V102 (FR-102-09): a single task goes with one press; Undo follows.
     await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Archive' }));
     expect(taskApi.archiveTask).toHaveBeenCalledWith('token', 30);
   });
 
@@ -379,7 +386,7 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
       expect(screen.getByRole('button', { name: 'Restore selected (1)' })).toBeInTheDocument();
     });
 
-    it('restores every ticked archived row, parents first', async () => {
+    it('restores every ticked archived row in one request, parents first (V102, NFR-102-01)', async () => {
       const { onDataChange } = renderTree(archivedPlan());
       await selectMode();
       await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search PubMed' }));
@@ -388,12 +395,10 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
       await userEvent.click(screen.getByRole('button', { name: 'Restore selected (3)' }));
 
       await waitFor(() => expect(onDataChange).toHaveBeenCalled());
-      expect(goalApi.restoreGoal).toHaveBeenCalledWith('token', 11);
-      expect(stepApi.restoreStep).toHaveBeenCalledWith('token', 20);
-      expect(taskApi.restoreTask).toHaveBeenCalledWith('token', 30);
-      const order = (fn: unknown) => vi.mocked(fn as () => void).mock.invocationCallOrder[0];
-      expect(order(goalApi.restoreGoal)).toBeLessThan(order(stepApi.restoreStep));
-      expect(order(stepApi.restoreStep)).toBeLessThan(order(taskApi.restoreTask));
+      expect(archiveApi.restoreRecords).toHaveBeenCalledTimes(1);
+      expect(archiveApi.restoreRecords).toHaveBeenCalledWith('token', {
+        items: [{ kind: 'GOAL', id: 11 }, { kind: 'STEP', id: 20 }, { kind: 'TASK', id: 30 }],
+      });
       expect(screen.queryByRole('button', { name: /Restore selected/ })).not.toBeInTheDocument();
     });
 
@@ -404,7 +409,7 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
       await userEvent.click(screen.getByRole('checkbox', { name: 'Select Search PubMed' }));
       await userEvent.click(screen.getByRole('button', { name: 'Delete permanently (2)' }));
       const dialog = await screen.findByRole('dialog');
-      expect(dialog).toHaveTextContent('Delete 2 archived item(s) for good? Everything under them is deleted too. This cannot be undone.');
+      expect(dialog).toHaveTextContent('Delete 2 archived items for good? Everything under them is deleted too. This cannot be undone.');
       await userEvent.click(within(dialog).getByRole('button', { name: 'Delete permanently' }));
 
       await waitFor(() => expect(onDataChange).toHaveBeenCalled());
@@ -457,21 +462,21 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     });
     await menu('Learn AI research tools', 'Goal actions');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Restore' }));
-    expect(goalApi.restoreGoal).toHaveBeenCalledWith('token', 11);
+    expect(archiveApi.restoreRecords).toHaveBeenCalledWith('token', { items: [{ kind: 'GOAL', id: 11 }] });
     await menu('Search literature', 'Step actions');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Delete permanently' }));
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Delete/ }));
     expect(stepApi.permanentlyDeleteStep).toHaveBeenCalledWith('token', 20);
     await menu('Search PubMed', 'Task actions');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Restore' }));
-    expect(taskApi.restoreTask).toHaveBeenCalledWith('token', 30);
+    expect(archiveApi.restoreRecords).toHaveBeenCalledWith('token', { items: [{ kind: 'TASK', id: 30 }] });
   });
 
   it('archives and permanently deletes the dream itself', async () => {
     const { unmount } = renderTree();
     await menu('Become a researcher', 'Dream actions');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
-    expect(await screen.findByText(/2 goal\(s\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/2 goals, 2 steps and 2 tasks/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
     expect(dreamApi.archiveDream).toHaveBeenCalledWith('token', 1);
     unmount();
@@ -479,7 +484,7 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     renderTree({ dream: { ...dream, archived: true } });
     await menu('Become a researcher', 'Dream actions');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Restore' }));
-    expect(dreamApi.restoreDream).toHaveBeenCalledWith('token', 1);
+    expect(archiveApi.restoreRecords).toHaveBeenCalledWith('token', { items: [{ kind: 'DREAM', id: 1 }] });
   });
 
   it('moves through the tree with the arrow keys, collapses and expands, and renames with Enter', async () => {
@@ -578,7 +583,7 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     expect(goalApi.permanentlyDeleteGoal).toHaveBeenCalledWith('token', 10);
     await menu('Search literature', 'Step actions');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Restore' }));
-    expect(stepApi.restoreStep).toHaveBeenCalledWith('token', 20);
+    expect(archiveApi.restoreRecords).toHaveBeenCalledWith('token', { items: [{ kind: 'STEP', id: 20 }] });
     await deleteVia('Become a researcher', 'Dream actions');
     await waitFor(() => expect(onDreamPermanentlyDeleted).toHaveBeenCalled());
   });

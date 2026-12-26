@@ -2181,3 +2181,126 @@ trying again helps, `retry_after_seconds`. `apply_plan_changes` saves what it ca
 
 Settings: `BATCH_PARALLEL` (3 items at once on a server), `BATCH_BACKGROUND` (`true`), `BATCH_CRON` (every 15 seconds, looks
 for work left by a restart). Migration `V179` adds `plan_batches`, `plan_batch_items` and `connector_requests`.
+
+## Archive and restore (V102)
+
+What one action archives, one action restores. `DELETE /{resource}/{id}` and `POST /{resource}/{id}/archive` on vision areas,
+dreams, goals, steps and tasks give the record and all that is archived with it one new mark. A record that was already
+archived keeps its own.
+
+| Method | Path | Body | What it does |
+| --- | --- | --- | --- |
+| POST | `/api/{resource}/{id}/restore?includeBelow=false` | | 204, as before. **Changed:** it brings back the record's whole group and the archived records above it. For a record that only went with another one it brings back that record and what stood under it. A record archived before V102 has no mark: it comes back alone, unless `includeBelow=true`, which also brings back the archived records under it |
+| GET | `/api/{resource}/{id}/restore-impact` | | What a restore would do, the counterpart of `archive-impact`: `comesBack`, `staysBelow` (back only with `includeBelow`), `archivedAlone` (archived on their own, never brought back by this), `staysInGroup`, `everythingBelow` (what a permanent delete takes along) and `ask` (whether to ask the person first). Each holds `visionAreas`, `dreams`, `goals`, `steps`, `tasks`, `partners` |
+| POST | `/api/v1/archive/restore` | `{ items: [{ kind, id }], groups: [text], includeBelow }` | Restores several records, or whole groups, together: `{ restored, stillArchived, openGroups, records }`. `kind` is `VISION_AREA`, `DREAM`, `GOAL`, `STEP`, `TASK` or `PARTNER`. `openGroups` sent back as `groups` restores the rest |
+| POST | `/api/v1/archive/undo-restore` | `{ records }` from the answer above | 204. Archives exactly those records again, with their marks and reasons. 400 when something new stands under one of them |
+
+`{resource}` is `vision-areas`, `dreams`, `goals`, `steps` or `tasks`. Every call saves all of it or nothing. A record of someone
+else answers 404 and changes nothing.
+
+A vision area or dream comes back with the status it had; `PAUSED` only when that is not known. Archiving and restoring
+change no other status: archiving the last open task of a step no longer completes the step or its goal. A partner
+archived with the step that created it (`removePartner=true`) comes back with the step.
+
+**Connector (MCP).** `restore_item` follows the same rules and answers with the numbers. When records from before V102 lie under
+the item it restores nothing: it answers `restored: false`, the numbers and a question for the person. Call it again with
+`include_below` true or false for their answer. `undo_change` of an archive brings back all of it.
+
+Migration `V180` adds the optional columns `archive_group` (vision areas, dreams, goals, steps, tasks, partners) and
+`status_before_archive` (vision areas, dreams). It changes no existing row.
+
+## One truth (V102)
+
+`GET /api/dashboard` has a new part `signals`, decided by the same rules as `GET /api/reports/management`:
+`{ blocked, blockedTasks, blockedSteps, goalsOffTrack, goalsAtRisk, criticalObstacles,
+hiddenCriticalObstacles }`. `blocked` is the blocked tasks and the
+blocked steps together; a step is blocked by an open critical obstacle on it or on one of its tasks. The lists hold
+`{ id, title, where, reason }` and leave out what is hidden (V102.1): `blocked` counts it all the same, and
+`hiddenCriticalObstacles` says how many critical obstacles are not in the list. All fields of before keep their meaning, `blockedTasks` (a number, tasks only) included.
+
+The Management report's `headline` has a new `blockedSteps`; it is null in a report saved before V102.
+
+## Search (V98)
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| GET | `/api/v1/search?q=…` | Finds the signed-in person's records by a part of the title or name, or of the code, in any letter case. At most 5 of each kind, in the order of the kinds below |
+
+Each result is `{ kind, id, code, title, parentTitle }`. `kind` is `VISION_AREA`, `DREAM`, `GOAL`, `STEP`, `TASK`, `OBSTACLE`, `PARTNER`,
+`RESOURCE` or `MESSAGE`; `code` and `parentTitle` are left out when there are none. A message is found by its subject.
+
+- Fewer than 2 characters give an empty list; more than 200 answer 400. `%` and `_` are ordinary characters.
+- Only the person's own records, never archived ones, and only the kinds their role may open. Journal entries, gratitude, reviews and
+  other private reflections are never searched.
+- `q` is never written to a log.
+
+`GET /api/v1/nav/preferences` has a new field, `knewOldOrder`: true for an account from before V77, which is told
+once about the new order.
+
+## Show and hide (V102.1)
+
+```text
+PATCH /api/vision-areas/{id}/visibility
+PATCH /api/dreams/{id}/visibility
+PATCH /api/goals/{id}/visibility
+PATCH /api/steps/{id}/visibility
+PATCH /api/tasks/{id}/visibility
+```
+
+Body `{"hidden": true}`. The answer gives `hidden`, `hiddenBy` and how many `dreams`, `goals`, `steps` and `tasks` under
+the record follow it. An archived record cannot be hidden or shown (400); another person's record is 404.
+
+- Records of the five levels carry `hidden` (their own setting) and `hiddenBy` (the highest hidden record, themselves
+  included: `kind`, `id`, `code`, `title`; null when in view).
+- `GET /api/tasks?includeHidden=false` leaves out what is out of view, on the server, so page totals match. Default `true`.
+- `GET /api/search?q=…` leaves hidden plan records out; add `includeHidden=true` to find them.
+- `GET /api/dashboard`: `attention.hiddenNeedingAttention` counts blocked tasks and critical obstacles on hidden records.
+- Claude connector: `set_visibility` (write access); plan records say `hidden` and `hidden_with`.
+
+## Changing records and Undo (V103)
+
+`POST /api/v1/record-changes` changes one field of up to 100 records of the signed-in user. Each record is saved on its
+own and answered; one refusal does not stop the others.
+
+```json
+{
+  "changes": [{ "kind": "TASK", "id": 12, "field": "PRIORITY", "from": "MEDIUM", "to": "HIGH" }],
+  "blockerReason": null, "changeNote": null, "confirmed": false, "rootCause": null
+}
+```
+
+| Part | Values |
+|---|---|
+| `kind` | `TASK`, `STEP`, `GOAL`, `DREAM`, `OBSTACLE`, `PARTNER` |
+| `field` | `STATUS`, `PRIORITY`, `SEVERITY` (obstacles), `DATE` |
+| `from`, `to` | The name of the value, or a date as `yyyy-MM-dd`; null for no date. `from` is what the person saw |
+| `blockerReason` | Saved on a task moving to Blocked that has none |
+| `changeNote` | The answer to "What changed?" |
+| `confirmed` | Completes a goal whose steps are still open |
+| `rootCause` | Saved on an obstacle moving to Resolved without one |
+
+The answer is `{ "results": [...] }`. Each result has `saved`, the `record` (as saved, or as it is now), the `related`
+records the server changed with it, and for a refusal a `code` and `reason`: `ARCHIVED`, `CHANGED_ELSEWHERE` (with
+`current`), `NEEDS_REASON`, `NEEDS_TASK`, `OPEN_STEPS`, `NEEDS_WHY`, `NEEDS_DECISION_CHECK`, `NEEDS_ROOT_CAUSE`,
+`NEEDS_FORM`, `DATE_BEFORE_CHILD` and `DATE_BEFORE_START` (with `suggestion`), `DATE_REQUIRED`, `NOT_FOUND`, `RULE`,
+`FAILED`. A saved task dated after its step has `warning.code` `AFTER_STEP_DATE`.
+
+`POST /api/v1/record-changes/undo` takes `{ "entries": [...] }`, the `undo` texts of an earlier answer unchanged. They are
+signed and belong to one person. A record changed again since is left as it is and named.
+
+## Coach and admin pages (V104)
+
+- `GET /api/coach/participants`: each participant also has `riskCodes` (`FEWER_FINISHED`, `SLIPPING`, `OVERDUE`,
+  `ATTITUDE`), `lastCommentAt` (the newest comment by the signed-in coach, or null), `neverStarted`, `joinedAt` and
+  `journalsShared`.
+- `GET /api/nav/attention`: `openAlerts` counts the open wellbeing alerts the caller is the one to see; 0 without coaching
+  rights. The open alerts of a cohort follow it to a new coach.
+- `GET /api/admin/security-events`: `type` may be repeated; `accountId` lists the events of one account. The answer's
+  `accountNames` (account number to name) is filled only for a caller with *View users*; a number without a name is an
+  account that no longer exists.
+- The reason for resetting two-step sign-in or removing biometric devices may have 300 characters.
+
+## Orbit theme (V102.2)
+
+`/api/preferences/appearance`: `themePreset` also accepts `ORBIT`, and `interfaceStyle` also accepts `ORBIT`. No other
+change.

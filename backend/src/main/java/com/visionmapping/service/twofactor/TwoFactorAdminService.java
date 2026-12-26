@@ -125,7 +125,7 @@ public class TwoFactorAdminService {
         requirement.afterReset(person);
         String why = reason == null ? "" : reason.trim();
         securityEvents.record(SecurityEventType.TWO_FACTOR_RESET_BY_ADMIN, SecurityOutcome.SUCCESS, "user", userId,
-                why.length() > 200 ? why.substring(0, 200) : why);
+                why.length() > 300 ? why.substring(0, 300) : why);
         accountNotices.changed(AccountNotice.Kind.TWO_FACTOR_CHANGED, person, null, "reset by an administrator");
     }
 }

@@ -61,6 +61,10 @@ export type ObstaclePlacement = 'TASK' | 'STEP' | 'NONE';
 export type ScheduleMode = 'BOTTOM_UP' | 'TOP_DOWN_FIXED';
 
 export type VisionArea = {
+  /** V102.1: its own setting. */
+  hidden?: boolean;
+  /** V102.1: the highest hidden record, itself included; absent or null when it is in view. */
+  hiddenBy?: HiddenBy | null;
   id: number;
   code: string;
   name: string;
@@ -87,6 +91,10 @@ export type VisionAreaRequest = {
 };
 
 export type Dream = {
+  /** V102.1: its own setting. */
+  hidden?: boolean;
+  /** V102.1: the highest hidden record, itself included; absent or null when it is in view. */
+  hiddenBy?: HiddenBy | null;
   /** V66 (D-66-3): the current dream. */
   current?: boolean;
   id: number;
@@ -176,6 +184,10 @@ export type DreamRequest = {
 };
 
 export type Goal = {
+  /** V102.1: its own setting. */
+  hidden?: boolean;
+  /** V102.1: the highest hidden record, itself included; absent or null when it is in view. */
+  hiddenBy?: HiddenBy | null;
   /** V66 (D-66-7): the goal's own life area. */
   visionAreaId?: number | null;
   id: number;
@@ -232,6 +244,10 @@ export type GoalRequest = {
 };
 
 export type VisionStep = {
+  /** V102.1: its own setting. */
+  hidden?: boolean;
+  /** V102.1: the highest hidden record, itself included; absent or null when it is in view. */
+  hiddenBy?: HiddenBy | null;
   /** V66 (GS-FR-06): backup path, switch sign, path in use (MAIN or BACKUP) and planned week (a Monday). */
   backupPath?: string | null;
   switchTrigger?: string | null;
@@ -316,6 +332,10 @@ export type GapStepResult = {
 };
 
 export type TaskItem = {
+  /** V102.1: its own setting. */
+  hidden?: boolean;
+  /** V102.1: the highest hidden record, itself included; absent or null when it is in view. */
+  hiddenBy?: HiddenBy | null;
   id: number;
   code: string;
   stepId: number;
@@ -1051,6 +1071,12 @@ export type CoachParticipant = {
   riskReasons: string[];
   // AI-NFR-03: AI summaries and drafts about them need their own AI consent.
   aiConsent: boolean;
+  // V104 (FR-104-03 to FR-104-06): what the coach's list orders, filters and words by.
+  riskCodes: string[];
+  lastCommentAt: string | null;
+  neverStarted: boolean;
+  joinedAt: string;
+  journalsShared: boolean;
 };
 
 /** Journal lists are null unless the participant shares them (D-8). */
@@ -1498,6 +1524,24 @@ export type DashboardSummary = {
   gratitude: DashboardGratitude;
   // V27 SR-FR-13: the Streamline card.
   streamline?: import('./streamline').StreamlineDashboard | null;
+  /** V102: late, blocked and off track by the rules of the Management report. */
+  signals?: DashboardSignals;
+};
+
+/** V102: one task, step or obstacle, where it stands and what holds it up. */
+export type SignalItem = { id: number; title: string; where: string | null; reason: string | null };
+
+export type DashboardSignals = {
+  /** Blocked tasks and blocked steps together. */
+  blocked: number;
+  blockedTasks: SignalItem[];
+  blockedSteps: SignalItem[];
+  goalsOffTrack: number;
+  goalsAtRisk: number;
+  /** Every open critical obstacle, also one that is not on a step yet. */
+  criticalObstacles: SignalItem[];
+  /** V102.1: critical obstacles on hidden records; counted, never named. */
+  hiddenCriticalObstacles?: number;
 };
 
 /** FR-59.2: a rolling 7-day count plus the 2-3 most recent entries. */
@@ -1524,6 +1568,8 @@ export type DashboardAttention = {
   inactiveMoonshotDreams: Dream[];
   // FR-37.1: areas with an active goal but no recent progress while others moved.
   starvedVisionAreas: VisionArea[];
+  /** V102.1: blocked tasks and critical obstacles on hidden records. */
+  hiddenNeedingAttention?: number;
   // V17 BL-FR-07: active obstacles that are not on a step yet.
   unplacedObstacleCount?: number;
   /** V44 (FR-33): open obstacles and pending partners with no open next action. */
@@ -2740,6 +2786,8 @@ export type ManagementReport = {
     blockedTasks: number;
     openBlockers: number;
     dueSoonTasks: number;
+    /** V102: steps with an open critical blocker; missing in a report saved before V102. */
+    blockedSteps?: number | null;
   };
   tasksByStatus: Record<WorkStatus, number>;
   openTasksByPriority: { priority: Priority; onTrack: number; overdue: number }[];
@@ -3273,4 +3321,23 @@ export type WeekPlan = {
   tasksDone: { planned: number; done: number; percent?: number | null };
   tasks: WeekPlanTask[];
   steps: { id: number; code: string; title: string; goalTitle: string; status: WorkStatus }[];
+};
+
+/** V102.1: the highest hidden record above, or the record itself. */
+export type HiddenBy = {
+  kind: PlanRecordKind;
+  id: number;
+  code: string;
+  title: string;
+};
+
+export type PlanRecordKind = 'VISION_AREA' | 'DREAM' | 'GOAL' | 'STEP' | 'TASK';
+
+export type VisibilityResult = {
+  hidden: boolean;
+  hiddenBy?: HiddenBy | null;
+  dreams: number;
+  goals: number;
+  steps: number;
+  tasks: number;
 };

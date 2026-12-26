@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import { followUpsBySource } from '../components/follow-ups/FollowUpHistory';
@@ -27,23 +27,26 @@ import { listTasks } from '../api/taskApi';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
+import { useBulkChange } from '../hooks/useBulkChange';
+import { usePhoneSelect } from '../hooks/usePhoneSelect';
+import { useRowChange, type RowChangeConfig } from '../hooks/useRowChange';
+import { RowNoteLine, ValueCell } from '../components/common/RowValue';
 import { Button } from '../components/common/Button';
 import { ColumnsChooser } from '../components/common/ColumnsChooser';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { DataTable } from '../components/common/DataTable';
-import { FilterPanel } from '../components/common/FilterPanel';
-import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
+import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
+import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
-import { SearchBar } from '../components/common/SearchBar';
-import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { SummaryStrip } from '../components/common/SummaryStrip';
 import { StatusBoard } from '../components/common/StatusBoard';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { JourneyActions } from '../components/support/JourneyHeader';
 import { useSupportDrawer } from '../components/support/useSupportDrawer';
+import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { useAuth } from '../context/AuthContext';
 import { GetHelpDialog } from '../components/obstacles/GetHelpDialog';
 import { ActionDialog, HelperActionSummary, actionIsOpen } from '../components/obstacles/HelperAction';
@@ -51,11 +54,12 @@ import { useConvertToNextAction } from '../hooks/useConvertToNextAction';
 import { useStoredState } from '../hooks/useStoredState';
 import { suggestForObstacle } from '../utils/nextActionSuggestion';
 import { useCrudEntity } from '../hooks/useCrudEntity';
+import { useListAddress } from '../hooks/useListAddress';
 import { useNavigate, useSearchParams } from 'react-router';
-import { useUrlFilter } from '../hooks/useUrlFilter';
 import type { BlockedTask, Dream, Goal, Helper, Obstacle, ObstacleRequest, ObstacleStatus, Partner, TaskItem, VisionStep } from '../types/vision';
 import { whoCouldHelp } from '../utils/helperCategories';
 import { obstacleStatusLabels, obstacleTypeLabels, severityLabels } from '../utils/enumLabels';
+import { idOf, isLetter, oneOf } from '../utils/listFilters';
 import { matchesSearch } from '../utils/search';
 import { canTurnIntoStep, needsPlacing, placementText } from '../utils/obstaclePlacement';
 import { severityRank, letterRankFilterOptions } from '../utils/sortRank';
@@ -63,9 +67,7 @@ import { PageSection } from './PageSection';
 import { GapStepDialog } from '../components/coaching/GapStepDialog';
 import { tr } from '../i18n/translate';
 import { toFailure } from '../utils/formErrors';
-import { DraftRestoreBar } from '../components/common/DraftRestoreBar';
-import { useSessionDraft } from '../hooks/useSessionDraft';
-import type { ObstacleTextField } from '../components/obstacles/useObstacleForm';
+import { useFormDraft } from '../hooks/useFormDraft';
 
 export { hasNoNextAction, helperSummary };
 
@@ -200,20 +202,22 @@ export function ObstaclesPage() {
   }
 
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  const [searchTerm, setSearchTerm] = useState('');
-  // In the URL, so the dashboard links straight into a filtered view and a filtered list stays shareable.
-  const [filterObstacleType, setFilterObstacleType] = useUrlFilter('type');
-  const [filterSeverity, setFilterSeverity] = useUrlFilter('severity');
-  const [filterLetterRank, setFilterLetterRank] = useUrlFilter('letterRank');
-  const [filterStatus, setFilterStatus] = useUrlFilter('status');
-  const [filterDreamId, setFilterDreamId] = useUrlFilter('dreamId');
-  // V17 BL-FR-15: a goal's blocker count links here filtered to that goal.
-  const [filterGoalId, setFilterGoalId] = useUrlFilter('goalId');
-  // V17 BL-FR-05: "unplaced" shows the obstacles that still need a step (BL-FR-07 links straight to it).
-  const [filterPlacement, setFilterPlacement] = useUrlFilter('placement');
-  // V44 (FR-33): only obstacles nothing is acting on yet (?nextAction=none).
-  const [filterNextAction, setFilterNextAction] = useUrlFilter('nextAction');
+  // In the address, so the dashboard links straight into a filtered view and a filtered list stays shareable.
+  const list = useListAddress({
+    type: oneOf(obstacleTypeLabels), severity: oneOf(severityLabels), letterRank: isLetter, status: oneOf(obstacleStatusLabels), dreamId: idOf(dreams),
+    // V17 BL-FR-15: a goal's blocker count links here filtered to that goal.
+    goalId: idOf(goals),
+    // V17 BL-FR-05: "unplaced" shows the obstacles that still need a step (BL-FR-07 links straight to it).
+    placement: oneOf(['unplaced']),
+    // V44 (FR-33): only obstacles nothing is acting on yet (?nextAction=none).
+    nextAction: oneOf(['none']),
+  });
+  const {
+    type: filterObstacleType, severity: filterSeverity, letterRank: filterLetterRank, status: filterStatus, dreamId: filterDreamId,
+    goalId: filterGoalId, placement: filterPlacement, nextAction: filterNextAction,
+  } = list.filters;
   const [viewMode, setViewMode] = useState<ViewMode>('list');
+  const phoneSelect = usePhoneSelect();
 
   useEffect(() => {
     if (!token) {
@@ -234,19 +238,14 @@ export function ObstaclesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
-  // V71 (FR-71-18): the obstacle's text survives a reload in this tab. The private note never goes into it.
-  const draftText = useMemo(() => {
-    const { conflictPrivateNote: _privateNote, ...rest } = form.text;
-    return rest;
-  }, [form.text]);
-  const obstacleDraft = useSessionDraft((createOpen || crud.editingId !== null) ? `obstacle:${crud.editingId ?? 'new'}` : null,
-    draftText, (draft) => !draft.title.trim() && !draft.description.trim() && !draft.solution.trim());
+  const draft = useFormDraft({
+    name: 'obstacle', id: crud.editingId, open: createOpen || crud.editingId !== null, values: form.kept, onRestore: form.restoreKept,
+  });
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const success = await crud.save(form.toRequest());
     if (success) {
-      obstacleDraft.clear();
       form.clearAfterSave();
     }
     return success;
@@ -258,7 +257,6 @@ export function ObstaclesPage() {
   }
 
   function cancelEdit() {
-    obstacleDraft.clear();
     crud.cancelEdit();
     form.reset();
   }
@@ -326,13 +324,7 @@ export function ObstaclesPage() {
     if (!token || obstacle.status === nextStatus) {
       return;
     }
-    try {
-      const moved = obstacleRequestFrom(obstacle);
-      await updateObstacle(token, obstacle.id, { ...moved, status: nextStatus });
-      await crud.reload();
-    } catch (moveError) {
-      crud.setError(moveError instanceof Error ? moveError.message : tr('Unable to update obstacle status.'));
-    }
+    await inRow.change(obstacle.id, 'STATUS', nextStatus);
   }
 
   // Shared by the table's action column, the board's cards and the phone cards.
@@ -352,6 +344,24 @@ export function ObstaclesPage() {
     return (
       <>
       {renderNextStep(obstacle)}
+      {renderObstacleIcons(obstacle)}
+      </>
+    );
+  }
+
+  /** V97 (FR-97-08): in the table the two icons stay together, on the line below the next step. */
+  function renderObstacleRowActions(obstacle: Obstacle) {
+    return (
+      <>
+      {renderNextStep(obstacle)}
+      <div className="row-action-icons">{renderObstacleIcons(obstacle)}</div>
+      </>
+    );
+  }
+
+  function renderObstacleIcons(obstacle: Obstacle) {
+    return (
+      <>
       <HelpWithThis compact area="item" itemId={obstacle.id} title={obstacle.title} />
       {renderObstacleMenu(obstacle)}
       </>
@@ -393,32 +403,70 @@ export function ObstaclesPage() {
   const filteredObstacles = crud.items.filter((obstacle) => {
     const checks: [string, boolean][] = [
       [filterObstacleType, obstacle.obstacleType === filterObstacleType],
-      [filterNextAction === 'none' ? 'none' : '', hasNoNextAction(obstacle)],
-      [filterSeverity, obstacle.severity === filterSeverity],
+      [filterNextAction, hasNoNextAction(obstacle)],
+      [filterSeverity, crud.asLoaded(obstacle).severity === filterSeverity],
       [filterLetterRank, obstacle.letterRank === filterLetterRank],
-      [filterStatus, obstacle.status === filterStatus],
+      [filterStatus, crud.asLoaded(obstacle).status === filterStatus],
       [filterDreamId, String(obstacle.relatedDreamId ?? '') === filterDreamId],
       [filterGoalId, String(obstacle.relatedGoalId ?? '') === filterGoalId],
-      [filterPlacement === 'unplaced' ? 'unplaced' : '', needsPlacing(obstacle)],
+      [filterPlacement, needsPlacing(obstacle)],
     ];
     return checks.every(([active, passes]) => !active || passes)
-      && matchesSearch(searchTerm, obstacle.title, obstacle.description, obstacle.solution, obstacleTypeLabels[obstacle.obstacleType]);
+      && matchesSearch(list.search, obstacle.title, obstacle.description, obstacle.solution, obstacleTypeLabels[obstacle.obstacleType]);
   })
     // The most severe first, whether or not the Severity column is shown.
-    .sort((left, right) => severityRank(right.severity) - severityRank(left.severity));
+    .sort((left, right) => severityRank(crud.asLoaded(right).severity) - severityRank(crud.asLoaded(left).severity));
 
-  const hasFilters = Boolean(
-    searchTerm || filterObstacleType || filterSeverity || filterLetterRank || filterStatus || filterDreamId || filterGoalId || filterPlacement,
-  );
+  // V103: the bar and the values in the row save through the same calls.
+  const changes: RowChangeConfig = {
+    token,
+    kind: 'OBSTACLE',
+    recordOf: (id) => {
+      const obstacle = crud.items.find((item) => item.id === id);
+      return obstacle && {
+        title: obstacle.title, archived: obstacle.archived, completed: false,
+        values: { STATUS: obstacle.status, SEVERITY: obstacle.severity }, rootCause: obstacle.rootCause,
+      };
+    },
+    statuses: OBSTACLE_STATUSES.map((value) => ({ value, label: obstacleStatusLabels[value] })),
+    level: { field: 'SEVERITY', options: optionsFromLabels(severityLabels) },
+    onSaved: (result) => {
+      if (result.record) crud.replace(result.record as Obstacle);
+      for (const related of result.related ?? []) {
+        if (related.kind === 'TASK') setTasks((current) => current.map((task) => (task.id === related.id ? related.record as TaskItem : task)));
+      }
+    },
+    openRecord: (id) => drawer.open('obstacle', id),
+  };
+  const bulk = useBulkChange({
+    ...changes,
+    selectedIds,
+    onSelectionChange: setSelectedIds,
+    visibleIds: filteredObstacles.map((obstacle) => obstacle.id),
+    ready: !crud.loading,
+  });
+  const inRow = useRowChange(changes);
+  const noteLine = (id: number) => inRow.note(id) && <RowNoteLine note={inRow.note(id)} onClose={() => inRow.dismiss(id)} />;
+
   const unplacedCount = crud.items.filter(needsPlacing).length;
-  // FR-57.4-style: only letters actually in use are offered.
-  const letterRankOptions = letterRankFilterOptions(crud.items);
   const openInDrawer = (obstacle: Obstacle) => drawer.open('obstacle', obstacle.id);
   // FR-70-10: an open obstacle with no helpers points to the helpers already kept for its kind.
   const fitsFor = (obstacle: Obstacle) => (isOpenObstacle(obstacle) && !obstacle.archived
     ? helpers.filter((helper) => !helper.archived && helper.category === obstacle.obstacleType).length : 0);
-  const columns = obstacleColumns({ steps, tasks, actionsBySource, shown: shownColumns, onOpen: openInDrawer, renderActions: renderObstacleActions,
-    fitsFor, onFindHelp: (obstacle) => setGetHelp({ obstacle }) });
+  const columns = obstacleColumns({ steps, tasks, actionsBySource, shown: shownColumns, onOpen: openInDrawer, renderActions: renderObstacleRowActions,
+    fitsFor, onFindHelp: (obstacle) => setGetHelp({ obstacle }), renderStatus: statusCell, renderSeverity: severityCell });
+  function statusCell(obstacle: Obstacle) {
+    return (
+      <ValueCell row={inRow} id={obstacle.id} field="STATUS" label={tr('Status')} title={obstacle.title} value={obstacle.status}
+        options={changes.statuses} locked={obstacle.archived} badge={(value) => <StatusBadge status={value} />} />
+    );
+  }
+  function severityCell(obstacle: Obstacle) {
+    return (
+      <ValueCell row={inRow} id={obstacle.id} field="SEVERITY" label={tr('Severity')} title={obstacle.title} value={obstacle.severity}
+        options={optionsFromLabels(severityLabels)} locked={obstacle.archived} badge={(value) => <StatusBadge status={value} />} />
+    );
+  }
 
   // V15 (AH-FR-05, AH-FR-06): while the form is open, the assistant reads it as typed and a card fills one field.
   const formOpen = createOpen || crud.editingId !== null;
@@ -431,6 +479,9 @@ export function ObstaclesPage() {
     form.fillFromTask(task);
     setCreateOpen(true);
   }
+
+  // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
+  const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
 
   return (
     // V15 (AH-FR-01): the page assistant on the Obstacles page.
@@ -446,10 +497,10 @@ export function ObstaclesPage() {
         <SummaryStrip
           chips={[
             { key: 'total', label: crud.items.length === 1 ? 'obstacle' : 'obstacles', count: crud.items.length },
-            { key: 'open', label: 'open', count: crud.items.filter((obstacle) => obstacle.status === 'OPEN').length, tone: 'warning', active: filterStatus === 'OPEN', onClick: () => setFilterStatus(filterStatus === 'OPEN' ? '' : 'OPEN') },
-            { key: 'critical', label: 'critical', count: crud.items.filter((obstacle) => obstacle.severity === 'CRITICAL').length, tone: 'critical', active: filterSeverity === 'CRITICAL', onClick: () => setFilterSeverity(filterSeverity === 'CRITICAL' ? '' : 'CRITICAL') },
-            { key: 'unplaced', label: 'not on a step yet', count: unplacedCount, tone: 'warning', active: filterPlacement === 'unplaced', onClick: () => setFilterPlacement(filterPlacement === 'unplaced' ? '' : 'unplaced') },
-            { key: 'resolved', label: 'resolved', count: crud.items.filter((obstacle) => obstacle.status === 'RESOLVED').length, tone: 'positive', active: filterStatus === 'RESOLVED', onClick: () => setFilterStatus(filterStatus === 'RESOLVED' ? '' : 'RESOLVED') },
+            { key: 'open', label: 'open', count: crud.items.filter((obstacle) => obstacle.status === 'OPEN').length, tone: 'warning', active: filterStatus === 'OPEN', onClick: () => list.toggleFilter('status', 'OPEN') },
+            { key: 'critical', label: 'critical', count: crud.items.filter((obstacle) => obstacle.severity === 'CRITICAL').length, tone: 'critical', active: filterSeverity === 'CRITICAL', onClick: () => list.toggleFilter('severity', 'CRITICAL') },
+            { key: 'unplaced', label: 'not on a step yet', count: unplacedCount, tone: 'warning', active: filterPlacement === 'unplaced', onClick: () => list.toggleFilter('placement', 'unplaced') },
+            { key: 'resolved', label: 'resolved', count: crud.items.filter((obstacle) => obstacle.status === 'RESOLVED').length, tone: 'positive', active: filterStatus === 'RESOLVED', onClick: () => list.toggleFilter('status', 'RESOLVED') },
           ]}
         />
       )}
@@ -486,16 +537,8 @@ export function ObstaclesPage() {
         onSubmit={handleSubmit}
         onCreated={(keptOpen) => setOfferHelp(keptOpen ? null : lastCreated.current)}
         onCancelEdit={cancelEdit}
+        draft={draft}
       >
-        {obstacleDraft.offer && (
-          <DraftRestoreBar
-            onRestore={() => {
-              const draft = obstacleDraft.restore();
-              if (!draft) return;
-              (Object.entries(draft) as [ObstacleTextField, string][]).forEach(([field, value]) => form.set(field)(value));
-            }}
-            onDiscard={obstacleDraft.discard} />
-        )}
         <ObstacleFormFields
           key={crud.editingId ?? 'new'}
           form={form} token={token} editingId={crud.editingId}
@@ -519,37 +562,36 @@ export function ObstaclesPage() {
           {tr('Added "{title}". Who or what could help with it?', { title: offerHelp.title })}
         </Alert>
       )}
-      {crud.loading && <Loading variant="table" />}
+      {crud.loading && crud.items.length === 0 && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
       {/* V78 (FR-78-05): one notice area: blockers not on a step, and blocked tasks with no obstacle. */}
       {token && (
         <ObstacleNotices token={token} reloadKey={crud.items.length} unplacedCount={unplacedCount}
-          showUnplacedLine={filterPlacement !== 'unplaced'} onShowUnplaced={() => setFilterPlacement('unplaced')}
+          showUnplacedLine={filterPlacement !== 'unplaced'} onShowUnplaced={() => list.setFilters({ placement: 'unplaced' })}
           onMakeObstacle={makeObstacleFromTask} />
       )}
       {/* FR-70-06: search in view; the other filters behind "Filters". */}
-      <FilterPanel activeCount={[filterObstacleType, filterSeverity, filterLetterRank, filterStatus, filterDreamId, filterGoalId, filterPlacement, filterNextAction].filter(Boolean).length + (crud.showArchived ? 1 : 0)}
-        lead={<SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel="obstacles" />}
-        tail={(
-          <div className="view-toggle-row">
+      <ListToolbar list={list} select={viewMode === 'list' ? phoneSelect : undefined} entityLabel="obstacles" results={filteredObstacles.length} emptyList={nothingYet}
+        archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
+        filters={[
+          { key: 'dreamId', label: tr('Dream'), kind: 'choice', options: optionsFromEntities(dreams, (dream) => dream.title) },
+          { key: 'goalId', label: tr('Goal'), kind: 'choice', options: optionsFromEntities(goals, (goal) => goal.title) },
+          { key: 'type', label: tr('Kind'), kind: 'choice', options: optionsFromLabels(obstacleTypeLabels) },
+          { key: 'status', label: tr('Status'), kind: 'choice', options: optionsFromLabels(obstacleStatusLabels) },
+          { key: 'severity', label: tr('Severity'), kind: 'choice', options: optionsFromLabels(severityLabels) },
+          { key: 'letterRank', label: tr('Rank'), kind: 'choice', options: letterRankFilterOptions(crud.items) },
+          { key: 'nextAction', label: tr('Next action'), kind: 'choice', options: [{ value: 'none', label: tr('No next action') }] },
+          { key: 'placement', label: tr('Place'), kind: 'choice', options: [{ value: 'unplaced', label: tr('not on a step yet') }] },
+        ]}
+        view={(
+          <>
             <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Obstacle view')} />
             {viewMode === 'list' && <ColumnsChooser options={OPTIONAL_OBSTACLE_COLUMNS} shown={shownColumns} onChange={setShownColumns} />}
             <HelpWithThis area="list" label={tr('your obstacles')} />
-          </div>
-        )}>
-        <FilterSelect label={tr('Kind')} value={filterObstacleType} onChange={setFilterObstacleType} options={optionsFromLabels(obstacleTypeLabels)} />
-        <FilterSelect label={tr('Severity')} value={filterSeverity} onChange={setFilterSeverity} options={optionsFromLabels(severityLabels)} />
-        {letterRankOptions.length > 0 && (
-          <FilterSelect label={tr('Rank')} value={filterLetterRank} onChange={setFilterLetterRank} options={letterRankOptions} />
+          </>
         )}
-        <FilterSelect label={tr('Status')} value={filterStatus} onChange={setFilterStatus} options={optionsFromLabels(obstacleStatusLabels)} />
-        <FilterSelect label={tr('Dream')} value={filterDreamId} onChange={setFilterDreamId} options={optionsFromEntities(dreams, (dream) => dream.title)} />
-        <FilterSelect label={tr('Goal')} value={filterGoalId} onChange={setFilterGoalId} options={optionsFromEntities(goals, (goal) => goal.title)} />
-        <FilterSelect label={tr('Next action')} value={filterNextAction} onChange={setFilterNextAction}
-          options={[{ value: 'none', label: tr('No next action') }]} />
-        <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />
-      </FilterPanel>
-      {viewMode === 'board' && (
+      />
+      {viewMode === 'board' && !nothingYet && (
         <StatusBoard
           boardKey="obstacles"
           items={filteredObstacles}
@@ -564,46 +606,53 @@ export function ObstaclesPage() {
               {helperSummary(obstacle) && <p>{tr('Helpers')}: {helperSummary(obstacle)}</p>}
               {obstacle.action && <p><HelperActionSummary action={obstacle.action} /></p>}
               {hasNoNextAction(obstacle) && <p><span className="no-next-action">{tr('No next action')}</span></p>}
-              <div className="inline-meta"><StatusBadge status={obstacle.severity} /></div>
+              <div className="inline-meta">{severityCell(obstacle)}</div>
+              {noteLine(obstacle.id)}
             </>
           )}
           cardActions={(obstacle) => renderObstacleActions(obstacle)}
         />
       )}
-      {viewMode === 'list' && (
-      <Card>
+      {(viewMode === 'list' || nothingYet) && (
+      <Card className="wide-title-table wide-title-table--shared">
         <CardContent sx={{ pt: 0 }}>
         <DataTable
           rows={filteredObstacles}
           columns={columns}
           // V48 (FR-48-17): an empty list says what to do next.
-          emptyMessage={hasFilters ? tr('No obstacles match these filters.') : tr('Nothing in your way right now. When something blocks a step, use Get help.')}
+          emptyMessage={list.hasFilters ? tr('No obstacles match these filters.') : tr('Nothing in your way right now. When something blocks a step, use Get help.')}
           mobileCard={(obstacle) => (
             <ObstacleCard obstacle={obstacle} followUps={actionsBySource.get(`OBSTACLE:${obstacle.id}`) ?? []} onOpen={openInDrawer}
-              menu={renderObstacleMenu(obstacle)} nextStep={renderNextStep(obstacle)} place={needsPlacing(obstacle) ? undefined : placementText(obstacle, steps, tasks)} />
+              menu={renderObstacleMenu(obstacle)} nextStep={renderNextStep(obstacle)} status={statusCell(obstacle)} severity={severityCell(obstacle)} place={needsPlacing(obstacle) ? undefined : placementText(obstacle, steps, tasks)} />
           )}
-          pageResetKey={`${searchTerm}|${filterObstacleType}|${filterSeverity}|${filterLetterRank}|${filterStatus}|${filterDreamId}|${filterGoalId}|${filterPlacement}`}
+          address={list.table}
+          rowNote={(obstacle) => noteLine(obstacle.id)}
           rowClassName={(obstacle) => (obstacle.archived ? 'row-archived' : '')}
           selection={{
             selectedIds,
+            phone: phoneSelect.on,
             onChange: setSelectedIds,
             rowLabel: (obstacle) => obstacle.title,
             actions: (
-              <BulkArchiveAction
-                selectedIds={selectedIds}
-                onSelectionChange={setSelectedIds}
-                items={crud.items}
-                entityLabel={tr('obstacle(s)')}
-                onArchive={crud.archiveMany}
-                onRestore={crud.restoreMany}
-                onDeletePermanently={crud.permanentlyDeleteMany}
-              />
+              <>
+                {bulk.menus}
+                <BulkArchiveAction
+                  selectedIds={selectedIds}
+                  onSelectionChange={setSelectedIds}
+                  items={crud.items}
+                  entityLabel={tr('obstacles')} singularLabel={tr('obstacle')}
+                  onArchive={crud.archiveMany}
+                  onRestore={crud.restoreMany}
+                  onDeletePermanently={crud.permanentlyDeleteMany}
+                />
+              </>
             ),
           }}
         />
         </CardContent>
       </Card>
       )}
+      {nothingYet && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       {/* V78 (FR-78-05): the sort-order helper sits under the list, so the list starts higher. */}
       {token && <ObstaclePriorityCard token={token} />}
       {drawer.drawer}
@@ -674,6 +723,8 @@ export function ObstaclesPage() {
             void listHelpers(token, { size: 500 }).then((page) => setHelpers(page.content));
           }} />
       )}
+      {bulk.dialogs}
+      {inRow.dialogs}
     </PageSection>
     </PageAssistantProvider>
   );

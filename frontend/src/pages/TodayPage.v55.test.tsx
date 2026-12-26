@@ -10,6 +10,7 @@ import { listFollowUps } from '../api/followUpApi';
 import { getObstacle } from '../api/obstacleApi';
 import { listSteps } from '../api/stepApi';
 import { createTask, getTask, updateTask, updateTaskStatus } from '../api/taskApi';
+import { ArchiveProvider } from '../context/ArchiveContext';
 import { ToastProvider } from '../context/ToastContext';
 import type { DailyPlan, DailyPlanGroups, DailyPlanItem, TaskItem, VisionStep } from '../types/vision';
 import { localDateIso } from '../utils/localDate';
@@ -84,7 +85,14 @@ const plan = (more: Partial<DailyPlan> = {}): DailyPlan => ({
 });
 
 function renderPage() {
-  return render(<MemoryRouter><ToastProvider><TodayPage /></ToastProvider></MemoryRouter>);
+  return render(<MemoryRouter><ToastProvider><ArchiveProvider><TodayPage /></ArchiveProvider></ToastProvider></MemoryRouter>);
+}
+
+/** One task as the server keeps it, for Undo (V100), which reads it and compares. */
+function serverTask(start: Partial<TaskItem>) {
+  let task = start as TaskItem;
+  vi.mocked(getTask).mockImplementation(async () => task);
+  vi.mocked(updateTaskStatus).mockImplementation(async (_token, _id, status) => { task = { ...task, status: status as TaskItem['status'] }; return task; });
 }
 
 describe('TodayPage (V55)', () => {
@@ -129,7 +137,7 @@ describe('TodayPage (V55)', () => {
 
   it('opens Get help with the obstacle, and Unblock offers Undo (FR-55-04)', async () => {
     vi.mocked(getObstacle).mockResolvedValue({ id: 55, title: 'Need a guarantor' } as never);
-    vi.mocked(updateTaskStatus).mockResolvedValue({} as TaskItem);
+    serverTask({ id: 11, stepId: 2, title: 'Get the guarantor letter', status: 'BLOCKED', blockerReason: 'No guarantor' });
     renderPage();
 
     const stuckGroup = await screen.findByRole('region', { name: 'Stuck (1)' });
@@ -147,7 +155,7 @@ describe('TodayPage (V55)', () => {
   });
 
   it('starts a coming-up item early, moving it to In progress with Undo (FR-55-02, AC-55-04)', async () => {
-    vi.mocked(updateTaskStatus).mockResolvedValue({} as TaskItem);
+    serverTask({ id: 14, stepId: 2, title: 'Order the forms', status: 'NOT_STARTED' });
     renderPage();
 
     await userEvent.click(await screen.findByRole('button', { name: '1 coming up this week' }));
@@ -295,7 +303,7 @@ describe('TodayPage (V55)', () => {
     renderPage();
 
     const week = await screen.findByTestId('week-strip');
-    expect(week).toHaveTextContent('This week: 4 done · 1 days closed');
+    expect(week).toHaveTextContent('This week: 4 done · 1 day closed');
     await userEvent.click(within(week).getByRole('button', { name: /: 4 done/ }));
     expect(week).toHaveTextContent('Paid the deposit');
     expect(within(week).getByRole('button', { name: /, day closed/ })).toBeInTheDocument();

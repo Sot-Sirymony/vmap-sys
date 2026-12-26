@@ -147,7 +147,7 @@ function ApiKeyCard({ settings, token, onChanged }: CardProps) {
             {settings.apiKeyLast4 && <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>sk-ant-…{settings.apiKeyLast4}</Typography>}
             {settings.keySource === 'DATABASE' && settings.apiKeyUpdatedAt && (
               <Typography variant="caption" color="text.secondary">
-                {tr('Saved {date}', { date: formatDate(new Date(settings.apiKeyUpdatedAt), { year: true }) })}
+                {tr('Saved {date}', { date: formatDate(new Date(settings.apiKeyUpdatedAt)) })}
                 {settings.apiKeyUpdatedBy ? ` · ${settings.apiKeyUpdatedBy}` : ''}
               </Typography>
             )}

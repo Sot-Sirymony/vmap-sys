@@ -3,10 +3,12 @@ import FormControl from '@mui/material/FormControl';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
+import { DraftRestoreBar } from '../common/DraftRestoreBar';
 import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
 import { Textarea } from '../common/Textarea';
+import { useFormDraft } from '../../hooks/useFormDraft';
 import { tr } from '../../i18n/translate';
 import type { Helper, HelperKind, HelperRequest, ObstacleType, Partner } from '../../types/vision';
 import {
@@ -82,6 +84,21 @@ export function HelperForm({ helper, category: startCategory, partners, onSugges
     }
   }
 
+  const draft = useFormDraft({
+    name: 'helper', id: helper?.id ?? null, open: true,
+    values: { category, kind, name, details, linkUrl, partnerId, referenceCode, codeTouched },
+    onRestore: (kept) => {
+      setCategory(kept.category);
+      setKind(kept.kind);
+      setName(kept.name);
+      setDetails(kept.details);
+      setLinkUrl(kept.linkUrl);
+      setPartnerId(kept.partnerId);
+      setReferenceCode(kept.referenceCode);
+      setCodeTouched(kept.codeTouched);
+    },
+  });
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     event.stopPropagation();
@@ -90,6 +107,7 @@ export function HelperForm({ helper, category: startCategory, partners, onSugges
     }
     setSaving(true);
     setError('');
+    const forgetDraft = draft.saving();
     try {
       await onSave({
         category,
@@ -101,6 +119,7 @@ export function HelperForm({ helper, category: startCategory, partners, onSugges
         alsoAddAsPartner: person && alsoAddAsPartner,
         referenceCode: referenceCode.trim() || undefined,
       });
+      forgetDraft();
     } catch (saveError) {
       setError(saveError instanceof Error ? tr(saveError.message) : tr('Unable to save the helper.'));
     } finally {
@@ -111,6 +130,7 @@ export function HelperForm({ helper, category: startCategory, partners, onSugges
   return (
     <form onSubmit={(event) => void submit(event)} aria-label={helper ? tr('Edit helper') : tr('Add helper')}>
       <Stack spacing={2}>
+        {draft.offered && <DraftRestoreBar onRestore={draft.restore} onDiscard={draft.discard} />}
         <label>
           {tr('Name')}
           <Input value={name} onChange={(event) => setName(event.target.value)} required autoFocus maxLength={220} />
@@ -170,7 +190,7 @@ export function HelperForm({ helper, category: startCategory, partners, onSugges
           </label>
         )}
         <FormError failure={error} />
-        <Stack direction="row" spacing={1}>
+        <Stack className="dialog-actions" direction="row" spacing={1}>
           <Button type="submit" disabled={saving || !name.trim()}>{helper ? tr('Save') : tr('Add helper')}</Button>
           <Button variant="secondary" onClick={onCancel}>{tr('Cancel')}</Button>
         </Stack>

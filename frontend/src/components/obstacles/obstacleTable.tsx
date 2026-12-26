@@ -99,6 +99,9 @@ type ColumnContext = {
   /** FR-70-10: helpers of the obstacle's kind, offered when none is linked yet. */
   fitsFor?: (obstacle: Obstacle) => number;
   onFindHelp?: (obstacle: Obstacle) => void;
+  /** V103: the status and severity, changed in the row; plain badges without them. */
+  renderStatus?: (obstacle: Obstacle) => ReactNode;
+  renderSeverity?: (obstacle: Obstacle) => ReactNode;
 };
 
 /**
@@ -106,10 +109,10 @@ type ColumnContext = {
  * default; severity, rank, who could help and solution when chosen. The
  * title opens the obstacle in the drawer (FR-48-04).
  */
-export function obstacleColumns({ steps, tasks, actionsBySource, shown, onOpen, renderActions, fitsFor, onFindHelp }: ColumnContext): DataTableColumn<Obstacle>[] {
+export function obstacleColumns({ steps, tasks, actionsBySource, shown, onOpen, renderActions, fitsFor, onFindHelp, renderStatus, renderSeverity }: ColumnContext): DataTableColumn<Obstacle>[] {
   const all: (DataTableColumn<Obstacle> & { optional?: boolean })[] = [
     {
-      key: 'title', label: tr('Title'), sortValue: (obstacle) => obstacle.title, sx: { fontWeight: 500 },
+      key: 'title', label: tr('Title'), className: 'title-col', sortValue: (obstacle) => obstacle.title, sx: { fontWeight: 500 },
       render: (obstacle) => <button type="button" className="link-button row-title-link" onClick={() => onOpen(obstacle)}>{obstacle.title}</button>,
     },
     {
@@ -125,10 +128,10 @@ export function obstacleColumns({ steps, tasks, actionsBySource, shown, onOpen, 
       key: 'nextAction', label: tr('Next action'), sortValue: (obstacle) => obstacle.action?.title ?? '',
       render: (obstacle) => <NextAction obstacle={obstacle} followUps={actionsBySource.get(`OBSTACLE:${obstacle.id}`) ?? []} />,
     },
-    { key: 'status', label: tr('Status'), sortValue: (obstacle) => obstacle.status, render: (obstacle) => <StatusBadge status={obstacle.status} /> },
+    { key: 'status', label: tr('Status'), sortValue: (obstacle) => obstacle.status, render: renderStatus ?? ((obstacle) => <StatusBadge status={obstacle.status} />) },
     {
       key: 'severity', label: tr('Severity'), optional: true, sortValue: (obstacle) => severityRank(obstacle.severity),
-      render: (obstacle) => <StatusBadge status={obstacle.severity} />,
+      render: renderSeverity ?? ((obstacle) => <StatusBadge status={obstacle.severity} />),
     },
     { key: 'letterRank', label: tr('Rank'), optional: true, sortValue: (obstacle) => obstacle.letterRank ?? '', render: (obstacle) => obstacle.letterRank ?? '—' },
     {
@@ -142,7 +145,7 @@ export function obstacleColumns({ steps, tasks, actionsBySource, shown, onOpen, 
 }
 
 /** V48 (FR-48-18): the phone card: title, status, one line of story, next action. */
-export function ObstacleCard({ obstacle, followUps, onOpen, menu, nextStep, place }: Readonly<{
+export function ObstacleCard({ obstacle, followUps, onOpen, menu, nextStep, place, status, severity }: Readonly<{
   obstacle: Obstacle; followUps: FollowUp[]; onOpen: (obstacle: Obstacle) => void;
   /** V86 (FR-86-06): the ⋮ with Get help and the record's actions. */
   menu: ReactNode;
@@ -150,6 +153,8 @@ export function ObstacleCard({ obstacle, followUps, onOpen, menu, nextStep, plac
   nextStep?: ReactNode;
   /** V86 (FR-86-06): the step or task it blocks, as the card's path. */
   place?: string;
+  status?: ReactNode;
+  severity?: ReactNode;
 }>) {
   const helpers = helperSummary(obstacle);
   // V86 (FR-86-06): the same phone card as tasks, steps and goals.
@@ -159,8 +164,8 @@ export function ObstacleCard({ obstacle, followUps, onOpen, menu, nextStep, plac
       onOpen={() => onOpen(obstacle)}
       menu={menu}
       path={place}
-      status={<StatusBadge status={obstacle.status} />}
-      meta={<>{obstacleTypeLabels[obstacle.obstacleType]} · {severityLabels[obstacle.severity]}</>}
+      status={status ?? <StatusBadge status={obstacle.status} />}
+      meta={<>{obstacleTypeLabels[obstacle.obstacleType]} · {severity ?? severityLabels[obstacle.severity]}</>}
     >
       <p className="phone-card-meta">{helpers || tr('No one is lined up to help yet.')}</p>
       <div className="phone-card-actions">

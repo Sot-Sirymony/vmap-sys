@@ -17,6 +17,399 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## Browser tests in CI
+
+- Every pull request to `main` now runs the browser tests, in four parts, with a real backend and database
+  (`.github/workflows/e2e.yml`). A test that fails once is tried twice more. Screenshot comparisons are not made there.
+
+## 102.2.0 — Orbit theme (built; Khmer review and UAT to do)
+
+Implements [BRD 102.2.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102.2.0.md). No migration.
+
+- **Settings, Appearance.** A new **Orbit** theme and interface style: navy and electric blue. Choosing it sets Light;
+  choosing another theme goes back to Modern, with Undo. Nothing changes for anyone who does not choose it.
+- **Today in Orbit.** A navy banner with the day's counts, then reminders and Daily Log side by side.
+- **Sidebar in Orbit.** Compact rows and a dark current page.
+- **Going back to an older server.** The older code cannot read `ORBIT`, so first run:
+
+  ```sql
+  UPDATE user_preferences SET interface_style = 'MODERN' WHERE interface_style = 'ORBIT';
+  UPDATE user_preferences SET theme_preset = 'CUSTOM' WHERE theme_preset = 'ORBIT';
+  ```
+
+---
+
+## Fixes found by the browser tests
+
+- A reminder link now speaks the person's language in a browser set to English. The Khmer texts were not loaded
+  there, so a Khmer reminder opened in English (FR-87-01).
+- On a phone, the eye of a task, step or goal in the Vision Map tree stands at the right end of the status line, not
+  on a line of its own (AC-85-01).
+- In the Classic style on a phone, **Report an issue** is an icon; its words stood letter under letter.
+- In Khmer, the spoken name of **Add a reason** in Streamline has a space after the words on the button, so it
+  matches what is shown (WCAG 2.5.3).
+- Tests that had fallen behind the pages are corrected: the Obstacles status column (V103), the dreams list opened
+  from a Vision Area (V103), and the keyboard Undo, which did not wait for its message.
+- Tests: the task card on a 360 px phone may be 190 px high, not 140 (AC-86-03), because of the eye (V102.1) and
+  the date and priority buttons (FR-103-24). The Linux screenshots of the Dashboard are renewed; the macOS ones are
+  not.
+
+---
+
+## 104.0.0 — Coach and admin pages (phases 2 to 4 built; Khmer review and UAT to do)
+
+Implements [BRD 104.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v104.0.0.md), building D-104-1 to D-104-6 on
+option A (chosen by the product owner on 26 Dec 2026). No migration.
+
+- **Coaching.** Open wellbeing alerts first, then **Needs you** (quiet for 7 days or a risk reason), then everyone else;
+  one row each with the reasons in words and when the coach last wrote; search and filters; a part that cannot be loaded
+  says so. An open alert is counted beside **Coaching** and named on Today without a person, and passes to a cohort's new
+  coach.
+- **Blocked coach.** Their open wellbeing alerts show to the administrators until they are unblocked or replaced.
+- **A participant.** Reasons and the comment box at the top, **Previous** and **Next**, a **Comment** button on goals and
+  steps, unsent text kept for that person.
+- **Cohorts.** One line each; **New cohort** dialog with a coach chooser; **New join code**, **Archive** and **Remove** ask
+  first and answer with a message; **Undo** for the last two. Blocking a coach names the cohorts left without one.
+- **Lists and log.** Users, Two-step sign-in, the security log and Issue Reports share the list toolbar and are cards on a
+  phone; search words for people stay out of the address. The log offers every kind of event by topic, dates, names for
+  viewers with *View users*, and a link from a person's panel. These pages and the security alerts follow Khmer.
+- **Also.** A reason may have 300 characters on the server, as in the dialog; no message promises an email that is not sent.
+
+## 105.0.0 — One look, and settings that are easy to find
+
+Implements [BRD 105.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v105.0.0.md) on the recommended answers to
+D-105-1 to D-105-7 (all option A, chosen by the product owner on 26 Dec 2026). Frontend only: no migration, no
+new endpoint, no new library.
+
+- **Phase 2, reading (FR-105-01 to FR-105-06).** Tile tints have their own values in dark mode, so the Energy budget and
+  "Needs your attention" can be read. Archived rows and cards are muted text at full strength and say "Archived". No
+  text is under 12 px (13 px in Khmer) and text fields are never under 16 px, also with Text size Small: captions and
+  fields of people who chose Small are now larger. Khmer has a line height of 1.7, and 1.5 for titles, set in one place.
+  New checks: `design/modeColours.v105.test.ts` and `e2e/readingV105.e2e.ts`.
+- **Phase 3, one look (FR-105-07 to FR-105-17, FR-105-32).** Status and priority words are in sentence case. Coloured
+  side stripes are gone: a line above or a "New" chip says the same. Information boxes and the selected-rows bar are
+  neutral or blue, no longer turquoise, and the glow on the sign-in pages is removed. Each page has one solid button,
+  now checked on every page of a signed-in person, and buttons that start a delete are outlined. On a computer the
+  coach button is in the top bar; with a record panel open it stands in the other corner, and on a phone it waits until
+  the panel closes. `DESIGN.md` records the decisions. New check: `e2e/oneLookV105.e2e.ts`.
+- **Phase 4, settings (FR-105-18 to FR-105-31).** Appearance and Account show their topics with the present choice of
+  each, and one topic is open at a time. The address names the topic, so `#reminders` and `#assistant` keep working; a
+  computer opens the first topic and a phone shows the list. Appearance starts with Reading. Accent and Background show
+  one row and **Show all**; **Reset to defaults** has **Undo**; on a phone a small preview stays in view. The Appearance
+  menu of the top bar holds Mode, Text size, High contrast and **All appearance settings**. Search (Ctrl K) finds every
+  topic. Typed text is not left without asking. Sign-in on Account leads to Security, and Security leads back. New check:
+  `e2e/settingsV105.e2e.ts`.
+- **Taller Khmer lines (NFR-105-05).** The Dashboard in Khmer on a 768 px tablet grew from within 3,956 px to 3,992 px;
+  the check allows 4,020 px. The three summary figures now line up at the top.
+- **Not done:** the Khmer review by a reader (`km-review-v105.csv`), a test with a screen reader, and the test with
+  five people (FR-105-33, `UAT_V105.md`).
+
+---
+
+## 103.0.0 — Working directly in the lists and boards (all phases built; Khmer review and UAT to do)
+
+Implements [BRD 103.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v103.0.0.md) on the recommended option of
+D-103-1 to D-103-8 (all option A, chosen by the product owner on 26 Dec 2026). No migration.
+
+- **One bar for several records** on Tasks, Goals, Steps, Dreams, Obstacles and People: Status, Priority (Severity for
+  obstacles), Date, Archive. A choice applies at once; the Apply buttons are gone. On Tasks the planned-week buttons are
+  one **Week** menu.
+- **Each record is saved on its own.** When some cannot be changed, VMS names them with the reason, keeps them selected
+  and offers Try again, Undo and Close. A value changed elsewhere is never overwritten.
+- **One Undo** brings back status, progress, completion date, the blocker reason and counts, and a step, goal or blocked
+  task that changed with it.
+- **Questions asked once:** what blocks the tasks, what changed, the root cause of obstacles, goals with open steps, and
+  a confirmation from 20 records on. A single task moved to Blocked on the board now asks for the reason, and a single
+  goal with open steps asks before it is completed.
+- **Selection** drops what a filter or search hides, says how many are on other pages, and offers all results (up to 100).
+  On People, which the server pages, only the page in view can be selected.
+- **New calls** `POST /api/v1/record-changes` and `/undo`; the existing calls are unchanged.
+- **Values in the row** (phase 3). Priority (Severity), the due or target date, and the status of dreams, obstacles and
+  people are buttons in the tables, on board cards and on phone cards. The date offers Today, Tomorrow, Next Monday, A
+  week later, a date field and, where allowed, No date. Completed records keep priority and date as text.
+- A refused change stands under its row with **Try again** or the way out; a saved one says **Saved** and offers Undo.
+  The row stays where it is, and the list no longer jumps down while it loads again.
+- The status buttons, boards, phone sheet and the priority and date in the drawer save through the same calls.
+- **Keys** (phase 4). On a focused row or card, `s`, `p` and `d` open the status, priority and date, and `u` presses the
+  newest Undo. `j`, `k` and `x` keep working after a tick box was pressed; Shift and a second tick box select the rows
+  between. The `?` list names them.
+- **Selecting on a phone:** **Select** in the toolbar, a tick box on each card, the bar above the menu bar. **Done** or
+  Back leaves it.
+- **Columns** on Tasks, Goals, Steps and Dreams hides and shows columns; the title and the actions always show. The
+  choice stays on the device.
+- The message "All tasks done in 2 steps" after completing several tasks now has **See them** (FR-103-16).
+- **Fixed from phase 3:** the words for a screen reader beside a value made narrow list pages scroll sideways; a board
+  card's due date had grown taller; two wide tables had grown by a few pixels.
+- **Smaller first screen:** the styles of the lists and the "Start on Today" redirect load on demand, which keeps the
+  sign-in page under 350 KB.
+
+---
+
+## 102.1.0 — Show and hide: the eye icon (phases 2 and 3 built; Khmer review, screen reader and UAT to do)
+
+Implements [BRD 102.1.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102.1.0.md) on the answers to D-102.1-1 to
+D-102.1-5 (all option A). Migration V181 adds `hidden` to vision areas, dreams, goals, steps and tasks.
+
+- **The eye.** Every record of the five levels can be hidden and shown with one press, with Undo. Hiding a parent hides
+  what is under it; each record keeps its own setting. Nothing about the work changes, not even the time of the last change.
+- **Show hidden** on the five lists, the boards, the Vision Map tree and the Timeline; lists say how many they leave out.
+- **Left out** of Today, the Dashboard lists, Search, pickers, shared plan links, coach pages, reminders and AI
+  suggestions. Progress, figures, reports, PDF, Excel and the account export still include hidden records.
+- **Needs attention** counts blocked tasks and critical obstacles on hidden records, without naming them.
+- **Claude** can hide and show with the new `set_visibility` tool, which asks first; records say `hidden` and `hidden_with`.
+- **Differences from the BRD:** the web pages fetch every record and leave the hidden ones out themselves, rather than
+  sending `includeHidden=false`; pickers do not offer a hidden parent, so there is no separate warning before a move under
+  one (FR-102.1-12), and the message after saving says when a record is now out of view.
+
+---
+
+## 102.0.0 — Restore brings back what was archived; one truth; a shorter Dashboard (phases 2 to 4 built and verified; Khmer review and UAT to do)
+
+Implements [BRD 102.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102.0.0.md) on the answers to D-102-1 to D-102-5 (all option A).
+
+**Phase 2, archive and restore (WP1).** One migration, `V180`: two optional columns; no existing row changes. No new library.
+
+- **Restore brings back all that was archived together (FR-102-01 to FR-102-03, FR-102-07, FR-102-26, FR-102-30):** vision areas,
+  dreams, goals, steps, tasks, and the partner a step created. Status, progress, dates and order are as before; an active
+  dream comes back active. What a person archived on its own stays archived.
+- **The message says what came back, with Undo (FR-102-04 to FR-102-06, FR-102-27, FR-102-29):** "Restored: 1 goal, 2 steps,
+  6 tasks." Restoring one task of a group offers **Restore all** for the rest. Every "Archived." has a complete Undo.
+- **One press archives a single task (FR-102-09).** Records with others under them still ask, now also on the page of a record
+  and in Catch up.
+- **Older records (FR-102-08):** VMS asks whether to bring back what lies under them, and offers once what an earlier Restore
+  left behind.
+- **Delete permanently (FR-102-10)** names the record and all numbers, archived ones included, and stands apart from Restore.
+- **Connector for Claude (FR-102-11):** `restore_item` gives the same numbers; for older records it asks instead of deciding
+  (`include_below`). `undo_change` of an archive is complete.
+- **Changed for scripts:** `POST /{resource}/{id}/restore` keeps its address and its empty 204, but brings back the whole group.
+  New: `GET /{resource}/{id}/restore-impact`, `POST /archive/restore`, `POST /archive/undo-restore`. See `docs/API.md`.
+- **Changed rule:** archiving or restoring no longer changes the status of what stands above. Before, archiving the last open
+  task of a step marked the step, and sometimes its goal, as completed; Undo could then not bring back the plan as it was.
+- Everything in one archive, undo or restore is saved, or nothing (NFR-102-01).
+
+**Phase 3, one truth (WP2) and honest words (WP4).** No migration, no new library.
+
+- **The Dashboard and the Management report use the same rules (FR-102-12, FR-102-13)** for late, blocked, at risk and off track.
+  **"Blocked" may show a higher number than before:** it now also counts steps with an open critical obstacle on them or on one of
+  their tasks. A press shows the blocked steps and tasks, each with what holds it up. Files of the report keep "Blocked tasks".
+- **Nothing is called clear while something serious is open (FR-102-14):** "All clear" and "Your map holds together" never show
+  with a goal off track or an open critical obstacle.
+- **"What is this?" (FR-102-15)** gives the rule of each main figure in one sentence.
+- **A wrong address says so (FR-102-22)**, inside the menu, with **Go to Today** and **Search**. Before, it opened the Dashboard
+  without a word. A record that is missing or belongs to someone else keeps its text and gets a button to its list (FR-102-23).
+- **"1 goal", "3 goals" (FR-102-24):** no text shows "goal(s)" any more, in the app, the report files, the emails and the logs.
+- **One short date form (FR-102-25)** in lists and cards, with the year only when it is not the present one. A report and its
+  files always show the year, because they are kept and read later.
+- **With show and hide (V102.1):** hidden items count in every figure, as in the report, and are not named; "1 more in hidden
+  items" says how many. A hidden critical obstacle also keeps "All clear" away.
+
+**Phase 4, a shorter Dashboard (WP3).** Screens only: no migration, no change of the server, no new library.
+
+- **The first screen (FR-102-16)** holds Next up, **Needs attention**, Overall progress and the current dream.
+- **Needs attention (FR-102-17)** has at most three lines, the most serious first, each with one way on.
+- **Three folded topics (FR-102-18):** Progress, Habits and growth, Plan quality. Each line shows its main figure; what a person
+  opened stays open for them on that device. They take the place of the folds for phones of V89.
+- **One progress chart (FR-102-19):** steps and tasks done each week, with a shape for each line. The chart "Progress trend" is
+  gone; every other figure is still there.
+- **Figures that cannot be measured yet are one line (FR-102-20),** and no heading appears twice (FR-102-21).
+- **On a phone in Khmer** the labels Due, Late and Blocked stand on one line again with the taller Khmer lines of V105.
+
+---
+
+## 101.0.0 — Know where you are, and get to work sooner (phases 2 to 4 built; Khmer review, screen reader and UAT to do)
+
+Implements [BRD 101.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v101.0.0.md) on the answers to D-101-1 to D-101-5 (all option A). Frontend only: no migration, no new endpoint, no
+new library.
+
+- **Phase 2, names and keyboard (FR-101-01 to FR-101-07):** every page has its own name in the browser tab, the history and
+  bookmarks: "Tasks | Vision Map". A dream, goal, step or task shows its title, cut after 60 letters. All names stand in one
+  list, `config/pageNames.ts`; a test fails when a route has no name of its own (BR-101-2). Only those four pages may use a
+  title, so partners, participants, journals, logs, reviews and reports never show one (BR-101-1).
+- **Skip to the page** is the first stop of the keyboard on every page. After a change of page the focus goes to the main
+  heading and the page starts at the top; going back returns to the same place. A filter, a search word, a tab inside a page
+  and the dream picker never move the focus.
+- **Two defects of the Daily Log (FR-101-13, FR-101-14):** a screen reader now reads the verse, not only "Verse 1", and the
+  verses use the full width of their box, at 16 px with 12 px numbers.
+- **Phase 3, Daily Log (FR-101-08 to FR-101-16):** the five steps stand in order, one open and the others one line each with
+  their state and result. A saved step closes and the next opens with the focus on its heading, never while someone types.
+  Reflect opens by itself from 5 p.m. or when the other four are done; Execute is passed over without a top 3. There is one
+  blue button. The chapter has no scroll box; its buttons stay in view. What makes a day complete and the streak did not change.
+- **Phase 4, the page of a dream (FR-101-17 to FR-101-22):** the plan starts 362 px from the top at 1,280 × 800 px (asked: at
+  most 400). Search, Needs attention, Due this week, **Filters** and **View** stand in one row; what is on shows as a chip.
+  The first visit to a dream with more than 15 tasks shows goals and steps, each step with its number of tasks and how many
+  are late or blocked. Tree help is closed at first. Map and Timeline are offered once, as tabs; old links work. The
+  "Management report" button beside the title is gone; its tab opens on the dream you are in.
+- **Not reached:** the Daily Log on opening is 2,344 px high with Proverbs 24, more than the 1,200 px asked for: it shows the
+  whole chapter without a scroll box (FR-101-13), and 34 verses of at least 44 px each are already 1,496 px. The other steps are shorter than 1,200 px.
+- Tests: `config/pageNames.test.ts`, `components/layout/PageNavigation.test.tsx`, `components/daily-log/*.test.*`,
+  `e2e/pageNamesV101.e2e.ts`, `e2e/dailyLogV101.e2e.ts`,
+  `e2e/dreamPageV101.e2e.ts`;
+  `docs/UAT_V101.md`, `docs/km-review-v101.csv`.
+
+---
+
+## 100.0.0 — An app people can rely on (all phases built and verified; Khmer review and UAT to do)
+
+Implements [BRD 100.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v100.0.0.md) on the answers to D-100-1 to D-100-5 (all option A). Frontend only: no migration, no new
+endpoint, no new library.
+
+- **Phase 2, never a blank page (FR-100-01 to FR-100-07):** a page whose file cannot be loaded, or that fails while it is drawn, shows a
+  message in its own place with **Try again**; the menu, the top bar, Back and every other page keep working. Without a connection the
+  page opens by itself when the connection is back. A chart, window or panel that fails shows the message only there. When everything
+  fails, a simple page with **Reload** is left; it needs no other file. Failures of signed-in people reach the existing log of failed
+  requests for Admins under `page-load`, `page-draw`, `part-draw` and `app-draw`, with the kind and place of the error, never its message.
+- **Phase 2, new releases (FR-100-08 to FR-100-11):** each build has a name, in `index.html` and in the new file `/version.json`
+  (never stored, see `render.yaml`). An open tab notices a new release from a missing file or from a small check when it is used
+  again after 5 minutes. The next change of page then loads the new version. With a form open, text not saved or a save still
+  running, nothing reloads; "A new version is ready" offers **Update**. VMS reloads by itself at most once for each page and build,
+  written down before the reload, and not at all when the browser refuses to remember it.
+- The page now loads inside the menu, so opening VMS by an address shows the menu first.
+- Tests: `utils/release.test.ts`, `utils/unsavedWork.test.ts`, `utils/pageFailures.test.ts`, `PageErrorBoundary.test.tsx`,
+  `ReleaseWatcher.test.tsx`, `e2e/neverBlankV100.e2e.ts`; `docs/UAT_V100.md`, `docs/km-review-v100.csv`.
+- **Phase 3, quick to open (FR-100-12 to FR-100-17):** the Khmer texts (`i18n/km.ts`, unchanged in place and form) are a file of their
+  own, loaded only for Khmer. `main.tsx` first gets the texts of the chosen language and only then the app (`start.tsx`), because column
+  names and option lists are built while the app's files load; until then a sign without words shows. If the Khmer texts cannot be
+  loaded, VMS opens in English and says so in Khmer with **Try again**; those few texts are in `i18n/essentialKhmer.ts`, and a test
+  keeps them equal to `km.ts`. The charts are loaded only on pages with a chart, the menu only after sign-in. After sign-in Today,
+  Tasks and Vision Map are fetched in advance when the connection is quiet, unless the device saves data. A page opened by its address
+  shows the menu and its name while the session is still renewed.
+- CI measures the sign-in page in Chrome and fails above 350 KB (`scripts/check-sign-in-size.mjs`; `--slow` also reports the time).
+- Tests of phase 3: `startUp.test.ts`, `start.test.tsx`, `lazyPart.test.tsx`, `useKhmerMissing.test.tsx`, `useLoadAhead.test.ts`,
+  `essentialKhmer.test.ts`, `e2e/quickToOpenV100.e2e.ts`.
+
+| Measured in Chrome at 1.6 Mbit/s with 300 ms delay, on one computer, before → now | Target | Before | Now |
+|---|---|---|---|
+| Sign-in page, English, downloaded | 350 KB | 699 KB | 326 KB |
+| Sign-in page, English, ready | 3 s | 4.3 s | 2.7 s |
+| Sign-in page, Khmer, ready | not slower | 4.3 s | 3.7 s |
+| Today, Tasks and Goals by address, files already there: menu | – | 1.5 to 2.3 s | 0.8 to 1.1 s |
+| The same: title of the page | – | 1.6 to 2.6 s | 1.1 to 1.4 s |
+
+- **Phase 4, done and undone (FR-100-18 to FR-100-24):** in the lists of tasks, steps and goals on a computer the status is a button
+  with the choices of the phone's sheet (`StatusMenuButton`); Blocked on a task asks for the reason. After each change of status in
+  the lists, on the boards, the Dashboard, Today, This week's plan, the page of a record and the Vision Map tree, the message has **Undo**
+  until it is closed or the page changes (`useStatusUndo`).
+- Undo (`utils/statusChange.ts`) reads the record again and compares what a person can change. If it is as the change left it, the
+  status, progress and blocker reason go back through the present endpoints; if not, nothing changes and VMS says so. A step or goal that
+  the last task had completed opens again. Undo of "I'm blocked" on Today also archives the obstacle that press had made.
+- A changed row stays in its place, also under a filter or sorted by status, until the list is loaded again (`useCrudEntity.replace`).
+- Known limit: undoing a change away from Completed sets the time of completion to now; the first one is not kept by the server.
+- Tests of phase 4: `statusChange.test.ts`, `useStatusUndo.test.tsx`, `StatusMenuButton.test.tsx`, `listStatusV100.test.tsx`,
+  `e2e/statusUndoV100.e2e.ts`.
+
+---
+
+## 99.0.0 — Shorter forms and the first minutes (built and verified; UAT and the test with new people to do)
+
+Implements [BRD 99.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v99.0.0.md) on the answers to D-99-1 to D-99-5 (all option A). No migration, no new
+endpoint, no new library.
+
+**Phase 2, forms**
+
+- **Save in view (FR-99-01, FR-99-02):** Save, "Save & add another" and Cancel stand in a bar under the scrolling fields, with the error
+  of a refused save above them. On a phone the window ends above the keyboard. All forms built on `CrudModalForm` have it; the other
+  dialogs keep their buttons at the bottom edge (`.dialog-actions`), and `test/saveInView.test.ts` fails for a dialog that does not.
+- **Few fields first (FR-99-03 to FR-99-06):** a dream starts with 6 fields; a goal, step and task with 5. The rest stand behind
+  **More details**, which names them and is open when one of them is filled or refused. Progress and actual hours show only when a
+  task is edited.
+- **Hints (FR-99-07, FR-99-08):** Rank has one line and "What is this?". Each question that makes a dream clearer stands below its
+  field and is ticked there; the "Make this dream clearer" box is gone.
+- **Messages (FR-99-09):** smaller boxes that grow, and all helpers in one line. The AI helpers open from **More with AI**.
+- **Calm help (FR-99-24, FR-99-25):** hints are grey; helper boxes have the surface colour and a thin line, without a side stripe.
+- The fields moved to `components/forms/*FormFields.tsx`; nothing changed in what is saved.
+- Tests: `components/forms/shortForms.test.tsx`, `test/saveInView.test.ts`, `i18n/khmerV99.test.ts`, `e2e/formsV99.e2e.ts`;
+  `docs/UAT_V99.md`; Khmer drafts for review in `docs/km-review-v99.csv`.
+
+| Form | Fields before | Now | Bottom of Save at 1280 × 800, before → now | On a phone (390 × 844) |
+|---|---|---|---|---|
+| Dream | 14 | 6 | 1,476 → 759 px | 1,995 → 835 px |
+| Goal | 12 | 5 | 967 → 703 px | 1,306 → 835 px |
+| Step | 12 | 5 | 869 → 684 px | 1,251 → 835 px |
+| Task | 14 | 5 | 1,152 → 684 px | 1,584 → 835 px |
+| Message | – | 5 | 1,111 → 759 px | 1,248 → 835 px |
+| Obstacle | – | 5 | 665 → 717 px | 783 → 835 px |
+
+**Phase 3, first minutes**
+
+- **Welcome on Today (FR-99-12 to FR-99-15):** a person without a dream sees one block with three steps and one blue button, and no Daily
+  Log, check-in, habits, week or "Close the day". After the dream the block is **Your first plan**: four lines with ticks, and a
+  button to the first one that is open. It goes with the first task, or with **Hide**. A person who already has a task never sees it:
+  Today asks for the dreams only until this browser knows that a task exists.
+- **One start (FR-99-16, FR-99-17):** every "Create your first dream" and the empty Dreams, Vision Map, Timeline, Plan checklist and
+  Build my plan pages open the guide; **Use the form instead** keeps the plain form. With AI off the guide shows the fields at once.
+- **AI off, said once (FR-99-18, S-3):** one small line, only on a step where AI would help.
+- **The 2-minute check (FR-99-19)** is offered on Build my plan, after the first dream.
+- **Create is never off (FR-99-20 to FR-99-22):** without a dream, goal, step or vision area a short window says what is needed first and
+  leads there; after saving it, the form that was wanted opens.
+- **Empty lists (FR-99-23)** show the explanation and its button, without filters or views; "Show archived" stays below.
+- **First weekly review (D-99-5, FR-99-13):** due seven days after the first dream, and never without one. One rule in
+  `DailyPlanService`, for Today, the sidebar, the reminders and the Streamline nudge. A person whose first dream is older sees no change.
+- **Small fixes (FR-99-26):** the assistant's round button has its own column beside Build my plan, so it never covers **Next**; the menu
+  and the top bar name the guide and the builder **Build my plan**; "Captured" and "Reflected" have Khmer words. Also: Build my plan
+  saves its draft one save at a time (two first saves at once were refused with "Not saved").
+- Tests: `pages/TodayPage.v99.test.tsx`, `utils/planChain.test.ts`, page tests, `DailyExecutionFlowTests`, `ReminderV87FlowTests`,
+  `e2e/firstMinutesV99.e2e.ts`.
+- **Not done:** the test with five new people (FR-99-27). The script is `docs/UX_TEST_FIRST_MINUTES.md`; there are no results.
+
+---
+
+## 98.0.0 — Lists, search and unsaved text (built and verified; UAT and the test with five people to do)
+
+Implements [BRD 98.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v98.0.0.md) on the answers to D-98-1 to D-98-6 (all option A).
+
+- **Phase 2, one toolbar on every list (FR-98-01 to FR-98-06):** search, **Filters** with the number in use, and the view are on
+  one line. Each filter in use is a chip below it, such as "Status: In progress", with a button to remove it, and **Clear all**.
+  At 1,280 x 800 the first record starts at 490 px on Tasks (was 881), 424 on Requests (723), 446 on Goals (633) and Steps
+  (611), and 344 on Dreams and Vision Areas (550).
+- **Phase 2, lists that are remembered (FR-98-07 to FR-98-12):** search, filters, sorting and page are in the page's address on
+  Tasks, Goals, Steps, Dreams, Vision Areas, Obstacles, People, Resources and Requests. Back, Forward and a reload bring back
+  the list and the place on the page. A filter that no longer exists is left out.
+- "Today's top 3" on Tasks is one line; **Score today** opens the scores. "Get help" and "Follow-ups due" are in the page heading.
+  The assistants below a list moved from above it.
+- People can no longer be sorted by stage: the server never knew that sorting, and answered with an error.
+- **Phase 3, unsaved text is kept (FR-98-13 to FR-98-18):** the create and edit forms of vision areas, dreams, goals, steps, tasks,
+  obstacles, people, resources and messages, and the guided forms, keep what you typed after Escape, Cancel, X, a click outside or a
+  reload. The form opens empty, or with the saved record, and offers **Restore what you typed** or **Discard**. The text belongs to
+  one form and one record, stays in this browser tab, and goes when you save, discard, sign out or close the tab. Passwords, codes,
+  settings and the private conflict note of an obstacle are never kept. New: `hooks/useFormDraft.ts`.
+- **Phase 4, Search finds your records (FR-98-19 to FR-98-25):** Ctrl K finds vision areas, dreams, goals, steps, tasks, obstacles,
+  people, resources and messages by a part of the title or code, next to pages and actions. At most 5 of each kind, with the record
+  they belong to; **Show all in …** opens the list with the same search. If the search fails, pages and actions still work, with
+  **Try again**. New endpoint `GET /api/v1/search` ([API.md](API.md#search-v98)): own records only, no archived ones, no private reflections,
+  and the words are never logged. With 2,000 tasks on a local PostgreSQL an answer took 4 to 20 ms (NFR-98-01: 500).
+- **Phase 4, phone (FR-98-26 to FR-98-29):** on Who can help and Requests the main button is **+** beside the title, and people,
+  resources and messages are one card deep. At 390 px the first person starts at 413 px (was 681), the first resource at 361 (643) and
+  the first message at 405 (797). The filters of the Timeline are behind **Filters**; its buttons "Management report" and "Back to
+  the Vision Map" are gone, because the tabs lead there. Controls on these pages are at least 44 px high.
+- **Phase 4, names and small things (FR-98-30):** the title, the top bar and the menu use one name: Requests (was Communication),
+  Tasks (Tasks Board), Session Path (Modules), Strengths & gaps, Chain Assessment and Chain Plans. The note about the new order of the
+  sidebar shows only to accounts from before V77. Tabs and switches are in sentence case (R2-004; the
+  status chips are still to do). Links and buttons in tables take
+  a press of at least 24 px.
+- Tests: `SearchFlowTests`, `SearchServiceTest`, `NavFlowTests`; `e2e/listsV98`, `e2e/draftsV98`, `e2e/searchV98`, `e2e/phonePagesV98`;
+  `docs/UAT_V98.md`. `docs/UX_TEST_V98.md` is ready but not run: it needs five people (FR-98-31). The Khmer texts are drafts
+  (`docs/km-review-v98.csv`). No migration, no new library.
+
+---
+
+## 97.0.0 — Wider titles in the Obstacles table (built and verified; UAT to do)
+
+Implements [BRD 97.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v97.0.0.md) with option A of D-97-1 to D-97-4, the recommended options, built under
+the go-ahead of 24 Dec 2026 to implement all phases. Frontend only: no migration, no new endpoint, no new library, no new text on
+the screen.
+
+- **Title column (FR-97-01 to FR-97-05):** at least 320 px and never cut, from the V96 style. Unlike V96 it shares the free space with
+  the other columns, so Where and Next action get room too. At 1,280 px: 320 px instead of 104, a title of 219 characters takes 5
+  lines instead of 23, and the tallest row is 158 px instead of 492. At 1,920 px the title has 719 px.
+- **Action column (FR-97-06 to FR-97-11):** the next step on the first line, the help icon and the menu together below it; 141 px
+  instead of 243, at most 160. A long helper name continues inside the button, whose corners stay clear of the text. A resolved
+  obstacle shows its icons on the first line.
+- At 1,280 px the table is 987 px wide (980 before), and 1,336 px with all ten columns (1,408 before).
+- Unchanged (FR-97-12 to FR-97-14): the Board view, the phone cards, and all other tables.
+- Tests: `pages/obstacleTitleColumn.test.tsx`, `e2e/obstacleTitleV97.e2e.ts`; `docs/UAT_V97.md`.
+
+---
+
 ## 96.0.0 — Wider titles in the dream, goal and step tables (built and verified; UAT to do)
 
 Implements [BRD 96.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v96.0.0.md) on the answers to D-96-1 to D-96-5 (all option A). Frontend only: no migration, no new endpoint, no
@@ -2363,6 +2756,14 @@ BRD [BRD 14.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md),
 ---
 
 ## Unreleased — no BRD change
+
+**Requests: a draft set to Sent does what "I sent it" does** (26 Dec 2026): moving a draft to **Sent** on the board, or
+choosing Sent when writing or editing it, now also fills in the follow-up date, moves the helper to Asked and the partner to Contacted,
+and offers Undo. A follow-up date that is still to come is kept. This completes the patch of BRD V106 (FR-106-15).
+
+**Two fixes: Undo on Today, and the Requests board** (25 Dec 2026): Undo of **I'm blocked** archives the obstacle only when
+that press made it; an obstacle that was already there stays. Moving a message on the board keeps its obstacle and helper.
+Links lost by earlier moves are not restored.
 
 **Tests without surprise timers** (23 Dec 2026): in the `test` profile, the timers for reminders, repeating tasks and AI budget
 alerts are off. The reminder timer could go off during a test run, at each quarter hour, and make an unrelated test fail.

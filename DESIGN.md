@@ -19,12 +19,12 @@ colors:
   warning-tint: "#FFF5CC"
   error: "#B4262A"
   error-tint: "#FDECEC"
-  dark-primary: "#5AA2E6"
-  dark-canvas: "#101317"
-  dark-surface: "#171B20"
-  dark-text: "#E3E6EA"
-  dark-text-muted: "#9AA4AF"
-  dark-line: "#2A3038"
+  dark-primary: "#4FA3F0"
+  dark-canvas: "#0E1014"
+  dark-surface: "#171A1F"
+  dark-text: "#E8EAED"
+  dark-text-muted: "#A8B0BA"
+  dark-line: "#2A2F37"
   dark-success: "#6CC46C"
   dark-warning: "#E8B04A"
   dark-error: "#F08080"
@@ -75,14 +75,15 @@ components:
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
-    rounded: "{rounded.md}"
-    minHeight: 44px
+    rounded: "{rounded.full}"
+    minHeight: 32px
+    minHeightPhone: 44px
   button-primary-hover:
     backgroundColor: "{colors.primary-hover}"
   button-outline:
     borderColor: "{colors.line}"
     textColor: "{colors.text}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.full}"
   button-text:
     textColor: "{colors.primary}"
   input:
@@ -119,13 +120,13 @@ components:
 
 ## Colors
 
-**Strategy:** Restrained. Blue is the only accent and it means "act". Green, amber and red describe state (done, waiting or late, blocked or overdue) and appear only on labels, dates and notices, never as row backgrounds or side stripes.
+**Strategy:** Restrained. Blue is the only accent and it means "act". Green, amber and red describe state (done, waiting or late, blocked or overdue) and appear only on labels, dates and notices, never as row backgrounds or side stripes. The only colours that are not states are the moonshot violet, the vision area dots and the priority scale, each kept to a small mark or chip (D-105-5); there are no other exceptions.
 **Light or dark:** Light by default, because most use is desk work in daylight and quick phone check-ins. Dark is offered, not pushed.
 Neutrals are cool greys, matched to the blue so they never look warm next to it. The primary tint marks the current next step and the current page in the sidebar; nothing else uses it. In dark mode, surfaces get lighter as they rise (canvas, then surface) instead of inverting, text is off-white rather than pure white, and the blue is lighter and softer so it holds contrast without glowing. Muted text keeps at least 4.5:1 on every surface it sits on.
 
 ## Typography
 
-Nunito Sans carries every Latin role and Noto Sans Khmer carries Khmer; both are already self-hosted through Fontsource (OFL-1.1) with `font-display: swap`. Nunito's rounded terminals keep the tool friendly without being playful, and its figures are equal-width by default, so number columns line up without a monospace face. Khmer gets line-height 1.7 (titles 1.4 to 1.6), because its stacked vowels and subscripts collide at Latin spacing. Scale: page title 28px heavy, section title 20px, body 16px, labels and metadata 13px. Labels are sentence case with no letter-spacing: Khmer has no capitals, and both languages should look like the same product.
+Nunito Sans carries every Latin role and Noto Sans Khmer carries Khmer; both are already self-hosted through Fontsource (OFL-1.1) with `font-display: swap`. Nunito's rounded terminals keep the tool friendly without being playful, and its figures are equal-width by default, so number columns line up without a monospace face. Khmer gets line-height 1.7 (titles 1.4 to 1.6), because its stacked vowels and subscripts collide at Latin spacing. Scale: page title 28px heavy, section title 20px, body 16px, labels and metadata 13px. Labels, status words and priority words are sentence case with no letter-spacing ("In progress", "High"; D-105-4): Khmer has no capitals, and both languages should look like the same product.
 
 Since V77.1 the scale is seven CSS tokens, and no component sets a size of its own (CI checks this): `--font-title-page` 28px/800, `--font-title-panel` 20px/700, `--font-title-card` 16px/700, `--font-body` 16px (Tracker keeps 14px), `--font-body-sm` 14px, `--font-meta` 13px, `--font-caption` 12px. Nothing is smaller than 12px, or 13px in Khmer. Text fields use `--font-input` (16px) so iPhone Safari never zooms. Nunito Sans is the default font for every account; other fonts stay in Appearance, and the Text size setting scales every token at once.
 
@@ -141,11 +142,11 @@ Depth comes from the canvas-to-surface step and 1px lines first. Only floating t
 
 ## Shapes
 
-Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px for controls (buttons, inputs, menu rows), 12px for surfaces (panels, dialogs, the next-step block). Chips and progress bars are fully round. A nested element's radius is the outer radius minus the gap.
+Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px for controls (inputs, menu rows), 12px for surfaces (panels, dialogs, the next-step block). Buttons, chips and progress bars are fully round. A nested element's radius is the outer radius minus the gap.
 
 ## Components
 
-- **Buttons:** at most one primary (solid blue) per screen, labelled with the outcome ("Plan my day", "Start this task"). Other actions are outline or text buttons. Every button is at least 44px tall, shows a hover change within 120ms, a 2px blue focus ring with 2px offset, and 45% opacity with a not-allowed cursor when disabled. Loading labels end with "…".
+- **Buttons:** at most one primary (solid blue) per screen, labelled with the outcome ("Plan my day", "Start this task"). Other actions are outline or text buttons. Buttons are fully round, at least 32px tall on a computer and 44px on a phone (D-105-2); a button shows a hover change within 120ms, a 2px blue focus ring with 2px offset, and 45% opacity with a not-allowed cursor when disabled. Loading labels end with "…".
 - **Next step block:** the primary tint panel at the top of Today (and Dashboard) holding the first undone task, its context, and the single primary button.
 - **Lists and tables:** rows separated by soft lines; hover tints the row with the canvas colour. The path to the dream stays on one line and truncates, with the full path in a tooltip. Dates read as time to act ("in 3 days", "130 days overdue") and never wrap.
 - **Status chips:** state words on a tint of their own colour. Never colour alone.
@@ -163,7 +164,7 @@ Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px 
 - Do write button labels as outcomes, in active voice.
 - Don't colour whole table rows or add coloured side stripes for status.
 - Don't put a card inside a card, or wrap a whole page section in a card.
-- Don't use uppercase, letter-spaced labels.
+- Don't use uppercase, letter-spaced labels, also not in status words or chips.
 - Don't use emoji in headings, greetings or buttons.
 - Don't add a second accent colour (no violet, magenta or cyan banners).
 
@@ -174,6 +175,18 @@ Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px 
 - **Duration:** UI 100-150ms press and hover, 150-250ms controls and popovers, 300ms max; 250-400ms dialogs, drawers, sheets, toasts
 - **The one authored moment:** ticking the next step. The done row fades and lifts away in 200ms and the following task moves into the next-step block. With reduced motion, it swaps without movement.
 
+## Orbit style (BRD 102.2)
+
+Orbit is an opt-in interface style. The rules above still hold for every other style; inside Orbit only, these differ:
+
+- **Own blue and surfaces.** Buttons `#2754F7`, navy current page `#182039`, page `#F5F6FA`; dark mode has its own set. The saved accent and background are kept for the other styles.
+- **One dark banner.** Today starts with a navy banner with abstract blue and cyan waves, in both modes. It holds the title (`--font-title-hero`, 36px), date, counts and day actions. It is the only gradient and illustration in the app; text sits on a navy wash, never on a bare wave, and High contrast draws it flat black.
+- **Two cards.** Reminders and Daily Log sit side by side when the content is at least 860px wide; one alone takes the full width.
+- **Compact sidebar.** 38px rows on a computer (44px on a phone), dark current page.
+- **Shape.** Cards 18px, fields and navigation 10px, buttons fully round.
+
+Still true in Orbit: nothing below 12px (13px Khmer), one primary button, 32px / 44px controls, status in words.
+
 ## Decisions Log
 | Date | Decision | Rationale |
 |------|----------|-----------|
@@ -181,7 +194,7 @@ Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px 
 | 2026-12-18 | Restrained palette: one blue accent plus three state colours | The review measured 30 non-grey colours; one meaning per colour makes the next step stand out. |
 | 2026-12-18 | Keep Nunito Sans and Noto Sans Khmer; body up to 16px | Already shipped, licensed and bilingual; current body text is about 14px. |
 | 2026-12-18 | Cards only for things you open, drag or tick | The review found app screens built from stacked cards. |
-| 2026-12-18 | The app's CSS has not been migrated to this file yet | Interface styles (V26) and the Tracker style (V41) remain; this file describes the default (Classic) target. |
+| 2026-12-18 | This file describes the default (Modern) style | Classic, Glass and Tracker (V26, V41) change shape and density only; the colour, type and wording rules here hold in every style. |
 | 2026-12-20 | Sidebar (V77): sentence-case headings, primary tint for the current page in every style, quiet grey signal numbers | BRD V77.0.0 D-77-5, D-77-8, D-77-10; blue stays for "act", no red counts in navigation. |
 | 2026-12-20 | Sidebar width 232 px; Ask the coach is a plain row, not an outlined button | One primary per screen; the rail collapses each group to one icon with a flyout (D-77-6). |
 | 2026-12-20 | Sidebar uses the V77 mock's icon set, its blue-disc mark and Nunito Sans whatever font the pages use | Product owner asked to follow the mock; the brand mark stays on sign-in, shared pages and the favicon. |
@@ -191,3 +204,11 @@ Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px 
 | 2026-12-22 | V78: standing notices share one `PageNotices` area above the content; errors stay by their cause | FR-78-05, FR-78-06. |
 | 2026-12-24 | V94: a dialog shows the error of its own action and closes only on success; one look, `FormError` | BRD V94.0.0; `src/test/dialogErrorsList.test.ts` fails when a dialog is not listed. |
 | 2026-12-24 | V96: in the dream, goal and step tables the title is never cut and its column is at least 320 px; cells have 5 px at the sides | BRD V96.0.0; `.wide-title-table` and `.title-col` in `global.css`, checked by `e2e/titleColumnV96.e2e.ts`. |
+| 2026-12-24 | V97: in the Obstacles table the title is at least 320 px too, but shares the free space; its Action column has the next step on the first line and the icons below, at most 160 px. A button that may take several lines uses `--style-radius-button-lines` | BRD V97.0.0; `.wide-title-table--shared` and `.row-action-icons` in `global.css`, checked by `e2e/obstacleTitleV97.e2e.ts`. |
+| 2026-12-24 | V99: a form keeps its buttons in view and starts with at most six fields; the rest is behind `MoreDetails` | BRD V99.0.0; `test/saveInView.test.ts` and `e2e/formsV99.e2e.ts`. |
+| 2026-12-24 | V99: hints are muted text, and a helper box is the surface colour with a thin line; colour is left for state and action | FR-99-24, FR-99-25; `--hint` and `.coaching-panel` in `global.css`. |
+| 2026-12-24 | V99: a create button is never off because something is missing; it says what comes first and leads there (`ParentFirstDialog`), and an empty list shows its explanation instead of filters | BR-99-2, FR-99-23; `useParentFirst` and `emptyList` on `FilterPanel`. |
+| 2026-12-25 | New logo supplied by the product owner: mark, "VMap" sidebar lockup and full sign-in lockup, with light and dark colours | Replaces the old VM mark; the logo's violet and teal are used in the logo only. |
+| 2026-12-24 | V99: Today has one block for a new person, with the only primary button, until the first task exists | FR-99-12 to FR-99-15; `components/today/FirstPlanBlock.tsx`, checked by `e2e/firstMinutesV99.e2e.ts`. |
+| 2026-12-25 | V105: round buttons, 32px on a computer and 44px on a phone (D-105-2); the dark values are the ones in the code (D-105-3); status and priority words in sentence case (D-105-4); moonshot violet, area dots and the priority scale are the only colours that are not states (D-105-5) | BRD V105.0.0, recommended answers, taken because all phases were asked for; `no-hardcoded-style.test.ts` and `e2e/oneLookV105.e2e.ts` guard them. |
+| 2026-12-26 | Orbit added as an opt-in style with a navy wave banner on Today, its own blue and a dark current page | BRD V102.2.0, all seven recommended answers; `tokens.ts`, `TodayHero.tsx`, checked by `e2e/orbitV102_2.e2e.ts`. |

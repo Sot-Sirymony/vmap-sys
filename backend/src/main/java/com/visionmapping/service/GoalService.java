@@ -7,11 +7,13 @@ import static com.visionmapping.service.support.ServiceSupport.requireArchived;
 import com.visionmapping.config.CacheConfig;
 import com.visionmapping.dto.request.GoalRequest;
 import com.visionmapping.dto.response.ArchiveImpactResponse;
+import com.visionmapping.dto.response.RestoreImpactResponse;
 import com.visionmapping.dto.response.GoalResponse;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.Goal;
 import com.visionmapping.entity.VisionStep;
+import com.visionmapping.entity.enums.ArchivedKind;
 import com.visionmapping.entity.enums.ScheduleMode;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.exception.BusinessRuleException;
@@ -21,6 +23,7 @@ import com.visionmapping.repository.GoalRepository;
 import com.visionmapping.repository.PartnerRepository;
 import com.visionmapping.repository.VisionStepRepository;
 import com.visionmapping.service.support.ArchiveCascade;
+import com.visionmapping.service.support.ArchiveRestorer;
 import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.service.support.ObstacleAnchorSync;
@@ -54,6 +57,7 @@ public class GoalService {
 
     private final EntityLookup lookup;
     private final ArchiveCascade archiveCascade;
+    private final ArchiveRestorer archiveRestorer;
     private final PermanentDeleteCascade permanentDeleteCascade;
     private final VisionMappingMapper mapper;
     private final GoalRepository goalRepository;
@@ -217,9 +221,7 @@ public class GoalService {
 
     /** V29 AR-FR-04, AR-FR-05: archives with an optional reason, copied to what the cascade newly archives. */
     public void archiveGoal(Long id, @Nullable String reason) {
-        Goal entity = lookup.goal(id);
-        entity.archive(reason);
-        archiveCascade.archiveStepsUnder(entity.getId(), reason);
+        archiveCascade.archiveGoal(lookup.goal(id), reason);
     }
 
     @Transactional(readOnly = true)
@@ -228,7 +230,18 @@ public class GoalService {
     }
 
     public void restoreGoal(Long id) {
-        archiveCascade.unarchiveGoalChain(lookup.goal(id));
+        restoreGoal(id, false);
+    }
+
+    /** V102 (FR-102-02): brings back what was archived with it; {@code includeBelow} also what else is archived under it. */
+    public void restoreGoal(Long id, boolean includeBelow) {
+        archiveRestorer.restore(ArchivedKind.GOAL, id, includeBelow);
+    }
+
+    /** V102: what restoring it would bring back, and what would stay archived. */
+    @Transactional(readOnly = true)
+    public RestoreImpactResponse goalRestoreImpact(Long id) {
+        return archiveRestorer.impact(ArchivedKind.GOAL, id);
     }
 
     public void permanentlyDeleteGoal(Long id) {
@@ -275,7 +288,7 @@ public class GoalService {
 
     // FR-51: overrun is informational only — true when TOP_DOWN_FIXED lets a
     // parent date stand even though a child's date now runs past it.
-    private GoalResponse toResponse(Goal entity) {
+    GoalResponse toResponse(Goal entity) {
         LocalDate latestStepDate = latestActiveStepDate(entity);
         boolean overrun = entity.getScheduleMode() == ScheduleMode.TOP_DOWN_FIXED
                 && entity.getTargetDate() != null && latestStepDate != null

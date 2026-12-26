@@ -1,4 +1,5 @@
 import Alert from '@mui/material/Alert';
+import { inViewOnly } from '../../utils/visibility';
 import Box from '@mui/material/Box';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
@@ -165,8 +166,10 @@ export function StreamlineAnchorPicker({ token, onChoose, onClose }: {
   useEffect(() => {
     let cancelled = false;
     Promise.all([listGoals(token), listSteps(token)])
-      .then(([goals, steps]) => {
+      .then(([allGoals, allSteps]) => {
         if (cancelled) return;
+        const goals = inViewOnly(allGoals);
+        const steps = inViewOnly(allSteps);
         const open = (status: string, archived?: boolean) => status !== 'COMPLETED' && !archived;
         setChoices([
           ...goals.filter((goal) => open(goal.status, goal.archived))

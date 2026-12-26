@@ -23,34 +23,34 @@ describe('StatusBadge in Tracker (D-41-6)', () => {
 
   it('renders a lozenge in the colour of the status family, with the status word', () => {
     render(<><StatusBadge status="BLOCKED" /><StatusBadge status="COMPLETED" /><StatusBadge status="IN_PROGRESS" /></>);
-    expect(screen.getByText('BLOCKED')).toHaveClass('lozenge', 'lozenge-yellow', 'lozenge-upper');
-    expect(screen.getByText('COMPLETED')).toHaveClass('lozenge-green');
-    expect(screen.getByText('IN PROGRESS')).toHaveClass('lozenge-blue');
-    expect(screen.getByText('BLOCKED')).toHaveAttribute('title', 'BLOCKED');
+    expect(screen.getByText('Blocked')).toHaveClass('lozenge', 'lozenge-yellow');
+    expect(screen.getByText('Completed')).toHaveClass('lozenge-green');
+    expect(screen.getByText('In progress')).toHaveClass('lozenge-blue');
+    expect(screen.getByText('Blocked')).toHaveAttribute('title', 'Blocked');
   });
 
   it('uses the bold fill only when asked', () => {
     render(<StatusBadge status="WAITING" bold />);
-    const lozenge = screen.getByText('WAITING');
+    const lozenge = screen.getByText('Waiting');
     expect(lozenge).toHaveClass('lozenge-yellow', 'lozenge-bold');
     expect(lozenge.style.backgroundColor).toBe('var(--lz-yellow-bold-bg)');
   });
 
   it('falls back to grey for a status this build does not know', () => {
     render(<StatusBadge status="NOT_A_REAL_STATUS" />);
-    expect(screen.getByText('NOT A REAL STATUS')).toHaveClass('lozenge-grey');
+    expect(screen.getByText('Not a real status')).toHaveClass('lozenge-grey');
   });
 
   it('keeps Khmer in its own case', () => {
     setCurrentLanguage('km');
     render(<StatusBadge status="IN_PROGRESS" />);
-    expect(screen.getByText('កំពុងធ្វើ')).not.toHaveClass('lozenge-upper');
+    expect(screen.getByText('កំពុងធ្វើ')).toHaveClass('lozenge');
   });
 
   it('shows an edge and stronger text under High contrast (BR-34)', () => {
     settings.highContrast = true;
     render(<StatusBadge status="BLOCKED" />);
-    const lozenge = screen.getByText('BLOCKED');
+    const lozenge = screen.getByText('Blocked');
     expect(lozenge.style.color).toContain('color-mix');
     expect(lozenge.style.borderColor).not.toBe('transparent');
   });
@@ -58,7 +58,7 @@ describe('StatusBadge in Tracker (D-41-6)', () => {
   it('keeps the tinted chip in the other styles', () => {
     settings.interfaceStyle = 'modern';
     render(<StatusBadge status="BLOCKED" />);
-    expect(screen.getByText('BLOCKED').closest('.MuiChip-root')).not.toBeNull();
+    expect(screen.getByText('Blocked').closest('.MuiChip-root')).not.toBeNull();
   });
 });
 

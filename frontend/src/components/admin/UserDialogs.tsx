@@ -1,4 +1,6 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useState, type ReactNode } from 'react';
+import { Link as RouterLink } from 'react-router';
+import Link from '@mui/material/Link';
 import Alert from '@mui/material/Alert';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
@@ -69,7 +71,7 @@ function DialogButtons({ busy, label, variant = 'primary', disabled, onCancel }:
   busy: boolean; label: string; variant?: 'primary' | 'danger'; disabled?: boolean; onCancel: () => void;
 }>) {
   return (
-    <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+    <Stack className="dialog-actions" direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
       <Button type="button" variant="secondary" onClick={onCancel} disabled={busy}>{tr('Cancel')}</Button>
       <Button type="submit" variant={variant} disabled={busy || disabled}>{busy ? tr('Saving...') : label}</Button>
     </Stack>
@@ -240,9 +242,11 @@ export function ChangeRoleDialog({ detail, roles, coaches, onSave, onClose }: Re
 }
 
 /** A change that needs only a reason, such as resetting two-step sign-in. */
-export function ReasonDialog({ title, text, actionLabel, danger, onSave, onClose }: Readonly<{
+export function ReasonDialog({ title, text, warning, actionLabel, danger, onSave, onClose }: Readonly<{
   title: string;
   text: string;
+  /** V104: what else the action leaves behind, shown before it is confirmed. */
+  warning?: ReactNode;
   actionLabel: string;
   danger?: boolean;
   onSave: (reason: string) => Promise<void>;
@@ -261,6 +265,7 @@ export function ReasonDialog({ title, text, actionLabel, danger, onSave, onClose
       <form onSubmit={submit}>
         <Stack spacing={2} sx={{ pt: 1 }}>
           <Typography variant="body2">{text}</Typography>
+          {warning}
           <ReasonField value={reason} onChange={setReason} />
           <FormError failure={error} />
           <DialogButtons busy={busy} label={actionLabel} variant={danger ? 'danger' : 'primary'}
@@ -272,9 +277,11 @@ export function ReasonDialog({ title, text, actionLabel, danger, onSave, onClose
 }
 
 /** UM-FR-31, UM-FR-33: block or unblock, with a reason the person is not told (Q-04). */
-export function BlockDialog({ account, unblock, onSave, onClose }: Readonly<{
+export function BlockDialog({ account, unblock, cohorts = [], onSave, onClose }: Readonly<{
   account: AdminUserSummary;
   unblock: boolean;
+  /** The active cohorts this account coaches (FR-104-31). */
+  cohorts?: { id: number; name: string }[];
   onSave: (reason: string) => Promise<void>;
   onClose: () => void;
 }>) {
@@ -284,6 +291,14 @@ export function BlockDialog({ account, unblock, onSave, onClose }: Readonly<{
       text={unblock
         ? tr('The person can sign in again. Their old sessions stay closed.')
         : tr('The person is signed out everywhere and cannot sign in. Their share links stop working. Their data is kept. They get an email that does not include the reason.')}
+      warning={!unblock && cohorts.length > 0 && (
+        <Alert severity="warning">
+          {tr('These participants will have nobody to read their plans until a new coach is chosen: {names}. Open wellbeing alerts go to the administrators meanwhile.', {
+            names: cohorts.map((cohort) => cohort.name).join(', '),
+          })}{' '}
+          <Link component={RouterLink} to="/settings/cohorts">{tr('Choose a new coach')}</Link>
+        </Alert>
+      )}
       actionLabel={unblock ? tr('Unblock') : tr('Block')}
       danger={!unblock}
       onSave={onSave}

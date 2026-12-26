@@ -76,8 +76,8 @@ for (const width of WIDTHS) {
 
     test('status changes in two taps, and the record drawer parts do not overlap (AC-85-05, AC-85-10)', async ({ page }) => {
       await page.getByRole('button', { name: /^Status of Call the bank/ }).tap();
-      await page.getByRole('dialog').getByRole('button', { name: /^In Progress/ }).tap();
-      await expect(page.getByRole('button', { name: /^Status of Call the bank: In Progress/ })).toBeVisible();
+      await page.getByRole('dialog').getByRole('button', { name: /^In progress/ }).tap();
+      await expect(page.getByRole('button', { name: /^Status of Call the bank: In progress/ })).toBeVisible();
 
       await page.getByRole('button', { name: 'Call the bank', exact: true }).tap();
       const drawer = page.locator('.record-detail--drawer');

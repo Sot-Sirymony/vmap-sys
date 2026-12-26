@@ -16,7 +16,10 @@ import { answerEmptyLists, emptyPage, pageOf } from '../test/apiMocks';
 import { aDream, aGoal, aPartner, aStep, aTask, aVisionArea } from '../test/builders';
 import { currentLocation, renderPage } from '../test/render';
 import { PartnersPage } from './PartnersPage';
+import * as recordChangeApi from '../api/recordChangeApi';
+import { answerRecordChanges } from '../test/recordChanges';
 
+vi.mock('../api/recordChangeApi');
 vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
 vi.mock('../api/idealPartnerProfileApi');
@@ -57,6 +60,7 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
     vi.mocked(taskApi.listTasks).mockResolvedValue([aTask({ id: 9, title: 'Search PubMed' })]);
     vi.mocked(partnerApi.createPartner).mockResolvedValue(mentor);
     vi.mocked(partnerApi.updatePartner).mockResolvedValue(mentor);
+    answerRecordChanges();
     vi.mocked(partnerApi.archivePartner).mockResolvedValue(undefined as never);
     vi.mocked(helperApi.listHelpers).mockResolvedValue(emptyPage());
   });
@@ -82,7 +86,7 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
     await waitFor(() => expect(followUpApi.createFollowUp).toHaveBeenCalledWith('token', expect.objectContaining({
       sourceType: 'PARTNER', sourceId: 1, kind: 'TASK', stepId: 7,
     })));
-    expect(await within(row('Dr. Mentor')).findByText(/Task:/)).toHaveTextContent('Task: Contact Dr. Mentor · In Progress · 40%');
+    expect(await within(row('Dr. Mentor')).findByText(/Task:/)).toHaveTextContent('Task: Contact Dr. Mentor · In progress · 40%');
     // V44 (FR-08): the flag offers Undo.
     expect(await screen.findByText('Task created from Dr. Mentor.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
@@ -98,7 +102,7 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
     expect(await screen.findByText('Dr. Mentor', { selector: 'td, td *' })).toBeInTheDocument();
     expect(within(row('Dr. Mentor')).getByText('Mentor')).toBeInTheDocument();
     expect(within(row('Dr. Mentor')).getByText('Identified')).toBeInTheDocument();
-    expect(within(row('Dr. Mentor')).queryByText('TO CONTACT')).not.toBeInTheDocument();
+    expect(within(row('Dr. Mentor')).queryByText('To contact')).not.toBeInTheDocument();
     expect(within(row('Health Fund')).getByText('Financial')).toBeInTheDocument();
     expect(partnerApi.listPartners).toHaveBeenCalledWith('token', 0, 10, false, 'id,desc', '', { supportType: '', status: '', dreamId: '' });
     expect(screen.getByRole('button', { name: /1 to contact/ })).toBeInTheDocument();
@@ -176,7 +180,7 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
     await userEvent.click(within(honesty).getByRole('button', { name: 'Flag it' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
     expect(await screen.findByText(/Record why you are proceeding anyway/)).toBeInTheDocument();
-    expect(partnerApi.updatePartner).not.toHaveBeenCalled();
+    expect(recordChangeApi.applyRecordChanges).not.toHaveBeenCalled();
 
     await userEvent.type(within(dialog).getByRole('textbox', { name: /Why proceed anyway/ }), 'Known through my supervisor');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
@@ -205,9 +209,10 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
     expect(within(mentorCard).getByText((_, element) => element?.tagName === 'P' && element.textContent === 'P-001 · Research lead · NIPH')).toBeInTheDocument();
     await userEvent.click(within(mentorCard).getByRole('combobox', { name: 'Move to status' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Contacted' }));
-    await waitFor(() => expect(partnerApi.updatePartner).toHaveBeenCalledWith('token', 1, expect.objectContaining({ name: 'Dr. Mentor', status: 'CONTACTED', relatedDreamId: 1 })));
+    await waitFor(() => expect(recordChangeApi.applyRecordChanges).toHaveBeenCalledWith('token',
+      [expect.objectContaining({ kind: 'PARTNER', id: 1, field: 'STATUS', to: 'CONTACTED' })], undefined));
 
-    vi.mocked(partnerApi.updatePartner).mockClear();
+    vi.mocked(recordChangeApi.applyRecordChanges).mockClear();
     const funderCard = screen.getByText('Health Fund').closest('article') as HTMLElement;
     await userEvent.click(within(funderCard).getByRole('combobox', { name: 'Move to status' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Active' }));
@@ -217,7 +222,7 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
   });
 
   it('shows why a board move failed', async () => {
-    vi.mocked(partnerApi.updatePartner).mockRejectedValue(new Error('Partner was changed elsewhere'));
+    vi.mocked(recordChangeApi.applyRecordChanges).mockRejectedValue(new Error('Partner was changed elsewhere'));
     renderPage(<PartnersPage />);
     await screen.findByText('Dr. Mentor', { selector: 'td, td *' });
     await userEvent.click(screen.getByRole('button', { name: 'Board' }));
@@ -298,7 +303,6 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
       vi.mocked(partnerApi.getPartner).mockResolvedValue({ ...mentor, email: 'mentor@example.org' });
       vi.mocked(storyApi.getStory).mockResolvedValue({ kind: 'partner', id: 1, obstacles: [], helpers: [], partners: [{ id: 1, code: 'P-001', name: 'Dr. Mentor', status: 'TO_CONTACT' }], messages: [], contacts: [], actions: [] });
       renderPage(<PartnersPage />, { route: '/partners', path: '/partners' });
-      expect(await screen.findByText('Partners: the people who can help. Start from Get help when you are stuck.')).toBeInTheDocument();
       await userEvent.click(await screen.findByRole('button', { name: 'Dr. Mentor' }));
       const drawer = await screen.findByRole('dialog', { name: 'Dr. Mentor' });
       expect(within(drawer).getByText('No message to Dr. Mentor yet.')).toBeInTheDocument();

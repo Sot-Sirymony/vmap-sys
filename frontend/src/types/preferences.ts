@@ -71,7 +71,7 @@ export type StoredBackgroundTone =
   | 'STONE';
 
 /** FR-48 — shape and chrome, orthogonal to every colour setting above. */
-export type StoredInterfaceStyle = 'CLASSIC' | 'MODERN' | 'LIQUID_GLASS' | 'TRACKER';
+export type StoredInterfaceStyle = 'CLASSIC' | 'MODERN' | 'LIQUID_GLASS' | 'TRACKER' | 'ORBIT';
 
 export type StoredPreset =
   | 'FLUENT_SYSTEM'
@@ -82,6 +82,7 @@ export type StoredPreset =
   | 'SLATE'
   | 'MIDNIGHT'
   | 'STITCH'
+  | 'ORBIT'
   | 'CUSTOM';
 
 export type AppearancePreferences = {

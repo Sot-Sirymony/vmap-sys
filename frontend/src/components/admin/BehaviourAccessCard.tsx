@@ -226,7 +226,7 @@ function WeekTable({ settings }: Readonly<{ settings: BehaviourAccess }>) {
         <tbody>
           {settings.weeks.map((week) => (
             <tr key={week.weekStart}>
-              <td>{formatDate(new Date(`${week.weekStart}T00:00:00`), { year: true })}</td>
+              <td>{formatDate(new Date(`${week.weekStart}T00:00:00`))}</td>
               <td>{countText(week.warnings)}</td>
               <td>{countText(week.verifyAsked)}</td>
               <td>{countText(week.verified)}</td>

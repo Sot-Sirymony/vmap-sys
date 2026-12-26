@@ -6,6 +6,8 @@ import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
 import { getCoachNextActions } from '../../api/followUpApi';
 import { tr } from '../../i18n/translate';
+import { ErrorMessage } from '../common/ErrorMessage';
+import type { ReportPart } from './participant/types';
 import type { CoachNextActions } from '../../types/vision';
 import { RelativeDate } from '../common/RelativeDate';
 import { StatusBadge } from '../common/StatusBadge';
@@ -17,14 +19,25 @@ import { sourceSentence } from '../follow-ups/FollowUpSource';
  * with what it acts on and its status. No convert, log or prompt controls,
  * and no links into the participant's own pages.
  */
-export function CoachNextActionsCard({ token, participantId }: { token: string; participantId: number }) {
+export function CoachNextActionsCard({ token, participantId, onPart }: { token: string; participantId: number; onPart?: ReportPart }) {
   const [data, setData] = useState<CoachNextActions | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    getCoachNextActions(token, participantId).then(setData).catch(() => setData(null));
-  }, [token, participantId]);
+    getCoachNextActions(token, participantId)
+      .then((found) => {
+        setData(found);
+        setFailed(false);
+        onPart?.('nextActions', found.followUps.length === 0 && found.obstaclesWithoutNextAction === 0 && found.partnersWithoutNextAction === 0);
+      })
+      .catch(() => setFailed(true));
+  }, [token, participantId, onPart, attempt]);
 
-  if (!data) {
+  if (failed) {
+    return <ErrorMessage message={tr('Next actions could not be loaded.')} tryAgain onRetry={() => setAttempt((current) => current + 1)} />;
+  }
+  if (!data || (onPart && data.followUps.length === 0 && data.obstaclesWithoutNextAction === 0 && data.partnersWithoutNextAction === 0)) {
     return null;
   }
   const open = data.followUps.filter((row) => row.open);

@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { isInView } from '../../utils/visibility';
+import { VisibilityControl } from '../common/VisibilityControl';
+import { HiddenBanner } from '../common/HiddenBanner';
 import { Link } from 'react-router';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
@@ -7,18 +10,21 @@ import Tooltip from '@mui/material/Tooltip';
 import FormControl from '@mui/material/FormControl';
 import Select from '@mui/material/Select';
 import { ChevronDown, ChevronRight, Copy, Maximize2, MoreHorizontal, Plus, X } from 'lucide-react';
+import { applyRecordChanges, type RecordKind as ChangeKind } from '../../api/recordChangeApi';
+import { refusalText } from '../../utils/recordChanges';
 import { fetchAllPages } from '../../api/apiClient';
 import { listMyCoachComments } from '../../api/cohortApi';
 import { listDreams } from '../../api/dreamApi';
-import { listGoals, updateGoal, updateGoalStatus, archiveGoal, restoreGoal } from '../../api/goalApi';
+import { listGoals, updateGoal, updateGoalStatus, archiveGoal } from '../../api/goalApi';
 import { listObstacles } from '../../api/obstacleApi';
 import { createProgressLog } from '../../api/progressLogApi';
-import { listSteps, updateStep, updateStepStatus, archiveStep, restoreStep } from '../../api/stepApi';
-import { archiveTask, getTaskActivity, listTasks, restoreTask, updateTask, updateTaskStatus } from '../../api/taskApi';
+import { listSteps, updateStep, updateStepStatus, archiveStep } from '../../api/stepApi';
+import { archiveTask, getTaskActivity, listTasks, updateTask, updateTaskStatus } from '../../api/taskApi';
 import { listVisionAreas } from '../../api/visionAreaApi';
 import { listFollowUps } from '../../api/followUpApi';
 import { FollowUpSourceLink } from '../follow-ups/FollowUpSource';
 import { useNextActionPrompts } from '../../context/NextActionPromptContext';
+import { useArchive } from '../../context/ArchiveContext';
 import { useToast } from '../../context/ToastContext';
 import { useThemeSettings } from '../../context/ThemeModeContext';
 import { formatDate } from '../../i18n/formatDate';
@@ -31,26 +37,27 @@ import type {
 import { goalRequest, stepRequest, taskRequest } from '../../utils/entityRequests';
 import { nudgeAfterStepComplete, nudgeAfterTaskComplete } from '../../utils/completionNudge';
 import { communicationStatusLabels, partnerStatusLabels, priorityLabels, severityLabels, workStatusLabels } from '../../utils/enumLabels';
+import { archiveQuestion, PLAN_KIND } from '../../utils/archiveTexts';
+import { ArchivedBelowNotice } from '../common/ArchivedBelowNotice';
 import { Button } from '../common/Button';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { MissingRecord } from '../common/MissingRecord';
 import { ErrorMessage } from '../common/ErrorMessage';
 import { Loading } from '../common/Loading';
 import { Lozenge } from '../common/Lozenge';
-import { Field } from '../common/Field';
-import { FormError } from '../common/FormError';
-import { FormErrorScope } from '../common/formErrorScope';
-import { Modal } from '../common/Modal';
 import { OwnerInitials } from '../common/OwnerInitials';
 import { PriorityBadge } from '../common/PriorityBadge';
 import { ProgressBar } from '../common/ProgressBar';
 import { RecordCode } from '../common/RecordCode';
 import { RelativeDate } from '../common/RelativeDate';
 import { StatusBadge } from '../common/StatusBadge';
-import { Textarea } from '../common/Textarea';
 import { InlineEditText } from './InlineEditText';
 import { goalExtraRows, stepExtraRows, taskExtraRows } from './planFields';
-import { useDialogAction } from '../../hooks/useDialogAction';
-import { askServer, fieldFailure } from '../../utils/formErrors';
+import { usePageTitle } from '../../hooks/usePageTitle';
+import { askServer } from '../../utils/formErrors';
+import { BlockerReasonDialog } from './BlockerReasonDialog';
+import { useStatusUndo } from '../../hooks/useStatusUndo';
+import type { StatusChange } from '../../utils/statusChange';
 import { WhatChangedDialog } from '../coaching/WhatChangedDialog';
 import { BreakDownDialog } from '../coaching/BreakDownDialog';
 import { GetHelpDialog } from '../obstacles/GetHelpDialog';
@@ -103,12 +110,14 @@ function relativeInstant(iso?: string): string {
   if (hours < 24) return hours === 1 ? tr('1 hour ago') : tr('{count} hours ago', { count: hours });
   const days = Math.round(hours / 24);
   if (days < 30) return days === 1 ? tr('1 day ago') : tr('{count} days ago', { count: days });
-  return formatDate(new Date(iso), { year: true });
+  return formatDate(new Date(iso));
 }
 
 function exactTime(iso: string): string {
   return new Date(iso).toLocaleString();
 }
+
+const PLAN_RECORD_KIND = { goal: 'GOAL', step: 'STEP', task: 'TASK' } as const;
 
 /**
  * BRD 41 §5.1 — the record detail for a task, step or goal: a sticky top bar
@@ -143,7 +152,10 @@ export function RecordDetail({
   /** Tells the host list to reload after a save. */
   onChanged?: () => void;
 }) {
+  const archives = useArchive();
+  const [archiveAsk, setArchiveAsk] = useState<string | null>(null);
   const { showToast } = useToast();
+  const offerUndo = useStatusUndo(token);
   const nextActionPrompts = useNextActionPrompts();
   const { settings, resolvedMode } = useThemeSettings();
   const lozenges = styleTokens[settings.interfaceStyle][resolvedMode].statusShape === 'lozenge';
@@ -201,6 +213,8 @@ export function RecordDetail({
     if (kind === 'step') return plan.steps.find((item) => item.id === id) ?? null;
     return plan.goals.find((item) => item.id === id) ?? null;
   }, [plan, kind, id]);
+  // V101 (FR-101-02): only the full page names the browser tab; a drawer stands over another page.
+  usePageTitle(variant === 'page' ? record?.title : undefined);
 
   const task = kind === 'task' ? (record as TaskItem | null) : null;
   // V42 (D-42-7): the newest follow-up this task or step is, if any.
@@ -222,14 +236,39 @@ export function RecordDetail({
     }
   }
 
+  /** V100 (FR-100-20): after a change of status, the message has Undo. */
+  async function afterStatus(change: StatusChange) {
+    await afterSave();
+    offerUndo(tr('Status changed to {status}.', { status: workStatusLabels[change.after.status] }), change, () => void afterSave());
+  }
+
+  /**
+   * V103 (FR-103-08): the priority or the date alone goes through the same call as in the lists, so that nothing else
+   * of the record is sent. Answers false for any other change.
+   */
+  async function saveOneField(recordKind: ChangeKind, saved: { id: number; priority: Priority; date?: string }, changes: object) {
+    const [name, ...others] = Object.keys(changes);
+    if (others.length > 0 || !['priority', 'dueDate', 'targetDate'].includes(name)) return false;
+    const field = name === 'priority' ? 'PRIORITY' as const : 'DATE' as const;
+    const to = (changes as Record<string, string | undefined>)[name] || null;
+    const from = (field === 'PRIORITY' ? saved.priority : saved.date) ?? null;
+    if (from === to) return true;
+    const [result] = await applyRecordChanges(token, [{ kind: recordKind, id: saved.id, field, from, to }]);
+    await afterSave();
+    if (!result.saved) throw new Error(result.reason ?? refusalText(result, (value) => value));
+    return true;
+  }
+
   async function saveTask(changes: Partial<TaskItem>) {
     if (!task) return;
     const next = { ...task, ...changes };
     const request = taskRequest(next);
     // V68 GM-FR-02: the planned week is sent only when it is the change ('' clears it).
     if ('plannedWeek' in changes) request.plannedWeek = changes.plannedWeek ?? '';
-    await updateTask(token, task.id, request);
-    await afterSave();
+    if (!await saveOneField('TASK', { id: task.id, priority: task.priority, date: task.dueDate }, changes)) {
+      await updateTask(token, task.id, request);
+      await afterSave();
+    }
     // FR-34.4: a DRAIN task that tips its week over the limit gets a prompt; it never blocks the save.
     if (plan && ('energyDemand' in changes || 'dueDate' in changes)) {
       energyNudge.maybeNudge(next.dueDate, next.energyDemand, task.id, plan.tasks);
@@ -237,13 +276,13 @@ export function RecordDetail({
   }
 
   async function saveStep(changes: Partial<VisionStep>) {
-    if (!step) return;
+    if (!step || await saveOneField('STEP', { id: step.id, priority: step.priority, date: step.targetDate }, changes)) return;
     await updateStep(token, step.id, stepRequest({ ...step, ...changes }));
     await afterSave();
   }
 
   async function saveGoal(changes: Partial<Goal>) {
-    if (!goal) return;
+    if (!goal || await saveOneField('GOAL', { id: goal.id, priority: goal.priority, date: goal.targetDate }, changes)) return;
     await updateGoal(token, goal.id, goalRequest({ ...goal, ...changes }));
     await afterSave();
   }
@@ -265,8 +304,8 @@ export function RecordDetail({
         }
         await saveTaskStatus(next);
       } else if (kind === 'step' && step) {
-        await updateStepStatus(token, step.id, next);
-        await afterSave(tr('Status changed to {status}.', { status: workStatusLabels[next] }));
+        const after = await updateStepStatus(token, step.id, next);
+        await afterStatus({ kind: 'STEP', before: step, after: { ...step, ...after, status: next }, parents: { goal } });
         if (next === 'COMPLETED') {
           nextActionPrompts.afterComplete(createdFrom);
           nudgeAfterStepComplete({
@@ -282,8 +321,8 @@ export function RecordDetail({
           setConfirmGoalComplete(true);
           return;
         }
-        await updateGoalStatus(token, goal.id, next);
-        await afterSave(tr('Status changed to {status}.', { status: workStatusLabels[next] }));
+        const after = await updateGoalStatus(token, goal.id, next);
+        await afterStatus({ kind: 'GOAL', before: goal, after: { ...goal, ...after, status: next } });
       }
     } catch (caught) {
       showToast(caught instanceof Error ? caught.message : tr('Could not change the status.'), { kind: 'error' });
@@ -292,8 +331,8 @@ export function RecordDetail({
 
   async function saveTaskStatus(next: WorkStatus, changeNote?: string) {
     if (!task || !plan) return;
-    await (changeNote ? updateTaskStatus(token, task.id, next, changeNote) : updateTaskStatus(token, task.id, next));
-    await afterSave(tr('Status changed to {status}.', { status: workStatusLabels[next] }));
+    const after = await (changeNote ? updateTaskStatus(token, task.id, next, changeNote) : updateTaskStatus(token, task.id, next));
+    await afterStatus({ kind: 'TASK', before: task, after: { ...task, ...after, status: next }, parents: { step, goal } });
     if (next === 'COMPLETED') {
       nextActionPrompts.afterComplete(createdFrom);
       nudgeAfterTaskComplete({
@@ -311,15 +350,23 @@ export function RecordDetail({
 
   async function saveBlocked(reason: string) {
     if (!task) return;
-    await updateTask(token, task.id, taskRequest({ ...task, status: 'BLOCKED', blockerReason: reason }));
+    const blocked = { ...task, status: 'BLOCKED' as const, blockerReason: reason };
+    const after = await updateTask(token, task.id, taskRequest(blocked));
     setBlockerFor(null);
-    await afterSave(tr('Status changed to {status}.', { status: workStatusLabels.BLOCKED }));
+    await afterStatus({ kind: 'TASK', before: task, after: { ...blocked, ...after } });
   }
 
   async function completeGoalAnyway() {
     if (!goal) return;
-    await askServer(() => updateGoalStatus(token, goal.id, 'COMPLETED'), tr('Could not change the status.'));
-    await afterSave(tr('Status changed to {status}.', { status: workStatusLabels.COMPLETED }));
+    const after = await askServer(() => updateGoalStatus(token, goal.id, 'COMPLETED'), tr('Could not change the status.'));
+    await afterStatus({ kind: 'GOAL', before: goal, after: { ...goal, ...after, status: 'COMPLETED' } });
+  }
+
+  async function archiveNow() {
+    const send = { task: archiveTask, step: archiveStep, goal: archiveGoal }[kind];
+    await askServer(() => send(token, id), tr('Unable to archive.'), { onGone: () => void load() });
+    archives.announceArchived({ token, items: [{ kind: PLAN_KIND[kind], id }], message: tr('Archived.'), onChanged: () => afterSave() });
+    await afterSave();
   }
 
   async function archiveOrRestore() {
@@ -327,15 +374,12 @@ export function RecordDetail({
     if (!record) return;
     try {
       if (record.archived) {
-        if (kind === 'task') await restoreTask(token, id);
-        else if (kind === 'step') await restoreStep(token, id);
-        else await restoreGoal(token, id);
-        await afterSave(tr('Restored.'));
+        await archives.restore({ token, items: [{ kind: PLAN_KIND[kind], id }], title: record.title, onChanged: () => afterSave() });
+      } else if (kind === 'task') {
+        await archiveNow();
       } else {
-        if (kind === 'task') await archiveTask(token, id);
-        else if (kind === 'step') await archiveStep(token, id);
-        else await archiveGoal(token, id);
-        await afterSave(tr('Archived.'));
+        // V102 (FR-102-09): a record with others under it is asked about, with the numbers.
+        setArchiveAsk(await archiveQuestion(token, PLAN_KIND[kind], record));
       }
     } catch (caught) {
       showToast(caught instanceof Error ? caught.message : tr('Could not save. Please try again.'), { kind: 'error' });
@@ -361,8 +405,9 @@ export function RecordDetail({
   if (!record) {
     return (
       <div className="record-detail record-detail--message">
-        <ErrorMessage message={tr('This record was not found. It may belong to someone else or have been deleted.')} />
-        {onClose && <Button type="button" variant="secondary" onClick={onClose}>{tr('Close')}</Button>}
+        <MissingRecord kind={kind}>
+          {onClose && <Button type="button" variant="secondary" onClick={onClose}>{tr('Close')}</Button>}
+        </MissingRecord>
       </div>
     );
   }
@@ -371,8 +416,10 @@ export function RecordDetail({
   const status = record.status as WorkStatus;
 
   /* ---------- child records (hidden when there are none) ---------- */
-  const childTasks = kind === 'step' ? plan.tasks.filter((item) => item.stepId === id && !item.archived).sort(byStepOrder) : [];
-  const childSteps = kind === 'goal' ? plan.steps.filter((item) => item.goalId === id && !item.archived) : [];
+  // V102.1: a hidden record opened by its address shows what is under it (FR-102.1-19).
+  const listed = (item: VisionStep | TaskItem) => !item.archived && (isInView(item) || !isInView(record));
+  const childTasks = kind === 'step' ? plan.tasks.filter((item) => item.stepId === id && listed(item)).sort(byStepOrder) : [];
+  const childSteps = kind === 'goal' ? plan.steps.filter((item) => item.goalId === id && listed(item)) : [];
   const obstacles = plan.obstacles.filter((item) => !item.archived && (
     kind === 'task' ? item.relatedTaskId === id : kind === 'step' ? item.relatedStepId === id : item.relatedGoalId === id));
   const partners = plan.partners.filter((item) => !item.archived && (
@@ -674,6 +721,10 @@ export function RecordDetail({
         </div>
       </header>
 
+      {!readOnly && (isInView(record)
+        ? <div className="record-visibility"><VisibilityControl kind={PLAN_RECORD_KIND[kind]} record={record} onChanged={load} /></div>
+        : <HiddenBanner kind={PLAN_RECORD_KIND[kind]} record={record} onChanged={load} />)}
+
       {/* V71 (FR-71-20): on a phone the drawer's main action stays at the bottom, in reach. */}
       {variant === 'drawer' && !readOnly && !locked && !record.archived && (stuckRecord || status !== 'COMPLETED') && (
         <div className="record-phone-bar" data-testid="record-phone-bar">
@@ -691,6 +742,14 @@ export function RecordDetail({
           {tr('This {kind} is archived.', { kind: kindLabel.toLowerCase() })}
           {!readOnly && <Button type="button" variant="secondary" onClick={() => void archiveOrRestore()}>{tr('Restore')}</Button>}
         </div>
+      )}
+
+      {!readOnly && !record.archived && dream && kind !== 'task' && (
+        <ArchivedBelowNotice key={`${kind}-${id}`} token={token} kind={kind === 'goal' ? 'GOAL' : 'STEP'} id={id} dreamId={dream.id} onChanged={() => afterSave()} />
+      )}
+      {archiveAsk !== null && (
+        <ConfirmDialog title={tr('Confirm archive')} message={archiveAsk} confirmLabel={tr('Archive')} busyLabel={tr('Archiving...')}
+          onConfirm={archiveNow} onClose={() => setArchiveAsk(null)} />
       )}
 
       <div className="record-columns">
@@ -917,7 +976,7 @@ export function RecordDetail({
 
           {(timestamps.createdAt || timestamps.updatedAt) && (
             <p className="record-audit">
-              {timestamps.createdAt && <span title={exactTime(timestamps.createdAt)}>{tr('Created {date}', { date: formatDate(new Date(timestamps.createdAt), { year: true }) })}</span>}
+              {timestamps.createdAt && <span title={exactTime(timestamps.createdAt)}>{tr('Created {date}', { date: formatDate(new Date(timestamps.createdAt)) })}</span>}
               {timestamps.createdAt && timestamps.updatedAt && ' · '}
               {timestamps.updatedAt && <span title={exactTime(timestamps.updatedAt)}>{tr('Updated {when}', { when: relativeInstant(timestamps.updatedAt) })}</span>}
             </p>
@@ -952,37 +1011,5 @@ export function RecordDetail({
         />
       )}
     </article>
-  );
-}
-
-/** Rule 6: a blocked task needs a blocker reason, asked before the status changes. */
-function BlockerReasonDialog({ initial, onCancel, onSave }: { initial: string; onCancel: () => void; onSave: (reason: string) => Promise<void> }) {
-  const [reason, setReason] = useState(initial);
-  const action = useDialogAction();
-  return (
-    <Modal title={tr('What is blocking this task?')} onClose={onCancel} locked={action.locked}>
-      <FormErrorScope failure={action.failure}>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!reason.trim()) {
-            action.setFailure(fieldFailure({ blockerReason: tr('A blocked task needs a blocker reason.') }));
-            return;
-          }
-          void action.run(() => onSave(reason.trim()), tr('Could not change the status.'));
-        }}
-      >
-        <Field name="blockerReason">
-          {tr('Blocker reason')}
-          <Textarea value={reason} onChange={(event) => setReason(event.target.value)} autoFocus aria-label={tr('Blocker reason')} />
-        </Field>
-        <FormError failure={action.failure} slow={action.slow} />
-        <div className="inline-edit-actions">
-          <Button type="submit" disabled={action.running}>{action.running ? tr('Saving...') : tr('Mark blocked')}</Button>
-          <Button type="button" variant="secondary" disabled={action.locked} onClick={onCancel}>{tr('Cancel')}</Button>
-        </div>
-      </form>
-      </FormErrorScope>
-    </Modal>
   );
 }

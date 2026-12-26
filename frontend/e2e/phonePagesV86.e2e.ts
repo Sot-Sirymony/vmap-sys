@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { api, createSeedAccount, deleteSeedAccount, expectNoSidewaysScroll, settle, signIn, today, type Seed } from './support';
+import { api, createSeedAccount, deleteSeedAccount, expectNoSidewaysScroll, settle, signIn, smallControls, today, type Seed } from './support';
 
 /**
  * V86 (AC-86-01 to AC-86-06): Today, Tasks, Steps, Goals, Obstacles and Build my plan on a phone
@@ -25,24 +25,6 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await deleteSeedAccount(seed);
 });
-
-/** The controls in the main area that are under 44 x 44 px; a plain link inside a sentence is excepted (FR-86-20). */
-async function smallControls(page: Page): Promise<string[]> {
-  return page.locator('main').evaluate((main) => [...main.querySelectorAll<HTMLElement>(
-    'button, a[href], input:not([type=hidden]), select, [role=button], [role=combobox], [role=checkbox]',
-  )].filter((element) => {
-    const box = element.getBoundingClientRect();
-    if (box.width === 0 || box.height === 0 || getComputedStyle(element).visibility === 'hidden') return false;
-    if (element.closest('[aria-hidden=true], [hidden]') || element.matches('.MuiSelect-nativeInput')) return false;
-    // A tick box or radio input inside a 44 px control is measured by its control.
-    if (element.matches('input[type=checkbox], input[type=radio]')) return false;
-    if (element.matches('a') && element.closest('p')) return false;
-    return box.height < 43.5 || box.width < 43.5;
-  }).map((element) => {
-    const box = element.getBoundingClientRect();
-    return `${Math.round(box.width)}x${Math.round(box.height)} ${element.getAttribute('aria-label') ?? element.textContent?.trim().slice(0, 30)}`;
-  }));
-}
 
 /** The assistant button sits in the header, so it covers nothing in the page (FR-86-19). */
 async function expectAssistantInHeader(page: Page) {
@@ -73,7 +55,9 @@ for (const width of WIDTHS) {
         }
         if (path === '/tasks' && width === 360) {
           const card = await page.locator('.table-card', { hasText: NINE_WORDS }).boundingBox();
-          expect(card!.height, 'card with a nine-word title').toBeLessThanOrEqual(140);
+          // AC-86-03 asked 140 px. Since then the card gained the eye beside the title (V102.1) and 44 px buttons
+          // for date and priority (FR-103-24), so the title takes three lines and the card about 187 px.
+          expect(card!.height, 'card with a nine-word title').toBeLessThanOrEqual(190);
         }
         await expectAssistantInHeader(page);
         await expectNoSidewaysScroll(page);

@@ -39,7 +39,7 @@ import org.jspecify.annotations.Nullable;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Entity
 @Table(name = "dreams")
-public class Dream extends BaseAuditableEntity {
+public class Dream extends HideableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -192,6 +192,12 @@ public class Dream extends BaseAuditableEntity {
     @Setter(AccessLevel.NONE)
     private String archiveReason;
 
+    /** V102 (FR-102-07): the status it had when it was archived, or null when that is not known. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status_before_archive", length = 40)
+    @Setter(AccessLevel.NONE)
+    private DreamStatus statusBeforeArchive;
+
     /** A status the participant chose. The decision gate is checked by the service. */
 
     /**
@@ -219,8 +225,14 @@ public class Dream extends BaseAuditableEntity {
      * not archived yet, so an earlier archive keeps its own reason.
      */
     public void archive(@org.jspecify.annotations.Nullable String reason) {
+        archive(reason, null);
+    }
+
+    /** V102 (FR-102-01): the same, and marks it as part of what one action archived; an earlier mark stays. */
+    public void archive(@org.jspecify.annotations.Nullable String reason, @org.jspecify.annotations.Nullable String group) {
         if (!archived) {
             archiveReason = reason == null || reason.isBlank() ? null : reason.strip();
+            joinArchiveGroup(group);
         }
         archive();
     }
@@ -228,13 +240,17 @@ public class Dream extends BaseAuditableEntity {
 
     /** Rule 12: hidden, never deleted, and marked Archived. Children are archived by ArchiveCascade. */
     public void archive() {
+        if (!archived) {
+            statusBeforeArchive = status == DreamStatus.ARCHIVED ? null : status;
+        }
         status = DreamStatus.ARCHIVED;
         archived = true;
     }
 
     /**
-     * Brings an archived dream back. Its status before the archive is not kept,
-     * so it returns as Paused rather than silently Active.
+     * Brings an archived dream back with the status it had before (V102,
+     * FR-102-07), or as Paused when that is not known. A status chosen while it
+     * was archived stays.
      */
     public void restore() {
         if (!archived) {
@@ -242,14 +258,32 @@ public class Dream extends BaseAuditableEntity {
         }
         archived = false;
         archiveReason = null;
+        leaveArchiveGroup();
         if (status == DreamStatus.ARCHIVED) {
-            status = DreamStatus.PAUSED;
+            status = statusBeforeArchive == null ? DreamStatus.PAUSED : statusBeforeArchive;
         }
+        statusBeforeArchive = null;
     }
 
     /** The id of the vision area it sits in, or null while the link is missing. */
     @Nullable
     public Long visionAreaId() {
         return getVisionArea() == null ? null : getVisionArea().getId();
+    }
+
+    @Override
+    public com.visionmapping.entity.enums.ArchivedKind hideableKind() {
+        return com.visionmapping.entity.enums.ArchivedKind.DREAM;
+    }
+
+    @Override
+    public String visibleName() {
+        return getTitle();
+    }
+
+    @Override
+    @org.jspecify.annotations.Nullable
+    public HideableEntity visibilityParent() {
+        return getVisionArea();
     }
 }

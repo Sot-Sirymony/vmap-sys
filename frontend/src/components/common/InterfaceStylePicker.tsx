@@ -2,7 +2,7 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { Check } from 'lucide-react';
 import { useRef, type KeyboardEvent } from 'react';
-import { glassFallback, styleCssVariables, styleTokens, trackerNeutralCssVariables, type InterfaceStyle, type Mode } from '../../design/tokens';
+import { glassFallback, styleCssVariables, styleTokens, orbitBrand, orbitCurrentPage, orbitNeutralCssVariables, trackerNeutralCssVariables, type InterfaceStyle, type Mode } from '../../design/tokens';
 import { surface } from '../../design/surface';
 import { useInterfaceStyle, type GlassFallbackReason } from '../../hooks/useInterfaceStyle';
 import { useThemeSettings } from '../../context/ThemeModeContext';
@@ -35,6 +35,10 @@ function tokenScope(style: InterfaceStyle, mode: Mode, fallback: boolean, ownNeu
     // BRD 41: Tracker's own neutrals, when they would apply on the page too
     // (Neutral tone, no High contrast).
     ...(t.neutralSet === 'tracker' && ownNeutrals ? trackerNeutralCssVariables(mode) : {}),
+    // BRD 102.2: Orbit's surfaces and blue ignore the tone, so so they always show here.
+    ...(t.neutralSet === 'orbit'
+      ? { ...orbitNeutralCssVariables(mode), '--primary': orbitBrand[mode].main, '--accent': orbitCurrentPage[mode].bg }
+      : {}),
   };
 }
 
@@ -45,7 +49,7 @@ function tokenScope(style: InterfaceStyle, mode: Mode, fallback: boolean, ownNeu
  */
 function StyleThumbnail({ style, mode, fallback, ownNeutrals }: { style: InterfaceStyle; mode: Mode; fallback: boolean; ownNeutrals: boolean }) {
   const tokens = styleTokens[style][mode];
-  const pill = tokens.navShape === 'pill';
+  const pill = tokens.navShape !== 'rect';
   const lozenge = tokens.statusShape === 'lozenge';
   return (
     <Box
@@ -82,7 +86,6 @@ function StyleThumbnail({ style, mode, fallback, ownNeutrals }: { style: Interfa
             height: 7,
             borderRadius: 'var(--style-radius-nav)',
             bgcolor: pill || lozenge ? 'var(--accent)' : 'transparent',
-            borderLeft: 'var(--style-nav-bar) solid var(--primary)',
           }}
         />
         <Box sx={{ height: 7, borderRadius: 'var(--style-radius-nav)', bgcolor: 'var(--border)' }} />
@@ -127,7 +130,7 @@ function StyleThumbnail({ style, mode, fallback, ownNeutrals }: { style: Interfa
           {lozenge && <Box component="span" sx={{ fontFamily: 'var(--style-code-font)', fontSize: 'var(--font-caption)', lineHeight: 1, color: 'var(--text-secondary)' }}>T-14</Box>}
           <Box sx={{ width: 28, height: 5, borderRadius: 'var(--style-radius-chip)', bgcolor: 'var(--text-primary)', opacity: 0.7 }} />
           {lozenge ? (
-            <Box sx={{ ml: 'auto', width: 24, height: 8, borderRadius: 'var(--style-radius-chip)', bgcolor: 'var(--lz-blue-bg)', borderLeft: '6px solid var(--lz-blue-fg)' }} />
+            <Box sx={{ ml: 'auto', width: 24, height: 8, borderRadius: 'var(--style-radius-chip)', bgcolor: 'var(--lz-blue-bg)' }} />
           ) : (
             <Box sx={{ ml: 'auto', width: 22, height: 9, borderRadius: 'var(--style-radius-chip)', bgcolor: 'var(--st-moving-bg)', border: '1px solid var(--st-moving)' }} />
           )}
@@ -171,7 +174,7 @@ export function InterfaceStylePicker() {
   }
 
   return (
-    <Box role="radiogroup" aria-label={tr('Interface style')} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' }, gap: 1.5 }}>
+    <Box role="radiogroup" aria-label={tr('Interface style')} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(5, minmax(0, 1fr))' }, gap: 1.5 }}>
       {interfaceStyles.map((option, index) => {
         const selected = current === option.id;
         return (

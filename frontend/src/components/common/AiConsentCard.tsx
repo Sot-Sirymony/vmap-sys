@@ -59,7 +59,7 @@ export function AiConsentCard({ token, onChange }: { token: string | null; onCha
             <FormControlLabel
               control={<Switch checked={status.consentGiven} disabled={busy} onChange={(event) => void handleToggle(event.target.checked)} />}
               label={status.consentGiven
-                ? tr('AI may use my data (since {date})', { date: status.consentAt ? formatDate(new Date(status.consentAt), { year: true }) : '' })
+                ? tr('AI may use my data (since {date})', { date: status.consentAt ? formatDate(new Date(status.consentAt)) : '' })
                 : tr('Allow AI to use my data')}
             />
           )}

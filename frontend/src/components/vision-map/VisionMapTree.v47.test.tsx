@@ -49,6 +49,12 @@ const titleEl = (title: string) => [...document.querySelectorAll('.map-title')].
 const item = (title: string) => titleEl(title)?.closest('[role="treeitem"]') as HTMLElement;
 const shown = (title: string) => titleEl(title) !== undefined;
 const tool = (name: string) => screen.getByRole('button', { name });
+/** V101 (FR-101-19): Hide completed, Fold, Select and Tree help are in the View menu; what is on has a chip. */
+const inView = async (name: string) => {
+  await userEvent.click(tool('View'));
+  await userEvent.click(screen.getByRole(/^(Hide|Select|Tree)/.test(name) ? 'menuitemcheckbox' : 'menuitem', { name }));
+};
+const isOn = (name: string) => screen.queryByRole('button', { name: `Turn off: ${name}` }) !== null;
 
 describe('VisionMapTree: an easier, faster, clearer Tree (BRD 47)', () => {
   beforeEach(() => {
@@ -167,32 +173,30 @@ describe('VisionMapTree: an easier, faster, clearer Tree (BRD 47)', () => {
 
   it('folds the whole Tree, and keeps the fold for this dream (AC-47-03, FR-47-02)', async () => {
     const { unmount } = renderTree();
-    await userEvent.click(tool('Fold'));
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Collapse all' }));
+    await inView('Collapse all');
     expect(shown('Prepare one concept note')).toBe(false);
-    await userEvent.click(tool('Fold'));
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Goals only' }));
+    await inView('Goals only');
     expect(shown('Prepare one concept note')).toBe(true);
     expect(shown('Search literature')).toBe(false);
     unmount();
     renderTree();
     expect(shown('Prepare one concept note')).toBe(true);
     expect(shown('Search literature')).toBe(false);
-    await userEvent.click(tool('Fold'));
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Down to steps' }));
+    await inView('Down to steps');
     expect(shown('Search literature')).toBe(true);
     expect(shown('Book the venue')).toBe(false);
-    await userEvent.click(tool('Fold'));
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Expand all' }));
+    await inView('Expand all');
     expect(shown('Book the venue')).toBe(true);
   });
 
   it('remembers the quick filters for this dream (FR-47-19)', async () => {
     const { unmount } = renderTree();
-    await userEvent.click(tool('Hide completed'));
+    await inView('Hide completed');
     unmount();
     renderTree();
-    expect(tool('Hide completed')).toHaveAttribute('aria-pressed', 'true');
+    expect(isOn('Hide completed')).toBe(true);
+    await userEvent.click(tool('Turn off: Hide completed'));
+    expect(isOn('Hide completed')).toBe(false);
   });
 
   it('adds five pasted tasks in order with the row\'s owner and date, and stays open (AC-47-09)', async () => {
@@ -283,7 +287,7 @@ describe('VisionMapTree: an easier, faster, clearer Tree (BRD 47)', () => {
     const row = within(item('Search literature'));
     expect(await row.findByRole('alert')).toHaveTextContent('Tasks are still open.');
     // The row still shows the saved status; nothing shows above the Tree.
-    expect(row.getByRole('combobox', { name: 'Status of Search literature' })).toHaveTextContent('Not Started');
+    expect(row.getByRole('combobox', { name: 'Status of Search literature' })).toHaveTextContent('Not started');
     expect(document.querySelector('.map-error')).toBeNull();
     await userEvent.click(row.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(stepApi.updateStepStatus).toHaveBeenCalledTimes(2));
@@ -303,8 +307,8 @@ describe('VisionMapTree: an easier, faster, clearer Tree (BRD 47)', () => {
 
   it('archives two ticked tasks in Select mode; leaving Select clears the ticks (AC-47-17)', async () => {
     renderTree();
-    await userEvent.click(tool('Select'));
-    expect(tool('Select')).toHaveAttribute('aria-pressed', 'true');
+    await inView('Select');
+    expect(isOn('Select')).toBe(true);
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Book the venue' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Draft the outline' }));
     await userEvent.click(tool('Archive selected (2)'));
@@ -313,7 +317,7 @@ describe('VisionMapTree: an easier, faster, clearer Tree (BRD 47)', () => {
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Ask the library' }));
     await userEvent.click(tool('Done'));
-    expect(tool('Select')).toHaveAttribute('aria-pressed', 'false');
+    expect(isOn('Select')).toBe(false);
     expect(screen.queryAllByRole('checkbox', { checked: true })).toHaveLength(0);
     expect(screen.queryByText(/selected/)).not.toBeInTheDocument();
   });
@@ -325,7 +329,7 @@ describe('VisionMapTree: an easier, faster, clearer Tree (BRD 47)', () => {
     expect(screen.getByRole('searchbox', { name: 'Find in plan (title or code)' })).toHaveFocus();
     item('Prepare one concept note').focus();
     await userEvent.keyboard('s');
-    expect(tool('Select')).toHaveAttribute('aria-pressed', 'true');
+    expect(isOn('Select')).toBe(true);
     await userEvent.keyboard('-');
     expect(shown('Prepare one concept note')).toBe(false);
     expect(item('Become a researcher')).toHaveFocus();
@@ -333,17 +337,57 @@ describe('VisionMapTree: an easier, faster, clearer Tree (BRD 47)', () => {
     expect(shown('Book the venue')).toBe(true);
   });
 
-  it('opens help on a first visit only, with the keys and colours (FR-47-15)', async () => {
+  it('keeps help closed at first; a line names the key until it was opened once (FR-47-15, FR-101-20)', async () => {
     localStorage.removeItem('vms-map-help-seen');
     const { unmount } = renderTree();
+    expect(screen.queryByRole('region', { name: 'Tree help' })).not.toBeInTheDocument();
+    expect(tool('Press ? for the keys')).toBeInTheDocument();
+    item('Prepare one concept note').focus();
+    await userEvent.keyboard('?');
     const help = screen.getByRole('region', { name: 'Tree help' });
+    await waitFor(() => expect(tool('Close help')).toHaveFocus());
+    expect(screen.queryByRole('button', { name: 'Press ? for the keys' })).not.toBeInTheDocument();
     expect(within(help).getByText('Find in plan')).toBeInTheDocument();
     expect(within(help).getByRole('list', { name: 'Progress colours' })).toBeInTheDocument();
     await userEvent.click(tool('Close help'));
     expect(screen.queryByRole('region', { name: 'Tree help' })).not.toBeInTheDocument();
+    expect(tool('View')).toHaveFocus();
     unmount();
     renderTree();
     expect(screen.queryByRole('region', { name: 'Tree help' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Press ? for the keys' })).not.toBeInTheDocument();
+    await inView('Tree help');
+    expect(screen.getByRole('region', { name: 'Tree help' })).toBeInTheDocument();
+  });
+
+  describe('the first visit (V101 FR-101-21, D-101-5)', () => {
+    const many = (count: number) => Array.from({ length: count }, (_, n) => aTask({
+      id: 100 + n, stepId: n % 2 ? 21 : 20, title: `Task number ${n}`, code: `T-${100 + n}`, sortOrder: n,
+      dueDate: n === 0 ? '2026-12-01' : '2027-02-01', status: n === 2 ? 'BLOCKED' : 'NOT_STARTED',
+    }));
+
+    it('shows everything up to 15 tasks', () => {
+      renderTree({ tasks: many(15) });
+      expect(shown('Task number 0')).toBe(true);
+    });
+
+    it('shows goals and steps for more, with what is in each step, and remembers what was opened', async () => {
+      const { unmount } = renderTree({ tasks: many(16) });
+      expect(shown('Search literature')).toBe(true);
+      expect(shown('Task number 0')).toBe(false);
+      const step = within(item('Search literature'));
+      expect(step.getByText('8 tasks')).toBeInTheDocument();
+      expect(step.getByText('1 late')).toBeInTheDocument();
+      expect(step.getByText('1 blocked')).toBeInTheDocument();
+      item('Search literature').focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(shown('Task number 0')).toBe(true);
+      expect(within(item('Search literature')).queryByText('8 tasks')).not.toBeInTheDocument();
+      unmount();
+      renderTree({ tasks: many(16) });
+      expect(shown('Task number 0')).toBe(true);
+      expect(shown('Task number 1')).toBe(false);
+    });
   });
 
   it('folds the toolbar into Filters and ⋯ on a phone (FR-47-18)', async () => {

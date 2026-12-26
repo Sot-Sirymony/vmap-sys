@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isInView, offered } from '../utils/visibility';
 import { MoreHorizontal, PartyPopper } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import Alert from '@mui/material/Alert';
@@ -43,6 +44,7 @@ import { MilestonesCard } from '../components/plan-checklist/MilestonesCard';
 import { NothingNeededDialog } from '../components/plan-checklist/NothingNeededDialog';
 import { coreLabel, dreamThatNeedsWork, planPdfName, rowsOf, stateOf } from '../components/plan-checklist/checklistText';
 import { ICON_SIZE } from '../design/sizes';
+import { guidePath } from '../utils/planChain';
 
 export { builderPath, stagePath } from '../components/plan-checklist/checklistActions';
 
@@ -89,6 +91,7 @@ export function PlanPage() {
   const dreamId = activeDreams?.some((dream) => dream.id === requestedId)
     ? requestedId
     : dreamThatNeedsWork(summaries.filter((summary) => activeDreams?.some((dream) => dream.id === summary.dreamId)))
+      ?? activeDreams?.find(isInView)?.id
       ?? activeDreams?.[0]?.id;
 
   // R-02: the dream chosen for the user is put in the address, so it stays put while the plan changes.
@@ -240,7 +243,7 @@ export function PlanPage() {
       {error && <ErrorMessage message={error} onRetry={() => window.location.reload()} />}
       {!dreams && !error && <Loading />}
       {activeDreams && activeDreams.length === 0 && (
-        <EmptyState action={<Button onClick={() => navigate('/dreams?create=dream')}>{t('Create your first dream')}</Button>}>
+        <EmptyState action={<Button onClick={() => navigate(guidePath())}>{t('Create your first dream')}</Button>}>
           {t('A plan starts from a dream.')}
         </EmptyState>
       )}
@@ -257,7 +260,7 @@ export function PlanPage() {
                 value={String(dreamId)}
                 onChange={(event) => setSearchParams({ dreamId: event.target.value })}
               >
-                {activeDreams.map((dream) => {
+                {offered(activeDreams, dreamId).map((dream) => {
                   const summary = summaryOf(dream.id);
                   return (
                     <MenuItem value={String(dream.id)} key={dream.id}>
@@ -275,7 +278,7 @@ export function PlanPage() {
               </Button>
               {draft && draft.dreamId === dreamId && (
                 <Typography variant="caption" color="text.secondary">
-                  {t('Draft saved {date}', { date: formatDate(new Date(draft.updatedAt), { year: true }) })}
+                  {t('Draft saved {date}', { date: formatDate(new Date(draft.updatedAt)) })}
                 </Typography>
               )}
             </Box>

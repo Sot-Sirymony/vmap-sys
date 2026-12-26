@@ -1,6 +1,8 @@
 package com.visionmapping.service.connector.mcp;
 
+import com.visionmapping.dto.request.ArchiveRequests;
 import com.visionmapping.entity.ConnectorChange;
+import com.visionmapping.entity.enums.ArchivedKind;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.exception.ResourceNotFoundException;
 import com.visionmapping.repository.ConnectorChangeRepository;
@@ -37,6 +39,10 @@ public class ConnectorUndoService {
 
     public static final Duration UNDO_WINDOW = Duration.ofDays(7);
     static final String UNDO_REASON = "Undone: added through Claude";
+    /** V102: the records a restore brought back, kept in the change's before values. */
+    static final String RESTORED_RECORDS = "restoredRecords";
+    /** V102: the group an archive made, kept in the change's before values. */
+    static final String ARCHIVE_GROUP = "archiveGroup";
     static final Set<String> UNDOABLE = Set.of("updated", "progress", "reordered", "added", "archived", "restored");
 
     private final ConnectorChangeRepository changes;
@@ -141,13 +147,31 @@ public class ConnectorUndoService {
             case "reordered" -> revertOrder(change, kind, id);
             case "added" -> revertAdd(change, kind, id);
             case "archived" -> {
-                if (records.archived(records.get(kind, id))) {
+                String group = merge.read(change.getBeforeValues()).path(ARCHIVE_GROUP).asString(null);
+                if (group != null) {
+                    // V102: the whole group, also when the person brought back a part of it since.
+                    records.archives().restoreGroup(group);
+                } else if (records.archived(records.get(kind, id))) {
                     records.restore(kind, id);
                 }
             }
-            case "restored" -> records.archive(kind, id, UNDO_REASON);
+            case "restored" -> revertRestore(change, kind, id);
             default -> throw new BusinessRuleException("This change cannot be undone here.");
         }
+    }
+
+    /** V102 (FR-102-27, FR-102-28): archives again exactly the records that came back, with their groups and reasons. */
+    private void revertRestore(ConnectorChange change, McpKind kind, Long id) {
+        JsonNode restored = merge.read(change.getBeforeValues()).path(RESTORED_RECORDS);
+        if (!restored.isArray() || restored.isEmpty()) {
+            // A restore from before V102 brought back this one record.
+            records.archive(kind, id, UNDO_REASON);
+            return;
+        }
+        List<ArchiveRequests.Record> list = new ArrayList<>();
+        restored.forEach(node -> list.add(new ArchiveRequests.Record(ArchivedKind.valueOf(node.path("kind").asString()),
+                node.path("id").asLong(0), node.path("group").asString(null), node.path("reason").asString(null))));
+        records.archives().undoRestore(new ArchiveRequests.UndoRestore(list));
     }
 
     private void revertFields(ConnectorChange change, McpKind kind, Long id) {

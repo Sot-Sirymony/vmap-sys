@@ -21,7 +21,7 @@ describe('PlanMetricsCard (PB-FR-36)', () => {
     });
     render(<PlanMetricsCard token="token" />);
 
-    expect(await screen.findByText('2 plan(s) finished with Build my plan: 6.5 AI requests and $0.1234 each on average.')).toBeInTheDocument();
+    expect(await screen.findByText('2 plans finished with Build my plan: 6.5 AI requests and $0.1234 each on average.')).toBeInTheDocument();
     const goals = screen.getByRole('row', { name: /^Goals/ });
     expect(within(goals).getByText('2.5')).toBeInTheDocument();
     expect(within(goals).getByText('$0.0500')).toBeInTheDocument();

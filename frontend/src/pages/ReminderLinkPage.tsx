@@ -7,6 +7,7 @@ import { getReminderLink, pressReminderLink, undoReminderLink, type ReminderLink
 import { Button } from '../components/common/Button';
 import { Loading } from '../components/common/Loading';
 import { usePrivatePage } from '../hooks/usePrivatePage';
+import { loadKhmerTexts } from '../i18n/khmerTexts';
 import { currentLanguage, translate, type Language } from '../i18n/translate';
 import { AuthLayout } from '../layouts/AuthLayout';
 
@@ -66,7 +67,12 @@ export function ReminderLinkPage() {
 
   const load = useCallback(() => {
     setError('');
-    getReminderLink(token).then(setLink)
+    getReminderLink(token)
+      .then(async (next) => {
+        // FR-87-01: the person's language may not be this browser's, whose Khmer texts are not loaded (V100).
+        if (next.language === 'km') await loadKhmerTexts().catch(() => undefined);
+        setLink(next);
+      })
       .catch((failure: unknown) => setError(failure instanceof Error ? failure.message : 'Unable to open this link.'));
   }, [token]);
   useEffect(load, [load]);

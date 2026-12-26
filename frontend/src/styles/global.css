@@ -23,9 +23,6 @@
 
 /* Khmer stacks subscript consonants below the line, so it needs about 25% more
    line height than Latin, and it must never be letter-spaced (BRD 25 §4). */
-:root:lang(km) body {
-  line-height: 1.75;
-}
 :root:lang(km) h1,
 :root:lang(km) h2,
 :root:lang(km) h3,
@@ -35,15 +32,39 @@
 /* V77.1 (D-77.1-7, D-77.1-8): Khmer text is never under 13px, never
    uppercase, and titles get 1.5 line height so stacked vowels clear. */
 :root:lang(km) {
-  --font-caption: 0.8125rem;
+  --font-caption: max(0.8125rem, 13px);
+  --font-meta: max(0.8125rem, 13px);
+  --font-body-sm: max(0.875rem, 13px);
 }
 :root:lang(km) .MuiTypography-caption {
   font-size: var(--font-caption);
 }
-:root:lang(km) h1,
-:root:lang(km) h2,
-:root:lang(km) h3 {
-  line-height: 1.5;
+/* V105 (FR-105-04): the one place that sets Khmer line height, for every
+   component: 1.7 for text, captions, chips and table cells, 1.5 for titles.
+   !important because MUI gives each variant its own line height. */
+:root:lang(km) body,
+:root:lang(km) body :not(svg):not(svg *) {
+  line-height: 1.7 !important;
+}
+:root:lang(km) body :is(h1, h2, h3, h4, h5, h6, [class*="MuiTypography-h"], .MuiDialogTitle-root),
+:root:lang(km) body :is(h1, h2, h3, h4, h5, h6, [class*="MuiTypography-h"], .MuiDialogTitle-root) * {
+  line-height: 1.5 !important;
+}
+/* Rows and chips grow with the taller lines and cut nothing. */
+:root:lang(km) .MuiChip-root {
+  height: auto !important;
+  min-height: 24px;
+}
+:root:lang(km) .MuiChip-root.MuiChip-sizeMedium {
+  min-height: 32px;
+}
+:root:lang(km) .lozenge {
+  height: auto;
+  min-height: 20px;
+}
+:root:lang(km) .MuiInputBase-input:not(textarea) {
+  height: auto;
+  min-height: 1.7em;
 }
 :root:lang(km) * {
   text-transform: none !important;
@@ -120,11 +141,11 @@
   --text-faint: #57606A;         /* codes, empty-state hints — grey-700 (FR-26.4/FR-44) */
   /* FR-43: informational banners now use the info ramp's documented roles —
      lighter as the wash, light as the rule, darker as the text (10.81:1). */
-  --info-bg: #CAFDF5;            /* informational banners / coaching panels */
+  --info-bg: #CAFDF5;            /* informational banners */
   --info-border: #61F3F3;
   --info-text: #003768;
   --info-strong: #006C9C;
-  --done-text: #065E49;          /* answered coaching questions — success.darker, AA on --info-bg */
+  --done-text: #065E49;          /* answered coaching questions — success.darker, AA on the surface */
   --danger-bg: #FFE9D5;          /* error.lighter */
   /* Progress colours (Vision Map): the status palette's Fluent hues, so a
      finished bar is the same green as a Completed badge. -text variants are
@@ -137,7 +158,7 @@
   --progress-mid-text: #7A4100;  /* warning.darker: amber text needs it for 4.5:1 */
   --progress-high-text: #0B5A9E;
   --progress-done-text: #0B5E0B;
-  --hint: #0d7d70;               /* field hints */
+  --hint: var(--muted-foreground); /* field hints: muted, in every mode (V99 FR-99-24) */
   --moonshot-fg: #6b21a8;        /* moonshot text; light-legible violet */
   /* FR-47 — the palette as plain CSS variables, for styles that cannot reach
      into theme.ts (hand-written CSS, and components ported from a design that
@@ -211,14 +232,15 @@
      whole scale; no other font-size values may appear in this file or in
      components (no-hardcoded-style.test.ts). Nothing is under 12px (13px in
      Khmer, below). */
-  --font-caption: 0.75rem;      /* 12px: captions, counts, dates */
-  --font-meta: 0.8125rem;       /* 13px: labels, badges, metadata */
-  --font-body-sm: 0.875rem;     /* 14px: small body, table cells */
+  --font-caption: max(0.75rem, 12px);      /* 12px: captions, counts, dates */
+  --font-meta: max(0.8125rem, 12px);       /* 13px: labels, badges, metadata */
+  --font-body-sm: max(0.875rem, 12px);     /* 14px: small body, table cells */
   --font-body: 1rem;            /* 16px: body text */
   --font-title-card: 1rem;      /* 16px: card and column titles (bold) */
   --font-title-panel: 1.25rem;  /* 20px: section titles (h2) */
   --font-title-page: 1.75rem;   /* 28px: page title (h1, one per page) */
-  --font-input: 1rem;           /* 16px in text fields, so iPhone Safari never zooms on focus */
+  --font-title-hero: 2.25rem;   /* 36px: the title on Orbit's Today banner (BRD 102.2, D-102.2-5) */
+  --font-input: max(1rem, 16px);           /* 16px in text fields, so iPhone Safari never zooms on focus */
   /* FR-20.4 motion tokens — mirrors theme.ts `transitions`. fast: hover
      feedback; base: open/close; slow: layout shifts. */
   /* BRD 26 §3.5: per-style motion, from the --style-motion-* tokens. */
@@ -338,7 +360,6 @@
   --progress-mid-text: #f5d38a;
   --progress-high-text: #9ec9ec;
   --progress-done-text: #a4d7a6;
-  --hint: #6ccdc2;
   --moonshot-fg: #cdbce6;
   /* BRD 25 V25 tokens, dark values — generated from design/tokens.ts. */
   --surface-raised: #1E2228;
@@ -763,7 +784,6 @@
   --info-text: #00265e;
   --info-strong: #00378a;
   --danger-bg: #fdeceb;
-  --hint: #00504a;
   --moonshot-fg: #4a1173;
 }
 
@@ -795,7 +815,6 @@
   --info-text: #cbe6f9;
   --info-strong: #7cc0f0;
   --danger-bg: #2e0b0d;
-  --hint: #7fe0d5;
   --moonshot-fg: #dcc9f5;
 }
 
@@ -832,6 +851,33 @@ html[data-style="tracker"] {
   font-size: 17.5px;
 }
 
+/* V105 (FR-105-01): the tile tints of each mode; theme.ts `semanticTintValues`. */
+:root {
+  --tint-neutral-bg: #F4F6F8;
+  --tint-neutral-fg: #454F5B;
+  --tint-positive-bg: #D3FCD2;
+  --tint-positive-fg: #065E49;
+  --tint-warning-bg: #FFF5CC;
+  --tint-warning-fg: #7A4100;
+  --tint-critical-bg: #FFE9D5;
+  --tint-critical-fg: #7A0916;
+  --tint-info-bg: #CAFDF5;
+  --tint-info-fg: #003768;
+}
+
+:root[data-theme="dark"] {
+  --tint-neutral-bg: #262B33;
+  --tint-neutral-fg: #DFE3E8;
+  --tint-positive-bg: #12301F;
+  --tint-positive-fg: #9BE6B0;
+  --tint-warning-bg: #3A2A08;
+  --tint-warning-fg: #FFD666;
+  --tint-critical-bg: #42160F;
+  --tint-critical-fg: #FFAC82;
+  --tint-info-bg: #0A2E40;
+  --tint-info-fg: #9BDCF0;
+}
+
 /* BRD 26 (D-26-1) — the interface style token layer, GENERATED FROM
  * src/design/tokens.ts (`styleCssVariables`). design/style-tokens.test.ts
  * parses these blocks and fails on any drift.
@@ -848,6 +894,7 @@ html[data-style="tracker"] {
 :root:not([data-style]),
 :root[data-style="modern"] {
   --style-radius-control: 8px;
+  --style-radius-button-lines: 17px;
   --style-radius-card: 12px;
   --style-radius-chip: 999px;
   --style-radius-dialog: 16px;
@@ -905,6 +952,7 @@ html[data-style="tracker"] {
 :root[data-theme="dark"]:not([data-style]),
 :root[data-theme="dark"][data-style="modern"] {
   --style-radius-control: 8px;
+  --style-radius-button-lines: 17px;
   --style-radius-card: 12px;
   --style-radius-chip: 999px;
   --style-radius-dialog: 16px;
@@ -961,6 +1009,7 @@ html[data-style="tracker"] {
 
 :root[data-style="classic"] {
   --style-radius-control: 4px;
+  --style-radius-button-lines: 17px;
   --style-radius-card: 4px;
   --style-radius-chip: 4px;
   --style-radius-dialog: 4px;
@@ -1017,6 +1066,7 @@ html[data-style="tracker"] {
 
 :root[data-theme="dark"][data-style="classic"] {
   --style-radius-control: 4px;
+  --style-radius-button-lines: 17px;
   --style-radius-card: 4px;
   --style-radius-chip: 4px;
   --style-radius-dialog: 4px;
@@ -1073,6 +1123,7 @@ html[data-style="tracker"] {
 
 :root[data-style="glass"] {
   --style-radius-control: 12px;
+  --style-radius-button-lines: 17px;
   --style-radius-card: 18px;
   --style-radius-chip: 999px;
   --style-radius-dialog: 24px;
@@ -1129,6 +1180,7 @@ html[data-style="tracker"] {
 
 :root[data-theme="dark"][data-style="glass"] {
   --style-radius-control: 12px;
+  --style-radius-button-lines: 17px;
   --style-radius-card: 18px;
   --style-radius-chip: 999px;
   --style-radius-dialog: 24px;
@@ -1188,6 +1240,7 @@ html[data-style="tracker"] {
  * no blur. The --lz-* variables are the status lozenge colours (§3.9). */
 :root[data-style="tracker"] {
   --style-radius-control: 4px;
+  --style-radius-button-lines: var(--style-radius-control);
   --style-radius-card: 8px;
   --style-radius-chip: 3px;
   --style-radius-dialog: 12px;
@@ -1268,6 +1321,7 @@ html[data-style="tracker"] {
 
 :root[data-theme="dark"][data-style="tracker"] {
   --style-radius-control: 4px;
+  --style-radius-button-lines: var(--style-radius-control);
   --style-radius-card: 8px;
   --style-radius-chip: 3px;
   --style-radius-dialog: 12px;
@@ -1344,6 +1398,186 @@ html[data-style="tracker"] {
   --lz-purple-bg: #2B243F;
   --lz-purple-bold-bg: #9F8FEF;
   --lz-purple-bold-fg: #1D2125;
+}
+
+:root[data-style="orbit"] {
+  --style-radius-control: 10px;
+  --style-radius-button-lines: 17px;
+  --style-radius-card: 18px;
+  --style-radius-chip: 999px;
+  --style-radius-dialog: 18px;
+  --style-radius-menu: 10px;
+  --style-radius-nav: 10px;
+  --style-nav-bar: 0px;
+  --style-shadow-rest: 0 3px 8px rgba(24, 35, 84, 0.04);
+  --style-shadow-hover: 0 6px 16px rgba(24, 35, 84, 0.10);
+  --style-shadow-overlay: 0 16px 40px rgba(16, 21, 44, 0.18);
+  --style-hover-border: var(--border-strong);
+  --style-card-bg: var(--surface);
+  --style-card-border: 1px solid var(--border);
+  --style-floating-bg: var(--surface-raised);
+  --style-floating-bg-canvas: var(--surface-raised);
+  --style-blur: none;
+  --style-floating-border: 1px solid var(--border);
+  --style-highlight: 0 0 0 0 transparent;
+  --style-inset-bg: var(--surface-sunken);
+  --style-sidebar-bg: var(--sidebar);
+  --style-header-rest-bg: transparent;
+  --style-heat-radius: 3px;
+  --style-floating-text-tertiary: #646C78;
+  --style-card-pad: 20px;
+  --style-card-pad-phone: 16px;
+  --style-gap-lg: 24px;
+  --style-gap-md: 16px;
+  --style-gap-sm: 12px;
+  --style-zone-gap: 32px;
+  --style-motion-fast: 150ms;
+  --style-motion-base: 200ms;
+  --style-motion-slow: 250ms;
+  --style-ease: cubic-bezier(0.2, 0, 0, 1);
+  --style-press-scale: 0.98;
+  --style-chart-grid-dash: 2 4;
+  --style-chart-bar-radius: 6px;
+  --style-chart-tooltip-bg: var(--surface-raised);
+  --style-chart-tooltip-blur: none;
+  --style-chart-tooltip-radius: 10px;
+  --style-selected-bg: var(--accent);
+  --style-selected-fg: var(--accent-foreground);
+  --style-hover-bg: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --style-pressed-bg: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --style-focus-ring-offset: 2px;
+  --style-column-shadow: var(--style-shadow-hover);
+  --style-code-font: inherit;
+  --style-code-numeric: normal;
+  --style-font-smoothing: auto;
+  --style-font-smoothing-moz: auto;
+  --style-metric-size: 2.5rem;
+  --style-table-head-bg: var(--surface-sunken);
+  --style-heading-tracking: -0.03em;
+  --style-scrim: rgba(0, 0, 0, 0.40);
+}
+
+:root[data-theme="dark"][data-style="orbit"] {
+  --style-radius-control: 10px;
+  --style-radius-button-lines: 17px;
+  --style-radius-card: 18px;
+  --style-radius-chip: 999px;
+  --style-radius-dialog: 18px;
+  --style-radius-menu: 10px;
+  --style-radius-nav: 10px;
+  --style-nav-bar: 0px;
+  --style-shadow-rest: 0 0 0 0 transparent;
+  --style-shadow-hover: 0 0 0 0 transparent;
+  --style-shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.55);
+  --style-hover-border: var(--border-strong);
+  --style-card-bg: var(--surface);
+  --style-card-border: 1px solid var(--border);
+  --style-floating-bg: var(--surface-raised);
+  --style-floating-bg-canvas: var(--surface-raised);
+  --style-blur: none;
+  --style-floating-border: 1px solid var(--border);
+  --style-highlight: 0 0 0 0 transparent;
+  --style-inset-bg: var(--surface-sunken);
+  --style-sidebar-bg: var(--sidebar);
+  --style-header-rest-bg: transparent;
+  --style-heat-radius: 3px;
+  --style-floating-text-tertiary: var(--muted-foreground);
+  --style-card-pad: 20px;
+  --style-card-pad-phone: 16px;
+  --style-gap-lg: 24px;
+  --style-gap-md: 16px;
+  --style-gap-sm: 12px;
+  --style-zone-gap: 32px;
+  --style-motion-fast: 150ms;
+  --style-motion-base: 200ms;
+  --style-motion-slow: 250ms;
+  --style-ease: cubic-bezier(0.2, 0, 0, 1);
+  --style-press-scale: 0.98;
+  --style-chart-grid-dash: 2 4;
+  --style-chart-bar-radius: 6px;
+  --style-chart-tooltip-bg: var(--surface-raised);
+  --style-chart-tooltip-blur: none;
+  --style-chart-tooltip-radius: 10px;
+  --style-selected-bg: var(--accent);
+  --style-selected-fg: var(--accent-foreground);
+  --style-hover-bg: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --style-pressed-bg: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --style-focus-ring-offset: 2px;
+  --style-column-shadow: var(--style-shadow-hover);
+  --style-code-font: inherit;
+  --style-code-numeric: normal;
+  --style-font-smoothing: auto;
+  --style-font-smoothing-moz: auto;
+  --style-metric-size: 2.5rem;
+  --style-table-head-bg: var(--surface-sunken);
+  --style-heading-tracking: -0.03em;
+  --style-scrim: rgba(0, 0, 0, 0.40);
+}
+
+/* BRD 102.2 — Orbit surfaces, GENERATED FROM src/design/tokens.ts (`orbitNeutralCssVariables`).
+ * Any background tone, not under High contrast. */
+:root[data-style="orbit"]:not([data-contrast]) {
+  --background: #F5F6FA;
+  --page: #F5F6FA;
+  --card: #FFFFFF;
+  --popover: #FFFFFF;
+  --foreground: #151828;
+  --card-foreground: #151828;
+  --popover-foreground: #151828;
+  --secondary: #F1F4FA;
+  --secondary-foreground: #151828;
+  --muted: #F1F4FA;
+  --muted-foreground: #585F71;
+  --border: #E6E9EF;
+  --input: #E6E9EF;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #151828;
+  --sidebar-border: #E6E9EF;
+  --sidebar-muted: #585F71;
+  --sidebar-hover: #F1F4FA;
+  --background-subtle: #F8F9FD;
+  --border-soft: #E6E9EF;
+  --text-label: #585F71;
+  --text-soft: #585F71;
+  --text-faint: #585F71;
+  --surface-raised: #FFFFFF;
+  --surface-sunken: #F8F9FD;
+  --divider: #E6E9EF;
+  --border-strong: #7A8397;
+  --text-tertiary: #60697C;
+  --orbit-current-icon: #9DBBFF;
+}
+
+:root[data-theme="dark"][data-style="orbit"]:not([data-contrast]) {
+  --background: #0C1022;
+  --page: #0C1022;
+  --card: #141A30;
+  --popover: #1A2140;
+  --foreground: #E8ECF8;
+  --card-foreground: #E8ECF8;
+  --popover-foreground: #E8ECF8;
+  --secondary: #1E2645;
+  --secondary-foreground: #E8ECF8;
+  --muted: #1E2645;
+  --muted-foreground: #AEB8D4;
+  --border: #27304D;
+  --input: #27304D;
+  --sidebar: #141A30;
+  --sidebar-foreground: #E8ECF8;
+  --sidebar-border: #27304D;
+  --sidebar-muted: #AEB8D4;
+  --sidebar-hover: #1E2645;
+  --background-subtle: #0F1428;
+  --border-soft: #222A45;
+  --text-label: #AEB8D4;
+  --text-soft: #AEB8D4;
+  --text-faint: #AEB8D4;
+  --surface-raised: #1A2140;
+  --surface-sunken: #0F1428;
+  --divider: #222A45;
+  --border-strong: #6D7799;
+  --text-tertiary: #98A3C2;
+  --orbit-current-icon: #C3D4FF;
 }
 
 /* BRD 41 §3.2 — Tracker neutral surfaces, GENERATED FROM src/design/tokens.ts
@@ -1528,10 +1762,6 @@ html[data-style="tracker"] {
   vertical-align: middle;
 }
 
-.lozenge-upper {
-  font-size: var(--font-caption);
-}
-
 /* BRD 26 §5.6 — below 600px the sidebar drawer and the hero card use the
  * solid fallback; the header keeps glass. */
 @media (max-width: 599.95px) {
@@ -1620,6 +1850,32 @@ button:focus-visible,
   border-radius: var(--radius-sm);
 }
 
+/* V101 (FR-101-05): the first stop of the keyboard on every page; out of sight until it has the focus. */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 1400;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--style-radius-control);
+  background: var(--card);
+  color: var(--primary);
+  font-size: var(--font-body);
+  font-weight: 700;
+}
+
+.skip-link:not(:focus) {
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+}
+
 .page-heading h1 {
   margin: 0;
   line-height: 1.2;
@@ -1683,7 +1939,8 @@ button:focus-visible,
   }
 }
 
-.page-section {
+.page-section,
+.who-can-help-section {
   display: grid;
   /* 20px in Modern and Liquid Glass, 12px in Classic (BRD 26 §3.4). */
   gap: var(--style-card-pad);
@@ -1722,18 +1979,6 @@ button:focus-visible,
   background: var(--background-subtle);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-lg);
-}
-
-.filter-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 18px;
-  background: var(--info-bg);
-  border-color: var(--info-border);
-  color: var(--info-text);
-  font-size: var(--font-body);
 }
 
 .filter-bar {
@@ -1779,18 +2024,11 @@ button:focus-visible,
   justify-content: flex-end;
 }
 
-/* Quick-add and the view switch share one row: the entry field takes the
-   slack, the switch keeps to the right — one row of chrome instead of two. */
 .list-controls {
   display: flex;
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
-}
-
-.list-controls .quick-add-row {
-  flex: 1 1 480px;
-  min-width: 0;
 }
 
 /* FR-20.3 collapsible filter panel. The Card supplies the surface; the inner
@@ -1901,23 +2139,116 @@ button:focus-visible,
   display: none;
 }
 
+/* V98 (FR-98-02): the filters in use, below the toolbar, each with a button to remove it. */
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 18px 12px;
+}
+
+.filter-chips ul {
+  display: contents;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.filter-chips li {
+  max-width: 100%;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 32px;
+  padding-left: 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--foreground);
+  font-size: var(--font-body-sm);
+  overflow-wrap: anywhere;
+}
+
+.filter-chip > button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.filter-chip > button:hover {
+  background: var(--border-soft);
+}
+
+@media (max-width: 599.95px) {
+  .filter-chip,
+  .filter-chips .MuiButton-root {
+    min-height: 44px;
+  }
+
+  .filter-chip > button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* V98 (FR-98-04): today's top 3 as one line above the task list. */
+.top-three-toggle.MuiButtonBase-root {
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: var(--style-radius-control);
+  font: inherit;
+  font-size: var(--font-body-sm);
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.top-three-toggle .filter-panel-chevron--open {
+  transform: rotate(180deg);
+}
+
+/* V98 (FR-98-06): the drag hint shares the page line below the table. */
+.table-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+
+.table-foot > .MuiTablePagination-root {
+  flex: 1 0 auto;
+}
+
 .bulk-actions-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 12px 18px;
-  background: var(--info-bg);
-  border-color: var(--info-border);
+  background: var(--accent);
+  border-color: var(--border);
 }
 
 .bulk-actions-bar .bulk-count {
   font-weight: 600;
-  color: var(--info-strong);
+  color: var(--foreground);
 }
 
 .data-table tr.row-archived td {
-  color: #8a8886;
+  color: var(--muted-foreground);
 }
 
 .data-table tr.row-archived {
@@ -1925,7 +2256,6 @@ button:focus-visible,
 }
 
 .list-card--archived {
-  opacity: 0.65;
   background: var(--background-subtle);
 }
 
@@ -1964,12 +2294,6 @@ button:focus-visible,
   color: var(--primary);
 }
 
-
-.list-card--blocked {
-  /* BRD 41 §4.3: Tracker's red edge comes from its lozenge palette; the other
-     styles keep the orange (the --lz-* variables exist only in Tracker). */
-  box-shadow: inset 3px 0 0 var(--lz-red-bold-bg, #d83b01);
-}
 
 /* BRD 41 §4.3 — board card anatomy: title, place and due date, then code,
  * priority and owner along the bottom edge. */
@@ -2207,7 +2531,6 @@ button:focus-visible,
   padding: 10px 16px;
   border-radius: var(--style-radius-menu);
   border: var(--style-floating-border);
-  border-left: 3px solid var(--st-done);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2217,18 +2540,6 @@ button:focus-visible,
 }
 
 /* FR-25.1 nudge toasts: the action button rides inside the toast. */
-.toast--info {
-  border-left-color: var(--st-moving);
-}
-
-.toast--warning {
-  border-left-color: var(--st-waiting);
-}
-
-.toast--error {
-  border-left-color: var(--destructive);
-}
-
 .toast-icon {
   flex: none;
   color: var(--st-done);
@@ -2530,8 +2841,9 @@ button:focus-visible,
 
 /* FR-22.4 one required-field standard: any control carrying the required
    attribute (or MUI's aria-required) gets a quiet "Required" caption — no
-   per-form markup needed. */
-.form-grid > label:has([required], [aria-required='true'])::after {
+   per-form markup needed. A field with something of its own below it stands in a slot (V99). */
+.form-grid > label:has([required], [aria-required='true'])::after,
+.form-grid > .field-slot > label:has([required], [aria-required='true'])::after {
   content: 'Required';
   font-size: var(--font-caption);
   font-weight: 400;
@@ -2591,10 +2903,74 @@ button:focus-visible,
   max-width: 440px;
 }
 
+/* V100: the message in the place of a page that could not be opened or drawn. */
+.page-problem {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  max-width: 560px;
+  padding: 32px 0;
+}
+
+.page-problem h1 {
+  margin: 0;
+  font-size: var(--font-title-panel);
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.page-problem h1:focus {
+  outline: none;
+}
+
+.page-problem p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.page-problem code {
+  overflow-wrap: anywhere;
+}
+
+.page-problem .MuiButton-root {
+  min-height: 44px;
+}
+
+.page-problem .page-problem-reference {
+  font-size: var(--font-meta);
+}
+
+.auth-card .page-problem {
+  padding: 0;
+}
+
+/* V100 (FR-100-05): the whole app failed, so nothing here needs the theme or another file. */
+.app-problem {
+  max-width: 480px;
+  margin: 15vh auto 0;
+  padding: 24px;
+}
+
+.app-problem h1 {
+  font-size: var(--font-title-panel);
+}
+
+.app-problem button {
+  min-height: 44px;
+  padding: 0 20px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--primary-foreground, #fff);
+  background: var(--primary, #0f6cbd);
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+/* V99 (FR-99-25): a helper box is quiet: the surface colour and a thin line. */
 .coaching-panel {
-  background: var(--info-bg);
-  border: 1px solid var(--info-border);
-  border-left: 4px solid #3b82f6;
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 14px 16px;
 }
@@ -2602,7 +2978,7 @@ button:focus-visible,
 .coaching-panel strong {
   display: block;
   margin-bottom: 4px;
-  color: var(--info-text);
+  color: var(--foreground);
 }
 
 .coaching-panel p {
@@ -2629,7 +3005,68 @@ button:focus-visible,
 .coaching-panel li.coaching-item-done {
   color: var(--done-text);
   text-decoration: line-through;
-  text-decoration-color: #86efac;
+}
+
+/* V99 (FR-99-08): the question a dream field answers, below that field. */
+.clarity-question {
+  margin: 4px 0 0;
+  font-size: var(--font-meta);
+  color: var(--hint);
+}
+
+.clarity-question--answered {
+  color: var(--done-text);
+}
+
+.form-grid p.field-hint {
+  margin-bottom: 0;
+}
+
+/* V99 (FR-99-01, FR-99-02): the buttons of a form, with its error above them,
+   in the window's own bar under the scrolling fields. */
+.form-actions {
+  flex: 1 1 100%;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.form-actions .form-error {
+  max-height: 30vh;
+  overflow-y: auto;
+}
+
+/* The same for the other dialogs: their buttons stay at the bottom edge while
+   the content scrolls behind them, and never cover the field with the focus. */
+.MuiDialogContent-root .dialog-actions,
+.MuiDrawer-paper .dialog-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding-block: 8px;
+  background: var(--surface-raised);
+  border-top: 1px solid var(--border);
+}
+
+.MuiDialogContent-root:has(.dialog-actions),
+.MuiDrawer-paper:has(.dialog-actions) {
+  scroll-padding-bottom: 8rem;
+}
+
+/* V99 (FR-99-09): the helpers of a message in one line; it scrolls inside its own frame when they do not fit. */
+.helper-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  /* Room for the focus ring inside the frame. */
+  margin: -4px;
+  padding: 4px;
+}
+
+.helper-line > * {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .coaching-panel.step-needs-tasks {
@@ -2757,21 +3194,6 @@ button:focus-visible,
   box-shadow: var(--shadow-8);
 }
 
-/* The comp's corner gradient mesh, derived from the accent instead of two
-   hard-coded blues so it tints along with the appearance settings. */
-.auth-card-glow {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--primary) 14%, transparent) 0%, transparent 50%),
-    radial-gradient(circle at 0% 100%, color-mix(in srgb, var(--primary) 8%, transparent) 0%, transparent 50%);
-}
-
-/* Content sits above the glow overlay without each block naming a z-index. */
-.auth-card > :not(.auth-card-glow) {
-  position: relative;
-}
 
 .auth-head {
   display: flex;
@@ -2782,23 +3204,13 @@ button:focus-visible,
 }
 
 .auth-logo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radius-pill);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  box-shadow: var(--shadow-4);
-  margin-bottom: 4px;
+  display: flex;
+  margin: 0;
 }
 
-.auth-title {
-  margin: 0;
-  font-size: var(--font-title-page);
-  font-weight: 700;
-  letter-spacing: -0.02em;
+.auth-logo svg {
+  max-width: 100%;
+  height: auto;
 }
 
 .auth-subtitle {
@@ -3154,7 +3566,7 @@ button:focus-visible,
   .metric-grid,
   .two-column,
   .form-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -3609,15 +4021,15 @@ button:focus-visible,
 }
 
 .map-children--1 {
-  border-left: 2px solid color-mix(in srgb, var(--primary) 35%, transparent);
+  border-left: 2px solid var(--border);
 }
 
 .map-children--2 {
-  border-left: 2px solid color-mix(in srgb, var(--primary) 22%, transparent);
+  border-left: 2px solid var(--border);
 }
 
 .map-children--3 {
-  border-left: 2px solid color-mix(in srgb, var(--primary) 12%, transparent);
+  border-left: 2px solid var(--border);
 }
 
 /* Quick-add affordance: present but quiet until hovered or focused (FR-24.3). */
@@ -3750,13 +4162,13 @@ button:focus-visible,
 }
 
 .map-nudge--strong {
-  color: var(--info-text);
-  background: var(--info-bg);
-  border: 1px solid var(--info-border);
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--border);
 }
 
 .map-nudge--strong svg {
-  color: var(--info-strong);
+  color: var(--primary);
 }
 
 .table-title-link {
@@ -3786,8 +4198,24 @@ button:focus-visible,
 }
 
 .table-card.row-archived {
-  opacity: 0.65;
   background: var(--background-subtle);
+}
+
+/* V105 (FR-105-02): archived records are muted text, at full strength, with the
+   word "Archived"; a see-through card fell below 4.5:1. Chips keep their colour. */
+.list-card--archived,
+.list-card--archived :is(a, p, span, h3, h4, div):not(.MuiChip-root, .MuiChip-root *, .lozenge),
+.table-card.row-archived,
+.table-card.row-archived :is(a, p, span, h3, h4, div):not(.MuiChip-root, .MuiChip-root *, .lozenge) {
+  color: var(--muted-foreground);
+}
+
+.archived-word {
+  display: inline-block;
+  margin-inline-start: 8px;
+  font-size: var(--font-caption);
+  font-weight: 700;
+  color: var(--muted-foreground);
 }
 
 .table-card-header {
@@ -4281,16 +4709,58 @@ button:focus-visible,
   color: var(--accent-foreground);
 }
 
+@media (max-width: 599.95px) {
+  .palette-item {
+    min-height: 44px;
+  }
+}
+
+/* V98 (FR-98-20): one heading for each kind of result. */
+.palette-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
 .palette-group {
-  flex-shrink: 0;
-  width: 64px;
+  display: block;
+  padding: 8px 10px 4px;
   font-size: var(--font-caption);
   font-weight: 600;
   color: var(--text-soft);
 }
 
+.palette-status {
+  margin: 0;
+  font-size: var(--font-caption);
+  color: var(--text-soft);
+}
+
+.palette-code,
+.palette-hint {
+  font-size: var(--font-caption);
+  color: var(--text-soft);
+}
+
+.palette-code {
+  flex-shrink: 0;
+}
+
+/* Where a record belongs: it gives way before the title does. */
+.palette-hint {
+  flex: 0 1 auto;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-item--all .palette-label {
+  color: var(--primary);
+}
+
 /* The soft grey fails contrast on the active row's accent wash. */
-.palette-item--active .palette-group {
+.palette-item--active :is(.palette-code, .palette-hint, .palette-label) {
   color: inherit;
 }
 
@@ -4386,6 +4856,43 @@ button:focus-visible,
 
   .wide-title-table .data-table .date-col {
     white-space: nowrap;
+  }
+
+  /* V96 (BO-96): the V100 status button must not widen these tables, so its arrow sits in the
+     cell's own padding. */
+  .wide-title-table .data-table .status-menu-button {
+    gap: 0;
+    padding-inline: 0;
+    margin-inline: -4px;
+  }
+
+  /* V97 (D-97-3): Obstacles has more columns with sentences, so its title shares the free space. */
+  .wide-title-table--shared .data-table .title-col {
+    width: auto;
+  }
+
+  /* V97 (D-97-2): the next step on the first line, the help icon and the menu together below it.
+     Without a next step, the icons take the first line. */
+  .wide-title-table--shared .data-table td.row-actions {
+    max-width: 160px;
+    white-space: normal;
+  }
+
+  .wide-title-table--shared .data-table td.row-actions > :not(.row-action-icons) {
+    display: flex;
+    width: max-content;
+    max-width: 150px;
+    overflow-wrap: anywhere;
+  }
+
+  /* A long helper name takes several lines; half the height of one line keeps the corners clear of the text. */
+  .wide-title-table--shared .data-table td.row-actions > .MuiButton-root {
+    border-radius: var(--style-radius-button-lines);
+  }
+
+  .row-action-icons {
+    display: flex;
+    align-items: center;
   }
 }
 
@@ -4860,6 +5367,8 @@ button:focus-visible,
 
 /* Timeline row actions (add, edit, archive, restore). */
 .vm-timeline__menu {
+  min-width: 24px;
+  min-height: 24px;
   opacity: 0.6;
 }
 
@@ -5002,7 +5511,7 @@ button:focus-visible,
   justify-content: space-between;
   gap: 8px;
   margin-top: 8px;
-  border-left-color: var(--palette-warning-main);
+  border-color: var(--palette-warning-main);
 }
 
 .outcome-only-hint .limit-note p {
@@ -5144,6 +5653,17 @@ button:focus-visible,
   background: var(--st-held-bg);
   color: var(--st-held-fg);
   font-size: var(--font-caption);
+}
+
+/* V102: the offer to restore what an earlier Restore left behind; its ways on stay beside the text. */
+.record-banner--offer {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.map-layout-main > .record-banner--offer {
+  margin-bottom: 16px;
+  border-radius: var(--radius-sm);
 }
 
 .record-columns {
@@ -5456,6 +5976,24 @@ button.inline-edit:focus-visible .inline-edit-hint {
 
 .record-status-button:hover {
   background: var(--style-hover-bg);
+}
+
+/* V100 (FR-100-18): the status in a table; the badge keeps its shape, the arrow says it opens. */
+.status-menu-button {
+  min-height: 32px;
+  margin-left: -4px;
+  white-space: nowrap;
+}
+
+/* On the tint of the chosen row the quiet text colour is too light to read. */
+.status-menu-now {
+  margin-left: 6px;
+  color: var(--foreground);
+}
+
+.status-menu-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 .record-status-button .lozenge {
@@ -5864,7 +6402,7 @@ h4 {
   top: 0;
   z-index: 3;
   margin-bottom: 10px;
-  background: var(--background);
+  background: var(--page);
   padding: 6px 0;
 }
 
@@ -6071,7 +6609,8 @@ h4 {
 }
 
 .map-marker--late {
-  color: var(--destructive);
+  /* V101 (NFR-101-01): the plain red is too light on its tint to read. */
+  color: color-mix(in srgb, var(--destructive) 80%, var(--foreground));
   background: var(--danger-bg);
 }
 
@@ -6163,16 +6702,16 @@ h4 {
   gap: 8px;
   margin: 4px 0;
   padding: 8px 10px;
-  border: 1px solid var(--info-border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--info-bg);
+  background: var(--card);
 }
 
 .map-add-many > p {
   flex: 1 1 100%;
   margin: 0;
   font-weight: 600;
-  color: var(--info-text);
+  color: var(--foreground);
 }
 
 .map-add-many-list {
@@ -6250,6 +6789,31 @@ h4 {
   border-radius: var(--radius-sm);
 }
 
+/* V98 (FR-98-30, S-5): a link or a text button in a table takes a press of at least 24 px. The extra
+   space lies outside the line, so rows stay as high as they were. */
+td a[href]:not(.MuiButtonBase-root),
+td :is(.link-button, .record-open, .blocker-rollup, .MuiLink-button) {
+  padding-block: 4px;
+}
+
+td :is(.link-button, .record-open, .blocker-rollup, .MuiLink-button) {
+  margin-block: -4px;
+}
+
+/* V98 (FR-98-29): the Timeline on a phone, large enough to touch. */
+@media (max-width: 599.95px) {
+  .vision-map-tabs a {
+    min-height: 44px;
+  }
+
+  .vm-timeline__menu,
+  .filter-panel .MuiAutocomplete-popupIndicator,
+  .filter-panel .MuiAutocomplete-clearIndicator {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
 .row-title-link {
   font-weight: 500;
   color: var(--foreground);
@@ -6259,23 +6823,9 @@ h4 {
   color: var(--muted-foreground);
 }
 
-.journey-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  margin-bottom: 16px;
-  padding: 10px 14px;
-  background: var(--style-inset-bg);
-  border: var(--style-card-border);
-  border-radius: var(--style-radius-card);
-}
-
-.journey-header__purpose {
-  margin: 0;
-  color: var(--text-soft);
-  font-size: var(--font-body-sm);
+/* In a page heading the row keeps the height of the buttons beside it. */
+.page-heading-actions .journey-header__actions {
+  align-self: center;
 }
 
 .journey-header__actions {
@@ -6284,7 +6834,7 @@ h4 {
   gap: 12px;
 }
 
-.journey-header__due {
+.journey-header__due.MuiLink-root {
   font-size: var(--font-body-sm);
   white-space: nowrap;
 }
@@ -6794,17 +7344,59 @@ h4 {
   }
 }
 
-/* V78 (FR-78-07): while the floating coach button shows, the page ends with room
-   for it, so it never covers the last table column, a card corner or a button.
-   The button is 56px, 24px from the bottom (88px on phones, above the bottom bar). */
-body:has(.dream-coach-fab) .page-shell {
-  padding-bottom: 96px;
+/* V105 (FR-105-17): the assistant's button has a place of its own in the top
+   bar, so it never lies on a control or a status, wherever the page is
+   scrolled. It stays fixed above dialogs, so the coach opens over a form. */
+.assistant-slot {
+  display: none;
+  flex: 0 0 44px;
+  height: 44px;
 }
 
-@media (max-width: 899.95px) {
-  body:has(.dream-coach-fab) .page-shell {
-    padding-bottom: 160px;
-  }
+body:has(.dream-coach-fab) .assistant-slot {
+  display: block;
+}
+
+.dream-coach-fab.MuiFab-root {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: 16px;
+  bottom: auto;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  color: var(--foreground);
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Classic and Tracker have a 56px bar. */
+:root:is([data-style="classic"], [data-style="tracker"]) .dream-coach-fab.MuiFab-root {
+  top: calc(6px + env(safe-area-inset-top, 0px));
+}
+
+.dream-coach-fab.MuiFab-root:hover,
+.dream-coach-fab.MuiFab-root:focus-visible {
+  background: var(--style-inset-bg);
+}
+
+/* V99 (FR-99-12, FR-99-14): the welcome and Your first plan on Today. */
+.first-plan-steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 24px;
+  font-size: var(--font-body);
+  list-style: decimal;
+}
+
+.first-plan-steps--ticks {
+  padding-left: 0;
+  list-style: none;
+}
+
+.first-plan-done {
+  color: var(--hint);
 }
 
 /* V80 (FR-80-01): one line to add an obstacle, above the list. */
@@ -6873,6 +7465,22 @@ body:has(.dream-coach-fab) .page-shell {
   /* Tasks have nothing to open: no arrow column, unless ticking in Select. */
   .map-tree .map-node--task > .map-row {
     --map-lead: 4px;
+  }
+
+  /* V102.1: the eye takes the right end of line 2, not a line of its own (AC-85-01). A hidden record says
+     why in words, which keep their own line. */
+  .map-tree .map-row > .visibility:not([data-out-of-view]) {
+    grid-area: 2 / 4 / 3 / 5;
+    /* Like the status chip: a 44px tap that takes less of the row. */
+    margin-bottom: -4px;
+  }
+
+  .map-tree .map-row:has(> .visibility:not([data-out-of-view])) > .map-rail {
+    grid-column: 3 / 4;
+  }
+
+  .map-tree--selecting .map-row > .visibility:not([data-out-of-view]) {
+    display: none;
   }
 
   /* Select mode: the tick box takes the right end of line 2. */
@@ -7060,21 +7668,12 @@ body:has(.dream-coach-fab) .page-shell {
 
 /* V85 (FR-85-07, FR-85-08): on a phone the page opens with the dream and its tree. */
 @media (max-width: 599.95px) {
-  .page-section:has(.map-filter-bar--phone) .page-heading p {
+  .page-section:has(.map-dream-bar--phone) .page-heading p {
     display: none;
   }
 
-  .page-section:has(.map-filter-bar--phone) .page-heading h1 {
+  .page-section:has(.map-dream-bar--phone) .page-heading h1 {
     margin-bottom: 0;
-  }
-
-  .map-filter-bar--phone.MuiCardContent-root,
-  .map-filter-bar--phone.MuiCardContent-root:last-child {
-    padding: 8px 12px;
-  }
-
-  .map-filter-bar--phone .map-filter-dream {
-    flex: 1 1 100%;
   }
 
   .map-tree .map-dream-details {
@@ -7443,6 +8042,12 @@ button.phone-card-title:focus-visible {
     gap: 12px;
   }
 
+  /* The count chips scroll inside the heading (below), so neither may grow with them. */
+  .page-section--phone-compact > .page-heading,
+  .page-section--phone-compact .page-heading-summary {
+    min-width: 0;
+  }
+
   .page-section--phone-compact > .page-heading > div:first-child {
     flex: 1 1 auto;
     min-width: 0;
@@ -7549,9 +8154,6 @@ button.phone-card-title:focus-visible {
     border-radius: var(--radius-pill);
   }
 
-  .page-section--phone-compact .list-controls input,
-  .page-section--phone-compact .list-controls .MuiInputBase-root,
-  .page-section--phone-compact .list-controls .MuiButton-root,
   .page-section--phone-compact .MuiToggleButton-root,
   .page-section--phone-compact .filter-panel-toggle {
     min-height: 44px;
@@ -7618,22 +8220,32 @@ button.phone-card-title:focus-visible {
     display: none;
   }
 
-  /* FR-86-19 (D-86-5): the assistant button docks in the page header, so it covers nothing. */
-  .dream-coach-fab.MuiFab-root {
-    top: calc(10px + env(safe-area-inset-top, 0px)) !important;
-    bottom: auto !important;
-    right: 100px !important;
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
-    color: var(--foreground);
-    background: transparent;
-    box-shadow: none;
+  /* FR-86-19 (D-86-5): on a phone the button stands left of the header's own buttons. */
+  .dream-coach-fab.MuiFab-root,
+  :root:is([data-style="classic"], [data-style="tracker"]) .dream-coach-fab.MuiFab-root {
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    right: 100px;
   }
 
-  .dream-coach-fab.MuiFab-root:hover,
-  .dream-coach-fab.MuiFab-root:focus-visible {
-    background: var(--style-inset-bg);
+  body:has(.dream-coach-fab) .assistant-slot {
+    display: none;
+  }
+}
+
+/*
+ * V105 (FR-105-17): a right-side panel has its Close button in the top corner. On a wide screen the coach button moves
+ * to the other corner, beside the panel; where the panel takes the whole width it waits until the panel closes.
+ */
+@media (min-width: 900px) {
+  body:has(.record-drawer, .side-drawer) .dream-coach-fab.MuiFab-root {
+    right: auto;
+    left: 16px;
+  }
+}
+
+@media (max-width: 899.98px) {
+  body:has(.record-drawer, .side-drawer) .dream-coach-fab.MuiFab-root {
+    display: none;
   }
 }
 
@@ -8303,8 +8915,90 @@ html[lang='km'] .next-row-title {
   font-weight: 600;
 }
 
+/* V102 (FR-102-17): one line of Needs attention, all of it one link. */
+.attention-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 48px;
+  padding: 6px 0;
+  color: inherit;
+  font-size: var(--font-meta);
+  text-decoration: none;
+}
+
+.attention-line b {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.attention-line:hover b {
+  text-decoration: underline;
+}
+
+/* V102 (FR-102-18): the folded topics, one line each. */
+.dash-topic {
+  border-top: 1px solid var(--divider);
+}
+
+.dash-topic:last-child {
+  border-bottom: 1px solid var(--divider);
+}
+
+.dash-topic h2 {
+  margin: 0;
+  font-size: var(--font-body);
+}
+
+.dash-topic h2 > button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.dash-topic h2 > button:hover {
+  background: var(--surface-sunken);
+}
+
+.dash-topic h2 svg {
+  flex: none;
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+
+.dash-topic h2 > button[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+
+.dash-topic-label {
+  flex: 1 1 0;
+  font-weight: 600;
+}
+
+.dash-topic-answer {
+  color: var(--text-secondary);
+  font-size: var(--font-meta);
+  font-weight: 400;
+}
+
+@media (max-width: 599.95px) {
+  .dash-topic-answer {
+    flex: 1 0 100%;
+    padding-inline-start: 32px;
+  }
+}
+
 /* FR-89-18: the chart's legend as chips, and its table. */
-.growth-chart-switch,
 .growth-chart-lines > button {
   display: inline-flex;
   align-items: center;
@@ -8319,21 +9013,11 @@ html[lang='km'] .next-row-title {
   cursor: pointer;
 }
 
-.growth-chart-switch {
-  padding: 0 4px;
-  border-color: transparent;
-  color: var(--text-secondary);
-}
-
 .growth-chart-lines {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 8px;
-}
-
-.growth-chart-lines > button > span {
-  width: 16px;
 }
 
 .growth-chart-table th,
@@ -8495,5 +9179,562 @@ html[lang='km'] .next-row-title {
   .dash .insight-row-action {
     justify-content: center;
     padding: 2px 12px;
+  }
+}
+
+/* V101 (FR-101-08 to FR-101-13): the Daily Log as five steps, separated by lines and space, not by cards. */
+.daily-step {
+  border-top: 1px solid var(--border);
+}
+
+.daily-step:last-of-type {
+  border-bottom: 1px solid var(--border);
+}
+
+.daily-step__heading {
+  margin: 0;
+  /* Below the sticky header when the step opens. */
+  scroll-margin-top: 72px;
+}
+
+.daily-step__toggle {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.daily-step__toggle:hover {
+  background: var(--style-hover-bg);
+}
+
+.daily-step__toggle > svg {
+  flex-shrink: 0;
+}
+
+.daily-step__title {
+  font-size: var(--font-title-card);
+  font-weight: 700;
+}
+
+.daily-step__state {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted-foreground);
+  font-size: var(--font-body-sm);
+  font-weight: 400;
+}
+
+.daily-step__state--done svg {
+  flex-shrink: 0;
+  color: var(--progress-done-text);
+}
+
+.daily-step__result {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.daily-step__body {
+  padding: 4px 0 24px 24px;
+}
+
+.daily-step__bar {
+  position: sticky;
+  bottom: var(--bottom-nav-height, 0);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+  background: var(--page);
+}
+
+@media (max-width: 599.95px) {
+  .daily-step__toggle {
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+
+  .daily-step__title {
+    flex: 1;
+  }
+
+  .daily-step__state {
+    flex: 1 0 100%;
+    padding-left: 24px;
+  }
+
+  .daily-step__body {
+    padding-left: 0;
+  }
+
+  /* Room for the coach button in the corner. */
+  .daily-step__bar {
+    padding-right: 72px;
+  }
+}
+
+/* V101 (FR-101-17 to FR-101-21): the page of a dream starts with the plan. */
+.map-dream-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.map-dream-bar .map-filter-dream {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 420px;
+  min-width: 0;
+}
+
+.map-dream-bar .map-filter-dream .MuiFormControl-root {
+  min-width: 0;
+}
+
+.map-dream-bar--phone .map-filter-dream {
+  flex: 1 1 100%;
+}
+
+.map-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 0 0;
+  border: 0;
+}
+
+.map-dream-bar .map-chips {
+  padding: 0;
+}
+
+.map-page-filters {
+  display: grid;
+  gap: 16px;
+  width: min(320px, calc(100vw - 32px));
+  padding: 16px;
+}
+
+.map-task-count {
+  color: var(--muted-foreground);
+  font-size: var(--font-caption);
+  white-space: nowrap;
+}
+
+.map-keys-line {
+  margin: 8px 0 0;
+}
+
+.map-help {
+  scroll-margin-top: 120px;
+}
+
+/* V102.1: the eye, the word "Hidden" and the faded look of what is out of view (FR-102.1-16). */
+.visibility,
+.hidden-banner {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hidden-mark {
+  font-size: var(--font-caption);
+  color: var(--text-label);
+}
+
+.hidden-show {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--font-caption);
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.hidden-note {
+  margin: 0;
+  color: var(--text-label);
+  font-size: var(--font-caption);
+}
+
+.hidden-banner {
+  padding: 8px 0;
+}
+
+tr:has([data-out-of-view]) td,
+.phone-card:has([data-out-of-view]),
+.kanban-card:has([data-out-of-view]),
+[role='treeitem']:has(> * [data-out-of-view]) {
+  color: var(--text-label);
+}
+
+@media (max-width: 599.95px) {
+  .hidden-show,
+  .visibility-eye {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* The banner already says the record is hidden; on a record page the eye lines up with the title. */
+.hidden-banner .visibility-eye + .hidden-mark,
+.hidden-banner .hidden-mark:has(+ .visibility-eye) {
+  display: none;
+}
+
+.record-detail > .hidden-banner,
+.record-visibility {
+  display: flex;
+  padding: 8px 24px 0;
+}
+
+.record-visibility {
+  justify-content: flex-end;
+}
+
+/* V76 (FR-76-48): the older answer is greyed while the plan is checked again. Colour is taken
+   away instead of fading, so the text keeps a readable contrast (WCAG 1.4.3). */
+.plan-check-stale {
+  filter: grayscale(1);
+}
+
+.plan-check-stale .MuiTypography-root {
+  color: var(--muted-foreground);
+}
+
+/* V104 (NFR-104-04): the Filters button and the rows-per-page box of the lists are full 44px targets on a phone. */
+@media (max-width: 599.98px) {
+  .filter-panel.filter-panel--compact .filter-panel-toggle {
+    min-height: 44px;
+  }
+
+  .MuiTablePagination-root .MuiTablePagination-input .MuiTablePagination-select.MuiSelect-select {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 44px;
+  }
+}
+
+/* The logo's own colours (public/brand/). They are not interface accents. */
+:root {
+  --logo-violet: #443BEB;
+  --logo-teal: #00B6A0;
+  --logo-ink: #122043;
+  --logo-caption: #455672;
+}
+
+:root[data-theme="dark"] {
+  --logo-violet: #A4A8FF;
+  --logo-teal: #44E4CA;
+  --logo-ink: #FFFFFF;
+  --logo-caption: #CCD6EF;
+}
+
+/* V105 (FR-105-18 to FR-105-23): the topics of a settings page, one open at a time. */
+.settings-layout {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.settings-topics {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.settings-topic {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border-radius: var(--style-radius-control);
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.settings-topic:hover {
+  background: var(--style-inset-bg);
+}
+
+.settings-topic[aria-current="page"] {
+  background: var(--accent);
+  font-weight: 700;
+}
+
+.settings-topic__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.settings-topic__present {
+  color: var(--muted-foreground);
+  font-size: var(--font-caption);
+  font-weight: 400;
+}
+
+.settings-layout__preview {
+  grid-column: 2;
+}
+
+@media (min-width: 1200px) {
+  .settings-layout[data-preview="true"] {
+    grid-template-columns: 232px minmax(0, 1fr) 340px;
+  }
+
+  .settings-layout__preview {
+    grid-column: auto;
+    position: sticky;
+    top: 88px;
+  }
+}
+
+/* FR-105-23: on a phone the preview is a small bar that stays in view. */
+.settings-preview-bar {
+  position: sticky;
+  top: 56px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--background);
+}
+
+/* BRD 102.2 — Orbit. The banner and two-card row render only with this style
+ * (`todayHead`), so the wave artwork is fetched only there (NFR-102.2-03). */
+.today-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--style-radius-card);
+  padding: 24px 28px;
+  margin-bottom: 16px;
+  /* The banner is navy in both modes, so its text colours do not follow the mode. */
+  --hero-fg: #FFFFFF;
+  --hero-soft: #DAE3FF;
+  --hero-muted: #C3CEE8;
+  color: var(--hero-fg);
+  background: #10152C url('../assets/orbit-waves.svg') right center / auto 100% no-repeat;
+}
+
+/* A navy wash, so no text ever sits on a bare wave (FR-102.2-15). */
+.today-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #10152C 20%, rgba(16, 21, 44, 0.86) 55%, rgba(16, 21, 44, 0.35));
+}
+
+.today-hero__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.today-hero h1 {
+  margin: 0;
+  color: inherit;
+  font-size: var(--font-title-hero);
+  line-height: 1.2;
+}
+
+.today-hero__date {
+  margin: 4px 0 0;
+  color: var(--hero-muted);
+  font-size: var(--font-body-sm);
+}
+
+.today-hero__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  min-height: 44px;
+}
+
+.today-hero__counts {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.today-hero__counts li {
+  padding: 0 20px;
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.today-hero__counts li:first-child {
+  padding-inline-start: 0;
+  border: 0;
+}
+
+.today-hero__count {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hero-soft);
+  font: inherit;
+  font-size: var(--font-meta);
+  cursor: pointer;
+}
+
+.today-hero__count:disabled {
+  cursor: default;
+}
+
+.today-hero__count strong {
+  color: var(--hero-fg);
+  font-size: var(--font-title-panel);
+}
+
+.today-hero__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  align-self: center;
+}
+
+.today-hero__dot--toDo { background: #80AAFF; }
+.today-hero__dot--late { background: #ED6573; }
+.today-hero__dot--done { background: #52EBC9; }
+.today-hero__dot--stuck { background: #FF9F6B; }
+.today-hero__dot--waiting { background: #EFA535; }
+
+.today-hero__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The banner is navy in both modes, so its controls are light on it. */
+.today-hero .MuiButton-root,
+.today-hero .MuiIconButton-root {
+  color: var(--hero-fg);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.today-hero .MuiButton-root:hover,
+.today-hero .MuiIconButton-root:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.today-hero :focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 2px;
+}
+
+.today-hero .today-hero__progress {
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.today-hero__progress .MuiLinearProgress-bar {
+  background: #80AAFF;
+}
+
+/* High contrast: flat, no waves (FR-102.2-15). */
+:root[data-contrast="high"] .today-hero {
+  background: #000000;
+}
+
+:root[data-contrast="high"] .today-hero::before {
+  content: none;
+}
+
+:root[data-contrast="high"] .today-hero__date {
+  color: var(--hero-fg);
+}
+
+/* Reminders and Daily Log: side by side when there is room for both, one
+ * taking the full width when it is alone (FR-102.2-16, FR-102.2-17). */
+.today-pair-frame {
+  container-type: inline-size;
+}
+
+/* Nothing to say: no row, and no gap left behind. */
+.today-pair-frame:has(> .today-pair:empty) {
+  display: none;
+}
+
+.today-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.today-pair:empty {
+  display: none;
+}
+
+@container (min-width: 860px) {
+  .today-pair {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-template-columns: none;
+  }
+}
+
+/* FR-102.2-11: a compact sidebar, and the icon of the dark current page. */
+@media (min-width: 900px) {
+  :root[data-style="orbit"] .app-sidebar a.MuiListItemButton-root {
+    min-height: 38px;
+    padding-block: 9px;
+  }
+}
+
+:root[data-style="orbit"] .app-sidebar .Mui-selected .MuiListItemIcon-root {
+  color: var(--orbit-current-icon, #9DBBFF);
+}
+
+@media (max-width: 599.95px) {
+  .today-hero {
+    padding: 16px;
+  }
+
+  .today-hero__counts li {
+    padding: 0 10px;
   }
 }

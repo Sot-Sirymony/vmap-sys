@@ -1,6 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as archiveApi from '../api/archiveApi';
+import { mockArchiveApi } from '../test/archive';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
 import * as idealPartnerProfileApi from '../api/idealPartnerProfileApi';
@@ -13,10 +15,13 @@ import { aDream, aGoal, aStep, aTask, aVisionArea } from '../test/builders';
 import { currentLocation, renderPage } from '../test/render';
 import type { IdealPartnerProfile, WorkStyleProfile } from '../types/vision';
 import { StepsPage } from './StepsPage';
+import { answerRecordChanges } from '../test/recordChanges';
 
+vi.mock('../api/archiveApi');
 vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
 vi.mock('../api/idealPartnerProfileApi');
+vi.mock('../api/recordChangeApi');
 vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
 vi.mock('../api/visionAreaApi');
@@ -34,6 +39,7 @@ const openActions = (title: string) => userEvent.click(within(row(title)).getByR
 describe('StepsPage (CLAUDE.md page 6)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockArchiveApi();
     localStorage.clear();
     answerEmptyLists([dreamApi, goalApi, idealPartnerProfileApi, stepApi, taskApi, visionAreaApi]);
     vi.mocked(stepApi.listSteps).mockResolvedValue([selectTopic, searchLiterature, writeRationale, tryTools]);
@@ -44,6 +50,7 @@ describe('StepsPage (CLAUDE.md page 6)', () => {
     vi.mocked(workStyleProfileApi.getWorkStyleProfile).mockResolvedValue({ dominant: null } as WorkStyleProfile);
     vi.mocked(stepApi.createStep).mockResolvedValue(tryTools);
     vi.mocked(stepApi.updateStep).mockResolvedValue(tryTools);
+    answerRecordChanges();
     vi.mocked(stepApi.updateStepStatus).mockResolvedValue(tryTools as never);
     vi.mocked(stepApi.archiveStep).mockResolvedValue(undefined);
     vi.mocked(stepApi.reorderSteps).mockResolvedValue(undefined as never);
@@ -80,6 +87,8 @@ describe('StepsPage (CLAUDE.md page 6)', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('textbox', { name: /^Owner/ })).toHaveValue('Sok Dara');
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Title/ }), 'Define research gap');
+    // V99 (FR-99-04): not among the first fields.
+    await userEvent.click(within(dialog).getByRole('button', { name: /^More details/ }));
     const sequence = within(dialog).getByRole('spinbutton');
     await userEvent.clear(sequence);
     await userEvent.type(sequence, '4');
@@ -90,7 +99,11 @@ describe('StepsPage (CLAUDE.md page 6)', () => {
     await waitFor(() => expect(stepApi.createStep).toHaveBeenCalledWith('token', expect.objectContaining({
       goalId: 1, title: 'Define research gap', owner: 'Sok Dara', sequenceNumber: 4, targetDate: '2027-03-15', complex: true, resources: 'Library access',
     })));
-    await waitFor(() => expect(within(screen.getByRole('dialog')).getByRole('spinbutton')).toHaveValue(5));
+    // The next one starts short again (FR-99-04).
+    await waitFor(() => expect(within(dialog).queryByRole('spinbutton')).not.toBeInTheDocument());
+    await userEvent.click(within(dialog).getByRole('button', { name: /^More details/ }));
+    expect(within(dialog).getByRole('spinbutton')).toHaveValue(5);
+    expect(within(dialog).getByRole('checkbox', { name: /Complex step/ })).not.toBeChecked();
   });
 
   it('opens a new step under a goal from a link', async () => {
@@ -126,7 +139,7 @@ describe('StepsPage (CLAUDE.md page 6)', () => {
 
     await openActions('Try three AI tools');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
-    expect(await screen.findByText(/also archives 4 task\(s\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/also archives 4 tasks/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
     expect(stepApi.archiveStep).toHaveBeenCalledWith('token', 13);
   });
@@ -213,7 +226,7 @@ describe('StepsPage (CLAUDE.md page 6)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Board' }));
     const card = screen.getByText('Try three AI tools').closest('article') as HTMLElement;
     await userEvent.click(within(card).getByRole('combobox', { name: 'Move to status' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'In Progress' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'In progress' }));
     expect(stepApi.updateStepStatus).toHaveBeenCalledWith('token', 13, 'IN_PROGRESS');
   });
 
@@ -222,8 +235,23 @@ describe('StepsPage (CLAUDE.md page 6)', () => {
     vi.mocked(goalApi.listGoals).mockResolvedValue([]);
     renderPage(<StepsPage />);
     expect(await screen.findByText('No steps yet')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Create a goal first' }));
-    expect(currentLocation()).toBe('/goals?create=goal');
+    // V99 (FR-99-21, FR-99-22): the button leads to the goal, and back to the step's form.
+    await userEvent.click(await screen.findByRole('button', { name: 'Create a goal' }));
+    expect(currentLocation()).toBe('/goals?create=goal&then=step');
+  });
+
+  it('says that a step needs a goal, or a dream first (V99 FR-99-21)', async () => {
+    vi.mocked(stepApi.listSteps).mockResolvedValue([]);
+    vi.mocked(goalApi.listGoals).mockResolvedValue([]);
+    const first = renderPage(<StepsPage />, { route: '/steps?create=step&then=task' });
+    expect(await screen.findByText('A step belongs to a goal. Create a goal first.')).toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Create a goal' }));
+    expect(currentLocation()).toBe('/goals?create=goal&then=step,task');
+    first.unmount();
+
+    vi.mocked(dreamApi.listDreams).mockResolvedValue([]);
+    renderPage(<StepsPage />, { route: '/steps?create=step' });
+    expect(await screen.findByText('A step belongs to a goal, and a goal to a dream. Start with your dream.')).toBeInTheDocument();
   });
 
   it('opens the create form from the empty state (FR-78-08)', async () => {
@@ -236,9 +264,17 @@ describe('StepsPage (CLAUDE.md page 6)', () => {
   });
 
   it('filters by status, priority, vision area from the address, and search', async () => {
+    vi.mocked(visionAreaApi.listVisionAreas).mockResolvedValue([aVisionArea({ id: 1 }), aVisionArea({ id: 9, name: 'Health' })]);
     const { unmount } = renderPage(<StepsPage />, { route: '/steps?visionAreaId=9' });
     expect(await screen.findByText('No steps match these filters.')).toBeInTheDocument();
+    expect(screen.getByText('Vision Area: Health')).toBeInTheDocument();
     unmount();
+
+    // V98 (FR-98-11): an area that is gone is no filter.
+    const old = renderPage(<StepsPage />, { route: '/steps?visionAreaId=77&status=DONE' });
+    expect(await screen.findByText('Search literature', { selector: 'td *, td' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument();
+    old.unmount();
 
     renderPage(<StepsPage />);
     await screen.findByText('Search literature', { selector: 'td *, td' });
@@ -316,12 +352,12 @@ describe('StepsPage (CLAUDE.md page 6)', () => {
       const title = await screen.findByRole('button', { name: 'Write rationale' });
       const card = title.closest('article') as HTMLElement;
       expect(screen.queryByRole('table')).not.toBeInTheDocument();
-      expect(within(card).getByText(/1 tasks/)).toBeInTheDocument();
+      expect(within(card).getByText(/1 task(?!s)/)).toBeInTheDocument();
       // A complex step with no tasks yet asks to be broken down.
       const search = (screen.getByRole('button', { name: 'Search literature' }).closest('article')) as HTMLElement;
       expect(within(search).getByRole('link', { name: 'Break this into tasks →' })).toHaveAttribute('href', '/tasks?stepId=11');
       await userEvent.click(within(card).getByRole('button', { name: /^Status of Write rationale/ }));
-      await userEvent.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: /In Progress/ }));
+      await userEvent.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: /In progress/ }));
       await waitFor(() => expect(stepApi.updateStepStatus).toHaveBeenCalledWith('token', 12, 'IN_PROGRESS'));
       await userEvent.click(within(card).getByRole('button', { name: 'Step actions' }));
       expect(screen.getByRole('menuitem', { name: 'Backup path and week' })).toBeInTheDocument();

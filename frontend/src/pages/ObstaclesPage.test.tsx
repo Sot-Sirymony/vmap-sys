@@ -16,7 +16,10 @@ import { aDream, aGoal, anObstacle, aStep } from '../test/builders';
 import type { Helper } from '../types/vision';
 import { currentLocation, renderPage } from '../test/render';
 import { ObstaclesPage } from './ObstaclesPage';
+import * as recordChangeApi from '../api/recordChangeApi';
+import { answerRecordChanges } from '../test/recordChanges';
 
+vi.mock('../api/recordChangeApi');
 vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
 vi.mock('../api/obstacleApi');
@@ -92,6 +95,7 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     vi.mocked(stepApi.listSteps).mockResolvedValue([aStep({ id: 7, title: 'Write the paper' })]);
     vi.mocked(obstacleApi.createObstacle).mockResolvedValue(noTime);
     vi.mocked(obstacleApi.updateObstacle).mockResolvedValue(noTime);
+    answerRecordChanges();
     vi.mocked(obstacleApi.archiveObstacle).mockResolvedValue(undefined as never);
     vi.mocked(obstacleApi.listRelatedObstacles).mockResolvedValue([]);
     vi.mocked(followUpsDueApi.listFollowUpsDue).mockResolvedValue([]);
@@ -189,7 +193,7 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     const dialog = await openCreate();
     await chooseOption(dialog, 'What kind of blocker is it?', 'Time');
     await openSection(dialog, 'More details');
-    expect(within(dialog).getByText(/You have resolved 1 time obstacle\(s\) before/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/You have resolved 1 time obstacle before/)).toBeInTheDocument();
     expect(within(dialog).getByText('Said yes to every meeting')).toBeInTheDocument();
   });
 
@@ -279,27 +283,29 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     expect(await screen.findByText('Obstacle is archived')).toBeInTheDocument();
   });
 
-  it('moves an obstacle on the board by sending the whole record with the new status', async () => {
+  it('moves an obstacle on the board by sending only its new status (V103)', async () => {
     renderPage(<ObstaclesPage />);
     await screen.findByText('No time on weekdays', { selector: 'td, td *' });
     await userEvent.click(screen.getByRole('button', { name: 'Board' }));
     const card = screen.getByText('No time on weekdays').closest('article') as HTMLElement;
     expect(within(card).getByText('Time · Who could help: Delegate / Assistant')).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('combobox', { name: 'Move to status' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'In Progress' }));
-    await waitFor(() => expect(obstacleApi.updateObstacle).toHaveBeenCalledWith('token', 1, expect.objectContaining({
-      title: 'No time on weekdays', obstacleType: 'TIME', severity: 'HIGH', relatedDreamId: 1, status: 'IN_PROGRESS',
-    })));
+    await userEvent.click(await screen.findByRole('option', { name: 'In progress' }));
+    await waitFor(() => expect(recordChangeApi.applyRecordChanges).toHaveBeenCalledWith('token',
+      [expect.objectContaining({ kind: 'OBSTACLE', id: 1, field: 'STATUS', to: 'IN_PROGRESS' })], undefined));
   });
 
   it('shows why a board move failed', async () => {
-    vi.mocked(obstacleApi.updateObstacle).mockRejectedValue(new Error('Root cause is required to resolve'));
+    vi.mocked(recordChangeApi.applyRecordChanges).mockRejectedValue(new Error('Root cause is required to resolve'));
     renderPage(<ObstaclesPage />);
     await screen.findByText('No time on weekdays', { selector: 'td, td *' });
     await userEvent.click(screen.getByRole('button', { name: 'Board' }));
     const card = screen.getByText('No time on weekdays').closest('article') as HTMLElement;
     await userEvent.click(within(card).getByRole('combobox', { name: 'Move to status' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Resolved' }));
+    const ask = await screen.findByRole('dialog', { name: 'Root cause' });
+    await userEvent.type(within(ask).getByRole('textbox', { name: 'What was the root cause?' }), 'No plan');
+    await userEvent.click(within(ask).getByRole('button', { name: 'Mark resolved' }));
     expect(await screen.findByText('Root cause is required to resolve')).toBeInTheDocument();
   });
 
