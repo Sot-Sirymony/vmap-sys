@@ -53,7 +53,7 @@ type PointDraft = { text: string; dueDate: string; makeTask: boolean; dateFromTe
  * become tasks on the chosen step, linked back to the point. A partner still To
  * contact can move to Contacted in the same save.
  */
-function LogContactDialog({ token, partner, goals, steps, defaultStepId, owner, onClose, onSaved }: {
+export function LogContactDialog({ token, partner, goals, steps, defaultStepId, owner, onClose, onSaved }: {
   token: string;
   partner: Partner;
   goals: Goal[];

@@ -20,9 +20,10 @@ export const PlaceLink = forwardRef<HTMLAnchorElement, Props>(function PlaceLink
     if (!inPlace || typeof to !== 'string' || event.button !== 0
       || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const target = inPlaceTarget(to);
-    if (!target) return;
+    if (target?.type === 'record') inPlace.show(target.kind, target.id, from);
+    else if (target && inPlace.openForm) inPlace.openForm(target);
+    else return;
     event.preventDefault();
-    inPlace.show(target.kind, target.id, from);
   }
 
   return <Link {...rest} ref={ref} to={to} onClick={handleClick} />;

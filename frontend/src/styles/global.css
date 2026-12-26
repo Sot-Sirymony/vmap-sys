@@ -9776,3 +9776,9 @@ tr:has([data-out-of-view]) td,
     padding: 0 10px;
   }
 }
+
+/* V121 (D-121-4): the way from a window to the record's own page. */
+.form-window-link {
+  margin: 0 0 8px;
+  text-align: right;
+}

@@ -1,3 +1,5 @@
+import { useGo } from '../components/in-place/useGo';
+import { usePageParams } from '../components/in-place/formLayer';
 import { FormEvent, useEffect, useState } from 'react';
 import { FollowUpHistoryButton, followUpsBySource } from '../components/follow-ups/FollowUpHistory';
 import { useFollowUps } from '../hooks/useFollowUps';
@@ -45,7 +47,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useFormDraft } from '../hooks/useFormDraft';
 import { keepPageInList, serverSort, useListAddress } from '../hooks/useListAddress';
-import { useSearchParams } from 'react-router';
+import { } from 'react-router';
 import type { Dream, Goal, Helper, IdealPartnerProfile, Partner, PartnerRequest, PartnerStatus, PartnerSupportType, TaskItem, VisionArea, VisionStep, WorkStyleArchetype } from '../types/vision';
 import { idOf, oneOf } from '../utils/listFilters';
 import { partnerStatusLabels, partnerSupportTypeLabels } from '../utils/enumLabels';
@@ -66,6 +68,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
   // V38.10: the partner a new task or step is being made for.
   const [acting, setActing] = useState<{ partner: Partner; kind: 'TASK' | 'STEP' } | null>(null);
   const navigate = useNavigate();
+  const go = useGo();
   // Partners are paged and sorted by the server, so the table only renders what
   // the current request returned.
   const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -115,7 +118,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
   const [steps, setSteps] = useState<VisionStep[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [createOpen, setCreateOpen] = useState(false);
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = usePageParams();
   const form = usePartnerForm();
   // V80 (FR-80-14): the person helpers, for each person's status in words.
   const [personHelpers, setPersonHelpers] = useState<Helper[]>([]);
@@ -128,13 +131,6 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
   }, [token, crud.items]);
   // V48 (FR-48-04): partners (and the story's other records) open in the record drawer.
   const drawer = useSupportDrawer({
-    onEdit: (kind, id) => {
-      const target = kind === 'partner' ? crud.items.find((item) => item.id === id) : undefined;
-      if (target) {
-        startEdit(target);
-      }
-      return Boolean(target);
-    },
     onChanged: () => void crud.reload(),
   });
 
@@ -153,6 +149,11 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
     if (goalId) {
       form.set('relatedGoalId')(goalId);
     }
+    // V121 (FR-121-12): added from a step or a task, the partner is linked to it.
+    for (const key of ['relatedStepId', 'relatedTaskId'] as const) {
+      const value = searchParams.get(key);
+      if (value) form.set(key)(value);
+    }
     // V15 (AH-FR-35): "Add a partner" from an obstacle suggests the support type, with status To Contact.
     const prefillSupport = searchParams.get('supportType');
     if (prefillSupport && SUPPORT_TYPES.includes(prefillSupport as PartnerSupportType)) {
@@ -169,7 +170,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
     }
     setCreateOpen(true);
     const next = new URLSearchParams(searchParams);
-    for (const key of ['create', 'relatedDreamId', 'relatedGoalId', 'supportType', 'status', 'name']) {
+    for (const key of ['create', 'relatedDreamId', 'relatedGoalId', 'relatedStepId', 'relatedTaskId', 'supportType', 'status', 'name']) {
       next.delete(key);
     }
     setSearchParams(next, { replace: true });
@@ -291,7 +292,7 @@ export function PartnersPage({ embedded = false }: Readonly<{ embedded?: boolean
         extraActions={[
           { label: tr('View details'), onClick: () => navigate(`/partners/${partner.id}`) },
           // V44 (FR-20): log a call, message, meeting or email.
-          ...(partner.archived ? [] : [{ label: tr('Log contact'), onClick: () => navigate(`/partners/${partner.id}?log=1`) }]),
+          ...(partner.archived ? [] : [{ label: tr('Log contact'), onClick: () => go(`/partners/${partner.id}?log=1`) }]),
           // V38.10: one live action at a time; its status is shown in the Next action column.
           // V42 (D-42-3): the next follow-up can be added once the current one is done.
           ...(actionIsOpen(partner.action) ? [] : [

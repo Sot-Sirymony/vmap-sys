@@ -8,12 +8,12 @@ import { PartErrorBoundary } from '../common/PartErrorBoundary';
 import { RecordDetail } from '../record-detail/RecordDetail';
 import { SupportRecordView } from '../support/SupportRecordView';
 import type { SupportKind } from '../../types/vision';
-import { InPlaceContext, useInPlace } from './InPlaceContext';
+import { useFormLayer } from './formLayer';
+import { InPlaceContext, useInPlace, type InPlace } from './InPlaceContext';
 import type { RecordStack } from './useRecordStack';
 
 export type DrawerOptions = {
   onChanged?: () => void;
-  onEdit?: (kind: SupportKind, id: number) => boolean;
   extraActions?: (kind: SupportKind, id: number) => ReactNode;
 };
 
@@ -21,11 +21,12 @@ export type DrawerOptions = {
 export function RecordDrawer({ stack, options = {} }: Readonly<{ stack: RecordStack; options?: DrawerOptions }>) {
   const { token, user } = useAuth();
   const outer = useInPlace();
+  const formWindow = useFormLayer();
   const { openId, openKind, trail, open, back, close } = stack;
   // Inside the drawer, another record takes the place of this one.
-  const inPlace = useMemo(() => ({ ...outer, show: (kind: Parameters<typeof open>[0], id: number, from?: string) => open(kind, id, { from }) }),
+  const inPlace = useMemo(() => ({ ...outer, show: (kind: Parameters<typeof open>[0], id: number, from?: string) => open(kind, id, { from }) }) as InPlace,
     [outer, open]);
-  if (openId === null || !openKind || !token) return null;
+  if (formWindow || openId === null || !openKind || !token) return null;
   const planKind = openKind === 'goal' || openKind === 'step' || openKind === 'task';
   const backTo = trail[trail.length - 1];
   return (
@@ -47,11 +48,6 @@ export function RecordDrawer({ stack, options = {} }: Readonly<{ stack: RecordSt
           ) : (
             <SupportRecordView key={`${openKind}-${openId}`} token={token} kind={openKind} id={openId} onClose={close}
               onOpen={(kind, id) => open(kind, id)}
-              onEdit={(kind, id) => {
-                const handled = options.onEdit?.(kind, id) ?? false;
-                if (handled) close();
-                return handled;
-              }}
               onChanged={options.onChanged} extraActions={options.extraActions} />
           )}
         </PartErrorBoundary>

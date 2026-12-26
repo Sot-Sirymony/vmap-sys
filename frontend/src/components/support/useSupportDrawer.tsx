@@ -11,7 +11,6 @@ import { useRecordStack } from '../in-place/useRecordStack';
  * Closing returns focus to whatever opened the drawer (NFR-48-02). V121: steps and tasks open in it too.
  */
 export function useSupportDrawer(options: {
-  onEdit?: (kind: SupportKind, id: number) => boolean;
   onChanged?: () => void;
   extraActions?: (kind: SupportKind, id: number) => ReactNode;
 } = {}) {

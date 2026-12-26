@@ -37,8 +37,8 @@ const draft = {
 } as CommunicationMessage;
 
 /** A page with the drawer, opened at a record by its address, like the four pages. */
-function Harness({ onEdit }: Readonly<{ onEdit?: (kind: SupportKind, id: number) => boolean }>) {
-  const drawer = useSupportDrawer({ onEdit });
+function Harness() {
+  const drawer = useSupportDrawer();
   return (
     <>
       <button type="button" onClick={() => drawer.open('obstacle', 44)}>Open obstacle</button>
@@ -84,19 +84,12 @@ describe('the record drawer and its story (V48, FR-48-02 to FR-48-04)', { timeou
     expect(currentLocation()).toBe('/obstacles?open=9&openKind=message');
   });
 
-  it('edits on the page that shows it, or goes to the record\'s own page', async () => {
+  it('opens the form of what it shows (FR-121-09)', async () => {
     const user = userEvent.setup();
-    const onEdit = vi.fn((kind: SupportKind) => kind === 'obstacle');
-    const { unmount } = renderPage(<Harness onEdit={onEdit} />, { route: '/obstacles?open=44&openKind=obstacle', path: '/obstacles' });
-    const drawer = await screen.findByRole('dialog', { name: 'Cannot size the sample' });
-    await user.click(within(drawer).getByRole('button', { name: 'Edit' }));
-    expect(onEdit).toHaveBeenCalledWith('obstacle', 44);
-    await waitFor(() => expect(currentLocation()).toBe('/obstacles'));
-    unmount();
-
-    renderPage(<Harness onEdit={onEdit} />, { route: '/obstacles?open=9&openKind=message', path: '*' });
+    renderPage(<Harness />, { route: '/obstacles?open=9&openKind=message', path: '*' });
     const message = await screen.findByRole('dialog', { name: 'Sample size help' });
     await user.click(within(message).getByRole('button', { name: 'Edit' }));
+    // Outside the signed-in app there is no window to open, so the form's address is followed.
     expect(currentLocation()).toBe('/communication?edit=9');
   });
 

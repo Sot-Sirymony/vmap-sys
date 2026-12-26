@@ -484,20 +484,20 @@ export function RecordDetail({
   const quickAdd: { label: string; to: string }[] = locked ? [] : kind === 'task' && task
     ? [
         { label: tr('Obstacle'), to: `/obstacles?create=obstacle&taskId=${task.id}&stepId=${task.stepId}&title=${encodeURIComponent(task.title)}` },
-        { label: tr('Partner'), to: `/partners?create=partner${goal ? `&relatedGoalId=${goal.id}` : ''}` },
-        { label: tr('Message'), to: '/communication?create=message' },
+        { label: tr('Partner'), to: `/partners?create=partner${goal ? `&relatedGoalId=${goal.id}` : ''}&relatedTaskId=${task.id}` },
+        { label: tr('Message'), to: `/communication?create=message${goal ? `&goalId=${goal.id}` : ''}&taskId=${task.id}` },
       ]
     : kind === 'step' && step
       ? [
           { label: tr('Task'), to: `/tasks?create=task&parent=${step.id}` },
           { label: tr('Obstacle'), to: `/obstacles?create=obstacle&stepId=${step.id}&title=${encodeURIComponent(step.title)}` },
-          { label: tr('Partner'), to: `/partners?create=partner&relatedGoalId=${step.goalId}` },
+          { label: tr('Partner'), to: `/partners?create=partner&relatedGoalId=${step.goalId}&relatedStepId=${step.id}` },
         ]
       : goal
         ? [
             { label: tr('Step'), to: `/steps?create=step&parent=${goal.id}` },
             { label: tr('Partner'), to: `/partners?create=partner&relatedGoalId=${goal.id}` },
-            { label: tr('Message'), to: '/communication?create=message' },
+            { label: tr('Message'), to: `/communication?create=message&dreamId=${goal.dreamId}&goalId=${goal.id}` },
           ]
         : [];
 
@@ -659,7 +659,7 @@ export function RecordDetail({
     );
   } else if (goal) {
     detailRows.push(
-      { label: tr('Dream'), value: dream ? <Link to={`/dreams/${dream.id}`}>{dream.title}</Link> : <span>—</span> },
+      { label: tr('Dream'), value: dream ? <PlaceLink to={`/dreams/${dream.id}?edit=dream`}>{dream.title}</PlaceLink> : <span>—</span> },
       { label: tr('Priority'), value: prioritySelect(goal.priority, (next) => save(() => saveGoal({ priority: next }))()) },
       // V72.1 (FR-72.1-35): the start date, beside the target date.
       { label: tr('Start date'), value: dateInput(tr('Start date'), goal.startDate ?? undefined, (next) => save(() => saveGoal({ startDate: next || null }))()) },
@@ -685,8 +685,8 @@ export function RecordDetail({
       <header className="record-topbar">
         <nav aria-label={tr('Breadcrumb')} className="record-breadcrumbs">
           <ol>
-            {area && <li><Link to="/vision-areas">{area.name}</Link></li>}
-            {dream && <li><Link to={`/dreams/${dream.id}`}>{dream.title}</Link></li>}
+            {area && <li><PlaceLink to={`/vision-areas?edit=${area.id}`}>{area.name}</PlaceLink></li>}
+            {dream && <li><PlaceLink to={`/dreams/${dream.id}?edit=dream`}>{dream.title}</PlaceLink></li>}
             {goal && kind !== 'goal' && <li><PlaceLink from={record.code} to={recordPath('goal', goal.id)}>{goal.title}</PlaceLink></li>}
             {step && kind === 'task' && <li><PlaceLink from={record.code} to={recordPath('step', step.id)}><RecordCode code={step.code} /></PlaceLink></li>}
             <li aria-current="page"><RecordCode code={record.code} /></li>
@@ -770,7 +770,7 @@ export function RecordDetail({
           {quickAdd.length > 0 && (
             <div className="record-quick-add" role="group" aria-label={tr('Add to this {kind}', { kind: kindLabel.toLowerCase() })}>
               {quickAdd.map((item) => (
-                <Link key={item.label} className="record-quick-add-link" to={item.to}><Plus size={ICON_SIZE.inline} aria-hidden /> {item.label}</Link>
+                <PlaceLink key={item.label} className="record-quick-add-link" from={record.code} to={item.to}><Plus size={ICON_SIZE.inline} aria-hidden /> {item.label}</PlaceLink>
               ))}
             </div>
           )}

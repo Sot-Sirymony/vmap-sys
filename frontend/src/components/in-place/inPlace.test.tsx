@@ -19,7 +19,20 @@ describe('inPlaceTarget (BR-121-2)', () => {
     expect(inPlaceTarget(to)).toEqual({ type: 'record', kind, id });
   });
 
-  it.each(['/tasks', '/tasks?stepId=3', '/dreams/2', '/vision-map', '/partners/9?log=1', '/obstacles?goalId=1'])(
+  it.each([
+    ['/tasks?create=task&parent=4', 'task'],
+    ['/steps?create=step', 'step'],
+    ['/obstacles?act=3', 'obstacle'],
+    ['/partners?edit=9', 'partner'],
+    ['/communication?create=message&goalId=2', 'message'],
+    ['/dreams/2?edit=dream', 'dream'],
+    ['/vision-areas?edit=1', 'area'],
+    ['/partners/9?log=1', 'contact'],
+  ])('reads %s as a form', (to, form) => {
+    expect(inPlaceTarget(to)).toMatchObject({ type: 'form', form });
+  });
+
+  it.each(['/tasks', '/tasks?stepId=3', '/dreams/2', '/vision-map', '/obstacles?goalId=1'])(
     'follows %s as a page', (to) => {
       expect(inPlaceTarget(to)).toBeNull();
     });
@@ -30,7 +43,7 @@ function Probe() {
   const location = useLocation();
   const navigate = useNavigate();
   return (
-    <InPlaceContext.Provider value={{ show: (kind, id, from) => stack.open(kind, id, { from }) }}>
+    <InPlaceContext.Provider value={{ show: (kind, id, from) => stack.open(kind, id, { from }), openForm: () => {} }}>
       <p data-testid="address">{location.pathname + location.search}</p>
       <p data-testid="trail">{stack.trail.join(',')}</p>
       <button type="button" onClick={() => stack.open('task', 1)}>Open row</button>

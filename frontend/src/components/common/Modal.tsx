@@ -1,3 +1,5 @@
+import { Link } from 'react-router';
+import { useFormLayer } from '../in-place/formLayer';
 import { useEffect, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import Dialog from '@mui/material/Dialog';
@@ -35,6 +37,10 @@ export function Modal({ title, children, onClose, footer, fullScreenOnPhone = fa
   const phone = useMediaQuery(PHONE_QUERY);
   const [scrolls, setScrolls] = useState(false);
   const keyboardInset = useKeyboardInset();
+  // V121: a window of a page that is shown only for its windows.
+  const layer = useFormLayer();
+  const opened = layer?.opened;
+  useEffect(() => opened?.(), [opened]);
 
   useEffect(() => {
     if (!content || typeof ResizeObserver === 'undefined') {
@@ -70,7 +76,10 @@ export function Modal({ title, children, onClose, footer, fullScreenOnPhone = fa
         </IconButton>
       </DialogTitle>
       {/* A long sheet with no field inside still scrolls from the keyboard. */}
-      <DialogContent ref={setContent} tabIndex={scrolls ? 0 : undefined}><PartErrorBoundary>{children}</PartErrorBoundary></DialogContent>
+      <DialogContent ref={setContent} tabIndex={scrolls ? 0 : undefined}><PartErrorBoundary>
+        {layer?.link && <p className="form-window-link"><Link to={layer.link.to}>{layer.link.label}</Link></p>}
+        {children}
+      </PartErrorBoundary></DialogContent>
       {footer && (
         <DialogActions data-testid="modal-footer"
           sx={{

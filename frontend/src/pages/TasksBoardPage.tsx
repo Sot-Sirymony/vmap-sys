@@ -1,8 +1,10 @@
+import { PlaceLink } from '../components/in-place/PlaceLink';
+import { usePageParams } from '../components/in-place/formLayer';
 import { FormEvent, useEffect, useState } from 'react';
 import { isInView, offered } from '../utils/visibility';
 import { GripVertical } from 'lucide-react';
 import { TasksIcon } from '../components/common/concept-icons';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, } from 'react-router';
 import { listDreams } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
 import { listIdealPartnerProfiles } from '../api/idealPartnerProfileApi';
@@ -101,7 +103,7 @@ export function TasksBoardPage() {
   // BRD 41 §4.3: the style decides whether a blocked card also shows a lozenge
   // (a token, never the style's name).
   const { statusShape } = useInterfaceStyle().tokens;
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = usePageParams();
   const [autoOpenCreate, setAutoOpenCreate] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   // The dashboard's "New Task" button lands here with ?new=true — open the
@@ -411,7 +413,7 @@ export function TasksBoardPage() {
         <p>{tr('This keeps getting stuck. Break it into smaller tasks, or record what is in the way as an obstacle on this task.')}</p>
         <div className="row-actions">
           <Button type="button" variant="secondary" onClick={() => setBreakTask(task)}>{tr(STUCK_ACTIONS.breakDown)}</Button>
-          <Link to={obstacleLink}>{tr('Add an obstacle on this task')}</Link>
+          <PlaceLink to={obstacleLink}>{tr('Add an obstacle on this task')}</PlaceLink>
         </div>
       </div>
     );
