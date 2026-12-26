@@ -88,6 +88,18 @@ export function CommunicationBuilderPage() {
   // The message in the form was a draft when it was opened, and what marking it as sent changed.
   const editingDraft = useRef(false);
   const justSent = useRef<MessageSentResult | null>(null);
+  // A new message that was saved but could not be marked as sent: saving again changes it, and makes no second one.
+  const unfinishedId = useRef<number | null>(null);
+
+  /** V106 (FR-106-15): saves the text as a draft, then does what "I sent it" does. */
+  async function saveAsSent(request: CommunicationMessageRequest, saveDraft: (draft: CommunicationMessageRequest) => Promise<CommunicationMessage>) {
+    const { id } = await saveDraft({ ...request, status: 'DRAFT' });
+    unfinishedId.current = id;
+    const result = await markMessageSent(token ?? '', id, keptFollowUp(request.followUpDate));
+    justSent.current = result;
+    return result.message;
+  }
+
   const crud = useCrudEntity<CommunicationMessage, CommunicationMessageRequest>({
     token,
     entityLabel: 'communication messages',
@@ -99,16 +111,15 @@ export function CommunicationBuilderPage() {
       keepPageInList(list.table, result.totalElements, rowsPerPage);
       return result.content;
     },
-    create: createCommunicationMessage,
-    // V106 (FR-106-15): a draft saved as Sent keeps its new text, then does what "I sent it" does.
-    update: async (currentToken, id, request) => {
-      if (!editingDraft.current || request.status !== 'SENT') {
-        return updateCommunicationMessage(currentToken, id, request);
-      }
-      await updateCommunicationMessage(currentToken, id, { ...request, status: 'DRAFT' });
-      const result = await markMessageSent(currentToken, id, keptFollowUp(request.followUpDate));
-      justSent.current = result;
-      return result.message;
+    create: (currentToken, request) => {
+      const id = unfinishedId.current;
+      const save = (next: CommunicationMessageRequest) => (id === null
+        ? createCommunicationMessage(currentToken, next) : updateCommunicationMessage(currentToken, id, next));
+      return request.status === 'SENT' ? saveAsSent(request, save) : save(request);
+    },
+    update: (currentToken, id, request) => {
+      const save = (next: CommunicationMessageRequest) => updateCommunicationMessage(currentToken, id, next);
+      return editingDraft.current && request.status === 'SENT' ? saveAsSent(request, save) : save(request);
     },
     archive: archiveCommunicationMessage,
     permanentlyDelete: permanentlyDeleteCommunicationMessage,
@@ -190,7 +201,7 @@ export function CommunicationBuilderPage() {
       }
     }
     const fromObstacle = Number(searchParams.get('obstacleId'));
-    crud.cancelEdit();
+    cancelEdit();
     form.fillFrom(fill);
     setReturnToObstacle(Number.isInteger(fromObstacle) && fromObstacle > 0 ? fromObstacle : null);
     setCreateOpen(true);
@@ -279,6 +290,7 @@ export function CommunicationBuilderPage() {
       offerSentUndo(sent.message.id, sent);
     }
     if (success) {
+      unfinishedId.current = null;
       setDueReload((count) => count + 1);
     }
     if (success && returnToObstacle) {
@@ -297,6 +309,7 @@ export function CommunicationBuilderPage() {
 
   function startEdit(message: CommunicationMessage) {
     crud.startEdit(message.id);
+    unfinishedId.current = null;
     editingDraft.current = isOpenDraft(message);
     form.load(message);
     setReturnToObstacle(null);
@@ -304,6 +317,11 @@ export function CommunicationBuilderPage() {
 
   function cancelEdit() {
     crud.cancelEdit();
+    if (unfinishedId.current !== null) {
+      // Closed after it was saved but not marked as sent: the list shows it as a draft.
+      unfinishedId.current = null;
+      void crud.reload();
+    }
     form.reset();
     setReturnToObstacle(null);
   }

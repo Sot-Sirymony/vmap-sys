@@ -2753,7 +2753,7 @@ BRD [BRD 14.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md),
 ## Unreleased — no BRD change
 
 **Requests: a draft set to Sent does what "I sent it" does** (26 Dec 2026): moving a draft to **Sent** on the board, or
-choosing Sent when editing it, now also fills in the follow-up date, moves the helper to Asked and the partner to Contacted,
+choosing Sent when writing or editing it, now also fills in the follow-up date, moves the helper to Asked and the partner to Contacted,
 and offers Undo. A follow-up date that is still to come is kept. This completes the patch of BRD V106 (FR-106-15).
 
 **Two fixes: Undo on Today, and the Requests board** (25 Dec 2026): Undo of **I'm blocked** archives the obstacle only when
