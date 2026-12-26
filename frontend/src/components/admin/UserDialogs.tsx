@@ -293,7 +293,7 @@ export function BlockDialog({ account, unblock, cohorts = [], onSave, onClose }:
         : tr('The person is signed out everywhere and cannot sign in. Their share links stop working. Their data is kept. They get an email that does not include the reason.')}
       warning={!unblock && cohorts.length > 0 && (
         <Alert severity="warning">
-          {tr('These participants will have nobody to read their plans or alerts until a new coach is chosen: {names}', {
+          {tr('These participants will have nobody to read their plans until a new coach is chosen: {names}. Open wellbeing alerts go to the administrators meanwhile.', {
             names: cohorts.map((cohort) => cohort.name).join(', '),
           })}{' '}
           <Link component={RouterLink} to="/settings/cohorts">{tr('Choose a new coach')}</Link>

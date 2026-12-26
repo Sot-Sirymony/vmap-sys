@@ -8330,7 +8330,7 @@ export const km: Record<string, string> = {
   'Role changed to {role}. Two-step sign-in is due by {date}.': 'បានប្តូរតួនាទីទៅ {role}។ ត្រូវបើកការចូលពីរជំហានមុនថ្ងៃ {date}។',
   'Role changed to {role}.': 'បានប្តូរតួនាទីទៅ {role}។',
   'See in the security log': 'មើលក្នុងកំណត់ហេតុសុវត្ថិភាព',
-  'These participants will have nobody to read their plans or alerts until a new coach is chosen: {names}': 'អ្នកចូលរួមទាំងនេះនឹងគ្មាននរណាអានផែនការ ឬការជូនដំណឹងរបស់ពួកគេ រហូតដល់ជ្រើសរើសគ្រូណែនាំថ្មី៖ {names}',
+  'These participants will have nobody to read their plans until a new coach is chosen: {names}. Open wellbeing alerts go to the administrators meanwhile.': 'អ្នកចូលរួមទាំងនេះនឹងគ្មាននរណាអានផែនការរបស់ពួកគេ រហូតដល់ជ្រើសរើសគ្រូណែនាំថ្មី៖ {names}។ ក្នុងពេលនេះ ការជូនដំណឹងសុខុមាលភាពដែលមិនទាន់ដោះស្រាយ នឹងទៅដល់អ្នកគ្រប់គ្រង។',
   'Choose a new coach': 'ជ្រើសរើសគ្រូណែនាំថ្មី',
   'The weekly summary could not be loaded.': 'មិនអាចផ្ទុកសេចក្តីសង្ខេបប្រចាំសប្តាហ៍បានទេ។',
   'AI summary': 'សេចក្តីសង្ខេបដោយ AI',

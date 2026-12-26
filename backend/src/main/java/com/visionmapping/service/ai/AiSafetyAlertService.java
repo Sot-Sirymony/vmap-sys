@@ -6,6 +6,7 @@ import com.visionmapping.dto.response.AiSafetyAlertResponse;
 import com.visionmapping.entity.AiSafetyAlert;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.Cohort;
+import com.visionmapping.entity.enums.UserStatus;
 import com.visionmapping.exception.ResourceNotFoundException;
 import com.visionmapping.repository.AiSafetyAlertRepository;
 import com.visionmapping.repository.AppUserRepository;
@@ -23,8 +24,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * AI-NFR-09 (D-5): crisis alerts. The participant's coach sees theirs; an
- * administrator sees those for participants with no coach, so no alert is
- * left unseen. An alert says who and when, never what was written.
+ * administrator sees those for participants with no coach, and the open ones
+ * of a blocked coach, who cannot sign in. An alert says who and when, never
+ * what was written.
  */
 @Slf4j
 @Service
@@ -43,8 +45,10 @@ public class AiSafetyAlertService {
         AppUser participant = appUserRepository.findById(participantId).orElseThrow();
         AppUser coach = coachOf(participant).orElse(null);
         repository.save(AiSafetyAlert.builder().user(participant).coach(coach).alertType("CRISIS").build());
-        log.warn("AI safety alert raised for user {} ({})", participant.getId(), coach == null ? "no coach" : "coach notified");
-        return coach != null;
+        // A blocked coach cannot sign in, so the participant is not told that the coach was alerted.
+        boolean reachesCoach = coach != null && !blocked(coach);
+        log.warn("AI safety alert raised for user {} ({})", participant.getId(), reachesCoach ? "coach notified" : "no coach");
+        return reachesCoach;
     }
 
     /** The coach of the participant's active cohort; empty when there is none (Item 55). */
@@ -59,6 +63,7 @@ public class AiSafetyAlertService {
         List<AiSafetyAlert> alerts = new ArrayList<>(repository.findByCoach_IdOrderByCreatedAtDesc(user.getId()));
         if (permissions.has(user, Permission.MANAGE_COHORTS)) {
             alerts.addAll(repository.findByCoachIsNullOrderByCreatedAtDesc());
+            alerts.addAll(repository.findByCoach_StatusAndAcknowledgedAtIsNull(UserStatus.DISABLED));
         }
         return alerts.stream()
                 .sorted(Comparator.comparing(AiSafetyAlert::getCreatedAt).reversed())
@@ -72,7 +77,10 @@ public class AiSafetyAlertService {
         if (!permissions.has(user, Permission.COACH_COHORTS)) {
             return 0;
         }
-        long unassigned = permissions.has(user, Permission.MANAGE_COHORTS) ? repository.countByCoachIsNullAndAcknowledgedAtIsNull() : 0;
+        long unassigned = permissions.has(user, Permission.MANAGE_COHORTS)
+                ? repository.countByCoachIsNullAndAcknowledgedAtIsNull()
+                        + repository.countByCoach_StatusAndAcknowledgedAtIsNull(UserStatus.DISABLED)
+                : 0;
         return repository.countByCoach_IdAndAcknowledgedAtIsNull(user.getId()) + unassigned;
     }
 
@@ -92,15 +100,19 @@ public class AiSafetyAlertService {
     public AiSafetyAlertResponse acknowledge(Long id) {
         AppUser user = requireCoach();
         AiSafetyAlert alert = repository.findById(id)
-                .filter(found -> found.getCoach() == null
-                        ? permissions.has(user, Permission.MANAGE_COHORTS)
-                        : found.getCoach().getId().equals(user.getId()))
+                .filter(found -> found.getCoach() != null && found.getCoach().getId().equals(user.getId())
+                        || (found.getCoach() == null || blocked(found.getCoach()))
+                                && permissions.has(user, Permission.MANAGE_COHORTS))
                 .orElseThrow(() -> new ResourceNotFoundException("Alert not found: " + id));
         if (alert.getAcknowledgedAt() == null) {
             alert.setAcknowledgedAt(Instant.now(clock));
             alert.setAcknowledgedBy(user);
         }
         return toResponse(alert);
+    }
+
+    private static boolean blocked(AppUser coach) {
+        return coach.getStatus() == UserStatus.DISABLED;
     }
 
     private static AiSafetyAlertResponse toResponse(AiSafetyAlert alert) {

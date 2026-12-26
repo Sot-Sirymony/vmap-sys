@@ -2325,7 +2325,8 @@ On a participant's page the reasons and **Write a comment** are at the top; **Co
 it is about. **Previous** and **Next** follow the list you came from. Text you have not sent is kept for that person. The
 plan is read-only.
 
-A number beside **Coaching**, and a line on Today, mean that a wellbeing alert is open. VMS is not an emergency service.
+A number beside **Coaching**, and a line on Today, mean that a wellbeing alert is open. While a coach is blocked,
+their open alerts show to the administrators. VMS is not an emergency service.
 
 **Cohorts (admins).** **New cohort** asks for the name and coach and then shows the join code. **Open** a cohort for its
 members, AI switches and actions. A new join code stops the old one and cannot be undone; archiving a cohort and removing a

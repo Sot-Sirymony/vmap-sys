@@ -31,7 +31,7 @@
 "V104 (BRD V104.0.0): coach and admin pages.","Role changed to {role}. Two-step sign-in is due by {date}.","បានប្តូរតួនាទីទៅ {role}។ ត្រូវបើកការចូលពីរជំហានមុនថ្ងៃ {date}។","",""
 "V104 (BRD V104.0.0): coach and admin pages.","Role changed to {role}.","បានប្តូរតួនាទីទៅ {role}។","",""
 "V104 (BRD V104.0.0): coach and admin pages.","See in the security log","មើលក្នុងកំណត់ហេតុសុវត្ថិភាព","",""
-"V104 (BRD V104.0.0): coach and admin pages.","These participants will have nobody to read their plans or alerts until a new coach is chosen: {names}","អ្នកចូលរួមទាំងនេះនឹងគ្មាននរណាអានផែនការ ឬការជូនដំណឹងរបស់ពួកគេ រហូតដល់ជ្រើសរើសគ្រូណែនាំថ្មី៖ {names}","",""
+"V104 (BRD V104.0.0): coach and admin pages.","These participants will have nobody to read their plans until a new coach is chosen: {names}. Open wellbeing alerts go to the administrators meanwhile.","អ្នកចូលរួមទាំងនេះនឹងគ្មាននរណាអានផែនការរបស់ពួកគេ រហូតដល់ជ្រើសរើសគ្រូណែនាំថ្មី៖ {names}។ ក្នុងពេលនេះ ការជូនដំណឹងសុខុមាលភាពដែលមិនទាន់ដោះស្រាយ នឹងទៅដល់អ្នកគ្រប់គ្រង។","",""
 "V104 (BRD V104.0.0): coach and admin pages.","Choose a new coach","ជ្រើសរើសគ្រូណែនាំថ្មី","",""
 "V104 (BRD V104.0.0): coach and admin pages.","The weekly summary could not be loaded.","មិនអាចផ្ទុកសេចក្តីសង្ខេបប្រចាំសប្តាហ៍បានទេ។","",""
 "V104 (BRD V104.0.0): coach and admin pages.","AI summary","សេចក្តីសង្ខេបដោយ AI","",""
