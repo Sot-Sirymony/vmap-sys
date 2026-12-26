@@ -69,7 +69,7 @@ export function CohortsPage() {
       actions={<Button type="button" onClick={() => setAdding(true)}>{tr('New cohort')}</Button>}>
       <StepUpMailWarning token={token} />
       <Stack spacing={2}>
-        {error && <ErrorMessage message={error} onRetry={() => void load()} />}
+        {error && <ErrorMessage message={error} tryAgain onRetry={() => void load()} />}
         {!cohorts && !error && <Loading />}
         {cohorts?.some((cohort) => cohort.archived) && (
           <ShowArchivedToggle checked={showArchived} onToggle={() => setShowArchived((current) => !current)} />

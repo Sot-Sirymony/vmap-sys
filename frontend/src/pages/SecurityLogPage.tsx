@@ -128,7 +128,7 @@ export function SecurityLogPage() {
           { key: 'account', kind: 'text', label: tr('Account number') },
         ]} />
 
-        {error && <ErrorMessage message={error} onRetry={() => void load(0, false)} />}
+        {error && <ErrorMessage message={error} tryAgain onRetry={() => void load(0, false)} />}
         {loading && events.length === 0 && <Loading variant="table" />}
         {!loading && !error && events.length === 0 && <Typography variant="body2">{tr('No events match these filters.')}</Typography>}
         {events.length > 0 && narrow && (

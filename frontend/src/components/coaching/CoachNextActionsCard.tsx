@@ -35,7 +35,7 @@ export function CoachNextActionsCard({ token, participantId, onPart }: { token: 
   }, [token, participantId, onPart, attempt]);
 
   if (failed) {
-    return <ErrorMessage message={tr('Next actions could not be loaded.')} onRetry={() => setAttempt((current) => current + 1)} />;
+    return <ErrorMessage message={tr('Next actions could not be loaded.')} tryAgain onRetry={() => setAttempt((current) => current + 1)} />;
   }
   if (!data || (onPart && data.followUps.length === 0 && data.obstaclesWithoutNextAction === 0 && data.partnersWithoutNextAction === 0)) {
     return null;

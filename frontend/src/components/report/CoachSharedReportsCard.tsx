@@ -42,7 +42,7 @@ export function CoachSharedReportsCard({ token, userId, onPart, linkState }: Rea
   }, [token, userId, onPart, attempt]);
 
   if (error) {
-    return <ErrorMessage message={tr('The shared reports could not be loaded. {reason}', { reason: error })} onRetry={() => setAttempt((current) => current + 1)} />;
+    return <ErrorMessage message={tr('The shared reports could not be loaded. {reason}', { reason: error })} tryAgain onRetry={() => setAttempt((current) => current + 1)} />;
   }
   if (onPart && reports?.length === 0) return null;
 

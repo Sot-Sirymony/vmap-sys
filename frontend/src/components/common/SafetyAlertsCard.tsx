@@ -61,7 +61,7 @@ export function SafetyAlertsCard({ token }: { token: string | null }) {
   const open = oldestFirst.filter((alert) => !alert.acknowledgedAt);
   const earlier = oldestFirst.filter((alert) => alert.acknowledgedAt).reverse();
   const failure = loadFailed
-    ? <ErrorMessage message={tr('Wellbeing alerts could not be loaded. There may be one waiting.')} onRetry={() => void load()} />
+    ? <ErrorMessage message={tr('Wellbeing alerts could not be loaded. There may be one waiting.')} tryAgain onRetry={() => void load()} />
     : null;
   if (alerts.length === 0) {
     return failure;
