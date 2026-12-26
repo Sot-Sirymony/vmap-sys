@@ -1,13 +1,10 @@
+import { orbitNeutralCssVariables, orbitNeutralSelector, styleCssVariables, premiumBackdropStops, premiumButtonStops, premiumNeutralCssVariables, premiumNeutralSelector } from '../design/style-css';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createAppTheme, interfaceStyleFromStored, interfaceStyles } from '../theme';
 import { getContrastRatio } from '@mui/material/styles';
-import {
-  INTERFACE_STYLES, orbitBrand, orbitCurrentPage, orbitNeutralCssVariables, orbitNeutrals, orbitNeutralSelector,
-  styleCssVariables, styleTokens,
-  premiumBackdropStops, premiumBrand, premiumButtonStops, premiumCurrentPage, premiumNeutralCssVariables, premiumNeutrals, premiumNeutralSelector,
-} from '../design/tokens';
+import { INTERFACE_STYLES, orbitBrand, orbitCurrentPage, orbitNeutrals, styleTokens, premiumBrand, premiumCurrentPage, premiumNeutrals } from '../design/tokens';
 
 /**
  * FR-48 as reworked by BRD 26 — the interface style in the MUI theme.
@@ -200,7 +197,7 @@ describe('Liquid Glass — Premium (BRD 102.3, FR-102.3-08, -09, NFR-102.3-01)',
     `rgb(${rgb(top).map((v, i) => Math.round(v * alpha + rgb(below)[i] * (1 - alpha))).join(', ')})`;
 
   it('carries the neutral blocks in global.css exactly as tokens.ts defines them', () => {
-    const css = readFileSync(resolve(process.cwd(), 'src/styles/global.css'), 'utf8');
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/premium.css'), 'utf8');
     for (const mode of ['light', 'dark'] as const) {
       const start = css.indexOf(`${premiumNeutralSelector(mode)} {`);
       expect(start).toBeGreaterThanOrEqual(0);

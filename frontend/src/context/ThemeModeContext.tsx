@@ -365,6 +365,8 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     // high contrast: the stylesheet turns glass solid under high contrast
     // (D-26-6), and the shape and density stay the user's choice.
     root.dataset.style = settings.interfaceStyle;
+    // BRD 102.3: the Premium stylesheet is fetched only by someone who uses it.
+    if (settings.interfaceStyle === 'premium') void import('../styles/premium.css');
     // BRD 102.3 (FR-102.3-06): the Solid choice; the stylesheet reads it in the Premium style only.
     if (settings.solidSurfaces) {
       root.dataset.transparency = 'solid';

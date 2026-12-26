@@ -818,49 +818,6 @@ export const orbitCurrentPage: Record<Mode, { bg: string; fg: string; icon: stri
   dark: { bg: '#2E3F7F', fg: '#FFFFFF', icon: '#C3D4FF' },
 };
 
-/** The selector of the Orbit neutral block: any tone, no High contrast. */
-export function orbitNeutralSelector(mode: Mode): string {
-  return mode === 'light'
-    ? ':root[data-style="orbit"]:not([data-contrast])'
-    : ':root[data-theme="dark"][data-style="orbit"]:not([data-contrast])';
-}
-
-/** The CSS variables the Orbit neutral block overrides, as name → value. */
-export function orbitNeutralCssVariables(mode: Mode): Record<string, string> {
-  const n = orbitNeutrals[mode];
-  return {
-    '--background': n.canvas,
-    '--page': n.canvas,
-    '--card': n.surface,
-    '--popover': n.surfaceRaised,
-    '--foreground': n.textPrimary,
-    '--card-foreground': n.textPrimary,
-    '--popover-foreground': n.textPrimary,
-    '--secondary': n.hovered,
-    '--secondary-foreground': n.textPrimary,
-    '--muted': n.hovered,
-    '--muted-foreground': n.textSecondary,
-    '--border': n.border,
-    '--input': n.border,
-    '--sidebar': n.surface,
-    '--sidebar-foreground': n.textPrimary,
-    '--sidebar-border': n.border,
-    '--sidebar-muted': n.textSecondary,
-    '--sidebar-hover': n.hovered,
-    '--background-subtle': n.surfaceSunken,
-    '--border-soft': n.divider,
-    '--text-label': n.textSecondary,
-    '--text-soft': n.textSecondary,
-    '--text-faint': n.textSecondary,
-    '--surface-raised': n.surfaceRaised,
-    '--surface-sunken': n.surfaceSunken,
-    '--divider': n.divider,
-    '--border-strong': n.borderStrong,
-    '--text-tertiary': n.textTertiary,
-    '--orbit-current-icon': orbitCurrentPage[mode].icon,
-  };
-}
-
 /* ------------------------------------------------------------------------- */
 /* BRD 102.3 — Liquid Glass — Premium: neutrals, Sapphire Blue and backdrop   */
 /* ------------------------------------------------------------------------- */
@@ -904,36 +861,8 @@ export const premiumCurrentPage: Record<Mode, { bg: string; fg: string; icon: st
   dark: { bg: '#2A4C9B', fg: '#FFFFFF', icon: '#FFFFFF' },
 };
 
-/** The primary button's glossy gradient (FR-102.3-09): the text passes 4.5:1 on both ends. */
-export const premiumButtonStops: Record<Mode, readonly [string, string]> = {
-  light: ['#2A66D9', '#174AC4'],
-  dark: ['#A6C6FF', '#7DA9FA'],
-};
-
-/** Every colour of the page background (FR-102.3-08). The contrast test reads them. */
-export const premiumBackdropStops: Record<Mode, readonly string[]> = {
-  light: ['#D6EBFF', '#EAF4FF', '#E2DAFB', '#BFEAF6', '#D2CBFA', '#C3DCFF'],
-  dark: ['#0B1226', '#14285A', '#221A4A', '#0E3445', '#2A1F57', '#12305C'],
-};
-
-function premiumBackdrop(mode: Mode): string {
-  const [from, via, to, low, high, side] = premiumBackdropStops[mode];
-  return [
-    `radial-gradient(60% 55% at 8% 92%, ${low} 0%, transparent 70%)`,
-    `radial-gradient(50% 50% at 96% 8%, ${high} 0%, transparent 70%)`,
-    `radial-gradient(45% 40% at 40% 35%, ${side} 0%, transparent 70%)`,
-    `linear-gradient(135deg, ${from} 0%, ${via} 45%, ${to} 100%)`,
-  ].join(', ');
-}
-
-export function premiumNeutralSelector(mode: Mode): string {
-  return mode === 'light'
-    ? ':root[data-style="premium"]:not([data-contrast])'
-    : ':root[data-theme="dark"][data-style="premium"]:not([data-contrast])';
-}
-
 /** Surface, text and line variables of a theme that brings its own neutrals. */
-function ownNeutralCssVariables(n: NeutralTokens & { hovered: string }): Record<string, string> {
+export function ownNeutralCssVariables(n: NeutralTokens & { hovered: string }): Record<string, string> {
   return {
     '--background': n.canvas,
     '--page': n.canvas,
@@ -966,15 +895,6 @@ function ownNeutralCssVariables(n: NeutralTokens & { hovered: string }): Record<
   };
 }
 
-export function premiumNeutralCssVariables(mode: Mode): Record<string, string> {
-  const [from, to] = premiumButtonStops[mode];
-  return {
-    ...ownNeutralCssVariables(premiumNeutrals[mode]),
-    '--premium-backdrop': premiumBackdrop(mode),
-    '--premium-button': `linear-gradient(155deg, ${from}, ${to})`,
-  };
-}
-
 /** The styles that bring their own colours, by neutral set; the others use the accent and tone. */
 export const ownPalettes: Partial<Record<StyleTokens['neutralSet'], {
   neutrals: Record<Mode, NeutralTokens & { hovered: string }>;
@@ -984,46 +904,6 @@ export const ownPalettes: Partial<Record<StyleTokens['neutralSet'], {
   orbit: { neutrals: orbitNeutrals, brand: orbitBrand, currentPage: orbitCurrentPage },
   premium: { neutrals: premiumNeutrals, brand: premiumBrand, currentPage: premiumCurrentPage },
 };
-
-/** The selector of the Tracker neutral block: Neutral tone, no High contrast. */
-export function trackerNeutralSelector(mode: Mode): string {
-  return mode === 'light'
-    ? ':root[data-style="tracker"]:not([data-tone]):not([data-contrast])'
-    : ':root[data-theme="dark"][data-style="tracker"]:not([data-tone]):not([data-contrast])';
-}
-
-/** The CSS variables the Tracker neutral block overrides (§3.2), as name → value. */
-export function trackerNeutralCssVariables(mode: Mode): Record<string, string> {
-  const n = trackerNeutrals[mode];
-  return {
-    '--background': n.canvas,
-    '--page': n.canvas,
-    '--card': n.surface,
-    '--popover': n.overlay,
-    '--foreground': n.textPrimary,
-    '--card-foreground': n.textPrimary,
-    '--popover-foreground': n.textPrimary,
-    '--secondary': n.hovered,
-    '--secondary-foreground': n.textPrimary,
-    '--muted': n.hovered,
-    '--muted-foreground': n.textSecondary,
-    '--border': n.border,
-    '--input': n.border,
-    '--sidebar': n.surfaceSunken,
-    '--sidebar-foreground': n.textPrimary,
-    '--sidebar-border': n.border,
-    '--background-subtle': n.surfaceSunken,
-    '--border-soft': n.divider,
-    '--text-label': n.textSecondary,
-    '--text-soft': n.textSecondary,
-    '--text-faint': n.textSecondary,
-    '--surface-raised': n.overlay,
-    '--surface-sunken': n.surfaceSunken,
-    '--divider': n.divider,
-    '--border-strong': n.borderStrong,
-    '--text-tertiary': n.textTertiary,
-  };
-}
 
 /** The six lozenge colours (§4.1, §3.9). */
 export type LozengeColor = 'grey' | 'blue' | 'green' | 'yellow' | 'red' | 'purple';
@@ -1082,92 +962,8 @@ export const glassFallback: Record<string, string> = {
   '--style-chart-tooltip-blur': 'none',
 };
 
-/** BRD 102.3: Premium's Solid look also makes its cards and resting header opaque. */
-export const premiumSolid: Record<string, string> = {
-  ...glassFallback,
-  '--style-card-bg': 'var(--surface)',
-  '--style-card-border': '1px solid var(--border)',
-  '--style-header-rest-bg': 'var(--surface-raised)',
-};
-
-const px = (value: number) => `${value}px`;
-const ms = (value: number) => `${value}ms`;
-
-/**
- * The `--style-*` variables one style × mode block in global.css must carry,
- * as name → value.
- */
-export function styleCssVariables(style: InterfaceStyle, mode: Mode): Record<string, string> {
-  const t = styleTokens[style][mode];
-  const vars: Record<string, string> = {
-    '--style-radius-control': px(t.radiusControl),
-    // V97: a button whose text may take several lines. Half the height of one line looks the same as
-    // a full pill on one line, and does not cut into the corners on more.
-    '--style-radius-button-lines': t.buttonRadius === '9999px' ? '17px' : t.buttonRadius,
-    '--style-radius-card': px(t.radiusCard),
-    '--style-radius-chip': px(t.radiusChip),
-    '--style-radius-dialog': px(t.radiusDialog),
-    '--style-radius-menu': px(t.radiusMenu),
-    '--style-radius-nav': t.navShape === 'pill' ? '999px' : `${t.navShape === 'soft' ? t.radiusControl : Math.min(t.radiusControl, 4)}px`,
-    '--style-nav-bar': px(t.navBarWidth),
-    '--style-shadow-rest': t.shadowRest,
-    '--style-shadow-hover': t.shadowHover,
-    '--style-shadow-overlay': t.shadowOverlay,
-    '--style-hover-border': t.hoverBorder,
-    '--style-card-bg': t.cardBg,
-    '--style-card-border': t.cardBorder,
-    '--style-floating-bg': t.floatingBg,
-    '--style-floating-bg-canvas': t.floatingBgCanvas,
-    '--style-blur': t.blur,
-    '--style-floating-border': t.floatingBorder,
-    '--style-highlight': t.highlight,
-    '--style-inset-bg': t.insetBg,
-    '--style-sidebar-bg': t.sidebarBg,
-    '--style-header-rest-bg': t.headerRestBg,
-    '--style-heat-radius': px(t.heatRadius),
-    '--style-floating-text-tertiary': t.floatingTextTertiary,
-    '--style-card-pad': t.cardPad,
-    '--style-card-pad-phone': t.cardPadPhone,
-    '--style-gap-lg': t.gap[0],
-    '--style-gap-md': t.gap[1],
-    '--style-gap-sm': t.gap[2],
-    '--style-zone-gap': t.zoneGap,
-    '--style-motion-fast': ms(t.motionFast),
-    '--style-motion-base': ms(t.motionBase),
-    '--style-motion-slow': ms(t.motionSlow),
-    '--style-ease': t.ease,
-    '--style-press-scale': String(t.pressScale),
-    '--style-chart-grid-dash': t.chartGridDash,
-    '--style-chart-bar-radius': px(t.chartBarRadius),
-    '--style-chart-tooltip-bg': t.chartTooltipBg,
-    '--style-chart-tooltip-blur': t.chartTooltipBlur,
-    '--style-chart-tooltip-radius': px(t.chartTooltipRadius),
-    '--style-selected-bg': t.selectedBg,
-    '--style-selected-fg': t.selectedFg,
-    '--style-hover-bg': t.hoverBg,
-    '--style-pressed-bg': t.pressedBg,
-    '--style-focus-ring-offset': px(t.focusRingOffset),
-    '--style-column-shadow': t.columnShadow,
-    '--style-code-font': t.codeFont,
-    '--style-code-numeric': t.codeNumeric,
-    '--style-font-smoothing': t.fontSmoothing,
-    '--style-font-smoothing-moz': t.fontSmoothing === 'antialiased' ? 'grayscale' : 'auto',
-    '--style-metric-size': t.metricSize,
-    '--style-table-head-bg': t.tableHeadBg,
-    '--style-heading-tracking': t.headingLetterSpacing,
-    '--style-scrim': `rgba(0, 0, 0, ${t.scrimAlpha.toFixed(2)})`,
-  };
-  if (t.statusShape === 'lozenge') {
-    for (const color of LOZENGE_COLORS) {
-      const tone = trackerLozenges[mode][color];
-      vars[`--lz-${color}-fg`] = tone.fg;
-      vars[`--lz-${color}-bg`] = tone.bg;
-      vars[`--lz-${color}-bold-bg`] = tone.boldBg;
-      vars[`--lz-${color}-bold-fg`] = tone.boldFg;
-    }
-  }
-  return vars;
-}
+export const px = (value: number) => `${value}px`;
+export const ms = (value: number) => `${value}ms`;
 
 /** The CSS selector of each style × mode block, in cascade order. */
 export function styleBlockSelector(style: InterfaceStyle, mode: Mode): string {

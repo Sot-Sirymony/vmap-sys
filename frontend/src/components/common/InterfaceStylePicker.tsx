@@ -1,8 +1,9 @@
+import { styleCssVariables, orbitNeutralCssVariables, trackerNeutralCssVariables, premiumSolid, premiumNeutralCssVariables } from '../../design/style-css';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { Check } from 'lucide-react';
 import { useRef, type KeyboardEvent } from 'react';
-import { glassFallback, premiumSolid, styleCssVariables, styleTokens, premiumBrand, premiumCurrentPage, premiumNeutralCssVariables, orbitBrand, orbitCurrentPage, orbitNeutralCssVariables, trackerNeutralCssVariables, type InterfaceStyle, type Mode } from '../../design/tokens';
+import { glassFallback, styleTokens, premiumBrand, premiumCurrentPage, orbitBrand, orbitCurrentPage, type InterfaceStyle, type Mode } from '../../design/tokens';
 import { surface } from '../../design/surface';
 import { useInterfaceStyle, type GlassFallbackReason } from '../../hooks/useInterfaceStyle';
 import { useThemeSettings } from '../../context/ThemeModeContext';

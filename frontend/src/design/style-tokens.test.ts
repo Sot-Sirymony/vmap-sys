@@ -1,17 +1,8 @@
+import { styleCssVariables, premiumSolid } from './style-css';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  glassFallback,
-  INTERFACE_STYLES,
-  legacyStyleAliases,
-  neutrals,
-  premiumSolid,
-  styleBlockSelector,
-  styleCssVariables,
-  styleTokens,
-  type Mode,
-} from './tokens';
+import { glassFallback, INTERFACE_STYLES, legacyStyleAliases, neutrals, styleBlockSelector, styleTokens, type Mode } from './tokens';
 
 /**
  * BRD 26 — the interface style token contract (D-26-1, D-26-5, D-26-6).
@@ -22,7 +13,8 @@ import {
  *   - that glass falls back to solid in every case D-26-6 lists
  */
 
-const css = readFileSync(resolve(process.cwd(), 'src/styles/global.css'), 'utf8');
+// BRD 102.3: Premium's rules are in a file of their own, loaded after global.css.
+const css = ['global.css', 'premium.css'].map((file) => readFileSync(resolve(process.cwd(), 'src/styles', file), 'utf8')).join('\n');
 const MODES: Mode[] = ['light', 'dark'];
 
 /** The declarations of the first block whose selector is exactly `selector`. */
