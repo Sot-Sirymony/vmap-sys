@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { isInView, offered } from '../utils/visibility';
+import { VisibilityControl } from '../components/common/VisibilityControl';
 import { HiddenBanner } from '../components/common/HiddenBanner';
 import { HiddenNote, ShowHiddenToggle } from '../components/common/ShowHiddenToggle';
 import type { FoldChoice } from '../components/vision-map/tree/treeModel';
@@ -290,11 +291,14 @@ export function DreamDetailPage() {
   const areaNameOf = (dream: Dream) => visionAreas.find((area) => area.id === dream.visionAreaId)?.name ?? tr('Unassigned');
   const dreamTarget = (dream: Dream) => ({ kind: 'dream' as const, id: dream.id, dreamId: dream.id, title: dream.title });
 
+  /** V102.4: true when the dream is out of view only because its vision area is hidden. */
+  const hiddenByParent = (dream: Dream) => Boolean(dream.hiddenBy && (dream.hiddenBy.kind !== 'DREAM' || dream.hiddenBy.id !== dream.id));
+
   /** V38.7: open, edit, add a goal, archive, restore or delete a dream; on its card and its table row. */
-  function dreamActions(dream: Dream) {
+  function dreamActions(dream: Dream, withVisibility = true) {
     return (
     <RowActionsMenu
-      visibility={{ kind: 'DREAM', record: dream, onChanged: load }}
+      visibility={withVisibility ? { kind: 'DREAM', record: dream, onChanged: load } : undefined}
       label={tr('Actions for {title}', { title: dream.title })}
       archived={dream.archived}
       extraActions={[
@@ -602,20 +606,21 @@ export function DreamDetailPage() {
             const stats = dreamStats.get(dream.id) ?? { goals: 0, steps: 0, tasks: 0, progress: 0 };
             const areaName = visionAreas.find((area) => area.id === dream.visionAreaId)?.name ?? tr('Unassigned');
             return (
-              <Card key={dream.id} className="map-overview-card" sx={{ position: 'relative' }}>
+              <Card key={dream.id} className="map-overview-card" sx={{ position: 'relative', display: 'flex', flexDirection: 'column' }}>
                 {/* V38.7: open, edit, add a goal, archive, restore or delete, without opening the dream first. */}
-                <Box sx={{ position: 'absolute', top: 4, right: 4, zIndex: 1 }}>
-                  {dreamActions(dream)}
+                {/* V102.4: icons only here; why a dream is hidden is said under the card, where it has room. */}
+                <Box className="map-overview-card__actions">
+                  {dreamActions(dream, !hiddenByParent(dream))}
                 </Box>
                 <CardActionArea
                   onClick={() => navigate(`/dreams/${dream.id}${location.search}`)}
-                  sx={{ height: '100%', alignItems: 'stretch' }}
+                  sx={{ flexGrow: 1, alignItems: 'stretch' }}
                 >
                   <CardContent sx={{ display: 'grid', gap: 1, height: '100%', alignContent: 'start' }}>
-                    <Typography variant="caption" color="text.secondary" sx={{ pr: 4 }} noWrap>
+                    <Typography variant="caption" color="text.secondary" sx={{ pr: { xs: 11, sm: 8 } }} noWrap>
                       {areaName}
                     </Typography>
-                    <Typography sx={{ fontWeight: 600, lineHeight: 1.3, pr: 4 }}>
+                    <Typography sx={{ fontWeight: 600, lineHeight: 1.3, pr: { xs: 11, sm: 8 } }}>
                       {dream.title}
                       {dream.archived ? ' (archived)' : ''}
                     </Typography>
@@ -637,6 +642,13 @@ export function DreamDetailPage() {
                     </Typography>
                   </CardContent>
                 </CardActionArea>
+                {!isInView(dream) && (
+                  <Box className="map-overview-card__hidden">
+                    {hiddenByParent(dream) && !dream.archived
+                      ? <VisibilityControl kind="DREAM" record={dream} onChanged={load} />
+                      : <span className="hidden-mark">{tr('Hidden')}</span>}
+                  </Box>
+                )}
               </Card>
             );
           })}
