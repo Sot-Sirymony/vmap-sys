@@ -1,6 +1,6 @@
 # UAT checklist – Behaviour check (V92)
 
-For the acceptance criteria in [BRD 92.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v92.0.0.md) (Section 8).
+For the acceptance criteria in [BRD 92.0.0](BRD%20Sprint%202/BRD_VMS_v92.md) (Section 8).
 Built on the answers to D-92-1 to D-92-9 (the recommended option each time); the differences are in the BRD's build note.
 
 **Do not start until phase 1 is finished:** the written privacy risk review (NFR-92-01) and the Khmer reader's review of

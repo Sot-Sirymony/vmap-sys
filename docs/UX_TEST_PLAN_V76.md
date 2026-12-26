@@ -1,7 +1,7 @@
 # Usability test – Build my plan: steps, tasks, When, Check and add (V76)
 
 **Status: not run yet.** Five people after release, 30 minutes each. It covers Deliverable 6 of
-[BRD 76.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v76.0.0.md).
+[BRD 76.0.0](BRD%20Sprint%202/BRD_VMS_v76.md).
 
 ## Before you start
 

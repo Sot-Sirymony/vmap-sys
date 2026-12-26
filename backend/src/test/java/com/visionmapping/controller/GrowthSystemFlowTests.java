@@ -31,7 +31,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * V66 end-to-end (BRD 66 in docs/BRD Sprint 2/BRD_VisionMappingManagementSystem_v70.0.0.md): the Daily Log, the verse library,
+ * V66 end-to-end (BRD 66 in docs/BRD Sprint 2/BRD_VMS_v70.md): the Daily Log, the verse library,
  * today's top 3 scores, the two assessments and chain plans, the private logs,
  * the passion check, the weekly and monthly summaries, the dashboard, the
  * guided setup, the current dream, goal life areas, backup paths and module

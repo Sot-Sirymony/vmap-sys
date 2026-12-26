@@ -7,11 +7,11 @@ Sources of the criteria:
 
 | Prefix | BRD | What |
 | --- | --- | --- |
-| SRC | [27.0.3](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md) | The five-stage review, cycle time, repeating tasks |
-| SAC | [30](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md) | Streamline AI: picks, auto-load, batch apply, drafts, advice, Ask |
-| SFC | [32.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md) | Saved suggestions, batch Undo, Draft all, reminders, nudge, dismissals |
-| AC-45 | [45.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md) | Origin, 90-day results, report, named owner, 1-in-10 hint, no repeat rule outside a review |
-| AC-46 | [46.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md) | User experience: continue card, start preview, cancel, stage progress, compact stage 1, finish screen, phone |
+| SRC | [27.0.3](BRD%20Sprint%202/BRD_VMS_v70.md) | The five-stage review, cycle time, repeating tasks |
+| SAC | [30](BRD%20Sprint%202/BRD_VMS_v70.md) | Streamline AI: picks, auto-load, batch apply, drafts, advice, Ask |
+| SFC | [32.0.0](BRD%20Sprint%202/BRD_VMS_v70.md) | Saved suggestions, batch Undo, Draft all, reminders, nudge, dismissals |
+| AC-45 | [45.0.0](BRD%20Sprint%202/BRD_VMS_v70.md) | Origin, 90-day results, report, named owner, 1-in-10 hint, no repeat rule outside a review |
+| AC-46 | [46.0.0](BRD%20Sprint%202/BRD_VMS_v70.md) | User experience: continue card, start preview, cancel, stage progress, compact stage 1, finish screen, phone |
 
 ## Set-up
 

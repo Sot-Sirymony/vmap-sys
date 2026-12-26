@@ -1,6 +1,6 @@
 # UAT checklist – Sidebar UX (V77)
 
-For the acceptance criteria in [BRD 77.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v77.0.0.md) (Section 8).
+For the acceptance criteria in [BRD 77.0.0](BRD%20Sprint%202/BRD_VMS_v77.md) (Section 8).
 Built on the proposed answers to D-77-1 to D-77-10; the differences are in the BRD's build note.
 
 ## Before you start

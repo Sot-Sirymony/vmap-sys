@@ -1,6 +1,6 @@
 # UAT checklist – One look, and settings that are easy to find (V105)
 
-For [BRD 105.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v105.0.0.md). Built on the recommended answers to
+For [BRD 105.0.0](BRD%20Sprint%202/BRD_VMS_v105.md). Built on the recommended answers to
 D-105-1 to D-105-7 (all option A). Frontend only, so there is nothing to migrate.
 
 ## Acceptance

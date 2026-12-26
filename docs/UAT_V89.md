@@ -1,6 +1,6 @@
 # UAT checklist – A Dashboard made for phones and tablets (V89)
 
-For the acceptance criteria in [BRD 89.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v89.0.0.md) (Section 8).
+For the acceptance criteria in [BRD 89.0.0](BRD%20Sprint%202/BRD_VMS_v89.md) (Section 8).
 Built on option A for D-89-1 to D-89-6; the differences are in the BRD's build note.
 
 ## Before you start

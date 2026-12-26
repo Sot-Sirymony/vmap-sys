@@ -1,6 +1,6 @@
 # UAT checklist – Use VMS in Claude (V72)
 
-For the acceptance criteria in [BRD 72.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v72.0.0.md) (Section 8).
+For the acceptance criteria in [BRD 72.0.0](BRD%20Sprint%202/BRD_VMS_v72.md) (Section 8).
 All requirements FR-72-01 to FR-72-21 are built, frontend and backend, on these answers to Q-72-01 to Q-72-05:
 
 - **Q-72-01:** the fallback. OAuth 2.1 and a stateless MCP endpoint written by hand on Spring Security.

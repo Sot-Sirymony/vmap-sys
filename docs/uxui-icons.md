@@ -1,6 +1,6 @@
 # Icons, logo and type sizes (V77.1)
 
-How the app draws its logo, icons and text sizes since [BRD 77.1.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v77.1.0.md).
+How the app draws its logo, icons and text sizes since [BRD 77.1.0](BRD%20Sprint%202/BRD_VMS_v77.1.md).
 CI enforces the rules below in `frontend/src/design/no-hardcoded-style.test.ts`.
 
 ## Logo

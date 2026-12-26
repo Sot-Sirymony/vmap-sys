@@ -1,6 +1,6 @@
 # UAT checklist – Lists, search, unsaved text and phone pages (V98)
 
-For the acceptance criteria in [BRD 98.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v98.0.0.md) (Section 8). Built on the answers to D-98-1 to D-98-6 (all option A).
+For the acceptance criteria in [BRD 98.0.0](BRD%20Sprint%202/BRD_VMS_v98.md) (Section 8). Built on the answers to D-98-1 to D-98-6 (all option A).
 
 ## Before you start
 

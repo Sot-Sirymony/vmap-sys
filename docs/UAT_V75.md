@@ -1,6 +1,6 @@
 # UAT checklist – Spring Boot 4 upgrade (V75)
 
-For the acceptance criteria in [BRD 75.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v75.0.0.md) (Section 8).
+For the acceptance criteria in [BRD 75.0.0](BRD%20Sprint%202/BRD_VMS_v75.md) (Section 8).
 V75 is a platform upgrade: **nothing a person sees should change** (BR-75-01). Any visible difference is a defect,
 except the one listed under "Known differences" below.
 

@@ -1,6 +1,6 @@
 # UAT checklist – Claude connector gaps (V74)
 
-For the acceptance criteria in [BRD 74.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v74.0.0.md) (Section 8).
+For the acceptance criteria in [BRD 74.0.0](BRD%20Sprint%202/BRD_VMS_v74.md) (Section 8).
 All phases (0 to 7) are built, frontend and backend, on the BRD's proposed answers to Q-74-01 to Q-74-12. The
 decisions taken while building are D-74-07 to D-74-12 in the BRD's build note.
 

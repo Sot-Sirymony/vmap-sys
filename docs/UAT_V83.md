@@ -1,6 +1,6 @@
 # UAT checklist – The assistant uses the MCP tools (V83)
 
-For the acceptance criteria in [BRD 83.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v83.0.0.md) (Section 8).
+For the acceptance criteria in [BRD 83.0.0](BRD%20Sprint%202/BRD_VMS_v83.md) (Section 8).
 Built on the answers to D-83-1 to D-83-8 (all option A); the differences are in the BRD's build note.
 
 ## Before you start

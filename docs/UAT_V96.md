@@ -1,6 +1,6 @@
 # UAT checklist – Wider titles in the dream, goal and step tables (V96)
 
-For the acceptance criteria in [BRD 96.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v96.0.0.md) (Section 8). Built on the answers to D-96-1 to D-96-5 (all option A).
+For the acceptance criteria in [BRD 96.0.0](BRD%20Sprint%202/BRD_VMS_v96.md) (Section 8). Built on the answers to D-96-1 to D-96-5 (all option A).
 
 ## Before you start
 

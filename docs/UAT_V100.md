@@ -1,6 +1,6 @@
 # UAT checklist – An app people can rely on (V100)
 
-For the acceptance criteria in [BRD 100.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v100.0.0.md) (Section 8). Built on the answers to D-100-1 to D-100-5 (all option A).
+For the acceptance criteria in [BRD 100.0.0](BRD%20Sprint%202/BRD_VMS_v100.md) (Section 8). Built on the answers to D-100-1 to D-100-5 (all option A).
 
 ## Before you start
 

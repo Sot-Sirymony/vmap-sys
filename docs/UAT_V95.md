@@ -1,6 +1,6 @@
 # UAT checklist – The Vision Areas table (V95)
 
-For the acceptance criteria in [BRD 95.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v95.0.0.md) (Section 8). Built on the answers to D-95-1 to D-95-6 (all option A).
+For the acceptance criteria in [BRD 95.0.0](BRD%20Sprint%202/BRD_VMS_v95.md) (Section 8). Built on the answers to D-95-1 to D-95-6 (all option A).
 
 ## Before you start
 

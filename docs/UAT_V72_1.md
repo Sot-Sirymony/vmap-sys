@@ -1,6 +1,6 @@
 # UAT checklist – Claude can change everything (V72.1)
 
-For the acceptance criteria in [BRD 72.1.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v72.1.0.md) (Section 8).
+For the acceptance criteria in [BRD 72.1.0](BRD%20Sprint%202/BRD_VMS_v72.1.md) (Section 8).
 All phases (1a, 1b, 2, 3, 4) are built, frontend and backend, on the BRD's proposed answers to Q-72.1-01 to Q-72.1-07:
 
 - **Q-72.1-01:** existing `plan.write` connections get the new edit tools without connecting again. Archive needs a
