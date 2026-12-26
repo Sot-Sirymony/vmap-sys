@@ -339,7 +339,8 @@ No time estimate is given: who builds it, and when, is not decided.
 ### Noticed, not part of V122
 
 - In the measured plan a step read **Completed at 56%**: its first task was saved as completed, and unfinished tasks were
-  added afterwards. The step kept the status. The columns make this easier to see; it needs a rule of its own.
+  added afterwards. The likely cause is that the step was completed with its first task and kept the status (not looked
+  up in the code). The columns make this easier to see; it needs a rule of its own.
 
 ## 12. Project Sign Off Sheet
 
