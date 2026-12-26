@@ -624,6 +624,8 @@ V17 phase 4, break it down (BRD 17.0.0, BL-FR-25 to BL-FR-29):
   `changeNote` (max 1000) is saved as the progress-log note when the task
   leaves Blocked, and ignored otherwise. `PUT /tasks/{id}` accepts the same
   `changeNote`.
+- V122: `PATCH /tasks/{id}/status` also takes an optional `progressPercent` (0 to 100), saved with the status, such as
+  Not started at 0. Without it the progress stays as it is; a Completed task is always 100.
 - Task responses add `blockedCount`: each move into Blocked counts once
   (staying Blocked does not).
 - `POST /ai/plan/tasks/{taskId}/smaller-tasks?language=en`: 2 to 5 smaller

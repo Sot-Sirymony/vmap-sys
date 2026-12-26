@@ -69355,6 +69355,11 @@
             "type" : "string",
             "maxLength" : 1000,
             "minLength" : 0
+          },
+          "progressPercent" : {
+            "type" : "number",
+            "maximum" : 100.0,
+            "minimum" : 0.0
           }
         },
         "required" : [ "status" ]

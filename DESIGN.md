@@ -210,6 +210,25 @@ An opt-in interface style. The rules above still hold for every other style; ins
 
 Still true: 4.5:1 text on any part of the backdrop, one primary button, 32px / 44px controls, status in words.
 
+## Vision Map tree (BRD 122)
+
+The tree of one dream is a table-like workspace: `components/vision-map/VisionMapTree.css`. Its layout is the same in
+every interface style; colours, corners and fonts come from the style.
+
+- **Columns:** Plan item, Priority, Due date, Status, Progress, actions. Every level has the same column edges. Widths are
+  measured on the tree (container `map`), not on the screen: narrower and without codes under 1040 px, priority and date
+  under the title under 840 px, the phone form under 600 px.
+- **Two colours mark a level, and only here:** the light blue goal row (accent 8% on the card) and the lavender step icon
+  (`--map-level-step`, made from `--moonshot-fg`). They are not states and are never used for one. The level is also
+  shown by its icon, its indent of 26 px and a thin line, so colour is never the only sign.
+- **Progress** is the accent, and green at 100%. Lateness has its own word and never colours the bar.
+- **Priority** is a flag with its word. The flag is the priority colour mixed with the text colour, so each has 3:1.
+- **Round box = complete a task; square box = select a row.** The two never show together.
+- **Quiet until used:** the drag handle, the arrows of the values and Custom show on hover or focus. On a touch screen
+  nothing waits for hover.
+- **Density:** Standard and Compact, chosen in View for the tree only; the default follows Appearance.
+- **Dream card:** the one solid button of the page is **Add goal**.
+
 ## Decisions Log
 | Date | Decision | Rationale |
 |------|----------|-----------|
@@ -236,3 +255,4 @@ Still true: 4.5:1 text on any part of the backdrop, one primary button, 32px / 4
 | 2026-12-25 | V105: round buttons, 32px on a computer and 44px on a phone (D-105-2); the dark values are the ones in the code (D-105-3); status and priority words in sentence case (D-105-4); moonshot violet, area dots and the priority scale are the only colours that are not states (D-105-5) | BRD V105.0.0, recommended answers, taken because all phases were asked for; `no-hardcoded-style.test.ts` and `e2e/oneLookV105.e2e.ts` guard them. |
 | 2026-12-26 | Orbit added as an opt-in style with a navy wave banner on Today, its own blue and a dark current page | BRD V102.2.0, all seven recommended answers; `tokens.ts`, `TodayHero.tsx`, checked by `e2e/orbitV102_2.e2e.ts`. |
 | 2026-12-26 | Liquid Glass — Premium added as an opt-in style with frosted content cards and a gradient backdrop, beside the existing Liquid Glass | BRD V102.3.0, all eight recommended answers; `tokens.ts`, `global.css`, checked by `e2e/glassPremiumV102_3.e2e.ts`. |
+| 2026-12-26 | V122: the Vision Map tree has columns, a light blue goal row and a lavender step icon as a named exception, and blue progress that turns green when done | BRD V122.0.0, option A of all eight questions, accepted by the product owner; checked by `e2e/visionTreeV122.e2e.ts`. |

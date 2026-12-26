@@ -1,0 +1,994 @@
+/* V122 (BRD 122): the tree of one dream as a planning workspace. Loaded with the Vision Map only.
+   Colours, corners and type come from the person's interface style (D-122-2). Two colours mark a level and
+   nothing else (D-122-3, DESIGN.md "Vision Map tree"): the light blue goal row and the lavender step icon. */
+.map-tree-area {
+  --map-row-pad: 5px;
+  --map-indent: 26px;
+  --map-level-step: color-mix(in srgb, var(--moonshot-fg) 62%, var(--card));
+  --map-gap: 8px;
+  --map-cols: minmax(0, 1fr) 112px 132px 146px 132px 72px;
+}
+
+.map-tree-area--compact {
+  --map-row-pad: 1px;
+}
+
+/* V85 (FR-85-07), V122 (AC-122-01): the page opens with the dream and its tree; the card says what the page is about. */
+.page-section:has(.map-card) {
+  gap: 12px;
+}
+
+.page-section:has(.map-card) .page-heading {
+  margin-bottom: 0;
+}
+
+.page-section:has(.map-card) .vision-map-tabs {
+  margin-bottom: 0;
+}
+
+.page-section:has(.map-card) .page-heading p {
+  display: none;
+}
+
+.page-section:has(.map-card) .page-heading h1 {
+  margin-bottom: 0;
+}
+
+/* ---------- The dream card (FR-122-01 to FR-122-05) ---------- */
+.map-card.map-row {
+  display: grid;
+  gap: 6px;
+  padding: 10px 16px;
+  margin-bottom: 4px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.map-card-path,
+.map-card-facts,
+.map-card-values,
+.map-card-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-width: 0;
+  margin: 0;
+}
+
+.map-card-path {
+  gap: 2px 8px;
+  font-size: var(--font-meta);
+  color: var(--text-soft);
+}
+
+.map-card-path a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+}
+
+.map-card-head {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+.map-card-head > .map-line {
+  flex: 1;
+}
+
+.map-card-facts {
+  font-size: var(--font-body-sm);
+  color: var(--text-label);
+}
+
+.map-card-facts > p {
+  margin: 0;
+}
+
+.map-card-facts .map-link-button,
+.map-tree-area .blocker-rollup {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
+.map-dream-details {
+  margin-left: auto;
+}
+
+.map-card-values .map-values {
+  display: flex;
+  gap: 12px;
+}
+
+.map-card-values .map-rail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 220px;
+  max-width: 420px;
+}
+
+.map-card-values .map-rail-edit {
+  flex-shrink: 0;
+}
+
+.map-card-success {
+  margin: 0;
+}
+
+.map-area {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.map-card .map-dream-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  font-size: var(--font-title-panel);
+  font-weight: 700;
+}
+
+.map-dream-title svg {
+  flex-shrink: 0;
+  color: var(--text-soft);
+}
+
+.map-dream-list.MuiPaper-root {
+  max-width: min(560px, calc(100vw - 24px));
+}
+
+.map-dream-list .MuiMenuItem-root {
+  white-space: normal;
+}
+
+.map-rail-words {
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+
+/* With room, the counts stand beside the path and the success line beside the values, so the plan starts higher (AC-122-01). */
+@container map (min-width: 900px) {
+  .map-card.map-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 16px;
+    padding-block: 6px 8px;
+  }
+
+  .map-card > * {
+    grid-column: 1 / -1;
+  }
+
+  .map-card > .map-card-path {
+    grid-column: 1;
+  }
+
+  .map-card > .map-card-facts {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .map-card > .map-card-success {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Column names (FR-122-11, FR-122-12) ---------- */
+/* Only from 600px: on a phone the selection bar inside is fixed to the screen. */
+@media (min-width: 600px) {
+  .map-tree-area {
+    container: map / inline-size;
+  }
+}
+
+.map-columns,
+.map-goals .map-row {
+  display: grid;
+  grid-template-columns: var(--map-cols);
+  column-gap: var(--map-gap);
+  align-items: center;
+}
+
+.map-columns {
+  margin-top: 8px;
+  padding: 4px 9px 4px 13px;
+  font-size: var(--font-meta);
+  font-weight: 600;
+  color: var(--text-soft);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.map-tree-area .map-toolbar .map-quick {
+  margin-right: auto;
+}
+
+.map-toolbar-wrap:has(.map-columns) {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+/* ---------- Rows ---------- */
+.map-tree {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  border-top: 0;
+  outline: none;
+}
+
+.map-tree:not(:has(.map-goals)) {
+  border-bottom: 0;
+}
+
+.map-goals .map-row {
+  position: relative;
+  padding: var(--map-row-pad) 8px var(--map-row-pad) 12px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.map-row {
+  scroll-margin-top: 130px;
+  scroll-margin-bottom: 40px;
+}
+
+.map-goals .map-row:hover {
+  background: var(--background-subtle);
+}
+
+/* D-122-3: the goal row, light blue in every style. */
+.map-goals .map-node--goal > .map-row {
+  background: color-mix(in srgb, var(--primary) 8%, var(--card));
+}
+
+.map-goals .map-node--goal > .map-row:hover {
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+}
+
+.map-row:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.map-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.map-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.map-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  min-width: 0;
+}
+
+.map-goals .map-line {
+  line-height: 1.35;
+}
+
+.map-code {
+  font-family: var(--style-code-font);
+  font-variant-numeric: var(--style-code-numeric);
+  font-size: var(--font-caption);
+  color: var(--text-label);
+  white-space: nowrap;
+}
+
+.map-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.map-goals .map-title {
+  font-size: var(--font-body-sm);
+  min-height: 24px;
+}
+
+.map-title-open:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.map-node--goal > .map-row .map-title {
+  font-weight: 700;
+}
+
+.map-node--task > .map-row .map-title {
+  font-weight: 500;
+}
+
+.map-goals .map-meta,
+.map-goals .map-blocker {
+  margin: 0;
+  line-height: 1.3;
+}
+
+/* FR-122-19: only the title is struck through; its owner stays plain. */
+.map-row--done .map-title {
+  color: var(--text-soft);
+}
+
+.map-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  padding: 0;
+  color: var(--text-soft);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.map-chevron:hover {
+  background: var(--style-hover-bg);
+}
+
+.map-level-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+}
+
+.map-level-icon--dream {
+  width: 36px;
+  height: 36px;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+}
+
+.map-level-icon--goal {
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 14%, var(--card));
+}
+
+.map-level-icon--step {
+  color: color-mix(in srgb, var(--map-level-step) 80%, var(--foreground));
+  background: color-mix(in srgb, var(--map-level-step) 16%, var(--card));
+}
+
+.map-thumb {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+
+/* The round tick box completes a task; the square one selects a row (FR-122-23). */
+.map-tick.MuiCheckbox-root,
+.map-select.MuiCheckbox-root,
+.map-tick-space {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.map-tick.MuiCheckbox-root {
+  color: var(--text-soft);
+}
+
+.map-tick.Mui-checked.MuiCheckbox-root {
+  color: var(--progress-done-text);
+}
+
+/* ---------- Drag handle (FR-122-26) ---------- */
+.map-grip {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 28px;
+  margin-top: -14px;
+  color: var(--text-soft);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: grab;
+  opacity: 0;
+}
+
+.map-row:hover > .map-grip,
+.map-row:focus-visible > .map-grip {
+  opacity: 1;
+}
+
+/* ---------- Levels and lines (FR-122-15) ---------- */
+.map-children {
+  margin-left: var(--map-indent);
+}
+
+.map-children > * {
+  position: relative;
+  /* The lines are drawn in this strip, inside the box, so a row that is painted on its own keeps them. */
+  padding-left: 3px;
+  margin-left: -3px;
+}
+
+/* NFR-122-04: a task far off the screen is not painted; it stays in the page for Find, focus and screen readers. */
+.map-children > .map-node--task {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 52px;
+}
+
+.map-children > *::before,
+.map-children > *::after {
+  content: '';
+  position: absolute;
+  background: var(--border);
+}
+
+.map-children > *::before {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+}
+
+.map-children > *:last-child::before {
+  bottom: auto;
+  height: 18px;
+}
+
+.map-children > *::after {
+  top: 18px;
+  left: 0;
+  width: 12px;
+  height: 1px;
+}
+
+.map-goals .map-add-slot {
+  padding: 2px 8px 2px 12px;
+}
+
+.map-goals > .map-add-slot {
+  padding-block: 6px;
+}
+
+/* ---------- Columns ---------- */
+.map-goals .map-values {
+  display: contents;
+}
+
+.map-cell {
+  position: relative;
+  min-width: 0;
+  font-size: var(--font-meta);
+}
+
+.map-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.map-flag svg {
+  flex-shrink: 0;
+}
+
+.map-cell .row-value-button {
+  gap: 2px;
+  min-height: 28px;
+  padding: 0 4px;
+  margin-left: -4px;
+  font-size: inherit;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.2;
+}
+
+/* The arrow of a value shows when the row is in use; its place is kept. */
+.map-goals .map-cell .row-value-button > svg {
+  flex-shrink: 0;
+  opacity: 0;
+}
+
+.map-row:hover .row-value-button > svg,
+.map-row:focus-within .row-value-button > svg {
+  opacity: 1;
+}
+
+.map-cell .row-value-phase {
+  position: absolute;
+  top: calc(100% - 8px);
+  left: 0;
+  z-index: 1;
+  padding: 0 4px;
+  background: var(--card);
+  border-radius: var(--radius-sm);
+}
+
+.map-status {
+  width: 100%;
+  min-width: 0;
+}
+
+.map-card .map-status {
+  width: 142px;
+}
+
+.map-status .MuiInputBase-root {
+  min-height: 32px;
+  border-radius: var(--radius-pill);
+}
+
+/* The box has no label, so its outline needs no gap for one; in Khmer that gap drew a line through the words. */
+.map-status .MuiOutlinedInput-notchedOutline {
+  top: 0;
+}
+
+.map-status .MuiOutlinedInput-notchedOutline > legend {
+  display: none;
+}
+
+.map-rail {
+  --progress-color: var(--primary);
+  min-width: 0;
+}
+
+.map-rail--done {
+  --progress-color: var(--progress-done);
+}
+
+.map-legend-dot {
+  --progress-color: var(--primary);
+}
+
+.map-rail .MuiLinearProgress-root {
+  height: 5px;
+  background-color: color-mix(in srgb, var(--progress-color) 18%, transparent);
+}
+
+.map-rail .MuiLinearProgress-bar {
+  background-color: var(--progress-color);
+}
+
+.map-goals .map-rail {
+  display: grid;
+  gap: 1px;
+}
+
+.map-rail-edit {
+  min-height: 24px;
+}
+
+.map-goals .map-rail-action {
+  order: -1;
+}
+
+.map-tree-area .map-rail-input {
+  width: 3.4em;
+  padding: 1px 0;
+  appearance: textfield;
+}
+
+.map-rail-input::-webkit-inner-spin-button {
+  display: none;
+}
+
+.map-rail-value {
+  min-width: 3em;
+  font-size: var(--font-meta);
+  font-weight: 600;
+  color: var(--text-label);
+  text-align: right;
+}
+
+.map-rail-action {
+  min-height: 24px;
+}
+
+/* Custom and Auto show when the row is in use, so the column stays calm. */
+@media (hover: hover) {
+  .map-goals .map-row:not(:hover, :focus-within) .map-rail-action {
+    opacity: 0;
+  }
+
+  .map-goals .map-row:not(:hover, :focus-within) .map-rail-input {
+    background: transparent;
+    border-color: transparent;
+  }
+}
+
+.map-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.map-actions .MuiIconButton-root,
+.map-card-head .MuiIconButton-root {
+  width: 32px;
+  height: 32px;
+}
+
+.map-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--font-caption);
+  color: var(--progress-done-text);
+}
+
+.map-find-key {
+  padding: 0 6px;
+  font-family: var(--style-code-font);
+  font-size: var(--font-caption);
+  color: var(--text-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+/* ---------- Compact (FR-122-09) ---------- */
+.map-tree-area--compact .map-goals .map-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+
+.map-tree-area--compact .map-goals .map-rail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.map-tree-area--compact .map-goals .map-rail-edit {
+  flex-shrink: 0;
+}
+
+/* ---------- Narrower trees (FR-122-13): measured on the tree, not on the screen ---------- */
+@container map (max-width: 1040px) {
+  .map-columns,
+  .map-goals .map-row {
+    grid-template-columns: minmax(0, 1fr) 84px 102px 136px 76px 64px;
+    column-gap: 4px;
+  }
+
+  .map-goals .map-code {
+    display: none;
+  }
+
+  .map-goals .map-status .MuiSelect-select {
+    padding-left: 10px;
+    padding-right: 24px;
+  }
+
+  .map-goals .map-rail-action {
+    padding: 0 2px;
+  }
+
+  .map-goals .map-rail-value {
+    min-width: 0;
+  }
+}
+
+/* Where the columns do not fit, priority and date stand under the title. */
+@container map (max-width: 840px) {
+  .map-columns {
+    display: none;
+  }
+
+  .map-goals .map-row {
+    grid-template-columns: minmax(0, 1fr) 136px 76px 64px;
+    row-gap: 2px;
+  }
+
+  .map-goals .map-item {
+    grid-column: 1;
+  }
+
+  .map-goals .map-status {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .map-goals .map-rail {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .map-goals .map-actions {
+    grid-column: 4;
+    grid-row: 1;
+  }
+
+  .map-goals .map-values {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 16px;
+    padding-left: 34px;
+  }
+}
+
+@container map (max-width: 640px) {
+  .map-goals .map-row {
+    grid-template-columns: minmax(0, 1fr) 136px 90px;
+  }
+
+  .map-goals .map-item {
+    grid-column: 1 / 3;
+  }
+
+  .map-goals .map-actions {
+    grid-column: 3;
+  }
+
+  .map-goals .map-values {
+    grid-column: 1;
+    grid-row: 2;
+    gap: 8px;
+  }
+
+  .map-goals .map-status {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .map-goals .map-rail {
+    grid-column: 3;
+    grid-row: 2;
+  }
+}
+
+/* A computer window between a phone and the columns has a toolbar but no column names. */
+@container map (max-width: 840px) {
+  .map-toolbar-wrap:has(.map-columns) {
+    padding-bottom: 8px;
+  }
+
+  .map-tree {
+    border-top: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+}
+
+/* ---------- Phone (6.5): the layout of V85 with the new look ----------
+ *   line 1:  [arrow or tick] title ............................ [⋮]
+ *   line 2:  owner
+ *   line 3:  status · priority · date ................ progress
+ * The bar is a thin line at the foot of the row. */
+@media (max-width: 599.95px) {
+  .map-tree-area {
+    --map-indent: 10px;
+  }
+
+  .map-tree {
+    margin: 0 -8px;
+    padding-bottom: 72px;
+    border-top: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  .map-tree-area .map-rail-input {
+    width: 44px;
+  }
+
+  .map-goals .map-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 2px;
+    padding: 2px 0 4px 2px;
+  }
+
+  .map-children > .map-node--task {
+    contain-intrinsic-block-size: auto 98px;
+  }
+
+  .map-goals .map-item {
+    flex: 1 1 0;
+    min-width: calc(100% - 52px);
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .map-goals .map-main {
+    padding-top: 4px;
+  }
+
+  .map-goals .map-actions {
+    align-self: flex-start;
+    width: 44px;
+  }
+
+  .map-goals .map-level-icon {
+    margin-top: 9px;
+  }
+
+  .map-chevron,
+  .map-card .map-chevron,
+  .map-tick.MuiCheckbox-root,
+  .map-select.MuiCheckbox-root,
+  .map-tick-space,
+  .map-actions .MuiIconButton-root,
+  .map-card-head .MuiIconButton-root {
+    width: 44px;
+    height: 44px;
+  }
+
+  .map-chevron {
+    margin-right: -8px;
+  }
+
+  .map-goals .map-item,
+  .map-goals .map-actions {
+    order: -1;
+  }
+
+  .map-goals .map-status,
+  .map-card .map-status {
+    width: auto;
+    margin-left: 2px;
+  }
+
+  .map-goals .map-values {
+    display: flex;
+    gap: 6px;
+    padding: 0;
+  }
+
+  .map-cell .row-value-button {
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0;
+  }
+
+  .map-goals .map-cell .row-value-button > svg {
+    display: none;
+  }
+
+  .map-goals .map-rail-edit {
+    gap: 0;
+  }
+
+  .map-rail-value {
+    min-width: 0;
+  }
+
+  .map-goals .map-rail {
+    position: static;
+    display: flex;
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    padding-right: 8px;
+  }
+
+  .map-goals .map-rail > .MuiLinearProgress-root {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    border-radius: 0;
+  }
+
+  .map-rail-action,
+  .map-rail-input,
+  .map-add-link,
+  .map-link-button,
+  .map-tree-area .blocker-rollup,
+  .map-card-path a {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .map-tree-area .blocker-rollup,
+  .map-add-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 8px;
+  }
+
+  .map-code,
+  .map-secondary,
+  .map-card-counts,
+  .map-card-success,
+  .map-card .map-level-icon {
+    display: none;
+  }
+
+  /* The title looks the same but takes a 44px tall tap; a very long one ends with "…" after 3 lines. */
+  .map-goals .map-title {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow-wrap: break-word;
+  }
+
+  .map-goals .map-title-open {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+    min-height: 44px;
+    padding: 10px 0;
+    margin: -7px 0 -10px;
+  }
+
+  .map-goals .map-blocker {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+
+  /* On a task these only repeat the date and the status on the same row. */
+  .map-node--task > .map-row .map-marker--late,
+  .map-node--task > .map-row .map-marker--blocked {
+    display: none;
+  }
+
+  .map-title-edit {
+    min-width: 0;
+    width: 100%;
+  }
+
+  /* FR-122-28: at most 200 px; the rest is behind Dream details. */
+  .map-card.map-row {
+    gap: 0;
+    margin: 0 -8px;
+    padding: 4px 8px;
+  }
+
+  .map-card .map-dream-title {
+    min-height: 44px;
+    font-size: var(--font-title-card);
+  }
+
+  .map-card-values {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .map-card-values .map-values {
+    gap: 4px;
+  }
+
+  .map-card-values .map-rail {
+    flex: 1 1 0;
+    justify-content: flex-end;
+  }
+
+  .map-card-values .map-rail > .MuiLinearProgress-root,
+  .map-card-values .map-rail-words {
+    display: none;
+  }
+
+  .map-card-facts {
+    justify-content: space-between;
+    gap: 0 8px;
+  }
+
+  .map-card-facts .MuiButton-root {
+    min-height: 44px;
+  }
+}

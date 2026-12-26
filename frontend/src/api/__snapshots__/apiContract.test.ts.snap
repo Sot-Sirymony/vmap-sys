@@ -572,7 +572,7 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "taskApi.reorderTasks(token, stepId, orderedIds) -> PATCH /tasks/reorder [auth] {"parentId":11,"orderedIds":[3,1,2]}",
   "taskApi.splitTask(token, id, request) -> POST /tasks/11/split [auth] {"sample":"value"}",
   "taskApi.updateTask(token, id, request) -> PUT /tasks/11 [auth] {"sample":"value"}",
-  "taskApi.updateTaskStatus(token, id, status, changeNote) -> PATCH /tasks/11/status [auth] {"status":"COMPLETED","manualOverride":true,"changeNote":"text"}",
+  "taskApi.updateTaskStatus(token, id, status, changeNote, progressPercent) -> PATCH /tasks/11/status [auth] {"status":"COMPLETED","manualOverride":true,"changeNote":"text","progressPercent":"text"}",
   "twoFactorApi.chooseEmailCodes(token, stepUp) -> POST /account/two-factor/email [auth]",
   "twoFactorApi.confirmAuthenticatorSetup(token, code) -> POST /account/two-factor/totp/confirm [auth] {"code":"text"}",
   "twoFactorApi.getTwoFactorReport(token) -> GET /admin/two-factor [auth]",
