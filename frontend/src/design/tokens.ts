@@ -822,33 +822,16 @@ export const orbitCurrentPage: Record<Mode, { bg: string; fg: string; icon: stri
 /* BRD 102.3 — Liquid Glass — Premium: neutrals, Sapphire Blue and backdrop   */
 /* ------------------------------------------------------------------------- */
 
+type Colours = [string, string, string, string, string, string, string, string, string, string, string];
+
+/** In the order the other neutral tables list them. */
+function neutralsOf([canvas, surface, surfaceRaised, surfaceSunken, hovered, border, divider, borderStrong, textPrimary, textSecondary, textTertiary]: Colours) {
+  return { canvas, surface, surfaceRaised, surfaceSunken, hovered, border, divider, borderStrong, textPrimary, textSecondary, textTertiary };
+}
+
 export const premiumNeutrals: Record<Mode, NeutralTokens & { hovered: string }> = {
-  light: {
-    canvas: '#E6EEFF',
-    surface: '#FFFFFF',
-    surfaceRaised: '#FFFFFF',
-    surfaceSunken: '#EEF4FF',
-    hovered: '#E4EEFF',
-    border: '#D3DDF0',
-    divider: '#DDE5F4',
-    borderStrong: '#5F7194',
-    textPrimary: '#142647',
-    textSecondary: '#3D5074',
-    textTertiary: '#405477',
-  },
-  dark: {
-    canvas: '#0B1226',
-    surface: '#151E38',
-    surfaceRaised: '#1B2644',
-    surfaceSunken: '#101831',
-    hovered: '#22305A',
-    border: '#2C3A63',
-    divider: '#26335A',
-    borderStrong: '#7684AD',
-    textPrimary: '#EAF0FF',
-    textSecondary: '#B9C6E6',
-    textTertiary: '#A8B6DB',
-  },
+  light: neutralsOf(['#E6EEFF', '#FFFFFF', '#FFFFFF', '#EEF4FF', '#E4EEFF', '#D3DDF0', '#DDE5F4', '#5F7194', '#142647', '#3D5074', '#405477']),
+  dark: neutralsOf(['#0B1226', '#151E38', '#1B2644', '#101831', '#22305A', '#2C3A63', '#26335A', '#7684AD', '#EAF0FF', '#B9C6E6', '#A8B6DB']),
 };
 
 export const premiumBrand = {
