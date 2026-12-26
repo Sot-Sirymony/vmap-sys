@@ -104,6 +104,7 @@ export function toSettings(wire: AppearancePreferences, fallback: ThemeSettings)
     interfaceStyle: styleFromWire(wire.interfaceStyle, fallback.interfaceStyle),
     highContrast: Boolean(wire.highContrast),
     reduceMotion: Boolean(wire.reduceMotion),
+    solidSurfaces: Boolean(wire.solidSurfaces),
   };
 }
 
@@ -127,5 +128,6 @@ export function toWire(settings: ThemeSettings): AppearancePreferences {
     interfaceStyle: styleToWire(settings.interfaceStyle),
     highContrast: settings.highContrast,
     reduceMotion: settings.reduceMotion,
+    solidSurfaces: settings.solidSurfaces,
   };
 }

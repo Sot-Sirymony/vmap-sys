@@ -32,6 +32,8 @@ public record AppearancePreferencesResponse(
         /* BRD 26 D-26-7: DEFAULT until the user picks a style in Appearance. */
         InterfaceStyleSource interfaceStyleSource,
         boolean highContrast,
-        boolean reduceMotion
+        boolean reduceMotion,
+        /* BRD 102.3 */
+        boolean solidSurfaces
 ) {
 }

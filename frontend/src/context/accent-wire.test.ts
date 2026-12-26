@@ -78,6 +78,7 @@ const DEFAULTS: ThemeSettings = {
   interfaceStyle: 'classic',
   highContrast: false,
   reduceMotion: false,
+  solidSurfaces: false,
 };
 
 describe('appearance options match the wire format', () => {

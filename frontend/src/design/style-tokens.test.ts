@@ -6,6 +6,7 @@ import {
   INTERFACE_STYLES,
   legacyStyleAliases,
   neutrals,
+  premiumSolid,
   styleBlockSelector,
   styleCssVariables,
   styleTokens,
@@ -119,8 +120,8 @@ describe('style tokens (BRD 26)', () => {
     expect(styleTokens.glass.dark.sidebarBg).toContain('85%');
   });
 
-  it('keeps cards solid in every style (D-26-3)', () => {
-    for (const style of INTERFACE_STYLES) {
+  it('keeps cards solid in every style but Premium (D-26-3; BRD 102.3 D-102.3-2)', () => {
+    for (const style of INTERFACE_STYLES.filter((id) => id !== 'premium')) {
       for (const mode of MODES) {
         expect(styleTokens[style][mode].cardBg).toBe('var(--surface)');
         expect(styleTokens[style][mode].insetBg).toBe('var(--surface-sunken)');
@@ -207,6 +208,17 @@ describe('glass fallbacks (D-26-6)', () => {
       expectFallback(blockVars(':root[data-style="glass"],\n  :root[data-theme="dark"][data-style="glass"]', body), prelude);
     });
   }
+
+  it('turns Premium solid when chosen, under High contrast and in each system case (BRD 102.3)', () => {
+    const chosen = ':root[data-style="premium"]:is([data-transparency="solid"], [data-contrast="high"]),\n:root[data-theme="dark"][data-style="premium"]:is([data-transparency="solid"], [data-contrast="high"])';
+    const blocks = [blockVars(chosen)];
+    for (const prelude of ['@media (prefers-contrast: more)', '@media (prefers-reduced-transparency: reduce)', '@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))']) {
+      blocks.push(blockVars(':root[data-style="premium"],\n  :root[data-theme="dark"][data-style="premium"]', css.slice(css.lastIndexOf(prelude))));
+    }
+    for (const vars of blocks) {
+      for (const [name, value] of Object.entries(premiumSolid)) expect(vars.get(name), name).toBe(value);
+    }
+  });
 
   it('places the fallbacks after the style blocks, so they win the cascade', () => {
     const lastStyleBlock = css.indexOf(`${styleBlockSelector('glass', 'dark')} {`);

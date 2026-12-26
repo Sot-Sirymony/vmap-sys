@@ -76,6 +76,7 @@ class AppearancePreferenceServiceTest {
         private InterfaceStyle style;
         private Boolean highContrast;
         private Boolean reduceMotion;
+        private Boolean solidSurfaces;
 
         static Changes none() {
             return new Changes();
@@ -91,10 +92,11 @@ class AppearancePreferenceServiceTest {
         Changes style(InterfaceStyle value) { this.style = value; return this; }
         Changes highContrast(Boolean value) { this.highContrast = value; return this; }
         Changes reduceMotion(Boolean value) { this.reduceMotion = value; return this; }
+        Changes solidSurfaces(Boolean value) { this.solidSurfaces = value; return this; }
 
         AppearancePreferencesRequest build() {
             return new AppearancePreferencesRequest(
-                    preset, mode, accent, density, fontSize, fontFamily, tone, style, highContrast, reduceMotion);
+                    preset, mode, accent, density, fontSize, fontFamily, tone, style, highContrast, reduceMotion, solidSurfaces);
         }
     }
 
@@ -120,6 +122,20 @@ class AppearancePreferenceServiceTest {
         assertThat(response.interfaceStyleSource()).isEqualTo(InterfaceStyleSource.DEFAULT);
         assertThat(response.highContrast()).isFalse();
         assertThat(response.reduceMotion()).isFalse();
+        assertThat(response.solidSurfaces()).isFalse();
+    }
+
+    /** BRD 102.3: the Solid choice is saved, and a save that leaves it out keeps it. */
+    @Test
+    void theSolidChoiceIsSavedAndKept() {
+        AppUser user = user();
+        when(userScope.currentUser()).thenReturn(user);
+        when(appUserRepository.save(user)).thenReturn(user);
+
+        service.updateMyPreferences(Changes.none().solidSurfaces(true).build());
+        AppearancePreferencesResponse response = service.updateMyPreferences(Changes.none().highContrast(true).build());
+
+        assertThat(response.solidSurfaces()).isTrue();
     }
 
     /**

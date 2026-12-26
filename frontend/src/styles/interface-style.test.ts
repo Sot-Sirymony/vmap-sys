@@ -6,6 +6,7 @@ import { getContrastRatio } from '@mui/material/styles';
 import {
   INTERFACE_STYLES, orbitBrand, orbitCurrentPage, orbitNeutralCssVariables, orbitNeutrals, orbitNeutralSelector,
   styleCssVariables, styleTokens,
+  premiumBackdropStops, premiumBrand, premiumButtonStops, premiumCurrentPage, premiumNeutralCssVariables, premiumNeutrals, premiumNeutralSelector,
 } from '../design/tokens';
 
 /**
@@ -26,8 +27,8 @@ function overrides(theme: ReturnType<typeof createAppTheme>, component: string):
 }
 
 describe('interface style (FR-48, BRD 26)', () => {
-  it('exposes exactly the five styles the backend enum stores, Modern first', () => {
-    expect(interfaceStyles.map((style) => style.stored)).toEqual(['MODERN', 'CLASSIC', 'LIQUID_GLASS', 'TRACKER', 'ORBIT']);
+  it('exposes exactly the six styles the backend enum stores, Modern first', () => {
+    expect(interfaceStyles.map((style) => style.stored)).toEqual(['MODERN', 'CLASSIC', 'LIQUID_GLASS', 'TRACKER', 'ORBIT', 'LIQUID_GLASS_PREMIUM']);
     expect(interfaceStyles.map((style) => style.id)).toEqual([...INTERFACE_STYLES]);
   });
 
@@ -189,6 +190,43 @@ describe('Orbit neutrals (BRD 102.2, FR-102.2-07 to -09, NFR-102.2-01)', () => {
       expect(getContrastRatio(current.fg, current.bg)).toBeGreaterThanOrEqual(4.5);
       expect(getContrastRatio(current.icon, current.bg)).toBeGreaterThanOrEqual(3);
       expect(getContrastRatio(orbitBrand[mode].contrastText, orbitBrand[mode].main)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
+describe('Liquid Glass — Premium (BRD 102.3, FR-102.3-08, -09, NFR-102.3-01)', () => {
+  const rgb = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+  const over = (top: string, alpha: number, below: string) =>
+    `rgb(${rgb(top).map((v, i) => Math.round(v * alpha + rgb(below)[i] * (1 - alpha))).join(', ')})`;
+
+  it('carries the neutral blocks in global.css exactly as tokens.ts defines them', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/global.css'), 'utf8');
+    for (const mode of ['light', 'dark'] as const) {
+      const start = css.indexOf(`${premiumNeutralSelector(mode)} {`);
+      expect(start).toBeGreaterThanOrEqual(0);
+      const body = css.slice(css.indexOf('{', start) + 1, css.indexOf('}', start));
+      const found = [...body.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/gi)].map((match) => [match[1], match[2].trim()]);
+      expect(Object.fromEntries(found), mode).toEqual(premiumNeutralCssVariables(mode));
+    }
+  });
+
+  it('keeps text readable on the backdrop, on glass over any backdrop colour, and on solid', () => {
+    for (const mode of ['light', 'dark'] as const) {
+      const n = premiumNeutrals[mode];
+      const glass = styleTokens.premium[mode];
+      for (const stop of premiumBackdropStops[mode]) {
+        const behind = [stop, over(n.surface, 0.72, stop), over(n.surface, glass.floatingAlpha, stop), n.surface, n.surfaceSunken];
+        for (const surface of behind) {
+          for (const text of [n.textPrimary, n.textSecondary, n.textTertiary, premiumBrand[mode].main]) {
+            expect(getContrastRatio(text, surface), `${mode} ${text} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+          }
+          expect(getContrastRatio(n.borderStrong, surface), `${mode} outline on ${surface}`).toBeGreaterThanOrEqual(3);
+        }
+      }
+      for (const stop of premiumButtonStops[mode]) {
+        expect(getContrastRatio(premiumBrand[mode].contrastText, stop), `${mode} button ${stop}`).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(getContrastRatio(premiumCurrentPage[mode].fg, premiumCurrentPage[mode].bg)).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

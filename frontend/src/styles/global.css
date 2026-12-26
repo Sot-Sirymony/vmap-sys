@@ -1514,6 +1514,120 @@ html[data-style="tracker"] {
   --style-scrim: rgba(0, 0, 0, 0.40);
 }
 
+:root[data-style="premium"] {
+  --style-radius-control: 14px;
+  --style-radius-button-lines: 17px;
+  --style-radius-card: 24px;
+  --style-radius-chip: 999px;
+  --style-radius-dialog: 24px;
+  --style-radius-menu: 16px;
+  --style-radius-nav: 999px;
+  --style-nav-bar: 0px;
+  --style-shadow-rest: 0 8px 28px rgba(37, 68, 128, 0.08);
+  --style-shadow-hover: 0 12px 32px rgba(37, 68, 128, 0.14);
+  --style-shadow-overlay: 0 28px 64px -12px rgba(20, 38, 71, 0.28);
+  --style-hover-border: var(--border-strong);
+  --style-card-bg: color-mix(in srgb, var(--surface) 72%, transparent);
+  --style-card-border: 1px solid rgba(255, 255, 255, 0.66);
+  --style-floating-bg: color-mix(in srgb, var(--surface) 82%, transparent);
+  --style-floating-bg-canvas: color-mix(in srgb, var(--surface) 72%, transparent);
+  --style-blur: blur(24px) saturate(1.4);
+  --style-floating-border: 1px solid rgba(255, 255, 255, 0.66);
+  --style-highlight: inset 0 1px 1px rgba(255, 255, 255, 0.60);
+  --style-inset-bg: var(--surface-sunken);
+  --style-sidebar-bg: color-mix(in srgb, var(--surface) 72%, transparent);
+  --style-header-rest-bg: color-mix(in srgb, var(--surface) 72%, transparent);
+  --style-heat-radius: 5px;
+  --style-floating-text-tertiary: var(--muted-foreground);
+  --style-card-pad: 20px;
+  --style-card-pad-phone: 16px;
+  --style-gap-lg: 24px;
+  --style-gap-md: 16px;
+  --style-gap-sm: 12px;
+  --style-zone-gap: 32px;
+  --style-motion-fast: 150ms;
+  --style-motion-base: 200ms;
+  --style-motion-slow: 250ms;
+  --style-ease: cubic-bezier(0.2, 0, 0, 1);
+  --style-press-scale: 0.98;
+  --style-chart-grid-dash: 2 4;
+  --style-chart-bar-radius: 6px;
+  --style-chart-tooltip-bg: color-mix(in srgb, var(--surface) 82%, transparent);
+  --style-chart-tooltip-blur: blur(24px) saturate(1.4);
+  --style-chart-tooltip-radius: 16px;
+  --style-selected-bg: var(--accent);
+  --style-selected-fg: var(--accent-foreground);
+  --style-hover-bg: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --style-pressed-bg: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --style-focus-ring-offset: 2px;
+  --style-column-shadow: var(--style-shadow-hover);
+  --style-code-font: inherit;
+  --style-code-numeric: normal;
+  --style-font-smoothing: auto;
+  --style-font-smoothing-moz: auto;
+  --style-metric-size: 2.5rem;
+  --style-table-head-bg: var(--surface-sunken);
+  --style-heading-tracking: -0.018em;
+  --style-scrim: rgba(0, 0, 0, 0.30);
+}
+
+:root[data-theme="dark"][data-style="premium"] {
+  --style-radius-control: 14px;
+  --style-radius-button-lines: 17px;
+  --style-radius-card: 24px;
+  --style-radius-chip: 999px;
+  --style-radius-dialog: 24px;
+  --style-radius-menu: 16px;
+  --style-radius-nav: 999px;
+  --style-nav-bar: 0px;
+  --style-shadow-rest: 0 8px 28px rgba(0, 0, 0, 0.35);
+  --style-shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --style-shadow-overlay: 0 28px 64px -12px rgba(0, 0, 0, 0.70);
+  --style-hover-border: var(--border-strong);
+  --style-card-bg: color-mix(in srgb, var(--surface) 72%, transparent);
+  --style-card-border: 1px solid rgba(255, 255, 255, 0.12);
+  --style-floating-bg: color-mix(in srgb, var(--surface) 82%, transparent);
+  --style-floating-bg-canvas: color-mix(in srgb, var(--surface) 72%, transparent);
+  --style-blur: blur(24px) saturate(1.4);
+  --style-floating-border: 1px solid rgba(255, 255, 255, 0.12);
+  --style-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --style-inset-bg: var(--surface-sunken);
+  --style-sidebar-bg: color-mix(in srgb, var(--surface) 72%, transparent);
+  --style-header-rest-bg: color-mix(in srgb, var(--surface) 72%, transparent);
+  --style-heat-radius: 5px;
+  --style-floating-text-tertiary: var(--muted-foreground);
+  --style-card-pad: 20px;
+  --style-card-pad-phone: 16px;
+  --style-gap-lg: 24px;
+  --style-gap-md: 16px;
+  --style-gap-sm: 12px;
+  --style-zone-gap: 32px;
+  --style-motion-fast: 150ms;
+  --style-motion-base: 200ms;
+  --style-motion-slow: 250ms;
+  --style-ease: cubic-bezier(0.2, 0, 0, 1);
+  --style-press-scale: 0.98;
+  --style-chart-grid-dash: 2 4;
+  --style-chart-bar-radius: 6px;
+  --style-chart-tooltip-bg: color-mix(in srgb, var(--surface) 82%, transparent);
+  --style-chart-tooltip-blur: blur(24px) saturate(1.4);
+  --style-chart-tooltip-radius: 16px;
+  --style-selected-bg: var(--accent);
+  --style-selected-fg: var(--accent-foreground);
+  --style-hover-bg: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --style-pressed-bg: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --style-focus-ring-offset: 2px;
+  --style-column-shadow: var(--style-shadow-hover);
+  --style-code-font: inherit;
+  --style-code-numeric: normal;
+  --style-font-smoothing: auto;
+  --style-font-smoothing-moz: auto;
+  --style-metric-size: 2.5rem;
+  --style-table-head-bg: var(--surface-sunken);
+  --style-heading-tracking: -0.018em;
+  --style-scrim: rgba(0, 0, 0, 0.30);
+}
+
 /* BRD 102.2 — Orbit surfaces, GENERATED FROM src/design/tokens.ts (`orbitNeutralCssVariables`).
  * Any background tone, not under High contrast. */
 :root[data-style="orbit"]:not([data-contrast]) {
@@ -1718,6 +1832,152 @@ html[data-style="tracker"] {
 
 :root[data-theme][data-motion="reduced"][data-style] {
   --style-press-scale: 1;
+}
+
+/* BRD 102.3 — Liquid Glass — Premium: surfaces, backdrop and button, then its solid
+ * fallbacks. GENERATED FROM src/design/tokens.ts (`premiumNeutralCssVariables`, `premiumSolid`). */
+:root[data-style="premium"]:not([data-contrast]) {
+  --background: #E6EEFF;
+  --page: #E6EEFF;
+  --card: #FFFFFF;
+  --popover: #FFFFFF;
+  --foreground: #142647;
+  --card-foreground: #142647;
+  --popover-foreground: #142647;
+  --secondary: #E4EEFF;
+  --secondary-foreground: #142647;
+  --muted: #E4EEFF;
+  --muted-foreground: #3D5074;
+  --border: #D3DDF0;
+  --input: #D3DDF0;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #142647;
+  --sidebar-border: #D3DDF0;
+  --sidebar-muted: #3D5074;
+  --sidebar-hover: #E4EEFF;
+  --background-subtle: #EEF4FF;
+  --border-soft: #DDE5F4;
+  --text-label: #3D5074;
+  --text-soft: #3D5074;
+  --text-faint: #3D5074;
+  --surface-raised: #FFFFFF;
+  --surface-sunken: #EEF4FF;
+  --divider: #DDE5F4;
+  --border-strong: #5F7194;
+  --text-tertiary: #405477;
+  --premium-backdrop: radial-gradient(60% 55% at 8% 92%, #BFEAF6 0%, transparent 70%), radial-gradient(50% 50% at 96% 8%, #D2CBFA 0%, transparent 70%), radial-gradient(45% 40% at 40% 35%, #C3DCFF 0%, transparent 70%), linear-gradient(135deg, #D6EBFF 0%, #EAF4FF 45%, #E2DAFB 100%);
+  --premium-button: linear-gradient(155deg, #2A66D9, #174AC4);
+}
+
+:root[data-theme="dark"][data-style="premium"]:not([data-contrast]) {
+  --background: #0B1226;
+  --page: #0B1226;
+  --card: #151E38;
+  --popover: #1B2644;
+  --foreground: #EAF0FF;
+  --card-foreground: #EAF0FF;
+  --popover-foreground: #EAF0FF;
+  --secondary: #22305A;
+  --secondary-foreground: #EAF0FF;
+  --muted: #22305A;
+  --muted-foreground: #B9C6E6;
+  --border: #2C3A63;
+  --input: #2C3A63;
+  --sidebar: #151E38;
+  --sidebar-foreground: #EAF0FF;
+  --sidebar-border: #2C3A63;
+  --sidebar-muted: #B9C6E6;
+  --sidebar-hover: #22305A;
+  --background-subtle: #101831;
+  --border-soft: #26335A;
+  --text-label: #B9C6E6;
+  --text-soft: #B9C6E6;
+  --text-faint: #B9C6E6;
+  --surface-raised: #1B2644;
+  --surface-sunken: #101831;
+  --divider: #26335A;
+  --border-strong: #7684AD;
+  --text-tertiary: #A8B6DB;
+  --premium-backdrop: radial-gradient(60% 55% at 8% 92%, #0E3445 0%, transparent 70%), radial-gradient(50% 50% at 96% 8%, #2A1F57 0%, transparent 70%), radial-gradient(45% 40% at 40% 35%, #12305C 0%, transparent 70%), linear-gradient(135deg, #0B1226 0%, #14285A 45%, #221A4A 100%);
+  --premium-button: linear-gradient(155deg, #A6C6FF, #7DA9FA);
+}
+
+:root[data-style="premium"]:is([data-transparency="solid"], [data-contrast="high"]),
+:root[data-theme="dark"][data-style="premium"]:is([data-transparency="solid"], [data-contrast="high"]) {
+  --style-floating-bg: var(--surface-raised);
+  --style-floating-bg-canvas: var(--surface-raised);
+  --style-blur: none;
+  --style-floating-border: 1px solid var(--border);
+  --style-highlight: 0 0 0 0 transparent;
+  --style-sidebar-bg: var(--surface-raised);
+  --style-chart-tooltip-bg: var(--surface-raised);
+  --style-chart-tooltip-blur: none;
+  --style-card-bg: var(--surface);
+  --style-card-border: 1px solid var(--border);
+  --style-header-rest-bg: var(--surface-raised);
+}
+
+@media (prefers-contrast: more) {
+  :root[data-style="premium"],
+  :root[data-theme="dark"][data-style="premium"] {
+    --style-floating-bg: var(--surface-raised);
+    --style-floating-bg-canvas: var(--surface-raised);
+    --style-blur: none;
+    --style-floating-border: 1px solid var(--border);
+    --style-highlight: 0 0 0 0 transparent;
+    --style-sidebar-bg: var(--surface-raised);
+    --style-chart-tooltip-bg: var(--surface-raised);
+    --style-chart-tooltip-blur: none;
+    --style-card-bg: var(--surface);
+    --style-card-border: 1px solid var(--border);
+    --style-header-rest-bg: var(--surface-raised);
+  }
+
+  :root[data-style="premium"] body {
+    background-image: none !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-style="premium"],
+  :root[data-theme="dark"][data-style="premium"] {
+    --style-floating-bg: var(--surface-raised);
+    --style-floating-bg-canvas: var(--surface-raised);
+    --style-blur: none;
+    --style-floating-border: 1px solid var(--border);
+    --style-highlight: 0 0 0 0 transparent;
+    --style-sidebar-bg: var(--surface-raised);
+    --style-chart-tooltip-bg: var(--surface-raised);
+    --style-chart-tooltip-blur: none;
+    --style-card-bg: var(--surface);
+    --style-card-border: 1px solid var(--border);
+    --style-header-rest-bg: var(--surface-raised);
+  }
+
+  :root[data-style="premium"] body {
+    background-image: none !important;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-style="premium"],
+  :root[data-theme="dark"][data-style="premium"] {
+    --style-floating-bg: var(--surface-raised);
+    --style-floating-bg-canvas: var(--surface-raised);
+    --style-blur: none;
+    --style-floating-border: 1px solid var(--border);
+    --style-highlight: 0 0 0 0 transparent;
+    --style-sidebar-bg: var(--surface-raised);
+    --style-chart-tooltip-bg: var(--surface-raised);
+    --style-chart-tooltip-blur: none;
+    --style-card-bg: var(--surface);
+    --style-card-border: 1px solid var(--border);
+    --style-header-rest-bg: var(--surface-raised);
+  }
+
+  :root[data-style="premium"] body {
+    background-image: none !important;
+  }
 }
 
 /* D-26-5 — tertiary text on a floating layer is promoted to secondary in
@@ -9737,4 +9997,103 @@ tr:has([data-out-of-view]) td,
   .today-hero__counts li {
     padding: 0 10px;
   }
+}
+
+/* ------------------------------------------------------------------------- */
+/* BRD 102.3 — Liquid Glass — Premium: the look                               */
+/* ------------------------------------------------------------------------- */
+
+/* FR-102.3-08: a still backdrop. A person's own background image, High contrast and Solid replace it. */
+:root[data-style="premium"]:not([data-bg-image]):not([data-contrast]):not([data-transparency="solid"]) body {
+  background-image: var(--premium-backdrop);
+  background-attachment: fixed;
+}
+
+/* D-102.3-2, NFR-102.3-02: frost the outer cards only; a card inside a card keeps no blur of its own. */
+:root[data-style="premium"] .MuiCard-root:not(.MuiCard-root .MuiCard-root) {
+  backdrop-filter: var(--style-blur);
+  -webkit-backdrop-filter: var(--style-blur);
+}
+
+/* FR-102.3-09 */
+:root[data-style="premium"]:not([data-contrast]) .MuiButton-contained.MuiButton-colorPrimary:not(.Mui-disabled) {
+  background-image: var(--premium-button);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45), 0 4px 12px rgba(32, 80, 181, 0.22);
+}
+
+:root[data-style="premium"] .app-sidebar .Mui-selected .MuiListItemIcon-root {
+  color: inherit;
+}
+
+/* FR-102.3-10: on a computer the sidebar floats and the header is a rounded glass bar. */
+@media (min-width: 900px) {
+  :root[data-style="premium"] .MuiDrawer-docked {
+    margin-right: 12px;
+  }
+
+  :root[data-style="premium"] .MuiDrawer-docked > .app-sidebar {
+    top: 12px;
+    bottom: 12px;
+    left: 12px;
+    height: auto;
+    border: var(--style-floating-border);
+    border-radius: var(--style-radius-card);
+    box-shadow: var(--style-highlight), var(--style-shadow-rest);
+  }
+
+  :root[data-style="premium"] .app-header {
+    top: 12px;
+    width: auto;
+    margin: 12px 12px 0;
+    border: var(--style-floating-border);
+    border-radius: var(--style-radius-chip);
+    box-shadow: var(--style-highlight), var(--style-shadow-rest);
+    background: var(--style-floating-bg) !important;
+    backdrop-filter: var(--style-blur) !important;
+    -webkit-backdrop-filter: var(--style-blur) !important;
+  }
+
+  /* FR-102.3-11: the head stays while the rows of a long table scroll. */
+  :root[data-style="premium"] .MuiTableContainer-root {
+    max-height: 70vh;
+    overflow: auto;
+  }
+
+  :root[data-style="premium"] .MuiTableContainer-root .MuiTableHead-root .MuiTableCell-root {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: var(--surface-sunken);
+  }
+}
+
+/* A phone: smaller corners (BRD 2.2 F-10) and a solid drawer, as in Liquid Glass. */
+@media (max-width: 599.95px) {
+  :root[data-style="premium"] {
+    --style-radius-card: 18px;
+  }
+
+  :root[data-style="premium"] .MuiDrawer-paper {
+    background: var(--surface-raised) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+/* The current page is a filled blue here, so what sits on it takes its text colour; the bottom bar has no fill, so it takes the blue. */
+:root[data-style="premium"] .app-sidebar .Mui-selected > span[aria-hidden] {
+  color: inherit !important;
+}
+
+:root[data-style="premium"] .bottom-nav-item--active {
+  color: var(--primary);
+}
+
+/* Today's sticky counts are a glass pill, not a flat band across the backdrop. */
+:root[data-style="premium"] .today-summary {
+  padding-inline: 16px;
+  border-radius: var(--style-radius-control);
+  background: var(--style-floating-bg) !important;
+  backdrop-filter: var(--style-blur);
+  -webkit-backdrop-filter: var(--style-blur);
 }

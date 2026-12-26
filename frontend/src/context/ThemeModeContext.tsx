@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
-import { accentOptions, backgroundTones, createAppTheme, effectiveFontStack, effectiveFontsToLoad, effectiveHeadingStack, fontFamilies, interfaceStyles, matchPreset, type AccentId, type BackgroundToneId, type Density, type FontFamilyId, type InterfaceStyleId, type StoredThemePreset, type ThemePresetDefinition } from '../theme';
-import { orbitBrand, orbitCurrentPage, styleTokens } from '../design/tokens';
+import { accentOptions, backgroundTones, createAppTheme, effectiveFontStack, effectiveFontsToLoad, effectiveHeadingStack, fontFamilies, interfaceStyles, isThemeStyle, matchPreset, type AccentId, type BackgroundToneId, type Density, type FontFamilyId, type InterfaceStyleId, type StoredThemePreset, type ThemePresetDefinition } from '../theme';
+import { ownPalettes, styleTokens } from '../design/tokens';
 import { loadFont } from '../fonts';
 import { getAppearancePreferences, updateAppearancePreferences } from '../api/preferencesApi';
 import { toSettings, toWire } from './appearance-mapping';
@@ -28,6 +28,8 @@ export type ThemeSettings = {
   highContrast: boolean;
   /** FR-39.4 — asks for less motion than the OS preference, never more. */
   reduceMotion: boolean;
+  /** BRD 102.3 — Liquid Glass — Premium with opaque surfaces. Kept for that style; other styles ignore it. */
+  solidSurfaces: boolean;
 };
 
 const STORAGE_KEY = 'vms-theme-settings';
@@ -60,6 +62,7 @@ const DEFAULT_SETTINGS: ThemeSettings = {
   interfaceStyle: 'modern',
   highContrast: false,
   reduceMotion: false,
+  solidSurfaces: false,
 };
 
 /**
@@ -202,6 +205,7 @@ function initialSettings(): ThemeSettings {
         interfaceStyle: cachedStyle(parsed.interfaceStyle),
         highContrast: parsed.highContrast === true,
         reduceMotion: parsed.reduceMotion === true,
+        solidSurfaces: parsed.solidSurfaces === true,
       };
     }
     const legacyMode = localStorage.getItem(LEGACY_MODE_KEY);
@@ -349,9 +353,9 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     }
     // FR-40: absent when neutral, so the default costs no selector work and an
     // absent attribute unambiguously means "the surfaces that shipped before".
-    // FR-102.2-06: Orbit paints its own surfaces; the kept tone comes back with another style.
-    const orbit = styleTokens[settings.interfaceStyle][resolvedMode].neutralSet === 'orbit';
-    if (settings.backgroundTone === 'neutral' || orbit) {
+    // FR-102.2-06, BRD 102.3: Orbit and Premium paint their own surfaces; the kept tone comes back with another style.
+    const own = ownPalettes[styleTokens[settings.interfaceStyle][resolvedMode].neutralSet];
+    if (settings.backgroundTone === 'neutral' || own) {
       delete root.dataset.tone;
     } else {
       root.dataset.tone = settings.backgroundTone;
@@ -361,6 +365,12 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     // high contrast: the stylesheet turns glass solid under high contrast
     // (D-26-6), and the shape and density stay the user's choice.
     root.dataset.style = settings.interfaceStyle;
+    // BRD 102.3 (FR-102.3-06): the Solid choice; the stylesheet reads it in the Premium style only.
+    if (settings.solidSurfaces) {
+      root.dataset.transparency = 'solid';
+    } else {
+      delete root.dataset.transparency;
+    }
     // The accent's CSS variables (FR-18.3). Inline custom properties win over
     // both the :root defaults and the [data-theme="dark"] block, so the
     // chosen ramp applies in either mode.
@@ -379,7 +389,7 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     // BRD 43 (D-43-4): headings may use a Display or Handwriting font while body text stays readable.
     root.style.setProperty('--font-heading', effectiveHeadingStack(settings.fontFamily, settings.interfaceStyle));
 
-    const accent = orbit ? orbitBrand[resolvedMode] : accentOptions[settings.accent][resolvedMode];
+    const accent = own ? own.brand[resolvedMode] : accentOptions[settings.accent][resolvedMode];
     const accentStrong = resolvedMode === 'dark' ? accent.hover : accent.pressed;
     const accentMain = settings.highContrast ? accentStrong : accent.main;
     root.style.setProperty('--primary', accentMain);
@@ -389,8 +399,8 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     root.style.setProperty('--accent-foreground', accent.tintForeground);
     root.style.setProperty('--sidebar-primary', accentMain);
     root.style.setProperty('--sidebar-primary-foreground', accent.contrastText);
-    // D-102.2-4: in Orbit the current page is dark, not the accent tint.
-    const current = orbit ? orbitCurrentPage[resolvedMode] : null;
+    // D-102.2-4, BRD 102.3: Orbit and Premium mark the current page with their own fill, not the accent tint.
+    const current = own ? own.currentPage[resolvedMode] : null;
     root.style.setProperty('--sidebar-accent', current?.bg ?? accent.tint);
     root.style.setProperty('--sidebar-accent-foreground', current?.fg ?? accent.tintForeground);
     root.style.setProperty('--sidebar-ring', accentMain);
@@ -488,12 +498,12 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
   // look on its way to the one the user picked.
   const applyPreset = useCallback(({ mode, accent, style }: ThemePresetDefinition) => {
     userTouched.current = true;
-    // D-102.2-6: another theme card takes Orbit off again, back to Modern.
+    // D-102.2-6, FR-102.3-04: another theme card takes a theme's own style off again, back to Modern.
     setSettings((current) => ({
       ...current,
       mode,
       accent: accent ?? current.accent,
-      interfaceStyle: style ?? (current.interfaceStyle === 'orbit' ? 'modern' : current.interfaceStyle),
+      interfaceStyle: style ?? (isThemeStyle(current.interfaceStyle) ? 'modern' : current.interfaceStyle),
     }));
   }, []);
 

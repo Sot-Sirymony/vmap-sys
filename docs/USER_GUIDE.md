@@ -2359,3 +2359,13 @@ In **Settings → Appearance → Theme**, choose **Orbit** (navy and electric bl
 - Your reminders and Daily Log sit side by side on a wide screen, and one above the other on a phone.
 - Orbit uses its own blue. Your accent and background are kept for the other styles.
 - To go back, choose another theme. **Undo** brings Orbit back.
+
+## The Liquid Glass — Premium theme (V102.3)
+
+In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Premium**. You can also pick it under
+**Interface style** and keep Light, Dark or System.
+
+- Under **Interface style**, **Transparency** switches between **Glass** and **Solid**. Solid is easier to read.
+- It stays solid while High contrast is on, or when your device asks for less transparency or more contrast.
+- It uses its own blue. Your accent and background are kept for the other styles.
+- To go back, choose another theme. **Undo** brings it back.

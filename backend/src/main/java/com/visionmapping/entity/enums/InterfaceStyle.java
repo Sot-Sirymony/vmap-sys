@@ -46,5 +46,11 @@ public enum InterfaceStyle {
      * BRD 102.2: navy and electric blue, a dark current page and a banner on
      * Today. Opt-in only; no account is moved to it.
      */
-    ORBIT
+    ORBIT,
+
+    /**
+     * BRD 102.3: "Liquid Glass — Premium": translucent cards over a soft gradient,
+     * a floating sidebar and Sapphire Blue. Opt-in only; no account is moved to it.
+     */
+    LIQUID_GLASS_PREMIUM
 }

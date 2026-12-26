@@ -21,7 +21,7 @@
 > The running app was not used.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v102.3.0 · **Status:** Decisions D-102.3-1 to D-102.3-8 answered by
-> the product owner (each with option A, 26 Dec 2026); not built, and building is not approved · **Date:** 26 Dec 2026
+> the product owner (each with option A, 26 Dec 2026); **built** (all three phases, 26 Dec 2026); Khmer review, UAT (`docs/UAT_V102.3.md`) and the phone scrolling speed (NFR-102.3-02) to do · **Date:** 26 Dec 2026
 
 ---
 

@@ -187,6 +187,20 @@ Orbit is an opt-in interface style. The rules above still hold for every other s
 
 Still true in Orbit: nothing below 12px (13px Khmer), one primary button, 32px / 44px controls, status in words.
 
+## Liquid Glass — Premium style (BRD 102.3)
+
+An opt-in interface style. The rules above still hold for every other style; inside this one only, these differ:
+
+- **Own blue and surfaces.** Sapphire `#174EC0`, its own neutrals, light and dark. The saved accent and background are kept.
+- **Frosted content.** Cards are translucent (72%) with a 24px blur, over a still sky blue, cyan and lavender gradient.
+  Cards inside cards have no blur of their own.
+- **Glossy primary button** with a blue gradient; the current page is a filled blue.
+- **Shape.** Cards and sidebar 24px (18px on a phone), fields 14px, buttons and header fully round.
+- **Solid.** The person's Solid choice, High contrast and the system's transparency or contrast settings remove the
+  glass and the gradient.
+
+Still true: 4.5:1 text on any part of the backdrop, one primary button, 32px / 44px controls, status in words.
+
 ## Decisions Log
 | Date | Decision | Rationale |
 |------|----------|-----------|
@@ -212,3 +226,4 @@ Still true in Orbit: nothing below 12px (13px Khmer), one primary button, 32px /
 | 2026-12-24 | V99: Today has one block for a new person, with the only primary button, until the first task exists | FR-99-12 to FR-99-15; `components/today/FirstPlanBlock.tsx`, checked by `e2e/firstMinutesV99.e2e.ts`. |
 | 2026-12-25 | V105: round buttons, 32px on a computer and 44px on a phone (D-105-2); the dark values are the ones in the code (D-105-3); status and priority words in sentence case (D-105-4); moonshot violet, area dots and the priority scale are the only colours that are not states (D-105-5) | BRD V105.0.0, recommended answers, taken because all phases were asked for; `no-hardcoded-style.test.ts` and `e2e/oneLookV105.e2e.ts` guard them. |
 | 2026-12-26 | Orbit added as an opt-in style with a navy wave banner on Today, its own blue and a dark current page | BRD V102.2.0, all seven recommended answers; `tokens.ts`, `TodayHero.tsx`, checked by `e2e/orbitV102_2.e2e.ts`. |
+| 2026-12-26 | Liquid Glass — Premium added as an opt-in style with frosted content cards and a gradient backdrop, beside the existing Liquid Glass | BRD V102.3.0, all eight recommended answers; `tokens.ts`, `global.css`, checked by `e2e/glassPremiumV102_3.e2e.ts`. |

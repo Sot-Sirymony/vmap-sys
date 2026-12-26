@@ -275,10 +275,12 @@ export function cssVariables(mode: Mode): Record<string, string> {
  *            status lozenges, monospace record codes, one reserved accent
  *   orbit    BRD 102.2: its own neutrals and blue, a dark current page and a
  *            banner on Today. Opt-in only
+ *   premium  BRD 102.3 "Liquid Glass — Premium": translucent cards over a soft
+ *            gradient, a floating sidebar and Sapphire Blue. Opt-in only
  */
-export type InterfaceStyle = 'modern' | 'classic' | 'glass' | 'tracker' | 'orbit';
+export type InterfaceStyle = 'modern' | 'classic' | 'glass' | 'tracker' | 'orbit' | 'premium';
 
-export const INTERFACE_STYLES: readonly InterfaceStyle[] = ['modern', 'classic', 'glass', 'tracker', 'orbit'];
+export const INTERFACE_STYLES: readonly InterfaceStyle[] = ['modern', 'classic', 'glass', 'tracker', 'orbit', 'premium'];
 
 /**
  * BRD 41 §3.10 — Tracker's font stacks. Inter is self-hosted already
@@ -392,7 +394,7 @@ export type StyleTokens = {
   /** Secondary (neutral) buttons: outlined, or a subtle grey fill with no border (Tracker §4.5). */
   neutralButton: 'outline' | 'subtle';
   /** Which neutral set the MUI palette uses: the base neutrals, Tracker's (§3.2) or Orbit's (BRD 102.2). */
-  neutralSet: 'base' | 'tracker' | 'orbit';
+  neutralSet: 'base' | 'tracker' | 'orbit' | 'premium';
   /** Body text (MUI body1): size in rem and unitless line height (§3.10: Tracker 14px / 20px). */
   bodySize: string;
   bodyLineHeight: number;
@@ -613,6 +615,42 @@ const orbitLight: StyleTokens = {
 };
 
 /**
+ * BRD 102.3 — Liquid Glass — Premium. The one style whose content cards are
+ * translucent (D-102.3-2). Its colours are `premiumNeutrals` and `premiumBrand`.
+ */
+const premiumLight: StyleTokens = {
+  ...modernLight,
+  radiusControl: 14,
+  radiusCard: 24,
+  radiusDialog: 24,
+  radiusMenu: 16,
+  header: 'breadcrumbs',
+  shadowRest: '0 8px 28px rgba(37, 68, 128, 0.08)',
+  shadowHover: '0 12px 32px rgba(37, 68, 128, 0.14)',
+  shadowOverlay: '0 28px 64px -12px rgba(20, 38, 71, 0.28)',
+  cardBg: 'color-mix(in srgb, var(--surface) 72%, transparent)',
+  cardBorder: '1px solid rgba(255, 255, 255, 0.66)',
+  floatingBg: 'color-mix(in srgb, var(--surface) 82%, transparent)',
+  floatingBgCanvas: 'color-mix(in srgb, var(--surface) 72%, transparent)',
+  blur: 'blur(24px) saturate(1.4)',
+  floatingBorder: '1px solid rgba(255, 255, 255, 0.66)',
+  highlight: 'inset 0 1px 1px rgba(255, 255, 255, 0.60)',
+  sidebarBg: 'color-mix(in srgb, var(--surface) 72%, transparent)',
+  headerRestBg: 'color-mix(in srgb, var(--surface) 72%, transparent)',
+  heatRadius: 5,
+  floatingTextTertiary: 'var(--muted-foreground)',
+  chartBarRadius: 6,
+  chartTooltipBg: 'color-mix(in srgb, var(--surface) 82%, transparent)',
+  chartTooltipBlur: 'blur(24px) saturate(1.4)',
+  chartTooltipRadius: 16,
+  tableHeadBg: 'var(--surface-sunken)',
+  floatingAlpha: 0.82,
+  floatingCanvasAlpha: 0.72,
+  scrimAlpha: 0.3,
+  neutralSet: 'premium',
+};
+
+/**
  * `styleTokens[style][mode]` (BRD 26 §3). global.css carries the same values as
  * `--style-*` variables; `style-tokens.test.ts` keeps the two equal.
  */
@@ -676,6 +714,19 @@ export const styleTokens: Record<InterfaceStyle, Record<Mode, StyleTokens>> = {
       shadowOverlay: '0 16px 40px rgba(0, 0, 0, 0.55)',
       hoverBorder: 'var(--border-strong)',
       floatingTextTertiary: 'var(--muted-foreground)',
+    },
+  },
+  premium: {
+    light: premiumLight,
+    dark: {
+      ...premiumLight,
+      shadowRest: '0 8px 28px rgba(0, 0, 0, 0.35)',
+      shadowHover: '0 12px 32px rgba(0, 0, 0, 0.45)',
+      shadowOverlay: '0 28px 64px -12px rgba(0, 0, 0, 0.70)',
+      cardBorder: '1px solid rgba(255, 255, 255, 0.12)',
+      floatingBorder: '1px solid rgba(255, 255, 255, 0.12)',
+      highlight: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
+      hoverBorder: 'var(--border-strong)',
     },
   },
 };
@@ -810,6 +861,130 @@ export function orbitNeutralCssVariables(mode: Mode): Record<string, string> {
   };
 }
 
+/* ------------------------------------------------------------------------- */
+/* BRD 102.3 — Liquid Glass — Premium: neutrals, Sapphire Blue and backdrop   */
+/* ------------------------------------------------------------------------- */
+
+export const premiumNeutrals: Record<Mode, NeutralTokens & { hovered: string }> = {
+  light: {
+    canvas: '#E6EEFF',
+    surface: '#FFFFFF',
+    surfaceRaised: '#FFFFFF',
+    surfaceSunken: '#EEF4FF',
+    hovered: '#E4EEFF',
+    border: '#D3DDF0',
+    divider: '#DDE5F4',
+    borderStrong: '#5F7194',
+    textPrimary: '#142647',
+    textSecondary: '#3D5074',
+    textTertiary: '#405477',
+  },
+  dark: {
+    canvas: '#0B1226',
+    surface: '#151E38',
+    surfaceRaised: '#1B2644',
+    surfaceSunken: '#101831',
+    hovered: '#22305A',
+    border: '#2C3A63',
+    divider: '#26335A',
+    borderStrong: '#7684AD',
+    textPrimary: '#EAF0FF',
+    textSecondary: '#B9C6E6',
+    textTertiary: '#A8B6DB',
+  },
+};
+
+export const premiumBrand = {
+  light: { main: '#174EC0', hover: '#1645AE', pressed: '#123A94', contrastText: '#ffffff', tint: '#E4EEFF', tintForeground: '#143A85' },
+  dark: { main: '#8AB4FF', hover: '#AECBFF', pressed: '#6D9BF0', contrastText: '#08142B', tint: '#1E2F5C', tintForeground: '#C9DBFF' },
+} as const;
+
+export const premiumCurrentPage: Record<Mode, { bg: string; fg: string; icon: string }> = {
+  light: { bg: '#174EC0', fg: '#FFFFFF', icon: '#FFFFFF' },
+  dark: { bg: '#2A4C9B', fg: '#FFFFFF', icon: '#FFFFFF' },
+};
+
+/** The primary button's glossy gradient (FR-102.3-09): the text passes 4.5:1 on both ends. */
+export const premiumButtonStops: Record<Mode, readonly [string, string]> = {
+  light: ['#2A66D9', '#174AC4'],
+  dark: ['#A6C6FF', '#7DA9FA'],
+};
+
+/** Every colour of the page background (FR-102.3-08). The contrast test reads them. */
+export const premiumBackdropStops: Record<Mode, readonly string[]> = {
+  light: ['#D6EBFF', '#EAF4FF', '#E2DAFB', '#BFEAF6', '#D2CBFA', '#C3DCFF'],
+  dark: ['#0B1226', '#14285A', '#221A4A', '#0E3445', '#2A1F57', '#12305C'],
+};
+
+function premiumBackdrop(mode: Mode): string {
+  const [from, via, to, low, high, side] = premiumBackdropStops[mode];
+  return [
+    `radial-gradient(60% 55% at 8% 92%, ${low} 0%, transparent 70%)`,
+    `radial-gradient(50% 50% at 96% 8%, ${high} 0%, transparent 70%)`,
+    `radial-gradient(45% 40% at 40% 35%, ${side} 0%, transparent 70%)`,
+    `linear-gradient(135deg, ${from} 0%, ${via} 45%, ${to} 100%)`,
+  ].join(', ');
+}
+
+export function premiumNeutralSelector(mode: Mode): string {
+  return mode === 'light'
+    ? ':root[data-style="premium"]:not([data-contrast])'
+    : ':root[data-theme="dark"][data-style="premium"]:not([data-contrast])';
+}
+
+/** Surface, text and line variables of a theme that brings its own neutrals. */
+function ownNeutralCssVariables(n: NeutralTokens & { hovered: string }): Record<string, string> {
+  return {
+    '--background': n.canvas,
+    '--page': n.canvas,
+    '--card': n.surface,
+    '--popover': n.surfaceRaised,
+    '--foreground': n.textPrimary,
+    '--card-foreground': n.textPrimary,
+    '--popover-foreground': n.textPrimary,
+    '--secondary': n.hovered,
+    '--secondary-foreground': n.textPrimary,
+    '--muted': n.hovered,
+    '--muted-foreground': n.textSecondary,
+    '--border': n.border,
+    '--input': n.border,
+    '--sidebar': n.surface,
+    '--sidebar-foreground': n.textPrimary,
+    '--sidebar-border': n.border,
+    '--sidebar-muted': n.textSecondary,
+    '--sidebar-hover': n.hovered,
+    '--background-subtle': n.surfaceSunken,
+    '--border-soft': n.divider,
+    '--text-label': n.textSecondary,
+    '--text-soft': n.textSecondary,
+    '--text-faint': n.textSecondary,
+    '--surface-raised': n.surfaceRaised,
+    '--surface-sunken': n.surfaceSunken,
+    '--divider': n.divider,
+    '--border-strong': n.borderStrong,
+    '--text-tertiary': n.textTertiary,
+  };
+}
+
+export function premiumNeutralCssVariables(mode: Mode): Record<string, string> {
+  const [from, to] = premiumButtonStops[mode];
+  return {
+    ...ownNeutralCssVariables(premiumNeutrals[mode]),
+    '--premium-backdrop': premiumBackdrop(mode),
+    '--premium-button': `linear-gradient(155deg, ${from}, ${to})`,
+  };
+}
+
+/** The styles that bring their own colours, by neutral set; the others use the accent and tone. */
+export const ownPalettes: Partial<Record<StyleTokens['neutralSet'], {
+  neutrals: Record<Mode, NeutralTokens & { hovered: string }>;
+  brand: typeof orbitBrand | typeof premiumBrand;
+  currentPage: Record<Mode, { bg: string; fg: string; icon: string }>;
+}>> = {
+  orbit: { neutrals: orbitNeutrals, brand: orbitBrand, currentPage: orbitCurrentPage },
+  premium: { neutrals: premiumNeutrals, brand: premiumBrand, currentPage: premiumCurrentPage },
+};
+
 /** The selector of the Tracker neutral block: Neutral tone, no High contrast. */
 export function trackerNeutralSelector(mode: Mode): string {
   return mode === 'light'
@@ -905,6 +1080,14 @@ export const glassFallback: Record<string, string> = {
   '--style-sidebar-bg': 'var(--surface-raised)',
   '--style-chart-tooltip-bg': 'var(--surface-raised)',
   '--style-chart-tooltip-blur': 'none',
+};
+
+/** BRD 102.3: Premium's Solid look also makes its cards and resting header opaque. */
+export const premiumSolid: Record<string, string> = {
+  ...glassFallback,
+  '--style-card-bg': 'var(--surface)',
+  '--style-card-border': '1px solid var(--border)',
+  '--style-header-rest-bg': 'var(--surface-raised)',
 };
 
 const px = (value: number) => `${value}px`;
