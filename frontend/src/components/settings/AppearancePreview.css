@@ -1,0 +1,92 @@
+/* V123 (FR-123-10): Focus mode, a soft blue toggle that turns dark while on. */
+.focus-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-button);
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-family: var(--font-button, inherit);
+  font-size: var(--font-meta);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.focus-toggle:hover {
+  border-color: currentColor;
+}
+
+.focus-toggle[aria-pressed='true'] {
+  background: var(--accent-foreground);
+  color: var(--accent);
+}
+
+@media (pointer: coarse), (max-width: 599.95px) {
+  .focus-toggle {
+    min-height: 44px;
+  }
+}
+
+/* V123 (FR-123-12): the Appearance preview. */
+.appearance-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.appearance-preview__actions,
+.appearance-preview__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.appearance-preview__foot {
+  justify-content: space-between;
+}
+
+/* The destructive action stands apart from the other two. */
+.appearance-preview__actions > :last-child {
+  margin-inline-start: auto;
+}
+
+.appearance-preview__tasks {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--font-body-sm);
+}
+
+.appearance-preview__tasks th {
+  background: var(--surface-sunken);
+  color: var(--muted-foreground);
+  font-size: var(--font-caption);
+  font-weight: 600;
+}
+
+.appearance-preview__tasks :is(th, td) {
+  border-bottom: 1px solid var(--border);
+}
+
+.appearance-preview__tasks tbody tr:hover {
+  background: var(--page);
+}
+
+.appearance-preview__tasks :is(th, td):last-child {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.appearance-preview__message {
+  color: var(--muted-foreground);
+  font-size: var(--font-meta);
+}
+
+.appearance-preview__message:empty {
+  display: none;
+}

@@ -2397,3 +2397,12 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
   **Move to…** in ⋮.
 - **See more rows:** choose **Compact** in **View**. It is kept for this tree on this device.
 - **Keyboard:** ↑ ↓ move, → ← open and close, **Space** ticks a task, **Enter** renames, **N** adds, **/** finds.
+
+## Buttons, status and priority (V123)
+
+- A **status** shows as a colour, a sign and a word: In progress (blue circle), Blocked (rose, prohibited), Completed
+  (green check), Waiting (amber clock).
+- A **priority** shows bars: one for Low, two for Medium, three for High; Critical has a triangle.
+- A button that deletes something for good is red text with a bin, and always asks first.
+- In **Appearance**, the preview works: try a status and a priority, **Delete** with **Undo**, and **Focus mode**.
+  Nothing in the preview is saved to your plan.

@@ -1,0 +1,110 @@
+/* V123 (FR-123-07): the priority colours, the same values as priorityTones in design/tokens.ts. */
+:root {
+  --radius-status: 8px;
+  --pr-low-bg: #F0F3F7;
+  --pr-low-fg: #506078;
+  --pr-medium-bg: #F1EDFF;
+  --pr-medium-fg: #6441BC;
+  --pr-high-bg: #FFF0E4;
+  --pr-high-fg: #A84008;
+  --pr-critical-bg: #FFE9EC;
+  --pr-critical-fg: #B31731;
+}
+
+:root[data-theme="dark"] {
+  --pr-low-bg: #2A303A;
+  --pr-low-fg: #AEBBD0;
+  --pr-medium-bg: #2D2745;
+  --pr-medium-fg: #BCA6FF;
+  --pr-high-bg: #3B2A1E;
+  --pr-high-fg: #FFAE74;
+  --pr-critical-bg: #3C2229;
+  --pr-critical-fg: #FF8F9E;
+}
+
+/* V123: status and priority chips (FR-123-05 to FR-123-08). Colours come from
+   the component; the shape and size are the same in every interface style. */
+.state-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-status);
+  font-size: var(--font-meta);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.state-chip svg {
+  flex: none;
+}
+
+/* A chip that is a choice: a button with a clear selected state (FR-123-09). */
+button.state-chip {
+  min-height: 34px;
+  padding: 0 11px;
+  font-family: var(--font-button, inherit);
+  cursor: pointer;
+}
+
+button.state-chip:hover {
+  border-color: currentColor;
+}
+
+button.state-chip:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+  border-radius: var(--radius-status);
+}
+
+button.state-chip[aria-pressed='true'] {
+  border-color: var(--ring);
+  outline: 1px solid var(--ring);
+}
+
+@media (pointer: coarse), (max-width: 599.95px) {
+  button.state-chip {
+    min-height: 44px;
+  }
+}
+
+.choice-chips {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice-chips legend {
+  padding: 0;
+  margin-bottom: 8px;
+  color: var(--text-label);
+  font-size: var(--font-meta);
+  font-weight: 600;
+}
+
+.choice-chips > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Tables keep their widths (V96, V97): the same chip, a little tighter. */
+.data-table .state-chip {
+  gap: 3px;
+  padding: 0 4px;
+  font-size: var(--font-caption);
+}
+
+.data-table .state-chip svg {
+  width: 14px;
+  height: 14px;
+}
+
+.data-table .status-menu-button {
+  white-space: nowrap;
+}

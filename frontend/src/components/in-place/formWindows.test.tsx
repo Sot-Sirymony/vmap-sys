@@ -79,7 +79,8 @@ describe('what opens over the page (V121)', { timeout: 30000 }, () => {
   it('shows the list page’s own form, saves it and offers to show what was added', async () => {
     const user = show();
     await user.click(screen.getByRole('button', { name: 'Add partner here' }));
-    const form = await screen.findByRole('dialog', { name: 'Add partner' });
+    // The first opening loads the window and the page on demand, which can outlast the default second on a busy runner.
+    const form = await screen.findByRole('dialog', { name: 'Add partner' }, { timeout: 10000 });
     expect(currentLocation()).toBe('/today');
 
     await user.type(within(form).getByRole('textbox', { name: /^Name/ }), 'Dr Mentor');

@@ -8429,7 +8429,7 @@ export const km: Record<string, string> = {
   'Close {name}': 'បិទ {name}',
   'Join code copied.': 'បានចម្លងលេខកូដចូលរួម។',
   'The code could not be copied. Select it and copy it yourself.': 'មិនអាចចម្លងលេខកូដបានទេ។ សូមជ្រើសរើស ហើយចម្លងដោយខ្លួនឯង។',
-  'Copy the join code of {name}': 'ចម្លងលេខកូដចូលរួមរបស់ {name}',
+  'Copy the join code of {name}': 'ចម្លង លេខកូដចូលរួមរបស់ {name}',
   'Sign-in and access': 'ការចូលប្រព័ន្ធ និងសិទ្ធិចូលប្រើ',
   'Accounts and roles': 'គណនី និងតួនាទី',
   'Settings and content': 'ការកំណត់ និងមាតិកា',
@@ -8601,4 +8601,13 @@ export const km: Record<string, string> = {
   'Drag a row by its handle to move it among its siblings.': 'អូសចំណុចកាន់របស់ជួរ ដើម្បីផ្លាស់ទីវាក្នុងចំណោមជួរដែលនៅកម្រិតដូចគ្នា។',
   'Tap the circle to complete a task · tap a title to open it · tap the arrow to open or close · tap the status to change it · ⋮ for more, such as Move up': 'ចុចរង្វង់ដើម្បីបញ្ចប់កិច្ចការ · ចុចចំណងជើងដើម្បីបើក · ចុចព្រួញដើម្បីបើក ឬបិទ · ចុចស្ថានភាពដើម្បីប្តូរ · ⋮ សម្រាប់ជម្រើសផ្សេងទៀត ដូចជា ផ្លាស់ទីឡើងលើ',
   'A press on a title now opens it. To rename, press Enter on the row, or use Rename in ⋮.': 'ឥឡូវនេះ ការចុចលើចំណងជើងនឹងបើកវា។ ដើម្បីប្តូរឈ្មោះ សូមចុច Enter លើជួរ ឬប្រើ ប្តូរឈ្មោះ ក្នុង ⋮។',
+
+  // V123 (BRD 123): buttons, chips and the Appearance preview.
+  'Preview removed.': 'បានដកការមើលជាមុនចេញ។',
+  'Goal progress': 'វឌ្ឍនភាពគោលដៅ',
+  'Saved in this preview.': 'បានរក្សាទុកក្នុងការមើលជាមុននេះ។',
+  'Last saved choices restored.': 'បានស្ដារជម្រើសដែលរក្សាទុកចុងក្រោយ។',
+  'Delete this example?': 'លុបឧទាហរណ៍នេះ?',
+  'This removes the example from the preview only. You can undo it.': 'វាដកតែឧទាហរណ៍ចេញពីការមើលជាមុនប៉ុណ្ណោះ។ អ្នកអាចត្រឡប់វិញបាន។',
+  'Exit focus': 'ចេញពីការផ្តោត',
 };

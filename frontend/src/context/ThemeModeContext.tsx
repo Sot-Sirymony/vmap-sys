@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
-import { accentOptions, backgroundTones, createAppTheme, effectiveFontStack, effectiveFontsToLoad, effectiveHeadingStack, fontFamilies, interfaceStyles, isThemeStyle, matchPreset, type AccentId, type BackgroundToneId, type Density, type FontFamilyId, type InterfaceStyleId, type StoredThemePreset, type ThemePresetDefinition } from '../theme';
+import { accentOptions, backgroundTones, createAppTheme, buttonFontStack, buttonsUseInter, effectiveFontStack, effectiveFontsToLoad, effectiveHeadingStack, fontFamilies, interfaceStyles, isThemeStyle, matchPreset, type AccentId, type BackgroundToneId, type Density, type FontFamilyId, type InterfaceStyleId, type StoredThemePreset, type ThemePresetDefinition } from '../theme';
 import { ownPalettes, styleTokens } from '../design/tokens';
 import { loadFont } from '../fonts';
 import { getAppearancePreferences, updateAppearancePreferences } from '../api/preferencesApi';
@@ -388,6 +388,10 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     // BRD 41 TF-04: with System default, a style may suggest its own stack
     // (Tracker: Inter first); a font the user picked always wins.
     root.style.setProperty('--font-family', effectiveFontStack(settings.fontFamily, settings.interfaceStyle));
+    // V123 (FR-123-03): the face of buttons and choice chips.
+    // The sign-in page keeps the page font, so it does not download one more (NFR-100-01).
+    if (token) root.style.setProperty('--font-button', buttonFontStack(settings.fontFamily, settings.interfaceStyle));
+    else root.style.removeProperty('--font-button');
     // BRD 43 (D-43-4): headings may use a Display or Handwriting font while body text stays readable.
     root.style.setProperty('--font-heading', effectiveHeadingStack(settings.fontFamily, settings.interfaceStyle));
 
@@ -406,7 +410,7 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     root.style.setProperty('--sidebar-accent', current?.bg ?? accent.tint);
     root.style.setProperty('--sidebar-accent-foreground', current?.fg ?? accent.tintForeground);
     root.style.setProperty('--sidebar-ring', accentMain);
-  }, [settings, resolvedMode]);
+  }, [settings, resolvedMode, token]);
 
   // The device-local background image. The attribute drives global.css's
   // `[data-bg-image]` rule; the scrim keeps canvas text legible, and a
@@ -437,7 +441,8 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     for (const font of effectiveFontsToLoad(settings.fontFamily, settings.interfaceStyle)) {
       void loadFont(font);
     }
-  }, [settings.fontFamily, settings.interfaceStyle]);
+    if (token && buttonsUseInter(settings.fontFamily)) void loadFont('inter');
+  }, [settings.fontFamily, settings.interfaceStyle, token]);
 
   // FR-39.6: persist to the account, debounced so dragging through swatches
   // sends one request rather than one per swatch.

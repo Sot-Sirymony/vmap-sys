@@ -14,7 +14,7 @@ export function ProgressBar({ value, colored = false, label }: { value: number; 
       value={percent}
       aria-label={label ?? `Progress ${percent}%`}
       className={colored ? `progress-bar--${progressTone(percent)}` : undefined}
-      sx={{ width: '100%', borderRadius: 'var(--radius-pill)', '& .MuiLinearProgress-bar': { transition: 'transform var(--motion-slow) var(--motion-ease)' } }}
+      sx={{ width: '100%', height: 7, borderRadius: 'var(--radius-pill)', '& .MuiLinearProgress-bar': { transition: 'transform var(--motion-slow) var(--motion-ease)' } }}
     />
   );
 }

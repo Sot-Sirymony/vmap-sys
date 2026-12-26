@@ -93,18 +93,18 @@
   --card-foreground: #1B1F24;
   --popover: #ffffff;
   --popover-foreground: #1B1F24;
-  --primary: #0F6CBD;
+  --primary: #2855D9;
   --primary-foreground: #ffffff;
   --secondary: #F1F3F5;
   --secondary-foreground: #1B1F24;
   --muted: #F1F3F5;
   --muted-foreground: #57606A;  /* grey-700 (FR-44) */
-  --accent: #EBF3FC;
-  --accent-foreground: #0B5A9E;
+  --accent: #EEF3FF;
+  --accent-foreground: #244DC0;
   --destructive: #d13438;
   --border: #E5E7EB;
   --input: #E5E7EB;
-  --ring: #0F6CBD;
+  --ring: #2855D9;
   /* BRD 26 — the legacy radius names are aliases of the style tokens
      (--style-radius-*), so hand-written CSS follows the interface style.
      --radius-sm stays a small tier (kbd, thead corners, menu rows). */
@@ -114,19 +114,21 @@
   --radius-lg: var(--style-radius-card);      /* panels, list/table cards, toasts */
   --radius-xl: var(--style-radius-dialog);    /* dialogs, auth panel */
   --radius-pill: var(--style-radius-chip);    /* chips, progress bars */
+  /* V123 (FR-123-02): the same corners for buttons and status chips in every style. */
+  --radius-button: 10px;
   --sidebar: #F1F3F5;
   --sidebar-foreground: #1B1F24;
-  --sidebar-primary: #0F6CBD;
+  --sidebar-primary: #2855D9;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #EBF3FC;
-  --sidebar-accent-foreground: #0B5A9E;
+  --sidebar-accent: #EEF3FF;
+  --sidebar-accent-foreground: #244DC0;
   /* V77 (sidebar mock): muted text, control borders, avatar and hover. */
   --sidebar-muted: #57606A;
   --sidebar-control-border: #D0D5DB;
   --sidebar-avatar: #DDE1E6;
   --sidebar-hover: #E6E9ED;
   --sidebar-border: #E5E7EB;
-  --sidebar-ring: #0F6CBD;
+  --sidebar-ring: #2855D9;
   /* Semantic tones used by the page CSS below, so dark mode is a variable
      swap rather than a second stylesheet. */
   --page: #F6F7F9;               /* page canvas, one step under cards — grey-100 (FR-44) */
@@ -267,15 +269,15 @@
   --border-strong: #8A939F;
   --text-tertiary: #646C78;
   --chart-other: #8A939F;
-  --st-moving: #0F6CBD;
-  --st-moving-bg: #EBF3FC;
-  --st-moving-fg: #0B5A9E;
+  --st-moving: #2855D9;
+  --st-moving-bg: #EAF2FF;
+  --st-moving-fg: #1B55BB;
   --st-waiting: #3B2596;
-  --st-waiting-bg: #FFF5CC;
-  --st-waiting-fg: #7A4100;
+  --st-waiting-bg: #FFF4DA;
+  --st-waiting-fg: #885009;
   --st-blocked: #E46C1E;
-  --st-blocked-bg: #FFF5CC;
-  --st-blocked-fg: #7A4100;
+  --st-blocked-bg: #FFEDF1;
+  --st-blocked-fg: #B02848;
   --st-open: #B4009E;
   --st-open-bg: #EEF0F3;
   --st-open-fg: #57606A;
@@ -283,8 +285,8 @@
   --st-declined-bg: #FDECEC;
   --st-declined-fg: #B4262A;
   --st-done: #0E6B0E;
-  --st-done-bg: #E6F3E6;
-  --st-done-fg: #0E6B0E;
+  --st-done-bg: #DFF7ED;
+  --st-done-fg: #086749;
   --st-idle: #6B7380;
   --st-idle-bg: #EEF0F3;
   --st-idle-fg: #57606A;
@@ -369,14 +371,14 @@
   --text-tertiary: #8E97A3;
   --chart-other: #6B7480;
   --st-moving: #4FA3F0;
-  --st-moving-bg: #203040;
-  --st-moving-fg: #4FA3F0;
+  --st-moving-bg: #1C2740;
+  --st-moving-fg: #9DBBFF;
   --st-waiting: #7B6BE6;
-  --st-waiting-bg: #383226;
-  --st-waiting-fg: #E8B04A;
+  --st-waiting-bg: #383020;
+  --st-waiting-fg: #F2BE5C;
   --st-blocked: #E0612A;
-  --st-blocked-bg: #383226;
-  --st-blocked-fg: #E8B04A;
+  --st-blocked-bg: #3A2530;
+  --st-blocked-fg: #FF9BAE;
   --st-open: #EE6FD3;
   --st-open-bg: #2C3036;
   --st-open-fg: #98A1AD;
@@ -384,8 +386,8 @@
   --st-declined-bg: #3A292F;
   --st-declined-fg: #F47A84;
   --st-done: #72D872;
-  --st-done-bg: #26382C;
-  --st-done-fg: #72D872;
+  --st-done-bg: #17352C;
+  --st-done-fg: #6FDCB2;
   --st-idle: #98A1AD;
   --st-idle-bg: #2C3036;
   --st-idle-fg: #98A1AD;
@@ -894,7 +896,7 @@ html[data-style="tracker"] {
 :root:not([data-style]),
 :root[data-style="modern"] {
   --style-radius-control: 8px;
-  --style-radius-button-lines: 17px;
+  --style-radius-button-lines: var(--radius-button);
   --style-radius-card: 12px;
   --style-radius-chip: 999px;
   --style-radius-dialog: 16px;
@@ -952,7 +954,7 @@ html[data-style="tracker"] {
 :root[data-theme="dark"]:not([data-style]),
 :root[data-theme="dark"][data-style="modern"] {
   --style-radius-control: 8px;
-  --style-radius-button-lines: 17px;
+  --style-radius-button-lines: var(--radius-button);
   --style-radius-card: 12px;
   --style-radius-chip: 999px;
   --style-radius-dialog: 16px;
@@ -1009,7 +1011,7 @@ html[data-style="tracker"] {
 
 :root[data-style="classic"] {
   --style-radius-control: 4px;
-  --style-radius-button-lines: 17px;
+  --style-radius-button-lines: var(--radius-button);
   --style-radius-card: 4px;
   --style-radius-chip: 4px;
   --style-radius-dialog: 4px;
@@ -1066,7 +1068,7 @@ html[data-style="tracker"] {
 
 :root[data-theme="dark"][data-style="classic"] {
   --style-radius-control: 4px;
-  --style-radius-button-lines: 17px;
+  --style-radius-button-lines: var(--radius-button);
   --style-radius-card: 4px;
   --style-radius-chip: 4px;
   --style-radius-dialog: 4px;
@@ -1123,7 +1125,7 @@ html[data-style="tracker"] {
 
 :root[data-style="glass"] {
   --style-radius-control: 12px;
-  --style-radius-button-lines: 17px;
+  --style-radius-button-lines: var(--radius-button);
   --style-radius-card: 18px;
   --style-radius-chip: 999px;
   --style-radius-dialog: 24px;
@@ -1180,7 +1182,7 @@ html[data-style="tracker"] {
 
 :root[data-theme="dark"][data-style="glass"] {
   --style-radius-control: 12px;
-  --style-radius-button-lines: 17px;
+  --style-radius-button-lines: var(--radius-button);
   --style-radius-card: 18px;
   --style-radius-chip: 999px;
   --style-radius-dialog: 24px;
@@ -1240,7 +1242,7 @@ html[data-style="tracker"] {
  * no blur. The --lz-* variables are the status lozenge colours (§3.9). */
 :root[data-style="tracker"] {
   --style-radius-control: 4px;
-  --style-radius-button-lines: var(--style-radius-control);
+  --style-radius-button-lines: var(--radius-button);
   --style-radius-card: 8px;
   --style-radius-chip: 3px;
   --style-radius-dialog: 12px;
@@ -1321,7 +1323,7 @@ html[data-style="tracker"] {
 
 :root[data-theme="dark"][data-style="tracker"] {
   --style-radius-control: 4px;
-  --style-radius-button-lines: var(--style-radius-control);
+  --style-radius-button-lines: var(--radius-button);
   --style-radius-card: 8px;
   --style-radius-chip: 3px;
   --style-radius-dialog: 12px;
@@ -1402,7 +1404,7 @@ html[data-style="tracker"] {
 
 :root[data-style="orbit"] {
   --style-radius-control: 10px;
-  --style-radius-button-lines: 17px;
+  --style-radius-button-lines: var(--radius-button);
   --style-radius-card: 18px;
   --style-radius-chip: 999px;
   --style-radius-dialog: 18px;
@@ -1459,7 +1461,7 @@ html[data-style="tracker"] {
 
 :root[data-theme="dark"][data-style="orbit"] {
   --style-radius-control: 10px;
-  --style-radius-button-lines: 17px;
+  --style-radius-button-lines: var(--radius-button);
   --style-radius-card: 18px;
   --style-radius-chip: 999px;
   --style-radius-dialog: 18px;
@@ -7256,6 +7258,7 @@ body:has(.dream-coach-fab) .assistant-slot {
 
 /* V80 (FR-80-01): one line to add an obstacle, above the list. */
 .obstacle-quick-add {
+  margin-block: -2px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
