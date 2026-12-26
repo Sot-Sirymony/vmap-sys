@@ -4,7 +4,7 @@ import type { PriorityLevel } from '../../design/tokens';
 
 const BARS: Record<Exclude<PriorityLevel, 'critical'>, number> = { low: 1, medium: 2, high: 3 };
 
-/** V122 (FR-122-07): one, two or three bars, or a warning triangle for Critical. */
+/** V123 (FR-123-07): one, two or three bars, or a warning triangle for Critical. */
 export function PriorityIcon({ level }: Readonly<{ level: PriorityLevel }>) {
   if (level === 'critical') {
     return <TriangleAlert size={ICON_SIZE.control} strokeWidth={2} aria-hidden="true" />;

@@ -1,12 +1,12 @@
-# UAT checklist – New buttons and chips (V122)
+# UAT checklist – New buttons and chips (V123)
 
-For [BRD 122.0.0](BRD%20Sprint%202/BRD_VMS_v122.md). Built with the recommended answers of D-122-1 to D-122-6.
+For [BRD 123.0.0](BRD%20Sprint%202/BRD_VMS_v123.md). Built with the recommended answers of D-123-1 to D-123-6.
 
 ## Before you start
 
 1. Deploy the frontend. There is no migration and no server change.
 2. Have a task that is blocked and one of each priority. Use a laptop and a phone.
-3. Read the Khmer drafts in `docs/km-review-v122.csv`.
+3. Read the Khmer drafts in `docs/km-review-v123.csv`.
 
 ## Checks
 

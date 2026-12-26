@@ -23,7 +23,7 @@ const EXAMPLE_PERCENT = 62;
 type Sample = { status: (typeof STATUSES)[number]; priority: Priority };
 
 /**
- * V122 (FR-122-12 to FR-122-16): the Appearance preview, built from the same
+ * V123 (FR-123-12 to FR-123-16): the Appearance preview, built from the same
  * parts the app uses. It is an example only: nothing here reads or saves a record.
  */
 export function AppearancePreview() {

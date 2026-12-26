@@ -1,4 +1,4 @@
-/* V122 (FR-122-07): the priority colours, the same values as priorityTones in design/tokens.ts. */
+/* V123 (FR-123-07): the priority colours, the same values as priorityTones in design/tokens.ts. */
 :root {
   --radius-status: 8px;
   --pr-low-bg: #F0F3F7;
@@ -22,7 +22,7 @@
   --pr-critical-fg: #FF8F9E;
 }
 
-/* V122: status and priority chips (FR-122-05 to FR-122-08). Colours come from
+/* V123: status and priority chips (FR-123-05 to FR-123-08). Colours come from
    the component; the shape and size are the same in every interface style. */
 .state-chip {
   display: inline-flex;
@@ -43,7 +43,7 @@
   flex: none;
 }
 
-/* A chip that is a choice: a button with a clear selected state (FR-122-09). */
+/* A chip that is a choice: a button with a clear selected state (FR-123-09). */
 button.state-chip {
   min-height: 34px;
   padding: 0 11px;

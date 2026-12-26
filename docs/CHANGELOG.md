@@ -17,9 +17,9 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-## 122.0.0 — One button and chip design (built; Khmer review and UAT to do)
+## 123.0.0 — One button and chip design (built; Khmer review and UAT to do)
 
-Implements [BRD 122.0.0](BRD%20Sprint%202/BRD_VMS_v122.md). No migration, no API change.
+Implements [BRD 123.0.0](BRD%20Sprint%202/BRD_VMS_v123.md). No migration, no API change.
 
 - **Buttons** in every style: 10px corners, 41px (44px on a phone), semibold Inter, clearer focus and disabled states.
   Buttons that lead to a permanent delete are red text with a trash icon.
@@ -1448,7 +1448,7 @@ needed for now" on Resources needed counts towards complete plans, FR-75) and th
 after the core), Q-54-4 (inner blockers as a count), Q-54-5 (no health group) and Q-54-6 (open on the dream that
 needs work). What makes the core rows done, `planReady`, inner blocker privacy and D-23-3 are unchanged (BR-54-02).
 
-- **Data** (FR-54-09): migration `V122__plan_checklist_nothing_needed.sql` adds `plan_nothing_needed` (one choice per
+- **Data** (FR-54-09): migration `V123__plan_checklist_nothing_needed.sql` adds `plan_nothing_needed` (one choice per
   dream and row, with an optional note and the date). An obstacle or partner added later makes the row done and
   clears the choice. Covered by account deletion and the access sweep.
 - **API** (FR-54-10, FR-54-02, FR-54-14): plan status rows carry `group`, `state`, `numbers`, `missing` (up to 10 goals

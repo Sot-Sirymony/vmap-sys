@@ -114,7 +114,7 @@
   --radius-lg: var(--style-radius-card);      /* panels, list/table cards, toasts */
   --radius-xl: var(--style-radius-dialog);    /* dialogs, auth panel */
   --radius-pill: var(--style-radius-chip);    /* chips, progress bars */
-  /* V122 (FR-122-02): the same corners for buttons and status chips in every style. */
+  /* V123 (FR-123-02): the same corners for buttons and status chips in every style. */
   --radius-button: 10px;
   --sidebar: #F1F3F5;
   --sidebar-foreground: #1B1F24;

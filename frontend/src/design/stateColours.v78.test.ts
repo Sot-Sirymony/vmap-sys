@@ -6,7 +6,7 @@ import { PRIORITY_LEVELS, priorityTones, STATUS_FAMILIES, statusTones, WORK_STAT
 const MODES: Mode[] = ['light', 'dark'];
 
 describe('V78 status colours (FR-78-10, D-78-3)', () => {
-  it.each(MODES)('chips give moving, blocked, done and waiting a colour each (V122) in %s mode', (mode) => {
+  it.each(MODES)('chips give moving, blocked, done and waiting a colour each (V123) in %s mode', (mode) => {
     const tones = statusTones[mode];
     const chipColours = new Set(STATUS_FAMILIES.map((family) => `${tones[family].bg}/${tones[family].fg}`));
     // Four states, declined and neutral.
@@ -22,7 +22,7 @@ describe('V78 status colours (FR-78-10, D-78-3)', () => {
   });
 });
 
-describe('V122 priority chips (FR-122-07)', () => {
+describe('V123 priority chips (FR-123-07)', () => {
   it('carries the priority colours in StateChip.css exactly as tokens.ts defines them', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/components/common/StateChip.css'), 'utf8');
     const [light, dark] = [css.split(':root {')[1], css.split(':root[data-theme="dark"] {')[1]].map((part) => part.slice(0, part.indexOf('}')));

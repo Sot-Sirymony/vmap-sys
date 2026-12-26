@@ -9,14 +9,14 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
   /** Small icon shown to the left of the label (the "left icon" button). */
   startIcon?: ReactNode;
-  /** V122: a small icon to the right of the label, such as the primary action's arrow. */
+  /** V123: a small icon to the right of the label, such as the primary action's arrow. */
   endIcon?: ReactNode;
   /** V120 (FR-120-09): the action runs. A spinner shows beside the words, and it cannot be pressed again. */
   busy?: boolean;
   children: ReactNode;
 };
 
-// Button design system (BRD V122):
+// Button design system (BRD V123):
 //   primary   → FILLED  (royal blue or the chosen accent, white text)
 //   secondary → OUTLINE (white fill, thin border, dark text)
 //   danger    → FILLED in the error colour: only the last step of deleting for good

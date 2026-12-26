@@ -8591,7 +8591,7 @@ export const km: Record<string, string> = {
   'Added.': 'បានបន្ថែម។',
   'Loading...': 'កំពុងផ្ទុក...',
 
-  // V122 (BRD 122): buttons, chips and the Appearance preview.
+  // V123 (BRD 123): buttons, chips and the Appearance preview.
   'Preview removed.': 'បានដកការមើលជាមុនចេញ។',
   'Goal progress': 'វឌ្ឍនភាពគោលដៅ',
   'Saved in this preview.': 'បានរក្សាទុកក្នុងការមើលជាមុននេះ។',

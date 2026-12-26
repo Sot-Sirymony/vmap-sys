@@ -2381,7 +2381,7 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
   **View dreams** if you want to go there.
 - **Full screen** still takes you to the record's own page.
 
-## Buttons, status and priority (V122)
+## Buttons, status and priority (V123)
 
 - A **status** shows as a colour, a sign and a word: In progress (blue circle), Blocked (rose, prohibited), Completed
   (green check), Waiting (amber clock).

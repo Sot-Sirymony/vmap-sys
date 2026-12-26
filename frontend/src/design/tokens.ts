@@ -26,7 +26,7 @@
  *   idle     not started           Not started, Idea, To contact, Draft
  *   held     on hold               Paused, Archived, Accepted, Won't fix
  *
- * V122 (FR-122-05, replaces V78's merged warning chips): chips (bg, fg) are
+ * V123 (FR-123-05, replaces V78's merged warning chips): chips (bg, fg) are
  * soft blue for moving, rose for blocked, emerald for done and amber for
  * waiting; declined is red; open, idle and held are neutral. Chart fills (fill) stay one per family, so every slice of a status
  * chart can still be told apart, by everyone (the floors below).
@@ -82,7 +82,7 @@ export const statusTones: Record<Mode, Record<StatusFamily, StatusTone>> = {
 };
 
 /**
- * V122 (FR-122-07): the priority chips, as background and text. The level is
+ * V123 (FR-123-07): the priority chips, as background and text. The level is
  * also drawn (one, two or three bars, or a triangle), so it never rests on
  * colour alone. Text meets 4.5:1 on its background.
  */
@@ -386,7 +386,7 @@ export type StyleTokens = {
   headingLetterSpacing: string;
   /** Dialog backdrop scrim opacity. */
   scrimAlpha: number;
-  /** MUI button corners: 10px in every style (V122, FR-122-02). */
+  /** MUI button corners: 10px in every style (V123, FR-123-02). */
   buttonRadius: string;
   /** Secondary (neutral) buttons: outlined, or a subtle grey fill with no border (Tracker §4.5). */
   neutralButton: 'outline' | 'subtle';

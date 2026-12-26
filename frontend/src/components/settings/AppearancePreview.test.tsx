@@ -15,7 +15,7 @@ function show() {
 const button = (name: string) => screen.getByRole('button', { name });
 const pressed = (name: string) => button(name).getAttribute('aria-pressed');
 
-describe('AppearancePreview (BRD V122)', () => {
+describe('AppearancePreview (BRD V123)', () => {
   it('selects one status and one priority, and Completed shows 100%', async () => {
     const user = show();
     expect(pressed('In progress')).toBe('true');

@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 
 export type Choice<T extends string> = { value: T; label: string; icon: ReactNode; style: CSSProperties };
 
-/** V122 (FR-122-09): one choice among status or priority chips, with a clear selected state. */
+/** V123 (FR-123-09): one choice among status or priority chips, with a clear selected state. */
 export function ChoiceChips<T extends string>({ legend, choices, value, onChange }: Readonly<{
   legend: string;
   choices: Choice<T>[];

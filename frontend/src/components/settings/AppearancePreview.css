@@ -1,4 +1,4 @@
-/* V122 (FR-122-10): Focus mode, a soft blue toggle that turns dark while on. */
+/* V123 (FR-123-10): Focus mode, a soft blue toggle that turns dark while on. */
 .focus-toggle {
   display: inline-flex;
   align-items: center;
@@ -30,7 +30,7 @@
   }
 }
 
-/* V122 (FR-122-12): the Appearance preview. */
+/* V123 (FR-123-12): the Appearance preview. */
 .appearance-preview {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

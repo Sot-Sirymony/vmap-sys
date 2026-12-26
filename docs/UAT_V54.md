@@ -1,6 +1,6 @@
 # UAT checklist – Plan checklist (V54)
 
-For the acceptance criteria in BRD 54.0.0 (AC-54-01 to AC-54-16). One migration, `V122__plan_checklist_nothing_needed.sql`,
+For the acceptance criteria in BRD 54.0.0 (AC-54-01 to AC-54-16). One migration, `V123__plan_checklist_nothing_needed.sql`,
 adds `plan_nothing_needed` (dream, row, note, date). `GET /plan-status/{dreamId}` gains groups, states, numbers, missing
 items and reached goals; new: `GET /plan-status`, `PUT` and `DELETE /plan-status/{dreamId}/nothing-needed`,
 `POST /milestones/{id}/restore`. Q-54-3 answered **yes**: "Nothing needed for now" on Resources needed counts towards

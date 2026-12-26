@@ -83,7 +83,7 @@ export function useStatusChipStyle() {
   };
 }
 
-/** BRD 25 §11, restyled by V122 — the status chip: soft colour + icon + label. */
+/** BRD 25 §11, restyled by V123 — the status chip: soft colour + icon + label. */
 export function StatusChip({ status, variant = 'subtle', label }: StatusChipProps) {
   const chip = useStatusChipStyle()(status, variant);
   const Icon = STATUS_ICONS[chip.family];

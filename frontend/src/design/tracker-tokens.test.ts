@@ -218,7 +218,7 @@ describe('Tracker MUI palette (§3.2)', () => {
     expect(high.palette.text.primary).toBe(createAppTheme({ mode: 'light', style: 'modern', highContrast: true }).palette.text.primary);
   });
 
-  it('gives every style the same button corners, and Tracker its subtle neutral fill (V122)', () => {
+  it('gives every style the same button corners, and Tracker its subtle neutral fill (V123)', () => {
     const root = (style: 'tracker' | 'modern') => {
       const entry = (createAppTheme({ mode: 'light', style }).components as Record<string, { styleOverrides?: Record<string, unknown> }>).MuiButton;
       return (entry.styleOverrides!.root as (props: { ownerState: object }) => Record<string, unknown>)({ ownerState: { variant: 'outlined', color: 'secondary' } });

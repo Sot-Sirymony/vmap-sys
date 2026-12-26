@@ -985,10 +985,10 @@ export function effectiveFontStack(font: FontFamilyId, style: InterfaceStyleId):
   return fontStack(font);
 }
 
-/** V122 (D-122-3): the fonts an account has when the person has not picked one. */
+/** V123 (D-123-3): the fonts an account has when the person has not picked one. */
 const DEFAULT_FONTS: readonly FontFamilyId[] = ['system', 'nunitoSans'];
 
-/** V122 (FR-122-03): buttons are set in Inter; a font the person picked wins. Khmer keeps Noto Sans Khmer. */
+/** V123 (FR-123-03): buttons are set in Inter; a font the person picked wins. Khmer keeps Noto Sans Khmer. */
 export function buttonsUseInter(font: FontFamilyId): boolean {
   return DEFAULT_FONTS.includes(font);
 }
@@ -1521,7 +1521,7 @@ export function createAppTheme({
     components: {
       // MUI's contained Button defaults to uppercase text + a drop shadow;
       // the current design is flat, sentence-case, and semibold.
-      // Button design system (BRD V122): 10px corners, 41px high (44px for a
+      // Button design system (BRD V123): 10px corners, 41px high (44px for a
       // finger), 14px semibold, and four states (normal, hover, pressed,
       // disabled) for the filled, outline and text variants. Colours come from
       // the user's accent, so the accent picker and contrast floors still apply.
@@ -1537,7 +1537,7 @@ export function createAppTheme({
             // the pale `secondary` fill, which is unreadable as text.
             const neutral = ownerState.color !== 'primary' && ownerState.color !== 'error';
             const rest = `0 1px 2px ${alpha(tone.main, 0.2)}`;
-            // V122: a disabled button stays readable.
+            // V123: a disabled button stays readable.
             const disabledFill = dark ? grey[800] : '#eef1f6';
             const disabledText = dark ? grey[500] : '#647187';
             const base = {

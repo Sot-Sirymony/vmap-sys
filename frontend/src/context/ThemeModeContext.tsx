@@ -388,7 +388,7 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     // BRD 41 TF-04: with System default, a style may suggest its own stack
     // (Tracker: Inter first); a font the user picked always wins.
     root.style.setProperty('--font-family', effectiveFontStack(settings.fontFamily, settings.interfaceStyle));
-    // V122 (FR-122-03): the face of buttons and choice chips.
+    // V123 (FR-123-03): the face of buttons and choice chips.
     // The sign-in page keeps the page font, so it does not download one more (NFR-100-01).
     if (token) root.style.setProperty('--font-button', buttonFontStack(settings.fontFamily, settings.interfaceStyle));
     else root.style.removeProperty('--font-button');
