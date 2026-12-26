@@ -20,8 +20,7 @@
 > **Checked against** `main` at `f7c284f`, by **reading the frontend code** only. The app was not run, so the findings
 > need to be confirmed in a browser before building (section 9).
 >
-> **Number:** V120 (loading states) is on the branch `claude/brd-v120-loading-states` and not yet on `main`, so this
-> document is V121.
+> **Number:** [BRD_VMS_v120.md](BRD_VMS_v120.md) (loading states) is the version before this one.
 >
 > **Document ID:** BRD_VMS_v121 · **Status:** Draft; decisions D-121-1 to D-121-5 are open, and building is not
 > approved · **Date:** 26 Dec 2026
