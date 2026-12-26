@@ -32,15 +32,16 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
   the date and priority buttons (FR-103-24). The Linux screenshots of the Dashboard are renewed; the macOS ones are
   not.
 
-## 104.0.0 — Coach and admin pages (phases 2 to 4 built; Khmer review, safeguarding confirmation and UAT to do)
+## 104.0.0 — Coach and admin pages (phases 2 to 4 built; Khmer review and UAT to do)
 
 Implements [BRD 104.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v104.0.0.md), building D-104-1 to D-104-6 on
-option A (assumed, to be confirmed). No migration.
+option A (chosen by the product owner on 26 Dec 2026). No migration.
 
 - **Coaching.** Open wellbeing alerts first, then **Needs you** (quiet for 7 days or a risk reason), then everyone else;
   one row each with the reasons in words and when the coach last wrote; search and filters; a part that cannot be loaded
   says so. An open alert is counted beside **Coaching** and named on Today without a person, and passes to a cohort's new
   coach.
+- **Blocked coach.** Their open wellbeing alerts show to the administrators until they are unblocked or replaced.
 - **A participant.** Reasons and the comment box at the top, **Previous** and **Next**, a **Comment** button on goals and
   steps, unsent text kept for that person.
 - **Cohorts.** One line each; **New cohort** dialog with a coach chooser; **New join code**, **Archive** and **Remove** ask
@@ -53,7 +54,7 @@ option A (assumed, to be confirmed). No migration.
 ## 105.0.0 — One look, and settings that are easy to find
 
 Implements [BRD 105.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v105.0.0.md) on the recommended answers to
-D-105-1 to D-105-7 (all option A), taken because the request was to build all phases. Frontend only: no migration, no
+D-105-1 to D-105-7 (all option A, chosen by the product owner on 26 Dec 2026). Frontend only: no migration, no
 new endpoint, no new library.
 
 - **Phase 2, reading (FR-105-01 to FR-105-06).** Tile tints have their own values in dark mode, so the Energy budget and
@@ -84,7 +85,7 @@ new endpoint, no new library.
 ## 103.0.0 — Working directly in the lists and boards (all phases built; Khmer review and UAT to do)
 
 Implements [BRD 103.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v103.0.0.md) on the recommended option of
-D-103-1 to D-103-8. No migration.
+D-103-1 to D-103-8 (all option A, chosen by the product owner on 26 Dec 2026). No migration.
 
 - **One bar for several records** on Tasks, Goals, Steps, Dreams, Obstacles and People: Status, Priority (Severity for
   obstacles), Date, Archive. A choice applies at once; the Apply buttons are gone. On Tasks the planned-week buttons are
@@ -2731,6 +2732,10 @@ BRD [BRD 14.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v70.0.0.md),
 ---
 
 ## Unreleased — no BRD change
+
+**Requests: a draft set to Sent does what "I sent it" does** (26 Dec 2026): moving a draft to **Sent** on the board, or
+choosing Sent when editing it, now also fills in the follow-up date, moves the helper to Asked and the partner to Contacted,
+and offers Undo. A follow-up date that is still to come is kept. This completes the patch of BRD V106 (FR-106-15).
 
 **Two fixes: Undo on Today, and the Requests board** (25 Dec 2026): Undo of **I'm blocked** archives the obstacle only when
 that press made it; an obstacle that was already there stays. Moving a message on the board keeps its obstacle and helper.

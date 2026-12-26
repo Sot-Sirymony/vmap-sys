@@ -21,3 +21,18 @@ then the frontend. Use a coach, a second coach, an admin and a few participants,
 | Give a new cohort a coach who had no coach role | The form says the role will change | ☐ |
 | Khmer interface | No English app text; review `docs/km-review-v104.csv` | ☐ |
 | Two coaches and an admin try their pages (FR-104-41) | Notes on what was hard to find | ☐ |
+
+## Developer dry run, 26 Dec 2026 (not the acceptance test)
+
+A script walked these steps in a browser against a local database, with 40 participants. The **Pass** boxes above are
+left for the testers.
+
+- **Passed:** Needs you and the reason; a typed comment across Next and Previous; private journals; 5 views give 5 log
+  entries; the alert line on Today and the menu number; unloaded alerts with **Try again**; New join code; Remove and
+  Archive with Undo; blocking a coach; a search kept out of the address; the log's topic and dates; numbers without
+  *View users*; the reset dialog on a 360 px screen.
+- **Found and fixed:** some errors on these pages said **Retry** instead of **Try again** (FR-104-40).
+- **NFR-104-01:** the Coaching page with 40 participants showed its last name after 0.9 to 1.6 seconds (limit 2), on one
+  development machine. The time before V104 was not measured.
+- **Not covered:** a second coach, the cohort filter with Next, light and dark by eye, the role-change note, and the
+  Khmer wording.

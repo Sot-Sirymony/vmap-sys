@@ -109,7 +109,7 @@ export function ParticipantSummaryCard({ token, userId, aiConsent }: { token: st
               </Button>
             </Box>
           )}
-          {failed && <ErrorMessage message={tr('The weekly summary could not be loaded.')} onRetry={retry} />}
+          {failed && <ErrorMessage message={tr('The weekly summary could not be loaded.')} tryAgain onRetry={retry} />}
           {error && <Alert severity="error">{error}</Alert>}
           {summary && (
             <Stack spacing={1.25}>
@@ -181,7 +181,7 @@ export function CohortSummaryCard({ token, cohortId, cohortName }: { token: stri
               </Button>
             </Box>
           )}
-          {failed && <ErrorMessage message={tr('The summary of {name} could not be loaded.', { name: cohortName })} onRetry={retry} />}
+          {failed && <ErrorMessage message={tr('The summary of {name} could not be loaded.', { name: cohortName })} tryAgain onRetry={retry} />}
           {error && <Alert severity="error">{error}</Alert>}
           {summary && (
             <>

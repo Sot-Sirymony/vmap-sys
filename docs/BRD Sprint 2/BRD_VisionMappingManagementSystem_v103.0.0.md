@@ -22,8 +22,8 @@
 > #88). **V102.1** (an eye icon that hides items) was merged after this check. Its changes to the list pages were then read
 > at `8be2bda3`: it adds an eye and **Show hidden**, and changes nothing V103 asks for.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v103.0.0 · **Status:** Draft for product owner review; decisions
-> D-103-1 to D-103-8 are open · **Date:** 25 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v103.0.0 · **Status:** Decisions D-103-1 to D-103-8 answered
+> (option A each, 26 Dec 2026); phases 2 to 4 built · **Date:** 25 Dec 2026
 
 ---
 
@@ -214,18 +214,20 @@ Monday".
 
 ### 5.3 Decisions for the product owner
 
-All answers are open.
+**Answers.** On 26 December 2026 the product owner chose option **A** for all eight, after phases 2 to 4 were built on
+those options. One part of D-103-2 was not followed: phases 3 and 4 were built before the round of acceptance tests that
+option A puts first. Those tests are still to do.
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-103-1 | How much of this to build? | **A.** All, in three building phases. **B.** Phases 2 and 3 (several records, and the values in the row), without phone selection and Columns. **C.** Only phase 2, the defects P-1 to P-3. | **A**, with a stop after each phase | Open |
-| D-103-2 | When? | **A.** Phase 2 directly after V102 phase 3 (#88); phases 3 and 4 after the round of acceptance tests that V102 advises. **B.** Everything after those tests. | **A**: phase 2 corrects defects and needs no opinion; for the rest, people should first try the new status button | Open |
-| D-103-3 | How is one field saved? | **A.** A small new server call that changes only the named fields and compares the old value; the server also does the Undo. **B.** The whole record, as today, with the Undo of V100 in the browser. | **A**: **B** keeps the refusals and the overwriting of section 2.4 and the gaps of section 2.5 | Open |
-| D-103-4 | May priority and date of a **completed** record be changed in the row? | **A.** No: they are plain text there. The drawer still allows it, and setting the status back opens them again. **B.** Yes, as for open records. | **A**: it protects finished work from a slip; corrections stay possible | Open |
-| D-103-5 | Several tasks to **Blocked**? | **A.** VMS asks once for the reason and saves it on each task that has none. **B.** Blocked is not offered for several. | **A**: one cause often stops several tasks, for example "waiting for the budget" | Open |
-| D-103-6 | Ask before changing several? | **A.** No question, because Undo exists; only from 20 records on, and where a rule needs an answer. **B.** Always ask. | **A**: the same idea as archiving one task since V102 | Open |
-| D-103-7 | Select several on a phone? | **A.** Yes, by **Select** in the list's toolbar, with a bar at the bottom. **B.** No, computers only, as today. | **A**, as the last phase: a week is often tidied up on a phone (**Assumption**) | Open |
-| D-103-8 | A **Columns** button on Tasks, Goals, Steps and Dreams? | **A.** Yes: all columns of today show at first, and each person can hide some. **B.** No. | **A**: the part exists on two pages; Goals has 12 columns beside the tick box. If time is short, leave this out first | Open |
+| D-103-1 | How much of this to build? | **A.** All, in three building phases. **B.** Phases 2 and 3 (several records, and the values in the row), without phone selection and Columns. **C.** Only phase 2, the defects P-1 to P-3. | **A**, with a stop after each phase | **A** |
+| D-103-2 | When? | **A.** Phase 2 directly after V102 phase 3 (#88); phases 3 and 4 after the round of acceptance tests that V102 advises. **B.** Everything after those tests. | **A**: phase 2 corrects defects and needs no opinion; for the rest, people should first try the new status button | **A** |
+| D-103-3 | How is one field saved? | **A.** A small new server call that changes only the named fields and compares the old value; the server also does the Undo. **B.** The whole record, as today, with the Undo of V100 in the browser. | **A**: **B** keeps the refusals and the overwriting of section 2.4 and the gaps of section 2.5 | **A** |
+| D-103-4 | May priority and date of a **completed** record be changed in the row? | **A.** No: they are plain text there. The drawer still allows it, and setting the status back opens them again. **B.** Yes, as for open records. | **A**: it protects finished work from a slip; corrections stay possible | **A** |
+| D-103-5 | Several tasks to **Blocked**? | **A.** VMS asks once for the reason and saves it on each task that has none. **B.** Blocked is not offered for several. | **A**: one cause often stops several tasks, for example "waiting for the budget" | **A** |
+| D-103-6 | Ask before changing several? | **A.** No question, because Undo exists; only from 20 records on, and where a rule needs an answer. **B.** Always ask. | **A**: the same idea as archiving one task since V102 | **A** |
+| D-103-7 | Select several on a phone? | **A.** Yes, by **Select** in the list's toolbar, with a bar at the bottom. **B.** No, computers only, as today. | **A**, as the last phase: a week is often tidied up on a phone (**Assumption**) | **A** |
+| D-103-8 | A **Columns** button on Tasks, Goals, Steps and Dreams? | **A.** Yes: all columns of today show at first, and each person can hide some. **B.** No. | **A**: the part exists on two pages; Goals has 12 columns beside the tick box. If time is short, leave this out first | **A** |
 
 ## 6. Functional Requirements
 
@@ -473,4 +475,4 @@ badges or the tables' look, V103 uses the result.
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | `[TBC]` D-103-1 to D-103-8 are open | |
+| | Product owner | D-103-1 to D-103-8: option A each. Acceptance of the phases still to do | 26 Dec 2026 |

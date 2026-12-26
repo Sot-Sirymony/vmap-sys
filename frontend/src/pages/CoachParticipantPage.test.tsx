@@ -74,7 +74,7 @@ describe('CoachParticipantPage (V9 FR-17; BR-14, D-6)', () => {
     open();
     expect(await screen.findByText(/The shared reports could not be loaded\. Participant not found: 11/)).toBeInTheDocument();
     vi.mocked(cohortApi.listCoachSharedReports).mockResolvedValue([]);
-    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText(/Nothing yet: .*shared reports/)).toBeInTheDocument();
   });
 

@@ -134,7 +134,7 @@ export function CohortRow({ token, cohort, coaches, onChanged, onReload }: Cohor
           {error && <Alert severity="error">{error}</Alert>}
           {open && (
             <Stack spacing={1.5}>
-              {membersFailed && <ErrorMessage message={tr('The members could not be loaded.')} onRetry={loadMembers} />}
+              {membersFailed && <ErrorMessage message={tr('The members could not be loaded.')} tryAgain onRetry={loadMembers} />}
               {members && (
                 <Stack spacing={1}>
                   <Typography variant="subtitle2" component="h3">{tr('Members')}</Typography>

@@ -26,7 +26,7 @@ export function StreamlineResultsCard({ token, participantId }: { token: string;
 
   // V104 (FR-104-22): the coach is told; the person's own page stays as quiet as before.
   if (failed && participantId !== undefined) {
-    return <ErrorMessage message={tr('Streamline results could not be loaded.')} onRetry={() => setAttempt((current) => current + 1)} />;
+    return <ErrorMessage message={tr('Streamline results could not be loaded.')} tryAgain onRetry={() => setAttempt((current) => current + 1)} />;
   }
 
   if (!results || results.completed === 0) return null;
