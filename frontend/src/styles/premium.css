@@ -151,28 +151,7 @@
   --style-header-rest-bg: var(--surface-raised);
 }
 
-@media (prefers-contrast: more) {
-  :root[data-style="premium"],
-  :root[data-theme="dark"][data-style="premium"] {
-    --style-floating-bg: var(--surface-raised);
-    --style-floating-bg-canvas: var(--surface-raised);
-    --style-blur: none;
-    --style-floating-border: 1px solid var(--border);
-    --style-highlight: 0 0 0 0 transparent;
-    --style-sidebar-bg: var(--surface-raised);
-    --style-chart-tooltip-bg: var(--surface-raised);
-    --style-chart-tooltip-blur: none;
-    --style-card-bg: var(--surface);
-    --style-card-border: 1px solid var(--border);
-    --style-header-rest-bg: var(--surface-raised);
-  }
-
-  :root[data-style="premium"] body {
-    background-image: none !important;
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
   :root[data-style="premium"],
   :root[data-theme="dark"][data-style="premium"] {
     --style-floating-bg: var(--surface-raised);

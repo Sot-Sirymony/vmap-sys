@@ -197,7 +197,7 @@ describe('glass fallbacks (D-26-6)', () => {
     expectFallback(blockVars(':root[data-style="glass"][data-contrast="high"],\n:root[data-theme="dark"][data-style="glass"][data-contrast="high"]'), 'high contrast');
   });
 
-  for (const prelude of ['@media (prefers-contrast: more)', '@media (prefers-reduced-transparency: reduce)', '@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))']) {
+  for (const prelude of ['@media (prefers-contrast: more), (prefers-reduced-transparency: reduce)', '@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))']) {
     it(`falls back under ${prelude}, in both modes`, () => {
       const body = atRuleBody(prelude);
       expectFallback(blockVars(':root[data-style="glass"],\n  :root[data-theme="dark"][data-style="glass"]', body), prelude);
@@ -207,7 +207,7 @@ describe('glass fallbacks (D-26-6)', () => {
   it('turns Premium solid when chosen, under High contrast and in each system case (BRD 102.3)', () => {
     const chosen = ':root[data-style="premium"]:is([data-transparency="solid"], [data-contrast="high"]),\n:root[data-theme="dark"][data-style="premium"]:is([data-transparency="solid"], [data-contrast="high"])';
     const blocks = [blockVars(chosen)];
-    for (const prelude of ['@media (prefers-contrast: more)', '@media (prefers-reduced-transparency: reduce)', '@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))']) {
+    for (const prelude of ['@media (prefers-contrast: more), (prefers-reduced-transparency: reduce)', '@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))']) {
       blocks.push(blockVars(':root[data-style="premium"],\n  :root[data-theme="dark"][data-style="premium"]', css.slice(css.lastIndexOf(prelude))));
     }
     for (const vars of blocks) {
