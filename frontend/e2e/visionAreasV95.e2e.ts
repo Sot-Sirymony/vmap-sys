@@ -107,7 +107,7 @@ test.describe('on a computer', () => {
     await expect(row(page, 'Health')).toHaveCount(0);
     await page.getByRole('link', { name: 'Career' }).first().click();
     await expect(page).toHaveURL(new RegExp(`/dreams\\?visionAreaId=${careerId}$`));
-    await expect(page.getByText('Lead a research team')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Lead a research team' })).toBeVisible();
     await expect(page.getByText('Run a marathon')).toHaveCount(0);
     await page.goBack();
     await expect(page).toHaveURL(/\/vision-areas\?overdue=true$/);
