@@ -10,13 +10,15 @@ import { personHelpStatus } from '../components/who-can-help/personHelpStatus';
 import { WhoCanHelpPage } from './WhoCanHelpPage';
 
 vi.mock('../api/partnerApi');
-// The two sections have their own tests; here only which one shows, and how often People reloads.
+// The two sections have their own tests; here only which one shows, and how often People is built and asked to read again.
 const peopleMounts = vi.fn();
+const peopleReads = vi.fn();
 vi.mock('./PartnersPage', async () => {
   const { useEffect } = await import('react');
   return {
-    PartnersPage: ({ embedded }: { embedded?: boolean }) => {
+    PartnersPage: ({ embedded, reloadKey }: { embedded?: boolean; reloadKey?: number }) => {
       useEffect(() => peopleMounts(), []);
+      useEffect(() => { if (reloadKey) peopleReads(); }, [reloadKey]);
       return <p>People section{embedded ? ' (embedded)' : ''}</p>;
     },
   };
@@ -67,7 +69,9 @@ describe('Who can help (V80 FR-80-11 to FR-80-14)', { timeout: 30000 }, () => {
     await waitFor(() => expect(partnerApi.createPartner).toHaveBeenCalledWith('token', { name: 'Lina', supportType: 'OTHER', status: 'TO_CONTACT' }));
     expect(await screen.findByText('Added Lina.')).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Add to Who can help' })).not.toBeInTheDocument();
-    expect(peopleMounts).toHaveBeenCalledTimes(2);
+    // V120 (FR-120-05): the list reads again and is not rebuilt.
+    expect(peopleReads).toHaveBeenCalledTimes(1);
+    expect(peopleMounts).toHaveBeenCalledTimes(1);
 
     // More details opens the full partner form with the name.
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));

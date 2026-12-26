@@ -73,8 +73,12 @@ export function BulkArchiveAction({ selectedIds, onSelectionChange, items, entit
     setRun({ action, total: rows.length, left: rows.map((item) => item.id), names: new Map(rows.map((item) => [item.id, nameOf(item)])) });
   }
 
+  // V120 (FR-120-10): a restore with no question of its own shows on its button.
+  const [restoring, setRestoring] = useState(false);
+
   async function restoreNow() {
-    const result = await onRestore?.(archivedRows.map((item) => item.id));
+    setRestoring(true);
+    const result = await Promise.resolve(onRestore?.(archivedRows.map((item) => item.id))).finally(() => setRestoring(false));
     const worked = new Set(result?.done);
     onSelectionChange(new Set([...selection.current].filter((id) => !worked.has(id))));
   }
@@ -129,7 +133,7 @@ export function BulkArchiveAction({ selectedIds, onSelectionChange, items, entit
         </Button>
       )}
       {onRestore && archivedRows.length > 0 && (
-        <Button type="button" variant="secondary" onClick={() => (restoreDirectly ? void restoreNow() : ask('restore', archivedRows))}>
+        <Button type="button" variant="secondary" busy={restoring} onClick={() => (restoreDirectly ? void restoreNow() : ask('restore', archivedRows))}>
           {tr('Restore selected ({count})', { count: archivedRows.length })}
         </Button>
       )}

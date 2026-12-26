@@ -328,7 +328,7 @@ export function DreamDetailPage() {
         });
         await load();
       }}
-      onRestore={() => void timelineActions.restore(dreamTarget(dream))}
+      onRestore={() => timelineActions.restore(dreamTarget(dream))}
       onDeletePermanently={() => runCardAction(() => permanentlyDeleteDream(token ?? '', dream.id),
         tr('Deleted "{title}".', { title: dream.title }))}
       confirmDelete={() => deleteQuestion(token ?? '', 'DREAM', dream)}

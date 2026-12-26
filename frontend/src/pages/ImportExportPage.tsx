@@ -6,7 +6,6 @@ import CardHeader from '@mui/material/CardHeader';
 import MuiButton from '@mui/material/Button';
 import { Button } from '../components/common/Button';
 import { ErrorMessage } from '../components/common/ErrorMessage';
-import { Loading } from '../components/common/Loading';
 import { useAuth } from '../context/AuthContext';
 import { saveBlob } from '../utils/saveBlob';
 import type { ExcelImportSummary } from '../types/vision';
@@ -61,14 +60,13 @@ export function ImportExportPage() {
 
   return (
     <PageSection title={tr('Import / Export')} subtitle={tr('Move Vision Mapping data between the system and Excel.')}>
-      {loading && <Loading />}
       {error && <ErrorMessage message={error} />}
       <div className="two-column">
         <Card>
           <CardHeader title={tr('Import Excel')} subheader={tr('Upload an exported .xlsx workbook to recreate its vision areas, dreams, goals, steps, and tasks.')} />
           <CardContent className="card-action">
-            <MuiButton component="label" variant="outlined" color="secondary" size="small">
-              {tr('Choose workbook')}
+            <MuiButton component="label" variant="outlined" color="secondary" size="small" loading={loading} loadingPosition="start" aria-busy={loading || undefined}>
+              {loading ? tr('Importing...') : tr('Choose workbook')}
               <input type="file" accept=".xlsx" hidden onChange={(event) => void handleImport(event)} />
             </MuiButton>
             {fileName && <p className="field-hint">Selected: {fileName}</p>}

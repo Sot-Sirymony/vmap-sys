@@ -113,3 +113,37 @@ test('who can help: a new person', async ({ page }) => {
   await expectKept(page, page.locator('main').getByText('A Mentor').first());
   await expect(page.locator('main').getByText('Second Mentor').first()).toBeVisible();
 });
+
+test('timeline keeps its bars while it reads again', async ({ page }) => {
+  await open(page, '/vision-map/timeline');
+  const bar = page.getByRole('button', { name: /^Dream .* Own a home/ });
+  await expect(bar).toBeVisible();
+  await watch(page);
+  // "Show archived" is part of the address; changing it there reads the plan again on the open page.
+  await page.evaluate(() => {
+    window.history.pushState({ key: 'archived', idx: 1 }, '', '/vision-map/timeline?archived=true');
+    window.dispatchEvent(new PopStateEvent('popstate', { state: { key: 'archived' } }));
+  });
+  await expectKept(page, bar);
+});
+
+test('a save says it is running on its button and cannot be sent twice (AC-120-03)', async ({ page }) => {
+  await open(page, '/vision-areas');
+  let posts = 0;
+  await page.route('**/api/vision-areas', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    posts += 1;
+    await new Promise((resolve) => { setTimeout(resolve, 2000); });
+    return route.continue();
+  });
+  await page.locator('main').getByRole('button', { name: /New vision area|Create vision area|Add vision area/i }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('textbox').first().fill('Health');
+  const save = dialog.locator('button[type=submit]').first();
+  await save.click();
+  await expect(save).toHaveAttribute('aria-busy', 'true');
+  await expect(save.getByRole('progressbar')).toBeVisible();
+  await save.click({ force: true });
+  await expect(page.getByRole('row').filter({ hasText: 'Health' })).toBeVisible();
+  expect(posts).toBe(1);
+});

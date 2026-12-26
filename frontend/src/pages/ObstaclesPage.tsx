@@ -392,7 +392,7 @@ export function ObstaclesPage() {
           ...(canTurnIntoStep(obstacle) ? [{ label: tr('Turn into a step'), onClick: () => setConvertObstacle(obstacle) }] : []),
         ]}
         onArchive={() => crud.archive(obstacle.id)}
-        onRestore={() => void crud.restore(obstacle.id)}
+        onRestore={() => crud.restore(obstacle.id)}
         onDeletePermanently={() => crud.permanentlyDelete(obstacle.id)}
         archived={obstacle.archived}
         label={tr('Obstacle actions')}
@@ -598,7 +598,7 @@ export function ObstaclesPage() {
           columns={OBSTACLE_STATUSES.map((value) => ({ value, label: obstacleStatusLabels[value] }))}
           statusOf={(obstacle) => obstacle.status}
           entityLabel="obstacles"
-          onMove={(obstacle, nextStatus) => void handleMove(obstacle, nextStatus)}
+          onMove={(obstacle, nextStatus) => handleMove(obstacle, nextStatus)}
           renderCard={(obstacle) => (
             <>
               <strong>{obstacle.title}</strong>

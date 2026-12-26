@@ -17,6 +17,17 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 120.0.0 — A page keeps its content while it reads again (built; UAT to do)
+
+Implements [BRD 120](BRD%20Sprint%202/BRD_VMS_v120.md). No migration, no API change.
+
+- **After a change** (add, edit, archive, restore, move), pages keep what they show. A thin line appears if reading again
+  takes more than a second. Fixed on the Vision Map, the Timeline, Vision areas, Past reviews, Messages, Who can help and
+  Issue reports.
+- **What is working says so.** Saving buttons, confirm buttons, the import button, a row's menu and a board card show a
+  spinner.
+- **A renewed sign-in reloads nothing.** Pages left open no longer go back to their loading state.
+
 ## Unreleased — Move to Singapore, phase 1
 
 - **Render:** an empty PostgreSQL 18 database in Singapore, `vision-mapping-db-sg`, is added to `render.yaml`. Nothing uses

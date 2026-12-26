@@ -291,7 +291,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
       <RowActionsMenu
         onEdit={() => startEdit(partner)}
         onArchive={() => crud.archive(partner.id)}
-        onRestore={() => void crud.restore(partner.id)}
+        onRestore={() => crud.restore(partner.id)}
         onDeletePermanently={() => crud.permanentlyDelete(partner.id)}
         archived={partner.archived}
         extraActions={[
@@ -460,7 +460,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
           columns={Object.entries(partnerStatusLabels).map(([value, label]) => ({ value: value as PartnerStatus, label }))}
           statusOf={(partner) => partner.status}
           entityLabel="partners"
-          onMove={(partner, nextStatus) => void handleMove(partner, nextStatus)}
+          onMove={(partner, nextStatus) => handleMove(partner, nextStatus)}
           renderCard={(partner) => (
             <>
               <strong>{partner.name}</strong>

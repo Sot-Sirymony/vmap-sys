@@ -428,7 +428,7 @@ export function DreamsPage() {
         visibility={{ kind: 'DREAM', record: dream, onChanged: () => crud.reload() }}
         onEdit={() => startEdit(dream)}
         onArchive={() => crud.archive(dream.id)}
-        onRestore={() => void crud.restore(dream.id)}
+        onRestore={() => crud.restore(dream.id)}
         onDeletePermanently={() => crud.permanentlyDelete(dream.id)}
         confirmDelete={() => deleteQuestion(token ?? '', 'DREAM', dream)}
         archived={dream.archived}
@@ -678,7 +678,7 @@ export function DreamsPage() {
           canMove={(_dream, nextStatus) => nextStatus !== 'ARCHIVED'}
           statusOf={(dream) => dream.status}
           entityLabel="dreams"
-          onMove={(dream, nextStatus) => void handleMove(dream, nextStatus)}
+          onMove={(dream, nextStatus) => handleMove(dream, nextStatus)}
           cardClassName={(dream) => (isOverdue(dream.targetDate, dream.status) ? 'list-card--overdue' : '')}
           renderCard={(dream) => (
             <>
