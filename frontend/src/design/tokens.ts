@@ -273,10 +273,12 @@ export function cssVariables(mode: Mode): Record<string, string> {
  *   glass    expressive; glass only on floating layers (D-26-3)
  *   tracker  dense and status-first (BRD 41): surface-contrast elevation,
  *            status lozenges, monospace record codes, one reserved accent
+ *   orbit    BRD 102.2: its own neutrals and blue, a dark current page and a
+ *            banner on Today. Opt-in only
  */
-export type InterfaceStyle = 'modern' | 'classic' | 'glass' | 'tracker';
+export type InterfaceStyle = 'modern' | 'classic' | 'glass' | 'tracker' | 'orbit';
 
-export const INTERFACE_STYLES: readonly InterfaceStyle[] = ['modern', 'classic', 'glass', 'tracker'];
+export const INTERFACE_STYLES: readonly InterfaceStyle[] = ['modern', 'classic', 'glass', 'tracker', 'orbit'];
 
 /**
  * BRD 41 §3.10 — Tracker's font stacks. Inter is self-hosted already
@@ -298,8 +300,10 @@ export type StyleTokens = {
   radiusDialog: number;
   /** Menus, popovers, tooltips. */
   radiusMenu: number;
-  /** Navigation selection shape. `rect` adds a 3px accent bar (Classic). */
-  navShape: 'pill' | 'rect';
+  /** Navigation selection shape. `rect` adds a 3px accent bar (Classic); `soft` takes the control radius (Orbit). */
+  navShape: 'pill' | 'rect' | 'soft';
+  /** BRD 102.2: Today's head. `banner` adds the wave banner and shows the reminders open, side by side. */
+  todayHead: 'plain' | 'banner';
   /** Header anatomy (D-26-9). */
   header: 'greeting' | 'breadcrumbs';
   shadowRest: string;
@@ -387,8 +391,8 @@ export type StyleTokens = {
   buttonRadius: string;
   /** Secondary (neutral) buttons: outlined, or a subtle grey fill with no border (Tracker §4.5). */
   neutralButton: 'outline' | 'subtle';
-  /** Which neutral set the MUI palette uses: the base neutrals, or Tracker's (§3.2). */
-  neutralSet: 'base' | 'tracker';
+  /** Which neutral set the MUI palette uses: the base neutrals, Tracker's (§3.2) or Orbit's (BRD 102.2). */
+  neutralSet: 'base' | 'tracker' | 'orbit';
   /** Body text (MUI body1): size in rem and unitless line height (§3.10: Tracker 14px / 20px). */
   bodySize: string;
   bodyLineHeight: number;
@@ -404,6 +408,7 @@ const modernLight: StyleTokens = {
   radiusDialog: 16,
   radiusMenu: 8,
   navShape: 'pill',
+  todayHead: 'plain',
   header: 'greeting',
   shadowRest: '0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06)',
   shadowHover: '0 4px 12px rgba(16, 24, 40, 0.08)',
@@ -584,6 +589,30 @@ const trackerLight: StyleTokens = {
 };
 
 /**
+ * BRD 102.2 — Orbit. Shape only; its colours are `orbitNeutrals` and
+ * `orbitBrand` below.
+ */
+const orbitLight: StyleTokens = {
+  ...modernLight,
+  radiusControl: 10,
+  radiusCard: 18,
+  radiusDialog: 18,
+  radiusMenu: 10,
+  navShape: 'soft',
+  todayHead: 'banner',
+  header: 'breadcrumbs',
+  shadowRest: '0 3px 8px rgba(24, 35, 84, 0.04)',
+  shadowHover: '0 6px 16px rgba(24, 35, 84, 0.10)',
+  shadowOverlay: '0 16px 40px rgba(16, 21, 44, 0.18)',
+  headerRestBg: 'transparent',
+  chartBarRadius: 6,
+  chartTooltipRadius: 10,
+  tableHeadBg: 'var(--surface-sunken)',
+  headingLetterSpacing: '-0.03em',
+  neutralSet: 'orbit',
+};
+
+/**
  * `styleTokens[style][mode]` (BRD 26 §3). global.css carries the same values as
  * `--style-*` variables; `style-tokens.test.ts` keeps the two equal.
  */
@@ -638,6 +667,17 @@ export const styleTokens: Record<InterfaceStyle, Record<Mode, StyleTokens>> = {
       floatingTextTertiary: '#8C9BAB',
     },
   },
+  orbit: {
+    light: orbitLight,
+    dark: {
+      ...orbitLight,
+      shadowRest: NO_SHADOW,
+      shadowHover: NO_SHADOW,
+      shadowOverlay: '0 16px 40px rgba(0, 0, 0, 0.55)',
+      hoverBorder: 'var(--border-strong)',
+      floatingTextTertiary: 'var(--muted-foreground)',
+    },
+  },
 };
 
 /* ------------------------------------------------------------------------- */
@@ -681,6 +721,94 @@ export const trackerNeutrals: Record<Mode, NeutralTokens & { overlay: string; ho
     textTertiary: '#8C9BAB',
   },
 };
+
+/* ------------------------------------------------------------------------- */
+/* BRD 102.2 — Orbit neutrals and blue                                        */
+/* ------------------------------------------------------------------------- */
+
+/** Orbit's surfaces. They outrank the background tone (FR-102.2-06); High contrast outranks them. */
+export const orbitNeutrals: Record<Mode, NeutralTokens & { hovered: string }> = {
+  light: {
+    canvas: '#F5F6FA',
+    surface: '#FFFFFF',
+    surfaceRaised: '#FFFFFF',
+    surfaceSunken: '#F8F9FD',
+    hovered: '#F1F4FA',
+    border: '#E6E9EF',
+    divider: '#E6E9EF',
+    borderStrong: '#7A8397',
+    textPrimary: '#151828',
+    textSecondary: '#585F71',
+    textTertiary: '#60697C',
+  },
+  dark: {
+    canvas: '#0C1022',
+    surface: '#141A30',
+    surfaceRaised: '#1A2140',
+    surfaceSunken: '#0F1428',
+    hovered: '#1E2645',
+    border: '#27304D',
+    divider: '#222A45',
+    borderStrong: '#6D7799',
+    textPrimary: '#E8ECF8',
+    textSecondary: '#AEB8D4',
+    textTertiary: '#98A3C2',
+  },
+};
+
+/** Orbit's electric blue, in the accent shape theme.ts uses, and the current page of the sidebar (D-102.2-4). */
+export const orbitBrand = {
+  light: { main: '#2754F7', hover: '#173DD4', pressed: '#1233B5', contrastText: '#ffffff', tint: '#EAF0FF', tintForeground: '#1E3579' },
+  dark: { main: '#8FA8FF', hover: '#B0C2FF', pressed: '#6E8AF0', contrastText: '#0C1022', tint: '#1C2858', tintForeground: '#C3D0FF' },
+} as const;
+
+export const orbitCurrentPage: Record<Mode, { bg: string; fg: string; icon: string }> = {
+  light: { bg: '#182039', fg: '#FFFFFF', icon: '#9DBBFF' },
+  dark: { bg: '#2E3F7F', fg: '#FFFFFF', icon: '#C3D4FF' },
+};
+
+/** The selector of the Orbit neutral block: any tone, no High contrast. */
+export function orbitNeutralSelector(mode: Mode): string {
+  return mode === 'light'
+    ? ':root[data-style="orbit"]:not([data-contrast])'
+    : ':root[data-theme="dark"][data-style="orbit"]:not([data-contrast])';
+}
+
+/** The CSS variables the Orbit neutral block overrides, as name → value. */
+export function orbitNeutralCssVariables(mode: Mode): Record<string, string> {
+  const n = orbitNeutrals[mode];
+  return {
+    '--background': n.canvas,
+    '--page': n.canvas,
+    '--card': n.surface,
+    '--popover': n.surfaceRaised,
+    '--foreground': n.textPrimary,
+    '--card-foreground': n.textPrimary,
+    '--popover-foreground': n.textPrimary,
+    '--secondary': n.hovered,
+    '--secondary-foreground': n.textPrimary,
+    '--muted': n.hovered,
+    '--muted-foreground': n.textSecondary,
+    '--border': n.border,
+    '--input': n.border,
+    '--sidebar': n.surface,
+    '--sidebar-foreground': n.textPrimary,
+    '--sidebar-border': n.border,
+    '--sidebar-muted': n.textSecondary,
+    '--sidebar-hover': n.hovered,
+    '--background-subtle': n.surfaceSunken,
+    '--border-soft': n.divider,
+    '--text-label': n.textSecondary,
+    '--text-soft': n.textSecondary,
+    '--text-faint': n.textSecondary,
+    '--surface-raised': n.surfaceRaised,
+    '--surface-sunken': n.surfaceSunken,
+    '--divider': n.divider,
+    '--border-strong': n.borderStrong,
+    '--text-tertiary': n.textTertiary,
+    '--orbit-current-icon': orbitCurrentPage[mode].icon,
+  };
+}
 
 /** The selector of the Tracker neutral block: Neutral tone, no High contrast. */
 export function trackerNeutralSelector(mode: Mode): string {
@@ -797,7 +925,7 @@ export function styleCssVariables(style: InterfaceStyle, mode: Mode): Record<str
     '--style-radius-chip': px(t.radiusChip),
     '--style-radius-dialog': px(t.radiusDialog),
     '--style-radius-menu': px(t.radiusMenu),
-    '--style-radius-nav': t.navShape === 'pill' ? '999px' : `${Math.min(t.radiusControl, 4)}px`,
+    '--style-radius-nav': t.navShape === 'pill' ? '999px' : `${t.navShape === 'soft' ? t.radiusControl : Math.min(t.radiusControl, 4)}px`,
     '--style-nav-bar': px(t.navBarWidth),
     '--style-shadow-rest': t.shadowRest,
     '--style-shadow-hover': t.shadowHover,

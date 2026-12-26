@@ -40,5 +40,11 @@ public enum InterfaceStyle {
      * lozenges, monospace record codes and one reserved accent. Opt-in only;
      * no account is moved to it.
      */
-    TRACKER
+    TRACKER,
+
+    /**
+     * BRD 102.2: navy and electric blue, a dark current page and a banner on
+     * Today. Opt-in only; no account is moved to it.
+     */
+    ORBIT
 }

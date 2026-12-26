@@ -117,7 +117,7 @@ export function toSettings(wire: AppearancePreferences, fallback: ThemeSettings)
  */
 export function toWire(settings: ThemeSettings): AppearancePreferences {
   return {
-    themePreset: matchPreset(settings.mode, settings.accent),
+    themePreset: matchPreset(settings.mode, settings.accent, settings.interfaceStyle),
     themeMode: MODE_TO_WIRE[settings.mode],
     themeAccent: accentToWire(settings.accent),
     uiDensity: DENSITY_TO_WIRE[settings.density],

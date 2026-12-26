@@ -29,7 +29,7 @@ function Probe() {
       <button type="button" onClick={() => update({ backgroundTone: 'neutral' })}>neutraltone</button>
       <button type="button" onClick={() => update({ interfaceStyle: 'modern' })}>modern</button>
       <button type="button" onClick={() => update({ interfaceStyle: 'classic' })}>classic</button>
-      <button type="button" onClick={() => applyPreset('dark', 'purple')}>midnight</button>
+      <button type="button" onClick={() => applyPreset({ id: 'midnight', stored: 'MIDNIGHT', label: 'Midnight', description: '', mode: 'dark', accent: 'purple' })}>midnight</button>
     </div>
   );
 }

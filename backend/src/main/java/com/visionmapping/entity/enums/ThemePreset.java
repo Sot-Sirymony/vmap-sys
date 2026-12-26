@@ -25,5 +25,7 @@ public enum ThemePreset {
     MIDNIGHT,
     /** Light mode + Cobalt — the Stitch project's DESIGN.md style guide. */
     STITCH,
+    /** BRD 102.2: Light mode and the Orbit interface style. */
+    ORBIT,
     CUSTOM
 }

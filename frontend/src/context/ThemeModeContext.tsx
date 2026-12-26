@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
-import { accentOptions, backgroundTones, createAppTheme, effectiveFontStack, effectiveFontsToLoad, effectiveHeadingStack, fontFamilies, interfaceStyles, matchPreset, type AccentId, type BackgroundToneId, type Density, type FontFamilyId, type InterfaceStyleId, type StoredThemePreset } from '../theme';
+import { accentOptions, backgroundTones, createAppTheme, effectiveFontStack, effectiveFontsToLoad, effectiveHeadingStack, fontFamilies, interfaceStyles, matchPreset, type AccentId, type BackgroundToneId, type Density, type FontFamilyId, type InterfaceStyleId, type StoredThemePreset, type ThemePresetDefinition } from '../theme';
+import { orbitBrand, orbitCurrentPage, styleTokens } from '../design/tokens';
 import { loadFont } from '../fonts';
 import { getAppearancePreferences, updateAppearancePreferences } from '../api/preferencesApi';
 import { toSettings, toWire } from './appearance-mapping';
@@ -139,8 +140,8 @@ type ThemeSettingsContextValue = {
   /** Which preset the current settings amount to, or 'CUSTOM' (FR-39.1). */
   preset: StoredThemePreset;
   update: (changes: Partial<ThemeSettings>) => void;
-  /** Applies a preset's mode + accent together (FR-39.1). */
-  applyPreset: (mode: ThemeMode, accent: AccentId) => void;
+  /** Applies a preset's mode + accent (FR-39.1), or for Orbit its mode + style (BRD 102.2). */
+  applyPreset: (preset: ThemePresetDefinition) => void;
   /** Back to the shipped defaults. */
   reset: () => void;
   /**
@@ -348,7 +349,9 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     }
     // FR-40: absent when neutral, so the default costs no selector work and an
     // absent attribute unambiguously means "the surfaces that shipped before".
-    if (settings.backgroundTone === 'neutral') {
+    // FR-102.2-06: Orbit paints its own surfaces; the kept tone comes back with another style.
+    const orbit = styleTokens[settings.interfaceStyle][resolvedMode].neutralSet === 'orbit';
+    if (settings.backgroundTone === 'neutral' || orbit) {
       delete root.dataset.tone;
     } else {
       root.dataset.tone = settings.backgroundTone;
@@ -376,7 +379,7 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     // BRD 43 (D-43-4): headings may use a Display or Handwriting font while body text stays readable.
     root.style.setProperty('--font-heading', effectiveHeadingStack(settings.fontFamily, settings.interfaceStyle));
 
-    const accent = accentOptions[settings.accent][resolvedMode];
+    const accent = orbit ? orbitBrand[resolvedMode] : accentOptions[settings.accent][resolvedMode];
     const accentStrong = resolvedMode === 'dark' ? accent.hover : accent.pressed;
     const accentMain = settings.highContrast ? accentStrong : accent.main;
     root.style.setProperty('--primary', accentMain);
@@ -386,8 +389,10 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     root.style.setProperty('--accent-foreground', accent.tintForeground);
     root.style.setProperty('--sidebar-primary', accentMain);
     root.style.setProperty('--sidebar-primary-foreground', accent.contrastText);
-    root.style.setProperty('--sidebar-accent', accent.tint);
-    root.style.setProperty('--sidebar-accent-foreground', accent.tintForeground);
+    // D-102.2-4: in Orbit the current page is dark, not the accent tint.
+    const current = orbit ? orbitCurrentPage[resolvedMode] : null;
+    root.style.setProperty('--sidebar-accent', current?.bg ?? accent.tint);
+    root.style.setProperty('--sidebar-accent-foreground', current?.fg ?? accent.tintForeground);
     root.style.setProperty('--sidebar-ring', accentMain);
   }, [settings, resolvedMode]);
 
@@ -481,9 +486,15 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
   // FR-39.1: a preset writes mode and accent in a single update, so the two
   // never land as separate renders — a preset must not flash an intermediate
   // look on its way to the one the user picked.
-  const applyPreset = useCallback((mode: ThemeMode, accent: AccentId) => {
+  const applyPreset = useCallback(({ mode, accent, style }: ThemePresetDefinition) => {
     userTouched.current = true;
-    setSettings((current) => ({ ...current, mode, accent }));
+    // D-102.2-6: another theme card takes Orbit off again, back to Modern.
+    setSettings((current) => ({
+      ...current,
+      mode,
+      accent: accent ?? current.accent,
+      interfaceStyle: style ?? (current.interfaceStyle === 'orbit' ? 'modern' : current.interfaceStyle),
+    }));
   }, []);
 
   const reset = useCallback(() => {
@@ -529,7 +540,7 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     () => ({
       settings,
       resolvedMode,
-      preset: matchPreset(settings.mode, settings.accent),
+      preset: matchPreset(settings.mode, settings.accent, settings.interfaceStyle),
       update,
       applyPreset,
       reset,

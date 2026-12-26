@@ -70,6 +70,23 @@ describe('AppearanceSettingsPage (FR-39.5)', () => {
    * BRD 26 §7 (IS-FR-10): three style cards with live thumbnails, radio
    * semantics and arrow keys.
    */
+  it('turns Orbit on, says its colours are its own, and undoes leaving it (BRD 102.2)', async () => {
+    const user = userEvent.setup();
+    renderPage('theme');
+    await user.click(screen.getByRole('button', { name: /Orbit/ }));
+    expect(document.documentElement.dataset.style).toBe('orbit');
+
+    await openTopic(user, 'Colours');
+    expect(screen.getByText(/The Orbit style uses its own blue/)).toBeInTheDocument();
+
+    await openTopic(user, 'Theme');
+    await user.click(screen.getByRole('button', { name: /Ocean/ }));
+    expect(document.documentElement.dataset.style).toBe('modern');
+    expect(screen.getByText('Orbit is off. The interface style is now Modern.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(document.documentElement.dataset.style).toBe('orbit');
+  });
+
   it('offers the four interface styles as a radio group and applies the one picked', async () => {
     const user = userEvent.setup();
     renderPage('style');
