@@ -21,8 +21,10 @@ import { InterfaceStylePicker } from '../components/common/InterfaceStylePicker'
 import { ProgressBar } from '../components/common/ProgressBar';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { PriorityBadge } from '../components/common/PriorityBadge';
-import { accentOptions, backgroundTones, fontFamilies, interfaceStyles, themePresets, type AccentId, type ThemePresetDefinition } from '../theme';
-import { orbitBrand } from '../design/tokens';
+import { accentOptions, backgroundTones, fontFamilies, interfaceStyles, themePresets, isThemeStyle, type AccentId, type ThemePresetDefinition } from '../theme';
+import { orbitBrand, premiumBrand } from '../design/tokens';
+import { glassFallbackMessage } from '../components/common/InterfaceStylePicker';
+import { useInterfaceStyle } from '../hooks/useInterfaceStyle';
 import { useThemeSettings, type FontSize, type ThemeMode, type ThemeSettings } from '../context/ThemeModeContext';
 import type { Density } from '../theme';
 import { tr } from '../i18n/translate';
@@ -107,10 +109,12 @@ export function AppearanceSettingsPage() {
     reset();
   }
 
-  // FR-102.2-05: leaving Orbit by picking another theme can be undone.
+  const { glassFallback: fallbackReason } = useInterfaceStyle();
+
+  // FR-102.2-05, FR-102.3-04: leaving a theme's own style by picking another theme can be undone.
   const [beforeLeavingOrbit, setBeforeLeavingOrbit] = useState<ThemeSettings | null>(null);
   function choosePreset(option: ThemePresetDefinition) {
-    setBeforeLeavingOrbit(settings.interfaceStyle === 'orbit' && !option.style ? settings : null);
+    setBeforeLeavingOrbit(isThemeStyle(settings.interfaceStyle) && !option.style ? settings : null);
     applyPreset(option);
   }
 
@@ -147,7 +151,8 @@ export function AppearanceSettingsPage() {
   // BRD 43 (FC-FR-03): the font cards load their own face when they scroll
   // into view (FontPicker), so this page no longer loads every font up front.
 
-  const orbitStyle = styleTokens[settings.interfaceStyle][resolvedMode].neutralSet === 'orbit';
+  const neutralSet = styleTokens[settings.interfaceStyle][resolvedMode].neutralSet;
+  const ownColours = neutralSet === 'orbit' || neutralSet === 'premium';
   const activePresetLabel = preset === 'CUSTOM'
     ? tr('Custom')
     : themePresets.find((option) => option.stored === preset)?.label ?? tr('Custom');
@@ -337,7 +342,7 @@ export function AppearanceSettingsPage() {
                         flexShrink: 0,
                         bgcolor: option.accent
                           ? accentOptions[option.accent][option.mode === 'system' ? resolvedMode : option.mode].main
-                          : orbitBrand.light.main,
+                          : option.style === 'premium' ? premiumBrand.light.main : orbitBrand.light.main,
                       }}
                     />
                     <Box sx={{ minWidth: 0 }}>
@@ -378,9 +383,11 @@ export function AppearanceSettingsPage() {
       id: 'colours', label: tr('Colours'), preview: true,
       present: `${accentOptions[settings.accent].label} · ${backgroundTones.find((tone) => tone.id === settings.backgroundTone)?.label ?? ''}`,
       content: groups(
-          orbitStyle && (
+          ownColours && (
             <Alert severity="info" sx={{ mb: 2 }}>
-              {tr('The Orbit style uses its own blue and surfaces. Your accent and background are kept for the other styles.')}
+              {neutralSet === 'premium'
+                ? tr('Liquid Glass — Premium uses its own blue and surfaces. Your accent and background are kept for the other styles.')
+                : tr('The Orbit style uses its own blue and surfaces. Your accent and background are kept for the other styles.')}
             </Alert>
           ),
           <SettingGroup title={tr('Accent')} hint={tr('Every accent is checked for readable contrast in both light and dark.')}>
@@ -392,7 +399,7 @@ export function AppearanceSettingsPage() {
                     <Box
                       component="button"
                       type="button"
-                      disabled={orbitStyle}
+                      disabled={ownColours}
                       onClick={() => update({ accent: accentId })}
                       aria-label={tr('{color} accent', { color: accentOptions[accentId].label })}
                       aria-pressed={selected}
@@ -400,8 +407,8 @@ export function AppearanceSettingsPage() {
                         width: 30,
                         height: 30,
                         borderRadius: '50%',
-                        cursor: orbitStyle ? 'not-allowed' : 'pointer',
-                        opacity: orbitStyle ? 0.45 : 1,
+                        cursor: ownColours ? 'not-allowed' : 'pointer',
+                        opacity: ownColours ? 0.45 : 1,
                         padding: 0,
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -444,7 +451,7 @@ export function AppearanceSettingsPage() {
                     key={tone.id}
                     component="button"
                     type="button"
-                    disabled={settings.highContrast || orbitStyle}
+                    disabled={settings.highContrast || ownColours}
                     onClick={() => update({ backgroundTone: tone.id })}
                     aria-pressed={selected}
                     sx={{
@@ -456,8 +463,8 @@ export function AppearanceSettingsPage() {
                       p: 0.75,
                       borderRadius: 'var(--style-radius-control)',
                       textAlign: 'left',
-                      cursor: settings.highContrast || orbitStyle ? 'not-allowed' : 'pointer',
-                      opacity: settings.highContrast || orbitStyle ? 0.5 : 1,
+                      cursor: settings.highContrast || ownColours ? 'not-allowed' : 'pointer',
+                      opacity: settings.highContrast || ownColours ? 0.5 : 1,
                       bgcolor: 'transparent',
                       border: '2px solid',
                       borderColor: selected ? 'primary.main' : 'divider',
@@ -598,6 +605,25 @@ export function AppearanceSettingsPage() {
           >
             <InterfaceStylePicker />
           </SettingGroup>,
+          settings.interfaceStyle === 'premium' && (
+            <SettingGroup key="transparency" title={tr('Transparency')} hint={tr('Solid removes the glass effect and the gradient, which makes text easier to read.')}>
+              <ToggleButtonGroup
+                exclusive
+                size="small"
+                aria-label={tr('Transparency')}
+                value={settings.solidSurfaces ? 'solid' : 'glass'}
+                onChange={(_, value: 'glass' | 'solid' | null) => value && update({ solidSurfaces: value === 'solid' })}
+              >
+                <ToggleButton value="glass">{tr('Glass')}</ToggleButton>
+                <ToggleButton value="solid">{tr('Solid')}</ToggleButton>
+              </ToggleButtonGroup>
+              {fallbackReason !== null && (
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+                  {glassFallbackMessage(fallbackReason)}
+                </Typography>
+              )}
+            </SettingGroup>
+          ),
       ),
     },
     {
@@ -622,7 +648,9 @@ export function AppearanceSettingsPage() {
       {beforeLeavingOrbit && (
         <Alert severity="info" sx={{ mb: 2 }} onClose={() => setBeforeLeavingOrbit(null)}
           action={<Button size="small" variant="outlined" onClick={undoLeavingOrbit}>{tr('Undo')}</Button>}>
-          {tr('Orbit is off. The interface style is now Modern.')}
+          {beforeLeavingOrbit.interfaceStyle === 'premium'
+            ? tr('Liquid Glass — Premium is off. The interface style is now Modern.')
+            : tr('Orbit is off. The interface style is now Modern.')}
         </Alert>
       )}
       {beforeReset && (

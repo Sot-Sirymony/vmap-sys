@@ -71,7 +71,7 @@ export type StoredBackgroundTone =
   | 'STONE';
 
 /** FR-48 — shape and chrome, orthogonal to every colour setting above. */
-export type StoredInterfaceStyle = 'CLASSIC' | 'MODERN' | 'LIQUID_GLASS' | 'TRACKER' | 'ORBIT';
+export type StoredInterfaceStyle = 'CLASSIC' | 'MODERN' | 'LIQUID_GLASS' | 'TRACKER' | 'ORBIT' | 'LIQUID_GLASS_PREMIUM';
 
 export type StoredPreset =
   | 'FLUENT_SYSTEM'
@@ -83,6 +83,7 @@ export type StoredPreset =
   | 'MIDNIGHT'
   | 'STITCH'
   | 'ORBIT'
+  | 'LIQUID_GLASS_PREMIUM'
   | 'CUSTOM';
 
 export type AppearancePreferences = {
@@ -101,4 +102,6 @@ export type AppearancePreferences = {
   interfaceStyleSource?: 'DEFAULT' | 'CHOSEN';
   highContrast: boolean;
   reduceMotion: boolean;
+  /** BRD 102.3: Liquid Glass — Premium with opaque surfaces. */
+  solidSurfaces?: boolean;
 };

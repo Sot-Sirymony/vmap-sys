@@ -1,21 +1,8 @@
+import { styleCssVariables, trackerNeutralCssVariables, trackerNeutralSelector } from './style-css';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  INTERFACE_STYLES,
-  LOZENGE_COLORS,
-  lozengeForFamily,
-  STATUS_FAMILIES,
-  styleCssVariables,
-  styleTokens,
-  TRACKER_MONO_STACK,
-  TRACKER_SANS_STACK,
-  trackerLozenges,
-  trackerNeutralCssVariables,
-  trackerNeutrals,
-  trackerNeutralSelector,
-  type Mode,
-} from './tokens';
+import { INTERFACE_STYLES, LOZENGE_COLORS, lozengeForFamily, STATUS_FAMILIES, styleTokens, TRACKER_MONO_STACK, TRACKER_SANS_STACK, trackerLozenges, trackerNeutrals, type Mode } from './tokens';
 import { createAppTheme, effectiveFontStack, effectiveFontToLoad, fontStack } from '../theme';
 
 /**

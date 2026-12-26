@@ -2304,3 +2304,8 @@ signed and belong to one person. A record changed again since is left as it is a
 
 `/api/preferences/appearance`: `themePreset` also accepts `ORBIT`, and `interfaceStyle` also accepts `ORBIT`. No other
 change.
+
+## Liquid Glass — Premium theme (V102.3)
+
+`/api/preferences/appearance`: `themePreset` and `interfaceStyle` also accept `LIQUID_GLASS_PREMIUM`. A new optional
+boolean `solidSurfaces` (default `false`) is saved and returned: the Glass or Solid choice of that style.

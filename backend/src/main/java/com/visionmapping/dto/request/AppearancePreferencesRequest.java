@@ -32,6 +32,8 @@ public record AppearancePreferencesRequest(
         BackgroundTone backgroundTone,
         InterfaceStyle interfaceStyle,
         Boolean highContrast,
-        Boolean reduceMotion
+        Boolean reduceMotion,
+        /* BRD 102.3: true shows Liquid Glass — Premium solid. */
+        Boolean solidSurfaces
 ) {
 }

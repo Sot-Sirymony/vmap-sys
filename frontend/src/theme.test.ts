@@ -106,8 +106,8 @@ describe('accent palette (FR-39.2)', () => {
 describe('theme presets (FR-39.1)', () => {
   it('is a bundle of existing knobs — every preset resolves to a real accent', () => {
     for (const preset of themePresets) {
-      // Orbit has its own blue (BRD 102.2); every other preset names an accent.
-      if (preset.style !== 'orbit') expect(accentOptions[preset.accent!]).toBeDefined();
+      // Orbit and Premium have their own blue (BRD 102.2, 102.3); every other preset names an accent.
+      if (!preset.style) expect(accentOptions[preset.accent!]).toBeDefined();
       expect(['light', 'dark', 'system']).toContain(preset.mode);
     }
   });

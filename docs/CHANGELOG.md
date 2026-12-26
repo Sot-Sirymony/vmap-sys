@@ -17,6 +17,15 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 102.3.0 — Liquid Glass — Premium theme (built; Khmer review and UAT to do)
+
+- A new theme card and interface style, **Liquid Glass — Premium**: frosted cards over a soft gradient, a floating
+  sidebar, a rounded header, Sapphire Blue and a glossy primary button, in light and dark.
+- **Glass or Solid** in Appearance, saved to the account (migration `V182`). High contrast and the system's
+  transparency and contrast settings always make it solid.
+- Every other style, the existing Liquid Glass included, looks as before. No account is moved.
+- Not measured: scrolling speed with 100 tasks on a mid-range phone (NFR-102.3-02).
+
 ## Records created at the same moment
 
 - Creating several records at once (tasks, steps, goals, dreams, vision areas, partners, helpers, reports, issue
