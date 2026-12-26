@@ -17,6 +17,13 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 102.4.0 — Hidden dream cards on the Vision Map (built; UAT to do)
+
+Implements [BRD 102.4.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102.4.0.md). No migration.
+
+- **Vision Map, Cards.** "Hidden with vision area …" and **Show vision area …** are now at the bottom of the card. They
+  no longer cover its title, and the menu stays in the top right corner.
+
 ## Browser tests in CI
 
 - Every pull request to `main` now runs the browser tests, in four parts, with a real backend and database

@@ -91,6 +91,26 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
     expect(currentLocation()).toBe('/dreams/2');
   });
 
+  it('says why a card is hidden under it, not in the corner over the title (V102.4)', async () => {
+    localStorage.setItem('vms-show-hidden-map', 'true');
+    vi.mocked(dreamApi.listDreams).mockResolvedValue([
+      { ...researcher, hiddenBy: { kind: 'VISION_AREA', id: 1, code: 'VA-001', title: 'Career' } },
+      { ...marathon, hidden: true, hiddenBy: { kind: 'DREAM', id: 2, code: marathon.code, title: marathon.title } },
+    ]);
+    renderMap('/vision-map');
+    const byParent = (await screen.findByText('Become a researcher')).closest('.map-overview-card') as HTMLElement;
+    const own = screen.getByText('Run a marathon').closest('.map-overview-card') as HTMLElement;
+
+    const corner = byParent.querySelector('.map-overview-card__actions') as HTMLElement;
+    expect(within(corner).queryByText('Hidden with vision area VA-001')).not.toBeInTheDocument();
+    const below = byParent.querySelector('.map-overview-card__hidden') as HTMLElement;
+    expect(within(below).getByText('Hidden with vision area VA-001')).toBeInTheDocument();
+    expect(within(below).getByRole('button', { name: 'Show vision area VA-001' })).toBeInTheDocument();
+
+    expect(within(own).getByRole('button', { name: 'Show Run a marathon' })).toBeInTheDocument();
+    expect(within(own.querySelector('.map-overview-card__hidden') as HTMLElement).getByText('Hidden')).toBeInTheDocument();
+  });
+
   describe('dream card actions (V38.7)', () => {
     it('opens, edits and creates dreams from the overview', async () => {
       renderMap('/vision-map?visionAreaId=1');

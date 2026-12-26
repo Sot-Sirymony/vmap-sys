@@ -9398,6 +9398,29 @@ tr:has([data-out-of-view]) td,
   }
 }
 
+/* V102.4: on a Vision Map card the corner holds only the eye and the menu, in one line. The words are
+   under the card, so they never cover its title. */
+.map-overview-card__actions {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+}
+
+.map-overview-card__actions .hidden-mark {
+  display: none;
+}
+
+.map-overview-card__hidden {
+  padding: 0 16px 12px;
+}
+
+.map-overview-card:has([data-out-of-view]) {
+  color: var(--text-label);
+}
+
 /* The banner already says the record is hidden; on a record page the eye lines up with the title. */
 .hidden-banner .visibility-eye + .hidden-mark,
 .hidden-banner .hidden-mark:has(+ .visibility-eye) {
