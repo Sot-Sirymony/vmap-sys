@@ -28,6 +28,28 @@ Implements [BRD 123.0.0](BRD%20Sprint%202/BRD_VMS_v123.md). No migration, no API
 - **The default blue** is now royal blue `#2855D9`. A chosen accent stays.
 - **Appearance preview** works: choose, save, restore, delete with undo, and Focus mode.
 
+## 122.0.0 — The Vision Map tree in columns (built; UAT to do)
+
+Implements [BRD 122](BRD%20Sprint%202/BRD_VMS_v122.md), with option A of D-122-1 to D-122-8, all phases together. No
+migration. One small, optional addition to the server.
+
+- **One card for the dream.** It replaces the dream picker, the path and the dream row. The title opens the list of
+  dreams. **Add goal** is the only solid button; New dream, Rename, Hide and Archive are in ⋮.
+- **Columns.** Priority, due date, status and progress stand under each other for goals, steps and tasks. Icons, indents
+  and thin lines show the level. In a narrow window the columns get narrower first, then go under the title.
+- **Tick to complete.** The circle in front of a task makes it Completed with 100%; taking the tick away makes it Not
+  started with 0%. A blocked task still asks what changed. **Space** does the same from the keyboard.
+- **Change it where it stands.** Priority and date open in the row, with Saved, Try again and Undo.
+- **A press on a title opens the record.** Rename is in ⋮, or press Enter on the row. A line says so once.
+- **Find** also looks at the owner. **View** has Standard and Compact, for this tree only.
+- **Calmer rows.** Progress is blue, and green when done. The eye moved into ⋮ as Hide; a hidden item keeps its crossed
+  eye in the row. Select boxes show only in Select. A row is dragged by its handle.
+- **Phone.** The layout of V85 with the new icons, circle and flag; the card is at most 200 px high.
+- **Speed.** With 500 tasks open, a press shows its result in about a tenth of a second; before this it redrew every row.
+- **Server.** `PATCH /tasks/{id}/status` takes an optional `progressPercent`. Without it the call works as before.
+- **Different from the BRD:** the line under the page title is no longer shown on this page, so the first goal starts
+  higher. On a phone the blocker count of the dream is behind **Dream details** (Blockers); goals keep theirs in the row.
+
 ## 121.0.0 — Stay on the page (built; UAT to do)
 
 Implements [BRD 121.0.0](BRD%20Sprint%202/BRD_VMS_v121.md), with the recommended option of D-121-1 to D-121-5. No migration

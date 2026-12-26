@@ -268,7 +268,7 @@ export function DreamDetailPage() {
     if (first && first.id !== current?.id) {
       navigate(`/dreams/${first.id}${location.search}`, { replace: true, state: KEEP_FOCUS });
       // V101: the filters stood in the tools of the other dream, which are gone.
-      if (areaPicked.current) document.querySelector<HTMLElement>('.map-filter-dream [role="combobox"]')?.focus();
+      if (areaPicked.current) document.querySelector<HTMLElement>('.map-dream-title, .map-filter-dream [role="combobox"]')?.focus();
       areaPicked.current = false;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -485,7 +485,7 @@ export function DreamDetailPage() {
       {!selectedDream.archived && (
         // V11 (PB-FR-01): the guided path from this dream to a full plan.
         <Box className="map-build-cta" sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-          <Button onClick={() => navigate(`/dreams/${selectedDream.id}/build`)}>{tr('Build my plan')}</Button>
+          <Button variant="secondary" onClick={() => navigate(`/dreams/${selectedDream.id}/build`)}>{tr('Build my plan')}</Button>
           <Typography variant="body2" color="text.secondary">
             {tr('A step-by-step guide from this dream to goals, steps and tasks.')}
           </Typography>
@@ -524,8 +524,9 @@ export function DreamDetailPage() {
           </CardContent>
         </Card>
       )}
-      {dreams.length > 0 && !overviewMode && (
-        <div className={`map-dream-bar${phoneTree ? ' map-dream-bar--phone' : ''}`}>
+      {/* V122 (FR-122-01): with the tree, the dream card has the picker and the path. */}
+      {dreams.length > 0 && !overviewMode && !treeRowShown && (
+        <div className="map-dream-bar">
           <label className="map-filter-dream">
             {tr('Dream')}
             <FormControl fullWidth size="small">
@@ -551,7 +552,7 @@ export function DreamDetailPage() {
               ]}
             />
           )}
-          {!phoneTree && !treeRowShown && (
+          {!phoneTree && (
             <>
               {selectedDream && !areaHasNoDreams && (
                 <Button variant="secondary" onClick={() => navigate(`/vision-map/timeline?focus=${selectedDream.id}`)}>{tr('See with other dreams')}</Button>
@@ -719,6 +720,13 @@ export function DreamDetailPage() {
           onClearPageFilters={() => setUrlFilters({ priority: '', status: '' })}
           initialFold={foldFromUrl(location.search)}
           page={phoneTree ? undefined : pageTools}
+          picker={{
+            options: offered(areaDreams, selectedDream.id).map((dream) => ({ id: dream.id, label: `${dream.title}${dream.archived ? ' (archived)' : ''}` })),
+            onPick: (id) => navigate(`/dreams/${id}${location.search}`, { state: KEEP_FOCUS }),
+            allDreams: `/vision-map${location.search}`,
+            area: selectedArea ? `/dreams?visionAreaId=${selectedArea.id}` : '/dreams',
+            onNewDream: () => openNewDream(selectedDream.visionAreaId),
+          }}
           phone={phoneTree ? {
             ...pageTools,
             onOpenDreamDetails: () => setDreamDetailsOpen(true),
@@ -739,6 +747,10 @@ export function DreamDetailPage() {
         {!wide && !phoneTree && <Box sx={{ mt: 2 }}>{supportCards}</Box>}
         {phoneTree && (
           <BottomSheet open={dreamDetailsOpen} title={tr('Dream details')} onClose={() => setDreamDetailsOpen(false)}>
+            {selectedDream.successDefinition && (
+              <Typography variant="body2" sx={{ mb: 2 }}>{tr('Success looks like: {text}', { text: selectedDream.successDefinition })}</Typography>
+            )}
+            <Typography variant="body2" sx={{ mb: 2 }}><Link component={RouterLink} to={`/obstacles?dreamId=${selectedDream.id}`}>{tr('Blockers')}</Link></Typography>
             {supportCards}
           </BottomSheet>
         )}

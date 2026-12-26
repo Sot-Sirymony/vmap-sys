@@ -79,7 +79,7 @@ public class TaskItemController {
     @PatchMapping(value = "/{id}/status", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<TaskItemResponse> updateStatus(@PathVariable @Positive Long id, @Valid @RequestBody TaskStatusUpdateRequest request) {
         // V17 BL-FR-27: changeNote is kept when the task leaves Blocked.
-        return ResponseEntity.ok(service.updateTaskStatus(id, request.status(), request.changeNote()));
+        return ResponseEntity.ok(service.updateTaskStatus(id, request.status(), request.changeNote(), request.progressPercent()));
     }
 
     /** V17 BL-FR-25: breaks this task into 2 to 5 smaller tasks under the same step. */

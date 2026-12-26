@@ -296,7 +296,7 @@ Open a dream on the **Vision Map** to see its **Tree**: the dream, its goals, th
   press **N** on a row). The add row keeps the owner you used last in this dream. Paste a list (one item per line,
   bullets and numbers are removed) and choose **Add 5** to add them all in order with the same owner and date. A task
   with no date of its own takes its step's, goal's or dream's date; when none has one, you are asked for a date first.
-- **Changing.** Change a status, rename a row (double-click or **Enter**) or type a progress right on the row:
+- **Changing.** Change a status, rename a row (**Enter**, or **Rename** in ⋮) or type a progress right on the row:
   **Saved** shows beside it for a moment. If a change fails, the row says why and offers **Try again**.
 - **Editing.** **Edit** on a goal, step or task opens its record details at the side (see *Record details*), with
   every field. The dream keeps its own form.
@@ -2380,6 +2380,23 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
 - The dream or vision area in the path at the top of the drawer opens its edit window, with **Open the map** or
   **View dreams** if you want to go there.
 - **Full screen** still takes you to the record's own page.
+
+## The Vision Map tree in columns (V122)
+
+- **The card at the top** is your dream. Tap its title to open another dream. Change its status, priority and target date
+  right there. **3 late** and **2 blocked** show only those rows. **Add goal** adds the next goal.
+- **The columns** are Plan item, Priority, Due date, Status and Progress. They are the same for goals, steps and tasks.
+- **Finish a task:** tap the circle in front of it. It becomes Completed, 100%. Tap again and it is Not started, 0%.
+  **Undo** in the message brings back what it was.
+- **Change a priority or a date:** tap it in the row and choose. The row says **Saved**.
+- **Open a goal, step or task:** tap its title. To rename it, choose **Rename** in ⋮, or press Enter on the row.
+- **Add below:** tap **+** on a goal or a step.
+- **Hide or archive:** in ⋮. A hidden item shows a crossed eye; tap it to show the item again.
+- **Work on several rows:** choose **Select** in **View**. The circles change to square boxes until you leave Select.
+- **Move a row:** point at it and drag the dots at its left edge. On a phone use **Move up**, **Move down** and
+  **Move to…** in ⋮.
+- **See more rows:** choose **Compact** in **View**. It is kept for this tree on this device.
+- **Keyboard:** ↑ ↓ move, → ← open and close, **Space** ticks a task, **Enter** renames, **N** adds, **/** finds.
 
 ## Buttons, status and priority (V123)
 

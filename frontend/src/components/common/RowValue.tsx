@@ -150,7 +150,7 @@ function DateChoices({ field, date, optional, onChoose }: Readonly<{
 }
 
 /** V103 (FR-103-21): the date of a row as a button that opens quick choices and a date field. */
-export function DateButton({ field, title, date, completed, optional, onChoose, phase, also }: Readonly<{
+export function DateButton({ field, title, date, completed, optional, onChoose, phase, also, empty }: Readonly<{
   /** "Due date" or "Target date", translated. */
   field: string;
   title: string;
@@ -161,6 +161,8 @@ export function DateButton({ field, title, date, completed, optional, onChoose, 
   phase?: RowPhase;
   /** FR-103-24: on a phone the sheet also offers the priority, which the card may not show. */
   also?: { field: string; value: string; options: ValueOption[]; onChoose: (value: string) => void };
+  /** V122: shown instead of "No date" where a column holds many of them. */
+  empty?: ReactNode;
 }>) {
   const phone = useMediaQuery(PHONE);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -174,7 +176,7 @@ export function DateButton({ field, title, date, completed, optional, onChoose, 
       <button type="button" className="record-status-button status-menu-button row-value-button" data-row-action="d" aria-haspopup="dialog" aria-expanded={anchor !== null}
         onClick={(event) => setAnchor(event.currentTarget)}>
         <Named field={field} title={title}>
-          {value ? <RelativeDate date={value} completed={completed} /> : <span className="muted">{tr('No date')}</span>}
+          {value ? <RelativeDate date={value} completed={completed} /> : <span className="muted">{empty ?? tr('No date')}</span>}
         </Named>
         <ChevronDown size={ICON_SIZE.inline} aria-hidden="true" />
       </button>
@@ -240,7 +242,7 @@ export function ValueCell({ row, id, field, label, title, value, options, locked
 }
 
 /** The due or target date of a row; completed and archived records show it as text (D-103-4). */
-export function DateCell({ row, id, label, title, date, completed, archived, optional, priority }: Readonly<{
+export function DateCell({ row, id, label, title, date, completed, archived, optional, priority, empty }: Readonly<{
   row: RowChange;
   id: number;
   label: string;
@@ -251,11 +253,13 @@ export function DateCell({ row, id, label, title, date, completed, archived, opt
   optional: boolean;
   /** For the phone sheet (FR-103-24). */
   priority?: { value: string; options: ValueOption[] };
+  empty?: ReactNode;
 }>) {
   const shown = row.shown(id, 'DATE', date ?? null);
+  if ((completed || archived) && empty && !shown) return <>{empty}</>;
   if (completed || archived) return <RelativeDate date={shown ?? undefined} completed={completed} />;
   return (
-    <DateButton field={label} title={title} date={shown} completed={completed} optional={optional} phase={row.phase(id, 'DATE')}
+    <DateButton field={label} title={title} date={shown} completed={completed} optional={optional} phase={row.phase(id, 'DATE')} empty={empty}
       onChoose={(next) => void row.change(id, 'DATE', next)}
       also={priority && { field: tr('Priority'), ...priority, onChoose: (next) => void row.change(id, 'PRIORITY', next) }} />
   );

@@ -104,7 +104,19 @@ export type TreeViewTools = {
   onToggleSelect: () => void;
   helpOpen: boolean;
   onToggleHelp: () => void;
+  density: 'standard' | 'compact';
+  onDensity: (density: 'standard' | 'compact') => void;
 };
+
+/** V122 (FR-122-09): how close the rows stand, for the tree only. */
+export function densityItems(density: 'standard' | 'compact', pick: (density: 'standard' | 'compact') => void) {
+  return ([['standard', tr('Standard')], ['compact', tr('Compact')]] as const).map(([value, label]) => (
+    <MenuItem key={value} role="menuitemradio" aria-checked={density === value} onClick={() => pick(value)}>
+      <span className="map-menu-check" aria-hidden="true">{density === value ? '✓' : ''}</span>
+      {label}
+    </MenuItem>
+  ));
+}
 
 /** FR-101-19: how the plan is shown, in one menu. Without `tree` (on the timeline) only the page's part. */
 export function ViewMenu({ tree, page }: Readonly<{ tree?: TreeViewTools; page?: PageTools }>) {
@@ -121,6 +133,9 @@ export function ViewMenu({ tree, page }: Readonly<{ tree?: TreeViewTools; page?:
       <Divider key="d-fold" />,
       <ListSubheader key="h-fold" role="presentation">{tr('Fold')}</ListSubheader>,
       ...tree.folds.map(({ label, fold }) => <MenuItem key={label} onClick={then(fold)}>{label}</MenuItem>),
+      <Divider key="d-density" />,
+      <ListSubheader key="h-density" role="presentation">{tr('Density')}</ListSubheader>,
+      ...densityItems(tree.density, (next) => then(() => tree.onDensity(next))()),
       <Divider key="d-page" />,
     );
   }
