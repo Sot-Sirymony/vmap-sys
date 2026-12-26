@@ -46,6 +46,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { NoticesBlock, type Notice } from '../components/today/NoticesBlock';
 import { FOCUS_LIMIT, PlanMyDayDialog } from '../components/today/PlanMyDayDialog';
 import { DailyLogTodayCard } from '../components/growth/DailyLogTodayCard';
+import { TodayHero } from '../components/today/TodayHero';
 import { TodayRow } from '../components/today/TodayRow';
 import { TomorrowPanel } from '../components/today/TomorrowPanel';
 import {
@@ -61,6 +62,7 @@ import { useToast } from '../context/ToastContext';
 import { useStatusUndo } from '../hooks/useStatusUndo';
 import { changeBetween, readRecord } from '../utils/statusChange';
 import { useFollowUps } from '../hooks/useFollowUps';
+import { useInterfaceStyle } from '../hooks/useInterfaceStyle';
 import { tr } from '../i18n/translate';
 import { useI18n } from '../i18n/I18nContext';
 import type { DailyPlanItem, MarkBlockedResult, Obstacle, ObstacleType, TaskItem, TodayBlock, TodayPreferences, VisionStep } from '../types/vision';
@@ -113,6 +115,8 @@ export function TodayPage() {
   const isPhone = useMediaQuery('(max-width:599.95px)');
   const [dailyLogShown, setDailyLogShown] = useState(false);
   const [remindersOpen, setRemindersOpen] = useState(false);
+  // BRD 102.2: the Orbit style heads Today with a banner and shows the reminders open (D-102.2-7).
+  const banner = useInterfaceStyle().todayHead === 'banner';
   const [unreadComments, setUnreadComments] = useState(0);
   const [slipping, setSlipping] = useState(0);
   const [aiOn, setAiOn] = useState(false);
@@ -402,11 +406,18 @@ export function TodayPage() {
     </>
   ) : null;
 
+  const customise = plan && !isNew ? (
+    <IconButton aria-label={tr('Customise Today')} onClick={() => setCustomising(true)} sx={{ width: 44, height: 44 }}>
+      <MoreHorizontal size={ICON_SIZE.nav} />
+    </IconButton>
+  ) : undefined;
+
   return (
-    <PageSection title={t('Today')} subtitle={subtitle} titleActions={plan && !isNew ? (
-      <IconButton aria-label={tr('Customise Today')} onClick={() => setCustomising(true)} sx={{ width: 44, height: 44 }}>
-        <MoreHorizontal size={ICON_SIZE.nav} />
-      </IconButton>
+    <PageSection title={t('Today')} subtitle={subtitle} titleActions={customise} head={banner ? (
+      <TodayHero title={t('Today')} date={subtitle} actions={customise}
+        counts={plan && !isNew && first.plan.state !== 'loading' ? counts : null}
+        onTomorrow={() => setPanel('tomorrow')}
+        onCloseDay={evening && !dayClosed ? () => setClosing(true) : undefined} />
     ) : undefined}>
       {day.loadError && <ErrorMessage message={day.loadError} onRetry={() => void day.load()} />}
       {(!plan || first.plan.state === 'loading') && !day.loadError && <Loading />}
@@ -416,7 +427,7 @@ export function TodayPage() {
             <Alert severity="info" role="status" onClose={() => setNewDay(false)}>{tr('It is a new day.')}</Alert>
           )}
           {!first.hidden && <FirstPlanBlock plan={first.plan} onHide={first.hide} />}
-          {!isNew && <Box>
+          {!isNew && !banner && <Box>
             <DaySummary toDo={counts.toDo} late={counts.late} done={counts.done} stuck={counts.stuck} waiting={counts.waiting} />
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
               <Button variant="text" onClick={() => setPanel('tomorrow')}>{tr('Tomorrow')}</Button>
@@ -424,7 +435,7 @@ export function TodayPage() {
             </Box>
           </Box>}
 
-          {!isPhone && reminders}
+          {banner ? <Box className="today-pair-frame"><Box className="today-pair">{reminders}</Box></Box> : !isPhone && reminders}
 
           <Card component="section" aria-labelledby="your-day-heading">
             <CardContent>
@@ -456,7 +467,7 @@ export function TodayPage() {
               {nothingDue ? (
                 <Box sx={{ mt: 1 }} data-testid="today-empty">
                   <EmptyState>{isNew ? tr('Your tasks for the day show here once you have a plan.') : tr('Nothing is due today.')}</EmptyState>
-                  {isPhone && reminderFold}
+                  {isPhone && !banner && reminderFold}
                   {plan.nextDue ? (
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', mt: 1 }}>
                       <Typography variant="body2">
@@ -494,7 +505,7 @@ export function TodayPage() {
                   {focusTotal > 0 && groups.focus.length === 0 && day.focusDone === focusTotal && (
                     <Alert severity="success" sx={{ mt: 1 }} role="status">{tr('Focus done. Anything else is a bonus.')}</Alert>
                   )}
-                  {isPhone && reminderFold}
+                  {isPhone && !banner && reminderFold}
                   <DayGroup id="today-stuck" title={tr('Stuck')} count={groups.stuck.length}>
                     {renderRows(groups.stuck, 'stuck')}
                   </DayGroup>

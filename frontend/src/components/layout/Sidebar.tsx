@@ -541,7 +541,7 @@ function SidebarContents({ collapsed, onNavigate }: { collapsed: boolean; onNavi
   // token (pill for Modern and Liquid Glass, rect with an accent bar for
   // Classic), never from the style's name.
   const { navShape } = useInterfaceStyle();
-  const modern = navShape === 'pill';
+  const modern = navShape !== 'rect';
   const [customising, setCustomising] = useState(false);
 
   return (

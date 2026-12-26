@@ -57,6 +57,7 @@ export type InterfaceStyleState = {
   header: StyleTokens['header'];
   /** Navigation selection shape: pill, or rect with an accent bar. */
   navShape: StyleTokens['navShape'];
+  todayHead: StyleTokens['todayHead'];
   /** True when Liquid Glass is chosen and no fallback applies. */
   glassActive: boolean;
   glassFallback: GlassFallbackReason | null;
@@ -73,7 +74,7 @@ export function useInterfaceStyle(): InterfaceStyleState {
   const { settings, resolvedMode, update } = useThemeSettings();
   const prefersContrast = useMediaMatch(CONTRAST_QUERY);
   const reducedTransparency = useMediaMatch(TRANSPARENCY_QUERY);
-  const style = settings.interfaceStyle;
+  const style = settings.interfaceStyle ?? 'modern';
   const tokens = styleTokens[style][resolvedMode];
   const fallback = glassFallbackReason(style, {
     highContrast: settings.highContrast,
@@ -88,6 +89,7 @@ export function useInterfaceStyle(): InterfaceStyleState {
     tokens,
     header: tokens.header,
     navShape: tokens.navShape,
+    todayHead: tokens.todayHead,
     glassActive: style === 'glass' && fallback === null,
     glassFallback: fallback,
     setStyle,

@@ -2349,3 +2349,13 @@ The first screen answers three questions: what do I do next, what is wrong, and 
 - **One progress chart** is left, under **Progress**: steps and tasks done each week, for the last 12 weeks. Each line has its own
   shape as well as its own colour. Press a name to hide or show its line, or choose **View as table**.
 - Figures that need a week plan first are one line, such as "3 figures start when you plan this week", with **Plan your week**.
+
+## The Orbit theme (V102.2)
+
+In **Settings → Appearance → Theme**, choose **Orbit** (navy and electric blue). You can also pick it under
+**Interface style** and keep Light, Dark or System.
+
+- Today starts with a banner. Tap a count (to do, late, done today, waiting) to jump to that group.
+- Your reminders and Daily Log sit side by side on a wide screen, and one above the other on a phone.
+- Orbit uses its own blue. Your accent and background are kept for the other styles.
+- To go back, choose another theme. **Undo** brings Orbit back.

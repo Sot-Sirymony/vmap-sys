@@ -56598,7 +56598,7 @@
         "properties" : {
           "themePreset" : {
             "type" : "string",
-            "enum" : [ "FLUENT_SYSTEM", "FLUENT_LIGHT", "FLUENT_DARK", "OCEAN", "FOREST", "SLATE", "MIDNIGHT", "STITCH", "CUSTOM" ]
+            "enum" : [ "FLUENT_SYSTEM", "FLUENT_LIGHT", "FLUENT_DARK", "OCEAN", "FOREST", "SLATE", "MIDNIGHT", "STITCH", "ORBIT", "CUSTOM" ]
           },
           "themeMode" : {
             "type" : "string",
@@ -56626,7 +56626,7 @@
           },
           "interfaceStyle" : {
             "type" : "string",
-            "enum" : [ "CLASSIC", "MODERN", "LIQUID_GLASS", "TRACKER" ]
+            "enum" : [ "CLASSIC", "MODERN", "LIQUID_GLASS", "TRACKER", "ORBIT" ]
           },
           "highContrast" : {
             "type" : "boolean"
@@ -56641,7 +56641,7 @@
         "properties" : {
           "themePreset" : {
             "type" : "string",
-            "enum" : [ "FLUENT_SYSTEM", "FLUENT_LIGHT", "FLUENT_DARK", "OCEAN", "FOREST", "SLATE", "MIDNIGHT", "STITCH", "CUSTOM" ]
+            "enum" : [ "FLUENT_SYSTEM", "FLUENT_LIGHT", "FLUENT_DARK", "OCEAN", "FOREST", "SLATE", "MIDNIGHT", "STITCH", "ORBIT", "CUSTOM" ]
           },
           "themeMode" : {
             "type" : "string",
@@ -56669,7 +56669,7 @@
           },
           "interfaceStyle" : {
             "type" : "string",
-            "enum" : [ "CLASSIC", "MODERN", "LIQUID_GLASS", "TRACKER" ]
+            "enum" : [ "CLASSIC", "MODERN", "LIQUID_GLASS", "TRACKER", "ORBIT" ]
           },
           "interfaceStyleSource" : {
             "type" : "string",

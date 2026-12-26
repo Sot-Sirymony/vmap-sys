@@ -23,7 +23,7 @@
 > 1,280, 900 and 390 px wide. The running app was not used.
 >
 > **Document ID:** BRD_VisionMappingManagementSystem_v102.2.0 · **Status:** Decisions D-102.2-1 to D-102.2-7 answered by
-> the product owner (each with option A, 26 Dec 2026); **not built**, waiting for the product owner's go-ahead ·
+> the product owner (each with option A, 26 Dec 2026); **built** (all three phases, 26 Dec 2026); Khmer review and UAT (`docs/UAT_V102.2.md`) to do ·
 > **Date:** 26 Dec 2026
 
 ---
@@ -73,7 +73,7 @@ it differs from this document or from what VMS does today, this document and VMS
 | F-6 | At 390 px the task table is cut at the right edge, and the round coach button covers "Mark as read" | FR-102.2-17, FR-102.2-18 |
 | F-7 | Three controls use the solid button style | FR-102.2-10 |
 | F-8 | The prototype has light colours only | D-102.2-2 |
-| F-9 | The two cards show reminders open above **Your day**. Since V86 VMS folds them into one line under Focus | D-102.2-7 |
+| F-9 | The two cards show reminders open above **Your day**. Since V86 VMS folds them into one line under Focus **on a phone** (on a computer they show open) | D-102.2-7 |
 | F-10 | The prototype leaves out parts of Today: Focus, the week's top three, Close the day, "Customise Today" wording | BR-102.2-2 |
 
 White text on the electric blue has a contrast of 5.7 : 1, white on the navy selection 16 : 1, and muted text on the

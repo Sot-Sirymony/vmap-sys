@@ -1,7 +1,7 @@
 import { alpha, createTheme, getContrastRatio } from '@mui/material/styles';
 import { tr } from './i18n/translate';
 import { FONT_CATALOG, HEADING_ONLY_CATEGORIES, type FontCategory, type StoredWebFont, type WebFontId } from './design/fontCatalog';
-import { brand as v25Brand, neutrals, statusTones, styleTokens, trackerNeutrals, type InterfaceStyle, type StatusFamily } from './design/tokens';
+import { brand as v25Brand, neutrals, orbitBrand, orbitNeutrals, statusTones, styleTokens, trackerNeutrals, type InterfaceStyle, type StatusFamily } from './design/tokens';
 
 /**
  * BRD 25 (D-25-6): colour values come from `design/tokens.ts`, the one token
@@ -499,10 +499,11 @@ export type ThemePresetId =
   | 'forest'
   | 'slate'
   | 'midnight'
-  | 'stitch';
+  | 'stitch'
+  | 'orbit';
 
 /** The wire value stored per account; `CUSTOM` is computed, never selected. */
-export type StoredThemePreset = 'FLUENT_SYSTEM' | 'FLUENT_LIGHT' | 'FLUENT_DARK' | 'OCEAN' | 'FOREST' | 'SLATE' | 'MIDNIGHT' | 'STITCH' | 'CUSTOM';
+export type StoredThemePreset = 'FLUENT_SYSTEM' | 'FLUENT_LIGHT' | 'FLUENT_DARK' | 'OCEAN' | 'FOREST' | 'SLATE' | 'MIDNIGHT' | 'STITCH' | 'ORBIT' | 'CUSTOM';
 
 export type ThemePresetDefinition = {
   id: ThemePresetId;
@@ -510,7 +511,10 @@ export type ThemePresetDefinition = {
   label: string;
   description: string;
   mode: 'light' | 'dark' | 'system';
-  accent: AccentId;
+  /** Absent for Orbit, which has its own blue and keeps the chosen accent for other styles. */
+  accent?: AccentId;
+  /** BRD 102.2: a preset that is also an interface style. */
+  style?: 'orbit';
 };
 
 export const themePresets: ThemePresetDefinition[] = [
@@ -526,6 +530,8 @@ export const themePresets: ThemePresetDefinition[] = [
   // sidebar wash, soft-shadow cards — are the existing Font/Tone/Style knobs
   // (Inter / Cool / Modern), which a preset deliberately does not touch.
   { id: 'stitch', stored: 'STITCH', label: 'Stitch', description: tr('Light and cobalt blue'), mode: 'light', accent: 'cobalt' },
+  // BRD 102.2 (D-102.2-1): the one preset that sets an interface style too.
+  { id: 'orbit', stored: 'ORBIT', label: 'Orbit', description: tr('Navy and electric blue'), mode: 'light', style: 'orbit' },
 ];
 
 /**
@@ -534,8 +540,10 @@ export const themePresets: ThemePresetDefinition[] = [
  * user nudges an individual control, and a preset name that lies about what is
  * on screen is worse than no name at all.
  */
-export function matchPreset(mode: 'light' | 'dark' | 'system', accent: AccentId): StoredThemePreset {
-  return themePresets.find((preset) => preset.mode === mode && preset.accent === accent)?.stored ?? 'CUSTOM';
+export function matchPreset(mode: 'light' | 'dark' | 'system', accent: AccentId, style?: string): StoredThemePreset {
+  // FR-102.2-04: with the Orbit style only the Orbit card can match, and only in Light.
+  if (style === 'orbit') return mode === 'light' ? 'ORBIT' : 'CUSTOM';
+  return themePresets.find((preset) => !preset.style && preset.mode === mode && preset.accent === accent)?.stored ?? 'CUSTOM';
 }
 
 /**
@@ -899,7 +907,7 @@ export type InterfaceStyleId = InterfaceStyle;
 export type InterfaceStyleDefinition = {
   id: InterfaceStyleId;
   /** Backend enum name (unchanged by the Q-26-4 rename). */
-  stored: 'CLASSIC' | 'MODERN' | 'LIQUID_GLASS' | 'TRACKER';
+  stored: 'CLASSIC' | 'MODERN' | 'LIQUID_GLASS' | 'TRACKER' | 'ORBIT';
   label: string;
   /** The one-line "who it suits" (BRD 26 §7). */
   description: string;
@@ -930,6 +938,12 @@ export const interfaceStyles: InterfaceStyleDefinition[] = [
     stored: 'TRACKER',
     label: tr('Tracker'),
     description: tr('Dense and status-first, for tracking a lot of work.'),
+  },
+  {
+    id: 'orbit',
+    stored: 'ORBIT',
+    label: 'Orbit',
+    description: tr('Navy banner, dark current page and electric blue.'),
   },
 ];
 
@@ -1290,23 +1304,26 @@ export function createAppTheme({
   // off is what keeps that true here as well as in the stylesheet — and because
   // the tone is never written to the stored settings by this, turning high
   // contrast back off restores the user's choice untouched.
-  const toned = highContrast ? null : toneSurfaces(mode, tone);
+  // FR-102.2-06: Orbit brings its own surfaces and blue, whatever tone and accent are kept.
+  const orbit = shape.neutralSet === 'orbit';
+  const toned = highContrast || orbit ? null : toneSurfaces(mode, tone);
   // BRD 41 §3.2: Tracker's neutral surfaces, only with the Neutral tone and
   // without High contrast (both outrank the style, as in global.css).
   const trackerSurface = shape.neutralSet === 'tracker' && !highContrast && tone === 'neutral' ? trackerNeutrals[mode] : null;
   const baseTokens = surfaceTokens(mode, highContrast);
-  const tokens: SurfaceTokens = trackerSurface
+  const ownSurface = orbit && !highContrast ? orbitNeutrals[mode] : trackerSurface;
+  const tokens: SurfaceTokens = ownSurface
     ? {
         ...baseTokens,
-        background: trackerSurface.canvas,
-        card: trackerSurface.surface,
-        foreground: trackerSurface.textPrimary,
-        mutedForeground: trackerSurface.textSecondary,
-        secondary: trackerSurface.hovered,
-        border: trackerSurface.border,
+        background: ownSurface.canvas,
+        card: ownSurface.surface,
+        foreground: ownSurface.textPrimary,
+        mutedForeground: ownSurface.textSecondary,
+        secondary: ownSurface.hovered,
+        border: ownSurface.border,
       }
     : baseTokens;
-  const baseBrand = accentOptions[accent][mode];
+  const baseBrand = orbit ? orbitBrand[mode] : accentOptions[accent][mode];
   // FR-39.3: high contrast takes the accent one step further along its own ramp
   // rather than substituting a different colour — darker in light mode, lighter
   // in dark mode. The accent the user picked is still recognisably theirs.

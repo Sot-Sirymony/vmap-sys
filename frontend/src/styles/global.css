@@ -239,6 +239,7 @@
   --font-title-card: 1rem;      /* 16px: card and column titles (bold) */
   --font-title-panel: 1.25rem;  /* 20px: section titles (h2) */
   --font-title-page: 1.75rem;   /* 28px: page title (h1, one per page) */
+  --font-title-hero: 2.25rem;   /* 36px: the title on Orbit's Today banner (BRD 102.2, D-102.2-5) */
   --font-input: max(1rem, 16px);           /* 16px in text fields, so iPhone Safari never zooms on focus */
   /* FR-20.4 motion tokens — mirrors theme.ts `transitions`. fast: hover
      feedback; base: open/close; slow: layout shifts. */
@@ -1397,6 +1398,186 @@ html[data-style="tracker"] {
   --lz-purple-bg: #2B243F;
   --lz-purple-bold-bg: #9F8FEF;
   --lz-purple-bold-fg: #1D2125;
+}
+
+:root[data-style="orbit"] {
+  --style-radius-control: 10px;
+  --style-radius-button-lines: 17px;
+  --style-radius-card: 18px;
+  --style-radius-chip: 999px;
+  --style-radius-dialog: 18px;
+  --style-radius-menu: 10px;
+  --style-radius-nav: 10px;
+  --style-nav-bar: 0px;
+  --style-shadow-rest: 0 3px 8px rgba(24, 35, 84, 0.04);
+  --style-shadow-hover: 0 6px 16px rgba(24, 35, 84, 0.10);
+  --style-shadow-overlay: 0 16px 40px rgba(16, 21, 44, 0.18);
+  --style-hover-border: var(--border-strong);
+  --style-card-bg: var(--surface);
+  --style-card-border: 1px solid var(--border);
+  --style-floating-bg: var(--surface-raised);
+  --style-floating-bg-canvas: var(--surface-raised);
+  --style-blur: none;
+  --style-floating-border: 1px solid var(--border);
+  --style-highlight: 0 0 0 0 transparent;
+  --style-inset-bg: var(--surface-sunken);
+  --style-sidebar-bg: var(--sidebar);
+  --style-header-rest-bg: transparent;
+  --style-heat-radius: 3px;
+  --style-floating-text-tertiary: #646C78;
+  --style-card-pad: 20px;
+  --style-card-pad-phone: 16px;
+  --style-gap-lg: 24px;
+  --style-gap-md: 16px;
+  --style-gap-sm: 12px;
+  --style-zone-gap: 32px;
+  --style-motion-fast: 150ms;
+  --style-motion-base: 200ms;
+  --style-motion-slow: 250ms;
+  --style-ease: cubic-bezier(0.2, 0, 0, 1);
+  --style-press-scale: 0.98;
+  --style-chart-grid-dash: 2 4;
+  --style-chart-bar-radius: 6px;
+  --style-chart-tooltip-bg: var(--surface-raised);
+  --style-chart-tooltip-blur: none;
+  --style-chart-tooltip-radius: 10px;
+  --style-selected-bg: var(--accent);
+  --style-selected-fg: var(--accent-foreground);
+  --style-hover-bg: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --style-pressed-bg: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --style-focus-ring-offset: 2px;
+  --style-column-shadow: var(--style-shadow-hover);
+  --style-code-font: inherit;
+  --style-code-numeric: normal;
+  --style-font-smoothing: auto;
+  --style-font-smoothing-moz: auto;
+  --style-metric-size: 2.5rem;
+  --style-table-head-bg: var(--surface-sunken);
+  --style-heading-tracking: -0.03em;
+  --style-scrim: rgba(0, 0, 0, 0.40);
+}
+
+:root[data-theme="dark"][data-style="orbit"] {
+  --style-radius-control: 10px;
+  --style-radius-button-lines: 17px;
+  --style-radius-card: 18px;
+  --style-radius-chip: 999px;
+  --style-radius-dialog: 18px;
+  --style-radius-menu: 10px;
+  --style-radius-nav: 10px;
+  --style-nav-bar: 0px;
+  --style-shadow-rest: 0 0 0 0 transparent;
+  --style-shadow-hover: 0 0 0 0 transparent;
+  --style-shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.55);
+  --style-hover-border: var(--border-strong);
+  --style-card-bg: var(--surface);
+  --style-card-border: 1px solid var(--border);
+  --style-floating-bg: var(--surface-raised);
+  --style-floating-bg-canvas: var(--surface-raised);
+  --style-blur: none;
+  --style-floating-border: 1px solid var(--border);
+  --style-highlight: 0 0 0 0 transparent;
+  --style-inset-bg: var(--surface-sunken);
+  --style-sidebar-bg: var(--sidebar);
+  --style-header-rest-bg: transparent;
+  --style-heat-radius: 3px;
+  --style-floating-text-tertiary: var(--muted-foreground);
+  --style-card-pad: 20px;
+  --style-card-pad-phone: 16px;
+  --style-gap-lg: 24px;
+  --style-gap-md: 16px;
+  --style-gap-sm: 12px;
+  --style-zone-gap: 32px;
+  --style-motion-fast: 150ms;
+  --style-motion-base: 200ms;
+  --style-motion-slow: 250ms;
+  --style-ease: cubic-bezier(0.2, 0, 0, 1);
+  --style-press-scale: 0.98;
+  --style-chart-grid-dash: 2 4;
+  --style-chart-bar-radius: 6px;
+  --style-chart-tooltip-bg: var(--surface-raised);
+  --style-chart-tooltip-blur: none;
+  --style-chart-tooltip-radius: 10px;
+  --style-selected-bg: var(--accent);
+  --style-selected-fg: var(--accent-foreground);
+  --style-hover-bg: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --style-pressed-bg: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --style-focus-ring-offset: 2px;
+  --style-column-shadow: var(--style-shadow-hover);
+  --style-code-font: inherit;
+  --style-code-numeric: normal;
+  --style-font-smoothing: auto;
+  --style-font-smoothing-moz: auto;
+  --style-metric-size: 2.5rem;
+  --style-table-head-bg: var(--surface-sunken);
+  --style-heading-tracking: -0.03em;
+  --style-scrim: rgba(0, 0, 0, 0.40);
+}
+
+/* BRD 102.2 — Orbit surfaces, GENERATED FROM src/design/tokens.ts (`orbitNeutralCssVariables`).
+ * Any background tone, not under High contrast. */
+:root[data-style="orbit"]:not([data-contrast]) {
+  --background: #F5F6FA;
+  --page: #F5F6FA;
+  --card: #FFFFFF;
+  --popover: #FFFFFF;
+  --foreground: #151828;
+  --card-foreground: #151828;
+  --popover-foreground: #151828;
+  --secondary: #F1F4FA;
+  --secondary-foreground: #151828;
+  --muted: #F1F4FA;
+  --muted-foreground: #585F71;
+  --border: #E6E9EF;
+  --input: #E6E9EF;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #151828;
+  --sidebar-border: #E6E9EF;
+  --sidebar-muted: #585F71;
+  --sidebar-hover: #F1F4FA;
+  --background-subtle: #F8F9FD;
+  --border-soft: #E6E9EF;
+  --text-label: #585F71;
+  --text-soft: #585F71;
+  --text-faint: #585F71;
+  --surface-raised: #FFFFFF;
+  --surface-sunken: #F8F9FD;
+  --divider: #E6E9EF;
+  --border-strong: #7A8397;
+  --text-tertiary: #60697C;
+  --orbit-current-icon: #9DBBFF;
+}
+
+:root[data-theme="dark"][data-style="orbit"]:not([data-contrast]) {
+  --background: #0C1022;
+  --page: #0C1022;
+  --card: #141A30;
+  --popover: #1A2140;
+  --foreground: #E8ECF8;
+  --card-foreground: #E8ECF8;
+  --popover-foreground: #E8ECF8;
+  --secondary: #1E2645;
+  --secondary-foreground: #E8ECF8;
+  --muted: #1E2645;
+  --muted-foreground: #AEB8D4;
+  --border: #27304D;
+  --input: #27304D;
+  --sidebar: #141A30;
+  --sidebar-foreground: #E8ECF8;
+  --sidebar-border: #27304D;
+  --sidebar-muted: #AEB8D4;
+  --sidebar-hover: #1E2645;
+  --background-subtle: #0F1428;
+  --border-soft: #222A45;
+  --text-label: #AEB8D4;
+  --text-soft: #AEB8D4;
+  --text-faint: #AEB8D4;
+  --surface-raised: #1A2140;
+  --surface-sunken: #0F1428;
+  --divider: #222A45;
+  --border-strong: #6D7799;
+  --text-tertiary: #98A3C2;
+  --orbit-current-icon: #C3D4FF;
 }
 
 /* BRD 41 §3.2 — Tracker neutral surfaces, GENERATED FROM src/design/tokens.ts
@@ -9330,4 +9511,214 @@ tr:has([data-out-of-view]) td,
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
   background: var(--background);
+}
+
+/* BRD 102.2 — Orbit. The banner and two-card row render only with this style
+ * (`todayHead`), so the wave artwork is fetched only there (NFR-102.2-03). */
+.today-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--style-radius-card);
+  padding: 24px 28px;
+  margin-bottom: 16px;
+  /* The banner is navy in both modes, so its text colours do not follow the mode. */
+  --hero-fg: #FFFFFF;
+  --hero-soft: #DAE3FF;
+  --hero-muted: #C3CEE8;
+  color: var(--hero-fg);
+  background: #10152C url('../assets/orbit-waves.svg') right center / auto 100% no-repeat;
+}
+
+/* A navy wash, so no text ever sits on a bare wave (FR-102.2-15). */
+.today-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #10152C 20%, rgba(16, 21, 44, 0.86) 55%, rgba(16, 21, 44, 0.35));
+}
+
+.today-hero__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.today-hero h1 {
+  margin: 0;
+  color: inherit;
+  font-size: var(--font-title-hero);
+  line-height: 1.2;
+}
+
+.today-hero__date {
+  margin: 4px 0 0;
+  color: var(--hero-muted);
+  font-size: var(--font-body-sm);
+}
+
+.today-hero__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  min-height: 44px;
+}
+
+.today-hero__counts {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.today-hero__counts li {
+  padding: 0 20px;
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.today-hero__counts li:first-child {
+  padding-inline-start: 0;
+  border: 0;
+}
+
+.today-hero__count {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hero-soft);
+  font: inherit;
+  font-size: var(--font-meta);
+  cursor: pointer;
+}
+
+.today-hero__count:disabled {
+  cursor: default;
+}
+
+.today-hero__count strong {
+  color: var(--hero-fg);
+  font-size: var(--font-title-panel);
+}
+
+.today-hero__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  align-self: center;
+}
+
+.today-hero__dot--toDo { background: #80AAFF; }
+.today-hero__dot--late { background: #ED6573; }
+.today-hero__dot--done { background: #52EBC9; }
+.today-hero__dot--stuck { background: #FF9F6B; }
+.today-hero__dot--waiting { background: #EFA535; }
+
+.today-hero__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The banner is navy in both modes, so its controls are light on it. */
+.today-hero .MuiButton-root,
+.today-hero .MuiIconButton-root {
+  color: var(--hero-fg);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.today-hero .MuiButton-root:hover,
+.today-hero .MuiIconButton-root:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.today-hero :focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 2px;
+}
+
+.today-hero .today-hero__progress {
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.today-hero__progress .MuiLinearProgress-bar {
+  background: #80AAFF;
+}
+
+/* High contrast: flat, no waves (FR-102.2-15). */
+:root[data-contrast="high"] .today-hero {
+  background: #000000;
+}
+
+:root[data-contrast="high"] .today-hero::before {
+  content: none;
+}
+
+:root[data-contrast="high"] .today-hero__date {
+  color: var(--hero-fg);
+}
+
+/* Reminders and Daily Log: side by side when there is room for both, one
+ * taking the full width when it is alone (FR-102.2-16, FR-102.2-17). */
+.today-pair-frame {
+  container-type: inline-size;
+}
+
+/* Nothing to say: no row, and no gap left behind. */
+.today-pair-frame:has(> .today-pair:empty) {
+  display: none;
+}
+
+.today-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.today-pair:empty {
+  display: none;
+}
+
+@container (min-width: 860px) {
+  .today-pair {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-template-columns: none;
+  }
+}
+
+/* FR-102.2-11: a compact sidebar, and the icon of the dark current page. */
+@media (min-width: 900px) {
+  :root[data-style="orbit"] .app-sidebar a.MuiListItemButton-root {
+    min-height: 38px;
+    padding-block: 9px;
+  }
+}
+
+:root[data-style="orbit"] .app-sidebar .Mui-selected .MuiListItemIcon-root {
+  color: var(--orbit-current-icon, #9DBBFF);
+}
+
+@media (max-width: 599.95px) {
+  .today-hero {
+    padding: 16px;
+  }
+
+  .today-hero__counts li {
+    padding: 0 10px;
+  }
 }

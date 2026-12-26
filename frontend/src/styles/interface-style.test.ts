@@ -1,6 +1,12 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createAppTheme, interfaceStyleFromStored, interfaceStyles } from '../theme';
-import { INTERFACE_STYLES, styleCssVariables, styleTokens } from '../design/tokens';
+import { getContrastRatio } from '@mui/material/styles';
+import {
+  INTERFACE_STYLES, orbitBrand, orbitCurrentPage, orbitNeutralCssVariables, orbitNeutrals, orbitNeutralSelector,
+  styleCssVariables, styleTokens,
+} from '../design/tokens';
 
 /**
  * FR-48 as reworked by BRD 26 — the interface style in the MUI theme.
@@ -20,8 +26,8 @@ function overrides(theme: ReturnType<typeof createAppTheme>, component: string):
 }
 
 describe('interface style (FR-48, BRD 26)', () => {
-  it('exposes exactly the four styles the backend enum stores, Modern first', () => {
-    expect(interfaceStyles.map((style) => style.stored)).toEqual(['MODERN', 'CLASSIC', 'LIQUID_GLASS', 'TRACKER']);
+  it('exposes exactly the five styles the backend enum stores, Modern first', () => {
+    expect(interfaceStyles.map((style) => style.stored)).toEqual(['MODERN', 'CLASSIC', 'LIQUID_GLASS', 'TRACKER', 'ORBIT']);
     expect(interfaceStyles.map((style) => style.id)).toEqual([...INTERFACE_STYLES]);
   });
 
@@ -155,5 +161,34 @@ describe('interface style (FR-48, BRD 26)', () => {
   it('keeps the chosen shape under high contrast (only translucency falls back, in CSS)', () => {
     const theme = createAppTheme({ mode: 'light', highContrast: true, style: 'glass' });
     expect(theme.shape.borderRadius).toBe(styleTokens.glass.light.radiusControl);
+  });
+});
+
+describe('Orbit neutrals (BRD 102.2, FR-102.2-07 to -09, NFR-102.2-01)', () => {
+  it('carries the neutral blocks in global.css exactly as tokens.ts defines them', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/global.css'), 'utf8');
+    for (const mode of ['light', 'dark'] as const) {
+      const start = css.indexOf(`${orbitNeutralSelector(mode)} {`);
+      expect(start).toBeGreaterThanOrEqual(0);
+      const body = css.slice(css.indexOf('{', start) + 1, css.indexOf('}', start));
+      const found = [...body.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/gi)].map((match) => [match[1], match[2].trim()]);
+      expect(Object.fromEntries(found), mode).toEqual(orbitNeutralCssVariables(mode));
+    }
+  });
+
+  it('keeps text at 4.5:1 and input outlines at 3:1 on every surface, light and dark', () => {
+    for (const mode of ['light', 'dark'] as const) {
+      const n = orbitNeutrals[mode];
+      for (const surface of [n.canvas, n.surface, n.surfaceSunken]) {
+        for (const text of [n.textPrimary, n.textSecondary, n.textTertiary]) {
+          expect(getContrastRatio(text, surface), `${mode} ${text} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+        }
+        expect(getContrastRatio(n.borderStrong, surface), `${mode} outline on ${surface}`).toBeGreaterThanOrEqual(3);
+      }
+      const current = orbitCurrentPage[mode];
+      expect(getContrastRatio(current.fg, current.bg)).toBeGreaterThanOrEqual(4.5);
+      expect(getContrastRatio(current.icon, current.bg)).toBeGreaterThanOrEqual(3);
+      expect(getContrastRatio(orbitBrand[mode].contrastText, orbitBrand[mode].main)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
