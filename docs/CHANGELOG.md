@@ -17,7 +17,7 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-## 104.0.0 — Coach and admin pages (phases 2 to 4 built; Khmer review, safeguarding confirmation and UAT to do)
+## 104.0.0 — Coach and admin pages (phases 2 to 4 built; Khmer review and UAT to do)
 
 Implements [BRD 104.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v104.0.0.md), building D-104-1 to D-104-6 on
 option A (chosen by the product owner on 26 Dec 2026). No migration.
