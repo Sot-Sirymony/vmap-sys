@@ -1339,6 +1339,8 @@ In a message's story:
   email address and the message is short enough for an email link.
 - **I sent it** marks the message Sent with a follow-up in 3 days. Its helper moves from To ask to Asked and its
   partner from To contact to Contacted. One line says what changed, with **Undo** for a few seconds.
+  Moving a draft to **Sent** on the board, or choosing Sent when you edit it, does the same. A follow-up date you chose
+  earlier stays, unless it has passed.
 
 When a status changes because you completed a task (for example a "Send" task), a note says which message and
 partner changed.

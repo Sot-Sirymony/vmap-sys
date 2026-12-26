@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { FollowUpHistoryButton, followUpsBySource } from '../components/follow-ups/FollowUpHistory';
 import { useFollowUps } from '../hooks/useFollowUps';
 import { followUpDueDate } from '../utils/nextActionSuggestion';
@@ -14,7 +14,7 @@ import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import {
   archiveCommunicationMessage, permanentlyDeleteCommunicationMessage, createCommunicationMessage, getCommunicationMessage,
-  listCommunicationMessages, restoreCommunicationMessage, updateCommunicationMessage,
+  listCommunicationMessages, markMessageSent, restoreCommunicationMessage, updateCommunicationMessage,
 } from '../api/communicationApi';
 import { listDreams } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
@@ -40,11 +40,13 @@ import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { JourneyActions } from '../components/support/JourneyHeader';
 import { useSupportDrawer } from '../components/support/useSupportDrawer';
 import { showDay } from '../components/support/storyLine';
+import { useSentUndo } from '../components/support/useSentUndo';
 import { useAuth } from '../context/AuthContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { keepPageInList, serverSort, useListAddress } from '../hooks/useListAddress';
 import { useStoredState } from '../hooks/useStoredState';
-import type { CommunicationMessage, CommunicationMessageRequest, CommunicationStatus, Dream, Goal, NewMessageDraft, Partner, TaskItem, VisionStep } from '../types/vision';
+import type { CommunicationMessage, CommunicationMessageRequest, CommunicationStatus, Dream, Goal, MessageSentResult, NewMessageDraft, Partner, TaskItem, VisionStep } from '../types/vision';
+import { localDateIso } from '../utils/localDate';
 import { communicationStatusLabels } from '../utils/enumLabels';
 import { idOf, oneOf } from '../utils/listFilters';
 import { PageSection } from './PageSection';
@@ -83,6 +85,9 @@ export function CommunicationBuilderPage() {
   const { page } = list.table;
   const sort = serverSort(list.table, SORTABLE);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
+  // The message in the form was a draft when it was opened, and what marking it as sent changed.
+  const editingDraft = useRef(false);
+  const justSent = useRef<MessageSentResult | null>(null);
   const crud = useCrudEntity<CommunicationMessage, CommunicationMessageRequest>({
     token,
     entityLabel: 'communication messages',
@@ -95,7 +100,16 @@ export function CommunicationBuilderPage() {
       return result.content;
     },
     create: createCommunicationMessage,
-    update: updateCommunicationMessage,
+    // V106 (FR-106-15): a draft saved as Sent keeps its new text, then does what "I sent it" does.
+    update: async (currentToken, id, request) => {
+      if (!editingDraft.current || request.status !== 'SENT') {
+        return updateCommunicationMessage(currentToken, id, request);
+      }
+      await updateCommunicationMessage(currentToken, id, { ...request, status: 'DRAFT' });
+      const result = await markMessageSent(currentToken, id, keptFollowUp(request.followUpDate));
+      justSent.current = result;
+      return result.message;
+    },
     archive: archiveCommunicationMessage,
     permanentlyDelete: permanentlyDeleteCommunicationMessage,
     restore: restoreCommunicationMessage,
@@ -135,6 +149,11 @@ export function CommunicationBuilderPage() {
       void crud.reload();
       setDueReload((count) => count + 1);
     },
+  });
+
+  const offerSentUndo = useSentUndo(token, () => {
+    void crud.reload();
+    setDueReload((count) => count + 1);
   });
 
   function stripParams(keys: string[]) {
@@ -253,7 +272,12 @@ export function CommunicationBuilderPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    justSent.current = null;
     const success = await crud.save(form.toRequest());
+    const sent = justSent.current as MessageSentResult | null;
+    if (success && sent) {
+      offerSentUndo(sent.message.id, sent);
+    }
     if (success) {
       setDueReload((count) => count + 1);
     }
@@ -273,6 +297,7 @@ export function CommunicationBuilderPage() {
 
   function startEdit(message: CommunicationMessage) {
     crud.startEdit(message.id);
+    editingDraft.current = isOpenDraft(message);
     form.load(message);
     setReturnToObstacle(null);
   }
@@ -289,13 +314,19 @@ export function CommunicationBuilderPage() {
   }
 
   // Board drag/dropdown move. There is no status PATCH endpoint for messages,
-  // so the move sends a full update built from the loaded entity.
+  // so the move sends a full update built from the loaded entity. V106 (FR-106-15): a draft
+  // moved to Sent does what "I sent it" does instead, with the same note and Undo.
   async function handleMove(message: CommunicationMessage, nextStatus: CommunicationStatus) {
     if (!token || message.status === nextStatus) {
       return;
     }
     try {
-      await updateCommunicationMessage(token, message.id, requestFrom(message, nextStatus));
+      if (isOpenDraft(message) && nextStatus === 'SENT') {
+        offerSentUndo(message.id, await markMessageSent(token, message.id, keptFollowUp(message.followUpDate)));
+        setDueReload((count) => count + 1);
+      } else {
+        await updateCommunicationMessage(token, message.id, requestFrom(message, nextStatus));
+      }
       await crud.reload();
     } catch (moveError) {
       crud.setError(moveError instanceof Error ? moveError.message : tr('Unable to update message status.'));
@@ -552,6 +583,13 @@ export function CommunicationBuilderPage() {
     </PageSection>
     </PageAssistantProvider>
   );
+}
+
+const isOpenDraft = (message: CommunicationMessage) => message.status === 'DRAFT' && !message.archived;
+
+/** A follow-up date chosen earlier stays, unless it has passed; without one the server sets its usual date. */
+function keptFollowUp(date?: string | null): string | undefined {
+  return date && date >= localDateIso() ? date : undefined;
 }
 
 /** The full update a board move sends (there is no status PATCH for messages). */

@@ -17,7 +17,7 @@ import { answerEmptyLists, emptyPage, pageOf } from '../test/apiMocks';
 import { aDream, aGoal, aPartner, aStep } from '../test/builders';
 import { currentLocation, renderPage } from '../test/render';
 import { showDay } from '../components/support/storyLine';
-import type { CommunicationMessage, FollowUpDueRow } from '../types/vision';
+import type { CommunicationMessage, FollowUpDueRow, MessageSentResult } from '../types/vision';
 import { CommunicationBuilderPage } from './CommunicationBuilderPage';
 
 vi.mock('../api/aiApi');
@@ -283,6 +283,65 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     await waitFor(() => expect(communicationApi.updateCommunicationMessage).toHaveBeenCalledWith('token', 1, expect.objectContaining({
       status: 'REPLIED', relatedObstacleId: 44, relatedHelperId: 61,
     })));
+  });
+
+  describe('a draft set to Sent does what "I sent it" does (V106, FR-106-15)', () => {
+    const draft: CommunicationMessage = { ...request, status: 'DRAFT', followUpDate: undefined, relatedObstacleId: 44, relatedHelperId: 61 };
+    const undo: MessageSentResult['undo'] = { followUpDate: null, obstacleId: 44, helperId: 61, helpStatus: 'TO_ASK' };
+    const note = 'Message marked Sent. Lina Chan is now Asked.';
+
+    beforeEach(() => {
+      vi.mocked(communicationApi.listCommunicationMessages).mockResolvedValue(pageOf([draft]));
+      vi.mocked(communicationApi.markMessageSent).mockResolvedValue({
+        message: { ...draft, status: 'SENT' }, undo,
+        changes: [{ kind: 'MESSAGE', id: 1, from: 'DRAFT', to: 'SENT' }, { kind: 'HELPER', id: 61, name: 'Lina Chan', from: 'TO_ASK', to: 'ASKED' }],
+      });
+      vi.mocked(communicationApi.undoMessageSent).mockResolvedValue(draft);
+    });
+
+    async function moveToSent() {
+      renderPage(<CommunicationBuilderPage />);
+      await screen.findByText('Request for guidance', { selector: 'td, td *' });
+      await userEvent.click(screen.getByRole('button', { name: 'Board' }));
+      const card = screen.getByText('Request for guidance').closest('article') as HTMLElement;
+      await userEvent.click(within(card).getByRole('combobox', { name: 'Move to status' }));
+      await userEvent.click(await screen.findByRole('option', { name: 'Sent' }));
+    }
+
+    it('on the board, with Undo', async () => {
+      await moveToSent();
+      expect(await screen.findByText(note)).toBeInTheDocument();
+      expect(communicationApi.markMessageSent).toHaveBeenCalledWith('token', 1, undefined);
+      expect(communicationApi.updateCommunicationMessage).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+      expect(communicationApi.undoMessageSent).toHaveBeenCalledWith('token', 1, undo);
+      expect(await screen.findByText('Undone. The message is a draft again.')).toBeInTheDocument();
+    });
+
+    it.each([
+      ['keeps a follow-up date that is still to come', '2999-01-31', '2999-01-31'],
+      ['leaves out a follow-up date that has passed', '2020-01-31', undefined],
+    ])('%s', async (_, followUpDate, expected) => {
+      vi.mocked(communicationApi.listCommunicationMessages).mockResolvedValue(pageOf([{ ...draft, followUpDate }]));
+      await moveToSent();
+      await waitFor(() => expect(communicationApi.markMessageSent).toHaveBeenCalledWith('token', 1, expected));
+    });
+
+    it('in the form, after saving the new text', async () => {
+      renderPage(<CommunicationBuilderPage />);
+      await screen.findByText('Request for guidance', { selector: 'td, td *' });
+      await userEvent.click(within(row('Request for guidance')).getByRole('button', { name: 'Message actions' }));
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Edit message' });
+      await fill(dialog, /^Subject/, ' please');
+      await chooseOption(dialog, 'Status', 'Sent');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+      expect(await screen.findByText(note)).toBeInTheDocument();
+      expect(communicationApi.updateCommunicationMessage).toHaveBeenCalledWith('token', 1, expect.objectContaining({
+        subject: 'Request for guidance please', status: 'DRAFT', relatedObstacleId: 44, relatedHelperId: 61,
+      }));
+      expect(communicationApi.markMessageSent).toHaveBeenCalledWith('token', 1, undefined);
+    });
   });
 
   it('shows why a board move failed', async () => {
