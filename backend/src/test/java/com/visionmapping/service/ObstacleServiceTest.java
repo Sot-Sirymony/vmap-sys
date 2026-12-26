@@ -1,5 +1,6 @@
 package com.visionmapping.service;
 
+import static org.mockito.Mockito.mock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.lenient;
@@ -68,7 +69,8 @@ class ObstacleServiceTest {
     void setUp() {
         EntityLookup lookup = new EntityLookup(userScope, visionAreaRepository, dreamRepository, goalRepository,
                 visionStepRepository, taskItemRepository, partnerRepository, communicationMessageRepository,
-                reviewRepository, obstacleRepository, progressLogRepository);
+                reviewRepository, obstacleRepository, progressLogRepository,
+                mock(com.visionmapping.repository.AppUserRepository.class));
         service = new ObstacleService(lookup, new VisionMappingMapper(), obstacleRepository, helperRepository, java.time.Clock.systemDefaultZone(),
                 org.mockito.Mockito.mock(com.visionmapping.service.TaskItemService.class));
 

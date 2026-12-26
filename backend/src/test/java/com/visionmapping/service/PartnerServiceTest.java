@@ -1,5 +1,6 @@
 package com.visionmapping.service;
 
+import static org.mockito.Mockito.mock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
@@ -57,7 +58,8 @@ class PartnerServiceTest {
     void setUp() {
         EntityLookup lookup = new EntityLookup(userScope, visionAreaRepository, dreamRepository, goalRepository,
                 visionStepRepository, taskItemRepository, partnerRepository, communicationMessageRepository,
-                reviewRepository, obstacleRepository, progressLogRepository);
+                reviewRepository, obstacleRepository, progressLogRepository,
+                mock(com.visionmapping.repository.AppUserRepository.class));
         service = new PartnerService(lookup, new VisionMappingMapper(), partnerRepository,
                 obstacleRepository, communicationMessageRepository, helperRepository, Clock.systemDefaultZone());
         testUser = AppUser.builder().id(1L).fullName("Test User").email("test@example.com")

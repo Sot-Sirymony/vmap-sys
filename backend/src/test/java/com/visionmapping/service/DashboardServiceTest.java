@@ -1,5 +1,6 @@
 package com.visionmapping.service;
 
+import static org.mockito.Mockito.mock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -87,7 +88,8 @@ class DashboardServiceTest {
     void setUp() {
         EntityLookup lookup = new EntityLookup(userScope, visionAreaRepository, dreamRepository, goalRepository,
                 visionStepRepository, taskItemRepository, partnerRepository, communicationMessageRepository,
-                reviewRepository, obstacleRepository, progressLogRepository);
+                reviewRepository, obstacleRepository, progressLogRepository,
+                mock(com.visionmapping.repository.AppUserRepository.class));
         service = new DashboardService(lookup, new VisionMappingMapper(), visionAreaRepository,
                 dreamRepository, goalRepository, visionStepRepository, taskItemRepository, partnerRepository,
                 reviewRepository, obstacleRepository, progressLogRepository, gratitudeEntryRepository,

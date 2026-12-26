@@ -79,7 +79,7 @@ public class IssueReportService {
         AppUser user = lookup.currentUser();
         requireSeverityForBug(request.reportType(), request.severity());
         IssueReport entity = IssueReport.builder()
-                .code(nextCode("IR", issueReportRepository.findCodesByUserId(user.getId())))
+                .code(nextCode("IR", lookup.codesForNewRecord(user.getId(), issueReportRepository::findCodesByUserId)))
                 .user(user)
                 .reportType(request.reportType())
                 .title(request.title())

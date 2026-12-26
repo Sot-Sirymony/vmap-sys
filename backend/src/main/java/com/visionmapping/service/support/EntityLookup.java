@@ -12,6 +12,7 @@ import com.visionmapping.entity.TaskItem;
 import com.visionmapping.entity.VisionArea;
 import com.visionmapping.entity.VisionStep;
 import com.visionmapping.exception.ResourceNotFoundException;
+import com.visionmapping.repository.AppUserRepository;
 import com.visionmapping.repository.CommunicationMessageRepository;
 import com.visionmapping.repository.DreamRepository;
 import com.visionmapping.repository.GoalRepository;
@@ -26,6 +27,7 @@ import com.visionmapping.security.audit.SecurityEventService;
 import com.visionmapping.security.audit.SecurityEventType;
 import com.visionmapping.security.audit.SecurityOutcome;
 import com.visionmapping.util.UserScope;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -58,6 +60,7 @@ public class EntityLookup {
     private final ReviewRepository reviewRepository;
     private final ObstacleRepository obstacleRepository;
     private final ProgressLogRepository progressLogRepository;
+    private final AppUserRepository users;
 
     public AppUser currentUser() {
         return userScope.currentUser();
@@ -65,6 +68,18 @@ public class EntityLookup {
 
     public Long userId() {
         return userScope.currentUser().getId();
+    }
+
+    /**
+     * The codes this person already uses, read while holding their row, so two
+     * records made at the same moment cannot both take the next number (which
+     * the unique constraint on user and code would refuse). The second waits
+     * until the first is saved. Other people are not held up. Needs the
+     * transaction that saves the new record.
+     */
+    public List<String> codesForNewRecord(Long userId, Function<Long, List<String>> codesOf) {
+        users.lockForNewCode(userId);
+        return codesOf.apply(userId);
     }
 
     public VisionArea visionArea(Long id) {

@@ -89,7 +89,7 @@ public class PartnerService {
     public PartnerResponse createPartner(PartnerRequest request) {
         AppUser user = lookup.currentUser();
         Partner entity = Partner.builder()
-                .code(nextCode("P", partnerRepository.findCodesByUserId(user.getId())))
+                .code(nextCode("P", lookup.codesForNewRecord(user.getId(), partnerRepository::findCodesByUserId)))
                 .user(user)
                 .name(request.name())
                 .role(request.role())

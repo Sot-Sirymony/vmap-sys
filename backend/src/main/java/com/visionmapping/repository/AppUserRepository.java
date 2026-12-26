@@ -60,6 +60,11 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long>,
             + "or u.reminderEvening = true or u.reminderWeeklyReview = true or u.reminderPlanWeek = true)")
     java.util.List<AppUser> findWithRemindersOn(@org.springframework.data.repository.query.Param("status") com.visionmapping.entity.enums.UserStatus status);
 
+    /** Held until the transaction ends: new record codes of one person are handed out one at a time. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select u from AppUser u where u.id = :id")
+    Optional<AppUser> lockForNewCode(@org.springframework.data.repository.query.Param("id") Long id);
+
     /** V87 (NFR-87-07): two servers never claim the same person's reminders at once. */
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @org.springframework.data.jpa.repository.Query("select u from AppUser u where u.id = :id")
