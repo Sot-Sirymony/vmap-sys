@@ -24,6 +24,12 @@ Implements [BRD 102.4.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v102
 - **Vision Map, Cards.** "Hidden with vision area …" and **Show vision area …** are now at the bottom of the card. They
   no longer cover its title, and the menu stays in the top right corner.
 
+## Records created at the same moment
+
+- Creating several records at once (tasks, steps, goals, dreams, vision areas, partners, helpers, reports, issue
+  reports and Streamline reviews) no longer fails with a server error. Each took "the highest code + 1", so two
+  requests could take the same code. A person's new codes are now handed out one at a time.
+
 ## Browser tests in CI
 
 - Every pull request to `main` now runs the browser tests, in four parts, with a real backend and database

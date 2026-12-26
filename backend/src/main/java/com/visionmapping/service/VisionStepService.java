@@ -80,7 +80,7 @@ public class VisionStepService {
         AppUser user = lookup.currentUser();
         Goal goal = lookup.goal(request.goalId());
         VisionStep entity = VisionStep.builder()
-                .code(nextCode("S", visionStepRepository.findCodesByUserId(user.getId())))
+                .code(nextCode("S", lookup.codesForNewRecord(user.getId(), visionStepRepository::findCodesByUserId)))
                 .user(user)
                 .goal(goal)
                 .title(request.title())

@@ -272,7 +272,7 @@ public class SavedReportService {
         String language = request.language() == null ? "en" : request.language();
         SavedReport report = SavedReport.builder()
                 .user(lookup.currentUser())
-                .code(ServiceSupport.nextCode("R", repository.findCodesByUserId(userId)))
+                .code(ServiceSupport.nextCode("R", lookup.codesForNewRecord(userId, repository::findCodesByUserId)))
                 .status(SavedReport.DRAFT)
                 .language(language)
                 .build();
@@ -457,7 +457,7 @@ public class SavedReportService {
         ReportPeriod next = nextPeriod(sourcePeriod, today);
         SavedReport copy = SavedReport.builder()
                 .user(lookup.currentUser())
-                .code(ServiceSupport.nextCode("R", repository.findCodesByUserId(userId)))
+                .code(ServiceSupport.nextCode("R", lookup.codesForNewRecord(userId, repository::findCodesByUserId)))
                 .status(SavedReport.DRAFT)
                 .language(source.getLanguage())
                 .scopeKind(source.getScopeKind())
