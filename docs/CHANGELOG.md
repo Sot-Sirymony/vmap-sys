@@ -17,6 +17,21 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## Fixes found by the browser tests
+
+- A reminder link now speaks the person's language in a browser set to English. The Khmer texts were not loaded
+  there, so a Khmer reminder opened in English (FR-87-01).
+- On a phone, the eye of a task, step or goal in the Vision Map tree stands at the right end of the status line, not
+  on a line of its own (AC-85-01).
+- In the Classic style on a phone, **Report an issue** is an icon; its words stood letter under letter.
+- In Khmer, the spoken name of **Add a reason** in Streamline has a space after the words on the button, so it
+  matches what is shown (WCAG 2.5.3).
+- Tests that had fallen behind the pages are corrected: the Obstacles status column (V103), the dreams list opened
+  from a Vision Area (V103), and the keyboard Undo, which did not wait for its message.
+- Tests: the task card on a 360 px phone may be 190 px high, not 140 (AC-86-03), because of the eye (V102.1) and
+  the date and priority buttons (FR-103-24). The Linux screenshots of the Dashboard are renewed; the macOS ones are
+  not.
+
 ## 104.0.0 — Coach and admin pages (phases 2 to 4 built; Khmer review, safeguarding confirmation and UAT to do)
 
 Implements [BRD 104.0.0](BRD%20Sprint%202/BRD_VisionMappingManagementSystem_v104.0.0.md), building D-104-1 to D-104-6 on

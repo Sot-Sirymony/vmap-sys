@@ -133,7 +133,8 @@ function measure(page: Page) {
         height: Math.round(cell.parentElement!.getBoundingClientRect().height),
         inside: boxes.every((box) => box.left >= edge.left - 1 && box.right <= edge.right + 1 && box.top >= edge.top && box.bottom <= edge.bottom),
         clamped: getComputedStyle(title).webkitLineClamp !== 'none' || getComputedStyle(title).textOverflow === 'ellipsis',
-        statusLines: linesOf(status).lines,
+        // The label only: the button around it (V103) also holds words for screen readers, which are not drawn.
+        statusLines: linesOf(status.querySelector('.MuiChip-label') ?? status).lines,
       };
     });
     return { table: frame.scrollWidth, frame: frame.clientWidth, columns, rows };

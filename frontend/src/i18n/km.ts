@@ -4924,7 +4924,7 @@ export const km: Record<string, string> = {
   'Hide tips': 'លាក់គន្លឹះ',
   'Your answers are saved as you go. You can leave and come back.': 'ចម្លើយរបស់អ្នកត្រូវបានរក្សាទុកពេលអ្នកធ្វើ។ អ្នកអាចចាកចេញ ហើយត្រឡប់មកវិញបាន។',
   'Add a reason': 'បន្ថែមហេតុផល',
-  'Add a reason for {code}': 'បន្ថែមហេតុផលសម្រាប់ {code}',
+  'Add a reason for {code}': 'បន្ថែមហេតុផល សម្រាប់ {code}',
   'Saved as {name}': 'បានរក្សាទុកជា {name}',
   'Cancel this review': 'បោះបង់ការពិនិត្យនេះ',
   'Cancel this review?': 'បោះបង់ការពិនិត្យនេះ?',
