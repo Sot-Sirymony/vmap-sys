@@ -17,6 +17,11 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## Unreleased — Move to Singapore, phase 1
+
+- **Render:** an empty PostgreSQL 18 database in Singapore, `vision-mapping-db-sg`, is added to `render.yaml`. Nothing uses
+  it yet; the live site still runs in Oregon. Steps, checks and the way back: [MOVE_TO_SINGAPORE.md](MOVE_TO_SINGAPORE.md).
+
 ## 102.4.0 — Hidden dream cards on the Vision Map (built; UAT to do)
 
 Implements [BRD 102.4.0](BRD%20Sprint%202/BRD_VMS_v102.4.md). No migration.
