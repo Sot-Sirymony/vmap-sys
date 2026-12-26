@@ -7,6 +7,17 @@ databases:
     # Blueprint auto-sync overwrites manual plan changes on the next push.
     plan: basic-256mb
 
+  # The same database in Singapore, close to the users (docs/MOVE_TO_SINGAPORE.md).
+  # Empty and unused until the switch; the live backend still uses the one above.
+  # Render cannot change region, name or version after creation. The version must
+  # match the database above, or the copy can fail.
+  - name: vision-mapping-db-sg
+    databaseName: vision_mapping
+    user: vision_mapping
+    plan: basic-256mb
+    region: singapore
+    postgresMajorVersion: "18"
+
 services:
   # Redis-compatible cache for FR-30. Cache entries are disposable (10-minute
   # TTL, rebuilt from Postgres on a miss), so the free ephemeral tier is
