@@ -193,7 +193,7 @@ describe('UsersPage (V23 UM-FR-17 to UM-FR-22, UM-FR-35, UM-FR-39)', () => {
     vi.mocked(adminUsersApi.getAdminUser).mockResolvedValue(detail(coach, { coachedCohorts: [{ id: 5, name: 'Spring 2027' }] }));
     renderPage(<UsersPage />, { ...admin, route: '/settings/users?account=13' });
     await userEvent.click(await screen.findByRole('button', { name: 'Block' }));
-    expect(screen.getByText(/nobody to read their plans or alerts.*Spring 2027/)).toBeInTheDocument();
+    expect(screen.getByText(/nobody to read their plans.*Spring 2027.*alerts go to the administrators/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Choose a new coach' })).toHaveAttribute('href', '/settings/cohorts');
   });
 });

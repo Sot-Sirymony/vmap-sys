@@ -26,6 +26,7 @@ option A (chosen by the product owner on 26 Dec 2026). No migration.
   one row each with the reasons in words and when the coach last wrote; search and filters; a part that cannot be loaded
   says so. An open alert is counted beside **Coaching** and named on Today without a person, and passes to a cohort's new
   coach.
+- **Blocked coach.** Their open wellbeing alerts show to the administrators until they are unblocked or replaced.
 - **A participant.** Reasons and the comment box at the top, **Previous** and **Next**, a **Comment** button on goals and
   steps, unsent text kept for that person.
 - **Cohorts.** One line each; **New cohort** dialog with a coach chooser; **New join code**, **Archive** and **Remove** ask

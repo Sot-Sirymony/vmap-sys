@@ -313,6 +313,49 @@ class CoachingFlowTests {
                 .andExpect(jsonPath("$.length()").value(0));
     }
 
+    /** A blocked coach cannot sign in, so their open alerts show to the administrators until they are unblocked. */
+    @Test
+    void theOpenAlertsOfABlockedCoachGoToTheAdministrators() throws Exception {
+        Cohort cohort = cohortWithCoach();
+        String participantEmail = email("unheard");
+        register(participantEmail, cohort.code);
+        long participantId = userId(participantEmail);
+        jdbcTemplate.update("insert into ai_safety_alerts (user_id, coach_id, alert_type, created_at, updated_at) "
+                        + "select ?, coach_id, 'CRISIS', current_timestamp, current_timestamp from cohorts where id = ?",
+                participantId, cohort.id);
+        String admin = "Bearer " + cohort.adminToken;
+        String mine = "$[?(@.participantId == " + participantId + ")]";
+        mockMvc.perform(get("/api/coach/ai-alerts").header("Authorization", admin))
+                .andExpect(jsonPath(mine).isEmpty());
+
+        coachStatus(cohort, "DISABLED");
+        JsonNode alerts = read(mockMvc.perform(get("/api/coach/ai-alerts").header("Authorization", admin))
+                .andExpect(jsonPath(mine).isNotEmpty()));
+        assertThat(read(mockMvc.perform(get("/api/nav/attention").header("Authorization", admin))).get("openAlerts").asLong())
+                .isPositive();
+
+        coachStatus(cohort, "ACTIVE");
+        mockMvc.perform(get("/api/coach/ai-alerts").header("Authorization", admin))
+                .andExpect(jsonPath(mine).isEmpty());
+
+        coachStatus(cohort, "DISABLED");
+        long alertId = 0;
+        for (JsonNode alert : alerts) {
+            if (alert.get("participantId").asLong() == participantId) {
+                alertId = alert.get("id").asLong();
+            }
+        }
+        mockMvc.perform(post("/api/coach/ai-alerts/" + alertId + "/acknowledge").header("Authorization", admin))
+                .andExpect(status().isOk());
+        coachStatus(cohort, "ACTIVE");
+        mockMvc.perform(get("/api/coach/ai-alerts").header("Authorization", "Bearer " + cohort.coachToken))
+                .andExpect(jsonPath("$[0].acknowledgedAt").exists());
+    }
+
+    private void coachStatus(Cohort cohort, String status) {
+        jdbcTemplate.update("update app_users set status = ? where id = (select coach_id from cohorts where id = ?)", status, cohort.id);
+    }
+
     /** V104 (D-104-6, FR-104-37): names only for a viewer who may view users; several kinds at once; by account. */
     @Test
     void theSecurityLogNamesAccountsAndFiltersByAccountAndKinds() throws Exception {
