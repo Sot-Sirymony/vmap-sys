@@ -32,7 +32,7 @@ jobs:
         part: [1, 2, 3, 4]
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+        image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: vision_mapping
