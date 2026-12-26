@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { ShowHiddenToggle } from '../components/common/ShowHiddenToggle';
 import { DreamsIcon } from '../components/common/concept-icons';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -13,6 +13,7 @@ import { ErrorMessage } from '../components/common/ErrorMessage';
 import { FilterPanel, type FilterChip } from '../components/common/FilterPanel';
 import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { Loading } from '../components/common/Loading';
+import { RefreshLine } from '../components/common/RefreshLine';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { PlanTimeline, type TimelineZoom } from '../components/vision-map/VisionMapTimeline';
 import { usePlanRecordDrawer } from '../components/record-detail/usePlanRecordDrawer';
@@ -46,6 +47,10 @@ export function VisionTimelinePage() {
   const [steps, setSteps] = useState<VisionStep[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [loading, setLoading] = useState(true);
+  // V120 (FR-120-03): the timeline keeps what it shows, and its place, while it reads again.
+  const [loaded, setLoaded] = useState(false);
+  const firstLoad = loading && !loaded;
+  const latestRead = useRef(0);
   const [error, setError] = useState('');
 
   const visionAreaId = searchParams.get('visionAreaId') ?? '';
@@ -85,6 +90,7 @@ export function VisionTimelinePage() {
 
   async function load() {
     if (!token) return;
+    const read = ++latestRead.current;
     setLoading(true);
     try {
       const [areaData, dreamData, goalData, stepData, taskData] = await Promise.all([
@@ -94,6 +100,8 @@ export function VisionTimelinePage() {
         listSteps(token, showArchived),
         listTasks(token, showArchived),
       ]);
+      if (read !== latestRead.current) return;
+      setLoaded(true);
       setAreas(areaData);
       setDreams(dreamData);
       setGoals(goalData);
@@ -101,9 +109,9 @@ export function VisionTimelinePage() {
       setTasks(taskData);
       setError('');
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : tr('Unable to load the timeline.'));
+      if (read === latestRead.current) setError(loadError instanceof Error ? loadError.message : tr('Unable to load the timeline.'));
     } finally {
-      setLoading(false);
+      if (read === latestRead.current) setLoading(false);
     }
   }
 
@@ -195,10 +203,11 @@ export function VisionTimelinePage() {
         </div>
       )}
 
-      {loading && <Loading />}
+      {firstLoad && <Loading />}
+      <RefreshLine active={loading && loaded} />
       {error && <ErrorMessage message={error} onRetry={() => void load()} />}
 
-      {!loading && !error && !hasDreams && (
+      {!firstLoad && (loaded || !error) && !hasDreams && (
         <EmptyState
           headline={tr('No dreams on the map yet')}
           icon={DreamsIcon}
@@ -207,9 +216,9 @@ export function VisionTimelinePage() {
           {tr('A dream is the meaningful outcome everything else builds toward — create one and the map grows from there.')}
         </EmptyState>
       )}
-      {!loading && !error && hasDreams && shownDreams.length === 0 && <EmptyState>{tr('No dreams match these filters.')}</EmptyState>}
+      {!firstLoad && hasDreams && shownDreams.length === 0 && <EmptyState>{tr('No dreams match these filters.')}</EmptyState>}
 
-      {!loading && !error && shownDreams.length > 0 && (
+      {!firstLoad && shownDreams.length > 0 && (
         <PlanTimeline
           showHidden={showHidden}
           areas={areas}

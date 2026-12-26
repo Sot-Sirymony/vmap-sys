@@ -8580,4 +8580,8 @@ export const km: Record<string, string> = {
   'Solid removes the glass effect and the gradient, which makes text easier to read.': 'ផ្ទៃតាន់ដកបែបកញ្ចក់ និងពណ៌ជម្រាលចេញ ដែលធ្វើឱ្យអក្សរងាយអានជាង។',
   'Glass': 'កញ្ចក់',
   'Solid': 'តាន់',
+
+  // V120 (BRD 120): a page that reads again keeps its content.
+  'Updating': 'កំពុងធ្វើបច្ចុប្បន្នភាព',
+  'Importing...': 'កំពុងនាំចូល...',
 };

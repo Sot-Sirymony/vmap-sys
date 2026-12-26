@@ -23,7 +23,7 @@ export function WhoCanHelpPage({ section }: Readonly<{ section: WhoSection }>) {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
-  // A new person reloads the People list.
+  // V120 (FR-120-05): a new person makes the People list read again, without rebuilding it.
   const [version, setVersion] = useState(0);
 
   return (
@@ -39,7 +39,7 @@ export function WhoCanHelpPage({ section }: Readonly<{ section: WhoSection }>) {
         <Tab value="people" label={tr('People')} component={RouterLink} to="/partners" />
         <Tab value="resources" label={tr('Resources')} component={RouterLink} to="/helpers" />
       </Tabs>
-      {section === 'people' ? <PartnersPage key={version} embedded /> : <HelpersPage embedded />}
+      {section === 'people' ? <PartnersPage reloadKey={version} embedded /> : <HelpersPage embedded />}
       {adding && token && (
         <AddWhoCanHelpDialog token={token} initialKind={section === 'people' ? 'PERSON' : 'RESOURCE'}
           onClose={() => setAdding(false)}

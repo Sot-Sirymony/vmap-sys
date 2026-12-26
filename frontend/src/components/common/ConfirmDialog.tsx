@@ -60,7 +60,7 @@ export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onClose
       </DialogContent>
       <div className="dialog-error"><FormError failure={failure} slow={slow} /></div>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button type="button" variant={danger ? 'danger' : 'primary'} disabled={running} onClick={() => void confirm()}>
+        <Button type="button" variant={danger ? 'danger' : 'primary'} busy={running} onClick={() => void confirm()}>
           {running ? busyLabel ?? tr('Working...') : readyLabel}
         </Button>
         <Button type="button" variant="secondary" disabled={locked} onClick={close}>{cancelLabel ?? tr('Cancel')}</Button>

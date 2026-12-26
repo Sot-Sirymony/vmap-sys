@@ -1,8 +1,9 @@
 import { tr } from '../../i18n/translate';
 import { ErrorMessage } from './ErrorMessage';
+import { RefreshLine } from './RefreshLine';
 
 type CrudPageErrorsProps = {
-  crud: { loadError: string; actionError: string; reload: () => Promise<void> };
+  crud: { loadError: string; actionError: string; refreshing: boolean; reload: () => Promise<void> };
 };
 
 /**
@@ -13,6 +14,7 @@ type CrudPageErrorsProps = {
 export function CrudPageErrors({ crud }: Readonly<CrudPageErrorsProps>) {
   return (
     <>
+      <RefreshLine active={crud.refreshing} />
       {crud.loadError && <ErrorMessage message={crud.loadError} onRetry={() => void crud.reload()} />}
       {crud.actionError && <ErrorMessage message={tr(crud.actionError)} />}
     </>

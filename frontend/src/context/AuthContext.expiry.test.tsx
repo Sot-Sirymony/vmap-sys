@@ -130,20 +130,55 @@ describe('session renewal (V10, SEC-07-04)', () => {
   it('renews the access token shortly before it runs out', async () => {
     const first = tokenExpiringAt(Date.now() + 60_300, 'first');
     const second = tokenExpiringAt(Date.now() + 1_800_000, 'second');
+    const sent: (string | null)[] = [];
     const server = mockServer({
       refresh: [
         { status: 200, body: authResponse(first, 'refresh-2') },
         { status: 200, body: authResponse(second, 'refresh-3') },
       ],
+      tasks: (token) => {
+        sent.push(token);
+        return { status: 200, body: [] };
+      },
     });
     storeSession();
 
     renderApp();
 
-    await waitFor(() => expect(screen.getByTestId('token')).toHaveTextContent(second), { timeout: 3000 });
+    await waitFor(() => expect(localStorage.getItem(STORAGE_KEY)).toContain('refresh-3'), { timeout: 3000 });
     expect(server.refreshCalls()).toBe(2);
+    // V120 (FR-120-14): pages keep the token they have, so nothing loads again; the new one is what is sent.
+    expect(screen.getByTestId('token')).toHaveTextContent(first);
+    await act(async () => {
+      await apiClient('/tasks', { token: first });
+    });
+    expect(sent).toEqual([second]);
     expect(screen.getByText('Tasks Page')).toBeInTheDocument();
     expect(localStorage.getItem(STORAGE_KEY)).toContain('refresh-3');
+  });
+
+  it('gives pages a new token at a new sign-in only (V120, FR-120-15)', async () => {
+    const first = tokenExpiringAt(Date.now() + 1_800_000, 'first');
+    const other = tokenExpiringAt(Date.now() + 1_800_000, 'other');
+    const sent: (string | null)[] = [];
+    mockServer({
+      refresh: [{ status: 200, body: authResponse(first, 'refresh-2') }],
+      tasks: (token) => {
+        sent.push(token);
+        return { status: 200, body: [] };
+      },
+    });
+    storeSession();
+    renderApp();
+    await screen.findByText('Tasks Page');
+
+    // A token of no sign-in here is sent as it is.
+    await act(async () => {
+      await apiClient('/tasks', { token: other });
+    });
+
+    expect(sent).toEqual([other]);
+    expect(screen.getByTestId('token')).toHaveTextContent(first);
   });
 
   it('answers a 401 by renewing once and retrying, without signing out', async () => {

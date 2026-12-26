@@ -85,6 +85,8 @@ export function CrudModalForm({
   // re-fires the first field's autoFocus for the next entry.
   const [formKey, setFormKey] = useState(0);
   const addAnotherRef = useRef(false);
+  // V120 (FR-120-10): which of the two create buttons was pressed, so that one shows it is saving.
+  const [viaAnother, setViaAnother] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const formId = useId();
   const creating = creatingProp ?? creatingInternal;
@@ -183,7 +185,7 @@ export function CrudModalForm({
       <FormErrorScope failure={failure}>
         <Modal title={editTitle} onClose={onCancelEdit} locked={locked} fullScreenOnPhone footer={(
           <FormActions failure={failure} slow={slow}>
-            <Button type="submit" form={formId} disabled={running}>{running ? tr('Saving...') : tr('Save changes')}</Button>
+            <Button type="submit" form={formId} busy={running}>{running ? tr('Saving...') : tr('Save changes')}</Button>
             <Button type="button" variant="secondary" disabled={locked} onClick={onCancelEdit}>{tr('Cancel')}</Button>
           </FormActions>
         )}>
@@ -205,9 +207,11 @@ export function CrudModalForm({
         <FormErrorScope failure={failure}>
           <Modal title={createTitle ?? editTitle.replace('Edit', 'Create')} onClose={closeCreate} locked={locked} fullScreenOnPhone footer={(
             <FormActions failure={failure} slow={slow}>
-              <Button type="submit" form={formId} disabled={running} onClick={() => { addAnotherRef.current = false; }}>{running ? tr('Saving...') : createLabel}</Button>
-              <Button type="submit" form={formId} variant="secondary" disabled={running} onClick={() => { addAnotherRef.current = true; }}>
-                {tr('Save & add another')}
+              <Button type="submit" form={formId} disabled={running} busy={running && !viaAnother}
+                onClick={() => { addAnotherRef.current = false; setViaAnother(false); }}>{running && !viaAnother ? tr('Saving...') : createLabel}</Button>
+              <Button type="submit" form={formId} variant="secondary" disabled={running} busy={running && viaAnother}
+                onClick={() => { addAnotherRef.current = true; setViaAnother(true); }}>
+                {running && viaAnother ? tr('Saving...') : tr('Save & add another')}
               </Button>
               <Button type="button" variant="secondary" disabled={locked} onClick={closeCreate}>{tr('Cancel')}</Button>
             </FormActions>

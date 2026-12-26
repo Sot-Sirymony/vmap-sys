@@ -30,6 +30,7 @@ import { ListToolbar } from '../components/common/ListToolbar';
 import { optionsFromLabels } from '../components/common/FilterSelect';
 import { FormError } from '../components/common/FormError';
 import { Loading } from '../components/common/Loading';
+import { RefreshLine } from '../components/common/RefreshLine';
 import { Modal } from '../components/common/Modal';
 import { ReportIssueModal } from '../components/common/ReportIssueModal';
 import { StatusBadge } from '../components/common/StatusBadge';
@@ -72,6 +73,7 @@ export function IssueReportsPage() {
   const { type: filterType, status: filterStatus, severity: filterSeverity } = list.filters;
   const [reports, setReports] = useState<IssueReport[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState('');
   const [reportOpen, setReportOpen] = useState(false);
 
@@ -90,6 +92,7 @@ export function IssueReportsPage() {
     request
       .then((data) => {
         setReports(data);
+        setLoaded(true);
         setError('');
       })
       .catch((loadError) => setError(loadError instanceof Error ? tr(loadError.message) : tr('Unable to load reports.')))
@@ -228,10 +231,11 @@ export function IssueReportsPage() {
         { key: 'severity', kind: 'choice', label: tr('Severity'), options: optionsFromLabels(severityLabels) },
       ] : []} />
 
-      {loading && <Loading variant="table" />}
+      {loading && !loaded && <Loading variant="table" />}
+      <RefreshLine active={loading && loaded} />
       {error && <ErrorMessage message={error} tryAgain onRetry={reload} />}
 
-      {!loading && !error && shown.length === 0 && (
+      {(loaded || !loading) && !error && shown.length === 0 && (
         <EmptyState>
           {scope === 'all' || words
             ? tr('No reports match these filters.')
@@ -239,7 +243,7 @@ export function IssueReportsPage() {
         </EmptyState>
       )}
 
-      {!loading && !error && shown.length > 0 && (
+      {(loaded || (!loading && !error)) && shown.length > 0 && (
         <Card>
           <CardContent>
             <DataTable

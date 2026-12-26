@@ -277,7 +277,7 @@ export function ReviewsHistoryPage() {
         <RowActionsMenu
           onEdit={() => startEdit(review)}
           onArchive={() => crud.archive(review.id)}
-          onRestore={() => void crud.restore(review.id)}
+          onRestore={() => crud.restore(review.id)}
           onDeletePermanently={() => crud.permanentlyDelete(review.id)}
           archived={review.archived}
           label={tr('Review actions')}

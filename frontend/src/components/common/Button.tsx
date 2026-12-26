@@ -7,6 +7,8 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
   /** Small icon shown to the left of the label (the "left icon" button). */
   startIcon?: ReactNode;
+  /** V120 (FR-120-09): the action runs. A spinner shows beside the words, and it cannot be pressed again. */
+  busy?: boolean;
   children: ReactNode;
 };
 
@@ -25,10 +27,11 @@ const VARIANT_MAP: Record<ButtonVariant, { variant: 'contained' | 'outlined' | '
   text: { variant: 'text', color: 'primary' },
 };
 
-export function Button({ variant = 'primary', children, type = 'button', color: _nativeColor, ...props }: ButtonProps) {
+export function Button({ variant = 'primary', children, type = 'button', color: _nativeColor, busy, ...props }: ButtonProps) {
   const { variant: muiVariant, color } = VARIANT_MAP[variant];
   return (
-    <MuiButton variant={muiVariant} color={color} type={type} size="small" {...props}>
+    <MuiButton variant={muiVariant} color={color} type={type} size="small" {...props}
+      {...(busy === undefined ? {} : { loading: busy, loadingPosition: 'start' as const, 'aria-busy': busy || undefined })}>
       {children}
     </MuiButton>
   );

@@ -175,6 +175,15 @@ Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px 
 - **Duration:** UI 100-150ms press and hover, 150-250ms controls and popovers, 300ms max; 250-400ms dialogs, drawers, sheets, toasts
 - **The one authored moment:** ticking the next step. The done row fades and lifts away in 200ms and the following task moves into the next-step block. With reduced motion, it swaps without movement.
 
+## Loading (BRD 120)
+
+- **Content that is shown is never replaced by a placeholder.** A skeleton (`Loading`) is for the first load only.
+- **Reading again** keeps the old content; a thin line (`RefreshLine`) shows after 1 second. With reduced motion it does not move.
+- **A button that acts** takes `busy`: a spinner beside its words ("Saving…"), and it cannot be pressed again.
+- **A row or card that acts** shows it on itself (its menu button or a small spinner); the others stay usable.
+- The screen changes only after the server has answered. If reading again fails, the old content stays with **Try again**.
+- A renewed sign-in reloads nothing.
+
 ## Orbit style (BRD 102.2)
 
 Orbit is an opt-in interface style. The rules above still hold for every other style; inside Orbit only, these differ:

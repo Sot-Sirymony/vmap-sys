@@ -642,7 +642,7 @@ export function VisionMapTree({
             visibility={{ kind: 'TASK', record: task, onChanged: onDataChange }}
             onEdit={() => openEdit('task', task.id)}
             onArchive={() => mutations.archive('task', task.id)}
-            onRestore={() => void mutations.restore('task', task.id)}
+            onRestore={() => mutations.restore('task', task.id)}
             onDeletePermanently={() => mutations.remove('task', task.id)}
             confirmArchive={false}
             confirmDelete={deleteMessage('task', task)}
@@ -698,7 +698,7 @@ export function VisionMapTree({
             visibility={{ kind: 'STEP', record: step, onChanged: onDataChange }}
             onEdit={() => openEdit('step', step.id)}
             onArchive={() => mutations.archive('step', step.id)}
-            onRestore={() => void mutations.restore('step', step.id)}
+            onRestore={() => mutations.restore('step', step.id)}
             onDeletePermanently={() => mutations.remove('step', step.id)}
             confirmDelete={deleteMessage('step', step)}
             archived={step.archived}
@@ -765,7 +765,7 @@ export function VisionMapTree({
             visibility={{ kind: 'GOAL', record: goal, onChanged: onDataChange }}
             onEdit={() => openEdit('goal', goal.id)}
             onArchive={() => mutations.archive('goal', goal.id)}
-            onRestore={() => void mutations.restore('goal', goal.id)}
+            onRestore={() => mutations.restore('goal', goal.id)}
             onDeletePermanently={() => mutations.remove('goal', goal.id)}
             confirmDelete={deleteMessage('goal', goal)}
             archived={goal.archived}
@@ -929,7 +929,7 @@ export function VisionMapTree({
               visibility={{ kind: 'DREAM', record: dream, onChanged: onDataChange }}
               onEdit={() => openDreamEdit()}
               onArchive={() => mutations.archive('dream', dream.id)}
-              onRestore={() => void mutations.restore('dream', dream.id)}
+              onRestore={() => mutations.restore('dream', dream.id)}
               onDeletePermanently={() => mutations.remove('dream', dream.id)}
               confirmDelete={deleteMessage('dream', dream)}
               archived={dream.archived}
