@@ -22,8 +22,8 @@
 >
 > **Number:** [BRD_VMS_v120.md](BRD_VMS_v120.md) (loading states) is the version before this one.
 >
-> **Document ID:** BRD_VMS_v121 · **Status:** Draft; decisions D-121-1 to D-121-5 are open, and building is not
-> approved · **Date:** 26 Dec 2026
+> **Document ID:** BRD_VMS_v121 · **Status:** The product owner ordered the build of all phases on 26 Dec 2026,
+> without answering D-121-1 to D-121-5 one by one; the recommended options are built · **Date:** 26 Dec 2026
 
 ---
 
@@ -198,11 +198,11 @@ Cause 2 is most of the work: each form must become a window that any page can op
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-121-1 | How much to build? | **A.** All, in three building phases. **B.** Phases 2 and 3 only (drawer and forms opened from it). | **A**, with a stop after each phase | Open |
-| D-121-2 | Does **Full screen** stay in the drawer? | **A.** Yes: the person asks for it by name. **B.** Remove it; `/tasks/{id}` opens only from outside links. | **A**, as D-115-4 | Open |
-| D-121-3 | Do "Add goal, step, task, dream" in list menus open in place too? | **A.** Yes. **B.** No, only what is inside drawers and windows. | **A**: the same word then always does the same | Open |
-| D-121-4 | What does the dream or vision area in a record's path do? | **A.** Opens its edit window over the drawer, which has **Open the map** (or **View dreams**). **B.** Leaves for the map, as V115 FR-115-14 says; the control is renamed so that it says so. | **A**: nothing leaves without saying | Open |
-| D-121-5 | How many layers? | **A.** One drawer and at most two windows over it. **B.** No limit. | **A**: more layers cannot be followed, least of all on a phone | Open |
+| D-121-1 | How much to build? | **A.** All, in three building phases. **B.** Phases 2 and 3 only (drawer and forms opened from it). | **A**, with a stop after each phase | **A** (recommended; taken with the order to build) |
+| D-121-2 | Does **Full screen** stay in the drawer? | **A.** Yes: the person asks for it by name. **B.** Remove it; `/tasks/{id}` opens only from outside links. | **A**, as D-115-4 | **A** (recommended; taken with the order to build) |
+| D-121-3 | Do "Add goal, step, task, dream" in list menus open in place too? | **A.** Yes. **B.** No, only what is inside drawers and windows. | **A**: the same word then always does the same | **A** (recommended; taken with the order to build) |
+| D-121-4 | What does the dream or vision area in a record's path do? | **A.** Opens its edit window over the drawer, which has **Open the map** (or **View dreams**). **B.** Leaves for the map, as V115 FR-115-14 says; the control is renamed so that it says so. | **A**: nothing leaves without saying | **A** (recommended; taken with the order to build) |
+| D-121-5 | How many layers? | **A.** One drawer and at most two windows over it. **B.** No limit. | **A**: more layers cannot be followed, least of all on a phone | **A** (recommended; taken with the order to build) |
 
 ## 6. Functional Requirements
 
@@ -354,4 +354,4 @@ No time estimate is given: who builds it, and when, is not decided.
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | *Waiting: D-121-1 to D-121-5* | |
+| | Product owner | Ordered the build of all phases | 26 Dec 2026 |
