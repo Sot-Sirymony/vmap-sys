@@ -25,8 +25,8 @@
 > `8be2bda3`: hidden dreams, goals, steps and tasks no longer reach the page of a participant. V102 phase 3 was merged last; what it changed on these pages was read at `b7f0d92b`:
 > "1 item" instead of "1 item(s)", and one short date form on Users.
 >
-> **Document ID:** BRD_VisionMappingManagementSystem_v104.0.0 · **Status:** Draft for product owner review; decisions
-> D-104-1 to D-104-6 are open · **Date:** 24 Dec 2026
+> **Document ID:** BRD_VisionMappingManagementSystem_v104.0.0 · **Status:** Decisions D-104-1 to D-104-6 answered
+> (option A each, 26 Dec 2026); phases 2 to 4 built · **Date:** 24 Dec 2026
 
 ---
 
@@ -234,19 +234,18 @@ How long a round takes a coach today was not measured `[TBC]`. The first test (F
 
 ### 5.3 Decisions for the product owner
 
-**Answers.** The request was to implement all phases of this document, and it did not answer D-104-1 to D-104-6 one by
-one. Phases 2 to 4 were therefore built on the recommended option **A** of each. These are assumptions of the developer,
-for the product owner to confirm. The same holds for the assumption in FR-104-11 (safeguarding), which is built and not
-yet confirmed. FR-104-41 (trials with real coaches and an admin) is not done.
+**Answers.** On 26 December 2026 the product owner chose option **A** for all six, after phases 2 to 4 were built on
+those options. Two things are still open: the safeguarding confirmation behind FR-104-11, which is built, and the trials
+of FR-104-41 with real coaches and an admin.
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-104-1 | How much of this to build? | **A.** All, in three building phases. **B.** Only the coach pages (phase 2). **C.** Only the admin pages (phases 3 and 4). | **A**, with phase 2 first in any case. Each phase is useful alone | A (assumed) |
-| D-104-2 | How is the Coaching page ordered? | **A.** Two groups: **Needs you** (quiet for 7 days, or any risk reason), then **Everyone else**. **B.** One list by quiet days, as today, and the switch also finds the other reasons. | **A**: the coach reads from the top and can stop. **B** is smaller, but urgent people stay far down | A (assumed) |
-| D-104-3 | What announces an open wellbeing alert outside the Coaching page? | **A.** A number beside **Coaching** in the menu and one line on Today, without a name. **B.** The same, and an email without any detail. **C.** Nothing, as today. | **A**. **B** reaches a coach who is not in VMS, but email can be read by others, and the wording needs the safeguarding policy | A (assumed) |
-| D-104-4 | How are the one-press actions on Cohorts made safe? | **A.** A question that names the effect, then a message; **Undo** for Archive and Remove. **B.** No question, only a message with Undo. | **A**: a new join code cannot be undone, and the other two change what a coach can see at once | A (assumed) |
-| D-104-5 | How does the coach move between participants? | **A.** Previous and Next, in the order and with the filters of the list. **B.** Only a better way back: the list opens at the same place. | **A**, which includes **B** | A (assumed) |
-| D-104-6 | Does the security log show names? | **A.** Yes, beside the number, for viewers who also have *View users*; the names are looked up when shown and never stored in the log. **B.** Only numbers, as today, with a link from the panel of a person. | **A**: "Account 214" tells nobody anything. **B** is the careful choice when the log is read by people outside the team | A (assumed) |
+| D-104-1 | How much of this to build? | **A.** All, in three building phases. **B.** Only the coach pages (phase 2). **C.** Only the admin pages (phases 3 and 4). | **A**, with phase 2 first in any case. Each phase is useful alone | **A** |
+| D-104-2 | How is the Coaching page ordered? | **A.** Two groups: **Needs you** (quiet for 7 days, or any risk reason), then **Everyone else**. **B.** One list by quiet days, as today, and the switch also finds the other reasons. | **A**: the coach reads from the top and can stop. **B** is smaller, but urgent people stay far down | **A** |
+| D-104-3 | What announces an open wellbeing alert outside the Coaching page? | **A.** A number beside **Coaching** in the menu and one line on Today, without a name. **B.** The same, and an email without any detail. **C.** Nothing, as today. | **A**. **B** reaches a coach who is not in VMS, but email can be read by others, and the wording needs the safeguarding policy | **A** |
+| D-104-4 | How are the one-press actions on Cohorts made safe? | **A.** A question that names the effect, then a message; **Undo** for Archive and Remove. **B.** No question, only a message with Undo. | **A**: a new join code cannot be undone, and the other two change what a coach can see at once | **A** |
+| D-104-5 | How does the coach move between participants? | **A.** Previous and Next, in the order and with the filters of the list. **B.** Only a better way back: the list opens at the same place. | **A**, which includes **B** | **A** |
+| D-104-6 | Does the security log show names? | **A.** Yes, beside the number, for viewers who also have *View users*; the names are looked up when shown and never stored in the log. **B.** Only numbers, as today, with a link from the panel of a person. | **A**: "Account 214" tells nobody anything. **B** is the careful choice when the log is read by people outside the team | **A** |
 
 ## 6. Functional Requirements
 
@@ -473,4 +472,4 @@ are overdue than the participant's page shows. Phase 2 must settle this first `[
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
-| | Product owner | Not decided yet; D-104-1 to D-104-6 are open | |
+| | Product owner | D-104-1 to D-104-6: option A each. Acceptance of the phases still to do | 26 Dec 2026 |
