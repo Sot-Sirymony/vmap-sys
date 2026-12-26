@@ -61,6 +61,9 @@ Every push and pull request to `main` runs [`.github/workflows/ci.yml`](../.gith
 | SonarQube | Code quality on SonarQube Cloud: bugs, code smells, security hotspots, duplication and coverage, against the quality gate. Uses the two jobs' coverage reports and [`sonar-project.properties`](../sonar-project.properties). Skipped when the `SONAR_TOKEN` secret is not available (Dependabot and fork pull requests) |
 | Security scan | Builds the backend image and scans it with Trivy (operating system packages and the Java libraries in the app); scans the frontend lock file including build tools; `npm audit` on what ships to browsers; on `main`, saves a CycloneDX software bill of materials as a build artifact for 90 days |
 
+Pull requests also run the browser tests ([`e2e.yml`](../.github/workflows/e2e.yml)) against a throwaway database.
+They do not run on `main`, so they do not hold back a deploy.
+
 The scan fails the build on any **High or Critical** issue that has a fix. It
 also runs every Monday, so a new advisory against an unchanged dependency is
 caught. Render deploys a commit only after all checks pass

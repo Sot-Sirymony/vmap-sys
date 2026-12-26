@@ -17,6 +17,11 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## Browser tests in CI
+
+- Every pull request to `main` now runs the browser tests, in four parts, with a real backend and database
+  (`.github/workflows/e2e.yml`). A test that fails once is tried twice more. Screenshot comparisons are not made there.
+
 ## Fixes found by the browser tests
 
 - A reminder link now speaks the person's language in a browser set to English. The Khmer texts were not loaded

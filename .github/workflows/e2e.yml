@@ -1,0 +1,102 @@
+# The browser tests (frontend/e2e), against a real backend and database.
+#
+# On pull requests and on demand only, not on pushes to main: Render deploys a
+# commit only when every check on it passes (render.yaml), and a browser test
+# that fails by chance must not hold back a deploy.
+#
+# Screenshot comparisons are not made here (--ignore-snapshots): the pictures
+# depend on the machine's fonts. The accessibility and layout checks of the same
+# tests run. Compare pictures on your own machine (see README.md).
+name: Browser tests
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  part:
+    name: Browser tests (part ${{ matrix.part }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: vision_mapping
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      # A throwaway database on this runner. PGPASSWORD lets coaching.e2e.ts make its admin.
+      DB_PASSWORD: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build the backend
+        working-directory: backend
+        run: mvn -B -ntp -q -s maven-settings.xml -Dmaven.test.skip=true package
+      - name: Start the backend
+        working-directory: backend
+        env:
+          # Every test makes its own accounts from one address.
+          RATE_LIMIT_REGISTRATION_PER_IP: "100000"
+          LOGIN_MAX_FAILURES_PER_IP: "10000"
+          TWO_FACTOR_ENABLED: "false"
+        run: |
+          nohup java -jar target/*.jar > "$RUNNER_TEMP/backend.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            curl -fsS -o /dev/null http://localhost:8080/api/health && exit 0
+            sleep 3
+          done
+          tail -n 200 "$RUNNER_TEMP/backend.log"; exit 1
+      - name: Install from the lock file
+        working-directory: frontend
+        run: npm ci
+      # The runner's Chrome; playwright.config.ts builds and serves the frontend.
+      - name: Test part ${{ matrix.part }} of 4
+        working-directory: frontend
+        run: npx playwright test --shard=${{ matrix.part }}/4 --ignore-snapshots
+      - name: Keep what failed
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-failures-${{ matrix.part }}
+          path: |
+            frontend/test-results/
+            ${{ runner.temp }}/backend.log
+          retention-days: 7
+
+  # One check name for all four parts.
+  result:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: part
+    if: always()
+    steps:
+      - name: All four parts passed
+        run: test "${{ needs.part.result }}" = success
