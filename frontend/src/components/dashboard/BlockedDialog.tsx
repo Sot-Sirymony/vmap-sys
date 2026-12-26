@@ -5,6 +5,7 @@ import type { DashboardSignals, SignalItem } from '../../types/vision';
 import { EmptyState } from '../common/EmptyState';
 import { Modal } from '../common/Modal';
 import { hiddenBlocked, hiddenText } from './planSignals';
+import { PlaceLink } from '../in-place/PlaceLink';
 
 /** V102 (FR-102-13): what the number Blocked counts, tasks and steps, each with what holds it up. */
 export function BlockedDialog({ signals, tasksLink, onClose }: Readonly<{ signals: DashboardSignals; tasksLink: string; onClose: () => void }>) {
@@ -29,7 +30,7 @@ function Group({ title, items, path }: Readonly<{ title: string; items: SignalIt
       <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
         {items.map((item) => (
           <Box component="li" key={item.id} sx={{ borderTop: '1px solid var(--divider)' }}>
-            <Box component={Link} to={`${path}/${item.id}`} sx={{ display: 'grid', gap: 0.25, py: 1.25, minHeight: 44, color: 'inherit', textDecoration: 'none', overflowWrap: 'anywhere', '&:hover b': { textDecoration: 'underline' } }}>
+            <Box component={PlaceLink} to={`${path}/${item.id}`} sx={{ display: 'grid', gap: 0.25, py: 1.25, minHeight: 44, color: 'inherit', textDecoration: 'none', overflowWrap: 'anywhere', '&:hover b': { textDecoration: 'underline' } }}>
               <Box component="b" sx={{ fontWeight: 600 }}>{item.title}</Box>
               {item.reason && <span>{item.reason}</span>}
               {item.where && <Box component="span" sx={{ fontSize: 'var(--font-meta)', color: 'var(--text-secondary)' }}>{item.where}</Box>}

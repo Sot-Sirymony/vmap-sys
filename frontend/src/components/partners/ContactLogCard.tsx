@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
@@ -25,6 +25,7 @@ import { StatusBadge } from '../common/StatusBadge';
 import { Textarea } from '../common/Textarea';
 import { ICON_SIZE } from '../../design/sizes';
 import { toFailure, type FormFailure } from '../../utils/formErrors';
+import { PlaceLink } from '../in-place/PlaceLink';
 
 const CHANNELS: ContactChannel[] = ['CALL', 'MESSAGE', 'MEETING', 'EMAIL', 'OTHER'];
 
@@ -248,7 +249,7 @@ export function ContactLogCard({ token, partner, goals, steps, defaultStepId, ow
                       <li key={point.id}>
                         {point.text}
                         {point.taskId ? (
-                          <> · <Link to={`/tasks/${point.taskId}`}>{point.taskTitle}</Link> {point.taskStatus && <StatusBadge status={point.taskStatus} />}</>
+                          <> · <PlaceLink to={`/tasks/${point.taskId}`}>{point.taskTitle}</PlaceLink> {point.taskStatus && <StatusBadge status={point.taskStatus} />}</>
                         ) : null}
                       </li>
                     ))}

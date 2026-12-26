@@ -49,6 +49,7 @@ import {
   QuestionsCard, RuleList, SuggestButton, Suggested, SuggestionCard, hasMustFailure, useGetHelpAssistant,
 } from './GetHelpAssistant';
 import { ICON_SIZE } from '../../design/sizes';
+import { PlaceLink } from '../in-place/PlaceLink';
 
 const OBSTACLE_TYPES = Object.keys(obstacleTypeLabels) as ObstacleType[];
 const SEVERITIES = Object.keys(severityLabels) as Severity[];
@@ -924,20 +925,20 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
             )}
             <Box component="ul" sx={{ m: 0, pl: 2.5, display: 'grid', gap: 0.5 }}>
               <li>
-                <Link component={RouterLink} to={`/obstacles?edit=${obstacle.id}`} onClick={onClose}>
+                <Link component={PlaceLink} to={`/obstacles/${obstacle.id}`} onClick={onClose}>
                   {tr('Obstacle: {title}', { title: obstacle.title })}
                 </Link>
               </li>
               {saved.helpersAdded > 0 && (
                 <li>
-                  <Link component={RouterLink} to={`/helpers?obstacleId=${obstacle.id}`} onClick={onClose}>
+                  <Link component={PlaceLink} to={`/obstacles/${obstacle.id}`} onClick={onClose}>
                     {tr('{count} helper(s) on it', { count: saved.helpersAdded })}
                   </Link>
                 </li>
               )}
               {saved.messages.map((message) => (
                 <li key={message.id}>
-                  <Link component={RouterLink} to="/communication" onClick={onClose}>
+                  <Link component={PlaceLink} to={`/communication/${message.id}`} onClick={onClose}>
                     {tr('Message to {name}: {subject}', { name: message.name, subject: message.subject })}
                   </Link>
                   {' · '}{message.sent ? tr('Sent') : tr('Draft')}
@@ -945,7 +946,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
               ))}
               {(saved.followUps ?? []).map((followUp) => (
                 <li key={followUp.taskId}>
-                  <Link component={RouterLink} to={`/tasks/${followUp.taskId}`} onClick={onClose}>
+                  <Link component={PlaceLink} to={`/tasks/${followUp.taskId}`} onClick={onClose}>
                     {tr('Follow-up task: {title}, due {date}', { title: followUp.title, date: followUp.date })}
                   </Link>
                 </li>

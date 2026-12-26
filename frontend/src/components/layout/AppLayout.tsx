@@ -1,4 +1,5 @@
 import { Suspense, useEffect } from 'react';
+import { InPlaceProvider } from '../in-place/InPlaceProvider';
 import { Outlet, useLocation } from 'react-router';
 import Box from '@mui/material/Box';
 import { Loading } from '../common/Loading';
@@ -44,6 +45,7 @@ export function AppLayout() {
   return (
     <BannerProvider>
     <NextActionPromptProvider>
+    <InPlaceProvider>
     <SidebarStateProvider>
       {/* FR-48.3: above both the shortcut listener and the sidebar, because in
           the Modern style each of them can open the palette. */}
@@ -78,6 +80,7 @@ export function AppLayout() {
         <PartErrorBoundary><DreamCoachLauncher /></PartErrorBoundary>
       </CommandPaletteProvider>
     </SidebarStateProvider>
+    </InPlaceProvider>
     </NextActionPromptProvider>
     </BannerProvider>
   );
