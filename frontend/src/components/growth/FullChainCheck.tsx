@@ -116,7 +116,9 @@ export function FullChainCheck({ token }: { token: string }) {
         )}
         {/* V78 (FR-78-08): the assessment's Save is the page's one solid button. */}
         {data.canTake && !taking && !resume && (
-          <Button variant="secondary" onClick={() => setTaking(true)}>{latest ? t('Take the full check again') : t('Take the full check')}</Button>
+          <Box sx={{ mt: 2 }}>
+            <Button variant="secondary" onClick={() => setTaking(true)}>{latest ? t('Take the full check again') : t('Take the full check')}</Button>
+          </Box>
         )}
         {data.canTake && taking && !resume && (
           <>
