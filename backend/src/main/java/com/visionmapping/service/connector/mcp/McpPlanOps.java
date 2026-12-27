@@ -34,6 +34,8 @@ import org.springframework.stereotype.Component;
 public class McpPlanOps {
 
     static final String ORDER = "order";
+    /** V115: the place a moved goal or task had, kept for its undo. */
+    static final String PLACE = "placeBefore";
 
     private final DreamService dreams;
     private final GoalService goals;
@@ -124,6 +126,21 @@ public class McpPlanOps {
             case GOAL -> steps.reorderSteps(parentId, ordered);
             case STEP -> tasks.reorderTasks(parentId, ordered);
             default -> throw new McpToolException("A " + parent.label() + " has no children to order.");
+        }
+    }
+
+    /** The highest place number of a goal's active steps, 0 when it has none. */
+    int lastSequence(Long goalId) {
+        return children(McpKind.GOAL, goalId).stream().map(VisionStepResponse.class::cast)
+                .map(VisionStepResponse::sequenceNumber).filter(java.util.Objects::nonNull).max(Integer::compare).orElse(0);
+    }
+
+    /** V115: the place number a goal or task had under the parent it was moved back to. */
+    void putBackPlace(McpKind kind, Long id, @Nullable Integer place) {
+        if (kind == McpKind.TASK) {
+            tasks.putBackPlace(id, place);
+        } else {
+            goals.putBackPlace(id, place);
         }
     }
 

@@ -180,8 +180,12 @@ public class ConnectorUndoService {
         requireStill(change, current, after);
         Map<String, JsonNode> before = new LinkedHashMap<>();
         merge.read(change.getBeforeValues()).properties().forEach(entry -> before.put(entry.getKey(), entry.getValue()));
+        JsonNode place = before.remove(McpPlanOps.PLACE);
         Object request = support.valid(merge.merge(current, Objects.requireNonNull(records.requestType(kind)), before));
         records.update(kind, id, request);
+        if (place != null) {
+            ops.putBackPlace(kind, id, place.isNull() ? null : place.asInt());
+        }
     }
 
     private void revertProgress(ConnectorChange change, McpKind kind, Long id) {

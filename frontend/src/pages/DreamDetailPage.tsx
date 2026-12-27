@@ -76,6 +76,7 @@ import { ChoiceChips, pageChoices, PageFilters, ViewMenu, type PageTools } from 
 import { useTimelineWork } from '../components/vision-map/timeline/useTimelineWork';
 import { carryView, storedView as storedTimelineView } from '../components/vision-map/timeline/timelineViewStore';
 import { planAddress } from '../components/vision-map/timeline/planAddress';
+import { mapAddress, showState, withoutShow } from '../utils/mapAddress';
 import { KEEP_FOCUS } from '../components/layout/pageFocus';
 import { ICON_SIZE } from '../design/sizes';
 import { guidePath } from '../utils/planChain';
@@ -142,7 +143,9 @@ export function DreamDetailPage() {
   // the view it names; otherwise the view last used in this browser.
   const [urlView, setUrlView] = useUrlFilter('view');
   const [storedView, setStoredView] = useStoredState<DreamView>('vision-map:dream-view', 'tree');
-  const dreamView: DreamView = urlView === 'timeline' || urlView === 'tree' ? urlView : storedView;
+  // V115 (FR-115-17): ?show=task-7 brings one item into view, on the tree.
+  const showParam = new URLSearchParams(location.search).get('show');
+  const dreamView: DreamView = urlView === 'timeline' || urlView === 'tree' ? urlView : showParam ? 'tree' : storedView;
   // V124 (FR-124-30): Find stays when the view changes, and comes along from the Timeline of all dreams (FR-124-03).
   const [find, setFind] = useState(() => (location.state as { find?: string } | null)?.find ?? '');
   const [editRequest, setEditRequest] = useState<{ kind: 'dream' | 'goal' | 'step' | 'task'; id: number; nonce: number } | null>(null);
@@ -273,7 +276,7 @@ export function DreamDetailPage() {
     }
     const first = areaDreams[0];
     if (first && first.id !== current?.id) {
-      navigate(`/dreams/${first.id}${location.search}`, { replace: true, state: KEEP_FOCUS });
+      navigate(`/dreams/${first.id}${withoutShow(location.search)}`, { replace: true, state: KEEP_FOCUS });
       // V101: the filters stood in the tools of the other dream, which are gone.
       if (areaPicked.current) document.querySelector<HTMLElement>('.map-dream-title, .map-filter-dream [role="combobox"]')?.focus();
       areaPicked.current = false;
@@ -307,7 +310,7 @@ export function DreamDetailPage() {
   const [editingCardDream, setEditingCardDream] = useState<Dream | null>(null);
   /** A dream's map, keeping the overview's filters but not its view (cards, table or timeline). */
   const dreamLink = (dream: Dream) => {
-    const params = new URLSearchParams(location.search);
+    const params = new URLSearchParams(withoutShow(location.search));
     params.delete('view');
     const query = params.toString();
     return `/dreams/${dream.id}${query ? `?${query}` : ''}`;
@@ -428,6 +431,30 @@ export function DreamDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [addParam, loading, selectedDream?.id]);
 
+  const [showRequest, setShowRequest] = useState<{ kind: 'goal' | 'step' | 'task'; id: number; nonce: number } | null>(null);
+  const shownFor = useRef({ asked: '', at: 0 });
+  const shownAt = (location.state as { shownAt?: number } | null)?.shownAt;
+  useEffect(() => {
+    const target = parseEditTarget(showParam);
+    if (!target || target.kind === 'dream' || loading || !selectedDream) return;
+    const asked = `${dreamId} ${showParam}`;
+    // The same item again only after another press on Show; the state of the address can also be lost on the way.
+    if (shownFor.current.asked === asked && (!shownAt || shownFor.current.at === shownAt)) return;
+    const { kind, id } = target;
+    const step = steps.find((item) => item.id === (kind === 'task' ? tasks.find((task) => task.id === id)?.stepId : id));
+    const goal = goals.find((item) => item.id === (kind === 'goal' ? id : step?.goalId));
+    if (!goal) {
+      // It may be archived.
+      if (!showArchived) setShowArchived(true);
+      return;
+    }
+    shownFor.current = { asked, at: shownAt ?? 0 };
+    // It moved to another dream since the link was made.
+    if (goal.dreamId !== selectedDream.id) navigate(mapAddress(goal.dreamId, kind, id), { replace: true, state: showState() });
+    else setShowRequest((current) => ({ kind, id, nonce: (current?.nonce ?? 0) + 1 }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showParam, shownAt, loading, selectedDream?.id, showArchived, goals, steps, tasks]);
+
   const selectedArea = visionAreas.find((area) => area.id === selectedDream?.visionAreaId);
   // V102.1: the dreams the overview and the dream picker offer.
   const listedDreams = areaDreams.filter((dream) => showHidden || isInView(dream));
@@ -485,7 +512,7 @@ export function DreamDetailPage() {
   /** FR-124-03: on the Timeline another dream opens there too, with the same zoom, Find and quick filters. */
   function pickOnTimeline(id: number) {
     if (selectedDream) carryView(id, storedTimelineView(selectedDream.id));
-    const params = new URLSearchParams(location.search);
+    const params = new URLSearchParams(withoutShow(location.search));
     params.set('view', 'timeline');
     navigate(`/dreams/${id}?${params}`, { state: KEEP_FOCUS });
   }
@@ -735,6 +762,8 @@ export function DreamDetailPage() {
           } : undefined}
           editRequest={editRequest}
           addRequest={addRequest}
+          showRequest={showRequest}
+          allDreams={dreams}
           dream={selectedDream}
           visionAreaName={selectedArea?.name ?? tr('Unassigned')}
           goals={goals}
@@ -752,10 +781,10 @@ export function DreamDetailPage() {
             options: offered(areaDreams, selectedDream.id).map((dream) => ({ id: dream.id, label: `${dream.title}${dream.archived ? ` ${tr('(archived)')}` : ''}` })),
             onPick: shownView === 'timeline' ? pickOnTimeline : (id) => {
               setFind('');
-              navigate(`/dreams/${id}${location.search}`, { state: KEEP_FOCUS });
+              navigate(`/dreams/${id}${withoutShow(location.search)}`, { state: KEEP_FOCUS });
             },
             onAll: shownView === 'timeline' ? pickAllOnTimeline : undefined,
-            allDreams: `/vision-map${location.search}`,
+            allDreams: `/vision-map${withoutShow(location.search)}`,
             area: selectedArea ? `/dreams?visionAreaId=${selectedArea.id}` : '/dreams',
             onNewDream: () => openNewDream(selectedDream.visionAreaId),
           }}

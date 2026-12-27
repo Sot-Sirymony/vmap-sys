@@ -31,6 +31,7 @@ import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.service.support.ObstacleAnchorSync;
 import com.visionmapping.service.support.PermanentDeleteCascade;
 import com.visionmapping.service.support.ProgressCalculator;
+import com.visionmapping.service.support.SiblingPlaces;
 import com.visionmapping.service.support.TaskStatusHistory;
 import com.visionmapping.util.Pageables;
 import java.math.BigDecimal;
@@ -156,10 +157,15 @@ public class TaskItemService {
         BigDecimal progressBefore = entity.getProgressPercent();
         WorkStatus statusBefore = entity.getStatus();
         VisionStep oldStep = entity.getStep();
-        entity.update(new TaskItem.Details(lookup.step(request.stepId()), request.title(), request.description(),
+        VisionStep newStep = lookup.step(request.stepId());
+        // V115 (FR-115-04): under another step it goes to the end; read before it stands there itself.
+        Integer place = oldStep.getId().equals(newStep.getId()) ? entity.getSortOrder()
+                : Integer.valueOf(SiblingPlaces.endOfStep(taskItemRepository, newStep));
+        entity.update(new TaskItem.Details(newStep, request.title(), request.description(),
                 request.owner(), request.priority(), request.letterRank(), request.startDate(), request.dueDate(),
                 request.status(), progress.normalizeProgress(request.progressPercent()), request.estimatedHours(),
                 request.actualHours(), request.blockerReason(), request.nextAction(), request.energyDemand()), clock);
+        entity.setSortOrder(place);
         statusHistory.record(entity, statusBefore);
         boolean arrived = statusBefore == WorkStatus.COMPLETED || !oldStep.getId().equals(entity.getStep().getId());
         progress.recalculateStep(oldStep);
@@ -348,6 +354,11 @@ public class TaskItemService {
         for (TaskItem task : rest) {
             task.setListOrder(position++);
         }
+    }
+
+    /** V115: only for undoing a move made through Claude. */
+    public void putBackPlace(Long id, @Nullable Integer place) {
+        lookup.task(id).setSortOrder(place);
     }
 
     public void archiveTask(Long id) {
