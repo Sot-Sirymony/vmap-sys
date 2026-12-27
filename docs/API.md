@@ -2417,6 +2417,42 @@ All additions are optional; without them the answers are as before.
 | `GET /api/v1/helpers/summary` | `includeArchived=true` | Counts archived helpers too |
 | `GET /api/v1/partners` | `helpsWith=MONEY` | Only people whose helper is for this kind of obstacle |
 
+## Your day and your week (V111)
+
+**One time zone.** The saved zone of the signed-in person decides "today" in every answer: `overdue`, the counts of the
+Dashboard and the menu, repeating tasks, the week plan, reminders and the connector. A coach's request about a participant uses
+the participant's day.
+
+- `GET /api/v1/account/time-zone`: `timeZone`, or null while none is saved.
+- `PUT /api/v1/account/time-zone`: `timeZone` (an IANA name; another value answers 400) and `onlyIfNone` (true only for the
+  browser's zone at the first visit: a saved zone is then kept and answered). It changes no date in the plan.
+- `PUT /api/v1/account/reminders`: `timeZone` is optional and only used while no zone is saved. The answers of sign-in and
+  renewal have `timeZone`.
+- `GET /api/v1/daily-plan`: without `date` and `tz` it is the person's own today.
+
+**The daily plan**
+
+- `groups.comingUp` also has the open tasks and steps planned for the week of the date, before the others. Each item has
+  `plannedWeek` and `plannedThisWeek`. The planned week adds no hours and makes nothing late.
+- `week[]`: `due`, the open items due on a day after the date; 0 for the date and the days before it.
+- `dayHours` and `comingDays[]` (the 7 days after the date): `date`, `due`, `plannedHours`, `unestimated`, `workDay`.
+
+**The week plan**
+
+- `GET /api/v1/tasks/week-plan`: also `hours` (`planned`, `unestimated`, `perWeek` or null) and `lastWeekOpen` (`kind`, `id`,
+  `title`, `dreamTitle`: planned for the week before and still open; only for the present week). Each of `steps` also has
+  `dueDate`, `progressPercent`, `taskCount`, `goalId`, `dreamId` and `dreamTitle`.
+- `PATCH /api/v1/tasks/planned-week`: also `stepIds`. At least one task or step is required. An id of another person answers
+  404 like one that does not exist, and nothing is changed.
+
+**Plans in progress**
+
+- `GET /api/v1/ai/plan/drafts`: the caller's unfinished plan builder drafts, the current dream's first: `dreamId`, `dreamTitle`,
+  `currentDream`, `stage`, `newItems`, `updatedAt`. Never their content. Drafts of archived or hidden dreams are left out. It
+  works with AI off.
+
+A participant's detail for a coach has `today`, the participant's day. The time zone itself is not in it.
+
 ## Moving dates (V112)
 
 All dates are `yyyy-MM-dd`. Kinds are `DREAM`, `GOAL`, `STEP` and `TASK`. Only the signed-in person's own active records

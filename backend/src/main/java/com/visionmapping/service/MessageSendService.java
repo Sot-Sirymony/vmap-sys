@@ -58,7 +58,7 @@ public class MessageSendService {
     private final EntityLookup lookup;
     private final VisionMappingMapper mapper;
     private final CommunicationMessageRepository messageRepository;
-    private final Clock clock;
+    private final Clock personClock;
 
     /** FR-48-12: marks a Draft as Sent and moves its helper and partner on. */
     public MessageSentResponse markSent(Long messageId, @Nullable MessageSentRequest request) {
@@ -66,7 +66,7 @@ public class MessageSendService {
         if (message.getStatus() != CommunicationStatus.DRAFT) {
             throw new BusinessRuleException(ONLY_DRAFTS);
         }
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         LocalDate followUp = request == null || request.followUpDate() == null ? today.plusDays(FOLLOW_UP_DAYS) : request.followUpDate();
         if (followUp.isBefore(today)) {
             throw new BusinessRuleException(FOLLOW_UP_IN_PAST);

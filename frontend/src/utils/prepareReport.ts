@@ -1,6 +1,7 @@
 import type { ReportFilter } from '../api/reportApi';
 import { copySavedReport, createSavedReport, listSavedReports, saveReportSections } from '../api/savedReportApi';
 import type { ReportReminderStatus, SavedReport } from '../types/vision';
+import { personNow } from './localDate';
 
 /** V50 FR-50-09: a report opens with the four-step panel when its link carries this. */
 export const PREPARE_PARAM = 'prepare';
@@ -65,7 +66,7 @@ export function prepareFromReminder(token: string, status: ReportReminderStatus,
 }
 
 /** V50 FR-50-13: "Not this time" hides the reminder until the next period. */
-export function reminderPeriodKey(cadence: ReportReminderStatus['cadence'], today = new Date()) {
+export function reminderPeriodKey(cadence: ReportReminderStatus['cadence'], today = personNow()) {
   if (cadence === 'MONTHLY') return `${today.getFullYear()}-${today.getMonth() + 1}`;
   const monday = new Date(today);
   monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));

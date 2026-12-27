@@ -49,7 +49,7 @@ import org.springframework.stereotype.Component;
 public class VisionMappingMapper {
 
     /** V80 (FR-80-03): today, for an obstacle's next step. */
-    private final java.time.Clock clock;
+    private final java.time.Clock personClock;
 
     /** For unit tests that build the mapper by hand: the system clock. */
     public VisionMappingMapper() {
@@ -57,8 +57,8 @@ public class VisionMappingMapper {
     }
 
     @org.springframework.beans.factory.annotation.Autowired
-    public VisionMappingMapper(java.time.Clock clock) {
-        this.clock = clock;
+    public VisionMappingMapper(java.time.Clock personClock) {
+        this.personClock = personClock;
     }
 
     /** V66 (D-66-5): the five partner stages shown over the stored statuses. */
@@ -385,7 +385,7 @@ public class VisionMappingMapper {
 
     public ObstacleResponse toResponse(Obstacle entity) {
         // V80 (FR-80-03): worked out from the obstacle itself, so every caller gets it.
-        ObstacleNextStep.Step nextStep = ObstacleNextStep.of(entity, java.time.LocalDate.now(clock));
+        ObstacleNextStep.Step nextStep = ObstacleNextStep.of(entity, java.time.LocalDate.now(personClock));
         return ObstacleResponse.builder()
                 .id(entity.getId())
                 .relatedDreamId(id(entity.getRelatedDream()))

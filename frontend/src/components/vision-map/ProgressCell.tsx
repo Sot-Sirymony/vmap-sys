@@ -1,18 +1,23 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Pencil } from 'lucide-react';
+import { ICON_SIZE } from '../../design/sizes';
 import { ProgressBar } from '../common/ProgressBar';
 import { tr } from '../../i18n/translate';
+import type { ProgressExplained } from '../progress/progressParts';
+import { WorkedOutButton, workedOutLabel } from '../progress/WorkedOut';
 
 type Props = {
   /** The progress to show, 0 to 100. */
   value: number;
   /** The row's title, for the box's label. */
   title: string;
+  token: string;
   /**
-   * V38.6: what the progress is worked out from ("3 steps"), when the item has
+   * V38.6, V115: says what the progress is worked out from, when the item has
    * children. Then the percentage is worked out, unless it is custom. Null
    * means the item has nothing under it and the user types it.
    */
-  workedOutFrom: string | null;
+  explain: (() => ProgressExplained | null) | null;
   /** V38.13: true while a typed progress replaces the one worked out from the children. */
   custom?: boolean;
   /** Archived rows show their progress only. */
@@ -30,11 +35,15 @@ type Props = {
  * Escape undoes.
  *
  * V38.13: with children, the percentage is worked out from them, and a
- * "Custom" button opens the same box. A saved custom value is marked
- * "Custom" and replaces the worked-out one until "Auto" is pressed.
+ * button opens the same box. A saved custom value replaces the worked-out one
+ * until the person goes back to it.
+ *
+ * V115 (FR-115-25, FR-115-28): a worked-out percentage is a button that says
+ * where it comes from. A typed one is marked "Typed", which says the same and
+ * shows both numbers; "Use 45%" goes back to the worked-out one.
  */
 export function ProgressCell({
-  value, title, workedOutFrom, custom = false, readOnly = false, inWords = false, onSave, onUseAuto,
+  value, title, token, explain, custom = false, readOnly = false, inWords = false, onSave, onUseAuto,
 }: Readonly<Props>) {
   const shown = Math.round(value);
   const [draft, setDraft] = useState(String(shown));
@@ -116,9 +125,15 @@ export function ProgressCell({
 
   // D-122-7: blue while under way, green when done. Lateness has its own word.
   const done = shown >= 100 ? ' map-rail--done' : '';
-  const isParent = workedOutFrom !== null;
-  let mark = custom ? <span className="map-rail-custom">{tr('Custom')}</span> : null;
-  if (inWords) mark = <span className="map-rail-words">{isParent && !custom ? tr('Worked out') : tr('Typed')}</span>;
+  const isParent = explain !== null;
+  const why = (className: string, text: string) => (
+    <WorkedOutButton token={token} explain={() => explain?.() ?? null} onUse={readOnly ? undefined : onUseAuto} className={className} text={text} />
+  );
+  let mark: ReactNode = null;
+  if (isParent && custom) mark = why('map-rail-words', tr('Typed'));
+  else if (inWords) mark = <span className="map-rail-words">{isParent ? tr('Worked out') : tr('Typed')}</span>;
+  // A row is too narrow for this button: there it stands in the window behind "Typed".
+  const workedOut = inWords && isParent && custom ? explain() : null;
   const editing = !readOnly && (!isParent || custom || opening);
 
   if (!editing) {
@@ -127,16 +142,13 @@ export function ProgressCell({
         <ProgressBar value={value} />
         <span className="map-rail-edit">
           {mark}
-          <span className="map-rail-value"
-            title={isParent && !custom ? tr('Worked out from its {children}', { children: workedOutFrom }) : undefined}>
-            {shown}%
-          </span>
+          {isParent && !custom ? why('map-rail-value', `${shown}%`) : <span className="map-rail-value">{shown}%</span>}
           {isParent && !readOnly && (
             <button type="button" className="map-rail-action"
-              aria-label={tr('Set a custom progress for {title}', { title })}
-              title={tr('Type your own progress instead of the one worked out from its {children}', { children: workedOutFrom })}
+              aria-label={tr('Type my own progress for {title}', { title })} title={tr('Type my own')}
               onClick={() => setOpening(true)}>
-              {tr('Custom')}
+              {inWords && <span className="map-rail-action-words">{tr('Type my own')}</span>}
+              <Pencil size={ICON_SIZE.inline} aria-hidden="true" />
             </button>
           )}
         </span>
@@ -168,13 +180,12 @@ export function ProgressCell({
           />
           %
         </label>
-        {isParent && custom && onUseAuto && (
+        {workedOut && onUseAuto && (
           <button type="button" className="map-rail-action" disabled={saving}
             onMouseDown={(event) => event.preventDefault()}
-            aria-label={tr('Use the progress worked out for {title}', { title })}
-            title={tr('Go back to the progress worked out from its {children}', { children: workedOutFrom })}
+            aria-label={tr('{use}, worked out for {title}', { use: workedOutLabel(workedOut), title })}
             onClick={() => void useAuto()}>
-            {tr('Auto')}
+            {workedOutLabel(workedOut)}
           </button>
         )}
       </span>

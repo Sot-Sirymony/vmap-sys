@@ -68,9 +68,9 @@ describe('Reminders card (V87, FR-87-17 to FR-87-30)', () => {
     vi.mocked(updateReminderSettings).mockResolvedValue({ ...SETTINGS, place: 'DEVICE', showTitles: true });
     open('on', ONE, { ...SETTINGS, place: 'BOTH' });
     await userEvent.click(await screen.findByRole('switch', { name: 'Show task names' }));
-    await waitFor(() => expect(updateReminderSettings).toHaveBeenLastCalledWith('token', true, expect.any(String), '', { showTitles: true }, expect.anything()));
+    await waitFor(() => expect(updateReminderSettings).toHaveBeenLastCalledWith('token', true, '', { showTitles: true }, expect.anything()));
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Send my reminders to' }), 'DEVICE');
-    await waitFor(() => expect(updateReminderSettings).toHaveBeenLastCalledWith('token', true, expect.any(String), '', { place: 'DEVICE' }, expect.anything()));
+    await waitFor(() => expect(updateReminderSettings).toHaveBeenLastCalledWith('token', true, '', { place: 'DEVICE' }, expect.anything()));
     expect(screen.queryByLabelText('Send reminders to')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Remove Chrome on Android' }));
     expect(removeDevice).toHaveBeenCalledWith('token', 8);

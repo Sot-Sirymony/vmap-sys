@@ -1,6 +1,7 @@
 package com.visionmapping.service;
 
 import static com.visionmapping.entity.HideableEntity.inView;
+import com.visionmapping.dto.response.DailyPlanResponse.DayHours;
 import com.visionmapping.dto.response.DailyPlanResponse.Details;
 import com.visionmapping.dto.response.DailyPlanResponse.Groups;
 import com.visionmapping.dto.response.DailyPlanResponse.Item;
@@ -31,6 +32,7 @@ import com.visionmapping.repository.ReviewRepository;
 import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.repository.VisionStepRepository;
 import com.visionmapping.util.Copies;
+import com.visionmapping.service.support.GrowthClock;
 import com.visionmapping.service.support.WorkDays;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -49,6 +51,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -76,6 +79,9 @@ class TodayInMotion {
             .thenComparing(Comparator.comparing(Item::priority).reversed())
             .thenComparing(Item::title);
 
+    /** V111 (FR-111-09): what the person planned for this week stands above the rest of Coming up. */
+    private static final Comparator<Item> PLANNED_FIRST = Comparator.comparing(Item::plannedThisWeek).reversed().thenComparing(SOONEST);
+
     private final VisionStepRepository visionStepRepository;
     private final TaskItemRepository taskItemRepository;
     private final DailyFocusRepository dailyFocusRepository;
@@ -87,13 +93,14 @@ class TodayInMotion {
 
     /** The day's groups, load and week. */
     record Day(List<Item> late, List<Item> dueToday, Groups groups, Load load, List<WeekDay> week,
-               boolean focusPlanned, List<ItemRef> yesterdayFocus) {
+               boolean focusPlanned, List<ItemRef> yesterdayFocus, DayHours dayHours, List<DayHours> comingDays) {
 
         Day {
             late = Copies.list(late);
             dueToday = Copies.list(dueToday);
             week = Copies.list(week);
             yesterdayFocus = Copies.list(yesterdayFocus);
+            comingDays = Copies.list(comingDays);
         }
     }
 
@@ -108,9 +115,10 @@ class TodayInMotion {
     Day build(AppUser user, LocalDate date, ZoneId zone) {
         Long userId = user.getId();
         LocalDate ahead = date.plusDays(DAYS_AHEAD);
+        LocalDate monday = GrowthClock.weekStart(date);
         Map<String, Entry> open = new LinkedHashMap<>();
-        inView(visionStepRepository.findInMotion(userId, ahead, NOT_ACTIONABLE)).forEach(step -> put(open, entry(step, date, zone)));
-        inView(taskItemRepository.findInMotion(userId, ahead, NOT_ACTIONABLE)).forEach(task -> put(open, entry(task, date, zone)));
+        inView(visionStepRepository.findInMotion(userId, ahead, monday, NOT_ACTIONABLE)).forEach(step -> put(open, entry(step, date, zone)));
+        inView(taskItemRepository.findInMotion(userId, ahead, monday, NOT_ACTIONABLE)).forEach(task -> put(open, entry(task, date, zone)));
 
         // FR-55-07: the Focus, in the user's order. A focus item may be due later than a week ahead.
         List<DailyFocus> focusRows = dailyFocusRepository.findByUser_IdAndFocusDateOrderByPosition(userId, date);
@@ -133,13 +141,13 @@ class TodayInMotion {
         // FR-55-03: one group per item, first match wins.
         Set<String> placed = new HashSet<>();
         focus.forEach(entry -> placed.add(entry.key()));
-        List<Entry> stuck = take(open, placed, entry -> entry.item().status() == WorkStatus.BLOCKED && dueBy(entry, ahead));
-        List<Entry> waiting = take(open, placed, entry -> entry.item().status() == WorkStatus.WAITING && dueBy(entry, ahead));
+        List<Entry> stuck = take(open, placed, entry -> entry.item().status() == WorkStatus.BLOCKED && isSoon(entry, ahead));
+        List<Entry> waiting = take(open, placed, entry -> entry.item().status() == WorkStatus.WAITING && isSoon(entry, ahead));
         List<Entry> late = take(open, placed, entry -> entry.item().overdue());
         List<Entry> dueToday = take(open, placed, entry -> date.equals(entry.item().dueDate()));
         List<Entry> inProgress = take(open, placed, entry -> entry.item().status() == WorkStatus.IN_PROGRESS);
-        List<Entry> comingUp = take(open, placed, entry -> entry.item().status() == WorkStatus.NOT_STARTED
-                && entry.item().dueDate() != null && entry.item().dueDate().isAfter(date) && dueBy(entry, ahead));
+        // Late and due today are taken: what is left is due after the date, or was planned for this week (FR-111-09).
+        List<Entry> comingUp = take(open, placed, entry -> entry.item().status() == WorkStatus.NOT_STARTED && isSoon(entry, ahead));
 
         Map<String, Details> stuckDetails = stuckDetails(userId, stuck);
         Map<String, Details> waitingDetails = waitingDetails(userId, waiting);
@@ -149,15 +157,16 @@ class TodayInMotion {
                 sorted(items(stuck, stuckDetails), SOONEST),
                 sorted(items(waiting, waitingDetails), SOONEST),
                 sorted(items(inProgress, Map.of()), SOONEST),
-                sorted(items(comingUp, Map.of()), SOONEST));
+                sorted(items(comingUp, Map.of()), PLANNED_FIRST));
         List<Item> lateItems = items(late, Map.of()).stream()
                 .sorted(Comparator.comparing(Item::dueDate).thenComparing(Comparator.comparing(Item::priority).reversed()).thenComparing(Item::title))
                 .toList();
         List<Item> dueItems = sorted(items(dueToday, Map.of()), MOST_IMPORTANT);
 
         List<Item> counted = Stream.of(groups.focus(), lateItems, dueItems).flatMap(List::stream).toList();
-        return new Day(lateItems, dueItems, groups, load(user, counted), week(userId, date, zone),
-                !focusRows.isEmpty(), yesterdayFocus(userId, date, zone));
+        List<DayHours> days = daysFrom(date, open.values().stream().map(Entry::item).toList(), WorkDays.of(user.getPlanWorkDays()));
+        return new Day(lateItems, dueItems, groups, load(user, counted), week(userId, date, zone, days),
+                !focusRows.isEmpty(), yesterdayFocus(userId, date, zone), days.get(0), days.subList(1, days.size()));
     }
 
     /** V87 (FR-87-04): the Focus of a day without what is done or paused. */
@@ -247,26 +256,42 @@ class TodayInMotion {
                 .toList();
     }
 
+    /** V111 (BR-111-3): a planned week is a wish for when to work; true when it is the week of the date. */
+    static boolean isPlanned(@Nullable LocalDate plannedWeek, LocalDate date) {
+        return GrowthClock.weekStart(date).equals(plannedWeek);
+    }
+
+    /** V111 (FR-111-14 to FR-111-17): the date and each of the seven days after it, with the open work due that day. */
+    private static List<DayHours> daysFrom(LocalDate date, List<Item> open, WorkDays workDays) {
+        return IntStream.rangeClosed(0, DAYS_AHEAD).mapToObj(date::plusDays).map(day -> {
+            List<Item> due = open.stream().filter(item -> day.equals(item.dueDate())).toList();
+            return new DayHours(day, due.size(), hoursOf(due), unestimated(due), workDays.works(day));
+        }).toList();
+    }
+
+    private static BigDecimal hoursOf(List<Item> items) {
+        return items.stream().filter(TodayInMotion::hasEstimate).map(item -> item.details().estimatedHours())
+                .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(1, RoundingMode.HALF_UP);
+    }
+
+    private static int unestimated(List<Item> items) {
+        return (int) items.stream().filter(item -> !hasEstimate(item)).count();
+    }
+
+    private static boolean hasEstimate(Item item) {
+        return item.details() != null && item.details().estimatedHours() != null && item.details().estimatedHours().signum() > 0;
+    }
+
     /** FR-55-08: hours of Focus, Late and Due today; those without an estimate are counted, never guessed (R-03). */
     private static Load load(AppUser user, List<Item> counted) {
-        BigDecimal planned = BigDecimal.ZERO;
-        int unestimated = 0;
-        for (Item item : counted) {
-            BigDecimal hours = item.details() == null ? null : item.details().estimatedHours();
-            if (hours == null || hours.signum() <= 0) {
-                unestimated++;
-            } else {
-                planned = planned.add(hours);
-            }
-        }
         BigDecimal weekly = user.getPlanHoursPerWeek();
         BigDecimal daily = weekly == null || weekly.signum() <= 0 ? null
                 : weekly.divide(BigDecimal.valueOf(WorkDays.of(user.getPlanWorkDays()).perWeek()), 1, RoundingMode.HALF_UP);
-        return new Load(planned.setScale(1, RoundingMode.HALF_UP), unestimated, daily);
+        return new Load(hoursOf(counted), unestimated(counted), daily);
     }
 
-    /** FR-55-11 (Q-55-4): Monday to Sunday of the date's week, with what was done and the closed days. */
-    private List<WeekDay> week(Long userId, LocalDate date, ZoneId zone) {
+    /** FR-55-11 (Q-55-4): Monday to Sunday of the date's week, with what was done, the closed days and what is due on the coming ones. */
+    private List<WeekDay> week(Long userId, LocalDate date, ZoneId zone, List<DayHours> hours) {
         LocalDate monday = date.with(DayOfWeek.MONDAY);
         Instant from = monday.atStartOfDay(zone).toInstant();
         Instant to = monday.plusDays(7).atStartOfDay(zone).toInstant();
@@ -282,11 +307,13 @@ class TodayInMotion {
                         userId, ReviewType.DAILY, monday.atStartOfDay(), monday.plusDays(7).atStartOfDay())
                 .stream().map(Review::getReviewDate).filter(Objects::nonNull)
                 .forEach(reviewDate -> closed.add(reviewDate.toLocalDate()));
+        Map<LocalDate, Integer> due = new HashMap<>();
+        hours.stream().filter(day -> day.date().isAfter(date)).forEach(day -> due.put(day.date(), day.due()));
         List<WeekDay> days = new ArrayList<>();
         for (int offset = 0; offset < 7; offset++) {
             LocalDate day = monday.plusDays(offset);
             List<ItemRef> items = done.getOrDefault(day, List.of());
-            days.add(new WeekDay(day, items.size(), closed.contains(day), items));
+            days.add(new WeekDay(day, items.size(), closed.contains(day), items, due.getOrDefault(day, 0)));
         }
         return days;
     }
@@ -367,6 +394,11 @@ class TodayInMotion {
         return entry.item().dueDate() != null && !entry.item().dueDate().isAfter(ahead);
     }
 
+    /** Due within the week ahead, or planned for this week whatever its date (FR-111-09). */
+    private static boolean isSoon(Entry entry, LocalDate ahead) {
+        return dueBy(entry, ahead) || entry.item().plannedThisWeek();
+    }
+
     private static List<Item> items(List<Entry> entries, Map<String, Details> details) {
         return entries.stream()
                 .map(entry -> details.containsKey(entry.key()) ? entry.item().withDetails(details.get(entry.key())) : entry.item())
@@ -400,7 +432,8 @@ class TodayInMotion {
                 why(dream), step.getId());
         Item item = new Item(Kind.STEP, step.getId(), step.getCode(), step.getTitle(), step.getOwner(), step.getPriority(),
                 step.getTargetDate(), step.getStatus(), isBefore(step.getTargetDate(), date), dream.getId(), dream.getTitle(),
-                step.getProgressPercent(), details, step.getGoal().getId(), step.getGoal().getTitle());
+                step.getProgressPercent(), details, step.getPlannedWeek(), isPlanned(step.getPlannedWeek(), date),
+                step.getGoal().getId(), step.getGoal().getTitle());
         return new Entry(item, step, null);
     }
 
@@ -411,7 +444,8 @@ class TodayInMotion {
                 why(dream), task.getStep().getId());
         Item item = new Item(Kind.TASK, task.getId(), task.getCode(), task.getTitle(), task.getOwner(), task.getPriority(),
                 task.getDueDate(), task.getStatus(), isBefore(task.getDueDate(), date), dream.getId(), dream.getTitle(),
-                task.getProgressPercent(), details, task.getStep().getGoal().getId(), task.getStep().getGoal().getTitle());
+                task.getProgressPercent(), details, task.getPlannedWeek(), isPlanned(task.getPlannedWeek(), date),
+                task.getStep().getGoal().getId(), task.getStep().getGoal().getTitle());
         return new Entry(item, null, task);
     }
 

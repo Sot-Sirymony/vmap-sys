@@ -12,11 +12,13 @@ import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { useSessionDraft } from '../../hooks/useSessionDraft';
 import { tr } from '../../i18n/translate';
 import type { DailyPlanItem, DailyPlanItemRef } from '../../types/vision';
 import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
-import { byLatenessThenPriority, dayText, isLate, itemKey, lateText, type DayGroups } from './todayModel';
+import { DraftRestoreBar } from '../common/DraftRestoreBar';
+import { dayText, isLate, itemKey, lateText, planCandidates, type DayGroups } from './todayModel';
 import { ICON_SIZE } from '../../design/sizes';
 
 /** FR-55-06: at most three Focus items (AC-55-09). */
@@ -48,14 +50,13 @@ export function PlanMyDayDialog({ date, groups, yesterdayFocus, dailyHours, onSa
 
   // Today's Focus stays first; otherwise yesterday's unfinished Focus items.
   const candidates = useMemo(() => {
-    const rest = [...groups.late, ...groups.dueToday, ...groups.inProgress, ...groups.comingUp].sort(byLatenessThenPriority);
-    return [...groups.focus, ...rest];
+    return [...groups.focus, ...planCandidates(groups)];
   }, [groups]);
-  const [picked, setPicked] = useState<string[]>(() => {
-    const keys = new Set(candidates.map(itemKey));
-    const first = groups.focus.length > 0 ? groups.focus.map(itemKey) : yesterdayFocus.map(itemKey);
-    return first.filter((key) => keys.has(key)).slice(0, FOCUS_LIMIT);
-  });
+  const offered = (keys: string[]) => keys.filter((key) => candidates.some((item) => itemKey(item) === key)).slice(0, FOCUS_LIMIT);
+  const [first] = useState(() => offered(groups.focus.length > 0 ? groups.focus.map(itemKey) : yesterdayFocus.map(itemKey)));
+  const [picked, setPicked] = useState(first);
+  // V111 (FR-111-27): picks are kept for this day until they are saved, and offered again.
+  const draft = useSessionDraft<string[]>(`plan-day:${date}`, picked, (keys) => keys.join() === first.join());
   const full = picked.length >= FOCUS_LIMIT;
   const pickedItems = picked.map((key) => candidates.find((item) => itemKey(item) === key)).filter((item): item is DailyPlanItem => Boolean(item));
   const hours = Math.round(pickedItems.reduce((sum, item) => sum + hoursOf(item), 0) * 10) / 10;
@@ -82,7 +83,10 @@ export function PlanMyDayDialog({ date, groups, yesterdayFocus, dailyHours, onSa
     setSaving(true);
     setError('');
     onSave(pickedItems.map(({ kind, id }) => ({ kind, id })))
-      .then(onClose)
+      .then(() => {
+        draft.clear();
+        onClose();
+      })
       .catch((saveError: unknown) => setError(saveError instanceof Error ? tr(saveError.message) : tr('Unable to save this.')))
       .finally(() => setSaving(false));
   };
@@ -144,7 +148,8 @@ export function PlanMyDayDialog({ date, groups, yesterdayFocus, dailyHours, onSa
                     <Box>
                       <Typography variant="body2" component="span" sx={{ fontWeight: 600 }}>{item.title}</Typography>
                       <Typography variant="caption" color="text.secondary" component="div">
-                        {late || (item.dueDate ? tr('Due {date}', { date: dayText(item.dueDate, 'short') }) : '')}
+                        {[late || (item.dueDate ? tr('Due {date}', { date: dayText(item.dueDate, 'short') }) : ''),
+                          item.plannedThisWeek ? tr('Planned this week') : ''].filter(Boolean).join(' · ')}
                       </Typography>
                     </Box>
                   )}
@@ -192,6 +197,13 @@ export function PlanMyDayDialog({ date, groups, yesterdayFocus, dailyHours, onSa
       </DialogTitle>
       <DialogContent dividers>
         <Stack spacing={2}>
+          {draft.offer && (
+            <DraftRestoreBar
+              message={tr('You picked items for this day that were not saved.')}
+              action={tr('Restore my picks')}
+              onRestore={() => setPicked(offered(draft.restore() ?? []))}
+              onDiscard={draft.discard} />
+          )}
           {phone ? parts[part] : parts}
         </Stack>
       </DialogContent>

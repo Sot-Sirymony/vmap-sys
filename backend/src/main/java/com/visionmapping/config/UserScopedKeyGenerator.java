@@ -2,6 +2,8 @@ package com.visionmapping.config;
 
 import com.visionmapping.service.support.UserCacheEvictor;
 import java.lang.reflect.Method;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -21,6 +23,7 @@ import org.springframework.stereotype.Component;
 public class UserScopedKeyGenerator implements KeyGenerator {
 
     private final UserCacheEvictor evictor;
+    private final Clock personClock;
 
     @Override
     public Object generate(Object target, Method method, Object... params) {
@@ -32,6 +35,7 @@ public class UserScopedKeyGenerator implements KeyGenerator {
         String args = Arrays.stream(params)
                 .map(Objects::toString)
                 .collect(Collectors.joining(","));
-        return "u%d:g%d:%s(%s)".formatted(userId, evictor.generation(userId), method.getName(), args);
+        // V111 (FR-111-07): an answer stored yesterday is never found after the person's midnight.
+        return "u%d:g%d:d%s:%s(%s)".formatted(userId, evictor.generation(userId), LocalDate.now(personClock), method.getName(), args);
     }
 }

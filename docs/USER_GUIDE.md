@@ -2559,6 +2559,31 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
 - The numbers under **Helps with** on **Resources** count resources only. When only people help with a category, the
   page says so and links to them.
 
+## Your day and your week (V111)
+
+**Your time zone.** VMS keeps one time zone for you. It decides which day it is on every page and when reminders are sent. The
+first time, it comes from your browser. On a trip Today says that your device shows another time: press **Use … time** to let
+your days follow it, or **Keep** to leave them. You can change it any time in **Settings → Account → Reminders → When**. No date
+in your plan changes.
+
+**What you planned for this week is on Today.** It stands first in **Coming up**, marked **Planned this week**. Use the menu of a
+row for **Plan for this week** or **Take out of this week**. Planning for a week never changes a due date.
+
+**See the coming days.** Under **This week** each coming day shows how much is due. Press it to see the items, about how many
+hours they are, and to move some. In **Move some**, **Pick a day** shows the next seven days with their hours.
+
+**Plan your week.** Open **Tasks → This week's plan**.
+
+1. Press **Add to this week**, tick what you want to work on and press **Add**. Late work comes first; you can search or choose
+   a dream.
+2. Read the line at the top: "About 9 h planned · you have 6 h a week".
+3. Use **Next week** or **Take out of this week** on a row until it fits. Work marked **By due date** is there because of its
+   date; change the date to move it.
+4. At the start of a week, take along what is not done with **Plan for this week**, or press **Leave them**.
+
+**Go on where you stopped.** **Build my plan** lists your **Plans in progress**; **Continue** opens one where you left it. The Dream
+Coach, Close the day and Plan my day offer back what you had written or picked in the same tab.
+
 ## Your language from the first page (V114)
 
 - Press **English** or **ខ្មែរ** at the top of any page before you sign in. What you typed stays, except passwords and codes.
@@ -2592,3 +2617,7 @@ The page is for reading. Add and order goals and steps on the Vision Map.
 - **Go through a step or goal:** open a task and press **Next** or **Previous** at the top. "Task 2 of 4" says where you are.
 - **Find it on the map:** **Show on the map** at the top of a goal, step or task takes you to its row. You can share that address.
 - Text you typed in a field and did not save is still there when you come back: press **Restore what you typed**.
+- **See where a percentage comes from:** press it. A window lists what it is the average of. Each goal, step or task counts the
+  same, and one with nothing under it yet counts with its own number, so a new goal pulls the dream down until it has steps.
+- **Type a percentage yourself:** press **Type my own** (the pencil in a row). It is then marked **Typed**; press that to see
+  the worked-out number and to go back to it with **Use 45%**.

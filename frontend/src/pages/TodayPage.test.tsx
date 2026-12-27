@@ -216,6 +216,8 @@ describe('TodayPage (V52)', () => {
     renderPage();
 
     await userEvent.click(await screen.findByRole('button', { name: 'More actions for Compare loans' }));
+    // V111: the day is read again after a move, so the coming days are right.
+    vi.mocked(getDailyPlan).mockResolvedValueOnce({ ...plan, late: [] });
     await userEvent.click(screen.getByRole('menuitem', { name: 'Move to next week' }));
 
     await waitFor(() => expect(updateStep).toHaveBeenCalledWith('token', 3, expect.objectContaining({ targetDate: nextMondayIso(TODAY) })));

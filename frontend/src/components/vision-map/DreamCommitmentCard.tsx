@@ -7,7 +7,7 @@ import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
 import { commitToDream } from '../../api/dreamApi';
 import type { Dream } from '../../types/vision';
-import { localDateIso } from '../../utils/localDate';
+import { dayOfMoment, localDateIso } from '../../utils/localDate';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
 import { useI18n } from '../../i18n/I18nContext';
@@ -52,7 +52,7 @@ export function DreamCommitmentCard({ dream, token, defaultName, onChanged }: {
       <Card>
         <CardHeader
           title={t('Commitment')}
-          subheader={t('Signed by {name} on {date}', { name: dream.commitmentSignedName ?? '', date: localDateIso(new Date(dream.committedAt)) })}
+          subheader={t('Signed by {name} on {date}', { name: dream.commitmentSignedName ?? '', date: dayOfMoment(dream.committedAt) })}
           action={<Button variant="secondary" onClick={() => setEditing(true)}>{t('Update')}</Button>}
         />
         <CardContent>

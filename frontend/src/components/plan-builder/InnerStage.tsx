@@ -14,7 +14,7 @@ import { tr } from '../../i18n/translate';
 import type { ChainAssessment, ChainScoreKey, InnerBlocker, PlanDraftContent } from '../../types/vision';
 import { PRACTICE_PROGRAM } from '../../utils/assessmentContent';
 import { CHAINS, chainScore } from '../../utils/chains';
-import { localDateIso } from '../../utils/localDate';
+import { localDateIso, personNow } from '../../utils/localDate';
 import { Button } from '../common/Button';
 import { Loading } from '../common/Loading';
 import { habitNameFrom } from '../inner-blockers/InnerBlockerList';
@@ -55,7 +55,7 @@ const SCALE = [1, 2, 3, 4, 5];
  * (D-31-7), uses no AI (D-34-12) and says it is private (D-34-11). Continue
  * and Skip sit in the page's bottom bar (FR-57-13, FR-57-16).
  */
-export function InnerStage({ content, token, dreamId, dreamTitle = '', today = new Date(), onContinue }: Props) {
+export function InnerStage({ content, token, dreamId, dreamTitle = '', today = personNow(), onContinue }: Props) {
   const [takes, setTakes] = useState<ChainAssessment[] | null>(null);
   const [blockers, setBlockers] = useState<InnerBlocker[]>([]);
   const [loadError, setLoadError] = useState('');

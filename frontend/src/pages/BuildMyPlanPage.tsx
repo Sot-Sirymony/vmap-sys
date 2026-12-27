@@ -5,6 +5,7 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { Link as RouterLink, useNavigate } from 'react-router';
+import { listPlanDrafts } from '../api/aiPlanApi';
 import { listDreams } from '../api/dreamApi';
 import { getSetupChecklist } from '../api/growthApi';
 import { QuickCheckCard } from '../components/coaching/QuickCheckCard';
@@ -13,10 +14,11 @@ import { DreamsIcon } from '../components/common/concept-icons';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
+import { PlansInProgress } from '../components/plan-builder/PlansInProgress';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import type { SetupChecklist } from '../types/growth';
-import type { Dream } from '../types/vision';
+import type { Dream, PlanDraftSummary } from '../types/vision';
 import { guidePath } from '../utils/planChain';
 import { PageSection } from './PageSection';
 
@@ -32,7 +34,7 @@ const SETUP_LABELS: Record<string, string> = {
 /**
  * V66 (GS-FR-02, D-66-9): the sidebar's Build my plan. The guided setup in its
  * order, each item linked to its page, and a way into the plan builder for the
- * current dream.
+ * current dream. V111 (FR-111-24): plans that were started stand first.
  */
 export function BuildMyPlanPage() {
   const { t } = useI18n();
@@ -40,6 +42,7 @@ export function BuildMyPlanPage() {
   const navigate = useNavigate();
   const [setup, setSetup] = useState<SetupChecklist | null>(null);
   const [current, setCurrent] = useState<Dream | null>(null);
+  const [drafts, setDrafts] = useState<PlanDraftSummary[]>([]);
   const [hasDreams, setHasDreams] = useState(false);
   const [error, setError] = useState('');
 
@@ -47,7 +50,13 @@ export function BuildMyPlanPage() {
     if (!token) return;
     setError('');
     try {
-      const [checklist, dreams] = await Promise.all([getSetupChecklist(token), listDreams(token)]);
+      const [checklist, dreams, started] = await Promise.all([
+        getSetupChecklist(token),
+        listDreams(token),
+        // Without the list the page works as before.
+        listPlanDrafts(token).catch(() => []),
+      ]);
+      setDrafts(started);
       setSetup(checklist);
       setHasDreams(dreams.length > 0);
       setCurrent(dreams.find((dream) => dream.current && !dream.archived) ?? null);
@@ -73,6 +82,7 @@ export function BuildMyPlanPage() {
       )}
       {setup && hasDreams && (
         <Stack spacing={2}>
+          {drafts.length > 0 && <PlansInProgress drafts={drafts} />}
           <Card>
             <CardContent>
               <Typography variant="subtitle1" component="h2">
@@ -95,7 +105,11 @@ export function BuildMyPlanPage() {
               {current ? (
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
                   <Typography variant="body1">{t('Current dream: {title}', { title: current.title })}</Typography>
-                  <Button onClick={() => navigate(`/dreams/${current.id}/build`)}>{t('Open the plan builder')}</Button>
+                  {!drafts.some((draft) => draft.dreamId === current.id) && (
+                    <Button variant={drafts.length > 0 ? 'secondary' : 'primary'} onClick={() => navigate(`/dreams/${current.id}/build`)}>
+                      {t('Open the plan builder')}
+                    </Button>
+                  )}
                 </Stack>
               ) : (
                 <Typography variant="body1">
