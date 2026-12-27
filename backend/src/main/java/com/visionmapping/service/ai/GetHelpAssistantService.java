@@ -436,7 +436,7 @@ public class GetHelpAssistantService {
             return new GetHelpAnswer(asked.requestId(), "REQUEST_MESSAGE", questions, null, null, null, null, null, List.of(), "");
         }
         if (blank(draft.body())) {
-            throw new BusinessRuleException("The Dream Coach could not write this one. Try adding what you are asking for.");
+            throw new BusinessRuleException("The assistant could not write this one. Try adding what you are asking for.");
         }
         List<String> unknown = messageUnknowns(draft, facts);
         if (!unknown.isEmpty()) {
@@ -504,7 +504,7 @@ public class GetHelpAssistantService {
         Asked<GetHelpDrafts.TaskDraft> asked = ask(user, apiKey, language, records.toString(), task, GetHelpDrafts.TaskDraft.class);
         GetHelpDrafts.TaskDraft draft = asked.value();
         if (blank(draft.title())) {
-            throw new BusinessRuleException("The Dream Coach could not suggest a task for this one. Add it yourself.");
+            throw new BusinessRuleException("The assistant could not suggest a task for this one. Add it yourself.");
         }
         List<RuleResult> rules = new ArrayList<>();
         LocalDate due = date(draft.dueDate());

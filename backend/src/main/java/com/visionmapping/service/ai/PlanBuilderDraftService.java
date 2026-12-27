@@ -11,12 +11,14 @@ import com.visionmapping.dto.request.PlanDraftContent.DraftStep;
 import com.visionmapping.dto.request.PlanDraftContent.DraftTask;
 import com.visionmapping.dto.request.PlanDraftContent;
 import com.visionmapping.dto.request.PlanDraftRequest;
+import com.visionmapping.dto.request.PlanDraftRestoreRequest;
 import com.visionmapping.dto.request.PlanSaveRequest;
 import com.visionmapping.dto.request.TaskItemRequest;
 import com.visionmapping.dto.request.VisionStepRequest;
 import com.visionmapping.dto.response.AiPlanResponses.PlanAddResult;
 import com.visionmapping.dto.response.AiPlanResponses.ReviewRhythm;
 import com.visionmapping.dto.response.PlanDraftResponse;
+import com.visionmapping.dto.response.PlanDraftSummary;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.Goal;
@@ -67,7 +69,7 @@ import tools.jackson.databind.ObjectMapper;
  * V11 Phase 2: the Build my plan draft for one dream (PB-FR-30) and adding it
  * as real plan records in one transaction (PB-FR-31). A draft is private to
  * its owner (PB-NFR-09), is never read as plan data (PB-FR-33), and is gone
- * 14 days after its last change. Every lookup is by the caller's own dream, so
+ * 90 days after its last change (V113, D-113-2). Every lookup is by the caller's own dream, so
  * another user's dream answers 404 (SEC-01-02).
  */
 @Slf4j
@@ -75,7 +77,7 @@ import tools.jackson.databind.ObjectMapper;
 @RequiredArgsConstructor
 public class PlanBuilderDraftService {
 
-    static final Duration KEEP_FOR = Duration.ofDays(14);
+    static final Duration KEEP_FOR = Duration.ofDays(90);
 
     private final PlanBuilderDraftRepository repository;
     private final VisionStepRepository stepRepository;
@@ -138,6 +140,38 @@ public class PlanBuilderDraftService {
         draft.setContent(write(request.content()));
         draft.setExpiresAt(clock.instant().plus(KEEP_FOR));
         return toResponse(repository.save(draft));
+    }
+
+    /** V113 (FR-113-02): the caller's plans in progress, newest first. Archived dreams are left out. */
+    @Transactional(readOnly = true)
+    public List<PlanDraftSummary> list() {
+        return repository.findSummaries(lookup.userId(), clock.instant());
+    }
+
+    /** V113 (FR-113-03): Keep it starts the 90 days again, without a change to the draft. */
+    @Transactional
+    public PlanDraftResponse keep(Long dreamId) {
+        Dream dream = lookup.dream(dreamId);
+        Instant now = clock.instant();
+        repository.keepUntil(lookup.userId(), dream.getId(), now, now.plus(KEEP_FOR));
+        return get(dreamId).orElseThrow(() -> new ResourceNotFoundException("There is no plan draft for this dream."));
+    }
+
+    /**
+     * V113 (FR-113-07): Undo after Discard draft. The content comes back from the
+     * page that discarded it, and the AI requests it had used count again, on top
+     * of any made since, up to the session's limit.
+     */
+    @Transactional
+    public PlanDraftResponse restore(Long dreamId, PlanDraftRestoreRequest request) {
+        PlanDraftResponse saved = save(dreamId, request.draft());
+        PlanBuilderDraft draft = repository.findByUser_IdAndDream_Id(lookup.userId(), dreamId).orElseThrow();
+        int more = Math.min(request.aiRequestsUsed(), Math.max(0, sessionGuard.limit() - draft.getAiRequests()));
+        if (more == 0) {
+            return saved;
+        }
+        repository.addUsedRequests(draft.getId(), more);
+        return get(dreamId).orElseThrow();
     }
 
     @Transactional
@@ -405,7 +439,7 @@ public class PlanBuilderDraftService {
         return step == null ? null : step[1];
     }
 
-    /** PB-NFR-09: drafts last 14 days after their last change. */
+    /** PB-NFR-09: drafts last 90 days after their last change (V113, FR-113-01). */
     @Scheduled(cron = "${app.plan-builder.draft-cleanup-cron:0 15 4 * * *}")
     @Transactional
     public void deleteExpired() {

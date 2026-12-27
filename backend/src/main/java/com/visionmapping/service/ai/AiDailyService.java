@@ -77,7 +77,7 @@ public class AiDailyService {
         LocalDate today = LocalDate.now(clock);
         List<Candidate> candidates = transactions.execute(status -> openWork(user.getId(), today));
         if (candidates.isEmpty()) {
-            return new NextStep(List.of(), "Nothing open in your plan yet. Add a step to a goal, or ask the Dream Coach where to start.");
+            return new NextStep(List.of(), "Nothing open in your plan yet. Add a step to a goal, or ask the assistant where to start.");
         }
         String apiKey = accessService.requireAvailable(user);
         StringBuilder records = new StringBuilder("Today is " + today + ". Open work, most urgent first:\n");

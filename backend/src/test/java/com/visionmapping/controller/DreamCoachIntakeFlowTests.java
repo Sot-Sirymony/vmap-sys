@@ -145,7 +145,7 @@ class DreamCoachIntakeFlowTests {
     void withoutConsentTheCoachSaysHowToTurnItOn() throws Exception {
         String user = register(email("no-consent"));
         send(post("/api/ai/plan/dream-intake"), user, Map.of("words", "Run a marathon")).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Turn on AI consent in Account settings to use the Dream Coach."));
+                .andExpect(jsonPath("$.message").value("Allow AI in Account settings to use the assistant."));
         send(post("/api/ai/plan/vision-statement"), user, Map.of("areaName", "Health", "sentence", "Strong"))
                 .andExpect(status().isBadRequest());
         verify(claudeClient, never()).structured(anyString(), anyString(), anyString(), anyString(), eq(AiDrafts.DreamIntakeDraft.class));

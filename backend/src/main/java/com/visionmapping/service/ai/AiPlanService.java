@@ -669,7 +669,7 @@ public class AiPlanService {
                 List<VisionStep> steps = inView(visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), user.getId()));
                 if (goal.getStatus() != WorkStatus.COMPLETED && steps.isEmpty()) {
                     issues.add(rule("NO_STEPS", "GOAL", goal.getId(), goal.getTitle(), "This goal has no steps yet.",
-                            "Add the first step, or ask the Dream Coach to suggest steps."));
+                            "Add the first step, or ask the assistant to suggest steps."));
                 }
                 for (VisionStep step : steps) {
                     titles.put(step.getId(), step.getTitle());
@@ -724,7 +724,7 @@ public class AiPlanService {
             List<VisionStep> steps = inView(visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), user.getId()));
             if (goal.getStatus() != WorkStatus.COMPLETED && steps.isEmpty()) {
                 issues.add(rule("NO_STEPS", "GOAL", goal.getId(), goal.getTitle(), "This goal has no steps yet.",
-                        "Add the first step, or ask the Dream Coach to suggest steps."));
+                        "Add the first step, or ask the assistant to suggest steps."));
             }
             for (VisionStep step : steps) {
                 if (step.getStatus() != WorkStatus.COMPLETED) {

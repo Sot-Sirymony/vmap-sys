@@ -291,7 +291,7 @@ class DreamCoachFlowTests {
         send(post("/api/ai/chat/stream").header("Accept", "text/event-stream, application/json"), noConsent,
                 Map.of("message", "Hi", "language", "en"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Turn on AI consent in Account settings to use the Dream Coach."));
+                .andExpect(jsonPath("$.message").value("Allow AI in Account settings to use the assistant."));
         jdbcTemplate.update("update ai_settings set enabled = false");
         send(post("/api/ai/chat/stream").header("Accept", "text/event-stream, application/json"), user,
                 Map.of("message", "Hi", "language", "en"))
