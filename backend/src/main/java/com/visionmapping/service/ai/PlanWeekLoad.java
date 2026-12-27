@@ -4,6 +4,7 @@ import com.visionmapping.dto.response.PlanScheduleResponses.LoadWeek;
 import com.visionmapping.service.ai.PlanDates.Node;
 import com.visionmapping.service.ai.PlanDates.StepNode;
 import com.visionmapping.service.support.WorkDays;
+import com.visionmapping.util.Copies;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.DayOfWeek;
@@ -14,6 +15,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
@@ -51,26 +53,45 @@ final class PlanWeekLoad {
         this.monday = plan.today.with(DayOfWeek.MONDAY);
     }
 
-    /** Adds the work's share of each week from monday on; weeks past the end of the array are left out. */
-    static void add(double[] weeks, LocalDate monday, Work work, WorkDays workDays) {
-        LocalDate start = work.start().isAfter(work.due()) ? work.due() : work.start();
-        int days = workingDays(start, work.due(), workDays);
-        if (days == 0) {
-            addTo(weeks, ChronoUnit.WEEKS.between(monday, work.due().with(DayOfWeek.MONDAY)), work.hours());
-            return;
+    /** The working days between two dates, week by week from the week with index {@code first}. */
+    private record Span(int first, List<Integer> daysByWeek, int days) {
+
+        Span {
+            daysByWeek = Copies.list(daysByWeek);
         }
-        LocalDate week = start.isBefore(monday) ? monday : start.with(DayOfWeek.MONDAY);
-        for (; !week.isAfter(work.due()); week = week.plusWeeks(1)) {
-            LocalDate from = start.isAfter(week) ? start : week;
-            LocalDate to = work.due().isBefore(week.plusDays(6)) ? work.due() : week.plusDays(6);
-            addTo(weeks, ChronoUnit.WEEKS.between(monday, week), work.hours() * workingDays(from, to, workDays) / days);
+
+        void addTo(double[] weeks, double hours) {
+            for (int index = 0; index < daysByWeek.size(); index++) {
+                weeks[first + index] += hours * daysByWeek.get(index) / days;
+            }
         }
     }
 
-    private static void addTo(double[] weeks, long index, double hours) {
-        if (index >= 0 && index < weeks.length) {
-            weeks[(int) index] += hours;
+    /** What a {@link Span} depends on, besides the plan's own first week and work days. */
+    private record SpanKey(LocalDate start, LocalDate due) {
+    }
+
+    /** Adds the work's share of each week from monday on; weeks past the end of the array are left out. */
+    static void add(double[] weeks, LocalDate monday, Work work, WorkDays workDays) {
+        span(monday, work.start(), work.due(), workDays, weeks.length).addTo(weeks, work.hours());
+    }
+
+    private static Span span(LocalDate monday, LocalDate opens, LocalDate due, WorkDays workDays, int length) {
+        LocalDate start = opens.isAfter(due) ? due : opens;
+        int days = workingDays(start, due, workDays);
+        if (days == 0) {
+            long index = ChronoUnit.WEEKS.between(monday, due.with(DayOfWeek.MONDAY));
+            return index >= 0 && index < length ? new Span((int) index, List.of(1), 1) : new Span(0, List.of(), 1);
         }
+        LocalDate week = start.isBefore(monday) ? monday : start.with(DayOfWeek.MONDAY);
+        long first = ChronoUnit.WEEKS.between(monday, week);
+        List<Integer> daysByWeek = new ArrayList<>();
+        for (; !week.isAfter(due) && first + daysByWeek.size() < length; week = week.plusWeeks(1)) {
+            LocalDate from = start.isAfter(week) ? start : week;
+            LocalDate to = due.isBefore(week.plusDays(6)) ? due : week.plusDays(6);
+            daysByWeek.add(workingDays(from, to, workDays));
+        }
+        return new Span((int) Math.min(first, length), daysByWeek, days);
     }
 
     private static int workingDays(LocalDate from, LocalDate to, WorkDays workDays) {
@@ -159,6 +180,10 @@ final class PlanWeekLoad {
         int length = length();
         double[] savedWeeks = savedWeeks(length);
         List<Node> items = new ArrayList<>(counted());
+        // The same dates come back for every item and round, and counting their working days is the slow part.
+        Map<SpanKey, Span> spans = new HashMap<>();
+        BiFunction<LocalDate, LocalDate, Span> spanOf = (start, due) -> spans.computeIfAbsent(new SpanKey(start, due),
+                key -> span(monday, key.start(), key.due(), workDays, length));
         for (int round = 0; round < MAX_ROUNDS; round++) {
             double[] draftWeeks = draftWeeks(length);
             double now = over(savedWeeks, draftWeeks);
@@ -171,11 +196,11 @@ final class PlanWeekLoad {
             for (Node item : items) {
                 double[] without = draftWeeks.clone();
                 Work work = work(item);
-                add(without, monday, new Work(work.start(), work.due(), -work.hours()), workDays);
+                spanOf.apply(work.start(), work.due()).addTo(without, -work.hours());
                 LocalDate latest = latest(item, length);
                 for (LocalDate day = workDays.onOrBefore(item.date.plusWeeks(1)); !day.isAfter(latest); day = day.plusWeeks(1)) {
                     double[] with = without.clone();
-                    add(with, monday, new Work(work.start(), day, work.hours()), workDays);
+                    spanOf.apply(work.start(), day).addTo(with, work.hours());
                     double over = over(savedWeeks, with);
                     if (over < least) {
                         least = over;
