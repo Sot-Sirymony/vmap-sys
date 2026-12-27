@@ -1,3 +1,4 @@
+import { shortDate } from '../i18n/formatDate';
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { isInView, offered } from '../utils/visibility';
 import { VisibilityControl } from '../components/common/VisibilityControl';
@@ -611,13 +612,13 @@ export function DreamDetailPage() {
             {tr('Dream')}
             <FormControl fullWidth size="small">
               <Select
-                SelectDisplayProps={{ 'aria-label': 'Dream' }}
+                SelectDisplayProps={{ 'aria-label': tr('Dream') }}
                 value={areaDreams.some((dream) => String(dream.id) === String(selectedDream?.id)) ? String(selectedDream?.id ?? '') : ''}
                 displayEmpty
                 onChange={(event) => event.target.value && navigate(`/dreams/${event.target.value}${location.search}`, { state: KEEP_FOCUS })}
               >
                 {areaDreams.length === 0 && <MenuItem value="" disabled><em>{tr('No dreams in this area')}</em></MenuItem>}
-                {offered(areaDreams, selectedDream?.id).map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}{dream.archived ? ' (archived)' : ''}</MenuItem>)}
+                {offered(areaDreams, selectedDream?.id).map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}{dream.archived ? ` ${tr('(archived)')}` : ''}</MenuItem>)}
               </Select>
             </FormControl>
           </label>
@@ -704,13 +705,13 @@ export function DreamDetailPage() {
                     </Typography>
                     <Typography sx={{ fontWeight: 600, lineHeight: 1.3, pr: { xs: 11, sm: 8 } }}>
                       {dream.title}
-                      {dream.archived ? ' (archived)' : ''}
+                      {dream.archived ? ` ${tr('(archived)')}` : ''}
                     </Typography>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                       <StatusBadge status={dream.status} />
                       {dream.moonshot && <Rocket size={ICON_SIZE.inline} aria-label={tr('Moonshot')} style={{ color: 'var(--moonshot-fg)' }} />}
                       {dream.targetDate && (
-                        <Typography variant="caption" color="text.secondary">target {dream.targetDate}</Typography>
+                        <Typography variant="caption" color="text.secondary">{tr('Target date: {date}', { date: shortDate(dream.targetDate) })}</Typography>
                       )}
                     </Box>
                     <Typography variant="caption" color="text.secondary">
@@ -795,7 +796,7 @@ export function DreamDetailPage() {
           initialFold={foldFromUrl(location.search)}
           page={phoneTree ? undefined : pageTools}
           picker={{
-            options: offered(areaDreams, selectedDream.id).map((dream) => ({ id: dream.id, label: `${dream.title}${dream.archived ? ' (archived)' : ''}` })),
+            options: offered(areaDreams, selectedDream.id).map((dream) => ({ id: dream.id, label: `${dream.title}${dream.archived ? ` ${tr('(archived)')}` : ''}` })),
             onPick: shownView === 'timeline' ? pickOnTimeline : (id) => {
               setFind('');
               navigate(`/dreams/${id}${withoutShow(location.search)}`, { state: KEEP_FOCUS });

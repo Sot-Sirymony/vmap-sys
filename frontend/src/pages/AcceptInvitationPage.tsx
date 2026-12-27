@@ -4,6 +4,7 @@ import { ApiError } from '../api/apiClient';
 import { acceptInvitation, checkInvitation } from '../api/authApi';
 import { AuthField } from '../components/common/AuthField';
 import { ErrorMessage } from '../components/common/ErrorMessage';
+import { ProblemMessage } from '../components/common/ProblemMessage';
 import { GoogleSignInButton } from '../components/common/GoogleSignInButton';
 import { Loading } from '../components/common/Loading';
 import { useAuth } from '../context/AuthContext';
@@ -12,6 +13,7 @@ import { tr } from '../i18n/translate';
 import { AuthLayout } from '../layouts/AuthLayout';
 import type { InvitationInfo } from '../types/admin';
 import { continueSignIn } from '../utils/continueSignIn';
+import { isNotReached, type Problem } from '../utils/problem';
 
 /** Matches the backend's @Size(min = 8) on the password. */
 const MIN_PASSWORD_LENGTH = 8;
@@ -28,10 +30,11 @@ export function AcceptInvitationPage() {
   const { setSession } = useAuth();
   const [invitation, setInvitation] = useState<InvitationInfo | null>(null);
   const [checking, setChecking] = useState(Boolean(token));
-  const [gone, setGone] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const [gone, setGone] = useState<Problem | null>(null);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<Problem | null>(null);
   const [saving, setSaving] = useState(false);
   // V24 (SA-FR-11): with password sign-in off, the invitation is accepted with Google.
   const methods = useOfferedSignInMethods();
@@ -44,7 +47,7 @@ export function AcceptInvitationPage() {
         if (!cancelled) setInvitation(info);
       })
       .catch((caught: unknown) => {
-        if (!cancelled) setGone(caught instanceof Error ? caught.message : tr('This invitation link does not work.'));
+        if (!cancelled) setGone({ error: caught, fallback: 'This invitation link does not work.' });
       })
       .finally(() => {
         if (!cancelled) setChecking(false);
@@ -52,13 +55,19 @@ export function AcceptInvitationPage() {
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, attempt]);
+
+  function checkAgain() {
+    setGone(null);
+    setChecking(true);
+    setAttempt((count) => count + 1);
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    setError('');
+    setError(null);
     if (password !== confirm) {
-      setError(tr('The passwords do not match.'));
+      setError('The passwords do not match.');
       return;
     }
     setSaving(true);
@@ -67,9 +76,9 @@ export function AcceptInvitationPage() {
       continueSignIn(answer, { remember: true, from: '/', navigate, setSession });
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 410) {
-        setGone(caught.message);
+        setGone({ error: caught, fallback: 'This invitation link does not work.' });
       } else {
-        setError(caught instanceof Error ? caught.message : tr('Could not save your password.'));
+        setError({ error: caught, fallback: 'Could not save your password.' });
       }
     } finally {
       setSaving(false);
@@ -95,7 +104,10 @@ export function AcceptInvitationPage() {
   if (gone || !invitation) {
     return (
       <AuthLayout subtitle={tr('Accept your invitation')}>
-        <ErrorMessage message={tr(gone || 'This invitation link does not work.')} />
+        <ProblemMessage problem={gone ?? 'This invitation link does not work.'} />
+        {gone && typeof gone !== 'string' && isNotReached(gone.error) && (
+          <button className="auth-submit" type="button" onClick={checkAgain}>{tr('Try again')}</button>
+        )}
         <p className="auth-link" style={{ textAlign: 'center' }}>
           {tr('Already chose a password?')} <Link to="/login">{tr('Sign in')}</Link>
         </p>
@@ -144,7 +156,7 @@ export function AcceptInvitationPage() {
         <p className="auth-status-note" style={{ margin: 0, maxWidth: 'none' }}>
           {tr('Use at least {count} characters.', { count: MIN_PASSWORD_LENGTH })}
         </p>
-        {error && <ErrorMessage message={error} />}
+        {error && <ProblemMessage problem={error} />}
         <button className="auth-submit" type="submit" disabled={saving}>
           {saving ? tr('Saving...') : tr('Save password and sign in')}
         </button>

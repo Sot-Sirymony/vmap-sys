@@ -1,3 +1,4 @@
+import { formatDateTime } from '../i18n/formatDate';
 import { useEffect, useState } from 'react';
 import { ContactLogCard } from '../components/partners/ContactLogCard';
 import { StageHistoryCard } from '../components/partners/StageHistoryCard';
@@ -134,7 +135,7 @@ export function PartnerDetailPage() {
   // the fact whether or not this partner was ever flagged.
   const flaggedConcerns = INTEGRITY_CHECKLIST_QUESTIONS.filter((question) => partner[question.key]).map((question) => question.label);
   const vettingRows: { label: string; value: string }[] = [
-    { label: tr('Vetted'), value: partner.vettedAt ? new Date(partner.vettedAt).toLocaleString() : tr('Not yet vetted') },
+    { label: tr('Vetted'), value: partner.vettedAt ? formatDateTime(new Date(partner.vettedAt)) : tr('Not yet vetted') },
     { label: tr('Concerns flagged'), value: flaggedConcerns.length > 0 ? flaggedConcerns.join('; ') : tr('None') },
     ...(partner.riskOverrideNote ? [{ label: tr('Why proceeded anyway'), value: partner.riskOverrideNote }] : []),
   ];
@@ -233,7 +234,7 @@ export function PartnerDetailPage() {
         <CardContent>
           {messages.length === 0 ? (
             <EmptyState>
-              No messages yet. <Link to="/communication">{tr('Draft one in the Communication Builder.')}</Link>
+              {tr('No messages yet.')} <Link to="/communication">{tr('Draft one in the Communication Builder.')}</Link>
             </EmptyState>
           ) : (
             <TableContainer tabIndex={0} role="region" aria-label={tr('Messages to this partner')}>

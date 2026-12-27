@@ -91,6 +91,12 @@ export async function signIn(page: Page, email: string) {
 export async function fillSignIn(page: Page, email: string) {
   await page.locator('input[type=email], input[name=email]').first().fill(email);
   await page.locator('input[type=password]').first().fill(PASSWORD);
+  // V114 (FR-114-04): the language of the account counts, and an earlier test may have saved Khmer for it.
+  await page.evaluate(() => {
+    if (localStorage.getItem('vms.language')) return;
+    localStorage.setItem('vms.language', 'en');
+    localStorage.setItem('vms.languagePending', '1');
+  });
   await page.locator('button[type=submit]').first().click();
   await page.waitForURL((url) => !url.pathname.includes('login'));
 }

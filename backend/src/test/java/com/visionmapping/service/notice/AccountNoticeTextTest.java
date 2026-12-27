@@ -34,6 +34,26 @@ class AccountNoticeTextTest {
                 .contains("account and all its data were deleted", "contact your coach or administrator");
     }
 
+    /** V114 (FR-114-15): every notice in Khmer too, with the same facts. */
+    @Test
+    void everyKindIsAlsoInKhmer() {
+        for (AccountNotice.Kind kind : AccountNotice.Kind.values()) {
+            String body = KhmerNoticeText.body(new AccountNotice(kind, List.of("me@example.com"), "Bopha", AT, "Asia/Phnom_Penh",
+                    "Chrome on Windows", "7", "km"));
+            assertThat(body).contains("សួស្តី Bopha", "21 វិច្ឆិកា 2026 ម៉ោង 14:05 (Asia/Phnom_Penh)").doesNotContain("Hello", "null", "http");
+            assertThat(body.contains("Chrome លើ Windows")).as(kind.name()).isEqualTo(!kind.byAdmin());
+            assertThat(KhmerNoticeText.subject(kind)).contains("Vision Map").doesNotContain("Your");
+        }
+        assertThat(KhmerNoticeText.body(new AccountNotice(AccountNotice.Kind.TWO_FACTOR_CHANGED, List.of(), "B", AT, "UTC",
+                "an unknown browser", "turned off", "km"))).contains("ត្រូវបានបិទ", "មិនស្គាល់");
+        for (String missing : new String[] {null, "something new"}) {
+            assertThat(KhmerNoticeText.body(new AccountNotice(AccountNotice.Kind.TWO_FACTOR_CHANGED, List.of(), "B", AT, "UTC",
+                    "a browser", missing, "km"))).contains("ត្រូវបានផ្លាស់ប្តូរ").doesNotContain("something new");
+        }
+        assertThat(KhmerNoticeText.body(new AccountNotice(AccountNotice.Kind.PASSWORD_CHANGED, List.of(), "B", AT, "UTC", "Safari", null, "km")))
+                .doesNotContain("ឧបករណ៍", "null");
+    }
+
     @Test
     void theBrowserIsNamedPlainlyFromItsUserAgent() {
         assertThat(AccountNotices.describe(null)).isEqualTo("an unknown browser");

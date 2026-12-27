@@ -56,6 +56,8 @@ export type AuthResponse = {
   role: string;
   /** V23 (UM-FR-05): the role's permission keys. Optional for responses that predate V23. */
   permissions?: string[];
+  /** V114 (FR-114-04): the language of the account; null when none was saved. Undefined from an older server. */
+  language?: string | null;
   /**
    * FR-39.6: the saved appearance travels with the session, so the first paint
    * after signing in is already the user's own theme rather than the default

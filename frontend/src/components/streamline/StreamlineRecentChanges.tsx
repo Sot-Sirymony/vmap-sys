@@ -2,6 +2,7 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { useEffect, useState } from 'react';
 import { listStreamlineBatches } from '../../api/streamlineApi';
+import { formatTime } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
 import type { StreamlineBatchView } from '../../types/streamline';
 import { Button } from '../common/Button';
@@ -17,11 +18,8 @@ function changeLabel(action: StreamlineBatchView['changes'][number]['action']): 
 }
 
 function timeOf(value: string): string {
-  try {
-    return new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  } catch {
-    return '';
-  }
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : formatTime(date);
 }
 
 /**

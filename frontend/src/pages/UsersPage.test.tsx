@@ -87,8 +87,24 @@ describe('UsersPage (V23 UM-FR-17 to UM-FR-22, UM-FR-35, UM-FR-39)', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Send invitation' }));
 
     await waitFor(() => expect(adminUsersApi.createAdminUser).toHaveBeenCalledWith('token',
-      { fullName: 'New Person', email: 'new@example.com', role: 'USER', cohortId: null }, undefined));
+      { fullName: 'New Person', email: 'new@example.com', role: 'USER', cohortId: null, emailLanguage: 'both' }, undefined));
     expect(await screen.findByText('Invitation sent to new@example.com.')).toBeInTheDocument();
+  });
+
+  it('V114 (FR-114-16): sends an invitation again in the chosen language', async () => {
+    vi.mocked(adminUsersApi.getAdminUser).mockResolvedValue(detail(dara, { invitationPending: true }));
+    vi.mocked(adminUsersApi.resendAdminUserInvitation).mockResolvedValue(undefined);
+    renderPage(<UsersPage />, admin);
+    await userEvent.click(await screen.findByRole('button', { name: 'Sok Dara' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Resend invitation' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Resend invitation' });
+    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Language of the email' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'ខ្មែរ' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Send invitation' }));
+
+    await waitFor(() => expect(adminUsersApi.resendAdminUserInvitation).toHaveBeenCalledWith('token', dara.id, 'km'));
+    expect(await screen.findByText('A new invitation was sent.')).toBeInTheDocument();
   });
 
   it('deletes a blocked account only after its email is typed exactly', async () => {

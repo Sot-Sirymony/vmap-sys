@@ -12,6 +12,7 @@ import com.visionmapping.entity.PasswordResetToken;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.repository.AppUserRepository;
 import com.visionmapping.repository.PasswordResetTokenRepository;
+import com.visionmapping.service.mail.EmailLanguage;
 import com.visionmapping.service.mail.PasswordResetMailer;
 import com.visionmapping.service.support.LoginAttemptLimiter;
 import com.visionmapping.service.support.PasswordPolicy;
@@ -134,7 +135,8 @@ public class PasswordResetService {
                 .expiresAt(now.plus(Duration.ofMinutes(ttlMinutes)))
                 .build());
 
-        mailer.sendResetLink(user.getEmail(), user.getFullName(), buildLink(token), ttlMinutes);
+        mailer.sendResetLink(user.getEmail(), user.getFullName(), buildLink(token), ttlMinutes,
+                EmailLanguage.ofAccount(user.getLanguage()));
     }
 
     /**

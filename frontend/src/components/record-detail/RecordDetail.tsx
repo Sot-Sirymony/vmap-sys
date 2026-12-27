@@ -31,7 +31,7 @@ import { useNextActionPrompts } from '../../context/NextActionPromptContext';
 import { useArchive } from '../../context/ArchiveContext';
 import { useToast } from '../../context/ToastContext';
 import { useThemeSettings } from '../../context/ThemeModeContext';
-import { formatDate } from '../../i18n/formatDate';
+import { formatDate, formatDateTime } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
 import { statusFamily } from '../../theme';
 import { styleTokens } from '../../design/tokens';
@@ -133,7 +133,7 @@ function relativeInstant(iso?: string): string {
 }
 
 function exactTime(iso: string): string {
-  return new Date(iso).toLocaleString();
+  return formatDateTime(new Date(iso));
 }
 
 const PLAN_RECORD_KIND = { goal: 'GOAL', step: 'STEP', task: 'TASK' } as const;

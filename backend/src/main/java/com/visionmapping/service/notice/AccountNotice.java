@@ -3,15 +3,22 @@ package com.visionmapping.service.notice;
 import com.visionmapping.util.Copies;
 import java.time.Instant;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * V20 (SV-FR-28 to SV-FR-31): a protected change that was made, to tell the
  * person about once it is saved. recipients are the account email and, for a
  * reminder address change, the old reminder address. detail is the new address,
- * masked, for REMINDER_EMAIL_CHANGED, else null.
+ * masked, for REMINDER_EMAIL_CHANGED, else null. language (V114, FR-114-15) is the account's, kept here because a
+ * deleted account can no longer be asked.
  */
 public record AccountNotice(Kind kind, List<String> recipients, String fullName, Instant at, String timeZone, String browser,
-                            String detail) {
+                            String detail, @Nullable String language) {
+
+    /** In English: the language of the account is not known. */
+    public AccountNotice(Kind kind, List<String> recipients, String fullName, Instant at, String timeZone, String browser, String detail) {
+        this(kind, recipients, fullName, at, timeZone, browser, detail, null);
+    }
 
     public enum Kind {
         PASSWORD_CHANGED, DATA_EXPORTED, REMINDER_EMAIL_CHANGED, ACCOUNT_DELETED, RECOVERY_CODE_USED, TWO_FACTOR_CHANGED,

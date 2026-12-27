@@ -192,7 +192,7 @@ export function Header() {
           <>
             <Divider orientation="vertical" flexItem sx={{ height: 20, alignSelf: 'center' }} />
             <Breadcrumbs separator="›" sx={{ flexGrow: 1 }}>
-              <Typography variant="body2" color="text.secondary">Vision Mapping</Typography>
+              <Typography variant="body2" color="text.secondary">Vision Map</Typography>
               <Typography variant="body2" color="text.primary">{pageLabel(t, location.pathname, location.search)}</Typography>
             </Breadcrumbs>
           </>
@@ -233,7 +233,7 @@ export function Header() {
             startIcon={<Upload size={ICON_SIZE.control} />}
             sx={{ display: { xs: 'none', sm: 'inline-flex' }, flexShrink: 0 }}
           >
-            Export
+            {t('Export')}
           </Button>
         )}
 

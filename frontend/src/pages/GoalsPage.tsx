@@ -623,7 +623,7 @@ export function GoalsPage() {
       <CrudModalForm
         editing={crud.editingId !== null}
         createLabel={tr('Create goal')}
-        editTitle="Edit Goal"
+        editTitle={tr('Edit Goal')}
         form={crud.form}
         autoOpenCreate={autoOpenCreate}
         creating={createOpen && parents !== 'loading' && !parentFirst.missing}

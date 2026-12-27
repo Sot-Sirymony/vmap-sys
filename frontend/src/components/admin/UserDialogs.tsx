@@ -17,6 +17,7 @@ import type {
   AdminUserSummary,
   AdminUserUpdateInput,
   CohortCoachChange,
+  InvitationLanguage,
   RoleInfo,
 } from '../../types/admin';
 
@@ -90,6 +91,49 @@ function CohortSelect({ cohorts, value, onChange }: Readonly<{
   );
 }
 
+/** V114 (FR-114-16, D-114-4): VMS does not know what the person reads, so the admin says it. Both at first. */
+function EmailLanguageSelect({ value, onChange }: Readonly<{ value: InvitationLanguage; onChange: (value: InvitationLanguage) => void }>) {
+  return (
+    <TextField select label={tr('Language of the email')} value={value} fullWidth
+      helperText={tr('The language this person reads. Not sure? Send both.')}
+      onChange={(event) => onChange(event.target.value as InvitationLanguage)}>
+      <MenuItem value="both">{tr('English and Khmer')}</MenuItem>
+      <MenuItem value="en" lang="en">English</MenuItem>
+      <MenuItem value="km" lang="km">ខ្មែរ</MenuItem>
+    </TextField>
+  );
+}
+
+/** V114 (FR-114-16): the invitation once more, in the chosen language. */
+export function ResendInvitationDialog({ account, onSend, onClose }: Readonly<{
+  account: AdminUserSummary;
+  onSend: (emailLanguage: InvitationLanguage) => Promise<void>;
+  onClose: () => void;
+}>) {
+  const [emailLanguage, setEmailLanguage] = useState<InvitationLanguage>('both');
+  const { busy, error, run } = useSubmit();
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    void run(() => onSend(emailLanguage));
+  }
+
+  return (
+    <Modal title={tr('Resend invitation')} onClose={onClose}>
+      <form onSubmit={submit}>
+        <Stack spacing={2} sx={{ pt: 1 }}>
+          <Typography variant="body2" color="text.secondary">
+            {tr('{email} gets a new link. The link sent before stops working.', { email: account.email })}
+          </Typography>
+          <EmailLanguageSelect value={emailLanguage} onChange={setEmailLanguage} />
+          <FormError failure={error} />
+          <DialogButtons busy={busy} label={tr('Send invitation')} onCancel={onClose} />
+        </Stack>
+      </form>
+    </Modal>
+  );
+}
+
 /** UM-FR-22 to UM-FR-25: the person gets an invitation to choose their own password. */
 export function AddUserDialog({ roles, cohorts, onSave, onClose }: Readonly<{
   roles: RoleInfo[];
@@ -101,12 +145,13 @@ export function AddUserDialog({ roles, cohorts, onSave, onClose }: Readonly<{
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('USER');
   const [cohortId, setCohortId] = useState<number | null>(null);
+  const [emailLanguage, setEmailLanguage] = useState<InvitationLanguage>('both');
   const { busy, error, run } = useSubmit();
   const chosen = roles.find((item) => item.key === role);
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    void run(() => onSave({ fullName: fullName.trim(), email: email.trim(), role, cohortId }));
+    void run(() => onSave({ fullName: fullName.trim(), email: email.trim(), role, cohortId, emailLanguage }));
   }
 
   return (
@@ -129,6 +174,7 @@ export function AddUserDialog({ roles, cohorts, onSave, onClose }: Readonly<{
             </Alert>
           )}
           {cohorts && <CohortSelect cohorts={cohorts} value={cohortId} onChange={setCohortId} />}
+          <EmailLanguageSelect value={emailLanguage} onChange={setEmailLanguage} />
           <FormError failure={error} />
           <DialogButtons busy={busy} label={tr('Send invitation')} onCancel={onClose}
             disabled={!fullName.trim() || !email.trim()} />
