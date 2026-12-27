@@ -31,7 +31,7 @@ export function AuthLayout({
         {brand && (
           <header className="auth-head">
             <h1 className="auth-logo">
-              <SignInLogo size={LOGO_SIZE.signIn} label="Vision Map Management System" />
+              <SignInLogo size={LOGO_SIZE.signIn} label="Vision Mapping Management System" />
             </h1>
             {subtitle && <h2 className="auth-subtitle">{subtitle}</h2>}
           </header>

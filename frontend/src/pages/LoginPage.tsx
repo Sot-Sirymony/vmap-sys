@@ -75,7 +75,7 @@ export function LoginPage() {
     // will request the same module again on navigation and get the cached one.
     void import('./DashboardPage').catch(() => undefined);
     // V100: the menu is a file of its own too.
-    void import('../components/layout/AppLayout').catch(() => undefined);
+    void import('../components/layout/AppFrame').catch(() => undefined);
     try {
       const response = await login({ email, password, rememberMe: remember, deviceToken: readDeviceToken() });
 
