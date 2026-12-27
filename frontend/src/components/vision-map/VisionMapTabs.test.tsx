@@ -14,6 +14,7 @@ describe('VisionMapTabs (V37 D-37-3)', () => {
     expect(tabs.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['Map', '/vision-map'],
       ['Timeline', '/vision-map/timeline'],
+      ['Roadmap', '/vision-map/roadmap'],
       ['Management Report', '/vision-map/report'],
       ['Reports', '/vision-map/reports'],
     ]);
@@ -22,6 +23,7 @@ describe('VisionMapTabs (V37 D-37-3)', () => {
 
   it.each([
     ['/vision-map/timeline', 'Timeline'],
+    ['/vision-map/roadmap', 'Roadmap'],
     ['/vision-map/report', 'Management Report'],
     ['/vision-map/reports', 'Reports'],
     ['/vision-map/reports/12', 'Reports'],
