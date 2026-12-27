@@ -3937,7 +3937,7 @@ button:focus-visible,
   font-size: var(--font-caption);
 }
 
-/* V38.13: the Custom / Auto buttons and the Custom mark on a parent row. */
+/* V38.13, V115: the buttons to type a progress, and to go back to the one worked out, on a parent row. */
 .map-rail-action {
   padding: 0 4px;
   font: inherit;
@@ -3958,16 +3958,6 @@ button:focus-visible,
 .map-rail-action:disabled {
   opacity: 0.6;
   cursor: default;
-}
-
-.map-rail-custom {
-  padding: 0 4px;
-  font-size: var(--font-caption);
-  font-weight: 600;
-  color: var(--text-label);
-  background: var(--surface);
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--style-radius-control);
 }
 
 .map-rail-input {
@@ -8957,4 +8947,11 @@ tr:has([data-out-of-view]) td,
   padding: 12px 0;
   border-top: 1px solid var(--border);
   background: var(--surface);
+}
+
+/* V115 (FR-115-28): both numbers of a typed percentage, under its bar. */
+.record-progress-typed {
+  flex-basis: 100%;
+  color: var(--muted-foreground);
+  font-size: var(--font-meta);
 }

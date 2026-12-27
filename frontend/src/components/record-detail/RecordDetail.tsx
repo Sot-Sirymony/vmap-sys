@@ -56,6 +56,7 @@ import { RecordCode } from '../common/RecordCode';
 import { RelativeDate } from '../common/RelativeDate';
 import { StatusBadge } from '../common/StatusBadge';
 import { InlineEditText } from './InlineEditText';
+import { RecordProgress } from './RecordProgress';
 import { RecordWay } from './RecordWay';
 import { RecordKeyContext } from './useKeptText';
 import { goalExtraRows, stepExtraRows, taskExtraRows } from './planFields';
@@ -692,12 +693,7 @@ export function RecordDetail({
       { label: tr('Target date'), value: dateInput(tr('Target date'), step.targetDate, (next) => saveStep({ targetDate: next || undefined })) },
       {
         label: tr('Progress'),
-        value: (
-          <span className="record-progress">
-            <span>{Math.round(Number(step.progressPercent))}% {step.progressCustom ? tr('(custom)') : tr('(auto)')}</span>
-            <ProgressBar value={Number(step.progressPercent)} />
-          </span>
-        ),
+        value: <RecordProgress token={token} kind="step" record={step} plan={plan} locked={locked} onChanged={() => afterSave()} />,
       },
       ...stepExtraRows(step, locked, save, saveStep),
     );
@@ -710,12 +706,7 @@ export function RecordDetail({
       { label: tr('Target date'), value: dateInput(tr('Target date'), goal.targetDate, (next) => saveGoal({ targetDate: next || undefined })) },
       {
         label: tr('Progress'),
-        value: (
-          <span className="record-progress">
-            <span>{Math.round(Number(goal.progressPercent))}% {goal.progressCustom ? tr('(custom)') : tr('(auto)')}</span>
-            <ProgressBar value={Number(goal.progressPercent)} />
-          </span>
-        ),
+        value: <RecordProgress token={token} kind="goal" record={goal} plan={plan} locked={locked} onChanged={() => afterSave()} />,
       },
       ...goalExtraRows(goal, locked, save, saveGoal),
     );
