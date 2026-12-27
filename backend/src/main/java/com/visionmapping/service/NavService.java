@@ -3,6 +3,7 @@ package com.visionmapping.service;
 import com.visionmapping.dto.request.SidebarPreferencesRequest;
 import com.visionmapping.dto.response.NavResponses.NavAttentionResponse;
 import com.visionmapping.dto.response.NavResponses.SidebarPreferencesResponse;
+import com.visionmapping.dto.response.NavResponses.SidebarVisibilityResponse;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.enums.ObstacleStatus;
 import com.visionmapping.entity.enums.ReviewType;
@@ -84,6 +85,14 @@ public class NavService {
         user.setSidebarPreferences(objectMapper.writeValueAsString(clean));
         appUserRepository.save(user);
         return clean.withKnewOldOrder(knewOldOrder(user));
+    }
+
+    /** V126 (FR-126-10): only the caller's own account changes. */
+    public SidebarVisibilityResponse saveVisibility(boolean hidden) {
+        AppUser user = lookup.currentUser();
+        user.setSidebarHidden(hidden);
+        appUserRepository.save(user);
+        return new SidebarVisibilityResponse(user.isSidebarHidden());
     }
 
     /**

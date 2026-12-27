@@ -138,7 +138,10 @@ export function Header() {
   const { t } = useI18n();
   const location = useLocation();
   const navigate = useNavigate();
-  const { toggle } = useSidebarState();
+  const { toggle, hidden, mobileOpen, isMobile } = useSidebarState();
+  // V126 (FR-126-03): the button says what a press does.
+  const sidebarShown = isMobile ? mobileOpen : !hidden;
+  const sidebarAction = sidebarShown ? tr('Hide sidebar') : tr('Show sidebar');
   // IS-FR-05: the header anatomy comes from the style's --style-header token
   // (greeting for Modern and Liquid Glass, breadcrumbs for Classic).
   const { header } = useInterfaceStyle();
@@ -175,9 +178,12 @@ export function Header() {
       }}
     >
       <Toolbar sx={{ gap: 1.5, minHeight: `${modern ? 64 : 56}px !important` }}>
-        <IconButton onClick={toggle} aria-label={tr('Toggle sidebar')} edge="start" size="small">
-          <PanelLeft size={ICON_SIZE.nav} />
-        </IconButton>
+        <Tooltip title={sidebarAction}>
+          <IconButton onClick={toggle} aria-label={sidebarAction} aria-expanded={sidebarShown} edge="start" size="small"
+            sx={{ '@media (pointer: coarse)': { minWidth: 44, minHeight: 44 } }}>
+            <PanelLeft size={ICON_SIZE.nav} />
+          </IconButton>
+        </Tooltip>
 
         {modern ? (
           <ModernTitle pathname={location.pathname} search={location.search} />
