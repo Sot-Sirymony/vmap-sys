@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -64,5 +64,41 @@ describe('Items with no date (V112, FR-112-22 to 25)', () => {
     page();
     await userEvent.click(await screen.findByRole('button', { name: 'Not now' }));
     expect(screen.getByText('Every item has a date.')).toBeInTheDocument();
+  });
+
+  it('names each kind of reason', async () => {
+    vi.mocked(listSteps).mockResolvedValue([
+      { ...step, id: 6, title: 'First', targetDate: '2099-01-01' }, { ...step, id: 7, title: 'Middle', sequenceNumber: 2 },
+      { ...step, id: 8, title: 'Third', sequenceNumber: 3, targetDate: '2099-03-01' }, { ...step, id: 9, title: 'Fourth', sequenceNumber: 4 },
+    ]);
+    vi.mocked(listGoals).mockResolvedValue([{ ...goal, sortOrder: 2 }, { ...goal, id: 12, sortOrder: 1, title: 'No date goal', targetDate: undefined }]);
+    page();
+    expect(await screen.findByText(/between First .* and Third/)).toBeInTheDocument();
+    expect(screen.getByText(/between Third .* and the end/)).toBeInTheDocument();
+    expect(screen.getByText(/the end of the dream/)).toBeInTheDocument();
+  });
+
+  it('says when a save is refused, at the line or above the list', async () => {
+    vi.mocked(listSteps).mockResolvedValue([step, { ...step, id: 5, title: 'Next step', sequenceNumber: 2 }]);
+    vi.mocked(setDates).mockRejectedValue(new Error('A fixed date cannot change.'));
+    page();
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Save' }))[0]);
+    expect(await screen.findByRole('alert')).toHaveTextContent('A fixed date cannot change.');
+    await userEvent.click(screen.getByRole('button', { name: 'Save all 2' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('A fixed date cannot change.');
+  });
+
+  it('saves all lines and reads the plan again', async () => {
+    vi.mocked(listSteps).mockResolvedValue([step, { ...step, id: 5, title: 'Next step', sequenceNumber: 2 }]);
+    page();
+    fireEvent.change(await screen.findByLabelText('Date for Old step'), { target: { value: '2099-05-05' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Save all 2' }));
+    await waitFor(() => expect(listSteps).toHaveBeenCalledTimes(2));
+  });
+
+  it('offers to try again when the plan cannot be read', async () => {
+    vi.mocked(listDreams).mockRejectedValue(new Error('Offline'));
+    page();
+    expect(await screen.findByText('Offline')).toBeInTheDocument();
   });
 });

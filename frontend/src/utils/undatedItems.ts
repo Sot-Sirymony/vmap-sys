@@ -24,7 +24,8 @@ function byOrder(a: Ordered, b: Ordered) {
   return (a.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.sortOrder ?? Number.MAX_SAFE_INTEGER) || a.id - b.id;
 }
 
-const latest = (dates: (string | null | undefined)[]) => dates.filter(Boolean).sort().at(-1) as string | undefined;
+const latest = (dates: (string | null | undefined)[]) =>
+  dates.filter((date): date is string => Boolean(date)).sort((a, b) => a.localeCompare(b)).at(-1);
 
 /** The first rule that fits: the last work under it; the middle of its neighbours; the end of its parent. */
 function suggest(
