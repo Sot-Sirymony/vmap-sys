@@ -1,5 +1,7 @@
 package com.visionmapping.service;
 
+import static com.visionmapping.service.support.ServiceSupport.findAllForUser;
+
 import com.visionmapping.dto.request.GrowthRequests.VerseRequest;
 import com.visionmapping.dto.response.GrowthResponses.VerseResponse;
 import com.visionmapping.entity.AppUser;
@@ -7,6 +9,7 @@ import com.visionmapping.entity.Verse;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.exception.ResourceNotFoundException;
 import com.visionmapping.repository.VerseRepository;
+import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.service.support.GrowthClock;
 import com.visionmapping.service.support.ProverbsText;
@@ -14,6 +17,7 @@ import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -38,9 +42,9 @@ public class VerseService {
      * linked verse; visionAreaId filters by life area.
      */
     @Transactional(readOnly = true)
-    public List<VerseResponse> list(@Nullable String q, @Nullable Long visionAreaId) {
+    public List<VerseResponse> list(@Nullable String q, @Nullable Long visionAreaId, ArchiveFilter filter) {
         String needle = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
-        return verseRepository.findByUser_IdAndArchivedFalse(lookup.userId()).stream()
+        return findAllForUser(verseRepository, lookup.userId(), filter).stream()
                 .filter(verse -> visionAreaId == null
                         || verse.getVisionArea() != null && visionAreaId.equals(verse.getVisionArea().getId()))
                 .filter(verse -> needle.isEmpty() || contains(verse, needle))
@@ -78,16 +82,33 @@ public class VerseService {
         return response(verse);
     }
 
+    /** V107: the verse-of-the-day mark stays, so Restore can bring it back; an archived verse never counts for its day. */
     public void archive(Long id) {
-        Verse verse = verse(id);
-        verse.setArchived(true);
-        verse.setOfTheDay(false);
+        verse(id).setArchived(true);
+    }
+
+    /** V107 (FR-107-02, BR-03): as it was, except that a day keeps the verse of the day chosen since. */
+    public void restore(Long id) {
+        Verse verse = owned(id);
+        if (!verse.isArchived()) {
+            return;
+        }
+        if (verse.isOfTheDay() && verseRepository.findFirstByUser_IdAndVerseDateAndOfTheDayTrueAndArchivedFalse(
+                lookup.userId(), verse.getVerseDate()).isPresent()) {
+            verse.setOfTheDay(false);
+        }
+        verse.setArchived(false);
     }
 
     /** GS-FR-01: another user's verse answers 404. */
     Verse verse(Long id) {
+        return Optional.of(owned(id)).filter(verse -> !verse.isArchived())
+                .orElseThrow(() -> new ResourceNotFoundException("Verse not found: " + id));
+    }
+
+    private Verse owned(Long id) {
         return verseRepository.findById(id)
-                .filter(verse -> verse.getUser().getId().equals(lookup.userId()) && !verse.isArchived())
+                .filter(verse -> verse.getUser().getId().equals(lookup.userId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Verse not found: " + id));
     }
 
@@ -118,7 +139,8 @@ public class VerseService {
                 verse.getVisionArea() == null ? null : verse.getVisionArea().getId(),
                 verse.getVisionArea() == null ? null : verse.getVisionArea().getName(),
                 verse.getWhyMatters(), verse.isOfTheDay(), verse.getVerseDate(), verse.getCreatedAt(),
-                verse.getChapter(), verse.getVerseNumber(), proverbs.text(verse.getChapter(), verse.getVerseNumber()));
+                verse.getChapter(), verse.getVerseNumber(), proverbs.text(verse.getChapter(), verse.getVerseNumber()),
+                verse.isArchived());
     }
 
     private boolean contains(Verse verse, String needle) {

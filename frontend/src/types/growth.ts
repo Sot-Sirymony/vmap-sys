@@ -44,6 +44,8 @@ export type Verse = {
   chapter?: number | null;
   verseNumber?: number | null;
   verseText?: string | null;
+  /** V107 (FR-107-02). */
+  archived?: boolean;
 };
 
 export type VerseRequest = {
@@ -193,8 +195,9 @@ export type Setback = {
   lesson?: string | null;
   nextTry?: string | null;
   status: 'OPEN' | 'COMPLETE';
+  archived?: boolean;
 };
-export type SetbackRequest = Omit<Setback, 'id' | 'goalTitle' | 'entryDate'> & { entryDate?: string | null };
+export type SetbackRequest = Omit<Setback, 'id' | 'goalTitle' | 'entryDate' | 'archived'> & { entryDate?: string | null };
 
 export type CriticismEntry = {
   id: number;
@@ -203,8 +206,11 @@ export type CriticismEntry = {
   whatSaid: string;
   usefulPart?: string | null;
   changePlanned?: string | null;
+  /** The day the planned change was made; empty while it is not. */
+  changeMadeOn?: string | null;
+  archived?: boolean;
 };
-export type CriticismRequest = Omit<CriticismEntry, 'id' | 'entryDate'> & { entryDate?: string | null };
+export type CriticismRequest = Omit<CriticismEntry, 'id' | 'entryDate' | 'changeMadeOn' | 'archived'> & { entryDate?: string | null };
 
 export type CharacterEntry = {
   id: number;
@@ -213,8 +219,9 @@ export type CharacterEntry = {
   situation: string;
   whatIDid?: string | null;
   result?: string | null;
+  archived?: boolean;
 };
-export type CharacterRequest = Omit<CharacterEntry, 'id' | 'entryDate'> & { entryDate?: string | null };
+export type CharacterRequest = Omit<CharacterEntry, 'id' | 'entryDate' | 'archived'> & { entryDate?: string | null };
 
 export type RelationshipEntry = {
   id: number;
@@ -228,8 +235,9 @@ export type RelationshipEntry = {
   status: 'OPEN' | 'RESOLVED';
   /** V67 GW-FR-08. */
   outcome?: string | null;
+  archived?: boolean;
 };
-export type RelationshipRequest = Omit<RelationshipEntry, 'id' | 'entryDate'> & { entryDate?: string | null };
+export type RelationshipRequest = Omit<RelationshipEntry, 'id' | 'entryDate' | 'archived'> & { entryDate?: string | null };
 
 export type PassionCheckView = { id: number; weekStart: string; dreamId?: number | null; energy: number; whyMatters?: string | null };
 export type PassionCheck = {
@@ -380,4 +388,17 @@ export type StepPathRequest = {
   switchTrigger?: string;
   activePath?: '' | 'MAIN' | 'BACKUP';
   plannedWeek?: string;
+};
+
+/** V107 (FR-107-08): who can read the person's private entries at this moment. */
+export type EntryPrivacy = {
+  coachName?: string | null;
+  coachReadsJournals: boolean;
+  dreamCoachReadsJournals: boolean;
+  assistantReadsPlan: boolean;
+  assistantReadsReflections: boolean;
+  assistantReadsCriticism: boolean;
+  planApps: string[];
+  reflectionApps: string[];
+  criticismApps: string[];
 };

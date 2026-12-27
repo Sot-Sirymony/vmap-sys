@@ -43,7 +43,7 @@ export const STATEMENT_GUIDE: Record<ChainScoreKey, { meaning: string; low: stri
 export const PRACTICE_ACTIONS: Record<ChainScoreKey, { path: string; page: string }> = {
   settlingScore: { path: '/dreams', page: 'Dreams' },
   fearScore: { path: '/journal', page: 'Journal' },
-  criticismScore: { path: '/obstacles', page: 'Obstacles' },
+  criticismScore: { path: '/criticism-log', page: 'Criticism Log' },
   visionScore: { path: '/dreams', page: 'Dreams' },
   prioritiesScore: { path: '/today', page: 'Today' },
   persistenceScore: { path: '/today', page: 'Today' },
@@ -53,7 +53,7 @@ export const PRACTICE_ACTIONS: Record<ChainScoreKey, { path: string; page: strin
 export const PRACTICE_PROGRAM: Record<ChainScoreKey, { practice: string; habit: string }> = {
   settlingScore: { practice: 'This week, write a bolder version of one dream on the Dreams page.', habit: 'Stretch one dream' },
   fearScore: { practice: 'This week, log one fear in your Journal and plan the smallest safe test of it.', habit: 'Test one fear' },
-  criticismScore: { practice: 'This week, take one criticism you heard and write down the useful point in it, on the Obstacles page.', habit: 'Find the useful point' },
+  criticismScore: { practice: 'This week, write one criticism you heard in the Criticism Log, and the useful part of it.', habit: 'Find the useful point' },
   visionScore: { practice: 'This week, rewrite your top dream\'s success definition so you would know when it is reached.', habit: 'Picture the finish' },
   // V17 BL-FR-35: priorities use the letter rank on the Today page; persistence uses one small daily habit.
   prioritiesScore: { practice: 'Each day this week, give one task the letter rank A on the Today page and do it first.', habit: 'Do my A task first' },

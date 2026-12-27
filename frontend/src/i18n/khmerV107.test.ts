@@ -1,0 +1,44 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { interfaceText } from './khmerV71.test';
+import { km } from './km';
+
+/** V107 (NFR-107-05): every new text has a Khmer entry, as a draft for the reviewer. */
+const CHANGED = [
+  'components/growth/LogPage.tsx',
+  'components/growth/PrivacyLine.tsx',
+  'hooks/useArchiveUndo.ts',
+  'pages/ChainPlansPage.tsx',
+  'pages/CharacterLogPage.tsx',
+  'pages/ConnectClaudeHelpPage.tsx',
+  'pages/CriticismLogPage.tsx',
+  'pages/JournalPage.tsx',
+  'pages/ModuleDetailPage.tsx',
+  'pages/PassionCheckPage.tsx',
+  'pages/RelationshipLogPage.tsx',
+  'pages/SetbacksPage.tsx',
+  'pages/StrengthsPage.tsx',
+  'pages/VersesPage.tsx',
+];
+
+/** Chosen by a kind, or kept in a list, so not written inside t(). */
+const LISTED: string[] = [
+  'Do you also want to archive {what}?', 'Archive it too',
+  'This week, write one criticism you heard in the Criticism Log, and the useful part of it.', 'Criticism Log',
+];
+
+describe('Khmer for V107', () => {
+  it('has every text of the changed files', () => {
+    const texts = CHANGED.flatMap((file) => interfaceText(readFileSync(resolve(__dirname, '..', file), 'utf8')));
+    expect([...new Set([...texts, ...LISTED])].filter((text) => !(text in km))).toEqual([]);
+  });
+
+  it('lists every V107 draft for the Khmer reviewer', () => {
+    const block = readFileSync(resolve(__dirname, 'km.ts'), 'utf8').split('// V107 ')[1].split('\n  // V')[0];
+    const csv = readFileSync(resolve(__dirname, '../../../docs/km-review-v107.csv'), 'utf8');
+    const keys = [...block.matchAll(/^ {2}'(.+?)': '/gm)].map((match) => match[1].replaceAll("\\'", "'"));
+    expect(keys.length).toBeGreaterThan(10);
+    expect(keys.filter((key) => !csv.includes(`"${key.replaceAll('"', '""')}"`))).toEqual([]);
+  });
+});

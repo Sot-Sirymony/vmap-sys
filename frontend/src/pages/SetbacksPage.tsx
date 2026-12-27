@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { inViewOnly } from '../utils/visibility';
 import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
 import { listGoals } from '../api/goalApi';
-import { archiveSetback, createSetback, listSetbacks, updateSetback } from '../api/growthApi';
-import { LogPage, type LogField } from '../components/growth/LogPage';
+import { archiveSetback, createSetback, listSetbacks, restoreSetback, updateSetback } from '../api/growthApi';
+import { LogPage, type LogField, type LogFilter } from '../components/growth/LogPage';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import type { Setback, SetbackRequest } from '../types/growth';
@@ -15,6 +15,8 @@ export function SetbacksPage() {
   const { t } = useI18n();
   const { token } = useAuth();
   const [goals, setGoals] = useState<Goal[]>([]);
+  /** The goals the entries name, which may include one that is finished by now. */
+  const [namedGoals, setNamedGoals] = useState<{ value: string; label: string }[]>([]);
 
   useEffect(() => {
     if (!token) return;
@@ -34,18 +36,35 @@ export function SetbacksPage() {
       options: [{ value: 'OPEN', label: 'Open' }, { value: 'COMPLETE', label: 'Complete' }] },
   ], [goals]);
 
+  const filters = useMemo<LogFilter<Setback>[]>(() => [
+    { key: 'goalId', label: t('Goal'), options: namedGoals, valueOf: (entry) => String(entry.goalId ?? '') },
+    { key: 'status', label: t('Status'), options: [{ value: 'OPEN', label: t('Open') }, { value: 'COMPLETE', label: t('Complete') }],
+      valueOf: (entry) => entry.status },
+  ], [namedGoals, t]);
+
+  const list = useCallback(async (userToken: string, includeArchived: boolean) => {
+    const entries = await listSetbacks(userToken, includeArchived);
+    const titles = new Map(entries.filter((entry) => entry.goalId).map((entry) => [String(entry.goalId), entry.goalTitle ?? '']));
+    setNamedGoals([...titles].map(([value, label]) => ({ value, label })));
+    return entries;
+  }, []);
+
   return (
     <LogPage<Setback>
+      name="setback"
+      privacy="log"
+      filters={filters}
       title={t('Setbacks & Attempts')}
       subtitle={t('Every attempt teaches something. Write the lesson, then try again.')}
       addLabel={t('Log an attempt')}
       emptyText={t('No attempts logged yet. When something does not work, write it here with the lesson and your next try.')}
       fields={fields}
       blank={{ goalId: '', entryDate: '', whatHappened: '', result: '', causes: '', lesson: '', nextTry: '', status: 'OPEN' }}
-      list={listSetbacks}
+      list={list}
       create={(token, values) => createSetback(token, values as unknown as SetbackRequest)}
       update={(token, id, values) => updateSetback(token, id, values as unknown as SetbackRequest)}
       archive={archiveSetback}
+      restore={restoreSetback}
       heading={(entry) => entry.whatHappened}
       details={(entry) => (
         <>
