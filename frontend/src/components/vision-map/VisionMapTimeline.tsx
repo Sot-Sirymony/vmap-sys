@@ -7,15 +7,15 @@ import type { Dream, Goal, TaskItem, VisionArea, VisionStep } from '../../types/
 import {
   buildDreamTimeline, buildPlanTimeline, defaultExpanded, withoutHidden, type TimelineKind, type TimelineMarker, type TimelineMarkerType, type TimelineRow,
 } from '../../utils/timeline';
-import type { QuickFilter } from './tree/treeModel';
 import { TimelineView, type TimelineViewProps } from './timeline/TimelineView';
-import type { TimelineZoom } from './timeline/timelineScale';
+import { DEFAULT_ZOOM, readZoom } from './timeline/timelineScale';
+import { timelineViewKey, type StoredTimelineView } from './timeline/timelineViewStore';
 
 export { TimelineView, type TimelineTarget } from './timeline/TimelineView';
 export type { TimelineZoom } from './timeline/timelineScale';
 
-/** FR-49-13: what a dream's Timeline remembers in this browser. */
-type StoredView = { zoom: TimelineZoom; quick: QuickFilter[]; table: boolean; expanded: string[] | null; hidden: TimelineMarkerType[] };
+/** V124 (FR-124-30): what the Timeline of a dream shares with its Map. */
+export type SharedView = Required<Pick<TimelineViewProps, 'find' | 'onFindChange' | 'quick' | 'onQuickChange' | 'density' | 'onDensityChange'>>;
 
 type VisionMapTimelineProps = {
   /** V102.1: false leaves out what is hidden. */
@@ -27,6 +27,8 @@ type VisionMapTimelineProps = {
   markers?: TimelineMarker[];
   priorityFilter?: string;
   statusFilter?: string;
+  shared?: SharedView;
+  filters?: TimelineViewProps['filters'];
   onOpen: (kind: TimelineKind, id: number) => void;
   onReschedule?: (change: DateChange) => Promise<void>;
   onQuickAdd?: (target: TimelineRow) => void;
@@ -37,11 +39,12 @@ type VisionMapTimelineProps = {
 
 /**
  * TL-FR-01: one dream's goals, steps and tasks. V49 (FR-49-13): its zoom,
- * quick filters, Calendar / Table, open rows and marks are kept per dream in
- * this browser; it opens on This month the first time (Q-49-6).
+ * Calendar / Table, open rows and marks are kept per dream in this browser.
+ * V124 (FR-124-10): it opens on 2 weeks the first time.
  */
 export function VisionMapTimeline({
   dream, goals, steps, tasks, markers, priorityFilter, statusFilter, onOpen, onReschedule, onQuickAdd, onArchive, onRestore, today, showHidden = true,
+  shared, filters,
 }: VisionMapTimelineProps) {
   const { t } = useI18n();
   const timeline = useMemo(() => {
@@ -50,10 +53,9 @@ export function VisionMapTimeline({
     return showHidden || !isInView(dream) ? built : withoutHidden(built, [dream], goals, steps, tasks);
   }, [dream, goals, steps, tasks, today, showHidden]);
   const initial = useMemo(() => defaultExpanded(timeline.rows), [timeline.rows]);
-  const [view, setView] = useStoredState<StoredView>(`vision-map:timeline-view:${dream.id}`,
-    { zoom: 'thisMonth', quick: [], table: false, expanded: null, hidden: [] });
+  const [view, setView] = useStoredState<StoredTimelineView>(timelineViewKey(dream.id), {});
   const expanded = useMemo(() => (view.expanded ? new Set(view.expanded) : initial), [view.expanded, initial]);
-  const change = (patch: Partial<StoredView>) => setView({ ...view, ...patch });
+  const change = (patch: StoredTimelineView) => setView({ ...view, ...patch });
   return (
     <TimelineView
       timeline={timeline}
@@ -63,15 +65,16 @@ export function VisionMapTimeline({
       initialExpanded={initial}
       expanded={expanded}
       onExpandedChange={(next) => change({ expanded: [...next] })}
-      zoom={view.zoom}
+      zoom={readZoom(view.zoom) ?? DEFAULT_ZOOM}
       onZoomChange={(zoom) => change({ zoom })}
-      quick={view.quick}
-      onQuickChange={(quick) => change({ quick })}
-      asTable={view.table}
+      {...shared}
+      filters={filters}
+      asTable={view.table ?? false}
       onAsTableChange={(table) => change({ table })}
-      hiddenMarkers={view.hidden}
+      hiddenMarkers={view.hidden ?? []}
       onHiddenMarkersChange={(hidden) => change({ hidden })}
       markers={markers}
+      printable
       onOpen={(target) => onOpen(target.kind, target.id)}
       onReschedule={onReschedule}
       onQuickAdd={onQuickAdd}

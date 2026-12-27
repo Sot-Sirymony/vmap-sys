@@ -59,3 +59,21 @@ export function formatMonth(date: Date) {
   }
   return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
+
+/* V124 (FR-124-12): the parts of a date for the header of the Timeline, in the current language. */
+
+const KM_WEEKDAYS_SHORT = ['អាទិត្យ', 'ច័ន្ទ', 'អង្គារ', 'ពុធ', 'ព្រហ', 'សុក្រ', 'សៅរ៍'];
+const KM_WEEKDAYS_NARROW = ['អា', 'ច', 'អ', 'ព', 'ព្រ', 'សុ', 'ស'];
+
+export function weekdayName(date: Date, form: 'short' | 'narrow') {
+  if (currentLanguage() === 'km') {
+    return (form === 'short' ? KM_WEEKDAYS_SHORT : KM_WEEKDAYS_NARROW)[date.getDay()];
+  }
+  return date.toLocaleDateString('en-US', { weekday: form });
+}
+
+export function monthName(date: Date, form: 'long' | 'short') {
+  return currentLanguage() === 'km' ? KM_MONTHS[date.getMonth()] : date.toLocaleDateString('en-US', { month: form });
+}
+
+export const dayOfMonth = (date: Date) => String(date.getDate());

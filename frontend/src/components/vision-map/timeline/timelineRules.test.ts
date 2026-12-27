@@ -1,35 +1,99 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { setCurrentLanguage } from '../../../i18n/translate';
 import { aDream, aGoal, aStep, aTask } from '../../../test/builders';
 import { buildDreamTimeline, toDay, type TimelineRow } from '../../../utils/timeline';
 import { endChange } from './DateProblemsPanel';
 import { findDateProblems, groupDateProblems } from './dateProblems';
-import { baseZoom, monthOf, scaleFor, weekEndDay, zoomStep } from './timelineScale';
-import { barSentences, parentKind } from './timelineText';
+import { headerCells, labelWidth, readZoom, scaleFor, startOfRange, weekEndDay, zoomStep } from './timelineScale';
+import { barSentences, daysInViewText, parentKind } from './timelineText';
+import { startWithToday } from './useCalendar';
 
 const TODAY = toDay('2026-11-15');
 
-describe('timeline scale (FR-49-03, FR-49-16)', () => {
-  it('fills the track with this month, or the whole plan, and falls back to Month before it has a width', () => {
-    expect(scaleFor('thisMonth', 900, { start: 0, end: 0 }, TODAY).pxPerDay).toBe(30);
-    expect(scaleFor('thisMonth', 0, { start: 0, end: 0 }, TODAY)).toEqual({ pxPerDay: 6, base: 'month', padding: 14 });
-    const fit = scaleFor('fit', 1000, { start: TODAY, end: TODAY + 95 }, TODAY);
-    expect(fit.pxPerDay).toBe(10);
-    expect(fit.base).toBe('month');
-    expect(scaleFor('quarter', 900, { start: 0, end: 0 }, TODAY)).toEqual({ pxPerDay: 3.2, base: 'quarter', padding: 31 });
+const NO_PLAN = { start: TODAY, end: TODAY };
+
+describe('timeline scale (FR-49-16, FR-124-09)', () => {
+  it.each([['7d', 7, 'day'], ['14d', 14, 'day'], ['1m', 30, 'day'], ['3m', 91, 'week'], ['12m', 365, 'month']] as const)(
+    '%s fills the width with %i days and moves by them', (zoom, days, base) => {
+      const scale = scaleFor(zoom, 1000, NO_PLAN);
+      expect(scale.pxPerDay * days).toBeCloseTo(1000);
+      expect(scale).toMatchObject({ base, page: days, daysShown: days });
+    });
+
+  it('keeps a day at least 48px wide in 2 weeks, also before the calendar has a width', () => {
+    expect(scaleFor('14d', 480, NO_PLAN)).toMatchObject({ pxPerDay: 48, daysShown: 10, page: 14 });
+    expect(scaleFor('14d', 0, NO_PLAN)).toMatchObject({ pxPerDay: 48, daysShown: 14 });
   });
 
-  it('borrows the nearest fixed zoom for headers and steps zoom in and out', () => {
-    expect([baseZoom(30), baseZoom(6), baseZoom(3), baseZoom(1)]).toEqual(['week', 'month', 'quarter', 'year']);
-    expect(zoomStep('thisMonth', 1)).toBe('week');
-    expect(zoomStep('week', 1)).toBe('week');
-    expect(zoomStep('fit', -1)).toBe('year');
-    expect(zoomStep('year', -1)).toBe('year');
+  it('fits the whole plan', () => {
+    const fit = scaleFor('fit', 1000, { start: TODAY, end: TODAY + 95 });
+    expect(fit).toMatchObject({ pxPerDay: 10, base: 'week', daysShown: 100 });
+    expect(scaleFor('fit', 1000, { start: TODAY, end: TODAY + 5000 }).base).toBe('quarter');
   });
 
-  it('knows the month and the coming Sunday', () => {
-    expect(monthOf(TODAY)).toEqual({ start: toDay('2026-11-01'), end: toDay('2026-11-30') });
+  it('steps zoom in and out', () => {
+    expect(zoomStep('1m', 1)).toBe('14d');
+    expect(zoomStep('7d', 1)).toBe('7d');
+    expect(zoomStep('fit', -1)).toBe('12m');
+    expect(zoomStep('12m', -1)).toBe('12m');
+  });
+
+  it('opens an old link on the zoom nearest to the days it showed (FR-124-10)', () => {
+    expect(['thisMonth', 'week', 'month', 'quarter', 'year', 'fit', '14d', 'toString', null].map(readZoom))
+      .toEqual(['1m', '1m', '3m', '12m', '12m', 'fit', '14d', null, null]);
+  });
+
+  it('opens with today after about a third, on a whole week or month in the long zooms', () => {
+    expect(startWithToday(TODAY, 14, 'day')).toBe(TODAY - 4);
+    expect(startWithToday(TODAY, 91, 'week')).toBe(startOfRange(TODAY - 30, 'week'));
+    expect(startOfRange(TODAY, 'week')).toBe(toDay('2026-11-09'));
+    expect(startOfRange(TODAY, 'month')).toBe(toDay('2026-11-01'));
+  });
+
+  it('knows the coming Sunday, and says the days in view', () => {
     expect(weekEndDay(TODAY)).toBe(TODAY);
     expect(weekEndDay(toDay('2026-11-16'))).toBe(toDay('2026-11-22'));
+    expect(daysInViewText(toDay('2026-12-23'), toDay('2027-01-05'))).toBe('Dec 23, 2026 – Jan 5, 2027');
+    expect(daysInViewText(toDay('2026-12-01'), toDay('2026-12-14'))).toBe('Dec 1 – Dec 14, 2026');
+  });
+});
+
+describe('the header of the calendar (FR-124-12)', () => {
+  afterEach(() => setCurrentLanguage('en'));
+  const range = { start: toDay('2026-12-23'), end: toDay('2027-01-05') };
+  const labels = (cells: { label: string }[]) => cells.map((cell) => cell.label);
+
+  it('has the weekday above and the date below, with the month on the first', () => {
+    const { top, bottom } = headerCells(range, 'day', 60);
+    expect(labels(top).slice(0, 3)).toEqual(['Wed', 'Thu', 'Fri']);
+    expect(labels(bottom).slice(7, 11)).toEqual(['30', '31', 'Jan 1', '2']);
+  });
+
+  it('puts the month above the date in Month, in place of the weekdays it covers', () => {
+    const { top, bottom } = headerCells(range, 'day', 24);
+    expect(labels(top)).toContain('Jan');
+    expect(labels(bottom)[9]).toBe('1');
+    expect(top.reduce((sum, cell) => sum + cell.days, 0)).toBe(14);
+  });
+
+  it('has the period above and its parts below in the long zooms', () => {
+    const year = { start: toDay('2026-01-01'), end: toDay('2027-12-31') };
+    expect(labels(headerCells(year, 'week', 10).top)[0]).toBe('January 2026');
+    expect(labels(headerCells(year, 'week', 10).bottom)[1]).toBe('5–11');
+    expect(labels(headerCells(year, 'month', 3).bottom).slice(0, 2)).toEqual(['Jan', 'Feb']);
+    expect(labels(headerCells(year, 'month', 3).top)).toEqual(['2026', '2027']);
+    expect(labels(headerCells(year, 'quarter', 0.5).bottom)[0]).toBe('Q1');
+  });
+
+  // AC-124-04: a label that does not fit is left out, never cut.
+  it.each(['en', 'km'] as const)('never has a label wider than its cell, in %s', (language) => {
+    setCurrentLanguage(language);
+    const year = { start: toDay('2026-01-01'), end: toDay('2027-12-31') };
+    for (const [base, px] of [['day', 130], ['day', 48], ['day', 22], ['week', 11], ['week', 5], ['month', 2.7], ['month', 1], ['quarter', 0.4]] as const) {
+      const { top, bottom } = headerCells(year, base, px);
+      expect([...top, ...bottom].filter((cell) => cell.label && labelWidth(cell.label) > cell.days * px)).toEqual([]);
+      expect(bottom.some((cell) => cell.label)).toBe(true);
+    }
   });
 });
 

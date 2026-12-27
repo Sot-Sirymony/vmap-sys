@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, useRef } from 'react';
-import { ShowHiddenToggle } from '../components/common/ShowHiddenToggle';
 import { DreamsIcon } from '../components/common/concept-icons';
 import { useNavigate, useSearchParams } from 'react-router';
 import { listDreams } from '../api/dreamApi';
@@ -10,23 +9,27 @@ import { listVisionAreas } from '../api/visionAreaApi';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
-import { FilterPanel, type FilterChip } from '../components/common/FilterPanel';
-import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
+import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { Loading } from '../components/common/Loading';
 import { RefreshLine } from '../components/common/RefreshLine';
-import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
-import { PlanTimeline, type TimelineZoom } from '../components/vision-map/VisionMapTimeline';
+import { PlanTimeline } from '../components/vision-map/VisionMapTimeline';
 import { usePlanRecordDrawer } from '../components/record-detail/usePlanRecordDrawer';
-import { ZOOMS } from '../components/vision-map/timeline/timelineScale';
+import { AllDreamsCard } from '../components/vision-map/timeline/AllDreamsCard';
+import { dreamAddress, quickParams } from '../components/vision-map/timeline/planAddress';
+import { DEFAULT_ZOOM, readZoom } from '../components/vision-map/timeline/timelineScale';
+import { carryView } from '../components/vision-map/timeline/timelineViewStore';
+import { KEEP_FOCUS } from '../components/layout/pageFocus';
+import type { PageTools } from '../components/vision-map/tree/PageTools';
 import type { QuickFilter } from '../components/vision-map/tree/treeModel';
 import { useAuth } from '../context/AuthContext';
 import { useTimelineMarkers } from '../hooks/useTimelineMarkers';
 import { useTimelineActions } from '../hooks/useTimelineActions';
 import { useTimelineReschedule } from '../hooks/useTimelineReschedule';
 import { tr } from '../i18n/translate';
-import type { Dream, Goal, Priority, TaskItem, VisionArea, VisionStep, WorkStatus } from '../types/vision';
+import type { Dream, Goal, TaskItem, VisionArea, VisionStep } from '../types/vision';
 import { priorityLabels, workStatusLabels } from '../utils/enumLabels';
 import { MARKER_TYPES, buildPlanTimeline, editLinkFor, expandedForDream, fromDay, toDay, type TimelineMarkerType } from '../utils/timeline';
+import { offered } from '../utils/visibility';
 import { PageSection } from './PageSection';
 import { VisionMapTabs } from '../components/vision-map/VisionMapTabs';
 import { guidePath } from '../utils/planChain';
@@ -59,8 +62,9 @@ export function VisionTimelinePage() {
   const status = searchParams.get('status') ?? '';
   const showArchived = searchParams.get('archived') === 'true';
   const showHidden = searchParams.get('hidden') === 'true';
-  const zoomParam = searchParams.get('zoom') as TimelineZoom | null;
-  const zoom: TimelineZoom = zoomParam && ZOOMS.includes(zoomParam) ? zoomParam : 'month';
+  // FR-124-10: an older link opens on the zoom nearest to the days it showed.
+  const zoom = readZoom(searchParams.get('zoom')) ?? DEFAULT_ZOOM;
+  const find = searchParams.get('find') ?? '';
   // FR-49-04: the quick filters live in the address like the rest of this page's view (TL-FR-36).
   const quick: QuickFilter[] = [
     ...(searchParams.get('quick') ?? '').split(',').filter((value): value is QuickFilter => value === 'attention' || value === 'week'),
@@ -76,16 +80,19 @@ export function VisionTimelinePage() {
   const hiddenMarkers = (searchParams.get('hide') ?? '').split(',')
     .filter((value): value is TimelineMarkerType => MARKER_TYPES.includes(value as TimelineMarkerType));
 
+  // Two changes in one press (Clear filters) would each start from the address before the press.
+  const latestParams = useRef(searchParams);
+  useEffect(() => { latestParams.current = searchParams; }, [searchParams]);
+
   /** Changes some URL values in one step, without adding history entries. */
   function setParams(changes: Record<string, string | null>) {
-    setSearchParams((current) => {
-      const next = new URLSearchParams(current);
-      for (const [key, value] of Object.entries(changes)) {
-        if (value) next.set(key, value);
-        else next.delete(key);
-      }
-      return next;
-    }, { replace: true });
+    const next = new URLSearchParams(latestParams.current);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    latestParams.current = next;
+    setSearchParams(next, { replace: true });
   }
 
   async function load() {
@@ -151,58 +158,61 @@ export function VisionTimelinePage() {
   const timelineActions = useTimelineActions({ token, steps, goals, dreams, onChanged: load });
   const hasDreams = dreams.length > 0;
 
-  const chip = (key: string, text: string, alsoCleared?: Record<string, null>): FilterChip =>
-    ({ key, label: text, onRemove: () => setParams({ [key]: null, ...alsoCleared }) });
-  const chips: FilterChip[] = [
-    ...(visionAreaId ? [chip('visionAreaId', `${tr('Vision Area')}: ${areas.find((area) => String(area.id) === visionAreaId)?.name ?? `#${visionAreaId}`}`, { dreamId: null })] : []),
-    ...(dreamId ? [chip('dreamId', `${tr('Dream')}: ${dreams.find((dream) => String(dream.id) === dreamId)?.title ?? `#${dreamId}`}`)] : []),
-    ...(priority ? [chip('priority', `${tr('Priority')}: ${priorityLabels[priority as Priority] ?? priority}`)] : []),
-    ...(status ? [chip('status', `${tr('Status')}: ${workStatusLabels[status as WorkStatus] ?? status}`)] : []),
-    ...(showArchived ? [chip('archived', tr('Show archived'))] : []),
-    ...(showHidden ? [chip('hidden', tr('Show hidden'))] : []),
-  ];
+  function newDream() {
+    navigate(visionAreaId ? `/dreams?create=dream&parent=${visionAreaId}` : '/dreams?create=dream');
+  }
+
+  /** FR-124-03: the Timeline of one dream, with the zoom, Find and filters of this page. */
+  function openDream(id: number) {
+    carryView(id, { zoom, quick });
+    navigate(dreamAddress(id, { visionAreaId, priority, status, archived: showArchived }), { state: { ...KEEP_FOCUS, find } });
+  }
+
+  function changeQuick(next: QuickFilter[]) {
+    setParams(quickParams(next));
+  }
+
+  const flag = (key: string, on: boolean) => setParams({ [key]: on ? 'true' : null });
+  const pageTools: PageTools = {
+    area: visionAreaId, priority, status, showArchived, showHidden,
+    areaOptions: optionsFromEntities(areas, (area) => area.name),
+    priorityOptions: optionsFromLabels(priorityLabels),
+    statusOptions: optionsFromLabels(workStatusLabels),
+    onArea: (value) => setParams({ visionAreaId: value, dreamId: null }),
+    onPriority: (value) => setParams({ priority: value }),
+    onStatus: (value) => setParams({ status: value }),
+    onToggleArchived: () => flag('archived', !showArchived),
+    onToggleHidden: () => flag('hidden', !showHidden),
+    onToggleAssistant: () => undefined,
+    onTogglePanel: () => undefined,
+  };
+  const oneDream = dreams.find((dream) => String(dream.id) === dreamId);
+  const filters = {
+    page: pageTools,
+    withArea: true,
+    // An older link may name one dream.
+    more: dreamId ? [{ label: `${tr('Dream')}: ${oneDream?.title ?? `#${dreamId}`}`, off: () => setParams({ dreamId: null }) }] : [],
+    onClearAll: () => setParams({ visionAreaId: null, dreamId: null, priority: null, status: null, archived: null, hidden: null }),
+  };
 
   return (
     <PageSection
       title={tr('Timeline')}
       subtitle={tr('Every dream on one calendar, grouped by vision area. Open a dream to see its goals, steps and tasks.')}
       phoneCompact
-      // FR-49-02: New dream is this page's own action, not a timeline control. V98 (FR-98-28): the report and
-      // the map are the tabs below.
-      createAction={hasDreams ? {
-        label: tr('New dream'),
-        onClick: () => navigate(visionAreaId ? `/dreams?create=dream&parent=${visionAreaId}` : '/dreams?create=dream'),
-      } : undefined}
     >
       {/* V37 (D-37-3): the Vision Map pages share one tab bar. */}
       <VisionMapTabs />
-      {hasDreams && (
-        // V98 (FR-98-28, BR-98-1): behind Filters on a phone, and what is in use always shows as a chip.
-        <div className="vm-timeline-filters">
-          <FilterPanel activeCount={chips.length} chips={chips}
-            onClearAll={() => setParams({ visionAreaId: null, dreamId: null, priority: null, status: null, archived: null, hidden: null })}>
-            <FilterSelect
-              label={tr('Vision Area')}
-              value={visionAreaId}
-              onChange={(value) => setParams({ visionAreaId: value, dreamId: null })}
-              options={optionsFromEntities(areas, (area) => area.name)}
-              allLabel={tr('All areas')}
-            />
-            <FilterSelect
-              label={tr('Dream')}
-              value={dreamId}
-              onChange={(value) => setParams({ dreamId: value })}
-              options={optionsFromEntities(dreams.filter((dream) => !visionAreaId || String(dream.visionAreaId) === visionAreaId), (dream) => dream.title)}
-              allLabel={tr('All dreams')}
-            />
-            <FilterSelect label={tr('Priority')} value={priority} onChange={(value) => setParams({ priority: value })} options={optionsFromLabels(priorityLabels)} />
-            <FilterSelect label={tr('Status')} value={status} onChange={(value) => setParams({ status: value })} options={optionsFromLabels(workStatusLabels)} />
-            <ShowArchivedToggle checked={showArchived} onToggle={() => setParams({ archived: showArchived ? null : 'true' })} />
-            <ShowHiddenToggle shown={showHidden} toggle={() => setParams({ hidden: showHidden ? null : 'true' })} />
-          </FilterPanel>
-        </div>
+      {hasDreams && !firstLoad && (
+        // V124 (FR-124-02): the card has the page's one solid button, New dream.
+        <AllDreamsCard dreams={shownDreams} goals={goals} steps={steps} tasks={tasks} onNewDream={newDream}
+          onShow={(filter) => { if (!quick.includes(filter)) changeQuick([...quick, filter]); }}
+          picker={{
+            options: offered(dreams.filter((dream) => !visionAreaId || String(dream.visionAreaId) === visionAreaId), undefined)
+              .map((dream) => ({ id: dream.id, label: `${dream.title}${dream.archived ? ' (archived)' : ''}` })),
+            onPick: openDream,
+          }} />
       )}
-
       {firstLoad && <Loading />}
       <RefreshLine active={loading && loaded} />
       {error && <ErrorMessage message={error} onRetry={() => void load()} />}
@@ -216,7 +226,9 @@ export function VisionTimelinePage() {
           {tr('A dream is the meaningful outcome everything else builds toward — create one and the map grows from there.')}
         </EmptyState>
       )}
-      {!firstLoad && hasDreams && shownDreams.length === 0 && <EmptyState>{tr('No dreams match these filters.')}</EmptyState>}
+      {!firstLoad && hasDreams && shownDreams.length === 0 && (
+        <EmptyState action={<Button variant="secondary" onClick={filters.onClearAll}>{tr('Clear filters')}</Button>}>{tr('No dreams match these filters.')}</EmptyState>
+      )}
 
       {!firstLoad && shownDreams.length > 0 && (
         <PlanTimeline
@@ -231,13 +243,12 @@ export function VisionTimelinePage() {
           expanded={expanded}
           onExpandedChange={changeExpanded}
           zoom={zoom}
-          onZoomChange={(next) => setParams({ zoom: next === 'month' ? null : next })}
-          defaultZoom="month"
+          onZoomChange={(next) => setParams({ zoom: next === DEFAULT_ZOOM ? null : next })}
+          find={find}
+          onFindChange={(next) => setParams({ find: next })}
+          filters={filters}
           quick={quick}
-          onQuickChange={(next) => setParams({
-            quick: next.filter((item) => item !== 'hideCompleted').join(',') || null,
-            done: next.includes('hideCompleted') ? 'hide' : null,
-          })}
+          onQuickChange={changeQuick}
           asTable={asTable}
           onAsTableChange={(next) => setParams({ as: next ? 'table' : null })}
           initialCentre={at ? toDay(at) : null}
