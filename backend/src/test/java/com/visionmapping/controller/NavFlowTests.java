@@ -143,7 +143,8 @@ class NavFlowTests {
     void showOrHideIsSavedToTheAccountAndTravelsWithTheSession() throws Exception {
         String email = "v126-hide-" + System.nanoTime() + "@example.com";
         String token = registerAs(email);
-        assertThat(hiddenAfterSignIn(email)).isFalse();
+        // V126.1: never chosen, so the session says nothing and the screen's width decides.
+        assertThat(signIn(email).has("sidebarHidden")).isFalse();
 
         send(put("/api/v1/nav/visibility"), token, Map.of("hidden", true)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.hidden").value(true));
@@ -151,7 +152,7 @@ class NavFlowTests {
         // Another account is not touched.
         String other = "v126-other-" + System.nanoTime() + "@example.com";
         registerAs(other);
-        assertThat(hiddenAfterSignIn(other)).isFalse();
+        assertThat(signIn(other).has("sidebarHidden")).isFalse();
 
         // Saving Customise sidebar choices leaves it alone.
         send(put("/api/v1/nav/preferences"), token, Map.of()).andExpect(status().isOk());

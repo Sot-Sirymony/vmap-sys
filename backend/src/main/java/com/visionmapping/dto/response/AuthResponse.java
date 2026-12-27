@@ -33,8 +33,8 @@ public record AuthResponse(
         String refreshToken,
         long expiresIn,
         @Nullable String deviceToken,
-        /** V126 (FR-126-12): travels with the session, so the first screen is already right. */
-        boolean sidebarHidden
+        /** V126 (FR-126-12): travels with the session, so the first screen is already right. Null: never chosen. */
+        @Nullable Boolean sidebarHidden
 ) implements SignInAnswer {
 
     public AuthResponse {

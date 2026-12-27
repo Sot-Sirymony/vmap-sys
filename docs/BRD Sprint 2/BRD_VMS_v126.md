@@ -10,6 +10,8 @@
 > feature. I want the sidebar visibility state (shown or hidden) to be saved to the database so it persists across
 > sessions and page reloads".
 >
+> **Corrected by** [BRD_VMS_v126.1.md](BRD_VMS_v126.1.md): "hidden" means the icon rail, not off the screen.
+>
 > **Checked against** `main` at `e7dd4fa`, by reading the source. The app was not run for this draft, so nothing here
 > is measured.
 >
