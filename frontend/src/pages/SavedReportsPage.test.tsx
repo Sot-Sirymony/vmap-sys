@@ -42,7 +42,9 @@ describe('SavedReportsPage (V19 RM-FR-17, V50 FR-50-07, V51)', () => {
   it('fr51_01: shows one card per series with its newest report, who can see it, and Continue (AC-51-01)', async () => {
     renderPage(<SavedReportsPage />, { route: '/vision-map/reports' });
     expect(await screen.findByRole('heading', { name: 'Reports', level: 1 })).toBeInTheDocument();
-    const cards = await screen.findByRole('region', { name: 'Series (2)' });
+    const cards = await screen.findByRole('region', { name: 'Series (1)' });
+    // V110 (FR-110-33): a series of one report is only a row of the list, so nothing is shown twice.
+    expect(within(cards).queryByRole('link', { name: 'Everything' })).not.toBeInTheDocument();
     const dream = within(cards).getByRole('listitem', { name: 'Publish a study · Monthly · 2 reports' });
     expect(within(dream).getByRole('link', { name: 'November draft' })).toHaveAttribute('href', '/vision-map/reports/2');
     expect(within(dream).getByText('Who can see it: Not shared')).toBeInTheDocument();
@@ -101,8 +103,8 @@ describe('SavedReportsPage (V19 RM-FR-17, V50 FR-50-07, V51)', () => {
     await userEvent.click(screen.getByRole('option', { name: 'With my coach' }));
     expect(within(all).getByText('No reports match.')).toBeInTheDocument();
 
-    await userEvent.click(within(all).getByRole('combobox', { name: 'Shared' }));
-    await userEvent.click(screen.getByRole('option', { name: 'Any' }));
+    await userEvent.click(screen.getAllByRole('button', { name: /^Remove filter Shared/ })[0]);
+    expect(within(all).getByRole('link', { name: 'Everything' })).toBeInTheDocument();
     await userEvent.type(within(all).getByRole('searchbox', { name: 'Search reports' }), 'zzz');
     expect(within(all).getByText('No reports match.')).toBeInTheDocument();
   });
@@ -119,7 +121,7 @@ describe('SavedReportsPage (V19 RM-FR-17, V50 FR-50-07, V51)', () => {
       ],
     });
     renderPage(<SavedReportsPage />, { route: '/vision-map/reports' });
-    const cards = await screen.findByRole('region', { name: 'Series (2)' });
+    const cards = await screen.findByRole('region', { name: 'Series (1)' });
     await userEvent.click(within(cards).getByRole('button', { name: 'Trend of Publish a study' }));
     const dialog = await screen.findByRole('dialog', { name: 'Trend: Publish a study' });
     expect(savedReportApi.getReportSeriesTrend).toHaveBeenCalledWith('token', 1);

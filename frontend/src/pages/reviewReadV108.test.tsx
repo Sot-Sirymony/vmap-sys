@@ -87,7 +87,7 @@ describe('Reading a review (V108 FR-108-12 to FR-108-14)', () => {
     expect(print).toHaveBeenCalledOnce();
     print.mockRestore();
     await userEvent.click(screen.getByRole('button', { name: 'Change this review' }));
-    expect(await screen.findByRole('dialog', { name: 'Weekly review: week of 2026-12-21' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Weekly review: Dec 21 – 27, 2026' })).toBeInTheDocument();
     expect(screen.getByLabelText('Current location')).toHaveTextContent('/reviews/history');
   });
 
@@ -111,7 +111,7 @@ describe('Past reviews (V108 FR-108-10, 11, 12, 15)', () => {
     expect(await screen.findByRole('link', { name: 'Dec 21 – 27, 2026' })).toHaveAttribute('href', '/reviews/7');
     expect(screen.getByText('T-004 Search PubMed · 1 of 2 done')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'November 2026' }));
-    expect(await screen.findByRole('dialog', { name: 'Monthly review: 2026-11' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Monthly review: November 2026' })).toBeInTheDocument();
   });
 
   it('leads to the page that answers another question (AC-108-09)', async () => {

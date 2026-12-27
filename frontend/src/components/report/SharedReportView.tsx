@@ -5,7 +5,7 @@ import Typography from '@mui/material/Typography';
 import { useState, type ReactNode } from 'react';
 import { tr } from '../../i18n/translate';
 import type { SharedReport } from '../../types/vision';
-import { periodLabel, reportDate } from '../../utils/managementReport';
+import { periodLabel, reportDay } from '../../utils/managementReport';
 import { useIsPhone } from '../../hooks/useScreenSize';
 import { Button } from '../common/Button';
 import { ReportCommentaryCard } from './ReportCommentaryCard';
@@ -46,9 +46,15 @@ export function SharedReportView({ shared, reloadKey, action, error, sharedLine,
           <Typography variant="body2" color="text.secondary">
             {`${shared.code} · ${scope} · ${periodLabel(report.period)}`}
           </Typography>
+          {/* V110 (FR-110-17): the reader knows from the start what this is and until when it is there. */}
+          {shared.expiresAt && (
+            <Typography variant="body2">
+              {tr('Read only · this link works until {date}', { date: reportDay(shared.expiresAt) })}
+            </Typography>
+          )}
           {shared.finalizedAt && (
             <Typography variant="body2" role="status">
-              {tr('Final · figures fixed on {date}', { date: reportDate(shared.finalizedAt.slice(0, 10)) })}
+              {tr('Final · figures fixed on {date}', { date: reportDay(shared.finalizedAt) })}
             </Typography>
           )}
         </Box>
@@ -70,11 +76,6 @@ export function SharedReportView({ shared, reloadKey, action, error, sharedLine,
         // The Details table is its own "Details" card.
         <ReportDetailsTab loadRows={() => Promise.resolve(shared.rows ?? [])} showDream={report.scope.kind !== 'DREAM'}
           reloadKey={reloadKey} noLinks />
-      )}
-      {shared.expiresAt && (
-        <Typography variant="caption" color="text.secondary">
-          {tr('This link stops working on {date}.', { date: reportDate(shared.expiresAt.slice(0, 10)) })}
-        </Typography>
       )}
     </Stack>
   );

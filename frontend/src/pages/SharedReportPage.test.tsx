@@ -1,9 +1,11 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ApiError } from '../api/apiClient';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { downloadSharedReportPdf, getSharedReport } from '../api/sharedReportApi';
 import type { ManagementReport, SharedReport } from '../types/vision';
+import * as reportLanguage from '../utils/reportLanguage';
 import { saveBlob } from '../utils/saveBlob';
 import { SharedReportPage } from './SharedReportPage';
 
@@ -47,6 +49,8 @@ const page = () => render(
   </MemoryRouter>,
 );
 
+const gone = () => new ApiError('Not found', 404);
+
 describe('SharedReportPage (V19 RM-FR-47)', () => {
   beforeEach(() => vi.clearAllMocks());
 
@@ -54,7 +58,7 @@ describe('SharedReportPage (V19 RM-FR-47)', () => {
     vi.mocked(getSharedReport).mockResolvedValue(shared());
     page();
     expect(await screen.findByRole('heading', { level: 1, name: 'November progress' })).toBeInTheDocument();
-    expect(getSharedReport).toHaveBeenCalledWith('abc123');
+    expect(getSharedReport).toHaveBeenCalledWith('abc123', undefined);
     expect(screen.getByText('Dara shared this report with you')).toBeInTheDocument();
     expect(screen.getByText('Final · figures fixed on Nov 30, 2026')).toBeInTheDocument();
     expect(screen.getByText('- Booked the hall')).toBeInTheDocument();
@@ -65,8 +69,9 @@ describe('SharedReportPage (V19 RM-FR-47)', () => {
     expect(await within(details).findByText('Print forms')).toBeInTheDocument();
     expect(screen.getAllByRole('region', { name: 'Details' })).toHaveLength(1);
     // RM-FR-47: no links into the plan anywhere on the page.
-    expect(screen.queryAllByRole('link')).toHaveLength(0);
-    expect(screen.getByText('This link stops working on Dec 30, 2026.')).toBeInTheDocument();
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['?lang=en', '?lang=km']);
+    expect(screen.getByText('Read only · this link works until Dec 30, 2026')).toBeInTheDocument();
+    expect(screen.queryByText(/This link stops working/)).not.toBeInTheDocument();
     // Kept out of search engines, and the address is not sent on.
     expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow');
     expect(document.head.querySelector('meta[name="referrer"]')?.getAttribute('content')).toBe('no-referrer');
@@ -77,7 +82,7 @@ describe('SharedReportPage (V19 RM-FR-47)', () => {
       report: { ...report, goals: [] } }));
     const blob = new Blob(['%PDF']);
     vi.mocked(downloadSharedReportPdf).mockResolvedValueOnce({ blob, fileName: 'November_progress_2026-11-30.pdf' })
-      .mockRejectedValueOnce(new Error('This report is no longer shared.'));
+      .mockRejectedValueOnce(gone());
     page();
     await userEvent.click(await screen.findByRole('button', { name: 'Download PDF' }));
     await waitFor(() => expect(saveBlob).toHaveBeenCalledWith(blob, 'November_progress_2026-11-30.pdf'));
@@ -88,10 +93,60 @@ describe('SharedReportPage (V19 RM-FR-47)', () => {
   });
 
   it('says only that the report is no longer shared when the link has ended (RMC-18)', async () => {
-    vi.mocked(getSharedReport).mockRejectedValue(new Error('This report is no longer shared.'));
+    vi.mocked(getSharedReport).mockRejectedValue(gone());
     const { unmount } = page();
     expect(await screen.findByText('This report is no longer shared.')).toBeInTheDocument();
     unmount();
     expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+  });
+
+  it.each([
+    [new TypeError('Failed to fetch'), 'No connection. The report could not be loaded.'],
+    [new ApiError('Slow down', 429), 'This link was opened too often in a short time. Wait a minute.'],
+    [new ApiError('Oops', 500), 'Something went wrong on our side. The link may still work.'],
+  ])('says what went wrong and tries again (V110 FR-110-14, FR-110-15)', async (failure, words) => {
+    vi.mocked(getSharedReport).mockRejectedValueOnce(failure).mockResolvedValue(shared());
+    page();
+    expect(await screen.findByText(words)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'November progress' })).toBeInTheDocument();
+  });
+
+  it('opens a Khmer report in Khmer, unless the reader chose a language (V110 FR-110-16, FR-110-17)', async () => {
+    const reopen = vi.spyOn(reportLanguage, 'reopenIn').mockImplementation(() => undefined);
+    const khmer = shared({ language: 'km' });
+    vi.mocked(getSharedReport).mockResolvedValue(khmer);
+    const { unmount } = page();
+    await waitFor(() => expect(reopen).toHaveBeenCalledWith('km', 'abc123', khmer));
+    unmount();
+
+    reopen.mockClear();
+    window.history.pushState({}, '', '/shared-report/abc123?lang=en');
+    try {
+      page();
+      expect(await screen.findByRole('heading', { level: 1, name: 'November progress' })).toBeInTheDocument();
+      expect(getSharedReport).toHaveBeenLastCalledWith('abc123', 'en');
+      expect(reopen).not.toHaveBeenCalled();
+    } finally {
+      window.history.pushState({}, '', '/');
+      reopen.mockRestore();
+    }
+  });
+
+  it('uses the report it was opened with once, and only for its own link (V110 FR-110-16)', async () => {
+    const keep = (shareToken: string) => sessionStorage.setItem('vms-shared-report', JSON.stringify({ shareToken, shared: shared() }));
+    keep('abc123');
+    const { unmount } = page();
+    expect(await screen.findByRole('heading', { level: 1, name: 'November progress' })).toBeInTheDocument();
+    expect(getSharedReport).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem('vms-shared-report')).toBeNull();
+    unmount();
+
+    keep('other');
+    vi.mocked(getSharedReport).mockResolvedValue(shared());
+    page();
+    await waitFor(() => expect(getSharedReport).toHaveBeenCalledTimes(1));
+    sessionStorage.setItem('vms-shared-report', '{broken');
+    expect(reportLanguage.takeKept('abc123')).toBeNull();
   });
 });

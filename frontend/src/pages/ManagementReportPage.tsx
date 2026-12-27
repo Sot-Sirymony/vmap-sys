@@ -43,7 +43,7 @@ export function ManagementReportPage() {
   const { language } = useI18n();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab = reportTabFrom(searchParams.get('tab'), false);
+  const tab = reportTabFrom(searchParams.get('tab'));
   const filter = filterFromSearch(searchParams);
   const filterKey = JSON.stringify(filter);
 
@@ -172,7 +172,6 @@ export function ManagementReportPage() {
           onTabChange={changeTab}
           loadRows={(rowsLanguage) => getReportRows(token, filter, rowsLanguage)}
           reloadKey={`${filterKey}|${reloads}`}
-          token={token}
           compareChooser={comparable.length > 0 ? picker : undefined}
           comparisonHint={tr('Finalise a report to see next time what changed.')}
           onOpenRecord={(kind, id) => recordDrawer.open(kind, id)}

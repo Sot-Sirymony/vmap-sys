@@ -1,65 +1,70 @@
-import { useEffect, useState } from 'react';
-import Alert from '@mui/material/Alert';
-import Box from '@mui/material/Box';
-import Container from '@mui/material/Container';
-import Typography from '@mui/material/Typography';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { downloadSharedReportPdf, getSharedReport } from '../api/sharedReportApi';
-import { BrandMark } from '../components/common/BrandMark';
 import { Button } from '../components/common/Button';
-import { Loading } from '../components/common/Loading';
+import { SharedPageFrame } from '../components/common/SharedPageFrame';
 import { SharedReportView } from '../components/report/SharedReportView';
 import { usePrivatePage } from '../hooks/usePrivatePage';
-import { tr } from '../i18n/translate';
+import { currentLanguage, tr } from '../i18n/translate';
 import type { SharedReport } from '../types/vision';
+import { chosenLanguage, reopenIn, takeKept } from '../utils/reportLanguage';
 import { saveBlob } from '../utils/saveBlob';
-import { LOGO_SIZE } from '../design/sizes';
+import { sharedLinkProblem, type SharedLinkProblem } from '../utils/sharedLinkProblem';
+
+const problemOf = (error: unknown) => sharedLinkProblem(error, {
+  gone: tr('This report is no longer shared.'), offline: tr('No connection. The report could not be loaded.'),
+});
 
 /**
  * V19 (BRD 19.0.0, RM-FR-47, RM-FR-48): a final report shared by a read-only
  * link, opened without an account. Only what the participant chose to share,
- * from the figures frozen on the day: no links into the plan. An expired,
- * stopped or unknown link says only that the report is no longer shared.
+ * from the figures frozen on the day: no links into the plan.
+ * V110 (FR-110-14 to FR-110-16): it says what went wrong and offers Try again,
+ * and it opens in the language of the report until the reader chooses one.
  */
 export function SharedReportPage() {
   const shareToken = useParams().token ?? '';
   const [shared, setShared] = useState<SharedReport | null>(null);
-  const [gone, setGone] = useState(false);
+  const [problem, setProblem] = useState<SharedLinkProblem | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   usePrivatePage();
 
-  useEffect(() => {
-    getSharedReport(shareToken).then(setShared).catch(() => setGone(true));
+  const load = useCallback(() => {
+    const kept = takeKept(shareToken);
+    if (kept) {
+      setShared(kept);
+      return;
+    }
+    const chosen = chosenLanguage();
+    setProblem(null);
+    getSharedReport(shareToken, chosen ? currentLanguage() : undefined).then((next) => {
+      if (!chosen && next.language && next.language !== currentLanguage()) reopenIn(next.language, shareToken, next);
+      else setShared(next);
+    }).catch((failure: unknown) => setProblem(problemOf(failure)));
   }, [shareToken]);
+
+  useEffect(load, [load]);
 
   async function downloadPdf() {
     setBusy(true);
     setError('');
     try {
-      const { blob, fileName } = await downloadSharedReportPdf(shareToken);
+      const { blob, fileName } = await downloadSharedReportPdf(shareToken, currentLanguage());
       saveBlob(blob, fileName);
-    } catch (downloadError) {
-      setError(downloadError instanceof Error ? tr(downloadError.message) : tr('Unable to download the report.'));
+    } catch (failure) {
+      setError(problemOf(failure).message);
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Box component="main" sx={{ minHeight: '100vh', bgcolor: 'background.default', py: 4 }}>
-      <Container maxWidth="lg">
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 3 }}>
-          <BrandMark size={LOGO_SIZE.shared} />
-          <Typography variant="h6" component="p">Vision Map</Typography>
-        </Box>
-        {gone && <Alert severity="info">{tr('This report is no longer shared.')}</Alert>}
-        {!shared && !gone && <Loading />}
-        {shared && (
-          <SharedReportView shared={shared} reloadKey={shareToken} error={error}
-            action={<Button onClick={() => void downloadPdf()} disabled={busy}>{busy ? tr('Preparing…') : tr('Download PDF')}</Button>} />
-        )}
-      </Container>
-    </Box>
+    <SharedPageFrame maxWidth="lg" problem={problem} onRetry={load} loading={!shared}>
+      {shared && (
+        <SharedReportView shared={shared} reloadKey={shareToken} error={error}
+          action={<Button onClick={() => void downloadPdf()} busy={busy}>{busy ? tr('Preparing…') : tr('Download PDF')}</Button>} />
+      )}
+    </SharedPageFrame>
   );
 }

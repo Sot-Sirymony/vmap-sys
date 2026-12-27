@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { inViewOnly } from '../../utils/visibility';
 import { useNavigate } from 'react-router';
 import Alert from '@mui/material/Alert';
@@ -18,12 +18,15 @@ import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { Disclosure } from '../common/Disclosure';
+import { DraftRestoreBar } from '../common/DraftRestoreBar';
 import { Loading } from '../common/Loading';
 import { Modal } from '../common/Modal';
 import { DreamWizard } from '../forms/DreamWizard';
 import { EditDreamDialog } from '../growth/EditDreamDialog';
 import { previewPath } from '../streamline/StreamlineStart';
 import { MONTHLY_SECTION_TITLES, StreamlineSection, WhatIsMissingSection, YourDreamsSection } from './MonthlyReviewSections';
+import { useFormDraft } from '../../hooks/useFormDraft';
+import { monthWords } from './reviewTime';
 import { ReviewOutcome } from './ReviewOutcome';
 import { useReviewTasks } from './useReviewTasks';
 import {
@@ -44,8 +47,8 @@ type Props = {
   relatedDreamId?: number;
   relatedVisionAreaId?: number;
   onClose: () => void;
-  /** Called once the dialog is done with a save; `finished` is false for Save and finish later. */
-  onSaved: (review: Review, finished: boolean) => void;
+  /** Called once the dialog is done with a save; `finished` is false for Save and finish later. `quietly`: it was kept only for a task made from it. */
+  onSaved: (review: Review, finished: boolean, quietly?: boolean) => void;
 };
 
 /** The day saved as the review's date: now for this month, otherwise noon on the month's last day. */
@@ -124,6 +127,16 @@ export function GuidedMonthlyReview({ token, month, existing, relatedDreamId, re
 
   const dreams = allDreams ? reviewDreams(allDreams, goals, (existing?.dreamDecisions ?? []).map((decision) => decision.dreamId)) : null;
 
+  // V110 (FR-110-22): what is not saved yet survives a reload, and is offered when this review opens again.
+  const typed = useMemo(() => ({ answers }), [answers]);
+  const unsaved = useFormDraft({
+    name: `monthly-review:${month}`, id: existing?.id ?? null, savedAs: reviewId, open: answers !== null && finished === null, values: typed,
+    onRestore: (found) => {
+      setAnswers(found.answers);
+      setDirty(true);
+    },
+  });
+
   function update(patch: Partial<MonthlyAnswers>) {
     setAnswers((current) => (current ? { ...current, ...patch } : current));
     setDirty(true);
@@ -158,11 +171,13 @@ export function GuidedMonthlyReview({ token, month, existing, relatedDreamId, re
     }
     setSaving(true);
     setError('');
+    const forgetUnsaved = unsaved.saving();
     const finishing = finish && (draft || reviewId === null);
     try {
       const saved = reviewId === null ? await createReview(token, request(!finish)) : await updateReview(token, reviewId, request(!finish));
       setReviewId(saved.id);
       setDraft(Boolean(saved.draft));
+      forgetUnsaved();
       setDirty(false);
       // V108 (FR-108-08): finishing always ends with what came out of the review.
       if (finishing) {
@@ -179,7 +194,7 @@ export function GuidedMonthlyReview({ token, month, existing, relatedDreamId, re
   }
 
   function close() {
-    if (keptQuietly) onSaved(keptQuietly, false);
+    if (keptQuietly) onSaved(keptQuietly, false, true);
     else onClose();
   }
 
@@ -244,7 +259,7 @@ export function GuidedMonthlyReview({ token, month, existing, relatedDreamId, re
 
   return (
     <>
-      <Modal title={tr('Monthly review: {month}', { month })} onClose={requestClose} footer={footer} fullScreenOnPhone>
+      <Modal title={tr('Monthly review: {time}', { time: monthWords(month) })} onClose={requestClose} footer={footer} fullScreenOnPhone>
         {loadError && <Alert severity="error">{loadError}</Alert>}
         {!loadError && !ready && <Loading />}
         {ready && finished && (
@@ -285,6 +300,7 @@ export function GuidedMonthlyReview({ token, month, existing, relatedDreamId, re
         )}
         {ready && !finished && (
           <Stack spacing={2} sx={{ pt: 1 }}>
+            {unsaved.offered && <DraftRestoreBar onRestore={unsaved.restore} onDiscard={unsaved.discard} />}
             {section === 0 && summary && (
               <Disclosure label={tr('Your month in numbers')} open={numbersOpen} onToggle={setNumbersOpen}>
                 <ul>

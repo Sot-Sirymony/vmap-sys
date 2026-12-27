@@ -31,8 +31,8 @@ describe('InsightsPage (FR-36.1)', () => {
     expect(await screen.findByText('Block mornings for writing.')).toBeInTheDocument();
     expect(screen.getByText('Lesson learned')).toBeInTheDocument();
     expect(screen.getByText('Root cause')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Weekly review' })).toHaveAttribute('href', '/reviews');
-    expect(screen.getByRole('link', { name: 'Obstacle: No time on weekdays' })).toHaveAttribute('href', '/obstacles');
+    expect(screen.getByRole('link', { name: 'Weekly review' })).toHaveAttribute('href', '/reviews/4');
+    expect(screen.getByRole('link', { name: 'Obstacle: No time on weekdays' })).toHaveAttribute('href', '/obstacles?open=9&openKind=obstacle');
     expect(screen.getByText(`· ${shortDate('2026-11-01')}`)).toBeInTheDocument();
     expect(insightApi.searchInsights).toHaveBeenCalledWith('token', '');
   });
@@ -40,7 +40,7 @@ describe('InsightsPage (FR-36.1)', () => {
   it('goes back to the source record to edit it', async () => {
     renderPage(<InsightsPage />);
     await userEvent.click(await screen.findByRole('link', { name: 'Obstacle: No time on weekdays' }));
-    expect(currentLocation()).toBe('/obstacles');
+    expect(currentLocation()).toBe('/obstacles?open=9&openKind=obstacle');
   });
 
   it('searches the lessons, and says when nothing matches', async () => {

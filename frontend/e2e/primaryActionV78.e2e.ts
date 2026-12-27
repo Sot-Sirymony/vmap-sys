@@ -66,9 +66,16 @@ const MAIN_PAGES: ((seed: Seed) => string)[] = [
   () => '/settings/account#delete',
   (seed) => `/dreams/${seed.dreamId}/build`,
   (seed) => `/partners/${seed.partnerId}`,
+  // V110 (AC-110-18): every tab of a saved report, in progress and final.
+  ...['summary', 'commentary', 'details', 'share'].flatMap((tab) => [
+    () => `/vision-map/reports/${reports.draft}?tab=${tab}`,
+    () => `/vision-map/reports/${reports.draft}?tab=${tab}&prepare=1`,
+    () => `/vision-map/reports/${reports.final}?tab=${tab}`,
+  ]),
 ];
 
 let seed: Seed;
+const reports = { draft: 0, final: 0 };
 
 test.beforeAll(async () => {
   seed = await createSeedAccount();
@@ -80,6 +87,10 @@ test.beforeAll(async () => {
   await api(seed.token, '/steps', 'POST', {
     goalId: seed.goalId, title: 'Book a valuation', owner: 'E2E Tester', sequenceNumber: 2, complex: false, priority: 'MEDIUM', targetDate: lastWeek, status: 'IN_PROGRESS',
   });
+  const report = async (name: string) => (await api<{ id: number }>(seed.token, '/reports/saved', 'POST', { dreamId: seed.dreamId, name })).id;
+  reports.final = await report('Last month');
+  await api(seed.token, `/reports/saved/${reports.final}/finalize`, 'POST', {});
+  reports.draft = await report('This month');
 });
 
 /** Rows washed or striped for their status: a background or a thick left border. */

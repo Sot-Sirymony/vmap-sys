@@ -81,7 +81,7 @@ function ReviewsPanel({ reviewCadence, weeksWithDiligence }: { reviewCadence: Re
     return (
       <Box sx={{ py: 2, color: 'var(--text-secondary)' }}>
         {tr('No daily or weekly reviews logged yet.')}{' '}
-        <Box component={Link} to="/reviews" sx={{ color: 'var(--primary)' }}>{tr('Your first one takes five minutes.')}</Box>
+        <Box component={Link} to="/reviews?type=WEEKLY" sx={{ color: 'var(--primary)' }}>{tr('Your first one takes five minutes.')}</Box>
       </Box>
     );
   }

@@ -1,9 +1,9 @@
+import type { ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { Eye } from 'lucide-react';
 import { surface } from '../../design/surface';
 import { tr } from '../../i18n/translate';
-import type { ReportFormat } from '../../api/reportApi';
 import { whoCanSeeText } from '../../utils/reportSharing';
 import { Button } from '../common/Button';
 import { ReportCoachShareCard } from './ReportCoachShareCard';
@@ -11,22 +11,15 @@ import { ReportExportHistory } from './ReportExportHistory';
 import { ReportShareCard } from './ReportShareCard';
 import { ICON_SIZE } from '../../design/sizes';
 
-const FORMATS: { format: ReportFormat; label: string }[] = [
-  { format: 'pdf', label: 'PDF' },
-  { format: 'pptx', label: 'PowerPoint' },
-  { format: 'xlsx', label: 'Excel' },
-  { format: 'html', label: 'HTML' },
-];
-
 /**
- * V51 FR-51-14, FR-51-15: Who can see this. One place for a report's share
- * links (state, dates, views, sections, Stop), sharing with the coach, and the
- * download history. A report in progress cannot be shared yet (RM-FR-46), so
- * the panel says so and offers Finalise. Nothing about the sharing rules
- * changes (BR-51-02).
+ * V51 FR-51-14, FR-51-15, V110 (FR-110-27, FR-110-29, D-110-5): everything that
+ * leaves the app, in one place: who can see the report, its files, its share
+ * links (state, dates, views, sections, Stop), its coach, and the download
+ * history. A report in progress gives a draft copy; links and the coach wait
+ * until it is final (RM-FR-46, BR-51-02).
  */
-export function WhoCanSeeThisPanel({
-  token, reportId, isDraft, archived, blockReason, openLinks, coachShared, onOpenLinks, onCoachShared, downloadsKey, onFinalise, busy, onDownload, downloading,
+export function ShareAndDownloadPanel({
+  token, reportId, isDraft, archived, blockReason, openLinks, coachShared, onOpenLinks, onCoachShared, downloadsKey, onFinalise, busy, files,
 }: Readonly<{
   token: string;
   reportId: number;
@@ -41,13 +34,12 @@ export function WhoCanSeeThisPanel({
   downloadsKey: string;
   onFinalise: () => void;
   busy: boolean;
-  /** Downloads a file of the report, with its remembered sections and language. */
-  onDownload?: (format: ReportFormat) => void;
-  downloading?: ReportFormat | null;
+  /** The files, with what they include. */
+  files: ReactNode;
 }>) {
   return (
-    <Box component="section" aria-labelledby="who-can-see-title" sx={{ display: 'grid', gap: 2 }}>
-      <Box sx={{ ...surface('card'), display: 'grid', gap: 1 }}>
+    <Box sx={{ display: 'grid', gap: 3 }}>
+      <Box component="section" aria-labelledby="who-can-see-title" sx={{ ...surface('card'), display: 'grid', gap: 1 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <Eye size={ICON_SIZE.nav} aria-hidden="true" />
           <Typography id="who-can-see-title" component="h2" sx={{ fontWeight: 600, fontSize: 'var(--font-body)' }}>{tr('Who can see this')}</Typography>
@@ -55,21 +47,18 @@ export function WhoCanSeeThisPanel({
         {isDraft ? (
           <>
             <Typography variant="body2" role="status">{tr('Only you. Share once the report is final, so your reader sees the figures you checked.')}</Typography>
-            <Box><Button onClick={onFinalise} disabled={busy || archived}>{tr('Finalise')}</Button></Box>
+            <Typography variant="body2">{tr('A share link and your coach need a final report.')}</Typography>
+            <Box><Button variant="secondary" onClick={onFinalise} disabled={busy || archived}>{tr('Finalise')}</Button></Box>
           </>
         ) : (
           <Typography variant="body2" role="status">{whoCanSeeText(openLinks, coachShared)}</Typography>
         )}
-        {!isDraft && onDownload && (
-          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }} role="group" aria-label={tr('Download a file')}>
-            <Typography variant="body2">{tr('Download a file')}:</Typography>
-            {FORMATS.map(({ format, label }) => (
-              <Button key={format} variant="secondary" disabled={busy || archived || Boolean(downloading)} onClick={() => onDownload(format)}>
-                {downloading === format ? tr('Preparing…') : label}
-              </Button>
-            ))}
-          </Box>
-        )}
+      </Box>
+      <Box component="section" id="report-files" aria-labelledby="report-files-title" sx={{ display: 'grid', gap: 1.5, scrollMarginTop: 80 }}>
+        <Typography id="report-files-title" component="h2" variant="subtitle1" sx={{ fontWeight: 600 }}>
+          {isDraft ? tr('Download a draft copy') : tr('Files')}
+        </Typography>
+        {files}
       </Box>
       {!isDraft && (
         <>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { inViewOnly } from '../../utils/visibility';
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
@@ -18,10 +18,13 @@ import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { Disclosure } from '../common/Disclosure';
+import { DraftRestoreBar } from '../common/DraftRestoreBar';
 import { Loading } from '../common/Loading';
 import { Modal } from '../common/Modal';
+import { useFormDraft } from '../../hooks/useFormDraft';
 import { LastWeekPlan } from './LastWeekPlan';
 import { ReviewOutcome } from './ReviewOutcome';
+import { spanWords } from './reviewTime';
 import { ReviewWithAssistant } from './ReviewWithAssistant';
 import { useLateWork } from './useLateWork';
 import { useReviewTasks } from './useReviewTasks';
@@ -30,7 +33,7 @@ import {
   GoDeeperSection, SECTION_TITLES, TopThreeSection, WhatILearnedSection, WhatIsStuckSection, WhatMovedSection,
 } from './WeeklyReviewSections';
 import {
-  diligenceComplete, initialAnswers, isLive, itemKey, localToday, requestFrom, SECTION_COUNT, topCandidates,
+  addDays, diligenceComplete, initialAnswers, isLive, itemKey, localToday, requestFrom, SECTION_COUNT, topCandidates,
   type TopCandidate, type WeeklyAnswers,
 } from './weeklyReviewModel';
 import { toFailure, type FormFailure } from '../../utils/formErrors';
@@ -45,8 +48,8 @@ type Props = {
   relatedDreamId?: number;
   relatedVisionAreaId?: number;
   onClose: () => void;
-  /** Called after each save; `finished` is false for Save and finish later. */
-  onSaved: (review: Review, finished: boolean) => void;
+  /** Called after each save; `finished` is false for Save and finish later. `quietly`: it was kept only for a task made from it. */
+  onSaved: (review: Review, finished: boolean, quietly?: boolean) => void;
 };
 
 /**
@@ -116,6 +119,17 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
     heading.current?.focus();
   }, [section, period, finished]);
 
+  // V110 (FR-110-22): what is not saved yet survives a reload, and is offered when this review opens again.
+  const typed = useMemo(() => ({ answers, checkins }), [answers, checkins]);
+  const unsaved = useFormDraft({
+    name: `weekly-review:${weekStart}`, id: existing?.id ?? null, savedAs: reviewId, open: answers !== null && finished === null, values: typed,
+    onRestore: (found) => {
+      setAnswers(found.answers);
+      setCheckins(found.checkins);
+      setDirty(true);
+    },
+  });
+
   function update(patch: Partial<WeeklyAnswers>) {
     setAnswers((current) => (current ? { ...current, ...patch } : current));
     setDirty(true);
@@ -160,6 +174,7 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
     }
     setSaving(true);
     setError('');
+    const forgetUnsaved = unsaved.saving();
     const finishing = finish && (draft || reviewId === null);
     try {
       const saved = reviewId === null ? await createReview(token, request(answers, !finish)) : await updateReview(token, reviewId, request(answers, !finish));
@@ -170,6 +185,7 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
         await saveInnerBlockerCheckins(token, saved.id, Object.entries(checkins)
           .map(([innerBlockerId, answer]) => ({ innerBlockerId: Number(innerBlockerId), answer })));
       }
+      forgetUnsaved();
       setDirty(false);
       if (finishing) setFinished(saved);
       else onSaved(saved, finish);
@@ -202,7 +218,7 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
   }
 
   function close() {
-    if (keptQuietly) onSaved(keptQuietly, false);
+    if (keptQuietly) onSaved(keptQuietly, false, true);
     else onClose();
   }
 
@@ -234,7 +250,7 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
     </>
   ) : undefined;
 
-  const title = tr('Weekly review: week of {date}', { date: weekStart });
+  const title = tr('Weekly review: {time}', { time: spanWords({ type: 'WEEKLY', start: weekStart, end: addDays(weekStart, 6) }) });
 
   return (
     <>
@@ -251,6 +267,7 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
         )}
         {answers && period && !finished && (
           <Stack spacing={2} sx={{ pt: 1 }}>
+            {unsaved.offered && <DraftRestoreBar onRestore={unsaved.restore} onDiscard={unsaved.discard} />}
             {section === 0 && week && (
               <Disclosure label={tr('Your week in numbers')} open={numbersOpen} onToggle={setNumbersOpen}>
                 <ul>

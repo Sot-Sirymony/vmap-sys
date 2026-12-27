@@ -8,9 +8,10 @@ export const LANGUAGE_STORAGE_KEY = 'vms.language';
 /**
  * V108 (FR-108-24): a shared plan is read by someone who may never have opened the app, so it follows the choice in
  * its own address, then a language picked in the app on this browser, then the language of the browser.
+ * V110 (FR-110-16): so does a shared report, which puts its own language in the address when none was chosen.
  */
 function sharedPlanLanguage(stored: string | null): Language | null {
-  if (!window.location.pathname.startsWith('/shared/')) return null;
+  if (!/^\/shared(-report)?\//.test(window.location.pathname)) return null;
   const known = [new URLSearchParams(window.location.search).get('lang'), stored, ...navigator.languages]
     .map((language) => language?.slice(0, 2).toLowerCase()).find((language) => language === 'km' || language === 'en');
   return known === 'km' ? 'km' : 'en';

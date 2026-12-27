@@ -13,6 +13,7 @@ import { Loading } from '../components/common/Loading';
 import { MonthlySummaryPanel } from '../components/growth/MonthlySummaryPanel';
 import { WeeklySummaryPanel } from '../components/growth/WeeklySummaryPanel';
 import { DueReviewsCard } from '../components/reviews/DueReviewsCard';
+import { PeriodReviewButton } from '../components/reviews/PeriodReviewButton';
 import { reviewTime, reviewTimeOrder, usefulLine } from '../components/reviews/reviewTime';
 import { useGuidedReviews } from '../components/reviews/useGuidedReviews';
 import { useAuth } from '../context/AuthContext';
@@ -75,14 +76,21 @@ function ReviewTypePage({ type, week, onWeekChange }: Readonly<{
     .slice(0, RECENT);
   const weekly = type === 'WEEKLY';
 
+  function reviewButton(of: 'WEEKLY' | 'MONTHLY', start: string) {
+    return (
+      <PeriodReviewButton type={of} start={start} reviews={reviews} onContinue={guided.open}
+        onWrite={() => (of === 'WEEKLY' ? guided.startWeek(start) : guided.startMonth(start.slice(0, 7)))} />
+    );
+  }
+
   return (
     <PageSection title={weekly ? tr('Weekly Review') : tr('Monthly Review')}
       subtitle={weekly ? tr('Look back at your week and choose next week\'s top 3.') : tr('Look back at your month and decide on each dream.')}>
       {token && weekly && (
         <WeeklySummaryPanel token={token} weekStart={week} onWeekChange={onWeekChange}
-          onStartReview={(summary) => guided.startWeek(summary.weekStart)} />
+          reviewAction={(start) => reviewButton('WEEKLY', start)} />
       )}
-      {token && !weekly && <MonthlySummaryPanel token={token} onStartReview={(summary) => guided.startMonth(summary.month)} />}
+      {token && !weekly && <MonthlySummaryPanel token={token} reviewAction={(month) => reviewButton('MONTHLY', `${month}-01`)} />}
       {token && <DueReviewsCard token={token} type={type} refreshKey={reloads} onStart={(due) => guided.startDue(due)} />}
       {guided.dialogs}
       <Card component="section" aria-labelledby="recent-reviews-heading">

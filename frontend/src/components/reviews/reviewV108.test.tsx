@@ -241,7 +241,7 @@ describe('a weekly review that ends in the plan (V108)', { timeout: 30000 }, () 
     expect(within(dialog).getByText('0 of 3 chosen')).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Close without saving' }));
-    expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }), false);
+    expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }), false, true);
     expect(onClose).not.toHaveBeenCalled();
   });
 

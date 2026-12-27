@@ -9,6 +9,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { Link as RouterLink } from 'react-router';
 import { getWeeklySummary } from '../../api/growthApi';
+import { formatDateRange, shortDate } from '../../i18n/formatDate';
 import { useI18n } from '../../i18n/I18nContext';
 import type { WeeklySummary } from '../../types/growth';
 import { addDays, PARTNER_STAGE_LABELS } from '../../utils/growthContent';
@@ -16,6 +17,8 @@ import { Button } from '../common/Button';
 import { Disclosure } from '../common/Disclosure';
 import { Loading } from '../common/Loading';
 import { useHideWisdom } from '../../hooks/useHideWisdom';
+import { mondayOf } from '../reviews/weeklyReviewModel';
+import { localDateIso } from '../../utils/localDate';
 import { formatMinutes } from '../../utils/formatDuration';
 
 const ENGINES: [keyof Omit<WeeklySummary['engines'], 'used'>, string][] = [
@@ -52,11 +55,12 @@ function SummaryGroup({ group, defaultOpen }: { group: Group; defaultOpen: boole
  * above the weekly review form. Its numbers come from the Daily Log, the top 3,
  * the plan and the private logs; the user writes only the reflection.
  */
-export function WeeklySummaryPanel({ token, weekStart, onWeekChange, onStartReview }: {
+export function WeeklySummaryPanel({ token, weekStart, onWeekChange, reviewAction }: {
   token: string;
   weekStart?: string;
   onWeekChange: (weekStart: string) => void;
-  onStartReview: (summary: WeeklySummary) => void;
+  /** V110 (FR-110-20): the button for the review of the week shown. */
+  reviewAction: (weekStart: string) => ReactNode;
 }) {
   const { t } = useI18n();
   const { hidden: hideWisdom } = useHideWisdom(token);
@@ -152,7 +156,7 @@ export function WeeklySummaryPanel({ token, weekStart, onWeekChange, onStartRevi
                       partner: change.partnerName,
                       from: t(PARTNER_STAGE_LABELS[change.fromStage]),
                       to: t(PARTNER_STAGE_LABELS[change.toStage]),
-                      date: change.changedAt.slice(0, 10),
+                      date: shortDate(change.changedAt),
                     })}
                   </Typography>
                 </li>
@@ -179,7 +183,7 @@ export function WeeklySummaryPanel({ token, weekStart, onWeekChange, onStartRevi
                 <li key={conflict.id}>
                   <Typography variant="body2">
                     <Link component={RouterLink} to={`/relationship-log?entry=${conflict.id}`}>{conflict.person}</Link>
-                    {' · '}{conflict.entryDate}{' · '}{t('{count} days open', { count: conflict.daysOpen })}
+                    {' · '}{shortDate(conflict.entryDate)}{' · '}{t('{count} days open', { count: conflict.daysOpen })}
                   </Typography>
                 </li>
               ))}
@@ -204,18 +208,19 @@ export function WeeklySummaryPanel({ token, weekStart, onWeekChange, onStartRevi
       <CardContent>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
           <Typography variant="subtitle1" component="h2" sx={{ mr: 1 }}>
-            {t('Week of {start} to {end}', { start: summary.weekStart, end: summary.weekEnd })}
+            {t('Week of {time}', { time: formatDateRange(summary.weekStart, summary.weekEnd) })}
           </Typography>
           <Button variant="text" onClick={() => onWeekChange(addDays(summary.weekStart, -7))}>{t('Previous week')}</Button>
-          <Button variant="text" onClick={() => onWeekChange(addDays(summary.weekStart, 7))}>{t('Next week')}</Button>
+          <Button variant="text" onClick={() => onWeekChange(addDays(summary.weekStart, 7))}
+            disabled={summary.weekStart >= mondayOf(localDateIso())}>{t('Next week')}</Button>
         </Stack>
         <Stack spacing={1} sx={{ mt: 1 }}>
           {groups.map((group) => (
             <SummaryGroup key={group.key} group={group} defaultOpen={group.key === 'week'} />
           ))}
         </Stack>
-        <Stack direction="row" spacing={2} sx={{ mt: 2, alignItems: 'center' }}>
-          <Button onClick={() => onStartReview(summary)}>{t('Write this week\'s review')}</Button>
+        <Stack direction="row" spacing={2} sx={{ mt: 2, alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
+          {reviewAction(summary.weekStart)}
           {!summary.sundayOpen && (
             <Typography variant="body2" color="text.secondary">
               {t('The top verse and next week\'s focus open on Sunday.')}

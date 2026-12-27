@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Alert from '@mui/material/Alert';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -15,8 +15,11 @@ import { checkVision, getMonthlySummary, saveMonthFocus } from '../../api/growth
 import { listDreams, updateDream } from '../../api/dreamApi';
 import { useI18n } from '../../i18n/I18nContext';
 import type { MonthlySummary, VisionCheck } from '../../types/growth';
-import type { DreamRequest } from '../../types/vision';
+import type { DreamRequest, WorkStatus } from '../../types/vision';
+import { workStatusLabels } from '../../utils/enumLabels';
 import { formatDay } from '../../utils/formatDay';
+import { localDateIso } from '../../utils/localDate';
+import { monthWords } from '../reviews/reviewTime';
 import { Button } from '../common/Button';
 import { Loading } from '../common/Loading';
 import { EditDreamDialog } from './EditDreamDialog';
@@ -34,7 +37,11 @@ function shiftMonth(month: string, by: number): string {
  * verses by life area, diligence, steps done, complete days, retake dates and
  * the goals that changed this month.
  */
-export function MonthlySummaryPanel({ token, onStartReview }: { token: string; onStartReview: (summary: MonthlySummary) => void }) {
+export function MonthlySummaryPanel({ token, reviewAction }: {
+  token: string;
+  /** V110 (FR-110-20): the button for the review of the month shown. */
+  reviewAction: (month: string) => ReactNode;
+}) {
   const { t } = useI18n();
   const [month, setMonth] = useState<string | undefined>(undefined);
   const [summary, setSummary] = useState<MonthlySummary | null>(null);
@@ -62,9 +69,10 @@ export function MonthlySummaryPanel({ token, onStartReview }: { token: string; o
     <Card component="section" aria-label={t('Monthly summary')} sx={{ mb: 2 }}>
       <CardContent>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
-          <Typography variant="subtitle1" component="h2" sx={{ mr: 1 }}>{t('Month {month}', { month: summary.month })}</Typography>
+          <Typography variant="subtitle1" component="h2" sx={{ mr: 1 }}>{monthWords(summary.month)}</Typography>
           <Button variant="text" onClick={() => setMonth(shiftMonth(summary.month, -1))}>{t('Previous month')}</Button>
-          <Button variant="text" onClick={() => setMonth(shiftMonth(summary.month, 1))}>{t('Next month')}</Button>
+          <Button variant="text" onClick={() => setMonth(shiftMonth(summary.month, 1))}
+            disabled={summary.month >= localDateIso().slice(0, 7)}>{t('Next month')}</Button>
         </Stack>
         {summary.visionCheck && (
           <UpdateYourVision token={token} month={summary.month} check={summary.visionCheck} onSaved={setSummary} />
@@ -89,7 +97,7 @@ export function MonthlySummaryPanel({ token, onStartReview }: { token: string; o
               {summary.goalUpdates.map((goal) => (
                 <li key={goal.id}>
                   <Typography variant="body2">
-                    {goal.title}: {goal.status}{goal.progressPercent == null ? '' : `, ${Math.round(Number(goal.progressPercent))}%`}
+                    {goal.title}: {workStatusLabels[goal.status as WorkStatus] ?? goal.status}{goal.progressPercent == null ? '' : `, ${Math.round(Number(goal.progressPercent))}%`}
                   </Typography>
                 </li>
               ))}
@@ -109,8 +117,8 @@ export function MonthlySummaryPanel({ token, onStartReview }: { token: string; o
         {summary.visionCheck && (
           <FocusNextMonth token={token} month={summary.month} check={summary.visionCheck} onSaved={setSummary} />
         )}
-        <Stack direction="row" sx={{ mt: 2 }}>
-          <Button onClick={() => onStartReview(summary)}>{t('Write this month\'s review')}</Button>
+        <Stack direction="row" spacing={2} sx={{ mt: 2, alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
+          {reviewAction(summary.month)}
         </Stack>
       </CardContent>
     </Card>
@@ -224,6 +232,8 @@ function FocusNextMonth({ token, month, check, onSaved }: CheckProps) {
   return (
     <Stack spacing={1} sx={{ mt: 2 }}>
       <TextField label={t('Focus next month (optional)')} value={text} multiline minRows={2} disabled={!check.open}
+        // The date it opens on is information, so it stays readable while the field is closed.
+        sx={{ '& .MuiFormHelperText-root.Mui-disabled': { color: 'text.secondary' } }}
         onChange={(event) => {
           setText(event.target.value);
           setSaved(false);

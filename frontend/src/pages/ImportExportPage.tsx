@@ -13,6 +13,7 @@ import { ImportCheckCard } from '../components/excel/ImportCheckCard';
 import { ImportRemarks } from '../components/excel/ImportRemarks';
 import { UndoImport } from '../components/excel/UndoImport';
 import { useAuth } from '../context/AuthContext';
+import { localDateIso } from '../utils/localDate';
 import { saveBlob } from '../utils/saveBlob';
 import type { ExcelImportCheck, ExcelImportSummary, ExistingRows, UndoableImport } from '../types/vision';
 import { PageSection } from './PageSection';
@@ -34,7 +35,9 @@ export function ImportExportPage() {
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const [exporting, setExporting] = useState(false);
   const [exported, setExported] = useState('');
-  const [error, setError] = useState('');
+  const [exportError, setExportError] = useState('');
+  const [checkError, setCheckError] = useState('');
+  const chooser = useRef<HTMLInputElement>(null);
 
   // Without this list the page still works; it only offers no undo of earlier imports.
   const loadRecent = useCallback(() => {
@@ -54,14 +57,14 @@ export function ImportExportPage() {
     }
     setExporting(true);
     setExported('');
-    setError('');
+    setExportError('');
     try {
       const blob = await exportExcelWorkbook(token);
-      const fileName = `vision-mapping-export-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      const fileName = `vision-mapping-export-${localDateIso()}.xlsx`;
       saveBlob(blob, fileName);
       setExported(fileName);
-    } catch (exportError) {
-      setError(exportError instanceof Error ? tr(exportError.message) : tr('Unable to export workbook.'));
+    } catch (failure) {
+      setExportError(failure instanceof Error ? tr(failure.message) : tr('Unable to export workbook.'));
     } finally {
       setExporting(false);
     }
@@ -71,7 +74,15 @@ export function ImportExportPage() {
   async function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const input = event.target;
     const chosen = input.files?.[0];
-    if (!token || !chosen) {
+    if (!chosen) {
+      return;
+    }
+    await checkFile(chosen);
+    input.value = '';
+  }
+
+  async function checkFile(chosen: File) {
+    if (!token) {
       return;
     }
     setFile(chosen);
@@ -80,15 +91,14 @@ export function ImportExportPage() {
     setUndone(false);
     setExisting('LEAVE_OUT');
     setAddError('');
-    setError('');
+    setCheckError('');
     setLoading(true);
     try {
       setCheck(await checkExcelWorkbook(token, chosen));
-    } catch (checkError) {
-      setError(checkError instanceof Error ? tr(checkError.message) : tr('Unable to read this workbook.'));
+    } catch (failure) {
+      setCheckError(failure instanceof Error ? tr(failure.message) : tr('Unable to read this workbook.'));
     } finally {
       setLoading(false);
-      input.value = '';
     }
   }
 
@@ -120,16 +130,20 @@ export function ImportExportPage() {
 
   return (
     <PageSection title={tr('Import / Export')} subtitle={tr('Move Vision Mapping data between the system and Excel.')}>
-      {error && <ErrorMessage message={error} />}
       <div className="two-column">
         <Card>
           <CardHeader title={tr('Import Excel')} subheader={tr('Upload an exported .xlsx workbook to recreate its vision areas, dreams, goals, steps, and tasks.')} />
           <CardContent className="card-action">
             <MuiButton component="label" variant="outlined" color="secondary" size="small" loading={loading} loadingPosition="start" aria-busy={loading || undefined}>
               {loading ? tr('Checking the file…') : tr('Choose workbook')}
-              <input type="file" accept=".xlsx" hidden onChange={(event) => void handleFile(event)} />
+              <input ref={chooser} type="file" accept=".xlsx" hidden onChange={(event) => void handleFile(event)} />
             </MuiButton>
             <p className="field-hint">{tr('You see what a file adds before anything is added.')}</p>
+            {/* V110 (FR-110-12): what a file can bring back, said before one is chosen. */}
+            <p className="field-hint">{tr('Read from the file: vision areas, dreams, goals, steps, tasks, obstacles and helpers.')}</p>
+            {checkError && file && (
+              <ErrorMessage message={`${file.name}: ${checkError}`} tryAgain onRetry={() => void checkFile(file)} />
+            )}
           </CardContent>
         </Card>
         <Card>
@@ -138,6 +152,10 @@ export function ImportExportPage() {
             <Button type="button" variant={check || summary ? 'secondary' : 'primary'} onClick={() => void handleExport()} disabled={exporting} aria-busy={exporting || undefined}>
               {exporting ? tr('Exporting…') : tr('Export workbook')}
             </Button>
+            <p className="field-hint">
+              {tr('Archived plan records are not in the file. Partners, messages, reviews and progress notes in it are for reading only: an import does not bring them back.')}
+            </p>
+            {exportError && <ErrorMessage message={exportError} tryAgain onRetry={() => void handleExport()} />}
             {exporting && <p className="field-hint" role="status">{tr('Building your workbook. This can take a few seconds.')}</p>}
             {exported && (
               <p className="field-hint" role="status">
@@ -150,7 +168,7 @@ export function ImportExportPage() {
       {undone && <p role="status">{tr('The import was undone. What it added is in the archive.')}</p>}
       {check && file && (
         <ImportCheckCard check={check} fileName={file.name} existing={existing} onExisting={setExisting} onAdd={() => void handleAdd()}
-          onCancel={() => setCheck(null)} adding={adding} error={addError} headingRef={resultHeading} />
+          onCancel={() => setCheck(null)} onChooseAnother={() => chooser.current?.click()} adding={adding} error={addError} headingRef={resultHeading} />
       )}
       {summary && token && (
         <Card component="section" aria-labelledby="import-summary">

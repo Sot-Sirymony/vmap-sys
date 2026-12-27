@@ -47,6 +47,35 @@ was open stays Completed, and so does what an imported workbook says is Complete
 **The same for goals:** an unfinished step that is added, moved in or opened again puts a Completed goal back to In progress.
 No migration.
 
+---
+
+## 110.0.0 — Looking back and sharing (built; Khmer review and UAT to do)
+
+Implements [BRD 110.0.0](BRD%20Sprint%202/BRD_VMS_v110.md), all phases, with option A of D-110-1 to D-110-6. No migration, no new
+library. What V108 and V125 had already built (the check, the button and Undo of an import, the closing screen of a review)
+stays as it is.
+
+- **Links open what they name.** Start review on Today opens the weekly review. A lesson in Insights opens its own review or
+  obstacle. When that is gone, the list says so.
+- **Reviews.** The button of a summary names the week or month shown and writes, continues or opens its review, so that a week
+  does not get two by chance. Next week and Next month stop at the present one. Unsaved text in a review is offered again.
+  Save and finish later says where to go on.
+- **Past reviews, Insights and Reports** have the search, filters and memory of every other list. A review is Finished,
+  Unfinished or Archived.
+- **A shared report** says why it does not open and offers **Try again**. It opens in the language of the report; the reader can
+  choose English or Khmer. "Read only · this link works until …" stands at the top.
+- **Share and download** is one tab of a saved report, in place of Export and Sharing: files, links, coach and history. The
+  sections and the language chosen count for every file. A report in progress gives a draft copy.
+- **Share links.** The window with a new link waits until it was copied, a failed copy is said, and Stop asks first.
+- **Import / Export.** Errors stand in their own card with **Try again**; the page says what a file does not hold.
+- **Dates and states in words** on these pages, days by the person's own calendar, and one solid button on each report tab.
+
+**Different from the BRD:** review links open the reading page of V108, not the form. "Leave out" and "Add them again" of V108
+take the place of FR-110-07 and FR-110-08. The API has one new optional parameter, `language` on a shared report. Choosing a
+language loads the shared page again; the first opening in the report's language counts as one view.
+
+---
+
 ## 127.0.0 — Light theme for new accounts (built; UAT to do)
 
 Implements [BRD 127.0.0](BRD%20Sprint%202/BRD_VMS_v127.md). Migration `V187`.
