@@ -8610,4 +8610,10 @@ export const km: Record<string, string> = {
   'Delete this example?': 'លុបឧទាហរណ៍នេះ?',
   'This removes the example from the preview only. You can undo it.': 'វាដកតែឧទាហរណ៍ចេញពីការមើលជាមុនប៉ុណ្ណោះ។ អ្នកអាចត្រឡប់វិញបាន។',
   'Exit focus': 'ចេញពីការផ្តោត',
+
+  // V124 (BRD 124): the Vision Map Timeline as a planning calendar (drafts for the Khmer reviewer, docs/km-review-v124.csv).
+  '{title} (now {date})': '{title} (ឥឡូវ {date})',
+  'These could not be put back: {items}.': 'មិនអាចដាក់ទាំងនេះទៅដូចដើមវិញបានទេ៖ {items}។',
+  '{title} could not move: {reason}': 'មិនអាចផ្លាស់ទី {title} បានទេ៖ {reason}',
+  '{title} has no date of its own to move.': '{title} មិនមានកាលបរិច្ឆេទផ្ទាល់ខ្លួនសម្រាប់ផ្លាស់ទីទេ។',
 };

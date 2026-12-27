@@ -1431,9 +1431,12 @@ you close the browser.
 - Drag a step or goal by its middle to move it whole. You are asked whether its tasks (and a goal's steps) move too:
   **Move all**, **Move only {title}** or **Cancel**. If any date cannot move, nothing moves, and the message says
   which one and why.
-- With a bar focused, **Shift + ← →** moves it a day, **Enter** saves and **Esc** cancels.
+- With a bar focused, **Shift + ← →** moves it a day, **Enter** saves and **Esc** cancels. A goal or step moves whole
+  and asks the same question.
+- The start date and the target date move by the same number of days. An empty date stays empty.
 
 After a move, a message says where it went, for example "Moved Book the venue to Fri, Dec 20.", with **Undo**.
+If something cannot be put back, a message names it with the date it has now.
 
 ### Keys
 
