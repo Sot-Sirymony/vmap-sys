@@ -52,6 +52,10 @@ export function archiveDream(token: string, id: number, reason?: string) {
   });
 }
 
+export function getDream(token: string, id: number) {
+  return apiClient<Dream>(`/dreams/${id}`, { token });
+}
+
 export function getDreamArchiveImpact(token: string, id: number) {
   return apiClient<ArchiveImpact>(`/dreams/${id}/archive-impact`, { token });
 }
