@@ -72,6 +72,31 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
     expect(currentLocation()).toBe('/dreams/2');
   });
 
+  describe('?show= brings one item into view (V115, FR-115-17)', () => {
+    const row = () => screen.getByText('Search PubMed').closest('[role="treeitem"]');
+
+    it('opens the tree, also when the Timeline was used last, and leaves the address as it is', async () => {
+      localStorage.setItem('vision-map:dream-view', JSON.stringify('timeline'));
+      localStorage.setItem('vms-map-collapsed-1', JSON.stringify(['g10', 's20']));
+      renderMap('/dreams/1?show=task-30');
+      await waitFor(() => expect(row()).toHaveFocus());
+      expect(row()).toHaveClass('map-row--shown');
+      expect(currentLocation()).toBe('/dreams/1?show=task-30');
+    });
+
+    it('goes to the dream the item is in now', async () => {
+      renderMap('/dreams/2?show=step-20');
+      await waitFor(() => expect(currentLocation()).toBe('/dreams/1?show=step-20'));
+      expect(await screen.findByText('Search literature')).toBeInTheDocument();
+    });
+
+    it('looks among the archived ones when it is not there, once', async () => {
+      renderMap('/dreams/1?show=goal-99');
+      await waitFor(() => expect(goalApi.listGoals).toHaveBeenLastCalledWith(expect.anything(), true));
+      expect(goalApi.listGoals).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it('shows the dreams as a table, kept for next time (V38.16)', async () => {
     renderMap('/vision-map');
     await screen.findByText('Become a researcher');

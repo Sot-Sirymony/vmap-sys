@@ -1,0 +1,42 @@
+/* V115: Move to… on every screen. */
+.move-now {
+  margin: 0 0 12px;
+  font-size: var(--font-body-sm);
+  color: var(--text-soft);
+}
+
+.move-find {
+  display: block;
+  margin-bottom: 4px;
+  font-size: var(--font-body-sm);
+  font-weight: 600;
+}
+
+.move-find__box {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.move-find__box:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.move-group {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.move-group__title {
+  margin: 4px 0 0;
+  font-size: var(--font-body-sm);
+  font-weight: 600;
+  color: var(--text-soft);
+}

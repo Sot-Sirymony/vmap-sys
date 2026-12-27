@@ -17,6 +17,15 @@ describe('languageChoice (V87 FR-87-01)', () => {
     expect(languageToSave(8)).toEqual({ language: 'km', onlyIfNone: true });
   });
 
+  it('still sends a language that was picked while the one before it was being saved (V114)', () => {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'km');
+    markLanguageChosen();
+    markLanguageSaved(7, 'en');
+    expect(languageToSave(7)).toEqual({ language: 'km', onlyIfNone: false });
+    markLanguageSaved(7, 'km');
+    expect(languageToSave(7)).toBeNull();
+  });
+
   it('writes back only a whole number and a known language', () => {
     markLanguageSaved('<b>' as unknown as number, 'km');
     expect(localStorage).toHaveLength(0);
@@ -138,14 +147,5 @@ describe('the language after sign-in (V114 D-114-3)', () => {
     expect(needsLoadForLanguage('frame')).toBe(false);
     localStorage.setItem(LANGUAGE_STORAGE_KEY, 'km');
     expect(needsLoadForLanguage('frame')).toBe(false);
-  });
-
-  it('keeps a language picked while the one before it was being saved (V111)', () => {
-    localStorage.setItem('vms.language', 'km');
-    markLanguageChosen();
-    markLanguageSaved(4, 'en');
-    expect(languageToSave(4)).toEqual({ language: 'km', onlyIfNone: false });
-    markLanguageSaved(4, 'km');
-    expect(languageToSave(4)).toBeNull();
   });
 });
