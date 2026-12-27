@@ -3,6 +3,7 @@ import '../VisionMapTimeline.css';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import Alert from '@mui/material/Alert';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { flushSync } from 'react-dom';
 import { TimelineAgenda } from '../TimelineAlternateViews';
 import { Button } from '../../common/Button';
 import { useThemeSettings } from '../../../context/ThemeModeContext';
@@ -123,7 +124,8 @@ function useOwn<T>(given: T | undefined, initial: T, onChange?: (next: T) => voi
 function usePrinting() {
   const [printing, setPrinting] = useState(false);
   useEffect(() => {
-    const before = () => setPrinting(true);
+    // Drawn at once: the browser takes the page as it is when the event ends.
+    const before = () => flushSync(() => setPrinting(true));
     const after = () => setPrinting(false);
     window.addEventListener('beforeprint', before);
     window.addEventListener('afterprint', after);
@@ -199,7 +201,6 @@ export function TimelineView({
   const [moveWhole, setMoveWhole] = useState<MoveWhole | null>(null);
   const quickRef = useRef<HTMLDivElement>(null);
   const findRef = useRef<HTMLInputElement>(null);
-  const printing = usePrinting();
   const [paged, setPaged] = useState('');
 
   // --- What is shown ---
@@ -262,10 +263,11 @@ export function TimelineView({
   const markersByDream = useMemo(() => byDream(shownMarkers), [shownMarkers]);
 
   // --- The calendar ---
+  const printing = usePrinting();
   const showsCalendar = timeline.rows.length > 0 && !isPhone && !asTable;
   // NFR-124-03: a row on a touch screen has room for a 44 px control, in both densities.
   const rowHeight = coarsePointer ? Math.max(TOUCH_ROW, ROW_HEIGHTS[density]) : ROW_HEIGHTS[density];
-  const calendar = useCalendar({ rows: timeline.rows, zoom, today, shown: showsCalendar, initialCentre, onCentreChange, reduceMotion });
+  const calendar = useCalendar({ rows: timeline.rows, zoom, today, shown: showsCalendar, initialCentre, onCentreChange, reduceMotion, printing });
   const { scrollRef, labelWidth, trackWidth, rangeStart, pxPerDay, view } = calendar;
   // TL-FR-35: in the long zooms, a band under the dates counts unfinished work per period.
   const showBusy = busyOn && calendar.base !== 'day';

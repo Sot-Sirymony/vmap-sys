@@ -1137,6 +1137,11 @@ span.vm-timeline__bar {
     display: none !important;
   }
 
+  .map-card .MuiButton-root,
+  .map-card .MuiIconButton-root {
+    display: none;
+  }
+
   .vm-timeline__print-only {
     display: block;
   }

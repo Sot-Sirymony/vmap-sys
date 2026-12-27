@@ -63,6 +63,7 @@ change.
 - **A start date after the due date** of a task is now refused on the Timeline, with the reason.
 - **On a phone** each item in the list has the icon of its level, its status as a chip, and the circle that completes a
   task. Late stays first.
+- **Print** shows the whole plan over the width of a page, with every row, the dates and the colours.
 - **On a touch screen** the controls of the Timeline are at least 44 px high.
 - Checked: all six styles in light and dark and High contrast without accessibility errors; with 500 tasks open, folding
   and changing the zoom show in under 0.1 seconds. Checklist: [UAT_V124.md](UAT_V124.md).
