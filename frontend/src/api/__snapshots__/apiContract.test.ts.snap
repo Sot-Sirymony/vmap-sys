@@ -221,6 +221,7 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "dreamApi.commitToDream(token, id, request) -> POST /dreams/11/commitment [auth] {"sample":"value"}",
   "dreamApi.createDream(token, request) -> POST /dreams [auth] {"sample":"value"}",
   "dreamApi.dreamHasLinkedPartner(token, id) -> GET /dreams/11/has-linked-partner [auth]",
+  "dreamApi.getDream(token, id) -> GET /dreams/11 [auth]",
   "dreamApi.getDreamArchiveImpact(token, id) -> GET /dreams/11/archive-impact [auth]",
   "dreamApi.listDreams(token, includeArchived) -> GET /dreams?includeArchived=true [auth]",
   "dreamApi.permanentlyDeleteDream(token, id) -> DELETE /dreams/11/permanent [auth]",
