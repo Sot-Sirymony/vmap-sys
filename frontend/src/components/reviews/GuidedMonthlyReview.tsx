@@ -24,8 +24,10 @@ import { DreamWizard } from '../forms/DreamWizard';
 import { EditDreamDialog } from '../growth/EditDreamDialog';
 import { previewPath } from '../streamline/StreamlineStart';
 import { MONTHLY_SECTION_TITLES, StreamlineSection, WhatIsMissingSection, YourDreamsSection } from './MonthlyReviewSections';
+import { ReviewOutcome } from './ReviewOutcome';
+import { useReviewTasks } from './useReviewTasks';
 import {
-  initialMonthlyAnswers, MONTHLY_SECTION_COUNT, monthlyRequestFrom, reviewDreams, streamlineCandidates,
+  DECISION_LABELS, initialMonthlyAnswers, MONTHLY_SECTION_COUNT, monthlyRequestFrom, reviewDreams, streamlineCandidates,
   type MonthlyAnswers, type ReviewDream, type StreamlineCandidate,
 } from './monthlyReviewModel';
 import { GoDeeperSection } from './WeeklyReviewSections';
@@ -82,6 +84,8 @@ export function GuidedMonthlyReview({ token, month, existing, relatedDreamId, re
   const [draft, setDraft] = useState<boolean>(existing ? Boolean(existing.draft) : true);
   // After finishing: the saved review, then the dreams to revise and the Streamline review to start.
   const [finished, setFinished] = useState<Review | null>(null);
+  // V108: saved unfinished by Make a task, so the page behind reads its list again when this closes.
+  const [keptQuietly, setKeptQuietly] = useState<Review | null>(null);
   const [revising, setRevising] = useState<ReviewDream | null>(null);
   const [revised, setRevised] = useState<number[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -126,6 +130,25 @@ export function GuidedMonthlyReview({ token, month, existing, relatedDreamId, re
     setError('');
   }
 
+  function request(asDraft: boolean) {
+    return monthlyRequestFrom(answers!, period, {
+      draft: asDraft, live, existing, dreams: dreams!,
+      reviewDate: existing ? undefined : reviewDateFor(month),
+      relatedDreamId: existing?.relatedDreamId ?? relatedDreamId,
+      relatedVisionAreaId: existing?.relatedVisionAreaId ?? relatedVisionAreaId,
+    });
+  }
+
+  /** V108 (FR-108-02): a task names its review, so an unfinished one is saved as it is now. A finished one stays as it is. */
+  async function savedReviewId() {
+    if (reviewId !== null && !draft) return reviewId;
+    const saved = reviewId === null ? await createReview(token, request(true)) : await updateReview(token, reviewId, request(true));
+    setReviewId(saved.id);
+    setKeptQuietly(saved);
+    return saved.id;
+  }
+  const tasks = useReviewTasks({ token, saved: existing?.followUps ?? [], reviewId: savedReviewId });
+
   async function save(finish: boolean) {
     if (!answers || !dreams) return;
     if (!diligenceComplete(answers)) {
@@ -137,18 +160,12 @@ export function GuidedMonthlyReview({ token, month, existing, relatedDreamId, re
     setError('');
     const finishing = finish && (draft || reviewId === null);
     try {
-      const request = monthlyRequestFrom(answers, period, {
-        draft: !finish, live, existing, dreams,
-        reviewDate: existing ? undefined : reviewDateFor(month),
-        relatedDreamId: existing?.relatedDreamId ?? relatedDreamId,
-        relatedVisionAreaId: existing?.relatedVisionAreaId ?? relatedVisionAreaId,
-      });
-      const saved = reviewId === null ? await createReview(token, request) : await updateReview(token, reviewId, request);
+      const saved = reviewId === null ? await createReview(token, request(!finish)) : await updateReview(token, reviewId, request(!finish));
       setReviewId(saved.id);
       setDraft(Boolean(saved.draft));
       setDirty(false);
-      const toRevise = dreams.filter((dream) => answers.decisions[dream.id]?.decision === 'REVISE');
-      if (finishing && (toRevise.length > 0 || answers.streamline)) {
+      // V108 (FR-108-08): finishing always ends with what came out of the review.
+      if (finishing) {
         setFinished(saved);
       } else {
         onSaved(saved, finish);
@@ -161,13 +178,18 @@ export function GuidedMonthlyReview({ token, month, existing, relatedDreamId, re
     }
   }
 
+  function close() {
+    if (keptQuietly) onSaved(keptQuietly, false);
+    else onClose();
+  }
+
   function requestClose() {
     if (finished) {
       onSaved(finished, true);
     } else if (dirty) {
       setConfirmClose(true);
     } else {
-      onClose();
+      close();
     }
   }
 
@@ -217,6 +239,7 @@ export function GuidedMonthlyReview({ token, month, existing, relatedDreamId, re
     );
   }
 
+  const decided = finished && dreams && answers ? dreams.filter((dream) => answers.decisions[dream.id]?.decision) : [];
   const toRevise = finished && dreams && answers ? dreams.filter((dream) => answers.decisions[dream.id]?.decision === 'REVISE') : [];
 
   return (
@@ -227,6 +250,19 @@ export function GuidedMonthlyReview({ token, month, existing, relatedDreamId, re
         {ready && finished && (
           <Stack spacing={2} sx={{ pt: 1 }}>
             <Typography variant="h6" component="h3" tabIndex={-1} ref={heading} sx={{ outline: 'none' }}>{tr('Review finished')}</Typography>
+            {decided.length > 0 && (
+              <section aria-label={tr('Your decisions')}>
+                <Typography variant="subtitle2" component="h4">{tr('Your decisions')}</Typography>
+                <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+                  {decided.map((dream) => (
+                    <li key={dream.id}>{dream.code} {dream.title}: {tr(DECISION_LABELS[answers.decisions[dream.id].decision!])}</li>
+                  ))}
+                </Box>
+              </section>
+            )}
+            {(decided.length === 0 || tasks.made.length > 0 || answers.nextActions.trim()) && (
+              <ReviewOutcome made={tasks.made} nextActions={answers.nextActions} onMake={(line) => void tasks.start(line)} undoOf={tasks.undoOf} />
+            )}
             {toRevise.length > 0 && (
               <div>
                 <Typography variant="body2">{tr('You chose to revise these dreams. Change each one now, or later from Dreams.')}</Typography>
@@ -244,6 +280,7 @@ export function GuidedMonthlyReview({ token, month, existing, relatedDreamId, re
             {streamlineChoice && (
               <Typography variant="body2">{tr('Next, the Streamline review of {item}.', { item: streamlineChoice.line })}</Typography>
             )}
+            {tasks.notice}
           </Stack>
         )}
         {ready && !finished && (
@@ -269,12 +306,14 @@ export function GuidedMonthlyReview({ token, month, existing, relatedDreamId, re
             {section === 0 && (
               <YourDreamsSection dreams={dreams} answers={answers} update={update} onPause={setConfirmPause} onAddDream={openAddDream} />
             )}
-            {section === 1 && <WhatIsMissingSection period={period} answers={answers} update={update} live={live} />}
+            {section === 1 && <WhatIsMissingSection period={period} answers={answers} update={update} live={live} tasks={tasks} />}
             {section === 2 && <StreamlineSection answers={answers} update={update} candidates={candidates} />}
             {section === 3 && <GoDeeperSection token={token} reviewId={reviewId} answers={answers} update={update} />}
+            {tasks.notice}
           </Stack>
         )}
       </Modal>
+      {tasks.dialog}
       {confirmPause && answers && (
         <ConfirmDialog
           title={tr('Pause {dream}?', { dream: `${confirmPause.code} ${confirmPause.title}` })}
@@ -311,7 +350,7 @@ export function GuidedMonthlyReview({ token, month, existing, relatedDreamId, re
           danger
           onConfirm={() => {
             setConfirmClose(false);
-            onClose();
+            close();
           }}
           onClose={() => setConfirmClose(false)} />
       )}

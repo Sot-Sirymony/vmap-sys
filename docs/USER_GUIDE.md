@@ -576,6 +576,17 @@ each dream you marked Revise and start the Streamline review.
 again where you left it. Closing with unsaved answers asks first. A review written before V81 opens in the same
 sections, with its text in the boxes.
 
+**From a review to your plan (V108).**
+
+- **Next actions** is a list: one line for each action, Enter for the next one. **Make a task** on a line asks for its step,
+  owner and date, and adds it to your plan. The line then shows the task and how it is going; the task says which review it
+  came from. **Undo** stands beside it for two minutes. **Add to top 3** puts it in next week's top 3.
+- In **What is stuck**, a late task has **New date** and **Done**. A blocked one without an obstacle has **Name the
+  obstacle**.
+- After **Finish review** you see what came out of it. Lines that are still notes can become tasks there. Press **Done**.
+- The next weekly review starts with **What you planned last week**. **Take into next week** moves what is still open.
+- **Next week's focus** stands above **This week's top 3** on Today for the whole week.
+
 ## Reports: write, finalise, share and look back (V51)
 
 V51 makes your reports easier to write and share, and turns the Reports tab into a history. Nothing about the

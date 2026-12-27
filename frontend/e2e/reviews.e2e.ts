@@ -77,6 +77,10 @@ test('a weekly review from the plan, five short sections, top three saved (AC-81
   await expect(dialog.getByText('5 of 5')).toBeVisible();
   await expectOneSolidButton(dialog);
   await dialog.getByRole('button', { name: 'Finish review' }).click();
+  // V108: a finished review ends on what came out of it.
+  await expect(dialog.getByRole('heading', { name: 'Review finished' })).toBeFocused();
+  await expectOneSolidButton(dialog);
+  await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(dialog).toBeHidden();
 
   const weekly = (await reviews()).filter((review) => review.reviewType === 'WEEKLY');
@@ -104,6 +108,10 @@ test('a monthly review pauses a dream only after a confirm (AC-81-04)', async ({
     await expectOneSolidButton(dialog);
   }
   await dialog.getByRole('button', { name: 'Finish review' }).click();
+  // V108: a finished review ends on what came out of it.
+  await expect(dialog.getByRole('heading', { name: 'Review finished' })).toBeFocused();
+  await expectOneSolidButton(dialog);
+  await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(dialog).toBeHidden();
 
   const dream = await api<{ status: string }>(seed.token, `/dreams/${seed.dreamId}`);

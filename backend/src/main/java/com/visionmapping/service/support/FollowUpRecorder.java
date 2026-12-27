@@ -22,7 +22,9 @@ import org.springframework.stereotype.Component;
 public class FollowUpRecorder {
 
     public static final int MAX_PER_SOURCE = 10;
-    static final String TOO_MANY = "This already has " + MAX_PER_SOURCE + " follow-up actions, the most it can have.";
+    /** V108 (BO-108-1): every line of a review can become an action, so a review holds more than other sources. */
+    public static final int MAX_PER_REVIEW = 50;
+    static final String TOO_MANY = "This already has %d follow-up actions, the most it can have.";
 
     private final FollowUpActionRepository repository;
     private final EntityLookup lookup;
@@ -31,8 +33,9 @@ public class FollowUpRecorder {
 
     /** Fails when the source already has the most actions it can have. Call before making the task or step. */
     public void requireRoom(FollowUpSourceType type, Long sourceId, @Nullable Long parentId) {
-        if (repository.findForSource(lookup.userId(), type, sourceId, parentId).size() >= MAX_PER_SOURCE) {
-            throw new BusinessRuleException(TOO_MANY);
+        int most = type == FollowUpSourceType.REVIEW ? MAX_PER_REVIEW : MAX_PER_SOURCE;
+        if (repository.findForSource(lookup.userId(), type, sourceId, parentId).size() >= most) {
+            throw new BusinessRuleException(TOO_MANY.formatted(most));
         }
     }
 
@@ -42,8 +45,15 @@ public class FollowUpRecorder {
      */
     public FollowUpAction record(FollowUpSourceType type, Long sourceId, @Nullable Long parentId,
             @Nullable TaskItem task, @Nullable VisionStep step, @Nullable String previousStatus) {
+        return record(type, sourceId, parentId, task, step, previousStatus, null);
+    }
+
+    /** The same, with the line of the review the action was made from (V108, FR-108-03). */
+    public FollowUpAction record(FollowUpSourceType type, Long sourceId, @Nullable Long parentId,
+            @Nullable TaskItem task, @Nullable VisionStep step, @Nullable String previousStatus, @Nullable String sourceText) {
         FollowUpAction saved = repository.save(FollowUpAction.builder()
                 .previousStatus(previousStatus)
+                .sourceText(sourceText)
                 .user(lookup.currentUser())
                 .sourceType(type)
                 .sourceId(sourceId)

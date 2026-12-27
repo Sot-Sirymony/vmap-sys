@@ -17,6 +17,28 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 108.0.0 — Looking back, reporting and sharing (in progress; Khmer review and UAT to do)
+
+Implements [BRD 108.0.0](BRD%20Sprint%202/BRD_VMS_v108.md), with option A of D-108-1 to D-108-7. Built in four parts.
+
+### Phase 2: a review leads to the plan (FR-108-01 to FR-108-09)
+
+- **Next actions are a list.** One line for each action, Enter for the next. **Make a task** on a line opens the small form
+  that obstacles and partners use, with the end of next week as its date. The line then shows the task and its state, and
+  the task says "From your weekly review of Dec 21 – 27, 2026". A line stays a note until you press it.
+- **Undo stands on the line**, for two minutes, and what happened is said inside the dialog. A message of the app is
+  outside a dialog, where a keyboard or a screen reader cannot reach it.
+- **Late work can be dealt with in the review:** each late task is a link and has **New date** and **Done**, with Undo.
+  A blocked item without an obstacle has **Name the obstacle**.
+- **A finished review ends on what came out of it:** tasks made, late work dealt with, the top 3, and the lines that are
+  still notes, once more with **Make a task**. Taken over from the V110 draft (FR-110-18), which is not built.
+- **The next weekly review starts with last week's plan.** What is still open goes into the new week with one press.
+- **Next week's focus** stands above "This week's top 3" on Today.
+- **Migration V184:** a follow-up action can come from a review and keeps the line it was made from. Your coach sees that
+  a task came from a review, never the line.
+- **Contract:** only additions (`openapi.json`): `followUps` on a review, `previous` on a review period, `weekFocus` on
+  the daily plan, `sourceText` and the time reviewed on a follow-up.
+
 ## 125.0.0 — The Management Report as an executive dashboard (built; Khmer review and UAT to do)
 
 Implements [BRD 125.0.0](BRD%20Sprint%202/BRD_VMS_v125.md), with option A of D-125-1 to D-125-8. No migration.

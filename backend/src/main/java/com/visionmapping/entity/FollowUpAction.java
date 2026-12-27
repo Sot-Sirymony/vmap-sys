@@ -68,4 +68,8 @@ public class FollowUpAction {
     /** V44 (FR-08): the source's status before this action, so Undo can put it back. */
     @Column(name = "previous_status", length = 30)
     private String previousStatus;
+
+    /** V108 (FR-108-03): the line of the review this action was made from; null for other sources. */
+    @Column(name = "source_text", length = 500)
+    private String sourceText;
 }
