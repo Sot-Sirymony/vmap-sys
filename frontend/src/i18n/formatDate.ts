@@ -1,4 +1,5 @@
 import { currentLanguage } from './translate';
+import { personNow } from '../utils/localDate';
 
 const KM_WEEKDAYS = ['អាទិត្យ', 'ច័ន្ទ', 'អង្គារ', 'ពុធ', 'ព្រហស្បតិ៍', 'សុក្រ', 'សៅរ៍'];
 const KM_MONTHS = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
@@ -14,7 +15,7 @@ type DateParts = { weekday?: boolean | 'short'; year?: boolean };
  * date names (Chrome falls back to English), so Khmer is built here instead
  * of relying on toLocaleDateString('km-KH').
  */
-export function formatDate(date: Date, { weekday = false, year = date.getFullYear() !== new Date().getFullYear() }: DateParts = {}) {
+export function formatDate(date: Date, { weekday = false, year = date.getFullYear() !== personNow().getFullYear() }: DateParts = {}) {
   if (currentLanguage() === 'km') {
     const parts = [`${date.getDate()}`, KM_MONTHS[date.getMonth()]];
     if (year) {

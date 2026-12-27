@@ -20,6 +20,7 @@ import { Modal } from '../common/Modal';
 import { Loading } from '../common/Loading';
 import { SaveState, type SaveStatus } from '../common/SaveState';
 import { draftDailyReview, type DayRecord } from './todayModel';
+import { personNow } from '../../utils/localDate';
 
 type Answers = ReturnType<typeof draftDailyReview>;
 
@@ -51,7 +52,7 @@ function requestFrom(review: Review): ReviewRequest {
 }
 
 function nowOn(date: string) {
-  const now = new Date();
+  const now = personNow();
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${date}T${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 }

@@ -53,6 +53,7 @@ import {
   addDaysIso, catchUpItems, dayCounts, dayText, EVENING_HOUR, hiddenNotices, hideNotice, hidePlanInvite, itemKey, loadOf,
   offerCatchUp, planInviteHidden,
   type DayGroupName, whyLine } from '../components/today/todayModel';
+import { TimeZoneNotice } from '../components/today/TimeZoneNotice';
 import { WeekStrip } from '../components/today/WeekStrip';
 import { WeekTopThree } from '../components/today/WeekTopThree';
 import { useTodayDay } from '../components/today/useTodayDay';
@@ -62,12 +63,13 @@ import { useToast } from '../context/ToastContext';
 import { useStatusUndo } from '../hooks/useStatusUndo';
 import { changeBetween, readRecord } from '../utils/statusChange';
 import { useFollowUps } from '../hooks/useFollowUps';
+import { usePersonZone } from '../hooks/usePersonZone';
 import { useInterfaceStyle } from '../hooks/useInterfaceStyle';
 import { tr } from '../i18n/translate';
 import { useI18n } from '../i18n/I18nContext';
 import type { DailyPlanItem, MarkBlockedResult, Obstacle, ObstacleType, TaskItem, TodayBlock, TodayPreferences, VisionStep } from '../types/vision';
 import { archiveQuestion } from '../utils/archiveTexts';
-import { localDateIso } from '../utils/localDate';
+import { localDateIso, personNow } from '../utils/localDate';
 import { guidePath } from '../utils/planChain';
 import { PageSection } from './PageSection';
 import { ICON_SIZE } from '../design/sizes';
@@ -198,6 +200,22 @@ export function TodayPage() {
     }).catch(() => setPreferences(DEFAULT_PREFERENCES));
   }, [token, user?.id]);
 
+  // V111 (FR-111-01): another zone can mean another day, and always another set of things done today.
+  const zone = usePersonZone();
+  const zoneShown = useRef(zone);
+  useEffect(() => {
+    if (zoneShown.current === zone) return;
+    zoneShown.current = zone;
+    const now = localDateIso();
+    if (now === date) {
+      void day.load();
+      return;
+    }
+    setDate(now);
+    setHidden(hiddenNotices(now));
+    setInviteHidden(planInviteHidden(now));
+  }, [zone, date, day]);
+
   // FR-52-17 (BR-52-14): back on the page after midnight, Today moves to the new date.
   useEffect(() => {
     const check = () => {
@@ -253,7 +271,7 @@ export function TodayPage() {
     }
     if (nowhere) {
       // V87 (FR-87-23): the last device is gone and email is off.
-      all.push({ id: 'nowhere', text: tr('Reminders have nowhere to go. Choose where to get them.'), actionLabel: tr('Choose'), onAction: () => navigate('/settings/account') });
+      all.push({ id: 'nowhere', text: tr('Reminders have nowhere to go. Choose where to get them.'), actionLabel: tr('Choose'), onAction: () => navigate('/settings/account#reminders') });
     }
     if (unreadComments > 0) {
       all.push({ id: 'coach', text: tr(unreadComments === 1 ? 'Your coach wrote to you.' : 'Your coach wrote {count} new comments.', { count: unreadComments }), actionLabel: tr('Read'), onAction: () => setPanel('coach') });
@@ -364,7 +382,7 @@ export function TodayPage() {
   );
 
   const subtitle = dayText(date, true);
-  const evening = new Date().getHours() >= EVENING_HOUR;
+  const evening = personNow().getHours() >= EVENING_HOUR;
   const dayClosed = Boolean(plan?.dailyReviewId);
   const counts = dayCounts(groups, date);
   const inMotion = groups.focus.length + groups.stuck.length + groups.waiting.length + groups.late.length
@@ -426,6 +444,7 @@ export function TodayPage() {
           {newDay && (
             <Alert severity="info" role="status" onClose={() => setNewDay(false)}>{tr('It is a new day.')}</Alert>
           )}
+          {user && <TimeZoneNotice token={token} userId={user.id} />}
           {!first.hidden && <FirstPlanBlock plan={first.plan} onHide={first.hide} />}
           {!isNew && !banner && <Box>
             <DaySummary toDo={counts.toDo} late={counts.late} done={counts.done} stuck={counts.stuck} waiting={counts.waiting} />

@@ -454,7 +454,7 @@ public class McpCatalogGrowthKinds implements McpCatalogContributor {
                 .add((parent, request) -> {
                     IssueReportRequest report = (IssueReportRequest) request;
                     LocalDate today = support.today();
-                    ZoneId zone = support.clock().getZone();
+                    ZoneId zone = support.zone();
                     long sentToday = issueReports.listMyReports(ArchiveFilter.ACTIVE_ONLY).stream()
                             .filter(sent -> FROM_CLAUDE.equals(sent.appVersion()))
                             .filter(sent -> sent.createdAt() != null && today.equals(sent.createdAt().atZone(zone).toLocalDate()))

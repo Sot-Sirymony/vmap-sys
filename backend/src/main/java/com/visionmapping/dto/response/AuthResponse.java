@@ -34,7 +34,9 @@ public record AuthResponse(
         long expiresIn,
         @Nullable String deviceToken,
         /** V126 (FR-126-12): travels with the session, so the first screen is already right. Null: never chosen. */
-        @Nullable Boolean sidebarHidden
+        @Nullable Boolean sidebarHidden,
+        /** V111 (FR-111-01): the person's own time zone, so the first screen knows which day it is. Null: none saved. */
+        @Nullable String timeZone
 ) implements SignInAnswer {
 
     public AuthResponse {

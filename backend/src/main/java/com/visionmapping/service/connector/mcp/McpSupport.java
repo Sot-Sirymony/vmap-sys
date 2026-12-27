@@ -27,11 +27,11 @@ import com.visionmapping.service.VisionStepService;
 import com.visionmapping.service.connector.ConnectorProperties;
 import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.EntityLookup;
+import com.visionmapping.service.support.GrowthClock;
 import com.visionmapping.service.support.UserCacheEvictor;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import java.time.Clock;
-import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Comparator;
@@ -464,7 +464,7 @@ public class McpSupport {
 
     @Nullable
     String zoneName() {
-        return lookup.currentUser().getReminderTimeZone();
+        return lookup.currentUser().getTimeZone();
     }
 
     LocalDate today() {
@@ -473,12 +473,7 @@ public class McpSupport {
 
     /** The user's time zone; the server's when none is set or the stored one is not valid. */
     ZoneId zone() {
-        String zone = zoneName();
-        try {
-            return zone == null || zone.isBlank() ? clock.getZone() : ZoneId.of(zone);
-        } catch (DateTimeException badZone) {
-            return clock.getZone();
-        }
+        return GrowthClock.zone(clock, lookup.currentUser());
     }
 
     static Priority priority(JsonNode args) {

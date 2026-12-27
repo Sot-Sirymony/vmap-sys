@@ -6,6 +6,7 @@ import { receiveSidebarHidden, resetSidebarVisibility } from '../hooks/sidebarVi
 import { forgetOtherPersonsDevice, forgetThisDevice } from '../utils/deviceNotifications';
 import type { AuthResponse, AuthState, AuthUser } from '../types/auth';
 import type { AppearancePreferences } from '../types/preferences';
+import { setPersonZone } from '../utils/localDate';
 import { clearAllDrafts } from '../utils/sessionDrafts';
 
 export type AuthContextValue = AuthState & {
@@ -184,6 +185,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // V71 (FR-71-19): unsaved form text goes with the session.
     clearAllDrafts();
     resetSidebarVisibility();
+    setPersonZone(null);
     tokenRef.current = null;
     signIn.current = null;
     setHeldToken(null);
@@ -209,6 +211,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             return null;
           }
           receiveSidebarHidden(response.userId, response.sidebarHidden);
+          setPersonZone(response.timeZone);
           applyToken(response.token, userOf(response), true);
           return response.token;
         })
@@ -299,6 +302,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const user = userOf(response);
       forgetOtherPersonsDevice(user.id);
       receiveSidebarHidden(user.id, response.sidebarHidden, true);
+      setPersonZone(response.timeZone);
       if (response.refreshToken) {
         const stored: StoredSession = { refreshToken: response.refreshToken, user };
         (remember ? localStorage : sessionStorage).setItem(STORAGE_KEY, JSON.stringify(stored));

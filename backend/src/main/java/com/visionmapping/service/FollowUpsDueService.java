@@ -62,13 +62,13 @@ public class FollowUpsDueService {
     private final ObstacleHelperRepository linkRepository;
     private final PartnerRepository partnerRepository;
     private final FollowUpSnoozeRepository snoozeRepository;
-    private final Clock clock;
+    private final Clock personClock;
 
     /** FR-48-13: everything due, the longest waiting first. */
     @Transactional(readOnly = true)
     public List<FollowUpDueRow> due() {
         Long userId = lookup.userId();
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         Map<String, LocalDate> snoozed = snoozeRepository.findByUser_Id(userId).stream()
                 .collect(Collectors.toMap(snooze -> key(snooze.getRecordType(), snooze.getRecordId()), FollowUpSnooze::getUntilDate));
         List<FollowUpDueRow> rows = new ArrayList<>();
@@ -108,7 +108,7 @@ public class FollowUpsDueService {
 
     /** FR-48-13: puts one of the caller's rows off until a later date (one snooze per record, the latest wins). */
     public void snooze(SnoozeRequest request) {
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         if (!request.until().isAfter(today) || request.until().isAfter(today.plusDays(MAX_SNOOZE_DAYS))) {
             throw new BusinessRuleException(SNOOZE_DATE);
         }

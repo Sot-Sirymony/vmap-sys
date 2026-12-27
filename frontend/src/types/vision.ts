@@ -1120,6 +1120,8 @@ export type CoachParticipantDetail = {
   innerBlockers?: InnerBlocker[] | null;
   // V38 (D-38-9): the participant's active helpers with counts, read-only.
   helpers?: Helper[] | null;
+  // V111 (FR-111-08): which day it is for the participant.
+  today?: string;
 };
 
 // V9 (v0.1 FR-11): a participant's saved pitch (module 11) and the coach's rating.

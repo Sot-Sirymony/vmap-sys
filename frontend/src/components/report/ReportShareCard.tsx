@@ -14,7 +14,7 @@ import { Link2 } from 'lucide-react';
 import { createReportShare, listReportShares, revokeReportShare } from '../../api/savedReportApi';
 import { tr } from '../../i18n/translate';
 import type { ReportSection, ReportShare } from '../../types/vision';
-import { localDateIso } from '../../utils/localDate';
+import { localDateIso, personNow } from '../../utils/localDate';
 import { ALL_SECTIONS, SECTION_LABELS, reportDate, reportDay } from '../../utils/managementReport';
 import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
@@ -34,7 +34,7 @@ export function shareUrl(token: string) {
 
 /** The last day of a link made now, on the person's own calendar. */
 function dayAfter(days: number) {
-  const date = new Date();
+  const date = personNow();
   date.setDate(date.getDate() + days);
   return localDateIso(date);
 }

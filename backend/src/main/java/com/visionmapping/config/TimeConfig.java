@@ -21,4 +21,14 @@ public class TimeConfig {
     public Clock clock() {
         return Clock.tick(Clock.systemDefaultZone(), Duration.ofNanos(1_000));
     }
+
+    /**
+     * V111 (FR-111-06): the clock for everything about a person's plan. Spring
+     * matches the two clocks by name: a field {@code personClock} follows the
+     * signed-in person's time zone, a field {@code clock} the server's.
+     */
+    @Bean
+    public Clock personClock(Clock clock) {
+        return new PersonClock(clock);
+    }
 }
