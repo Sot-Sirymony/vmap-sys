@@ -8964,4 +8964,6 @@ export const km: Record<string, string> = {
   'Without a step or task: {count}. Choose a step for each on the Obstacles page.': 'គ្មានជំហាន ឬកិច្ចការ៖ {count}។ សូមជ្រើសរើសជំហានសម្រាប់នីមួយៗនៅលើទំព័រឧបសគ្គ។',
   'Its task was not added, so it goes on its step.': 'កិច្ចការរបស់វាមិនត្រូវបានបន្ថែមទេ ដូច្នេះវាទៅលើជំហានរបស់វា។',
   'Its Step ID and Task ID disagree; it goes on the task.': 'Step ID និង Task ID របស់វាមិនត្រូវគ្នាទេ។ វាទៅលើកិច្ចការ។',
+  // V112 (FR-112-07): a typed year that is a slip (draft for the Khmer reviewer).
+  'Check the year.': 'សូមពិនិត្យឆ្នាំ។',
 };

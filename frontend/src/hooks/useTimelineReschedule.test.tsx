@@ -196,4 +196,64 @@ describe('useTimelineReschedule (TL-FR-39 to TL-FR-41)', () => {
       });
     });
   });
+
+  it('puts a step back when one of its tasks was already due after it (V112, FR-112-05)', async () => {
+    const due = aStep({ id: 20, goalId: 10, title: 'Search literature', targetDate: '2027-01-31' });
+    const after = aTask({ id: 33, stepId: 20, title: 'Late one', startDate: undefined, dueDate: '2027-02-05' });
+    // The server's rule: a step may not end before a task of it.
+    let taskDue = after.dueDate;
+    vi.mocked(taskApi.updateTask).mockImplementation(async (_token, _id, request) => { taskDue = request.dueDate; return after; });
+    let saved = due.targetDate;
+    vi.mocked(stepApi.updateStep).mockImplementation(async (_token, _id, request) => {
+      if (request.targetDate! < taskDue) throw new Error('Earlier than a task.');
+      saved = request.targetDate;
+      return due;
+    });
+    const { result } = renderHook(() => useTimelineReschedule('token', [due], [after], vi.fn()), { wrapper });
+
+    await act(() => result.current({ kind: 'shift', target: 'step', id: 20, days: 14, withChildren: true }));
+    expect(saved).toBe('2027-02-14');
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+    expect(saved).toBe('2027-01-31');
+    expect(taskDue).toBe('2027-02-05');
+    expect(screen.queryByText(/could not be put back/i)).not.toBeInTheDocument();
+  });
+
+  it('puts a goal back when a step already ended after it, and names what cannot get its date back (V112)', async () => {
+    const goal = aGoal({ id: 10, dreamId: 1, title: 'Concept note', startDate: '2026-12-01', targetDate: '2027-01-31' });
+    const past = aStep({ id: 20, goalId: 10, title: 'Overrun', startDate: '2027-02-02', targetDate: '2027-02-10' });
+    const late = aTask({ id: 33, stepId: 20, title: 'Late one', startDate: '2027-02-09', dueDate: '2027-02-09' });
+    let refuse = false;
+    vi.mocked(goalApi.updateGoal).mockImplementation(async () => {
+      if (refuse) { refuse = false; throw new Error('Earlier than a step.'); }
+      return goal;
+    });
+    let stepRefuses = false;
+    vi.mocked(stepApi.updateStep).mockImplementation(async (_token, _id, request) => {
+      if (stepRefuses && request.targetDate === goal.targetDate) { stepRefuses = false; throw new Error('Earlier than a task.'); }
+      return past;
+    });
+    const { result } = renderHook(() => useTimelineReschedule('token', [past], [late], vi.fn(), { goals: [goal] }), { wrapper });
+
+    await act(() => result.current({ kind: 'goal', id: 10, targetDate: '2027-03-31' }));
+    refuse = true;
+    stepRefuses = true;
+    // The task takes its date back first, then cannot.
+    vi.mocked(taskApi.updateTask).mockResolvedValueOnce(late).mockRejectedValueOnce(new Error('Offline'));
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+    expect(goalApi.updateGoal).toHaveBeenLastCalledWith('token', 10, expect.objectContaining({ targetDate: '2027-01-31' }));
+    expect(stepApi.updateStep).toHaveBeenLastCalledWith('token', 20, expect.objectContaining({ targetDate: '2027-02-10' }));
+    expect(await screen.findByText(/Late one/)).toBeInTheDocument();
+  });
+
+  it('still names a goal whose refusal has nothing to do with its steps', async () => {
+    const goal = aGoal({ id: 10, dreamId: 1, title: 'Concept note', targetDate: '2027-01-31' });
+    vi.mocked(goalApi.updateGoal).mockResolvedValueOnce(goal).mockRejectedValue(new Error('No.'));
+    const { result } = renderHook(() => useTimelineReschedule('token', [], [], vi.fn(), { goals: [goal] }), { wrapper });
+    await act(() => result.current({ kind: 'goal', id: 10, targetDate: '2027-03-31' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText('Could not undo the change.')).toBeInTheDocument();
+  });
 });
