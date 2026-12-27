@@ -1,9 +1,9 @@
-import { shortDate } from '../../i18n/formatDate';
+import { shortDate, weekdayName } from '../../i18n/formatDate';
 import { Link } from 'react-router';
 import Box from '@mui/material/Box';
 import { Check, ChevronRight, Flag } from 'lucide-react';
 import { StatusChip } from '../common/StatusChip';
-import { currentLanguage, tr } from '../../i18n/translate';
+import { tr } from '../../i18n/translate';
 import type { Priority } from '../../types/vision';
 import { priorityLabels } from '../../utils/enumLabels';
 import { localDateIso } from '../../utils/localDate';
@@ -79,9 +79,8 @@ export function dueLabel(dueDate: string | null | undefined, today: string): { t
   }
   const [year, month, day] = dueDate.split('-').map(Number);
   const date = new Date(year, month - 1, day);
-  const locale = currentLanguage() === 'km' ? 'km-KH' : 'en-GB';
   if (days < 7) {
-    return { text: new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(date), tone: 'soon' };
+    return { text: weekdayName(date, 'short'), tone: 'soon' };
   }
   return { text: shortDate(dueDate), tone: 'later' };
 }

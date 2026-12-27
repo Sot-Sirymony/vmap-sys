@@ -824,7 +824,7 @@ export function TasksBoardPage() {
       <CrudModalForm
         editing={crud.editingId !== null}
         createLabel={tr('Create task')}
-        editTitle="Edit Task"
+        editTitle={tr('Edit Task')}
         form={crud.form}
         autoOpenCreate={autoOpenCreate}
         creating={createOpen && parents !== 'loading' && !parentFirst.missing}

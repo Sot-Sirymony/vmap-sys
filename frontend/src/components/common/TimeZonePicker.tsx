@@ -52,6 +52,9 @@ export function TimeZonePicker({ token }: Readonly<{ token: string | null }>) {
         value={zone || undefined}
         disabled={saving}
         getOptionLabel={zoneLabel}
+        // A press target of 44 px on a phone, with the room for it.
+        slotProps={{ popupIndicator: { sx: { width: { xs: 44, sm: 28 }, height: { xs: 44, sm: 28 } } } }}
+        sx={{ '&.MuiAutocomplete-root .MuiOutlinedInput-root': { pr: { xs: '52px', sm: '39px' } } }}
         noOptionsText={tr('No place found.')}
         onChange={(_event, next) => choose(next)}
         renderInput={(params) => (

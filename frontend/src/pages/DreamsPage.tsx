@@ -581,7 +581,7 @@ export function DreamsPage() {
       <CrudModalForm
         editing={crud.editingId !== null}
         createLabel={tr('Create dream')}
-        editTitle="Edit Dream"
+        editTitle={tr('Edit Dream')}
         form={crud.form}
         creating={flatCreateOpen && parents !== 'loading' && !parentFirst.missing}
         onCreatingChange={setFlatCreateOpen}
@@ -711,7 +711,7 @@ export function DreamsPage() {
               <p><RecordCode code={dream.code} /> · {countOf('goals', goalCounts.get(dream.id) ?? 0)} {tr('· Target')} {targetCell(dream)}</p>
               <div className="inline-meta">
                 {priorityCell(dream)}
-                {dream.letterRank && <span>Rank {dream.letterRank}</span>}
+                {dream.letterRank && <span>{tr('Rank {rank}', { rank: dream.letterRank })}</span>}
                 <span>{dreamTypeLabels[dream.dreamType]}</span>
               </div>
               {noteLine(dream.id)}

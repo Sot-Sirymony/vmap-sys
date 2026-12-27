@@ -36,7 +36,9 @@ public record AuthResponse(
         /** V126 (FR-126-12): travels with the session, so the first screen is already right. Null: never chosen. */
         @Nullable Boolean sidebarHidden,
         /** V111 (FR-111-01): the person's own time zone, so the first screen knows which day it is. Null: none saved. */
-        @Nullable String timeZone
+        @Nullable String timeZone,
+        /** V114 (FR-114-04): en or km, so the first page is already in it. Null: this account never had one. */
+        @Nullable String language
 ) implements SignInAnswer {
 
     public AuthResponse {

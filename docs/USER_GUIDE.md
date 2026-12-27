@@ -2576,3 +2576,11 @@ hours they are, and to move some. In **Move some**, **Pick a day** shows the nex
 
 **Go on where you stopped.** **Build my plan** lists your **Plans in progress**; **Continue** opens one where you left it. The Dream
 Coach, Close the day and Plan my day offer back what you had written or picked in the same tab.
+
+## Your language from the first page (V114)
+
+- Press **English** or **ខ្មែរ** at the top of any page before you sign in. What you typed stays, except passwords and codes.
+- After you sign in, VMS uses the language of your account on every device. To change it, press the switch before you sign in,
+  or choose it in **Account**.
+- Emails about your password and your account come in that language.
+- **Admins:** in **Add user** choose the **Language of the email**. Not sure? Leave **English and Khmer**.

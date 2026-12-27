@@ -6,13 +6,14 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { ApiError } from '../api/apiClient';
 import { resendSignInCode, verifySignIn } from '../api/twoFactorApi';
 import { AuthField } from '../components/common/AuthField';
-import { ErrorMessage } from '../components/common/ErrorMessage';
+import { ProblemMessage } from '../components/common/ProblemMessage';
 import { useAuth } from '../context/AuthContext';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { tr } from '../i18n/translate';
 import type { TwoFactorChallenge } from '../types/auth';
 import { saveDeviceToken } from '../utils/deviceToken';
 import { ICON_SIZE } from '../design/sizes';
+import type { Problem } from '../utils/problem';
 
 const RESEND_AFTER_SECONDS = 60;
 
@@ -31,7 +32,7 @@ export function TwoFactorChallengePage() {
   const [useRecovery, setUseRecovery] = useState(Boolean(state?.challenge?.emailUnavailable));
   const [code, setCode] = useState('');
   const [rememberDevice, setRememberDevice] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<Problem | null>(null);
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
   const [showLostHelp, setShowLostHelp] = useState(false);
@@ -61,7 +62,7 @@ export function TwoFactorChallengePage() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!challenge) return;
-    setError('');
+    setError(null);
     setNotice('');
     setLoading(true);
     try {
@@ -76,10 +77,10 @@ export function TwoFactorChallengePage() {
       navigate(state?.from ?? '/', { replace: true });
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 410) {
-        navigate('/login', { replace: true, state: { notice: tr('That sign-in step ended. Please sign in again.') } });
+        navigate('/login', { replace: true, state: { notice: 'That sign-in step ended. Please sign in again.' } });
         return;
       }
-      setError(caught instanceof Error ? tr(caught.message) : tr('Could not check the code.'));
+      setError({ error: caught, fallback: 'Could not check the code.' });
       setCode('');
     } finally {
       setLoading(false);
@@ -88,15 +89,15 @@ export function TwoFactorChallengePage() {
 
   async function handleResend() {
     if (!challenge) return;
-    setError('');
+    setError(null);
     try {
       const fresh = await resendSignInCode(challenge.challengeToken);
       setChallenge(fresh);
       setUseRecovery(fresh.emailUnavailable);
-      setNotice(fresh.emailUnavailable ? '' : tr('We sent a new code.'));
+      setNotice(fresh.emailUnavailable ? '' : 'We sent a new code.');
       setResendIn(RESEND_AFTER_SECONDS);
     } catch (caught) {
-      setError(caught instanceof Error ? tr(caught.message) : tr('Could not send a new code.'));
+      setError({ error: caught, fallback: 'Could not send a new code.' });
     }
   }
 
@@ -135,14 +136,14 @@ export function TwoFactorChallengePage() {
           control={<Checkbox checked={rememberDevice} onChange={(event) => setRememberDevice(event.target.checked)} />}
           label={tr('Remember this device for 30 days')}
         />
-        {notice && <p className="auth-status-note" role="status">{notice}</p>}
-        {error && <ErrorMessage message={error} />}
+        {notice && <p className="auth-status-note" role="status">{tr(notice)}</p>}
+        {error && <ProblemMessage problem={error} />}
         <div className="auth-actions">
           <button className="auth-submit" type="submit" disabled={loading || !code.trim()}>
             {loading ? tr('Checking...') : tr('Continue')}
           </button>
           <button className="auth-submit auth-submit--text" type="button"
-            onClick={() => { setUseRecovery(!useRecovery); setCode(''); setError(''); }}>
+            onClick={() => { setUseRecovery(!useRecovery); setCode(''); setError(null); }}>
             {useRecovery ? tr('Use a code instead') : tr('Use a recovery code')}
           </button>
           {isEmail && !useRecovery && (

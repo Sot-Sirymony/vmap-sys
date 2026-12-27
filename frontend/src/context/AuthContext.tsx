@@ -7,6 +7,7 @@ import { forgetOtherPersonsDevice, forgetThisDevice } from '../utils/deviceNotif
 import type { AuthResponse, AuthState, AuthUser } from '../types/auth';
 import type { AppearancePreferences } from '../types/preferences';
 import { setPersonZone } from '../utils/localDate';
+import { adoptAccountLanguage, forgetLanguageChoice } from '../i18n/languageChoice';
 import { clearAllDrafts } from '../utils/sessionDrafts';
 
 export type AuthContextValue = AuthState & {
@@ -163,6 +164,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [heldToken, setHeldToken] = useState<string | null>(null);
   const signIn = useRef<{ userId: number; held: string; tokens: Set<string> } | null>(null);
   const renewing = useRef<Promise<string | null> | null>(null);
+  // V114 (FR-114-04): the language of the account counts when the app opens and at sign-in, not at a later renewal.
+  const opening = useRef(true);
 
   const applyToken = useCallback((token: string | null, user: AuthUser | null, renewal = false) => {
     tokenRef.current = token;
@@ -186,6 +189,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearAllDrafts();
     resetSidebarVisibility();
     setPersonZone(null);
+    forgetLanguageChoice(!expired);
     tokenRef.current = null;
     signIn.current = null;
     setHeldToken(null);
@@ -212,6 +216,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
           receiveSidebarHidden(response.userId, response.sidebarHidden);
           setPersonZone(response.timeZone);
+          if (opening.current) adoptAccountLanguage(response.userId, response.language);
+          opening.current = false;
           applyToken(response.token, userOf(response), true);
           return response.token;
         })
@@ -303,6 +309,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       forgetOtherPersonsDevice(user.id);
       receiveSidebarHidden(user.id, response.sidebarHidden, true);
       setPersonZone(response.timeZone);
+      opening.current = false;
+      adoptAccountLanguage(user.id, response.language);
       if (response.refreshToken) {
         const stored: StoredSession = { refreshToken: response.refreshToken, user };
         (remember ? localStorage : sessionStorage).setItem(STORAGE_KEY, JSON.stringify(stored));
