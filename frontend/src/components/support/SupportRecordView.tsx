@@ -221,25 +221,27 @@ function titleOf(loaded: Loaded): string {
   }
 }
 
+async function placeOf(label: StandsOn['label'], to: string, read: () => Promise<{ title: string }>): Promise<StandsOn> {
+  return { label, to, title: (await read()).title };
+}
+
 /** Each is read by itself; one that cannot be read is left out, and the obstacle still shows. */
-async function readStandsOn(token: string, obstacle: Obstacle): Promise<StandsOn[]> {
-  const { relatedTaskId, relatedStepId, relatedGoalId, relatedDreamId } = obstacle;
+async function readStandsOn(token: string, { relatedTaskId: task, relatedStepId: step, relatedGoalId: goal, relatedDreamId: dream }: Obstacle) {
   const found = await Promise.allSettled([
-    relatedTaskId ? getTask(token, relatedTaskId).then(({ title }): StandsOn => ({ label: 'Task', title, to: `/tasks/${relatedTaskId}` })) : null,
-    relatedStepId ? getStep(token, relatedStepId).then(({ title }): StandsOn => ({ label: 'Step', title, to: `/steps/${relatedStepId}` })) : null,
-    relatedGoalId ? getGoal(token, relatedGoalId).then(({ title }): StandsOn => ({ label: 'Goal', title, to: `/goals/${relatedGoalId}` })) : null,
-    relatedDreamId ? getDream(token, relatedDreamId).then(({ title }): StandsOn => ({ label: 'Dream', title, to: `/dreams/${relatedDreamId}?edit=dream` })) : null,
+    ...(task ? [placeOf('Task', `/tasks/${task}`, () => getTask(token, task))] : []),
+    ...(step ? [placeOf('Step', `/steps/${step}`, () => getStep(token, step))] : []),
+    ...(goal ? [placeOf('Goal', `/goals/${goal}`, () => getGoal(token, goal))] : []),
+    ...(dream ? [placeOf('Dream', `/dreams/${dream}?edit=dream`, () => getDream(token, dream))] : []),
   ]);
-  return found.flatMap((answer) => (answer.status === 'fulfilled' && answer.value ? [answer.value] : []));
+  return found.flatMap((answer) => (answer.status === 'fulfilled' ? [answer.value] : []));
 }
 
 async function fetchRecord(token: string, kind: SupportKind, id: number): Promise<Loaded> {
   switch (kind) {
-    case 'obstacle':
-      {
-        const record = await getObstacle(token, id);
-        return { kind, record, standsOn: await readStandsOn(token, record) };
-      }
+    case 'obstacle': {
+      const record = await getObstacle(token, id);
+      return { kind, record, standsOn: await readStandsOn(token, record) };
+    }
     case 'helper':
       return { kind, record: await getHelper(token, id) };
     case 'partner':
