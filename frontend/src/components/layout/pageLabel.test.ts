@@ -31,7 +31,7 @@ describe('the name in the top bar (V98 FR-98-30)', () => {
     ['/partners', '', 'Who can help'],
     ['/helpers', '?category=KNOWLEDGE', 'Who can help'],
     ['/partners/12', '', 'Partner'],
-    ['/dreams/12', '', 'Dream'],
+    ['/dreams/12', '', 'Vision Map'],
     ['/plan', '', 'Plan checklist'],
     ['/plan/new', '', 'Build my plan'],
     ['/dreams/4/build', '', 'Build my plan'],

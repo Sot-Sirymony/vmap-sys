@@ -82,7 +82,7 @@ test('with the keyboard alone: pages first, then records; the open list of resul
 test('never shows a journal entry, an archived record or another person’s record (FR-98-25, NFR-98-02, AC-98-11)', async ({ page }) => {
   for (const text of ['helpful friend', 'stranger things', 'fair day']) {
     await searchFor(page, text);
-    await expect(page.getByText('No matches.')).toBeVisible();
+    await expect(page.getByText(`Nothing found for "${text}".`)).toBeVisible();
     await page.keyboard.press('Escape');
   }
 });
@@ -102,8 +102,7 @@ test.describe('on a phone', () => {
   test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
 
   test('the results fit and open by touch (NFR-98-06)', async ({ page }) => {
-    await page.getByRole('button', { name: 'Show sidebar' }).click();
-    await page.getByRole('button', { name: /^Search/ }).click();
+    await page.getByRole('banner').getByRole('button', { name: 'Search' }).click();
     await box(page).fill('compare');
     const option = page.getByRole('option', { name: /Compare loans/ });
     await expect(option).toBeVisible();

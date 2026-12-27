@@ -32,7 +32,6 @@ const EXCEPTIONS: [file: string, text: string, why: string][] = [
   ['components/growth/LogPage.tsx', "field.maxLength.toLocaleString('en')", 'a number'],
   ['components/report/ReportCommentaryCard.tsx', "text.length.toLocaleString('en-US')", 'a number'],
   ['components/report/ReportCommentaryCard.tsx', "MAX_SECTION.toLocaleString('en-US')", 'a number'],
-  ['components/layout/Header.tsx', 'Vision Map', 'the name of the app'],
   ['pages/ConnectPage.tsx', 'Vision Map', 'the name of the app'],
   ['layouts/AuthLayout.tsx', 'Vision Mapping Management System', 'the name of the app, as the logo shows it'],
   ['components/plan-builder/StepsStage.tsx', 'My steps do not reach this goal yet. Which result is a step still missing for?', 'sent to the AI, not shown'],
