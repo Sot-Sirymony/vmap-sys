@@ -100,14 +100,17 @@ export function BuildMyPlanPage() {
   const setupDone = setup !== null && setup.done >= setup.items.length;
   const setupTitle = setup ? t('Guided setup: {done} of {count} done', { done: setup.done, count: setup.items.length }) : '';
   const setupItems = setup && (
-    <Stack component="ol" spacing={1} sx={{ pl: 3, mt: 1, mb: 0 }}>
+    <Stack component="ol" spacing={{ xs: 0, sm: 1 }} sx={{ listStyle: 'none', pl: 1, mt: 1, mb: 0 }}>
       {setup.items.map((item) => (
-        <li key={item.key}>
-          <Typography variant="body2" component="span" sx={{ mr: 1 }} aria-label={item.done ? t('Done') : t('Not done')}>
+        <Box component="li" key={item.key} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Typography variant="body2" component="span" role="img" aria-label={item.done ? t('Done') : t('Not done')}>
             {item.done ? '✓' : '○'}
           </Typography>
-          <Link component={RouterLink} to={item.link}>{t(SETUP_LABELS[item.key] ?? item.key)}</Link>
-        </li>
+          {/* 44 px for a finger. */}
+          <Link component={RouterLink} to={item.link} sx={{ display: 'inline-flex', alignItems: 'center', minHeight: { xs: 44, sm: 0 } }}>
+            {t(SETUP_LABELS[item.key] ?? item.key)}
+          </Link>
+        </Box>
       ))}
     </Stack>
   );
@@ -211,7 +214,7 @@ function PlansInProgress({ token, drafts, onKept }: Readonly<{
                     <Typography variant="body2" color="text.secondary">
                       {t('Stage: {stage}', { stage: t(stage?.label ?? 'Your dream') })} · {t('Last changed {date}', { date: shortDate(draft.updatedAt) })}
                     </Typography>
-                    <Typography variant="body2" color={ending ? 'warning.main' : 'text.secondary'}>
+                    <Typography variant="body2" sx={{ color: ending ? 'var(--tint-warning-fg)' : 'text.secondary' }}>
                       {t(ending ? 'Will be deleted on {date}' : 'Kept until {date}', { date: shortDate(draft.expiresAt) })}
                     </Typography>
                   </Box>

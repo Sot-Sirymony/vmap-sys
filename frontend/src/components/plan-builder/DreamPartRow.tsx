@@ -40,7 +40,7 @@ const STATE_ICONS: Record<ClarityState, ReactNode> = {
   COULD_BE_CLEARER: <CircleDot size={ICON_SIZE.inline} aria-hidden />,
   MISSING: <Circle size={ICON_SIZE.inline} aria-hidden />,
 };
-const STATE_COLORS: Record<ClarityState, string> = { CLEAR: 'success.main', COULD_BE_CLEARER: 'warning.dark', MISSING: 'text.secondary' };
+const STATE_COLORS: Record<ClarityState, string> = { CLEAR: 'var(--tint-positive-fg)', COULD_BE_CLEARER: 'var(--tint-warning-fg)', MISSING: 'text.secondary' };
 
 /**
  * V56 (FR-56-01, FR-56-02, FR-56-05): one part of the dream card: its label,
@@ -66,7 +66,7 @@ export function DreamPartRow({ part, value, state, editing, saving, saved, faile
       return (
         <Box component="button" type="button" id={id} onClick={onStartEdit} aria-labelledby={`${labelId} ${id}`}
           aria-describedby={clear ? undefined : hintId}
-          sx={{ display: 'block', width: '100%', textAlign: 'left', font: 'inherit', color: value ? 'text.primary' : 'text.disabled',
+          sx={{ display: 'block', width: '100%', textAlign: 'left', font: 'inherit', color: value ? 'text.primary' : 'text.secondary',
             bgcolor: 'transparent', border: 1, borderColor: 'divider', borderRadius: 'var(--style-radius-control)', px: 1.25, py: 1, cursor: 'text',
             overflowWrap: 'anywhere', whiteSpace: 'pre-wrap', '&:hover': { borderColor: 'text.secondary' } }}>
           {shown || tr('Not written yet')}

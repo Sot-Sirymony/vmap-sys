@@ -9007,7 +9007,7 @@ export const km: Record<string, string> = {
   'Last changed {date}': 'កែប្រែចុងក្រោយ {date}',
   'Kept until {date}': 'រក្សាទុករហូតដល់ {date}',
   'Will be deleted on {date}': 'នឹងត្រូវលុបនៅ {date}',
-  'Continue the plan for {dream}': 'បន្តផែនការសម្រាប់ {dream}',
+  'Continue the plan for {dream}': 'បន្ត៖ ផែនការសម្រាប់ {dream}',
   'Keep it: {dream}': 'រក្សាទុក៖ {dream}',
   '"{dream}" is kept until {date}.': '«{dream}» ត្រូវបានរក្សាទុករហូតដល់ {date}។',
   'This plan could not be kept. Try again.': 'មិនអាចរក្សាផែនការនេះទុកបានទេ។ សូមព្យាយាមម្តងទៀត។',

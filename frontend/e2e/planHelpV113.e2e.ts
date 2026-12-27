@@ -172,6 +172,8 @@ test('what is typed to the assistant and on Start a dream is still there after l
 
   await page.goto('/plan/new');
   await expect(page.getByRole('heading', { name: 'Start a dream' })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Vision area' }).click();
+  await page.getByRole('option', { name: 'Career', exact: true }).click();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.getByRole('textbox', { name: /Your dream, in your own words/ }).fill('Teach a class about saving');
   await page.goto('/dreams');
