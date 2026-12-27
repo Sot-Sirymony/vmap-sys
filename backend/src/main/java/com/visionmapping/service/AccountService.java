@@ -111,6 +111,8 @@ public class AccountService {
             "report_coach_shares",
             "management_reports",
             "plan_builder_drafts",
+            // V108: the ids of an Excel import that can still be undone.
+            "excel_imports",
             "client_error_logs",
             "self_assessment_snapshots",
             "self_assessment_items",

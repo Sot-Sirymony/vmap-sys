@@ -23,6 +23,7 @@ const TESTED: Record<string, string> = {
   'components/common/CrudModalForm.tsx': SHARED,
   'components/common/RowActionsMenu.tsx': SHARED,
   'components/coaching/WhatChangedDialog.tsx': 'components/record-detail/RecordDetail.planFields.test.tsx',
+  'components/excel/UndoImport.tsx': 'pages/ImportExportPage.test.tsx',
   'components/growth/LifeAreaSelect.tsx': GROUPS,
   'components/inner-blockers/InnerBlockerList.tsx': GROUPS,
   'components/plan-builder/DatePreview.tsx': 'components/plan-builder/PlanBuilderV76When.test.tsx',
