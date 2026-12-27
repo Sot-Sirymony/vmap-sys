@@ -84,6 +84,7 @@ const NAMES = {
   // Look back. The kind of review is in the address: /reviews?type=WEEKLY.
   '/reviews': 'Reviews',
   '/reviews/history': 'Past reviews',
+  '/reviews/:reviewId': 'Review',
   '/streamline': 'Streamline',
   '/streamline/new': 'New Streamline review',
   '/streamline/:id': 'Streamline review',
@@ -112,6 +113,7 @@ const NAMES = {
   '/dream-coach': 'Dream Coach',
   // Settings and admin.
   '/import-export': 'Import / Export',
+  '/shared-by-me': 'Shared by me',
   '/issue-reports': 'Issue Reports',
   '/settings/account': 'Account',
   '/settings/security': 'Security',

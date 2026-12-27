@@ -37,8 +37,8 @@ const GROUP_TITLE: Record<Exclude<AgendaGroup, 'earlier'>, string> = {
  * tick circle of a task.
  */
 export function TimelineAgenda({
-  rows, markers, markerText, today, onOpen, renderActions, undated = [], work,
-}: SharedProps & { markers: TimelineMarker[]; markerText: (marker: TimelineMarker) => string; today: number; undated?: UndatedRow[]; work?: TimelineWork }) {
+  rows, markers, markerText, today, onOpen, renderActions, undated = [], work, readOnly = false,
+}: SharedProps & { readOnly?: boolean; markers: TimelineMarker[]; markerText: (marker: TimelineMarker) => string; today: number; undated?: UndatedRow[]; work?: TimelineWork }) {
   const { t } = useI18n();
   const [showEarlier, setShowEarlier] = useState(false);
   const weekEnd = weekEndDay(today);
@@ -70,13 +70,18 @@ export function TimelineAgenda({
     return parts.join(' · ');
   };
 
-  const name = (item: { kind: TimelineRow['kind']; code?: string | null; title: string; id: number }) => (
-    <button type="button" className="vm-list__title" onClick={() => onOpen(item as TimelineRow)}>
-      <span className="sr-only">{t(KIND_LABEL[item.kind])} </span>
-      {item.code && <><span className="vm-row-code"><RecordCode code={item.code} /></span><span className="sr-only"> · </span></>}
-      <span className={`vm-list__name vm-list__name--${item.kind}`}>{item.title}</span>
-    </button>
-  );
+  const name = (item: { kind: TimelineRow['kind']; code?: string | null; title: string; id: number }) => {
+    const words = (
+      <>
+        <span className="sr-only">{t(KIND_LABEL[item.kind])} </span>
+        {item.code && <><span className="vm-row-code"><RecordCode code={item.code} /></span><span className="sr-only"> · </span></>}
+        <span className={`vm-list__name vm-list__name--${item.kind}`}>{item.title}</span>
+      </>
+    );
+    // V108 (FR-108-29): on a shared plan a name opens nothing, so it is no button.
+    return readOnly ? <span className="vm-list__title vm-list__title--plain">{words}</span>
+      : <button type="button" className="vm-list__title" onClick={() => onOpen(item as TimelineRow)}>{words}</button>;
+  };
 
   const rowItem = (row: TimelineRow) => (
     <>

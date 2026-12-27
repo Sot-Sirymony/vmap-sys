@@ -262,6 +262,11 @@ public class ObstacleService {
         return mapper.toResponse(entity);
     }
 
+    /** V108 (FR-108-33): takes a helper off an obstacle again; nothing happens when it is not on it. */
+    public void removeHelper(Long obstacleId, Long helperId) {
+        lookup.obstacle(obstacleId).getHelperLinks().removeIf(link -> link.getHelper().getId().equals(helperId));
+    }
+
     /**
      * FR-61.2: a one-time personal marker, not a status change. Idempotent —
      * calling this again after it's already set changes nothing (BR-50).

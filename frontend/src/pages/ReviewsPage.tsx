@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link as RouterLink, Navigate, useSearchParams } from 'react-router';
+import { Link as RouterLink, Navigate, useNavigate, useSearchParams } from 'react-router';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -13,20 +13,14 @@ import { Loading } from '../components/common/Loading';
 import { MonthlySummaryPanel } from '../components/growth/MonthlySummaryPanel';
 import { WeeklySummaryPanel } from '../components/growth/WeeklySummaryPanel';
 import { DueReviewsCard } from '../components/reviews/DueReviewsCard';
+import { reviewTime, reviewTimeOrder, usefulLine } from '../components/reviews/reviewTime';
 import { useGuidedReviews } from '../components/reviews/useGuidedReviews';
 import { useAuth } from '../context/AuthContext';
 import { tr } from '../i18n/translate';
 import type { Dream, Review } from '../types/vision';
 import { PageSection } from './PageSection';
-import { reviewDay } from './ReviewsHistoryPage';
 
 const RECENT = 3;
-
-/** One line of a past review: the first line of its summary, or of what moved. */
-function firstLine(review: Review) {
-  const text = review.summary || review.completedTasks || review.lessonsLearned || '';
-  return text.split('\n').map((line) => line.trim()).find(Boolean) ?? '';
-}
 
 /**
  * V66 (GS-FR-30, GS-FR-31) and V81 (FR-81-23, FR-81-24, D-81-6): the weekly or
@@ -48,6 +42,7 @@ function ReviewTypePage({ type, week, onWeekChange }: Readonly<{
   type: 'WEEKLY' | 'MONTHLY'; week?: string; onWeekChange: (week: string) => void;
 }>) {
   const { token } = useAuth();
+  const navigate = useNavigate();
   const [reviews, setReviews] = useState<Review[] | null>(null);
   const [dreams, setDreams] = useState<Dream[]>([]);
   const [error, setError] = useState('');
@@ -76,7 +71,7 @@ function ReviewTypePage({ type, week, onWeekChange }: Readonly<{
 
   const recent = (reviews ?? [])
     .filter((review) => review.reviewType === type && !review.archived)
-    .sort((a, b) => b.reviewDate.localeCompare(a.reviewDate))
+    .sort((a, b) => reviewTimeOrder(b).localeCompare(reviewTimeOrder(a)))
     .slice(0, RECENT);
   const weekly = type === 'WEEKLY';
 
@@ -105,13 +100,14 @@ function ReviewTypePage({ type, week, onWeekChange }: Readonly<{
               {recent.map((review) => (
                 <Box component="li" key={review.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', py: 0.5 }}>
                   <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }}>
-                    <strong>{reviewDay(review)}</strong>
+                    <strong>{reviewTime(review)}</strong>
                     {' · '}{review.draft ? tr('Unfinished') : tr('Finished')}
-                    {firstLine(review) ? ` · ${firstLine(review)}` : ''}
+                    {usefulLine(review) ? ` · ${usefulLine(review)}` : ''}
                   </Typography>
-                  <Button variant="text" onClick={() => guided.open(review)}
-                    aria-label={review.draft ? tr('Continue the review of {date}', { date: reviewDay(review) })
-                      : tr('Open the review of {date}', { date: reviewDay(review) })}>
+                  {/* V108 (FR-108-12): a finished review opens for reading, an unfinished one in its form. */}
+                  <Button variant="text" onClick={() => (review.draft ? guided.open(review) : navigate(`/reviews/${review.id}`))}
+                    aria-label={review.draft ? tr('Continue the review of {date}', { date: reviewTime(review) })
+                      : tr('Open the review of {date}', { date: reviewTime(review) })}>
                     {review.draft ? tr('Continue') : tr('Open')}
                   </Button>
                 </Box>

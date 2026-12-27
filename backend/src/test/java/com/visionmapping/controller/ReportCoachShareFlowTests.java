@@ -100,6 +100,47 @@ class ReportCoachShareFlowTests {
         assertThat(read(send(get(base), cohort.coachToken, Map.of()))).isEmpty();
     }
 
+    /** V108 (FR-108-16 to FR-108-18, NFR-108-03, AC-108-10): plans, reports and the coach in one list, for their owner alone. */
+    @Test
+    void v108_sharedByMeListsEverythingThePersonSharesAndNothingToAnyoneElse() throws Exception {
+        Cohort cohort = cohortWithCoach();
+        String participant = register(email("shared-by-me"), cohort.code);
+        long reportId = finalReport(participant);
+        long dreamId = read(send(get("/api/dreams"), participant, Map.of())).get(0).get("id").asLong();
+        long planShare = created(send(post("/api/plan-shares"), participant, Map.of("dreamId", dreamId))).get("id").asLong();
+        long link = created(send(post("/api/reports/saved/" + reportId + "/shares"), participant, Map.of("expiresInDays", 7))).get("id").asLong();
+        send(put("/api/reports/saved/" + reportId + "/coach-share"), participant, Map.of()).andExpect(status().isOk());
+
+        JsonNode items = read(send(get("/api/v1/shared-by-me"), participant, Map.of()).andExpect(status().isOk()));
+        assertThat(items).extracting(item -> item.get("kind").asString()).containsExactlyInAnyOrder("PLAN", "REPORT", "COACH");
+        for (JsonNode item : items) {
+            boolean plan = item.get("kind").asString().equals("PLAN");
+            assertThat(item.get("recordId").asLong()).isEqualTo(plan ? dreamId : reportId);
+            assertThat(item.get("open").asBoolean()).isTrue();
+            assertThat(item.get("paused").asBoolean()).isFalse();
+            assertThat(item.has("token")).isFalse();
+            assertThat(item.get("sharedFor").isNull()).isEqualTo(!item.get("kind").asString().equals("COACH"));
+        }
+        // Neither another person nor the coach sees them here, and nobody without an account.
+        assertThat(read(send(get("/api/v1/shared-by-me"), register(email("someone"), null), Map.of()))).isEmpty();
+        assertThat(read(send(get("/api/v1/shared-by-me"), cohort.coachToken, Map.of()))).isEmpty();
+        mockMvc.perform(get("/api/v1/shared-by-me")).andExpect(status().isUnauthorized());
+
+        // An archived dream pauses its link; a stopped link is no longer open.
+        send(delete("/api/dreams/" + dreamId), participant, Map.of()).andExpect(status().isNoContent());
+        send(patch("/api/reports/saved/" + reportId + "/shares/" + link + "/revoke"), participant, Map.of()).andExpect(status().isOk());
+        for (JsonNode item : read(send(get("/api/v1/shared-by-me"), participant, Map.of()))) {
+            switch (item.get("kind").asString()) {
+                case "PLAN" -> {
+                    assertThat(item.get("id").asLong()).isEqualTo(planShare);
+                    assertThat(item.get("paused").asBoolean()).isTrue();
+                }
+                case "REPORT" -> assertThat(item.get("open").asBoolean()).isFalse();
+                default -> assertThat(item.get("sharedFor").asString()).isEqualTo("Coach");
+            }
+        }
+    }
+
     @Test
     void rmFr50_rmFr51_archivingOrLeavingTheCohortStopsTheShareAndOnlyACohortMemberCanShare() throws Exception {
         String loner = register(email("coach-share-loner"), null);

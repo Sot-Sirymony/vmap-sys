@@ -39,7 +39,7 @@ export function sourcePath(followUp: FollowUp): string {
     case 'CONTACT_POINT':
       return followUp.partnerId ? `/partners/${followUp.partnerId}` : '/partners';
     case 'REVIEW':
-      return followUp.reviewType === 'WEEKLY' ? `/reviews?type=WEEKLY&week=${followUp.reviewStart ?? ''}` : '/reviews/history';
+      return `/reviews/${followUp.sourceId}`;
     default:
       return '/communication';
   }

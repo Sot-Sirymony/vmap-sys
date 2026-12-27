@@ -38,6 +38,11 @@ export function shortDate(iso: string) {
   return formatDate(new Date(iso.length === 10 ? `${iso}T00:00:00` : iso));
 }
 
+/** V108 (FR-108-25): "Dec 24, 2026, 10:15", always with the year. */
+export function formatDateTime(date: Date) {
+  return `${formatDate(date, { year: true })}, ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
 /**
  * V125 (FR-125-21): two ISO dates as one range with the year once: "Dec 1 – 27, 2026", "Nov 3 – Dec 2, 2026". Khmer puts the
  * day first. A range over New Year names both years; one day is one date.

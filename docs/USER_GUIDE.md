@@ -587,6 +587,27 @@ sections, with its text in the boxes.
 - The next weekly review starts with **What you planned last week**. **Take into next week** moves what is still open.
 - **Next week's focus** stands above **This week's top 3** on Today for the whole week.
 
+**Past reviews (V108).** The list shows the time each review is about. Press it to read the review; **Change this review**
+opens the form, and **Print** gives a clean page. **Then and now** shows how your top 3, the tasks you made and your
+decisions stand today. Which page answers which question:
+
+| My question | Page | Where |
+|---|---|---|
+| How was my week or month? | Weekly Review, Monthly Review | Look back |
+| What did I write in March? | Past reviews | At the bottom of those two pages |
+| What have I learned? | Insights | Look back |
+| What can I leave out of a goal? | Streamline | Look back |
+| Is my plan on track, for someone else to read? | Management Report | A tab of Vision Map |
+| What did I report last time? | Reports | A tab of Vision Map |
+| Who can see my plan? | Shared by me | Account menu |
+| How do I get my data out? | Import / Export | Account menu |
+
+**What you share (V108).** The account menu has **Shared by me**: every link to a plan or a report, and every report your
+coach can open, with its end and how often it was opened. Every opening counts, also your own. **Stop** ends one at once;
+a new link has another address. You still make a link on the dream or the report. **What they will see** on the share form
+shows the page before there is a link. People who open your plan always see it as it is on that day, in English or Khmer,
+and can print it.
+
 ## Reports: write, finalise, share and look back (V51)
 
 V51 makes your reports easier to write and share, and turns the Reports tab into a history. Nothing about the
@@ -989,20 +1010,25 @@ Export downloads the current system data as an `.xlsx` workbook.
 Import adds the records in a workbook to your account. It works best with a workbook this app exported (you can add
 rows to it by hand).
 
-1. Choose an `.xlsx` file and start the import. Files with macros, files over 10 MB, and very large workbooks
-   (over 30 sheets or 5,000 rows on a sheet) are refused.
-2. First, the app saves a backup of your current data. If it cannot save the backup, nothing is imported.
-3. The app then adds the vision areas, dreams, goals, steps and tasks, then the obstacles and, if the workbook has
-   them, the helpers and the links between obstacles and helpers. Everything is added as new; nothing you already have
-   is changed.
-4. You see a summary: how many records were added from each sheet, how many rows were skipped and why, and any
-   warnings.
+1. Choose an `.xlsx` file. The app only looks at it and shows what it would add, which rows it would skip and why. Files
+   with macros, files over 10 MB, and very large workbooks (over 30 sheets or 5,000 rows on a sheet) are refused.
+2. When rows are already in your plan (same kind, same title, same place), choose **Leave them out** or **Add them again**.
+   New rows below a row that is left out go under the record you have. So you can bring your own export back in without
+   having your plan twice.
+3. Press **Add … records**. First, the app saves a backup of your current data. If it cannot save the backup, nothing is
+   imported.
+4. The app then adds the vision areas, dreams, goals, steps and tasks, then the obstacles and, if the workbook has
+   them, the helpers and the links between obstacles and helpers. Nothing you already have is changed.
+5. You see a summary: how many records were added, how many rows were left out or skipped and why.
+
+**Undo.** For 7 days the page lists your imports under **Imports you can undo**. **Undo** moves what an import added to the
+archive, where you can restore it. If you added something under those records since, the app says how much and asks first.
 
 Good to know:
 
 - To link a new row to its parent, give the parent's **ID** from the workbook or its **Code** (for example `G-002`).
 - A row with a missing required field (for example a task with no owner or due date) is skipped. So are its children.
-- A **Resolved** or **Accepted** obstacle is skipped, because the workbook does not hold its root cause or
+- A new **Resolved** or **Accepted** obstacle is skipped, because the workbook does not hold its root cause or
   alternatives. Add it in the app instead.
 - An obstacle on a dream or goal is imported with a warning. Choose a step for it on the Obstacles page.
 - Partners, messages, reviews and progress logs are not imported yet.
