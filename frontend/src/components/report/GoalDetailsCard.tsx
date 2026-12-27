@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { surface } from '../../design/surface';
+import { usePrinting } from '../../hooks/usePrinting';
 import { tr } from '../../i18n/translate';
 import type { ManagementReport } from '../../types/vision';
 import { goalChangeText, reportDate } from '../../utils/managementReport';
@@ -9,8 +10,6 @@ import { DataTable, type DataTableColumn } from '../common/DataTable';
 import { ProgressBar } from '../common/ProgressBar';
 import { Select } from '../common/Select';
 import { HEALTH_RANK, HealthWithReasons, ReportCardHead, type GoalRow } from './ReportSummaryParts';
-
-export const GOAL_DETAILS_ID = 'report-goal-details';
 
 function goalColumns(report: ManagementReport): DataTableColumn<GoalRow>[] {
   const comparison = report.comparison ?? null;
@@ -50,23 +49,38 @@ function goalColumns(report: ManagementReport): DataTableColumn<GoalRow>[] {
   ];
 }
 
+/** FR-125-31: every goal on paper, without sort buttons or pages. */
+function PrintedGoals({ rows, columns }: Readonly<{ rows: GoalRow[]; columns: DataTableColumn<GoalRow>[] }>) {
+  return (
+    <table className="report-print-table">
+      <thead><tr>{columns.map((column) => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.id}>{columns.map((column) => <td key={column.key}>{column.render(row)}</td>)}</tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 /**
  * V125 FR-125-23, FR-125-24: every goal in scope, sortable and in pages. The Goal choice narrows this table only; the
  * numbers above stay those of the whole report.
  */
-export function GoalDetailsCard({ report }: Readonly<{ report: ManagementReport }>) {
+export function GoalDetailsCard({ report, id }: Readonly<{ report: ManagementReport; id: string }>) {
   const [goalId, setGoalId] = useState('');
+  const printing = usePrinting();
   // A goal that left the report (another scope or filter) shows all goals again.
   const chosen = report.goals.some((goal) => String(goal.goalId) === goalId) ? goalId : '';
-  const rows: GoalRow[] = report.goals
-    .filter((goal) => !chosen || String(goal.goalId) === chosen)
-    .map((goal) => ({ ...goal, id: goal.goalId }));
+  const all: GoalRow[] = report.goals.map((goal) => ({ ...goal, id: goal.goalId }));
+  const rows = all.filter((goal) => !chosen || String(goal.goalId) === chosen);
+  const columns = goalColumns(report);
   return (
-    <Box component="section" id={GOAL_DETAILS_ID} tabIndex={-1} aria-label={tr('Goal details')} className="report-block report-goal-details"
+    <Box component="section" id={id} tabIndex={-1} aria-label={tr('Goal details')} className="report-block report-goal-details"
       sx={{ ...surface('card'), scrollMarginTop: '80px', '&:focus': { outline: 'none' }, '&:focus-visible': { outline: '3px solid var(--ring)' } }}>
       <ReportCardHead title={tr('Goal details')}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-          <Typography component="span" role="status" sx={{ fontSize: 'var(--font-meta)', color: 'var(--text-secondary)' }}>
+          <Typography component="span" role="status" className="no-print" sx={{ fontSize: 'var(--font-meta)', color: 'var(--text-secondary)' }}>
             {tr('{shown} of {total} goal(s)', { shown: rows.length, total: report.goals.length })}
           </Typography>
           {report.goals.length > 1 && (
@@ -79,7 +93,9 @@ export function GoalDetailsCard({ report }: Readonly<{ report: ManagementReport 
           )}
         </Box>
       </ReportCardHead>
-      <DataTable rows={rows} columns={goalColumns(report)} emptyMessage={tr('No goals in this scope.')} defaultSortKey="health" pageResetKey={chosen} />
+      {printing
+        ? <PrintedGoals rows={[...all].sort((a, b) => HEALTH_RANK[a.health] - HEALTH_RANK[b.health])} columns={columns} />
+        : <DataTable rows={rows} columns={columns} emptyMessage={tr('No goals in this scope.')} defaultSortKey="health" pageResetKey={chosen} />}
     </Box>
   );
 }
