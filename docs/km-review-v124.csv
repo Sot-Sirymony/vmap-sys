@@ -1,0 +1,5 @@
+"Section","English","Khmer draft","Reviewed Khmer (leave empty if the draft is right)","Comment"
+"Timeline","{title} (now {date})","{title} (ឥឡូវ {date})","",""
+"Timeline","These could not be put back: {items}.","មិនអាចដាក់ទាំងនេះទៅដូចដើមវិញបានទេ៖ {items}។","",""
+"Timeline","{title} could not move: {reason}","មិនអាចផ្លាស់ទី {title} បានទេ៖ {reason}","",""
+"Timeline","{title} has no date of its own to move.","{title} មិនមានកាលបរិច្ឆេទផ្ទាល់ខ្លួនសម្រាប់ផ្លាស់ទីទេ។","",""

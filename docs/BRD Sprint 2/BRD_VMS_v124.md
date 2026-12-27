@@ -22,7 +22,8 @@
 > **Pictures and prototype:** [assets/v124](assets/v124). The sample data in this copy was replaced with invented data,
 > because the repository is public and the original held a person's name and work items. Nothing else was changed.
 >
-> **Document ID:** BRD_VMS_v124 · **Status:** Draft. D-124-1 to D-124-8 are open; nothing is built ·
+> **Document ID:** BRD_VMS_v124 · **Status:** Building. On 27 Dec 2026 the product owner
+> asked to "implement all phases", which is read as option A for D-124-1 to D-124-8 ·
 > **Date:** 27 Dec 2026
 
 ---
@@ -195,14 +196,14 @@ interface styles in light and dark; the colour of the step icon on the Map (D-12
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-124-1 | How much to build? | **A.** All, in four building phases. **B.** Only the new look (phase 3). | **A** | |
-| D-124-2 | Which colours and font for the page? | **A.** The person's interface style and font, as answered for the Map in D-122-2. The default blue is already close to the prototype's: `#2855D9` since V123. **B.** The prototype's `#3658CE`, `#F6F8FC` and Inter, on this page only. | **A**: with B, Map and Timeline would differ again, and Khmer needs a second font | |
-| D-124-3 | What does the colour of a bar tell? | **A.** The level, as in the prototype: dream lavender, goal blue, step teal, task slate; Completed is green and Waiting amber. Added: Blocked is rose, late keeps its red end and word. The step icon on the Map changes from lavender to teal. **B.** As A, but the Map keeps its lavender step. **C.** Status and percentage, as today. | **A**: one colour for one level on both pages | |
-| D-124-4 | What do the zoom names mean? | **A.** Week 7 days, 2 weeks 14, Month one month, Quarter three months, Year twelve, and Fit plan. This month becomes Month. **B.** Only 2 weeks is added; the others stay as they are. | **A**: today "Week" shows 25 days and "Year" almost two years | |
-| D-124-5 | How do one dream and all dreams belong together? | **A.** Both addresses stay and look the same. The title of the card opens the list of dreams, with **All dreams** at the top. **B.** They stay two pages with different heads, as today. | **A**: this is the prototype's "All dreams", and old links work | |
-| D-124-6 | Can a task be completed on the Timeline? | **A.** Yes, with the round tick of the Map and its rules and Undo. **B.** No, only in the record, as today. | **A** | |
-| D-124-7 | What does a phone show? | **A.** Today's list (Late, This week, Next week, Later) with the new card, icons and tick. **B.** The prototype's small calendar. | **A**: more rows, late work first, large enough controls | |
-| D-124-8 | Are the two date defects found in V112 repaired here? | **A.** Yes, first: FR-112-04 and FR-112-05. **B.** They wait for V112. | **A**: V124 invites people to drag; a move must be right first | |
+| D-124-1 | How much to build? | **A.** All, in four building phases. **B.** Only the new look (phase 3). | **A** | A |
+| D-124-2 | Which colours and font for the page? | **A.** The person's interface style and font, as answered for the Map in D-122-2. The default blue is already close to the prototype's: `#2855D9` since V123. **B.** The prototype's `#3658CE`, `#F6F8FC` and Inter, on this page only. | **A**: with B, Map and Timeline would differ again, and Khmer needs a second font | A |
+| D-124-3 | What does the colour of a bar tell? | **A.** The level, as in the prototype: dream lavender, goal blue, step teal, task slate; Completed is green and Waiting amber. Added: Blocked is rose, late keeps its red end and word. The step icon on the Map changes from lavender to teal. **B.** As A, but the Map keeps its lavender step. **C.** Status and percentage, as today. | **A**: one colour for one level on both pages | A |
+| D-124-4 | What do the zoom names mean? | **A.** Week 7 days, 2 weeks 14, Month one month, Quarter three months, Year twelve, and Fit plan. This month becomes Month. **B.** Only 2 weeks is added; the others stay as they are. | **A**: today "Week" shows 25 days and "Year" almost two years | A |
+| D-124-5 | How do one dream and all dreams belong together? | **A.** Both addresses stay and look the same. The title of the card opens the list of dreams, with **All dreams** at the top. **B.** They stay two pages with different heads, as today. | **A**: this is the prototype's "All dreams", and old links work | A |
+| D-124-6 | Can a task be completed on the Timeline? | **A.** Yes, with the round tick of the Map and its rules and Undo. **B.** No, only in the record, as today. | **A** | A |
+| D-124-7 | What does a phone show? | **A.** Today's list (Late, This week, Next week, Later) with the new card, icons and tick. **B.** The prototype's small calendar. | **A**: more rows, late work first, large enough controls | A |
+| D-124-8 | Are the two date defects found in V112 repaired here? | **A.** Yes, first: FR-112-04 and FR-112-05. **B.** They wait for V112. | **A**: V124 invites people to drag; a move must be right first | A |
 
 ## 6. Functional Requirements
 

@@ -125,5 +125,55 @@ describe('useTimelineReschedule (TL-FR-39 to TL-FR-41)', () => {
       expect(stepApi.updateStep).toHaveBeenLastCalledWith('token', 20, expect.objectContaining({ targetDate: '2027-01-31' }));
       expect(reload).toHaveBeenCalled();
     });
+
+    describe('V124: start dates and Undo', () => {
+      const startGoal = { ...goal, startDate: '2026-12-01' };
+      const startStep = { ...step, startDate: '2026-12-05' };
+
+      it('moves the start and the target of a goal and its steps together, and one Undo puts both back (FR-124-26, FR-124-27)', async () => {
+        const { result } = renderHook(() => useTimelineReschedule('token', [startStep], [task], vi.fn(), { goals: [startGoal] }), { wrapper });
+        await act(() => result.current({ kind: 'shift', target: 'goal', id: 10, days: 3, withChildren: true }));
+        expect(goalApi.updateGoal).toHaveBeenLastCalledWith('token', 10, expect.objectContaining({ startDate: '2026-12-04', targetDate: '2027-04-03' }));
+        expect(stepApi.updateStep).toHaveBeenLastCalledWith('token', 20, expect.objectContaining({ startDate: '2026-12-08', targetDate: '2027-02-03' }));
+
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        await vi.waitFor(() => expect(goalApi.updateGoal).toHaveBeenLastCalledWith('token', 10, expect.objectContaining({ startDate: '2026-12-01', targetDate: '2027-03-31' })));
+        expect(stepApi.updateStep).toHaveBeenLastCalledWith('token', 20, expect.objectContaining({ startDate: '2026-12-05', targetDate: '2027-01-31' }));
+      });
+
+      it('moves a start date without a target date, and leaves an empty date empty', async () => {
+        const onlyStart = { ...step, startDate: '2026-12-05', targetDate: undefined };
+        const { result } = renderHook(() => useTimelineReschedule('token', [onlyStart], [], vi.fn()), { wrapper });
+        await act(() => result.current({ kind: 'shift', target: 'step', id: 20, days: 2, withChildren: false }));
+        expect(stepApi.updateStep).toHaveBeenLastCalledWith('token', 20, expect.objectContaining({ startDate: '2026-12-07', targetDate: undefined }));
+      });
+
+      it('says so when there is no date to move, and saves nothing', async () => {
+        const bare = { ...step, targetDate: undefined };
+        const { result } = renderHook(() => useTimelineReschedule('token', [bare], [], vi.fn()), { wrapper });
+        await expect(result.current({ kind: 'shift', target: 'step', id: 20, days: 2, withChildren: false }))
+          .rejects.toThrow('Search literature has no date of its own to move.');
+        expect(stepApi.updateStep).not.toHaveBeenCalled();
+      });
+
+      it('keeps undoing the others when one cannot be put back, and names that one with its date', async () => {
+        const reload = vi.fn();
+        const { result } = renderHook(() => useTimelineReschedule('token', [startStep], [task, second], reload), { wrapper });
+        await act(() => result.current({ kind: 'shift', target: 'step', id: 20, days: 5, withChildren: true }));
+        vi.mocked(taskApi.updateTask).mockRejectedValueOnce(new Error('No.'));
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        expect(await screen.findByText(/^These could not be put back: Summarise \(now Fri, Dec 25(, 2026)?\)\.$/)).toBeInTheDocument();
+        expect(stepApi.updateStep).toHaveBeenLastCalledWith('token', 20, expect.objectContaining({ startDate: '2026-12-05' }));
+        expect(reload).toHaveBeenCalledTimes(2);
+      });
+
+      it('does not say "Nothing was changed" when a refused move could not be put back', async () => {
+        vi.mocked(taskApi.updateTask).mockRejectedValueOnce(new Error('Too late.'));
+        vi.mocked(stepApi.updateStep).mockResolvedValueOnce(step).mockRejectedValueOnce(new Error('No.'));
+        const { result } = renderHook(() => useTimelineReschedule('token', [startStep], [task], vi.fn()), { wrapper });
+        await expect(result.current({ kind: 'shift', target: 'step', id: 20, days: 5, withChildren: true }))
+          .rejects.toThrow(/^Search PubMed could not move: Too late\. These could not be put back: Search literature \(now /);
+      });
+    });
   });
 });

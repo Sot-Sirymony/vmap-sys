@@ -40,6 +40,16 @@ Implements [BRD 125.0.0](BRD%20Sprint%202/BRD_VMS_v125.md), with option A of D-1
   nothing from elsewhere, and follows the same privacy list as the PDF.
 - **Fixed:** the download history shows a file right after it is downloaded, in every format.
 
+## 124.0.0 — The Timeline as a planning calendar (being built)
+
+Implements [BRD 124.0.0](BRD%20Sprint%202/BRD_VMS_v124.md), with option A of D-124-1 to D-124-8. No migration, no API
+change.
+
+- **Moving a goal or step is complete.** Its start date now moves with its target date; before, only the target date
+  moved. An empty date stays empty. **Shift + ← →** moves a goal or step whole, and asks about what is under it, as a
+  drag does.
+- **Undo tells the truth.** Everything that can be put back is put back; what cannot is named with the date it has now.
+
 ## 123.0.0 — One button and chip design (built; Khmer review and UAT to do)
 
 Implements [BRD 123.0.0](BRD%20Sprint%202/BRD_VMS_v123.md). No migration, no API change.

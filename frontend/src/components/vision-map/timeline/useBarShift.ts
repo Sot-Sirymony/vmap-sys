@@ -78,15 +78,15 @@ export function useBarShift({ enabled, pxPerDay, onCommit }: {
   }
 
   /**
-   * TL-FR-43: Shift + ← → moves a task a day (a step's or goal's end), Enter
-   * saves and Escape drops it. Returns true when the key was used.
+   * TL-FR-43: Shift + ← → moves a bar a day, Enter saves and Escape drops it.
+   * V124 (FR-124-26): a goal or step moves whole too, as when it is dragged. Returns true when the key was used.
    */
   function onKey(event: KeyboardEvent<HTMLElement>, row: TimelineRow) {
     if (movable(row) && event.shiftKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
       event.preventDefault();
       const step = event.key === 'ArrowRight' ? 1 : -1;
       const base = shift && shift.key === row.key ? shift.delta : 0;
-      setShift({ key: row.key, mode: row.kind === 'task' ? 'move' : 'end', delta: base + step, moved: true });
+      setShift({ key: row.key, mode: 'move', delta: base + step, moved: true });
       return true;
     }
     if (shift && shift.key === row.key && (event.key === 'Enter' || event.key === 'Escape')) {

@@ -165,6 +165,9 @@ describe('VisionMapTimeline (BRD 16.0.0 phase 4)', () => {
       const bar = region.getByRole('button', { name: /^Step S-001 Search literature/ });
       bar.focus();
       await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}{Enter}');
+      // V124 (FR-124-26): the keyboard moves a step whole, so it asks about its tasks, as a drag does.
+      await userEvent.click(await screen.findByRole('button', { name: 'Move only Search literature' }));
+      expect(refuse).toHaveBeenCalledWith({ kind: 'shift', target: 'step', id: 20, days: 1, withChildren: false });
       expect(await screen.findByRole('alert')).toHaveTextContent('The step must end on or before its goal (31 Mar 2027).');
       expect(bar).toHaveAccessibleName(/^Step S-001 Search literature, 5 Oct 2026 – 31 Jan 2027/);
     });
