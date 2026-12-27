@@ -59,6 +59,7 @@ export function CharacterLogPage() {
   return (
     <LogPage<CharacterEntry>
       name="character"
+      whenToUse="character-log"
       privacy="log"
       filters={filters}
       title={t('Character Log')}

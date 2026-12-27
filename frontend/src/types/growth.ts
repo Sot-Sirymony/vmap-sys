@@ -402,6 +402,15 @@ export type StepPathRequest = {
   plannedWeek?: string;
 };
 
+/** V107 (FR-107-28): where the person is on the path; a part without content is null or 0. */
+export type WhereIAm = {
+  nextLesson?: { number: number; title: string } | null;
+  weekAction?: { text: string; done: boolean } | null;
+  setbacksWithoutNextTry: number;
+  changesNotMade: number;
+  readyAgain?: { check: 'FULL' | 'PROFILE'; since: string } | null;
+};
+
 /** V107 (FR-107-11, FR-107-14): the entries that can lead to a task, and that task as it is now. */
 export type EntryTaskKind = 'SETBACK' | 'CRITICISM' | 'WEEK_ACTION' | 'FEAR';
 export type EntryTask = { entryId: number; taskId: number; title: string; status: WorkStatus; dueDate?: string | null; archived: boolean };

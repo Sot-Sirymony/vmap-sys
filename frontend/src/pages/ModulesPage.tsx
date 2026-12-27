@@ -9,7 +9,7 @@ import CardContent from '@mui/material/CardContent';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { getChainAssessments } from '../api/chainAssessmentApi';
-import { listModules } from '../api/moduleApi';
+import { completeModule, listModules } from '../api/moduleApi';
 import { Button } from '../components/common/Button';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
@@ -19,7 +19,9 @@ import type { LearningModuleSummary, ModuleStage, ModuleStatus } from '../types/
 import { useI18n } from '../i18n/I18nContext';
 import { PageSection } from './PageSection';
 import { HelpWithThis, PageAssistantProvider, PageHelpButton } from '../components/ai/page-assistant/PageAssistant';
-import { JourneyCard, ModuleNextCard } from '../components/modules/ModulesListHelpers';
+import { WhenToUse } from '../components/growth/WhenToUse';
+import { JourneyCard } from '../components/modules/ModulesListHelpers';
+import { WhereIAmCard } from '../components/modules/WhereIAmCard';
 import { can } from '../utils/permissions';
 import { ICON_SIZE } from '../design/sizes';
 
@@ -43,6 +45,10 @@ export function ModulesPage() {
   const [modules, setModules] = useState<LearningModuleSummary[] | null>(null);
   const [hasBaseline, setHasBaseline] = useState(true);
   const [error, setError] = useState('');
+  // V107 (FR-107-33): the lesson being finished here, what went wrong with it, and how many were.
+  const [finishing, setFinishing] = useState<number | null>(null);
+  const [finishError, setFinishError] = useState('');
+  const [finished, setFinished] = useState(0);
 
   const load = useCallback(async () => {
     if (!token) {
@@ -62,6 +68,21 @@ export function ModulesPage() {
     void load();
   }, [load]);
 
+  async function finish(number: number) {
+    if (!token) return;
+    setFinishing(number);
+    setFinishError('');
+    try {
+      await completeModule(token, number, [], language);
+      setFinished((count) => count + 1);
+      await load();
+    } catch (failure) {
+      setFinishError(failure instanceof Error ? t(failure.message) : t('Unable to save.'));
+    } finally {
+      setFinishing(null);
+    }
+  }
+
   const completed = modules?.filter((module) => module.status === 'COMPLETED').length ?? 0;
   const total = modules?.length ?? 0;
 
@@ -78,6 +99,8 @@ export function ModulesPage() {
         </Box>
       )}
     >
+      <WhenToUse page="modules" />
+      {token && <Box sx={{ mb: 2 }}><WhereIAmCard token={token} changed={finished} /></Box>}
       {error && <ErrorMessage message={error} onRetry={() => void load()} />}
       {!modules && !error && <Loading />}
       {modules && (
@@ -88,11 +111,8 @@ export function ModulesPage() {
             </Alert>
           )}
           {token && (
-            // V15 Phase 4 (AH-FR-13 to AH-FR-15): which module next, and the journey so far.
-            <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-              <Box sx={{ flex: '1 1 280px' }}><ModuleNextCard token={token} /></Box>
-              <Box sx={{ flex: '1 1 280px' }}><JourneyCard token={token} /></Box>
-            </Box>
+            // V15 Phase 4 (AH-FR-15): the journey so far.
+            <JourneyCard token={token} />
           )}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
             <HelpWithThis area="list" label={t('the Modules list')} />
@@ -124,6 +144,13 @@ export function ModulesPage() {
               <Card key={module.number} sx={module.status === 'LOCKED' ? { opacity: 0.65 } : undefined}>
                 {module.status === 'LOCKED' ? body : (
                   <CardActionArea onClick={() => navigate(`/modules/${module.number}`)}>{body}</CardActionArea>
+                )}
+                {module.planShowsIt && (
+                  <Box sx={{ px: 2, pb: 2, display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+                    <Typography variant="body2">{t('Your plan already shows this')}</Typography>
+                    <Button variant="secondary" disabled={finishing !== null} onClick={() => void finish(module.number)}>{t('Finish this lesson')}</Button>
+                    {finishError && <Alert severity="error">{finishError}</Alert>}
+                  </Box>
                 )}
               </Card>
             );

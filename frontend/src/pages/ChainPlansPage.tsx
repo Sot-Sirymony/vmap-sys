@@ -13,6 +13,7 @@ import Typography from '@mui/material/Typography';
 import Link from '@mui/material/Link';
 import { Link as RouterLink } from 'react-router';
 import { listChainPlans, saveChainPlan, setWeekActionDone } from '../api/growthApi';
+import { WhenToUse } from '../components/growth/WhenToUse';
 import { Button } from '../components/common/Button';
 import { Disclosure } from '../components/common/Disclosure';
 import { DraftRestoreBar } from '../components/common/DraftRestoreBar';
@@ -72,6 +73,7 @@ export function ChainPlansPage() {
 
   return (
     <PageSection title={t('Chain Plans')} subtitle={t('A plan for each barrier that holds you back, starting with your focus barrier')}>
+      <WhenToUse page="chain-plans" />
       <PrivacyLine kind="plan" />
       {loadError && <ErrorMessage message={loadError} onRetry={() => void load()} />}
       {!plans && !loadError && <Loading />}

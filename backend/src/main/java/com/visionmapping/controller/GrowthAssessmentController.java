@@ -6,7 +6,9 @@ import com.visionmapping.dto.request.GrowthRequests.ProfileAssessmentRequest;
 import com.visionmapping.dto.response.GrowthResponses.ChainFullCheckResponse;
 import com.visionmapping.dto.response.GrowthResponses.ChainPlanResponse;
 import com.visionmapping.dto.response.GrowthResponses.ProfileAssessmentResponse;
+import com.visionmapping.dto.response.GrowthResponses.WhereIAmResponse;
 import com.visionmapping.service.GrowthAssessmentService;
+import com.visionmapping.service.WhereIAmService;
 import com.visionmapping.web.ApiPaths;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** V66 (GS-FR-18, GS-FR-24, GS-FR-25): profile assessment, full chain check and chain plans. */
@@ -33,6 +36,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class GrowthAssessmentController {
 
     private final GrowthAssessmentService service;
+    private final WhereIAmService whereIAm;
+
+    @Operation(summary = "Where the user is on the path: next lesson, week action, open entries, a check to retake (V107)")
+    @GetMapping("/where-i-am")
+    public ResponseEntity<WhereIAmResponse> whereIAm(@RequestParam(defaultValue = "en") String language) {
+        return ResponseEntity.ok(whereIAm.mine(language));
+    }
 
     @Operation(summary = "Profile assessment history and when the next take opens")
     @GetMapping("/profile-assessments")
