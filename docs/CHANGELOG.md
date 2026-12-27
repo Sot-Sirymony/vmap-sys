@@ -118,6 +118,18 @@ Implements [BRD 108.0.0](BRD%20Sprint%202/BRD_VMS_v108.md), with option A of D-1
   behind "Show all 18 tasks".
 - **Contract:** only additions: `GET /shared-by-me`, `POST /plan-shares/preview`, `asOf` on a shared plan.
 
+### Phase 4: past reviews you can find and read (FR-108-10 to FR-108-15)
+
+- **Past reviews shows the time reviewed** ("Dec 21 – 27, 2026", "December 2026") and sorts by it. A review without a
+  summary shows the first line it has and "2 of 3 done" for its top 3.
+- **A finished review opens to read,** at an address of its own (`/reviews/12`), with only the answers given and links to
+  the items it names. **Change this review** opens its form. An unfinished review opens in its form, as before.
+- **Then and now** sets the plan of today beside the review: its top 3, the tasks made from it and, for a month, the
+  decision on each dream.
+- **Print** gives the review without menu and buttons.
+- **"Looking for something else?"** leads from Past reviews to the page that answers the question.
+- A task made from a review now links to that review.
+
 ## 125.0.0 — The Management Report as an executive dashboard (built; Khmer review and UAT to do)
 
 Implements [BRD 125.0.0](BRD%20Sprint%202/BRD_VMS_v125.md), with option A of D-125-1 to D-125-8. No migration.

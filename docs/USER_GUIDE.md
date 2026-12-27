@@ -587,6 +587,21 @@ sections, with its text in the boxes.
 - The next weekly review starts with **What you planned last week**. **Take into next week** moves what is still open.
 - **Next week's focus** stands above **This week's top 3** on Today for the whole week.
 
+**Past reviews (V108).** The list shows the time each review is about. Press it to read the review; **Change this review**
+opens the form, and **Print** gives a clean page. **Then and now** shows how your top 3, the tasks you made and your
+decisions stand today. Which page answers which question:
+
+| My question | Page | Where |
+|---|---|---|
+| How was my week or month? | Weekly Review, Monthly Review | Look back |
+| What did I write in March? | Past reviews | At the bottom of those two pages |
+| What have I learned? | Insights | Look back |
+| What can I leave out of a goal? | Streamline | Look back |
+| Is my plan on track, for someone else to read? | Management Report | A tab of Vision Map |
+| What did I report last time? | Reports | A tab of Vision Map |
+| Who can see my plan? | Shared by me | Account menu |
+| How do I get my data out? | Import / Export | Account menu |
+
 **What you share (V108).** The account menu has **Shared by me**: every link to a plan or a report, and every report your
 coach can open, with its end and how often it was opened. Every opening counts, also your own. **Stop** ends one at once;
 a new link has another address. You still make a link on the dream or the report. **What they will see** on the share form

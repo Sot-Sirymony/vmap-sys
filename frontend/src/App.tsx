@@ -71,6 +71,7 @@ const StreamlineStartPage = lazyPart(() => import('./pages/StreamlineListPage').
 const StreamlineReviewPage = lazyPart(() => import('./pages/StreamlineReviewPage').then((m) => ({ default: m.StreamlineReviewPage })));
 const InsightsPage = lazyPart(() => import('./pages/InsightsPage').then((m) => ({ default: m.InsightsPage })));
 const IssueReportsPage = lazyPart(() => import('./pages/IssueReportsPage').then((m) => ({ default: m.IssueReportsPage })));
+const ReviewReadPage = lazyPart(() => import('./pages/ReviewReadPage').then((m) => ({ default: m.ReviewReadPage })));
 const SharedByMePage = lazyPart(() => import('./pages/SharedByMePage').then((m) => ({ default: m.SharedByMePage })));
 const ImportExportPage = lazyPart(() => import('./pages/ImportExportPage').then((m) => ({ default: m.ImportExportPage })));
 const AppearanceSettingsPage = lazyPart(() => import('./pages/AppearanceSettingsPage').then((m) => ({ default: m.AppearanceSettingsPage })));
@@ -222,6 +223,7 @@ export function App() {
             <Route path="/reviews" element={<ReviewsPage />} />
             {/* V81 (FR-81-24, D-81-6): every past review; /reviews without a type opens it. */}
             <Route path="/reviews/history" element={<ReviewsHistoryPage />} />
+            <Route path="/reviews/:reviewId" element={<ReviewReadPage />} />
             {/* V27: the Streamline review (BRD 27). */}
             <Route path="/streamline" element={<StreamlineListPage />} />
             <Route path="/streamline/new" element={<StreamlineStartPage />} />

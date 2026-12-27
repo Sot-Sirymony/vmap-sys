@@ -37,3 +37,15 @@ For [BRD 108.0.0](BRD%20Sprint%202/BRD_VMS_v108.md). Built with the recommended 
 | Press **Stop** on Shared by me | It asks; after it the link says it has ended | ☐ |
 | Archive the other dream | The question says that its link stops working | ☐ |
 | Open a shared report on a phone | Summary and goal health first, "Show all … tasks" at the end | ☐ |
+
+## Past reviews
+
+| Do this | Expect | Pass |
+|---|---|---|
+| Open **Past reviews** and look for a week | Its dates, and what moved when there is no summary | ☐ |
+| Press the dates of a finished review | It opens to read, only answers that were given | ☐ |
+| Send yourself its address and open it signed out | After signing in the same review | ☐ |
+| Look at **Then and now** | Which of the three things are done, and the tasks made | ☐ |
+| Open a monthly review | Each decision, and the state of the dream now | ☐ |
+| Press **Print** | No menu, no buttons | ☐ |
+| Press **Looking for something else?** | The way to Reports for "What did I report last time?" | ☐ |

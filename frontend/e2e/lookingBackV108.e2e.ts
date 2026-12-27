@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { api, createSeedAccount, deleteSeedAccount, expectNoAccessibilityViolations, expectNoSidewaysScroll, settle, signIn, type Seed } from './support';
+import { api, createSeedAccount, deleteSeedAccount, expectNoAccessibilityViolations, expectNoSidewaysScroll, fillSignIn, settle, signIn, type Seed } from './support';
 
 /** BRD 108: reviews lead to the plan, against the real API. */
 
@@ -81,4 +81,32 @@ test('the review in Khmer on a phone fits and passes the accessibility check (NF
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/km-review-${section + 1}.png` });
     if (section < 4) await dialog.getByRole('button', { name: 'បន្ទាប់', exact: true }).click();
   }
+});
+
+test('a finished review has an address of its own, also after signing in (AC-108-06 to AC-108-09)', async ({ page }) => {
+  const review = await api<{ id: number }>(seed.token, '/reviews', 'POST', {
+    reviewType: 'QUARTERLY', reviewDate: '2026-11-15T09:00:00', completedTasks: 'Moved the budget forward', lessonsLearned: 'Ask earlier',
+  });
+  await page.goto(`/reviews/${review.id}`);
+  await expect(page).toHaveURL(/\/login/);
+  await fillSignIn(page, seed.email);
+  await expect(page).toHaveURL(new RegExp(`/reviews/${review.id}$`));
+  await expect(page.getByRole('heading', { level: 1, name: /^Quarterly review: Oct 1 – Dec 31, 2026$/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'What moved' })).toContainText('Moved the budget forward');
+  await expect(page.getByRole('region', { name: 'Summary' })).toHaveCount(0);
+  await expectNoAccessibilityViolations(page);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/read-review.png` });
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByRole('button', { name: 'Print' })).toBeHidden();
+  await expect(page.getByRole('link', { name: 'All past reviews' })).toBeHidden();
+  await page.emulateMedia({ media: 'screen' });
+
+  await page.getByRole('link', { name: 'All past reviews' }).click();
+  await page.getByRole('button', { name: 'Looking for something else?' }).click();
+  await expect(page.getByRole('link', { name: 'Shared by me' })).toBeVisible();
+  await expectNoAccessibilityViolations(page);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/past-reviews.png` });
+  await page.getByRole('link', { name: 'Oct 1 – Dec 31, 2026' }).click();
+  await page.getByRole('button', { name: 'Change this review' }).click();
+  await expect(page.getByRole('dialog', { name: 'Edit Review' })).toBeVisible();
 });

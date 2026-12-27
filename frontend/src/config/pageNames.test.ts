@@ -13,7 +13,7 @@ const SENDS_ON = ['/helpers/:category', '/dashboard'];
 
 const PRIVATE_PAGES = [
   '/partners/5', '/coach/participants/5', '/coach/participants/5/reports/6', '/coach/participants/5/streamline/6', '/journal',
-  '/daily-log', '/verses', '/reviews', '/reviews/history', '/communication', '/assessment', '/profile-assessment', '/work-style',
+  '/daily-log', '/verses', '/reviews', '/reviews/history', '/reviews/5', '/communication', '/assessment', '/profile-assessment', '/work-style',
   '/streamline/5', '/insights', '/character-log', '/relationship-log', '/criticism-log', '/setbacks', '/passion-check',
   '/vision-map/reports/5', '/shared/abc', '/shared-report/abc', '/dreams/5/build',
 ];
