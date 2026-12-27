@@ -569,7 +569,7 @@ function SidebarContents({ collapsed, onNavigate }: { collapsed: boolean; onNavi
   // Classic), never from the style's name.
   const { navShape } = useInterfaceStyle();
   const modern = navShape !== 'rect';
-  const [customising, setCustomising] = useState(false);
+  const { setCustomising } = useSidebarState();
 
   return (
     <Box component="nav" aria-label={tr('Sidebar')} sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
@@ -586,7 +586,6 @@ function SidebarContents({ collapsed, onNavigate }: { collapsed: boolean; onNavi
       <Box sx={{ p: 1, borderTop: '1px solid', borderColor: 'divider' }}>
         <NavUser collapsed={collapsed} modern={modern} onCustomise={() => setCustomising(true)} />
       </Box>
-      {customising && <CustomiseSidebarDialog onClose={() => setCustomising(false)} />}
     </Box>
   );
 }
@@ -603,7 +602,7 @@ const sidebarPaper = {
 } as const;
 
 export function Sidebar() {
-  const { open, mobileOpen, closeMobile } = useSidebarState();
+  const { open, mobileOpen, closeMobile, customising, setCustomising } = useSidebarState();
 
   return (
     <>
@@ -649,6 +648,7 @@ export function Sidebar() {
       >
         <SidebarContents collapsed={!open} onNavigate={() => {}} />
       </Drawer>
+      {customising && <CustomiseSidebarDialog onClose={() => setCustomising(false)} />}
     </>
   );
 }

@@ -4,8 +4,12 @@ import { CommandPalette } from '../common/CommandPalette';
 import { ShortcutHelp } from '../common/ShortcutHelp';
 import { useCommandPalette } from './command-palette-context';
 import { useOptionalSidebarState } from './sidebar-context';
+import { searchPageAt } from '../common/searchPages';
+import { rememberPage } from '../../utils/tabMemory';
 import { tr } from '../../i18n/translate';
 import { moveNavFocus, openFocusedNavItem, pressRowAction, pressUndo, toggleFocusedNavItem } from './navShortcuts';
+
+const SEEN_AFTER_MS = 300;
 
 const GO_TARGETS: Record<string, string> = {
   d: '/',
@@ -54,6 +58,14 @@ export function GlobalShortcuts() {
   const toggleSidebar = useOptionalSidebarState()?.toggle;
   const pendingGo = useRef<number | null>(null);
   const goArmed = useRef(false);
+
+  // V117 (FR-117-12): the last pages, for Search. A page that sends on at once, as / does to Today, was not seen.
+  useEffect(() => {
+    const page = searchPageAt(location.pathname, location.search);
+    if (!page) return undefined;
+    const seen = window.setTimeout(() => rememberPage(page), SEEN_AFTER_MS);
+    return () => window.clearTimeout(seen);
+  }, [location.pathname, location.search]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
