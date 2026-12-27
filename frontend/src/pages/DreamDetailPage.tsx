@@ -26,7 +26,6 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { ArchivedBelowNotice } from '../components/common/ArchivedBelowNotice';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
@@ -71,6 +70,9 @@ import { DreamEditDialog } from '../components/vision-map/DreamEditDialog';
 import { parseEditTarget, type TimelineKind } from '../utils/timeline';
 import { VisionMapTabs } from '../components/vision-map/VisionMapTabs';
 import { ChoiceChips, pageChoices, PageFilters, ViewMenu, type PageTools } from '../components/vision-map/tree/PageTools';
+import { useTimelineWork } from '../components/vision-map/timeline/useTimelineWork';
+import { carryView, storedView as storedTimelineView } from '../components/vision-map/timeline/timelineViewStore';
+import { planAddress } from '../components/vision-map/timeline/planAddress';
 import { KEEP_FOCUS } from '../components/layout/pageFocus';
 import { ICON_SIZE } from '../design/sizes';
 import { guidePath } from '../utils/planChain';
@@ -138,6 +140,8 @@ export function DreamDetailPage() {
   const [urlView, setUrlView] = useUrlFilter('view');
   const [storedView, setStoredView] = useStoredState<DreamView>('vision-map:dream-view', 'tree');
   const dreamView: DreamView = urlView === 'timeline' || urlView === 'tree' ? urlView : storedView;
+  // V124 (FR-124-30): Find stays when the view changes, and comes along from the Timeline of all dreams (FR-124-03).
+  const [find, setFind] = useState(() => (location.state as { find?: string } | null)?.find ?? '');
   const [editRequest, setEditRequest] = useState<{ kind: 'dream' | 'goal' | 'step' | 'task'; id: number; nonce: number } | null>(null);
   // TL-FR-02: the overview as cards. V38.16: or as a table. V49 (FR-49-01, R-02): a stored
   // "timeline" choice falls back to cards, with a one-time note pointing to the Timeline tab.
@@ -279,6 +283,8 @@ export function DreamDetailPage() {
   const dreamMarkers = useTimelineMarkers(token, singleDreamList, goals, steps, tasks, Boolean(selectedDream) && dreamView === 'timeline');
   // TL-FR-39 to TL-FR-41: dragged dates save like a form, then reload the map.
   const reschedule = useTimelineReschedule(token, steps, tasks, load, { goals, dreams });
+  const openOnMap = (kind: TimelineKind, id: number) => setEditRequest((current) => ({ kind, id, nonce: (current?.nonce ?? 0) + 1 }));
+  const work = useTimelineWork({ token, dreams, goals, steps, tasks, onChanged: load, onReschedule: reschedule, openRecord: openOnMap });
   // Add, archive and restore right on the timeline; Edit opens the tree's forms.
   const timelineActions = useTimelineActions({
     token,
@@ -461,8 +467,31 @@ export function DreamDetailPage() {
       setPanelOpenFor(panelOpen ? panelOpenFor.filter((id) => id !== selectedDream.id) : [...panelOpenFor, selectedDream.id]);
     },
   };
-  // Without the tree's row (on the timeline, or with no dream to show) they stand beside the dream picker.
-  const treeRowShown = shownView === 'tree' && Boolean(selectedDream) && !areaHasNoDreams;
+  // With no dream to show they stand beside the dream picker.
+  const dreamCardShown = Boolean(selectedDream) && !areaHasNoDreams;
+
+  /** V124 (FR-124-06): Clear all beside the chips. */
+  function clearPageFilters() {
+    setUrlFilters({ visionAreaId: '', priority: '', status: '' });
+    setShowArchived(false);
+    if (showHidden) setShowHidden(false);
+  }
+
+  /** FR-124-03: on the Timeline another dream opens there too, with the same zoom, Find and quick filters. */
+  function pickOnTimeline(id: number) {
+    if (selectedDream) carryView(id, storedTimelineView(selectedDream.id));
+    const params = new URLSearchParams(location.search);
+    params.set('view', 'timeline');
+    navigate(`/dreams/${id}?${params}`, { state: KEEP_FOCUS });
+  }
+
+  function pickAllOnTimeline() {
+    if (!selectedDream) return;
+    navigate(planAddress({
+      focus: selectedDream.id, ...storedTimelineView(selectedDream.id), find,
+      visionAreaId: filterVisionAreaId, priority: filterPriority, status: filterStatus, archived: showArchived, hidden: showHidden,
+    }), { state: KEEP_FOCUS });
+  }
 
   const supportCards = selectedDream && (
     <>
@@ -524,8 +553,8 @@ export function DreamDetailPage() {
           </CardContent>
         </Card>
       )}
-      {/* V122 (FR-122-01): with the tree, the dream card has the picker and the path. */}
-      {dreams.length > 0 && !overviewMode && !treeRowShown && (
+      {/* V122 (FR-122-01), V124 (FR-124-01): with a dream, its card has the picker and the path. */}
+      {dreams.length > 0 && !overviewMode && !dreamCardShown && (
         <div className="map-dream-bar">
           <label className="map-filter-dream">
             {tr('Dream')}
@@ -541,22 +570,8 @@ export function DreamDetailPage() {
               </Select>
             </FormControl>
           </label>
-          {!phoneTree && selectedDream && !areaHasNoDreams && (
-            <Breadcrumbs
-              crumbs={[
-                { label: tr('All dreams'), to: `/vision-map${location.search}` },
-                selectedArea
-                  ? { label: selectedArea.name, to: `/dreams?visionAreaId=${selectedArea.id}` }
-                  : { label: tr('Unassigned') },
-                { label: selectedDream.title },
-              ]}
-            />
-          )}
           {!phoneTree && (
             <>
-              {selectedDream && !areaHasNoDreams && (
-                <Button variant="secondary" onClick={() => navigate(`/vision-map/timeline?focus=${selectedDream.id}`)}>{tr('See with other dreams')}</Button>
-              )}
               <PageFilters page={pageTools} />
               <ViewMenu page={pageTools} />
               <ChoiceChips choices={pageChoices(pageTools)} />
@@ -682,29 +697,33 @@ export function DreamDetailPage() {
           <ArchivedBelowNotice key={selectedDream.id} token={token} kind="DREAM" id={selectedDream.id} dreamId={selectedDream.id} onChanged={load} />
         )}
         <HiddenBanner kind="DREAM" record={selectedDream} onChanged={load} />
-        {shownView === 'timeline' && (
-          <VisionMapTimeline
-            key={selectedDream.id}
-            showHidden={showHidden}
-            dream={selectedDream}
-            goals={goals}
-            steps={steps}
-            tasks={tasks}
-            markers={dreamMarkers}
-            onReschedule={reschedule}
-            onQuickAdd={timelineActions.addChild}
-            onArchive={timelineActions.archive}
-            onRestore={timelineActions.restore}
-            priorityFilter={filterPriority}
-            statusFilter={filterStatus}
-            onOpen={(kind, id) => setEditRequest((current) => ({ kind, id, nonce: (current?.nonce ?? 0) + 1 }))}
-          />
-        )}
-        {/* The tree stays mounted under the timeline: its edit forms are the
-            ones the timeline opens (TL-FR-27), so dates change in one place. */}
-        <Box sx={{ display: shownView === 'timeline' ? 'none' : 'block' }}>
         <VisionMapTree
           key={selectedDream.id}
+          find={find}
+          onFindChange={setFind}
+          timeline={shownView === 'timeline' ? {
+            onAddGoal: () => timelineActions.addChild(dreamTarget(selectedDream)),
+            render: (shared) => (
+              <VisionMapTimeline
+                showHidden={showHidden}
+                dream={selectedDream}
+                goals={goals}
+                steps={steps}
+                tasks={tasks}
+                markers={dreamMarkers}
+                shared={shared}
+                filters={{ page: pageTools, withArea: false, onClearAll: clearPageFilters }}
+                onReschedule={reschedule}
+                work={work}
+                onQuickAdd={timelineActions.addChild}
+                onArchive={timelineActions.archive}
+                onRestore={timelineActions.restore}
+                priorityFilter={filterPriority}
+                statusFilter={filterStatus}
+                onOpen={openOnMap}
+              />
+            ),
+          } : undefined}
           editRequest={editRequest}
           addRequest={addRequest}
           dream={selectedDream}
@@ -722,7 +741,11 @@ export function DreamDetailPage() {
           page={phoneTree ? undefined : pageTools}
           picker={{
             options: offered(areaDreams, selectedDream.id).map((dream) => ({ id: dream.id, label: `${dream.title}${dream.archived ? ' (archived)' : ''}` })),
-            onPick: (id) => navigate(`/dreams/${id}${location.search}`, { state: KEEP_FOCUS }),
+            onPick: shownView === 'timeline' ? pickOnTimeline : (id) => {
+              setFind('');
+              navigate(`/dreams/${id}${location.search}`, { state: KEEP_FOCUS });
+            },
+            onAll: shownView === 'timeline' ? pickAllOnTimeline : undefined,
             allDreams: `/vision-map${location.search}`,
             area: selectedArea ? `/dreams?visionAreaId=${selectedArea.id}` : '/dreams',
             onNewDream: () => openNewDream(selectedDream.visionAreaId),
@@ -738,7 +761,6 @@ export function DreamDetailPage() {
             },
           } : undefined}
         />
-        </Box>
         </Box>
         {wide && panelOpen && (
           <aside id="map-dream-panel" className="map-dream-panel" aria-label={tr('Dream panel')}>{supportCards}</aside>

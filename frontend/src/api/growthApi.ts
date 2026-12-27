@@ -1,7 +1,7 @@
 import { apiClient } from './apiClient';
 import type {
   ChainFullCheck, ChainPlan, ChainPlanRequest, CharacterEntry, CharacterRequest, CriticismEntry, CriticismRequest,
-  DailyEntryRequest, DailyLog, FocusScoreRequest, GoalGap, GoalGapRequest, StageHistory, GrowthDashboard, GrowthMetricsReport, GrowthSettings,
+  DailyEntryRequest, DailyLog, EntryTask, EntryTaskKind, FocusScoreRequest, GoalGap, GoalGapRequest, StageHistory, EntryPrivacy, GrowthDashboard, GrowthMetricsReport, GrowthSettings,
   MonthlySummary, PassionCheck,
   ProfileAssessment, RelationshipEntry, RelationshipRequest, SetbackRequest, Setback, SetupChecklist, StepPathRequest,
   TopThree, Verse, VerseRequest, WeeklySummary,
@@ -9,6 +9,10 @@ import type {
 import type { Dream, LearningModuleDetail, VisionStep } from '../types/vision';
 
 /** V66 (BRD 66.0.0): the personal growth tools. */
+
+function withArchived(path: string, includeArchived: boolean) {
+  return includeArchived ? `${path}?includeArchived=true` : path;
+}
 
 export function getDailyLog(token: string, date?: string) {
   return apiClient<DailyLog>(date ? `/daily-log?date=${date}` : '/daily-log', { token });
@@ -22,10 +26,11 @@ export function saveTimeZone(token: string, timeZone: string) {
   return apiClient<DailyLog>('/daily-log/time-zone', { method: 'PUT', token, body: JSON.stringify({ timeZone }) });
 }
 
-export function listVerses(token: string, q = '', visionAreaId?: number) {
+export function listVerses(token: string, q = '', visionAreaId?: number, includeArchived = false) {
   const params = new URLSearchParams();
   if (q) params.set('q', q);
   if (visionAreaId) params.set('visionAreaId', String(visionAreaId));
+  if (includeArchived) params.set('includeArchived', 'true');
   const query = params.toString();
   return apiClient<Verse[]>(query ? `/verses?${query}` : '/verses', { token });
 }
@@ -90,8 +95,8 @@ export function archiveGoalGap(token: string, id: number) {
   return apiClient<void>(`/growth/goal-gaps/${id}`, { method: 'DELETE', token });
 }
 
-export function listSetbacks(token: string) {
-  return apiClient<Setback[]>('/growth/setbacks', { token });
+export function listSetbacks(token: string, includeArchived = false) {
+  return apiClient<Setback[]>(withArchived('/growth/setbacks', includeArchived), { token });
 }
 
 export function createSetback(token: string, request: SetbackRequest) {
@@ -106,8 +111,8 @@ export function archiveSetback(token: string, id: number) {
   return apiClient<void>(`/growth/setbacks/${id}`, { method: 'DELETE', token });
 }
 
-export function listCriticism(token: string) {
-  return apiClient<CriticismEntry[]>('/growth/criticism-entries', { token });
+export function listCriticism(token: string, includeArchived = false) {
+  return apiClient<CriticismEntry[]>(withArchived('/growth/criticism-entries', includeArchived), { token });
 }
 
 export function createCriticism(token: string, request: CriticismRequest) {
@@ -122,8 +127,8 @@ export function archiveCriticism(token: string, id: number) {
   return apiClient<void>(`/growth/criticism-entries/${id}`, { method: 'DELETE', token });
 }
 
-export function listCharacter(token: string) {
-  return apiClient<CharacterEntry[]>('/growth/character-entries', { token });
+export function listCharacter(token: string, includeArchived = false) {
+  return apiClient<CharacterEntry[]>(withArchived('/growth/character-entries', includeArchived), { token });
 }
 
 export function createCharacter(token: string, request: CharacterRequest) {
@@ -138,8 +143,8 @@ export function archiveCharacter(token: string, id: number) {
   return apiClient<void>(`/growth/character-entries/${id}`, { method: 'DELETE', token });
 }
 
-export function listRelationships(token: string) {
-  return apiClient<RelationshipEntry[]>('/growth/relationship-entries', { token });
+export function listRelationships(token: string, includeArchived = false) {
+  return apiClient<RelationshipEntry[]>(withArchived('/growth/relationship-entries', includeArchived), { token });
 }
 
 export function createRelationship(token: string, request: RelationshipRequest) {
@@ -227,4 +232,49 @@ export function saveGrowthSettings(token: string, settings: Partial<GrowthSettin
 /** V67 (GW-FR-14): Growth metrics, for a YYYY-MM month (UTC); the last full month when left out. */
 export function getGrowthMetrics(token: string, month?: string) {
   return apiClient<GrowthMetricsReport>(`/admin/growth-metrics${month ? `?month=${month}` : ''}`, { token });
+}
+
+/** V107 (FR-107-01, FR-107-02): an archived entry comes back as it was. */
+export function restoreVerse(token: string, id: number) {
+  return apiClient<void>(`/verses/${id}/restore`, { method: 'POST', token });
+}
+
+export function restoreSetback(token: string, id: number) {
+  return apiClient<void>(`/growth/setbacks/${id}/restore`, { method: 'POST', token });
+}
+
+export function restoreCriticism(token: string, id: number) {
+  return apiClient<void>(`/growth/criticism-entries/${id}/restore`, { method: 'POST', token });
+}
+
+export function restoreCharacter(token: string, id: number) {
+  return apiClient<void>(`/growth/character-entries/${id}/restore`, { method: 'POST', token });
+}
+
+export function restoreRelationship(token: string, id: number) {
+  return apiClient<void>(`/growth/relationship-entries/${id}/restore`, { method: 'POST', token });
+}
+
+/** V107 (FR-107-08): who can read the person's private entries now. */
+export function getEntryPrivacy(token: string) {
+  return apiClient<EntryPrivacy>('/growth/privacy', { token });
+}
+
+/** V107 (FR-107-14): the tasks the entries of one kind led to. */
+export function listEntryTasks(token: string, kind: EntryTaskKind) {
+  return apiClient<EntryTask[]>(`/growth/entry-tasks/${kind}`, { token });
+}
+
+export function setEntryTask(token: string, kind: EntryTaskKind, entryId: number, taskId: number | null) {
+  return apiClient<void>(`/growth/entry-tasks/${kind}/${entryId}`, { method: 'PUT', token, body: JSON.stringify({ taskId }) });
+}
+
+/** V107 (FR-107-16): the planned change was made, today unless a day is given; false takes the date away. */
+export function setCriticismChangeMade(token: string, id: number, made: boolean, madeOn?: string) {
+  return apiClient<CriticismEntry>(`/growth/criticism-entries/${id}/change-made`, { method: 'PUT', token, body: JSON.stringify({ made, madeOn }) });
+}
+
+/** V107 (FR-107-17). */
+export function setWeekActionDone(token: string, weekActionId: number, done: boolean) {
+  return apiClient<ChainPlan[]>(`/growth/chain-week-actions/${weekActionId}/done`, { method: 'PUT', token, body: JSON.stringify({ done }) });
 }

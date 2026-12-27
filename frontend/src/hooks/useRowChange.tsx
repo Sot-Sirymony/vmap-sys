@@ -51,6 +51,8 @@ export function useRowChange(config: RowChangeConfig) {
   const [phases, setPhases] = useState<ReadonlyMap<string, RowPhase>>(new Map());
   const [notes, setNotes] = useState<ReadonlyMap<number, RowNote>>(new Map());
   const [rootCauseFor, setRootCauseFor] = useState<Waiting | null>(null);
+  /** V108: the newest change of each record, for an Undo beside it inside a dialog, where the message cannot be reached. */
+  const [undos, setUndos] = useState<ReadonlyMap<number, () => void>>(new Map());
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
 
   useEffect(() => {
@@ -171,6 +173,7 @@ export function useRowChange(config: RowChangeConfig) {
     }
     if (result.undo) {
       const entry = result.undo;
+      setUndos((current) => setIn(current, id, () => void undo(entry, record.title)));
       showToast(doneText(field, record.title, to), {
         key: `row-${kind}-${id}`, untilPageChange: true, action: { label: tr('Undo'), onClick: () => void undo(entry, record.title) },
       });
@@ -185,6 +188,7 @@ export function useRowChange(config: RowChangeConfig) {
       const [result] = await undoRecordChanges(token, [entry]);
       onSaved(result);
       note(result.id, undefined);
+      setUndos((current) => setIn(current, result.id, undefined));
       if (result.saved) showToast(tr('Undone: {title}', { title }), { kind: 'info' });
       else showToast(tr('"{title}" was changed elsewhere, so nothing was undone.', { title }), { kind: 'warning' });
     } catch (error) {
@@ -215,6 +219,7 @@ export function useRowChange(config: RowChangeConfig) {
     phase: (id: number, field: RecordField) => phases.get(keyOf(id, field)),
     note: (id: number) => notes.get(id),
     dismiss: (id: number) => note(id, undefined),
+    undoOf: (id: number) => undos.get(id),
   };
 }
 

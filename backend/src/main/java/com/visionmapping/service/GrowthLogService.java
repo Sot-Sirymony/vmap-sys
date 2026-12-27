@@ -1,5 +1,7 @@
 package com.visionmapping.service;
 
+import static com.visionmapping.service.support.ServiceSupport.findAllForUser;
+
 import com.visionmapping.dto.request.GrowthRequests.CharacterRequest;
 import com.visionmapping.dto.request.GrowthRequests.CriticismRequest;
 import com.visionmapping.dto.request.GrowthRequests.GoalGapRequest;
@@ -30,6 +32,7 @@ import com.visionmapping.repository.GoalGapRepository;
 import com.visionmapping.repository.PassionCheckRepository;
 import com.visionmapping.repository.RelationshipEntryRepository;
 import com.visionmapping.repository.SetbackAttemptRepository;
+import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.service.support.GrowthClock;
 import java.time.LocalDate;
@@ -148,8 +151,8 @@ public class GrowthLogService {
     // ---- Setbacks and attempts (GS-FR-23, BR-14) ----
 
     @Transactional(readOnly = true)
-    public List<SetbackResponse> setbacks() {
-        return setbackRepository.findByUser_IdAndArchivedFalse(lookup.userId()).stream()
+    public List<SetbackResponse> setbacks(ArchiveFilter filter) {
+        return findAllForUser(setbackRepository, lookup.userId(), filter).stream()
                 .sorted(Comparator.comparing(SetbackAttempt::getEntryDate).thenComparing(SetbackAttempt::getId).reversed())
                 .map(GrowthLogService::setback).toList();
     }
@@ -171,6 +174,11 @@ public class GrowthLogService {
         own(setbackRepository, id, SetbackAttempt::getUser, SetbackAttempt::isArchived).setArchived(true);
     }
 
+    /** V107 (FR-107-01, FR-107-02): brings an archived entry back as it was. */
+    public void restoreSetback(Long id) {
+        own(setbackRepository, id, SetbackAttempt::getUser, entry -> false).setArchived(false);
+    }
+
     private void fillSetback(SetbackAttempt entry, SetbackRequest request, AppUser user) {
         if ("COMPLETE".equals(request.status()) && (blankToNull(request.lesson()) == null || blankToNull(request.nextTry()) == null)) {
             throw new BusinessRuleException("Write the lesson and your next try before you mark this complete.");
@@ -188,14 +196,15 @@ public class GrowthLogService {
     static SetbackResponse setback(SetbackAttempt entry) {
         return new SetbackResponse(entry.getId(), entry.getGoal() == null ? null : entry.getGoal().getId(),
                 entry.getGoal() == null ? null : entry.getGoal().getTitle(), entry.getEntryDate(), entry.getWhatHappened(),
-                entry.getResult(), entry.getCauses(), entry.getLesson(), entry.getNextTry(), entry.getStatus());
+                entry.getResult(), entry.getCauses(), entry.getLesson(), entry.getNextTry(), entry.getStatus(),
+                entry.isArchived());
     }
 
     // ---- Criticism log (GS-FR-26) ----
 
     @Transactional(readOnly = true)
-    public List<CriticismResponse> criticism() {
-        return criticismRepository.findByUser_IdAndArchivedFalse(lookup.userId()).stream()
+    public List<CriticismResponse> criticism(ArchiveFilter filter) {
+        return findAllForUser(criticismRepository, lookup.userId(), filter).stream()
                 .sorted(Comparator.comparing(CriticismEntry::getEntryDate).thenComparing(CriticismEntry::getId).reversed())
                 .map(GrowthLogService::criticism).toList();
     }
@@ -228,6 +237,11 @@ public class GrowthLogService {
         own(criticismRepository, id, CriticismEntry::getUser, CriticismEntry::isArchived).setArchived(true);
     }
 
+    /** V107 (FR-107-01, FR-107-02): brings an archived entry back as it was. */
+    public void restoreCriticism(Long id) {
+        own(criticismRepository, id, CriticismEntry::getUser, entry -> false).setArchived(false);
+    }
+
     private void fillCriticism(CriticismEntry entry, CriticismRequest request, AppUser user) {
         entry.setEntryDate(dateOr(request.entryDate(), user));
         entry.setSource(request.source().trim());
@@ -238,14 +252,14 @@ public class GrowthLogService {
 
     static CriticismResponse criticism(CriticismEntry entry) {
         return new CriticismResponse(entry.getId(), entry.getEntryDate(), entry.getSource(), entry.getWhatSaid(),
-                entry.getUsefulPart(), entry.getChangePlanned(), entry.getChangeMadeOn());
+                entry.getUsefulPart(), entry.getChangePlanned(), entry.getChangeMadeOn(), entry.isArchived());
     }
 
     // ---- Character log (GS-FR-28) ----
 
     @Transactional(readOnly = true)
-    public List<CharacterResponse> character() {
-        return characterRepository.findByUser_IdAndArchivedFalse(lookup.userId()).stream()
+    public List<CharacterResponse> character(ArchiveFilter filter) {
+        return findAllForUser(characterRepository, lookup.userId(), filter).stream()
                 .sorted(Comparator.comparing(CharacterEntry::getEntryDate).thenComparing(CharacterEntry::getId).reversed())
                 .map(GrowthLogService::character).toList();
     }
@@ -267,6 +281,11 @@ public class GrowthLogService {
         own(characterRepository, id, CharacterEntry::getUser, CharacterEntry::isArchived).setArchived(true);
     }
 
+    /** V107 (FR-107-01, FR-107-02): brings an archived entry back as it was. */
+    public void restoreCharacter(Long id) {
+        own(characterRepository, id, CharacterEntry::getUser, entry -> false).setArchived(false);
+    }
+
     private void fillCharacter(CharacterEntry entry, CharacterRequest request, AppUser user) {
         entry.setEntryDate(dateOr(request.entryDate(), user));
         entry.setQuality(request.quality().trim());
@@ -277,14 +296,14 @@ public class GrowthLogService {
 
     static CharacterResponse character(CharacterEntry entry) {
         return new CharacterResponse(entry.getId(), entry.getEntryDate(), entry.getQuality(), entry.getSituation(),
-                entry.getWhatIDid(), entry.getResult());
+                entry.getWhatIDid(), entry.getResult(), entry.isArchived());
     }
 
     // ---- Relationship log (GS-FR-29) ----
 
     @Transactional(readOnly = true)
-    public List<RelationshipResponse> relationships() {
-        return relationshipRepository.findByUser_IdAndArchivedFalse(lookup.userId()).stream()
+    public List<RelationshipResponse> relationships(ArchiveFilter filter) {
+        return findAllForUser(relationshipRepository, lookup.userId(), filter).stream()
                 .sorted(Comparator.comparing(RelationshipEntry::getEntryDate).thenComparing(RelationshipEntry::getId).reversed())
                 .map(GrowthLogService::relationship).toList();
     }
@@ -307,6 +326,11 @@ public class GrowthLogService {
                 .setArchived(true);
     }
 
+    /** V107 (FR-107-01, FR-107-02): brings an archived entry back as it was. */
+    public void restoreRelationship(Long id) {
+        own(relationshipRepository, id, RelationshipEntry::getUser, entry -> false).setArchived(false);
+    }
+
     private void fillRelationship(RelationshipEntry entry, RelationshipRequest request, AppUser user) {
         entry.setEntryDate(dateOr(request.entryDate(), user));
         entry.setPerson(request.person().trim());
@@ -324,7 +348,7 @@ public class GrowthLogService {
     static RelationshipResponse relationship(RelationshipEntry entry) {
         return new RelationshipResponse(entry.getId(), entry.getEntryDate(), entry.getPerson(), entry.getWhatHappened(),
                 entry.isListenedFirst(), entry.isAnsweredGently(), entry.isAdmittedPart(), entry.isDidGood(), entry.getStatus(),
-                entry.getOutcome());
+                entry.getOutcome(), entry.isArchived());
     }
 
     // ---- Passion check (GS-FR-27, BR-15) ----

@@ -68,7 +68,9 @@ public class FollowUpUndoService {
             throw new BusinessRuleException(CHANGED);
         }
         List<FollowUpAction> history = repository.findForSource(lookup.userId(), row.getSourceType(), row.getSourceId(), row.getParentId());
-        if (!history.get(history.size() - 1).getId().equals(row.getId())) {
+        // V108: the lines of a review stand on their own, so any of its new actions can be undone, not only the newest.
+        boolean ownLine = row.getSourceType() == FollowUpSourceType.REVIEW;
+        if (!ownLine && !history.get(history.size() - 1).getId().equals(row.getId())) {
             throw new BusinessRuleException(NOT_LATEST);
         }
         FollowUpAction previous = history.size() > 1 ? history.get(history.size() - 2) : null;
@@ -129,6 +131,9 @@ public class FollowUpUndoService {
                         link.setHelpStatus(HelpStatus.valueOf(before));
                     }
                 }
+            }
+            case REVIEW -> {
+                // V108 (BR-108-2): the review is as it was written; there is nothing to put back.
             }
             case CONTACT_POINT -> {
                 // Agreed points are made with their contact log; their tasks are archived, not undone.

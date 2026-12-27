@@ -5429,6 +5429,85 @@
         }
       }
     },
+    "/api/v1/nav/visibility" : {
+      "put" : {
+        "tags" : [ "Sidebar" ],
+        "summary" : "Show or hide the sidebar (V126 FR-126-10)",
+        "operationId" : "saveVisibility",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SidebarVisibilityRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SidebarVisibilityResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/nav/preferences" : {
       "get" : {
         "tags" : [ "Sidebar" ],
@@ -7731,6 +7810,96 @@
                 }
               }
             }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/entry-tasks/{kind}/{id}" : {
+      "put" : {
+        "tags" : [ "Growth logs" ],
+        "summary" : "Remember or forget the task an entry led to (V107)",
+        "operationId" : "set",
+        "parameters" : [ {
+          "name" : "kind",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "SETBACK", "CRITICISM", "WEEK_ACTION", "FEAR" ]
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EntryTaskRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
           },
           "400" : {
             "description" : "The request is not valid; errors lists the fields",
@@ -13466,6 +13635,14 @@
             "format" : "int64",
             "exclusiveMinimum" : 0
           }
+        }, {
+          "name" : "includeArchived",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "200" : {
@@ -13557,6 +13734,78 @@
                 }
               }
             }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/verses/{id}/restore" : {
+      "post" : {
+        "tags" : [ "Verses" ],
+        "summary" : "Restore an archived verse (V107)",
+        "operationId" : "restore_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
           },
           "400" : {
             "description" : "The request is not valid; errors lists the fields",
@@ -13874,7 +14123,7 @@
       "post" : {
         "tags" : [ "Tasks" ],
         "summary" : "Restore an archived task",
-        "operationId" : "restore_1",
+        "operationId" : "restore_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -15260,7 +15509,7 @@
       "post" : {
         "tags" : [ "Streamline reviews" ],
         "summary" : "Bring back an item cut in the review",
-        "operationId" : "restore_2",
+        "operationId" : "restore_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -16798,7 +17047,7 @@
       "post" : {
         "tags" : [ "Steps" ],
         "summary" : "Restore an archived step",
-        "operationId" : "restore_3",
+        "operationId" : "restore_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -17214,7 +17463,7 @@
       "post" : {
         "tags" : [ "Self-assessment items" ],
         "summary" : "Restore an archived self-assessment item",
-        "operationId" : "restore_4",
+        "operationId" : "restore_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -17537,7 +17786,7 @@
       "post" : {
         "tags" : [ "Reviews" ],
         "summary" : "Restore an archived review",
-        "operationId" : "restore_5",
+        "operationId" : "restore_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -19495,7 +19744,7 @@
       "post" : {
         "tags" : [ "Partners" ],
         "summary" : "Restore an archived partner",
-        "operationId" : "restore_6",
+        "operationId" : "restore_7",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -19825,7 +20074,7 @@
       "post" : {
         "tags" : [ "Obstacles" ],
         "summary" : "Restore an archived obstacle",
-        "operationId" : "restore_7",
+        "operationId" : "restore_8",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -20410,7 +20659,7 @@
       "post" : {
         "tags" : [ "Milestones" ],
         "summary" : "Restore an archived milestone (V54 Undo)",
-        "operationId" : "restore_8",
+        "operationId" : "restore_9",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -20647,7 +20896,7 @@
       "post" : {
         "tags" : [ "Issue reports" ],
         "summary" : "Restore an archived issue report",
-        "operationId" : "restore_9",
+        "operationId" : "restore_10",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -20914,7 +21163,7 @@
       "post" : {
         "tags" : [ "Inner blockers" ],
         "summary" : "Restore an archived inner blocker",
-        "operationId" : "restore_10",
+        "operationId" : "restore_11",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21321,7 +21570,7 @@
       "post" : {
         "tags" : [ "Ideal partner profiles" ],
         "summary" : "Restore an archived ideal partner profile",
-        "operationId" : "restore_11",
+        "operationId" : "restore_12",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21579,7 +21828,7 @@
       "post" : {
         "tags" : [ "Helpers" ],
         "summary" : "Restore an archived helper",
-        "operationId" : "restore_12",
+        "operationId" : "restore_13",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21914,7 +22163,7 @@
       "post" : {
         "tags" : [ "Habits" ],
         "summary" : "Restore an archived habit",
-        "operationId" : "restore_13",
+        "operationId" : "restore_14",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21987,6 +22236,15 @@
         "tags" : [ "Growth logs" ],
         "summary" : "List the user's setback or attempts",
         "operationId" : "listSetback",
+        "parameters" : [ {
+          "name" : "includeArchived",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -22131,11 +22389,92 @@
         }
       }
     },
+    "/api/v1/growth/setbacks/{id}/restore" : {
+      "post" : {
+        "tags" : [ "Growth logs" ],
+        "summary" : "Restore an archived setback or attempt (V107)",
+        "operationId" : "restoreSetback",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/growth/relationship-entries" : {
       "get" : {
         "tags" : [ "Growth logs" ],
         "summary" : "List the user's relationship entrys",
         "operationId" : "listRelationship",
+        "parameters" : [ {
+          "name" : "includeArchived",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -22226,6 +22565,78 @@
                 }
               }
             }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/relationship-entries/{id}/restore" : {
+      "post" : {
+        "tags" : [ "Growth logs" ],
+        "summary" : "Restore an archived relationship entry (V107)",
+        "operationId" : "restoreRelationship",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
           },
           "400" : {
             "description" : "The request is not valid; errors lists the fields",
@@ -22590,6 +23001,15 @@
         "tags" : [ "Growth logs" ],
         "summary" : "List the user's criticism entrys",
         "operationId" : "listCriticism",
+        "parameters" : [ {
+          "name" : "includeArchived",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -22734,11 +23154,92 @@
         }
       }
     },
+    "/api/v1/growth/criticism-entries/{id}/restore" : {
+      "post" : {
+        "tags" : [ "Growth logs" ],
+        "summary" : "Restore an archived criticism entry (V107)",
+        "operationId" : "restoreCriticism",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/growth/character-entries" : {
       "get" : {
         "tags" : [ "Growth logs" ],
         "summary" : "List the user's character entrys",
         "operationId" : "listCharacter",
+        "parameters" : [ {
+          "name" : "includeArchived",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -22829,6 +23330,78 @@
                 }
               }
             }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/character-entries/{id}/restore" : {
+      "post" : {
+        "tags" : [ "Growth logs" ],
+        "summary" : "Restore an archived character entry (V107)",
+        "operationId" : "restoreCharacter",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
           },
           "400" : {
             "description" : "The request is not valid; errors lists the fields",
@@ -23195,7 +23768,7 @@
       "post" : {
         "tags" : [ "Gratitude entries" ],
         "summary" : "Restore an archived gratitude entry",
-        "operationId" : "restore_14",
+        "operationId" : "restore_15",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -23594,7 +24167,7 @@
       "post" : {
         "tags" : [ "Goals" ],
         "summary" : "Restore an archived goal",
-        "operationId" : "restore_15",
+        "operationId" : "restore_16",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -23762,7 +24335,7 @@
           "required" : false,
           "schema" : {
             "type" : "string",
-            "enum" : [ "OBSTACLE", "OBSTACLE_HELPER", "PARTNER", "MESSAGE", "CONTACT_POINT" ]
+            "enum" : [ "OBSTACLE", "OBSTACLE_HELPER", "PARTNER", "MESSAGE", "CONTACT_POINT", "REVIEW" ]
           }
         }, {
           "name" : "sourceId",
@@ -24325,7 +24898,7 @@
       "post" : {
         "tags" : [ "Fear entries" ],
         "summary" : "Restore an archived fear entry",
-        "operationId" : "restore_16",
+        "operationId" : "restore_17",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -24710,7 +25283,7 @@
       "post" : {
         "tags" : [ "Dreams" ],
         "summary" : "Restore an archived dream",
-        "operationId" : "restore_17",
+        "operationId" : "restore_18",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -25737,7 +26310,7 @@
       "post" : {
         "tags" : [ "Communication messages" ],
         "summary" : "Restore an archived message",
-        "operationId" : "restore_18",
+        "operationId" : "restore_19",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -29041,7 +29614,7 @@
       "post" : {
         "tags" : [ "Archive" ],
         "summary" : "Restore records with what was archived with them, or whole groups, and answer what came back",
-        "operationId" : "restore_19",
+        "operationId" : "restore_20",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -35041,7 +35614,7 @@
       "post" : {
         "tags" : [ "Admin: cohorts" ],
         "summary" : "Restore an archived cohort",
-        "operationId" : "restore_20",
+        "operationId" : "restore_21",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -38580,7 +39153,7 @@
       "patch" : {
         "tags" : [ "Saved reports" ],
         "summary" : "Restore an archived report",
-        "operationId" : "restore_21",
+        "operationId" : "restore_22",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -42984,6 +43557,105 @@
         }
       }
     },
+    "/api/v1/reports/saved/{id}.html" : {
+      "get" : {
+        "tags" : [ "Saved reports" ],
+        "summary" : "Download a final report as a web page",
+        "operationId" : "html",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        }, {
+          "name" : "language",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "en|km"
+          }
+        }, {
+          "name" : "sections",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "COMMENTARY", "SUMMARY", "GOAL_HEALTH", "DETAILS", "BLOCKERS", "CHANGES", "NEXT_ACTIONS", "SUPPORT" ]
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "text/html;charset=UTF-8" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/reports/saved/series" : {
       "get" : {
         "tags" : [ "Saved reports" ],
@@ -45975,6 +46647,75 @@
         }
       }
     },
+    "/api/v1/growth/privacy" : {
+      "get" : {
+        "tags" : [ "Growth logs" ],
+        "summary" : "Who can read the user's private entries now (V107)",
+        "operationId" : "privacy",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PrivacyResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/growth/monthly" : {
       "get" : {
         "tags" : [ "Growth summaries" ],
@@ -45995,6 +46736,87 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/MonthlySummaryResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/entry-tasks/{kind}" : {
+      "get" : {
+        "tags" : [ "Growth logs" ],
+        "summary" : "List the tasks the user's entries of one kind led to (V107)",
+        "operationId" : "list_33",
+        "parameters" : [ {
+          "name" : "kind",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "SETBACK", "CRITICISM", "WEEK_ACTION", "FEAR" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/EntryTaskResponse"
+                  }
                 }
               }
             }
@@ -49018,7 +49840,7 @@
       "get" : {
         "tags" : [ "Attitude check-ins" ],
         "summary" : "List attitude check-ins, newest first, one page at a time",
-        "operationId" : "list_33",
+        "operationId" : "list_34",
         "parameters" : [ {
           "name" : "pageable",
           "in" : "query",
@@ -50433,7 +51255,7 @@
       "get" : {
         "tags" : [ "Admin: modules" ],
         "summary" : "List the modules' content",
-        "operationId" : "list_34",
+        "operationId" : "list_35",
         "parameters" : [ {
           "name" : "language",
           "in" : "query",
@@ -54244,6 +55066,9 @@
           },
           "verseText" : {
             "type" : "string"
+          },
+          "archived" : {
+            "type" : "boolean"
           }
         }
       },
@@ -55663,6 +56488,50 @@
           },
           "note" : {
             "type" : "string"
+          },
+          "dreamStatus" : {
+            "type" : "string"
+          },
+          "dreamArchived" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "ReviewFollowUpResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "line" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "recordId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "done" : {
+            "type" : "boolean"
+          },
+          "archived" : {
+            "type" : "boolean"
           }
         }
       },
@@ -55782,6 +56651,12 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/ReviewDreamDecisionResponse"
+            }
+          },
+          "followUps" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewFollowUpResponse"
             }
           }
         }
@@ -57389,6 +58264,23 @@
           }
         }
       },
+      "SidebarVisibilityRequest" : {
+        "type" : "object",
+        "properties" : {
+          "hidden" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "hidden" ]
+      },
+      "SidebarVisibilityResponse" : {
+        "type" : "object",
+        "properties" : {
+          "hidden" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "SidebarPreferencesRequest" : {
         "type" : "object",
         "properties" : {
@@ -58053,6 +58945,9 @@
           },
           "status" : {
             "type" : "string"
+          },
+          "archived" : {
+            "type" : "boolean"
           }
         }
       },
@@ -58131,6 +59026,9 @@
           },
           "outcome" : {
             "type" : "string"
+          },
+          "archived" : {
+            "type" : "boolean"
           }
         }
       },
@@ -58475,6 +59373,16 @@
         },
         "required" : [ "closed" ]
       },
+      "EntryTaskRequest" : {
+        "type" : "object",
+        "properties" : {
+          "taskId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        }
+      },
       "CriticismRequest" : {
         "type" : "object",
         "properties" : {
@@ -58531,6 +59439,9 @@
           "changeMadeOn" : {
             "type" : "string",
             "format" : "date"
+          },
+          "archived" : {
+            "type" : "boolean"
           }
         }
       },
@@ -58599,6 +59510,9 @@
           },
           "result" : {
             "type" : "string"
+          },
+          "archived" : {
+            "type" : "boolean"
           }
         }
       },
@@ -63635,7 +64549,7 @@
         "properties" : {
           "sourceType" : {
             "type" : "string",
-            "enum" : [ "OBSTACLE", "OBSTACLE_HELPER", "PARTNER", "MESSAGE", "CONTACT_POINT" ]
+            "enum" : [ "OBSTACLE", "OBSTACLE_HELPER", "PARTNER", "MESSAGE", "CONTACT_POINT", "REVIEW" ]
           },
           "sourceId" : {
             "type" : "integer",
@@ -63688,6 +64602,11 @@
             },
             "maxItems" : 10,
             "minItems" : 0
+          },
+          "sourceText" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
           }
         },
         "required" : [ "date", "kind", "owner", "priority", "sourceId", "sourceType", "title" ]
@@ -63701,7 +64620,7 @@
           },
           "sourceType" : {
             "type" : "string",
-            "enum" : [ "OBSTACLE", "OBSTACLE_HELPER", "PARTNER", "MESSAGE", "CONTACT_POINT" ]
+            "enum" : [ "OBSTACLE", "OBSTACLE_HELPER", "PARTNER", "MESSAGE", "CONTACT_POINT", "REVIEW" ]
           },
           "sourceId" : {
             "type" : "integer",
@@ -63751,6 +64670,21 @@
           "partnerId" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "sourceText" : {
+            "type" : "string"
+          },
+          "reviewType" : {
+            "type" : "string",
+            "enum" : [ "DAILY", "WEEKLY", "MONTHLY", "QUARTERLY" ]
+          },
+          "reviewStart" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "reviewEnd" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       },
@@ -64425,6 +65359,9 @@
             },
             "deviceToken" : {
               "type" : "string"
+            },
+            "sidebarHidden" : {
+              "type" : "boolean"
             }
           }
         } ]
@@ -70536,6 +71473,9 @@
             "items" : {
               "$ref" : "#/components/schemas/ReviewMissingItem"
             }
+          },
+          "previous" : {
+            "$ref" : "#/components/schemas/ReviewResponse"
           }
         }
       },
@@ -71002,7 +71942,7 @@
           },
           "sourceType" : {
             "type" : "string",
-            "enum" : [ "OBSTACLE", "OBSTACLE_HELPER", "PARTNER", "MESSAGE", "CONTACT_POINT" ]
+            "enum" : [ "OBSTACLE", "OBSTACLE_HELPER", "PARTNER", "MESSAGE", "CONTACT_POINT", "REVIEW" ]
           },
           "sourceId" : {
             "type" : "integer",
@@ -71862,6 +72802,74 @@
           }
         }
       },
+      "PrivacyResponse" : {
+        "type" : "object",
+        "properties" : {
+          "coachName" : {
+            "type" : "string"
+          },
+          "coachReadsJournals" : {
+            "type" : "boolean"
+          },
+          "dreamCoachReadsJournals" : {
+            "type" : "boolean"
+          },
+          "assistantReadsPlan" : {
+            "type" : "boolean"
+          },
+          "assistantReadsReflections" : {
+            "type" : "boolean"
+          },
+          "assistantReadsCriticism" : {
+            "type" : "boolean"
+          },
+          "planApps" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "reflectionApps" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "criticismApps" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "EntryTaskResponse" : {
+        "type" : "object",
+        "properties" : {
+          "entryId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "taskId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ]
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "archived" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "GrowthDashboardResponse" : {
         "type" : "object",
         "properties" : {
@@ -72618,6 +73626,9 @@
             "items" : {
               "$ref" : "#/components/schemas/ReviewTopItemResponse"
             }
+          },
+          "weekFocus" : {
+            "type" : "string"
           }
         }
       },

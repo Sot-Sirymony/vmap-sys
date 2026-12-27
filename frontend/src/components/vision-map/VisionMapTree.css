@@ -1,10 +1,10 @@
 /* V122 (BRD 122): the tree of one dream as a planning workspace. Loaded with the Vision Map only.
    Colours, corners and type come from the person's interface style (D-122-2). Two colours mark a level and
-   nothing else (D-122-3, DESIGN.md "Vision Map tree"): the light blue goal row and the lavender step icon. */
+   nothing else (D-122-3, DESIGN.md "Vision Map tree"): the light blue goal row and the teal step icon (V124). */
 .map-tree-area {
   --map-row-pad: 5px;
   --map-indent: 26px;
-  --map-level-step: color-mix(in srgb, var(--moonshot-fg) 62%, var(--card));
+  --map-level-step: var(--level-step-edge);
   --map-gap: 8px;
   --map-cols: minmax(0, 1fr) 112px 132px 146px 132px 72px;
 }

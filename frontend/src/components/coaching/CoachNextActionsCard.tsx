@@ -65,7 +65,7 @@ export function CoachNextActionsCard({ token, participantId, onPart }: { token: 
                 <Box component="li" key={row.id}>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>{row.title}</Typography>
                   <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, fontSize: 'var(--font-caption)', color: 'var(--text-secondary)' }}>
-                    <span>{sourceSentence(row)}</span>
+                    <span>{row.sourceType === 'REVIEW' ? tr('From a review') : sourceSentence(row)}</span>
                     <StatusBadge status={row.status} />
                     {row.date && <RelativeDate date={row.date} completed={row.status === 'COMPLETED'} />}
                   </Box>

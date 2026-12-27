@@ -58,7 +58,9 @@ export function InPlaceProvider({ children }: Readonly<{ children: ReactNode }>)
     announceRecordsChanged();
     const kind = DRAWER_KINDS.find((value) => value === target.form);
     // FR-121-24: what was added can be looked at, without the page changing.
-    if (created !== undefined && kind) {
+    if (created !== undefined && target.onCreated) {
+      target.onCreated(created);
+    } else if (created !== undefined && kind) {
       showToast(tr('Added.'), { action: { label: tr('Show'), onClick: () => show(kind, created) }, duration: 8000 });
     }
   }

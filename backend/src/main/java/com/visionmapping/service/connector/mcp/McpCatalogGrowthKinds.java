@@ -202,7 +202,7 @@ public class McpCatalogGrowthKinds implements McpCatalogContributor {
                 .description("A saved verse in the user's own words, with its life area and whether it is the verse of the day "
                         + "(one a day). chapter and verse_number link it to Proverbs.")
                 .requestType(GrowthRequests.VerseRequest.class)
-                .list(query -> verses.list(null, null))
+                .list(query -> verses.list(null, null, ArchiveFilter.ACTIVE_ONLY))
                 .add((parent, request) -> verses.create((GrowthRequests.VerseRequest) request))
                 .update((id, request) -> verses.update(id, (GrowthRequests.VerseRequest) request))
                 .remove(verses::archive)
@@ -405,7 +405,7 @@ public class McpCatalogGrowthKinds implements McpCatalogContributor {
                 .reflection(true).extraScope(ConnectorScopes.CRITICISM)
                 .requestType(CriticismInput.class)
                 .hidden(Set.of("source"))
-                .list(query -> growthLog.criticism())
+                .list(query -> growthLog.criticism(ArchiveFilter.ACTIVE_ONLY))
                 .add((parent, request) -> {
                     CriticismInput input = (CriticismInput) request;
                     if (input.whatSaid() == null || input.whatSaid().isBlank()) {
@@ -416,7 +416,7 @@ public class McpCatalogGrowthKinds implements McpCatalogContributor {
                 })
                 .update((id, request) -> {
                     CriticismInput input = (CriticismInput) request;
-                    GrowthResponses.CriticismResponse current = growthLog.criticism().stream()
+                    GrowthResponses.CriticismResponse current = growthLog.criticism(ArchiveFilter.ACTIVE_ONLY).stream()
                             .filter(entry -> id.equals(entry.id())).findFirst()
                             .orElseThrow(() -> McpToolException.notFound("No criticism entry has the id " + id + "."));
                     return growthLog.updateCriticism(id, support.valid(new GrowthRequests.CriticismRequest(input.entryDate(),

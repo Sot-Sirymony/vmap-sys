@@ -1,12 +1,13 @@
 import Tooltip from '@mui/material/Tooltip';
 import { Mail, MessagesSquare } from 'lucide-react';
-import { HelpersIcon, ObstaclesIcon, PartnersIcon } from '../common/concept-icons';
+import { HelpersIcon, ObstaclesIcon, PartnersIcon, WeeklyReviewIcon } from '../common/concept-icons';
 import { tr } from '../../i18n/translate';
 import type { FollowUp, FollowUpSourceType } from '../../types/vision';
 import { ICON_SIZE } from '../../design/sizes';
 import { PlaceLink } from '../in-place/PlaceLink';
+import { fromReviewWords } from '../reviews/reviewTime';
 
-const ICONS = { OBSTACLE: ObstaclesIcon, OBSTACLE_HELPER: HelpersIcon, PARTNER: PartnersIcon, MESSAGE: Mail, CONTACT_POINT: MessagesSquare } as const;
+const ICONS = { OBSTACLE: ObstaclesIcon, OBSTACLE_HELPER: HelpersIcon, PARTNER: PartnersIcon, MESSAGE: Mail, CONTACT_POINT: MessagesSquare, REVIEW: WeeklyReviewIcon } as const;
 
 /** V42: the kind of source in words, for labels and tooltips. */
 export function sourceKindLabel(type: FollowUpSourceType): string {
@@ -19,6 +20,8 @@ export function sourceKindLabel(type: FollowUpSourceType): string {
       return tr('Partner');
     case 'CONTACT_POINT':
       return tr('Agreed point');
+    case 'REVIEW':
+      return tr('Review');
     default:
       return tr('Message');
   }
@@ -35,6 +38,8 @@ export function sourcePath(followUp: FollowUp): string {
       return `/partners/${followUp.sourceId}`;
     case 'CONTACT_POINT':
       return followUp.partnerId ? `/partners/${followUp.partnerId}` : '/partners';
+    case 'REVIEW':
+      return followUp.reviewType === 'WEEKLY' ? `/reviews?type=WEEKLY&week=${followUp.reviewStart ?? ''}` : '/reviews/history';
     default:
       return '/communication';
   }
@@ -43,6 +48,7 @@ export function sourcePath(followUp: FollowUp): string {
 /** "From message: Ask Dr Lim for the dataset", with "(archived)" when the source is. */
 export function sourceSentence(followUp: FollowUp): string {
   const archived = followUp.sourceArchived ? ` ${tr('(archived)')}` : '';
+  if (followUp.sourceType === 'REVIEW') return fromReviewWords(followUp) + archived;
   return tr('From {kind}: {label}', { kind: sourceKindLabel(followUp.sourceType).toLowerCase(), label: followUp.sourceLabel }) + archived;
 }
 
@@ -69,8 +75,8 @@ export function FollowUpSourceLink({ followUp }: { followUp: FollowUp }) {
   return (
     <span className="follow-up-source-line">
       <Icon size={ICON_SIZE.inline} aria-hidden />
-      <span>{sourceKindLabel(followUp.sourceType)}:</span>
-      <PlaceLink to={sourcePath(followUp)}>{followUp.sourceLabel}</PlaceLink>
+      {followUp.sourceType !== 'REVIEW' && <span>{sourceKindLabel(followUp.sourceType)}:</span>}
+      <PlaceLink to={sourcePath(followUp)}>{followUp.sourceType === 'REVIEW' ? fromReviewWords(followUp) : followUp.sourceLabel}</PlaceLink>
       {followUp.sourceArchived && <span className="record-panel-meta">{tr('(archived)')}</span>}
     </span>
   );

@@ -74,14 +74,16 @@ for (const width of [360, 390]) {
       await expect(page.getByLabel('Priority')).toBeHidden();
       const filters = page.getByRole('button', { name: /^Filters/ });
       await filters.click();
+      await settle(page);
       expect(await smallControls(page)).toEqual([]);
       await expectNoSidewaysScroll(page);
       await page.getByRole('combobox', { name: 'Priority' }).click();
       await page.getByRole('option', { name: 'High', exact: true }).click();
-      await filters.click();
-      const chip = page.getByRole('list', { name: 'Filters in use' }).getByRole('listitem');
+      // Escape in a filter clears it, so the panel is closed by a press beside it.
+      await page.mouse.click(5, 5);
+      const chip = page.getByRole('button', { name: 'Turn off: Priority: High' });
       await expect(chip).toHaveText('Priority: High');
-      await page.getByRole('button', { name: 'Remove filter Priority: High' }).click();
+      await chip.click();
       await expect(chip).toHaveCount(0);
       await expect(page).toHaveURL(/timeline$/);
     });

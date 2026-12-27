@@ -52,7 +52,7 @@ describe('VersesPage (GS-FR-09, GS-FR-10)', () => {
     expect(await screen.findByText('No verses yet. Save one from the Daily Log.')).toBeInTheDocument();
     await userEvent.type(screen.getByRole('textbox', { name: 'Search' }), 'trust');
     expect(await screen.findByText('No verse matches this search.')).toBeInTheDocument();
-    await waitFor(() => expect(growthApi.listVerses).toHaveBeenLastCalledWith('token', 'trust', undefined));
+    await waitFor(() => expect(growthApi.listVerses).toHaveBeenLastCalledWith('token', 'trust', undefined, false));
   });
 
   it('adds a library verse that is not the verse of the day', async () => {
@@ -72,16 +72,15 @@ describe('VersesPage (GS-FR-09, GS-FR-10)', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument());
   });
 
-  it('changes a verse, shows a save error, and archives after confirming', async () => {
+  it('changes a verse, shows a save error, and archives without a question first', async () => {
     vi.mocked(growthApi.listVerses).mockResolvedValue([aVerse()]);
     vi.mocked(growthApi.updateVerse).mockRejectedValueOnce(new Error('Reference is too long'));
     vi.mocked(growthApi.archiveVerse).mockResolvedValue(undefined as never);
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     renderPage(<VersesPage />);
     await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     expect(screen.getByRole('textbox', { name: 'Reference' })).toHaveValue('Proverbs 3:5');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText('Reference is too long')).toBeInTheDocument();
+    expect(await screen.findByText('This verse could not be saved. Reference is too long')).toBeInTheDocument();
     expect(growthApi.updateVerse).toHaveBeenCalledWith('token', 1, expect.objectContaining({ visionAreaId: 1, whyMatters: 'I plan too much alone' }));
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
@@ -133,7 +132,7 @@ describe('PassionCheckPage (GS-FR-27, BR-15)', () => {
     expect(screen.getByRole('link', { name: 'Open the dream' })).toHaveAttribute('href', '/dreams/7');
     expect(screen.getByText('Week of 2026-12-07: energy 2 of 5 · Tired')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Update this week' }));
-    expect(await screen.findByText('Energy must be 1 to 5')).toBeInTheDocument();
+    expect(await screen.findByText('This check could not be saved. Energy must be 1 to 5')).toBeInTheDocument();
   });
 
   it('asks for a current dream first', async () => {
@@ -249,14 +248,14 @@ describe('ChainPlansPage (GS-FR-25)', () => {
     vi.mocked(growthApi.listChainPlans).mockResolvedValue([aPlan(), aPlan({ chainKey: 'visionScore', number: 6, focus: false, score: null, innerBlockers: [] })]);
     vi.mocked(growthApi.saveChainPlan).mockResolvedValue([aPlan({ limitingBelief: 'I will fail', status: 'IN_PROGRESS' })]);
     renderPage(<ChainPlansPage />);
-    expect(await screen.findByText('Focus chain')).toBeInTheDocument();
-    expect(screen.getByText('Score 8 of 10')).toBeInTheDocument();
+    expect(await screen.findByText('Focus barrier')).toBeInTheDocument();
+    expect(screen.getByText('Holds you back a lot · 8 of 10')).toBeInTheDocument();
     expect(screen.getByText('Afraid to ask')).toBeInTheDocument();
-    expect(screen.queryByText('Take the full chain check to find your focus chain.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Take the full check to find your focus barrier.')).not.toBeInTheDocument();
     const [first] = screen.getAllByRole('textbox', { name: 'The limiting belief' });
     await userEvent.type(first, 'I will fail');
     await userEvent.type(screen.getAllByRole('textbox', { name: 'A truer statement' })[0], 'I learn each time');
-    await userEvent.type(screen.getAllByRole('textbox', { name: 'One action this week' })[0], 'Ask one person');
+    await userEvent.type(screen.getAllByRole('textbox', { name: "This week's action" })[0], 'Ask one person');
     await userEvent.click(screen.getAllByRole('combobox', { name: 'Status' })[0]);
     await userEvent.click(screen.getByRole('option', { name: 'In progress' }));
     await userEvent.click(screen.getAllByRole('button', { name: 'Save plan' })[0]);
@@ -270,9 +269,9 @@ describe('ChainPlansPage (GS-FR-25)', () => {
     vi.mocked(growthApi.listChainPlans).mockResolvedValueOnce([aPlan({ focus: false, innerBlockers: [] })]);
     vi.mocked(growthApi.saveChainPlan).mockRejectedValue(new Error('Status is required'));
     const { unmount } = renderPage(<ChainPlansPage />);
-    expect(await screen.findByText('Take the full chain check to find your focus chain.')).toBeInTheDocument();
+    expect(await screen.findByText('Take the full check to find your focus barrier.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Save plan' }));
-    expect(await screen.findByText('Status is required')).toBeInTheDocument();
+    expect(await screen.findByText('This plan could not be saved. Status is required')).toBeInTheDocument();
     unmount();
     vi.mocked(growthApi.listChainPlans).mockRejectedValueOnce(new Error('Down'));
     renderPage(<ChainPlansPage />);

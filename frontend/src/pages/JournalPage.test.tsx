@@ -21,7 +21,6 @@ const field = (name: RegExp) => screen.getByRole('textbox', { name });
 describe('JournalPage (FR-65)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    window.scrollTo = vi.fn();
     vi.mocked(fearEntryApi.listFearEntries).mockResolvedValue([speaking]);
     vi.mocked(dailyPlanApi.listAttitudeCheckIns).mockResolvedValue([
       { id: 1, checkInDate: '2026-11-06', score: 4, note: 'Good focus' },
@@ -46,7 +45,9 @@ describe('JournalPage (FR-65)', () => {
   it('saves a new fear only once the fear, worst case and first test are filled', async () => {
     renderPage(<JournalPage />);
     await screen.findByText('Speaking at the conference');
-    const save = screen.getByRole('button', { name: 'Save fear' });
+    expect(screen.queryByRole('textbox', { name: /What are you afraid of/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Write down a fear' }));
+    const save = screen.getByRole('button', { name: 'Save' });
     await userEvent.type(field(/What are you afraid of/), '  Launching the course  ');
     await userEvent.type(field(/worst that could happen/), 'Nobody signs up');
     expect(save).toBeDisabled();
@@ -58,17 +59,17 @@ describe('JournalPage (FR-65)', () => {
     await waitFor(() => expect(fearEntryApi.createFearEntry).toHaveBeenCalledWith('token', {
       fear: 'Launching the course', worstCase: 'Nobody signs up', likelihood: 'HIGH', firstTest: 'Ask ten people',
     }));
-    await waitFor(() => expect(field(/What are you afraid of/)).toHaveValue(''));
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: /What are you afraid of/ })).not.toBeInTheDocument());
   });
 
   it('edits a fear and keeps its dream link', async () => {
     renderPage(<JournalPage />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Edit Speaking at the conference' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     expect(screen.getByText('Edit this fear')).toBeInTheDocument();
     expect(field(/What are you afraid of/)).toHaveValue('Speaking at the conference');
     await userEvent.clear(field(/low-risk first test/));
     await userEvent.type(field(/low-risk first test/), 'Record a practice talk');
-    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(fearEntryApi.updateFearEntry).toHaveBeenCalledWith('token', 5, {
       fear: 'Speaking at the conference', worstCase: 'I forget my words', likelihood: 'LOW', firstTest: 'Record a practice talk', relatedDreamId: 3,
@@ -77,28 +78,33 @@ describe('JournalPage (FR-65)', () => {
 
   it('cancels an edit and clears the form', async () => {
     renderPage(<JournalPage />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Edit Speaking at the conference' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.getByText('Write down a fear')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Write down a fear' }));
     expect(field(/What are you afraid of/)).toHaveValue('');
   });
 
-  it('removes a fear, and shows and restores removed ones', async () => {
+  it('archives a fear, and shows and restores archived ones', async () => {
     renderPage(<JournalPage />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Remove Speaking at the conference' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Archive' }));
     expect(fearEntryApi.archiveFearEntry).toHaveBeenCalledWith('token', 5);
 
     vi.mocked(fearEntryApi.listFearEntries).mockResolvedValue([speaking, oldFear]);
     await userEvent.click(screen.getByRole('checkbox', { name: 'Show archived' }));
     await waitFor(() => expect(fearEntryApi.listFearEntries).toHaveBeenLastCalledWith('token', true));
-    await userEvent.click(await screen.findByRole('button', { name: 'Restore Asking for a raise' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Restore' }));
     expect(fearEntryApi.restoreFearEntry).toHaveBeenCalledWith('token', 6);
   });
 
-  it('links to the criticism log on the Obstacles page', async () => {
+  it('links to the Criticism Log (FR-107-19)', async () => {
     renderPage(<JournalPage />);
     await userEvent.click(await screen.findByRole('button', { name: 'Criticism log' }));
-    expect(currentLocation()).toBe('/obstacles');
+    expect(currentLocation()).toBe('/criticism-log');
+  });
+
+  it('opens the form at once for a link that asks for a new fear', async () => {
+    renderPage(<JournalPage />, { route: '/journal?newFear=1' });
+    expect(await screen.findByRole('textbox', { name: /What are you afraid of/ })).toHaveValue('');
   });
 
   it('shows empty logs plainly', async () => {
@@ -109,26 +115,27 @@ describe('JournalPage (FR-65)', () => {
     expect(screen.getByText('No check-ins yet.')).toBeInTheDocument();
   });
 
-  it('shows why saving, removing, restoring or loading failed', async () => {
+  it('shows why archiving or restoring failed', async () => {
     vi.mocked(fearEntryApi.archiveFearEntry).mockRejectedValue(new Error('Could not remove'));
     vi.mocked(fearEntryApi.restoreFearEntry).mockRejectedValue(new Error('Could not restore'));
     vi.mocked(fearEntryApi.listFearEntries).mockResolvedValue([speaking, oldFear]);
     renderPage(<JournalPage />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Remove Speaking at the conference' }));
-    expect(await screen.findByText('Could not remove')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Restore Asking for a raise' }));
-    expect(await screen.findByText('Could not restore')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Archive' }));
+    expect(await screen.findByText('This entry could not be archived. Could not remove')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Restore' }));
+    expect(await screen.findByText('This entry could not be restored. Could not restore')).toBeInTheDocument();
   });
 
   it('shows why a fear could not be saved', async () => {
     vi.mocked(fearEntryApi.createFearEntry).mockRejectedValue(new Error('Fear is too long'));
     renderPage(<JournalPage />);
     await screen.findByText('Speaking at the conference');
+    await userEvent.click(screen.getByRole('button', { name: 'Write down a fear' }));
     await userEvent.type(field(/What are you afraid of/), 'X');
     await userEvent.type(field(/worst that could happen/), 'Y');
     await userEvent.type(field(/low-risk first test/), 'Z');
-    await userEvent.click(screen.getByRole('button', { name: 'Save fear' }));
-    expect(await screen.findByText('Fear is too long')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('This entry could not be saved. Fear is too long')).toBeInTheDocument();
   });
 
   it('shows why the journal could not load', async () => {

@@ -1,5 +1,5 @@
 import { useRef, useState, type MouseEvent } from 'react';
-import { ChevronsUpDown, LogOut } from 'lucide-react';
+import { ChevronsLeft, ChevronsRight, ChevronsUpDown, LogOut } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router';
 import Drawer from '@mui/material/Drawer';
 import Toolbar from '@mui/material/Toolbar';
@@ -536,7 +536,28 @@ function RailGroup({ group, current, activeTo, classic, onNavigate }: {
   );
 }
 
-function SidebarContents({ collapsed, onNavigate }: { collapsed: boolean; onNavigate: () => void }) {
+/** V126 (FR-126-06): full width or icon rail, apart from showing and hiding. Computer screens only. */
+function RailSwitch({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  const label = collapsed ? tr('Expand sidebar') : tr('Collapse to icons');
+  const Icon = collapsed ? ChevronsRight : ChevronsLeft;
+  const button = (
+    <ButtonBase onClick={onToggle} aria-label={collapsed ? label : undefined}
+      sx={{
+        width: '100%', minHeight: 32, mb: 0.5, px: 1.5, gap: 1.5, borderRadius: 'var(--radius-md)',
+        justifyContent: collapsed ? 'center' : 'flex-start', color: MUTED, fontFamily: 'inherit',
+        fontSize: 'var(--font-caption)', '&:hover': { bgcolor: 'action.hover' },
+        '@media (pointer: coarse)': { minHeight: 44 },
+      }}>
+      <Icon size={ICON_SIZE.control} aria-hidden />
+      {!collapsed && label}
+    </ButtonBase>
+  );
+  return collapsed ? <Tooltip title={label} placement="right">{button}</Tooltip> : button;
+}
+
+function SidebarContents({ collapsed, onNavigate, onToggleRail }: {
+  collapsed: boolean; onNavigate: () => void; onToggleRail?: () => void;
+}) {
   // IS-FR-05: the navigation shape comes from the style's --style-nav-shape
   // token (pill for Modern and Liquid Glass, rect with an accent bar for
   // Classic), never from the style's name.
@@ -557,6 +578,7 @@ function SidebarContents({ collapsed, onNavigate }: { collapsed: boolean; onNavi
       </Box>
       {/* The mock's line above the account card, in every style. */}
       <Box sx={{ p: 1, borderTop: '1px solid', borderColor: 'divider' }}>
+        {onToggleRail && <RailSwitch collapsed={collapsed} onToggle={onToggleRail} />}
         <NavUser collapsed={collapsed} modern={modern} onCustomise={() => setCustomising(true)} />
       </Box>
       {customising && <CustomiseSidebarDialog onClose={() => setCustomising(false)} />}
@@ -576,7 +598,7 @@ const sidebarPaper = {
 } as const;
 
 export function Sidebar() {
-  const { open, mobileOpen, closeMobile } = useSidebarState();
+  const { open, hidden, mobileOpen, closeMobile, toggleRail } = useSidebarState();
 
   return (
     <>
@@ -594,8 +616,9 @@ export function Sidebar() {
         <SidebarContents collapsed={false} onNavigate={closeMobile} />
       </Drawer>
 
-      {/* Desktop: permanent rail, collapsible to icon-only width */}
-      <Drawer
+      {/* Desktop: full width or icon rail. V126 (FR-126-02, FR-126-04): hidden, it is not on
+          the page at all, so it takes no room and neither Tab nor a screen reader reaches it. */}
+      {!hidden && <Drawer
         variant="permanent"
         slotProps={{ paper: { className: 'app-sidebar' } }}
         sx={{
@@ -620,8 +643,8 @@ export function Sidebar() {
           },
         }}
       >
-        <SidebarContents collapsed={!open} onNavigate={() => {}} />
-      </Drawer>
+        <SidebarContents collapsed={!open} onNavigate={() => {}} onToggleRail={toggleRail} />
+      </Drawer>}
     </>
   );
 }

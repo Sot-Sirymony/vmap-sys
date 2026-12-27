@@ -679,7 +679,7 @@ export function SavedReportPage() {
             loadRows={(rowsLanguage) => getSavedReportRows(token, id, rowsLanguage)}
             reloadKey={`${saved.id}|${saved.updatedAt}|${saved.status}`}
             token={token}
-            download={(format, fileLanguage, deck) => downloadSavedReport(token, id, format, fileLanguage, deck)}
+            webPage={!isDraft} download={(format, fileLanguage, deck) => downloadSavedReport(token, id, format, fileLanguage, deck)}
             onDownloaded={() => {
               setDownloads((count) => count + 1);
               markStep({ sent: true });
@@ -687,7 +687,7 @@ export function SavedReportPage() {
             sections={saved.sections}
             onSectionsChange={changeSections}
             defaultLanguage={isDraft ? undefined : saved.language}
-            comparisonHint={tr('Finalise this report to compare the next one with it.')}
+            comparisonHint={isDraft ? tr('Finalise this report to compare the next one with it.') : undefined}
             onOpenRecord={(kind, recordId) => recordDrawer.open(kind, recordId)}
             exportNote={isDraft ? tr('These files show the live figures of a report in progress and are marked DRAFT.')
               : tr('These files show the figures fixed on {date}.', { date: reportDate((saved.finalizedAt ?? '').slice(0, 10) || saved.updatedAt.slice(0, 10)) })}

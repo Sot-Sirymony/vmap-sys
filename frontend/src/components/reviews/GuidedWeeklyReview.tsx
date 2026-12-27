@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { inViewOnly } from '../../utils/visibility';
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
@@ -12,7 +12,7 @@ import { listSteps } from '../../api/stepApi';
 import { listTasks } from '../../api/taskApi';
 import { currentLanguage, tr } from '../../i18n/translate';
 import type { WeeklySummary } from '../../types/growth';
-import type { AiStatus, Review, ReviewPeriod } from '../../types/vision';
+import type { AiStatus, Review, ReviewFollowUp, ReviewPeriod } from '../../types/vision';
 import { WhenAiOn } from '../ai/WhenAiOn';
 import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
@@ -20,13 +20,17 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 import { Disclosure } from '../common/Disclosure';
 import { Loading } from '../common/Loading';
 import { Modal } from '../common/Modal';
+import { LastWeekPlan } from './LastWeekPlan';
+import { ReviewOutcome } from './ReviewOutcome';
 import { ReviewWithAssistant } from './ReviewWithAssistant';
+import { useLateWork } from './useLateWork';
+import { useReviewTasks } from './useReviewTasks';
 import type { CheckinAnswers } from '../inner-blockers/WeeklyInnerBlockerCheckins';
 import {
   GoDeeperSection, SECTION_TITLES, TopThreeSection, WhatILearnedSection, WhatIsStuckSection, WhatMovedSection,
 } from './WeeklyReviewSections';
 import {
-  diligenceComplete, initialAnswers, isLive, localToday, requestFrom, SECTION_COUNT, topCandidates,
+  diligenceComplete, initialAnswers, isLive, itemKey, localToday, requestFrom, SECTION_COUNT, topCandidates,
   type TopCandidate, type WeeklyAnswers,
 } from './weeklyReviewModel';
 import { toFailure, type FormFailure } from '../../utils/formErrors';
@@ -67,6 +71,11 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
   const [aiDrafting, setAiDrafting] = useState(false);
   const [reviewId, setReviewId] = useState<number | null>(existing?.id ?? null);
   const [draft, setDraft] = useState<boolean>(existing ? Boolean(existing.draft) : true);
+  // V108 (FR-108-08): the review just finished, shown with what came out of it.
+  const [finished, setFinished] = useState<Review | null>(null);
+  // V108: saved unfinished by Make a task, so the page behind reads its list again when this closes.
+  const [keptQuietly, setKeptQuietly] = useState<Review | null>(null);
+  const [stepOfTask, setStepOfTask] = useState<ReadonlyMap<number, number>>(new Map());
   // V84 (FR-84-12, FR-84-18): with the assistant's tools on, the review can be done with it; otherwise the V9 draft.
   const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
   const [withAssistant, setWithAssistant] = useState(false);
@@ -89,7 +98,11 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
       .catch((failure: unknown) => current && setLoadError(failure instanceof Error ? tr(failure.message) : tr('Unable to load your week.')));
     getWeeklySummary(token, weekStart).then((next) => current && setWeek(next)).catch(() => undefined);
     Promise.all([listTasks(token), listSteps(token)])
-      .then(([tasks, steps]) => current && setCandidates(topCandidates(inViewOnly(tasks), inViewOnly(steps), localToday())))
+      .then(([tasks, steps]) => {
+        if (!current) return;
+        setCandidates(topCandidates(inViewOnly(tasks), inViewOnly(steps), localToday()));
+        setStepOfTask(new Map(tasks.map((task) => [task.id, task.stepId])));
+      })
       .catch(() => current && setCandidates([]));
     return () => {
       current = false;
@@ -101,7 +114,7 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
   // NFR-81-04: focus moves to the section title on Next and Back.
   useEffect(() => {
     heading.current?.focus();
-  }, [section, period]);
+  }, [section, period, finished]);
 
   function update(patch: Partial<WeeklyAnswers>) {
     setAnswers((current) => (current ? { ...current, ...patch } : current));
@@ -113,6 +126,31 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
     setCheckins(next);
   }
 
+  const late = useLateWork(token, live ? period?.overdue ?? [] : []);
+
+  function request(current: WeeklyAnswers, asDraft: boolean) {
+    return requestFrom(current, period, {
+      draft: asDraft, live, weekStart, sundayOpen: Boolean(week?.sundayOpen),
+      relatedDreamId: existing?.relatedDreamId ?? relatedDreamId,
+      relatedVisionAreaId: existing?.relatedVisionAreaId ?? relatedVisionAreaId,
+    });
+  }
+
+  /** V108 (FR-108-02): a task names its review, so an unfinished one is saved as it is now. A finished one stays as it is. */
+  async function savedReviewId() {
+    if (reviewId !== null && !draft) return reviewId;
+    const saved = reviewId === null ? await createReview(token, request(answers!, true)) : await updateReview(token, reviewId, request(answers!, true));
+    setReviewId(saved.id);
+    setKeptQuietly(saved);
+    return saved.id;
+  }
+
+  const dropFromTop = useCallback((gone: ReviewFollowUp[]) => {
+    const keys = new Set(gone.map((item) => `${item.kind}:${item.recordId}`));
+    setAnswers((current) => (current ? { ...current, top: current.top.filter((item) => !keys.has(itemKey(item))) } : current));
+  }, []);
+  const tasks = useReviewTasks({ token, saved: existing?.followUps ?? [], reviewId: savedReviewId, onUndone: dropFromTop });
+
   async function save(finish: boolean) {
     if (!answers) return;
     if (!diligenceComplete(answers)) {
@@ -122,13 +160,9 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
     }
     setSaving(true);
     setError('');
+    const finishing = finish && (draft || reviewId === null);
     try {
-      const request = requestFrom(answers, period, {
-        draft: !finish, live, weekStart, sundayOpen: Boolean(week?.sundayOpen),
-        relatedDreamId: existing?.relatedDreamId ?? relatedDreamId,
-        relatedVisionAreaId: existing?.relatedVisionAreaId ?? relatedVisionAreaId,
-      });
-      const saved = reviewId === null ? await createReview(token, request) : await updateReview(token, reviewId, request);
+      const saved = reviewId === null ? await createReview(token, request(answers, !finish)) : await updateReview(token, reviewId, request(answers, !finish));
       setReviewId(saved.id);
       setDraft(Boolean(saved.draft));
       // Only answers the user gave are sent, so a section left closed never clears saved check-ins.
@@ -137,7 +171,8 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
           .map(([innerBlockerId, answer]) => ({ innerBlockerId: Number(innerBlockerId), answer })));
       }
       setDirty(false);
-      onSaved(saved, finish);
+      if (finishing) setFinished(saved);
+      else onSaved(saved, finish);
     } catch (failure) {
       // FR-81-23-style: the refusal is shown here and every answer stays as typed.
       setError(toFailure(failure, tr('The review could not be saved. Try again.')));
@@ -166,16 +201,23 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
     }
   }
 
+  function close() {
+    if (keptQuietly) onSaved(keptQuietly, false);
+    else onClose();
+  }
+
   function requestClose() {
-    if (dirty) {
+    if (finished) {
+      onSaved(finished, true);
+    } else if (dirty) {
       setConfirmClose(true);
     } else {
-      onClose();
+      close();
     }
   }
 
   const last = section === SECTION_COUNT - 1;
-  const footer = answers && period ? (
+  const footer = finished ? <Button onClick={() => onSaved(finished, true)}>{tr('Done')}</Button> : answers && period ? (
     <>
       <FormError failure={error} />
       {section > 0 && <Button variant="text" onClick={() => setSection(section - 1)} disabled={saving}>{tr('Back')}</Button>}
@@ -199,7 +241,15 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
       <Modal title={title} onClose={requestClose} footer={footer} fullScreenOnPhone>
         {loadError && <Alert severity="error">{loadError}</Alert>}
         {!loadError && (!answers || !period) && <Loading />}
-        {answers && period && (
+        {finished && answers && (
+          <Stack spacing={2} sx={{ pt: 1 }}>
+            <Typography variant="h6" component="h3" tabIndex={-1} ref={heading} sx={{ outline: 'none' }}>{tr('Review finished')}</Typography>
+            <ReviewOutcome made={tasks.made} late={late.outcomes} top={answers.top} nextActions={answers.nextActions}
+              onMake={(line) => void tasks.start(line)} undoOf={tasks.undoOf} />
+            {tasks.notice}
+          </Stack>
+        )}
+        {answers && period && !finished && (
           <Stack spacing={2} sx={{ pt: 1 }}>
             {section === 0 && week && (
               <Disclosure label={tr('Your week in numbers')} open={numbersOpen} onToggle={setNumbersOpen}>
@@ -238,19 +288,22 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
                 </div>
               </WhenAiOn>
             )}
+            {section === 0 && live && period.previous && <LastWeekPlan previous={period.previous} answers={answers} update={update} />}
             {section === 0 && <WhatMovedSection period={period} answers={answers} update={update} />}
-            {section === 1 && <WhatIsStuckSection period={period} answers={answers} update={update} live={live} />}
+            {section === 1 && <WhatIsStuckSection period={period} answers={answers} update={update} live={live} late={late} stepOf={(taskId) => stepOfTask.get(taskId)} />}
             {section === 2 && <WhatILearnedSection answers={answers} update={update} />}
             {section === 3 && (
-              <TopThreeSection answers={answers} update={update} candidates={candidates} sundayOpen={Boolean(week?.sundayOpen)} />
+              <TopThreeSection answers={answers} update={update} candidates={candidates} sundayOpen={Boolean(week?.sundayOpen)} tasks={tasks} />
             )}
             {section === 4 && (
               <GoDeeperSection token={token} reviewId={reviewId} answers={answers} update={update} verses={week?.verses ?? []}
                 sundayOpen={Boolean(week?.sundayOpen)} checkins={checkins} onCheckins={changeCheckins} />
             )}
+            {tasks.notice}
           </Stack>
         )}
       </Modal>
+      {tasks.dialog}
       {confirmClose && (
         <ConfirmDialog
           title={tr('Close this review?')}
@@ -260,7 +313,7 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
           danger
           onConfirm={() => {
             setConfirmClose(false);
-            onClose();
+            close();
           }}
           onClose={() => setConfirmClose(false)} />
       )}

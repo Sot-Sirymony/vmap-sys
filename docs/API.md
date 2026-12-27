@@ -1906,6 +1906,15 @@ additive (BR-66-1).
 
 Migration `V158` adds `app_users.sidebar_preferences` (text, JSON).
 
+## Show or hide the sidebar (V126)
+
+| Method | Path | Body | What it does |
+| --- | --- | --- | --- |
+| PUT | `/api/v1/nav/visibility` | `{ "hidden": true }` | Saves whether the caller's sidebar is hidden on computer screens, and answers with the stored value. Only `true` or `false` is accepted |
+
+Every session answer (sign-in of any kind, and renewal) carries `sidebarHidden`. Migration `V183` adds
+`app_users.sidebar_hidden` (false for every account at first). Saving the Customise sidebar choices does not change it.
+
 ## Get unstuck (V80)
 
 | Method | Path | Body | What it does |
@@ -2311,3 +2320,43 @@ change.
 
 `/api/preferences/appearance`: `themePreset` and `interfaceStyle` also accept `LIQUID_GLASS_PREMIUM`. A new optional
 boolean `solidSurfaces` (default `false`) is saved and returned: the Glass or Solid choice of that style.
+
+## Management Report as a web page (V125)
+
+- `GET /api/reports/saved/{id}.html?language=en|km&sections=`: a **final** report as one HTML file (`text/html`, always an
+  attachment). It has the sections, sentences and figures of the PDF, no script, and loads nothing. `409` while the report
+  is in progress, `404` for another person's report. The download limit applies, and the download history lists it with
+  `format` `html`.
+- `executiveSummary[0]` in every report answer is now a headline: "1 of 3 goals is off track, 1 is at risk." A final report
+  gets it too, because the sentences are made from its fixed figures when it is read.
+
+## Learning and growth pages (V107)
+
+- `GET /api/growth/setbacks`, `/criticism-entries`, `/character-entries`, `/relationship-entries` and `GET /api/verses`:
+  `includeArchived=true` adds archived entries. Each entry has `archived`.
+- `POST /api/growth/{setbacks|criticism-entries|character-entries|relationship-entries}/{id}/restore` and
+  `POST /api/verses/{id}/restore`: brings an entry back as it was. `204`, or `404` for another person's entry. A verse is
+  the verse of its day again unless that day has another one by now.
+- `GET /api/growth/privacy`: who can read the caller's private entries now: `coachName`, `coachReadsJournals`,
+  `dreamCoachReadsJournals`, `assistantReadsPlan`, `assistantReadsReflections`, `assistantReadsCriticism`, and the names of
+  connected apps in `planApps`, `reflectionApps` and `criticismApps`.
+- `GET /api/growth/entry-tasks/{SETBACK|CRITICISM|WEEK_ACTION|FEAR}`: the tasks the caller's own entries of one kind led to:
+  `entryId`, `taskId`, `title`, `status`, `dueDate`, `archived`. This link is in no other answer: not in the entry, the
+  task, a coach's view, an export or a connected app.
+- `PUT /api/growth/entry-tasks/{kind}/{entryId}` with `{"taskId": 40}` remembers a task, and with `{"taskId": null}`
+  forgets it. `204`; `404` when the entry or the task is another person's; an archived task is refused.
+
+## Looking back, reporting and sharing (V108)
+
+**A review leads to the plan**
+
+- `POST /api/v1/follow-ups` also takes `sourceType: REVIEW` with `sourceId` (the review) and `sourceText` (the line of its
+  next actions, 1 to 500 characters). `stepId` or `goalId` is required. A review takes up to 50, and several may be open.
+- `DELETE /api/v1/follow-ups/{id}` takes back any task of a review within 2 minutes while it is untouched, not only the
+  newest.
+- `GET /api/v1/follow-ups`: for a review each row also has `sourceText`, `reviewType`, `reviewStart` and `reviewEnd`. In
+  the coach's view `sourceText` is always null.
+- `GET /reviews…`: each review has `followUps`: `id`, `line`, `kind`, `recordId`, `code`, `title`, `status`, `date`, `done`,
+  `archived`. Each of its `dreamDecisions` also has `dreamStatus` and `dreamArchived`, as they are now.
+- `GET /reviews/period?type=WEEKLY`: also `previous`, the finished review of the week before, or null.
+- `GET /api/daily-plan`: also `weekFocus`, the focus written in the finished weekly review of the week before, or null.

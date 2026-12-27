@@ -1,6 +1,7 @@
 package com.visionmapping.dto.response;
 
 import com.visionmapping.util.Copies;
+import com.visionmapping.entity.enums.WorkStatus;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -99,7 +100,9 @@ public final class GrowthResponses {
             // V67 (D-67-2, GW-FR-03): where it is in Proverbs and its WEB text; all null for a typed reference.
             Integer chapter,
             Integer verseNumber,
-            String verseText) {
+            String verseText,
+            // V107 (FR-107-02).
+            boolean archived) {
     }
 
     /** GS-FR-15, GS-FR-17: one of today's top 3 with its scores. */
@@ -204,22 +207,22 @@ public final class GrowthResponses {
     }
 
     public record SetbackResponse(Long id, Long goalId, String goalTitle, LocalDate entryDate, String whatHappened,
-            String result, String causes, String lesson, String nextTry, String status) {
+            String result, String causes, String lesson, String nextTry, String status, boolean archived) {
     }
 
     /** V69 (DC-FR-08): changeMadeOn is the day the change was made, or null. */
     public record CriticismResponse(Long id, LocalDate entryDate, String source, String whatSaid, String usefulPart,
-            String changePlanned, LocalDate changeMadeOn) {
+            String changePlanned, LocalDate changeMadeOn, boolean archived) {
     }
 
     public record CharacterResponse(Long id, LocalDate entryDate, String quality, String situation, String whatIDid,
-            String result) {
+            String result, boolean archived) {
     }
 
     public record RelationshipResponse(Long id, LocalDate entryDate, String person, String whatHappened,
             boolean listenedFirst, boolean answeredGently, boolean admittedPart, boolean didGood, String status,
             // V67 (GW-FR-08).
-            String outcome) {
+            String outcome, boolean archived) {
     }
 
     /** V67 (GW-FR-10, BR-08): an open relationship entry, listed in every weekly summary until resolved. */
@@ -452,6 +455,30 @@ public final class GrowthResponses {
     }
 
     public record WeekActionExport(String chainKey, LocalDate weekStart, String actionText, Instant doneAt) {
+    }
+
+    /** V107 (FR-107-14): the task an entry led to, as it is now. */
+    public record EntryTaskResponse(Long entryId, Long taskId, String title, WorkStatus status, LocalDate dueDate, boolean archived) {
+    }
+
+    /**
+     * V107 (FR-107-08, FR-107-09, BR-107-2): who can read the caller's private entries at this moment.
+     *
+     * @param coachName          the coach of the caller's active cohort, or null
+     * @param coachReadsJournals whether that coach can read fears, attitude and inner blockers
+     * @param dreamCoachReadsJournals whether the Dream Coach uses fears and attitude in its answers
+     * @param planApps           connected apps that can read the plan, with it verses, checks, chain plans and passion checks
+     * @param reflectionApps     connected apps that can read the journals and logs, by name
+     * @param criticismApps      connected apps that can also read the Criticism Log
+     */
+    public record PrivacyResponse(String coachName, boolean coachReadsJournals, boolean dreamCoachReadsJournals,
+            boolean assistantReadsPlan, boolean assistantReadsReflections, boolean assistantReadsCriticism, List<String> planApps,
+            List<String> reflectionApps, List<String> criticismApps) {
+        public PrivacyResponse {
+            planApps = Copies.list(planApps);
+            reflectionApps = Copies.list(reflectionApps);
+            criticismApps = Copies.list(criticismApps);
+        }
     }
 
     /** V67 (GW-FR-15, D-67-8): the user's growth settings. */

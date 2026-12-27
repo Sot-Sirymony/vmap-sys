@@ -8,7 +8,9 @@ import { createSeedAccount, deleteSeedAccount, expectNoAccessibilityViolations, 
  */
 const PAGES = ['/', '/today', '/journal', '/assessment', '/strengths', '/modules', '/plan', '/vision-areas', '/dreams', '/vision-map', '/goals',
   '/steps', '/steps/undated', '/tasks', '/obstacles', '/partners', '/work-style', '/communication', '/reviews', '/insights',
-  '/issue-reports', '/import-export', '/settings/appearance', '/settings/security', '/settings/account'];
+  '/issue-reports', '/import-export', '/settings/appearance', '/settings/security', '/settings/account',
+  // V107 (NFR-107-05).
+  '/verses', '/profile-assessment', '/chain-plans', '/passion-check', '/setbacks', '/criticism-log', '/character-log', '/relationship-log'];
 
 // The seed account's own records and fixed names, which are not UI text.
 const SEED_TEXT = /Career|Own a home|Save a deposit|Compare loans|Call the bank|A Mentor|Need funding|A fair day|Advice|A helpful friend|E2E Tester|Moonshot|PDF|JSON|Excel|Google|VA-\d+|D-\d+|G-\d+|S-\d+|T-\d+|P-\d+|e2e-/g;

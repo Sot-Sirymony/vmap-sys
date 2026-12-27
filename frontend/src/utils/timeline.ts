@@ -77,7 +77,15 @@ export type TimelineFilters = {
   attention?: boolean;
   /** V49 (FR-49-04): only unfinished rows ending from `today` to `weekEnd`. */
   dueThisWeek?: { today: number; weekEnd: number };
+  /** V124 (FR-124-05): what is typed in Find: title, code or owner. */
+  find?: string;
 };
+
+/** V124 (FR-124-05): does a row have this text in its title, code or owner? As in the tree. */
+export function rowMatchesFind(row: Pick<TimelineRow, 'title' | 'code' | 'owner'>, find: string): boolean {
+  const query = find.trim().toLowerCase();
+  return query !== '' && [row.title, row.code, row.owner ?? ''].some((text) => text.toLowerCase().includes(query));
+}
 
 const DAY_MS = 86_400_000;
 
@@ -312,11 +320,13 @@ export function buildDreamTimeline(
 /**
  * TL-FR-26: the map's priority and status filters, plus "show completed". A
  * row stays when it matches or leads to a row that does, so a match is never
- * shown without its ancestry. The dream row always stays.
+ * shown without its ancestry. The dream row always stays, except while Find is
+ * used on several dreams (V124): then only the dreams that lead to a match do.
  */
 export function filterTimelineRows(rows: TimelineRow[], filters: TimelineFilters): TimelineRow[] {
-  const { priority = '', status = '', showCompleted = true, attention = false, dueThisWeek } = filters;
-  if (!priority && !status && showCompleted && !attention && !dueThisWeek) {
+  const { priority = '', status = '', showCompleted = true, attention = false, dueThisWeek, find = '' } = filters;
+  const finding = find.trim() !== '';
+  if (!priority && !status && showCompleted && !attention && !dueThisWeek && !finding) {
     return rows;
   }
   const matches = (row: TimelineRow) =>
@@ -324,11 +334,13 @@ export function filterTimelineRows(rows: TimelineRow[], filters: TimelineFilters
     && (!status || row.status === status)
     && (showCompleted || !isCompleted(row.status))
     && (!attention || row.overdueDays > 0 || row.blocked)
-    && (!dueThisWeek || (!isCompleted(row.status) && row.end >= dueThisWeek.today && row.end <= dueThisWeek.weekEnd));
+    && (!dueThisWeek || (!isCompleted(row.status) && row.end >= dueThisWeek.today && row.end <= dueThisWeek.weekEnd))
+    && (!finding || rowMatchesFind(row, find));
+  const keepDreams = !finding || rows.filter((row) => row.kind === 'dream').length === 1;
   const byKey = new Map(rows.map((row) => [row.key, row]));
   const keep = new Set<string>();
   for (const row of rows) {
-    if (row.kind === 'dream') {
+    if (row.kind === 'dream' && keepDreams) {
       keep.add(row.key);
       continue;
     }
@@ -356,9 +368,24 @@ export function visibleRows(rows: TimelineRow[], expanded: ReadonlySet<string>):
   });
 }
 
-/** TL-FR-25: the single-dream view opens with goals and steps showing, tasks folded away. */
+/** V124 (FR-124-11): the Fold choices, the words of the Map. */
+export type TimelineFold = 'expandAll' | 'collapseAll' | 'goalsOnly' | 'downToSteps';
+
+/** The rows that are open after a Fold choice. */
+export function expandedFor(choice: TimelineFold, rows: TimelineRow[]): Set<string> {
+  const open: Record<TimelineFold, TimelineKind[]> = {
+    collapseAll: [], goalsOnly: ['dream'], downToSteps: ['dream', 'goal'], expandAll: ['dream', 'goal', 'step'],
+  };
+  return new Set(rows.filter((row) => row.hasChildren && open[choice].includes(row.kind)).map((row) => row.key));
+}
+
+/** A plan with more tasks than this opens at its steps, on the Map (D-101-5) and here. */
+export const TASKS_ALL_OPEN = 15;
+
+/** V124 (FR-124-10): one dream opens as on the Map: down to its tasks, a large plan down to its steps. */
 export function defaultExpanded(rows: TimelineRow[]): Set<string> {
-  return new Set(rows.filter((row) => row.kind === 'dream' || row.kind === 'goal').map((row) => row.key));
+  const tasks = rows.filter((row) => row.kind === 'task' && !row.archived).length;
+  return expandedFor(tasks > TASKS_ALL_OPEN ? 'downToSteps' : 'expandAll', rows);
 }
 
 const PRIORITY_RANK: Record<Priority, number> = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };

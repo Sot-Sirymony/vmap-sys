@@ -148,9 +148,9 @@ describe('timeline filters and folding', () => {
     expect(keys).toContain('task-30');
   });
 
-  it('opens with goals and steps showing and tasks folded away (TL-FR-25)', () => {
+  it('opens down to the tasks, as the Map does (FR-124-10)', () => {
     const keys = visibleRows(rows, defaultExpanded(rows)).map((row) => row.key);
-    expect(keys).toEqual(['dream-1', 'goal-10', 'step-20', 'goal-11', 'step-21']);
+    expect(keys).toEqual(['dream-1', 'goal-10', 'step-20', 'task-30', 'goal-11', 'step-21', 'task-31']);
   });
 });
 

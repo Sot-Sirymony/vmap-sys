@@ -125,5 +125,75 @@ describe('useTimelineReschedule (TL-FR-39 to TL-FR-41)', () => {
       expect(stepApi.updateStep).toHaveBeenLastCalledWith('token', 20, expect.objectContaining({ targetDate: '2027-01-31' }));
       expect(reload).toHaveBeenCalled();
     });
+
+    describe('V124: start dates and Undo', () => {
+      const startGoal = { ...goal, startDate: '2026-12-01' };
+      const startStep = { ...step, startDate: '2026-12-05' };
+
+      it('moves the start and the target of a goal and its steps together, and one Undo puts both back (FR-124-26, FR-124-27)', async () => {
+        const { result } = renderHook(() => useTimelineReschedule('token', [startStep], [task], vi.fn(), { goals: [startGoal] }), { wrapper });
+        await act(() => result.current({ kind: 'shift', target: 'goal', id: 10, days: 3, withChildren: true }));
+        expect(goalApi.updateGoal).toHaveBeenLastCalledWith('token', 10, expect.objectContaining({ startDate: '2026-12-04', targetDate: '2027-04-03' }));
+        expect(stepApi.updateStep).toHaveBeenLastCalledWith('token', 20, expect.objectContaining({ startDate: '2026-12-08', targetDate: '2027-02-03' }));
+
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        await vi.waitFor(() => expect(goalApi.updateGoal).toHaveBeenLastCalledWith('token', 10, expect.objectContaining({ startDate: '2026-12-01', targetDate: '2027-03-31' })));
+        expect(stepApi.updateStep).toHaveBeenLastCalledWith('token', 20, expect.objectContaining({ startDate: '2026-12-05', targetDate: '2027-01-31' }));
+      });
+
+      it('moves a start date without a target date, and leaves an empty date empty', async () => {
+        const onlyStart = { ...step, startDate: '2026-12-05', targetDate: undefined };
+        const { result } = renderHook(() => useTimelineReschedule('token', [onlyStart], [], vi.fn()), { wrapper });
+        await act(() => result.current({ kind: 'shift', target: 'step', id: 20, days: 2, withChildren: false }));
+        expect(stepApi.updateStep).toHaveBeenLastCalledWith('token', 20, expect.objectContaining({ startDate: '2026-12-07', targetDate: undefined }));
+      });
+
+      it('changes only the start date of a goal, a step or a dream, and says so (FR-124-23, FR-124-25)', async () => {
+        const { result } = renderHook(() => useTimelineReschedule('token', [step], [task], vi.fn(), { goals: [goal], dreams: [dream] }), { wrapper });
+        await act(() => result.current({ kind: 'step', id: 20, startDate: '2026-12-08' }));
+        expect(stepApi.updateStep).toHaveBeenLastCalledWith('token', 20, expect.objectContaining({ startDate: '2026-12-08', targetDate: '2027-01-31' }));
+        expect(screen.getByText(/^Search literature now starts on Tue, Dec 8(, 2026)?\.$/)).toBeInTheDocument();
+        await act(() => result.current({ kind: 'goal', id: 10, startDate: null }));
+        expect(goalApi.updateGoal).toHaveBeenLastCalledWith('token', 10, expect.objectContaining({ startDate: null, targetDate: '2027-03-31' }));
+        expect(screen.getByText('Prepare a concept note now has no start date of its own.')).toBeInTheDocument();
+        await act(() => result.current({ kind: 'dream', id: 1, startDate: '2026-12-01' }));
+        expect(dreamApi.updateDream).toHaveBeenLastCalledWith('token', 1, expect.objectContaining({ startDate: '2026-12-01', targetDate: '2027-06-30' }));
+      });
+
+      it('refuses a start after the end before anything is sent (AC-124-08)', async () => {
+        const { result } = renderHook(() => useTimelineReschedule('token', [step], [task], vi.fn()), { wrapper });
+        await expect(result.current({ kind: 'task', id: 30, startDate: '2026-12-11', dueDate: '2026-12-10' })).rejects.toThrow('The start date must be on or before the due date.');
+        await expect(result.current({ kind: 'step', id: 20, startDate: '2027-02-01' })).rejects.toThrow('The start date must be on or before the target date.');
+        expect(taskApi.updateTask).not.toHaveBeenCalled();
+        expect(stepApi.updateStep).not.toHaveBeenCalled();
+      });
+
+      it('says so when there is no date to move, and saves nothing', async () => {
+        const bare = { ...step, targetDate: undefined };
+        const { result } = renderHook(() => useTimelineReschedule('token', [bare], [], vi.fn()), { wrapper });
+        await expect(result.current({ kind: 'shift', target: 'step', id: 20, days: 2, withChildren: false }))
+          .rejects.toThrow('Search literature has no date of its own to move.');
+        expect(stepApi.updateStep).not.toHaveBeenCalled();
+      });
+
+      it('keeps undoing the others when one cannot be put back, and names that one with its date', async () => {
+        const reload = vi.fn();
+        const { result } = renderHook(() => useTimelineReschedule('token', [startStep], [task, second], reload), { wrapper });
+        await act(() => result.current({ kind: 'shift', target: 'step', id: 20, days: 5, withChildren: true }));
+        vi.mocked(taskApi.updateTask).mockRejectedValueOnce(new Error('No.'));
+        await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        expect(await screen.findByText(/^These could not be put back: Summarise \(now Fri, Dec 25(, 2026)?\)\.$/)).toBeInTheDocument();
+        expect(stepApi.updateStep).toHaveBeenLastCalledWith('token', 20, expect.objectContaining({ startDate: '2026-12-05' }));
+        expect(reload).toHaveBeenCalledTimes(2);
+      });
+
+      it('does not say "Nothing was changed" when a refused move could not be put back', async () => {
+        vi.mocked(taskApi.updateTask).mockRejectedValueOnce(new Error('Too late.'));
+        vi.mocked(stepApi.updateStep).mockResolvedValueOnce(step).mockRejectedValueOnce(new Error('No.'));
+        const { result } = renderHook(() => useTimelineReschedule('token', [startStep], [task], vi.fn()), { wrapper });
+        await expect(result.current({ kind: 'shift', target: 'step', id: 20, days: 5, withChildren: true }))
+          .rejects.toThrow(/^Search PubMed could not move: Too late\. These could not be put back: Search literature \(now /);
+      });
+    });
   });
 });

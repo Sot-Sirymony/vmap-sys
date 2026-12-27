@@ -206,7 +206,7 @@ describe('StrengthsPage (V8.1 Strengths and Gaps, simplified by V79)', () => {
     expect(form.getByRole('textbox', { name: /Possible blocker/ })).toHaveValue('I give up when progress is slow.');
     expect(form.getByRole('textbox', { name: /How it shows up/ })).toHaveValue('Stopped two courses halfway');
     expect(form.getByRole('textbox', { name: /Short practice/ })).toHaveValue('');
-    expect(form.getByRole('combobox', { name: 'Linked chain' })).toHaveTextContent('Giving up too soon');
+    expect(form.getByRole('combobox', { name: 'Linked barrier' })).toHaveTextContent('Giving up too soon');
 
     await userEvent.type(form.getByRole('textbox', { name: /Short practice/ }), 'Never miss twice');
     await userEvent.click(form.getByRole('button', { name: 'Move it' }));
@@ -263,16 +263,16 @@ describe('StrengthsPage (V8.1 Strengths and Gaps, simplified by V79)', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('asks whether to keep the partner a gap created when the gap is removed', async () => {
+  it('asks whether to keep the partner a gap created when the gap is archived', async () => {
     const covered = { ...gap, coverMethod: 'PARTNER' as const, linkedPartnerId: 40 };
     vi.mocked(strengthsApi.getStrengthsProfile).mockResolvedValue(aProfile({ whatILack: [covered] }));
     vi.mocked(strengthsApi.archiveSelfAssessmentItem).mockResolvedValue({ linkedItemRemoved: false, note: null });
     renderPage(<StrengthsPage />);
 
     expect(await screen.findByText('Covered: Ask someone to help')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Remove Bookkeeping' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Archive Bookkeeping' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('Do you also want to remove the partner it added?')).toBeInTheDocument();
+    expect(within(dialog).getByText('Do you also want to archive the partner it added?')).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Keep it' }));
     await waitFor(() => expect(strengthsApi.archiveSelfAssessmentItem).toHaveBeenCalledWith('token', 7, false));
   });
@@ -281,7 +281,7 @@ describe('StrengthsPage (V8.1 Strengths and Gaps, simplified by V79)', () => {
     const covered = { ...gap, coverMethod: 'LEARN' as const };
     vi.mocked(strengthsApi.getStrengthsProfile).mockResolvedValue(aProfile({ whatILack: [covered] }));
     renderPage(<StrengthsPage />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Remove Bookkeeping' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Archive Bookkeeping' }));
     const dialog = await screen.findByRole('dialog');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -306,7 +306,7 @@ describe('StrengthsPage (V8.1 Strengths and Gaps, simplified by V79)', () => {
     expect(await screen.findByText(/The exercise row was kept/)).toBeInTheDocument();
   });
 
-  it('folds the recorded-only items with their count, and removes one with nothing linked straight away', async () => {
+  it('folds the recorded-only items with their count, and archives one with nothing linked straight away', async () => {
     vi.mocked(strengthsApi.getStrengthsProfile).mockResolvedValue(aProfile({ recordedOnly: [anItem({ relevance: 'LOW' })] }));
     vi.mocked(strengthsApi.archiveSelfAssessmentItem).mockRejectedValue(new Error('Strength or gap not found: 1'));
     renderPage(<StrengthsPage />);
@@ -315,10 +315,10 @@ describe('StrengthsPage (V8.1 Strengths and Gaps, simplified by V79)', () => {
     expect(screen.queryByText('Builds trust fast')).not.toBeInTheDocument();
     await userEvent.click(fold);
     expect(screen.getByText('Matters little')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Remove Builds trust fast' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Archive Builds trust fast' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(strengthsApi.archiveSelfAssessmentItem).toHaveBeenCalledWith('token', 1, false);
-    expect(await screen.findByText('Strength or gap not found: 1')).toBeInTheDocument();
+    expect(await screen.findByText('This entry could not be archived. Strength or gap not found: 1')).toBeInTheDocument();
   });
 
   it('folds the gaps by goal below, counting only this dream\'s open ones (D-79-3)', async () => {
@@ -381,7 +381,7 @@ describe('StrengthsPage (V8.1 Strengths and Gaps, simplified by V79)', () => {
     await waitFor(() => expect(strengthsApi.saveStrengthsProfile).toHaveBeenCalledWith('token', 2));
   });
 
-  it('lists removed items when asked and restores one', async () => {
+  it('lists archived items when asked and restores one', async () => {
     vi.mocked(strengthsApi.listSelfAssessmentItems).mockResolvedValue([anItem({ id: 9, description: 'Old habit', archived: true })]);
     vi.mocked(strengthsApi.restoreSelfAssessmentItem).mockResolvedValue(undefined);
     renderPage(<StrengthsPage />);

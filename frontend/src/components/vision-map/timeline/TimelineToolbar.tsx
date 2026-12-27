@@ -1,85 +1,75 @@
-import { useState, type ReactNode, type RefObject } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, MoreHorizontal, MoveHorizontal, TriangleAlert, X } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { ChevronDown, ChevronLeft, ChevronRight, MoveHorizontal, TriangleAlert, X } from 'lucide-react';
 import IconButton from '@mui/material/IconButton';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
-import Divider from '@mui/material/Divider';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { useI18n } from '../../../i18n/I18nContext';
-import type { TimelineMarkerType } from '../../../utils/timeline';
-import { QUICK_LABELS } from '../tree/TreeToolbar';
-import type { QuickFilter } from '../tree/treeModel';
-import { MARKER_INFO } from './TimelineLegend';
+import type { TimelineFold } from '../../../utils/timeline';
+import { FOLD_LABELS } from '../tree/TreeToolbar';
 import { ZOOMS, ZOOM_LABELS, type TimelineZoom } from './timelineScale';
 import { ICON_SIZE } from '../../../design/sizes';
 
-export type TimelineFold = 'expandAll' | 'collapseAll';
-
 type Props = {
-  isPhone: boolean;
-  readOnly: boolean;
+  /** The calendar is showing; the Table keeps only what works on it. */
+  calendar: boolean;
   zoom: TimelineZoom;
   onZoom: (zoom: TimelineZoom) => void;
   onStep: (direction: -1 | 1) => void;
   onToday: () => void;
+  /** "Dec 23, 2026 – Jan 5, 2027"; empty until the calendar has a width. */
+  daysInView: string;
   asTable: boolean;
   onAsTableChange: (asTable: boolean) => void;
-  quick: QuickFilter[];
-  onToggleQuick: (filter: QuickFilter) => void;
-  quickRef: RefObject<HTMLDivElement | null>;
-  /** Move dates is offered (a laptop, with somewhere to save). */
+  /** Move dates is offered (a computer, with somewhere to save). */
   canMoveDates: boolean;
   moveDates: boolean;
   onToggleMoveDates: () => void;
   onFold: (fold: TimelineFold) => void;
-  markerTypes: TimelineMarkerType[];
-  hiddenMarkers: TimelineMarkerType[];
-  onToggleMarker: (type: TimelineMarkerType) => void;
-  busyOn: boolean;
-  onToggleBusy: () => void;
-  legendOpen: boolean;
-  onToggleLegend: () => void;
-  printable: boolean;
-  keysOpen: boolean;
-  onToggleKeys: () => void;
   problemCount: number;
   problemsOpen: boolean;
   onToggleProblems: () => void;
 };
 
-/**
- * V49 (FR-49-02): one calm row. ‹ Today ›, Zoom, Calendar / Table, the quick
- * filters shared with the Tree (FR-49-04), Move dates, Fold and ⋯ View
- * options; everything used less often lives in View options. On a phone only
- * the quick filters, Date problems and View options remain.
- */
-export function TimelineToolbar(props: Props) {
+/** FR-49-08: opens the list of dates that do not fit. */
+export function DateProblemsButton({ count, open, onToggle }: Readonly<{ count: number; open: boolean; onToggle: () => void }>) {
   const { t } = useI18n();
-  const { isPhone, readOnly, zoom, onZoom, onStep, onToday, asTable, onAsTableChange, quick, onToggleQuick, quickRef, canMoveDates, moveDates,
-    onToggleMoveDates, onFold, markerTypes, hiddenMarkers, onToggleMarker, busyOn, onToggleBusy, legendOpen, onToggleLegend, printable,
-    keysOpen, onToggleKeys, problemCount, problemsOpen, onToggleProblems } = props;
+  if (count === 0) return null;
+  return (
+    <button type="button" className={`map-tool${open ? ' map-tool--on' : ''}`} aria-expanded={open} aria-controls="vm-date-problems" onClick={onToggle}>
+      <TriangleAlert size={ICON_SIZE.control} aria-hidden="true" /> {t('Date problems ({count})', { count })}
+    </button>
+  );
+}
+
+/**
+ * V124 (FR-124-08): the one row of calendar tools at the top of the calendar:
+ * where it stands, how much it shows, Calendar or Table, Date problems, Move
+ * dates and Fold.
+ */
+export function TimelineToolbar({
+  calendar, zoom, onZoom, onStep, onToday, daysInView, asTable, onAsTableChange, canMoveDates, moveDates, onToggleMoveDates, onFold,
+  problemCount, problemsOpen, onToggleProblems,
+}: Readonly<Props>) {
+  const { t } = useI18n();
   const [zoomMenu, setZoomMenu] = useState<HTMLElement | null>(null);
   const [foldMenu, setFoldMenu] = useState<HTMLElement | null>(null);
-  const [viewMenu, setViewMenu] = useState<HTMLElement | null>(null);
-  const calendar = !isPhone && !asTable;
-  const closeView = (action: () => void) => () => { setViewMenu(null); action(); };
 
   return (
-    <div className="map-toolbar vm-timeline__toolbar" role="toolbar" aria-label={t('Timeline tools')}>
-      {calendar && (
-        <span className="vm-timeline__nav">
-          <IconButton size="small" aria-label={t('Previous period')} title={t('Previous period')} onClick={() => onStep(-1)}>
-            <ChevronLeft size={ICON_SIZE.control} aria-hidden="true" />
-          </IconButton>
-          <button type="button" className="map-tool" onClick={onToday}>{t('Today')}</button>
-          <IconButton size="small" aria-label={t('Next period')} title={t('Next period')} onClick={() => onStep(1)}>
-            <ChevronRight size={ICON_SIZE.control} aria-hidden="true" />
-          </IconButton>
-        </span>
-      )}
+    <div className="map-toolbar vm-timeline__toolbar vm-calendar-tools" role="toolbar" aria-label={t('Timeline tools')}>
       {calendar && (
         <>
+          <span className="vm-timeline__nav">
+            <IconButton size="small" aria-label={t('Previous period')} title={t('Previous period')} onClick={() => onStep(-1)}>
+              <ChevronLeft size={ICON_SIZE.control} aria-hidden="true" />
+            </IconButton>
+            <button type="button" className="map-tool" onClick={onToday}>{t('Today')}</button>
+            <IconButton size="small" aria-label={t('Next period')} title={t('Next period')} onClick={() => onStep(1)}>
+              <ChevronRight size={ICON_SIZE.control} aria-hidden="true" />
+            </IconButton>
+          </span>
+          <span className="vm-days-in-view">{daysInView}</span>
           <ToolButton label={t('Zoom: {zoom}', { zoom: t(ZOOM_LABELS[zoom]) })} icon={<ChevronDown size={ICON_SIZE.control} />} onClick={setZoomMenu} />
           <Menu anchorEl={zoomMenu} open={Boolean(zoomMenu)} onClose={() => setZoomMenu(null)}>
             {ZOOMS.map((option) => (
@@ -91,67 +81,28 @@ export function TimelineToolbar(props: Props) {
           </Menu>
         </>
       )}
-      {!isPhone && (
-        <ToggleButtonGroup size="small" exclusive value={asTable ? 'table' : 'calendar'} aria-label={t('Show as')}
-          onChange={(_, next: 'calendar' | 'table' | null) => { if (next) onAsTableChange(next === 'table'); }}>
-          <ToggleButton value="calendar">{t('Calendar')}</ToggleButton>
-          <ToggleButton value="table">{t('Table')}</ToggleButton>
-        </ToggleButtonGroup>
-      )}
-      <div className="map-quick" role="group" aria-label={t('Quick filters')} ref={quickRef}>
-        {(Object.keys(QUICK_LABELS) as QuickFilter[]).map((filter) => (
-          <button key={filter} type="button" className={`map-quick-filter${quick.includes(filter) ? ' map-quick-filter--on' : ''}`}
-            aria-pressed={quick.includes(filter)} onClick={() => onToggleQuick(filter)}>
-            {t(QUICK_LABELS[filter])}
-          </button>
-        ))}
-      </div>
-      {problemCount > 0 && (
-        <button type="button" className={`map-tool${problemsOpen ? ' map-tool--on' : ''}`} aria-expanded={problemsOpen}
-          aria-controls="vm-date-problems" onClick={onToggleProblems}>
-          <TriangleAlert size={ICON_SIZE.control} aria-hidden="true" /> {t('Date problems ({count})', { count: problemCount })}
-        </button>
-      )}
-      {calendar && canMoveDates && !readOnly && (
+      <ToggleButtonGroup size="small" exclusive value={asTable ? 'table' : 'calendar'} aria-label={t('Show as')}
+        onChange={(_, next: 'calendar' | 'table' | null) => { if (next) onAsTableChange(next === 'table'); }}>
+        <ToggleButton value="calendar">{t('Calendar')}</ToggleButton>
+        <ToggleButton value="table">{t('Table')}</ToggleButton>
+      </ToggleButtonGroup>
+      <DateProblemsButton count={problemCount} open={problemsOpen} onToggle={onToggleProblems} />
+      {calendar && canMoveDates && (
         <button type="button" className={`map-tool${moveDates ? ' map-tool--on' : ''}`} aria-pressed={moveDates} onClick={onToggleMoveDates}>
           <MoveHorizontal size={ICON_SIZE.control} aria-hidden="true" /> {t('Move dates')}
         </button>
       )}
-      {calendar && (
-        <>
-          <ToolButton label={t('Fold')} icon={<ChevronDown size={ICON_SIZE.control} />} onClick={setFoldMenu} />
-          <Menu anchorEl={foldMenu} open={Boolean(foldMenu)} onClose={() => setFoldMenu(null)}>
-            <MenuItem onClick={() => { setFoldMenu(null); onFold('expandAll'); }}>{t('Expand all')}</MenuItem>
-            <MenuItem onClick={() => { setFoldMenu(null); onFold('collapseAll'); }}>{t('Collapse all')}</MenuItem>
-          </Menu>
-        </>
-      )}
-      <IconButton size="small" aria-label={t('View options')} aria-haspopup="menu" onClick={(event) => setViewMenu(event.currentTarget)}>
-        <MoreHorizontal size={ICON_SIZE.nav} aria-hidden="true" />
-      </IconButton>
-      <Menu anchorEl={viewMenu} open={Boolean(viewMenu)} onClose={() => setViewMenu(null)}>
-        {markerTypes.map((type) => (
-          <MenuItem key={type} role="menuitemcheckbox" aria-checked={!hiddenMarkers.includes(type)} onClick={() => onToggleMarker(type)}>
-            <span className="map-menu-check" aria-hidden="true">{hiddenMarkers.includes(type) ? '' : '✓'}</span>
-            {t(MARKER_INFO[type].label)}
-          </MenuItem>
+      <ToolButton label={t('Fold')} icon={<ChevronDown size={ICON_SIZE.control} />} onClick={setFoldMenu} />
+      <Menu anchorEl={foldMenu} open={Boolean(foldMenu)} onClose={() => setFoldMenu(null)}>
+        {(Object.keys(FOLD_LABELS) as TimelineFold[]).map((choice) => (
+          <MenuItem key={choice} onClick={() => { setFoldMenu(null); onFold(choice); }}>{t(FOLD_LABELS[choice])}</MenuItem>
         ))}
-        {calendar && (
-          <MenuItem role="menuitemcheckbox" aria-checked={busyOn} onClick={onToggleBusy}>
-            <span className="map-menu-check" aria-hidden="true">{busyOn ? '✓' : ''}</span>
-            {t('Busy band (Quarter and Year)')}
-          </MenuItem>
-        )}
-        {(markerTypes.length > 0 || calendar) && <Divider />}
-        <MenuItem onClick={closeView(onToggleLegend)}>{legendOpen ? t('Hide legend') : t('Legend')}</MenuItem>
-        {calendar && <MenuItem onClick={closeView(onToggleKeys)}>{keysOpen ? t('Hide keys') : t('Keys')}</MenuItem>}
-        {printable && <MenuItem onClick={closeView(() => window.print())}>{t('Print')}</MenuItem>}
       </Menu>
     </div>
   );
 }
 
-function ToolButton({ label, icon, onClick }: { label: string; icon: ReactNode; onClick: (anchor: HTMLElement) => void }) {
+function ToolButton({ label, icon, onClick }: Readonly<{ label: string; icon: ReactNode; onClick: (anchor: HTMLElement) => void }>) {
   return (
     <button type="button" className="map-tool" aria-haspopup="menu" onClick={(event) => onClick(event.currentTarget)}>
       {label} {icon}
@@ -168,7 +119,7 @@ export function MoveDatesBar({ onDone }: { onDone: () => void }) {
   return (
     <div className="vm-move-bar" role="status">
       <MoveHorizontal size={ICON_SIZE.control} aria-hidden="true" />
-      <span>{t('Moving dates: drag a bar to move it, or its end to change the date. Shift + ← → moves a focused bar a day; Enter saves; Esc cancels.')}</span>
+      <span>{t('Moving dates: drag a bar to move it, or one of its ends to change that date. Shift + ← → moves a focused bar a day; Enter saves; Esc cancels.')}</span>
       <button type="button" className="map-tool" onClick={onDone}>{t('Done')}</button>
     </div>
   );
@@ -179,13 +130,14 @@ const KEYS: [string, string][] = [
   ['+ / -', 'Zoom in or out'],
   ['M', 'Move dates on or off'],
   ['F', 'Go to the quick filters'],
+  ['/', 'Find in plan'],
   ['↑ ↓', 'Move between bars'],
   ['→ ←', 'Open or close a row'],
   ['Page Up / Page Down', 'Move the calendar'],
   ['Shift + ← →', 'Move a bar a day (Move dates on)'],
 ];
 
-/** FR-49-16: the Timeline's keys, opened from View options → Keys. */
+/** FR-49-16: the Timeline's keys, opened from View → Keys. */
 export function TimelineKeys({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
   return (

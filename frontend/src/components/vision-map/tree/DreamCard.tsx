@@ -18,39 +18,52 @@ import type { PlanCounts } from './treeModel';
 export type DreamPicker = {
   options: { id: number; label: string }[];
   onPick: (id: number) => void;
+  /** V124: to the Timeline of all dreams; undefined on the Map. */
+  onAll?: () => void;
   allDreams: string;
   area: string;
   onNewDream: () => void;
 };
 
-/** FR-122-02: the title opens the list of dreams. */
-export function DreamTitle({ dream, find, picker }: Readonly<{ dream: Dream; find: string; picker: DreamPicker }>) {
+type TitleMenuProps = {
+  title: string;
+  archived?: boolean;
+  find?: string;
+  /** The dream that is shown; null on all dreams. */
+  current: number | null;
+  picker: Pick<DreamPicker, 'options' | 'onPick' | 'onAll'>;
+};
+
+/** FR-122-02: the title opens the list of dreams. V124 (FR-124-03): on the Timeline "All dreams" stands first in it. */
+export function TitleMenu({ title, archived = false, find = '', current, picker }: Readonly<TitleMenuProps>) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const item = (key: number | 'all', label: string, on: boolean, pick: () => void) => (
+    <MenuItem key={key} role="menuitemradio" aria-checked={on} selected={on}
+      onClick={() => {
+        setAnchor(null);
+        if (!on) pick();
+      }}>
+      {label}
+    </MenuItem>
+  );
   return (
     <>
-      <button type="button" className={`map-title map-title-open map-dream-title${dream.archived ? ' map-title--archived' : ''}`}
-        aria-haspopup="menu" aria-expanded={anchor !== null} aria-label={tr('{title}: choose another dream', { title: dream.title })}
+      <button type="button" className={`map-title map-title-open map-dream-title${archived ? ' map-title--archived' : ''}`}
+        aria-haspopup="menu" aria-expanded={anchor !== null} aria-label={tr('{title}: choose another dream', { title })}
         onClick={(event) => setAnchor(event.currentTarget)}>
-        <Highlight text={dream.title} find={find} />
+        <Highlight text={title} find={find} />
         <ChevronDown size={ICON_SIZE.nav} aria-hidden="true" />
       </button>
       <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)}
         slotProps={{ list: { 'aria-label': tr('Choose another dream') }, paper: { className: 'map-dream-list' } }}>
-        {picker.options.map((option) => (
-          <MenuItem key={option.id} role="menuitemradio" aria-checked={option.id === dream.id} selected={option.id === dream.id}
-            onClick={() => {
-              setAnchor(null);
-              if (option.id !== dream.id) picker.onPick(option.id);
-            }}>
-            {option.label}
-          </MenuItem>
-        ))}
+        {picker.onAll && item('all', tr('All dreams'), current === null, picker.onAll)}
+        {picker.options.map((option) => item(option.id, option.label, option.id === current, () => picker.onPick(option.id)))}
       </Menu>
     </>
   );
 }
 
-function countsText({ goals, steps, tasks, done }: PlanCounts): string {
+export function countsText({ goals, steps, tasks, done }: PlanCounts): string {
   return [
     goals === 1 ? tr('1 goal') : tr('{count} goals', { count: goals }),
     steps === 1 ? tr('1 step') : tr('{count} steps', { count: steps }),

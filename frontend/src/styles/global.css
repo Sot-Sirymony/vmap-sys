@@ -820,6 +820,104 @@
   --moonshot-fg: #dcc9f5;
 }
 
+/* V124 (FR-124-16): the colours of the levels and states on the Timeline. The step colour is also the step icon of the Map.
+   Each has a ground, a darker part for the progress, an edge (3:1 on the row) and a text (4.5:1 on both); levelColours.v124.test.ts checks them. */
+:root {
+  --level-dream-bg: #EFE9FC;
+  --level-dream-part: #D6C9F6;
+  --level-dream-edge: #7C5AC2;
+  --level-dream-text: #3B1F7A;
+  --level-goal-bg: #E3EDFC;
+  --level-goal-part: #BCD4F8;
+  --level-goal-edge: #3B74D0;
+  --level-goal-text: #123C7C;
+  --level-step-bg: #DDF3F0;
+  --level-step-part: #A9DDD6;
+  --level-step-edge: #1D857B;
+  --level-step-text: #0B4B45;
+  --level-task-bg: #E9EDF2;
+  --level-task-part: #C9D2DD;
+  --level-task-edge: #627386;
+  --level-task-text: #27313D;
+  --level-done-bg: #DDF3E1;
+  --level-done-part: #ABDFB6;
+  --level-done-edge: #2C8544;
+  --level-done-text: #0F4A20;
+  --level-waiting-bg: #FDF1D3;
+  --level-waiting-part: #F6D68C;
+  --level-waiting-edge: #A06A00;
+  --level-waiting-text: #5C3B00;
+  --level-blocked-bg: #FCE5E9;
+  --level-blocked-part: #F5BDC8;
+  --level-blocked-edge: #C7365A;
+  --level-blocked-text: #7A1230;
+}
+
+:root[data-theme="dark"] {
+  --level-dream-bg: #2E2546;
+  --level-dream-part: #4A3B73;
+  --level-dream-edge: #A68BE0;
+  --level-dream-text: #EDE6FF;
+  --level-goal-bg: #1D2C47;
+  --level-goal-part: #2C4A7C;
+  --level-goal-edge: #6EA2F2;
+  --level-goal-text: #E1ECFF;
+  --level-step-bg: #16332F;
+  --level-step-part: #22564F;
+  --level-step-edge: #45B5A8;
+  --level-step-text: #DAF5F1;
+  --level-task-bg: #2A3038;
+  --level-task-part: #444E5B;
+  --level-task-edge: #8C9AAB;
+  --level-task-text: #EDF1F5;
+  --level-done-bg: #18341F;
+  --level-done-part: #265A35;
+  --level-done-edge: #57BD74;
+  --level-done-text: #DDF6E3;
+  --level-waiting-bg: #3A2D12;
+  --level-waiting-part: #66501D;
+  --level-waiting-edge: #DDA53A;
+  --level-waiting-text: #FFF0D0;
+  --level-blocked-bg: #3D2029;
+  --level-blocked-part: #6B2F41;
+  --level-blocked-edge: #F0819B;
+  --level-blocked-text: #FFE5EA;
+}
+
+:root[data-contrast="high"] {
+  --level-dream-edge: #4A2A96;
+  --level-goal-edge: #0F4596;
+  --level-step-edge: #0B5A52;
+  --level-task-edge: #37434F;
+  --level-done-edge: #0F5A24;
+  --level-waiting-edge: #6B4600;
+  --level-blocked-edge: #93163A;
+  --level-dream-text: #000000;
+  --level-goal-text: #000000;
+  --level-step-text: #000000;
+  --level-task-text: #000000;
+  --level-done-text: #000000;
+  --level-waiting-text: #000000;
+  --level-blocked-text: #000000;
+}
+
+:root[data-theme="dark"][data-contrast="high"] {
+  --level-dream-edge: #CDBBF5;
+  --level-goal-edge: #A9C9FA;
+  --level-step-edge: #86DDD2;
+  --level-task-edge: #C3CDD8;
+  --level-done-edge: #96E0AB;
+  --level-waiting-edge: #F3CB7C;
+  --level-blocked-edge: #FBB3C3;
+  --level-dream-text: #FFFFFF;
+  --level-goal-text: #FFFFFF;
+  --level-step-text: #FFFFFF;
+  --level-task-text: #FFFFFF;
+  --level-done-text: #FFFFFF;
+  --level-waiting-text: #FFFFFF;
+  --level-blocked-text: #FFFFFF;
+}
+
 /* The focus ring is the one thing that must never be subtle in high contrast:
    it is how a keyboard user knows where they are. Thicker and offset further,
    so it reads against the now-heavier borders instead of merging into them. */
@@ -4942,393 +5040,6 @@ button:focus-visible,
   }
 }
 
-/* V16 (BRD 16.0.0): Vision Map timeline bars. Position and colours come from
-   the component; these rules give the shared shape. */
-.vm-timeline__toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  flex: none;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
-.vm-timeline__toggle:focus-visible,
-.vm-timeline__bar:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.vm-timeline__bar {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  padding: 0;
-  border-style: solid;
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  overflow: clip;
-  cursor: pointer;
-  font: inherit;
-  color: var(--foreground);
-}
-
-.vm-timeline__fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  opacity: 0.55;
-  pointer-events: none;
-}
-
-/* BR-40 overrun: the part past the parent's end is hatched (TL-FR-20). */
-.vm-timeline__overrun {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  background: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--foreground) 45%, transparent) 4px 6px);
-  pointer-events: none;
-}
-
-/* Overdue: a red cap on the end (TL-FR-18); the row label also says "Overdue". */
-.vm-timeline__overdue {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 4px;
-  background: var(--progress-low);
-  pointer-events: none;
-}
-
-.vm-timeline__label {
-  position: relative;
-  min-width: 0;
-  padding: 0 6px;
-  font-size: var(--font-caption);
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.vm-timeline__label--sticky {
-  position: sticky;
-}
-
-.vm-timeline__bar-text {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  max-width: 220px;
-  font-size: var(--font-caption);
-  color: var(--muted-foreground);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .vm-timeline * {
-    scroll-behavior: auto;
-  }
-}
-
-/* V16 phase 3: marks on dream rows (TL-FR-13) and completed checks (TL-FR-15). */
-.vm-timeline__marker {
-  position: absolute;
-  top: 2px;
-  z-index: 1;
-  display: inline-flex;
-  width: 16px;
-  height: 16px;
-  border-radius: var(--radius-pill);
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  background: var(--card);
-  font: inherit;
-  cursor: default;
-}
-
-.vm-timeline__marker:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-/* Legend swatches (TL-FR-22): small samples of each bar treatment. */
-.vm-legend__swatch {
-  display: inline-block;
-  width: 24px;
-  height: 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-}
-
-.vm-legend__swatch--dashed {
-  border-left-style: dashed;
-  border-right-style: dashed;
-  border-color: var(--foreground);
-}
-
-.vm-legend__swatch--hatched {
-  background: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--foreground) 45%, transparent) 4px 6px);
-}
-
-.vm-legend__swatch--overdue {
-  border-right: 4px solid var(--progress-low);
-}
-
-.vm-legend__swatch--today {
-  width: 2px;
-  height: 16px;
-  border: 0;
-  background: var(--primary);
-}
-
-.vm-legend__swatch--busy {
-  background: color-mix(in srgb, var(--progress-mid) 50%, transparent);
-}
-
-.vm-timeline__print-only {
-  display: none;
-}
-
-/* TL-FR-38: a landscape page with every row, the legend and the print date;
-   toolbars and filters stay off paper. */
-@media print {
-  @page {
-    size: landscape;
-  }
-
-  .vm-timeline__toolbar,
-  .vm-timeline-filters,
-  .vm-timeline__toggle,
-  .dream-coach-fab {
-    display: none !important;
-  }
-
-  .vm-timeline__print-only {
-    display: block;
-  }
-
-  .vm-timeline__scroll {
-    max-height: none !important;
-    overflow: visible !important;
-  }
-
-  .vm-timeline__bar,
-  .vm-timeline__fill,
-  .vm-legend__swatch {
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-}
-
-/* TL-NFR-01: date header and busy cells share one class each; only their
-   position is set per cell, so hundreds of them cost no extra styling. */
-.vm-timeline__date,
-.vm-timeline__busy {
-  position: absolute;
-  overflow: hidden;
-  white-space: nowrap;
-  border-left: 1px solid var(--border);
-}
-
-.vm-timeline__date {
-  height: 24px;
-  padding: 0 4px;
-  line-height: 24px;
-}
-
-.vm-timeline__date--top {
-  font-size: var(--font-caption);
-  font-weight: 600;
-  color: var(--foreground);
-}
-
-.vm-timeline__date--bottom {
-  font-size: var(--font-caption);
-  color: var(--muted-foreground);
-}
-
-.vm-timeline__busy {
-  top: 48px;
-  height: 22px;
-  border-top: 1px solid var(--border);
-  font-size: var(--font-caption);
-  line-height: 22px;
-  text-align: center;
-}
-
-/* V16 phase 5: Edit dates (TL-FR-39 to TL-FR-43) and quick add (TL-FR-31). */
-.vm-timeline__bar--movable {
-  cursor: grab;
-  touch-action: none;
-}
-
-.vm-timeline__bar--movable:active {
-  cursor: grabbing;
-}
-
-.vm-timeline__bar--shifted {
-  outline: 2px dashed var(--ring);
-  outline-offset: 2px;
-  z-index: 2;
-}
-
-.vm-timeline__handle {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 8px;
-  cursor: ew-resize;
-  background: color-mix(in srgb, var(--foreground) 18%, transparent);
-}
-
-.vm-timeline__handle--start {
-  left: 0;
-}
-
-.vm-timeline__handle--end {
-  right: 0;
-}
-
-.vm-timeline__add {
-  width: 20px;
-  height: 20px;
-  opacity: 0.6;
-}
-
-.vm-timeline__add:hover,
-.vm-timeline__add:focus-visible {
-  opacity: 1;
-}
-
-@media print {
-  .vm-timeline__handle,
-  .vm-timeline__add {
-    display: none !important;
-  }
-}
-
-/* Timeline row actions (add, edit, archive, restore). */
-.vm-timeline__menu {
-  min-width: 24px;
-  min-height: 24px;
-  opacity: 0.6;
-}
-
-.vm-timeline__menu:hover,
-.vm-timeline__menu:focus-visible {
-  opacity: 1;
-}
-
-@media print {
-  .vm-timeline__menu {
-    display: none !important;
-  }
-}
-
-/* Vertical column gridlines, weekend shading, dream row tint and row hover. */
-.vm-timeline__grid-tick,
-.vm-timeline__grid-major {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  pointer-events: none;
-}
-
-.vm-timeline__grid-tick {
-  border-left: 1px solid var(--border-soft);
-}
-
-.vm-timeline__grid-tick--weekend {
-  background: color-mix(in srgb, var(--muted) 65%, transparent);
-}
-
-.vm-timeline__grid-tick--major,
-.vm-timeline__grid-major {
-  border-left: 1px solid var(--border);
-}
-
-.vm-timeline__row {
-  position: relative;
-  z-index: 1;
-}
-
-.vm-timeline__row--dream {
-  background: color-mix(in srgb, var(--muted) 38%, transparent);
-}
-
-.vm-timeline__row--dream .vm-timeline__sticky-label {
-  background: color-mix(in srgb, var(--muted) 38%, var(--card));
-}
-
-.vm-timeline__row:hover {
-  background: color-mix(in srgb, var(--accent) 28%, transparent);
-}
-
-.vm-timeline__row:hover .vm-timeline__sticky-label {
-  background: color-mix(in srgb, var(--accent) 28%, var(--card));
-}
-
-/* Draggable vertical divider between the title panel and schedule track. */
-.vm-timeline--resizing {
-  user-select: none;
-  cursor: col-resize;
-}
-
-.vm-timeline__resizer {
-  position: absolute;
-  top: 0;
-  right: -5px;
-  bottom: 0;
-  width: 9px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: col-resize;
-  touch-action: none;
-  pointer-events: auto;
-}
-
-.vm-timeline__resizer::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 3px;
-  width: 2px;
-  background: var(--ring);
-  opacity: 0;
-  transition: opacity 120ms ease;
-}
-
-.vm-timeline__resizer:hover::after,
-.vm-timeline__resizer:focus-visible::after,
-.vm-timeline--resizing .vm-timeline__resizer::after {
-  opacity: 0.85;
-}
-
-.vm-timeline__resizer:focus-visible {
-  outline: none;
-}
-
-@media print {
-  .vm-timeline__resizer {
-    display: none !important;
-  }
-}
-
 /* V17 BL-FR-05: obstacles that are not on a step yet. Text, not only colour, says so (BL-NFR-08). */
 .placement-missing {
   color: var(--progress-mid-text);
@@ -6663,7 +6374,6 @@ td :is(.link-button, .record-open, .blocker-rollup, .MuiLink-button) {
     min-height: 44px;
   }
 
-  .vm-timeline__menu,
   .filter-panel .MuiAutocomplete-popupIndicator,
   .filter-panel .MuiAutocomplete-clearIndicator {
     min-width: 44px;
@@ -6918,202 +6628,6 @@ td :is(.link-button, .record-open, .blocker-rollup, .MuiLink-button) {
   border: 0;
 }
 
-.vm-timeline__nav {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-
-/* FR-49-06: today is the accent colour with its own label; red means late only. */
-.vm-timeline__today-line {
-  position: absolute;
-  bottom: 0;
-  width: 2px;
-  background: var(--primary);
-  opacity: 0.7;
-  z-index: 1;
-  pointer-events: none;
-}
-
-.vm-timeline__today-label {
-  position: absolute;
-  top: 24px;
-  z-index: 1;
-  padding: 0 4px;
-  font-size: var(--font-caption);
-  font-weight: 700;
-  line-height: 24px;
-  white-space: nowrap;
-  color: var(--primary);
-  background: var(--style-card-bg);
-  border-left: 2px solid var(--primary);
-  pointer-events: none;
-}
-
-.vm-timeline__late {
-  flex: none;
-  padding: 0 6px;
-  font-size: var(--font-caption);
-  font-weight: 600;
-  line-height: 18px;
-  color: var(--progress-low-text);
-  border: 1px solid var(--progress-low-text);
-  border-radius: var(--radius-pill);
-}
-
-/* FR-49-09: the Move dates mode bar. */
-.vm-move-bar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 8px 12px;
-  font-size: var(--font-meta);
-  color: var(--foreground);
-  background: color-mix(in srgb, var(--primary) 10%, var(--card));
-  border: 1px solid var(--primary);
-  border-radius: var(--style-radius-control);
-}
-
-.vm-move-bar > span {
-  flex: 1 1 240px;
-}
-
-/* FR-49-07: the undated banner. */
-.vm-undated {
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--style-radius-control);
-  background: var(--card);
-}
-
-.vm-undated__head {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: var(--font-meta);
-}
-
-.vm-undated__list {
-  display: grid;
-  gap: 8px;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.vm-undated__item {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-width: 0;
-}
-
-.vm-undated__date,
-.vm-problems__fixes {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.vm-undated__input {
-  min-height: 32px;
-  padding: 4px 6px;
-  font: inherit;
-  color: var(--foreground);
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--style-radius-control);
-}
-
-.vm-undated__input:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
-}
-
-.vm-undated__error {
-  flex-basis: 100%;
-  font-size: var(--font-caption);
-  color: var(--progress-low-text);
-}
-
-/* FR-49-08: Date problems. */
-.vm-problems {
-  display: grid;
-  gap: 12px;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--style-radius-control);
-  background: var(--card);
-}
-
-.vm-problems__title {
-  margin: 0 0 6px;
-  font-size: var(--font-meta);
-  font-weight: 600;
-}
-
-.vm-problems__list {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.vm-problems__item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
-}
-
-.vm-problems__what {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.vm-problems__name {
-  text-align: left;
-  font-weight: 600;
-}
-
-.vm-nothing {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: var(--font-meta);
-}
-
-@media (max-width: 599.95px) {
-  .vm-problems__item {
-    align-items: stretch;
-  }
-
-  .vm-problems__fixes {
-    width: 100%;
-  }
-}
-
-/* NFR-49-05: the Timeline's panels stay off paper; the chart and legend print. */
-@media print {
-  .vm-move-bar,
-  .vm-undated,
-  .vm-problems,
-  .vm-nothing {
-    display: none !important;
-  }
-}
-
 /* V68 GM-FR-03: This week's plan rows. */
 .week-plan-list {
   list-style: none;
@@ -7208,6 +6722,13 @@ td :is(.link-button, .record-open, .blocker-rollup, .MuiLink-button) {
   display: none;
   flex: 0 0 44px;
   height: 44px;
+}
+
+/* TL-FR-38: the coach button stays off paper. */
+@media print {
+  .dream-coach-fab {
+    display: none !important;
+  }
 }
 
 body:has(.dream-coach-fab) .assistant-slot {
@@ -9356,4 +8877,19 @@ tr:has([data-out-of-view]) td,
 .form-window-link {
   margin: 0 0 8px;
   text-align: right;
+}
+
+/* V107 (FR-107-22): the end of a check stays in view while its statements are answered. */
+.check-footer {
+  position: sticky;
+  bottom: var(--bottom-nav-height, 0);
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
 }
