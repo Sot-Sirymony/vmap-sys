@@ -260,7 +260,7 @@ export function useTimelineReschedule(
           void (async () => {
             const kept = await putBack(applied, lost);
             await reload();
-            if (kept.length) showToast(applied.length > 1 ? keptText(kept) : tr('Could not undo the change.'));
+            if (kept.length) showToast(applied.length > 1 || lost.length ? keptText(kept) : tr('Could not undo the change.'));
           })().catch(() => showToast(tr('Could not undo the change.')));
         },
       },

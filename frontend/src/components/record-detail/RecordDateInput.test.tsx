@@ -55,4 +55,16 @@ describe('RecordDateInput (V112, FR-112-06, FR-112-07)', () => {
     expect(field).toHaveValue('2027-01-10');
     expect(onSave).not.toHaveBeenCalled();
   });
+
+  it('leaves Escape to the window when nothing is unsaved', () => {
+    const { field } = open();
+    expect(fireEvent.keyDown(field, { key: 'Escape' })).toBe(true);
+  });
+
+  it('follows a date that is changed elsewhere', () => {
+    const onSave = vi.fn();
+    const view = render(<RecordDateInput label="Start date" value="2027-01-01" disabled={false} onSave={onSave} />);
+    view.rerender(<RecordDateInput label="Start date" value={null} disabled={false} onSave={onSave} />);
+    expect(screen.getByLabelText('Start date')).toHaveValue('');
+  });
 });
