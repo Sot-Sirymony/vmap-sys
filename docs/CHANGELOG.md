@@ -17,6 +17,17 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 126.1.0 — The sidebar shrinks to icons (built; Khmer review and UAT to do)
+
+Implements [BRD 126.1.0](BRD%20Sprint%202/BRD_VMS_v126.1.md). Migration `V188`.
+
+- **Corrects 126.0.0.** The header button no longer removes the sidebar. It switches between the full sidebar and its
+  icons (**Collapse to icons**, **Expand sidebar**), and `[` does the same.
+- **Saved to your account.** Until you press it, the earlier choice on the device applies, then the screen's width.
+- The separate button at the foot of the sidebar is gone.
+
+---
+
 ## Unreleased — Spread the work is faster
 
 **Spread the work** on a plan draft counts the working days of the same dates once instead of for every move, about four
