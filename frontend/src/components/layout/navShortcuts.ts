@@ -56,8 +56,8 @@ export function pressRowAction(action: 's' | 'p' | 'd'): boolean {
  * open window or drawer. Not while a menu or list of choices is open, where a letter chooses.
  */
 export function pressUndo(): boolean {
-  // One that is fading out is marked as hidden, and takes no more keys.
-  if (Array.from(document.querySelectorAll('[role="menu"], [role="listbox"]')).some((menu) => !menu.closest('[aria-hidden="true"]'))) {
+  // An open one holds the focus; one that is fading out has given it back, and takes no more keys.
+  if (document.activeElement?.closest('[role="menu"], [role="listbox"]')) {
     return false;
   }
   const newest = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-undo]'))

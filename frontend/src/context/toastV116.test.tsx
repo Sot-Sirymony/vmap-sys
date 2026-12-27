@@ -67,13 +67,14 @@ describe('messages (FR-116-01, FR-116-02)', () => {
     await userEvent.click(screen.getByText('second'));
     await userEvent.type(screen.getByLabelText('Name'), 'u');
     expect(undone).not.toHaveBeenCalled();
-    screen.getByText('first').focus();
     const menu = document.body.appendChild(document.createElement('div'));
     menu.setAttribute('role', 'menu');
+    menu.tabIndex = -1;
+    menu.focus();
     await userEvent.keyboard('u');
     expect(undone).not.toHaveBeenCalled();
     // Closed, and still fading out.
-    menu.setAttribute('aria-hidden', 'true');
+    screen.getByText('first').focus();
     await userEvent.keyboard('u');
     expect(undone.mock.calls).toEqual([['Second']]);
     menu.remove();
