@@ -8667,4 +8667,6 @@ export const km: Record<string, string> = {
   'Collapse to icons': 'បង្រួមជារូបតំណាង',
   'Show or hide the sidebar': 'បង្ហាញ ឬលាក់របារចំហៀង',
   "Couldn't save your sidebar choice. It may come back next time.": 'មិនអាចរក្សាទុកជម្រើសរបារចំហៀងរបស់អ្នកបានទេ។ វាអាចត្រឡប់មកវិញនៅពេលក្រោយ។',
+  // V112 (FR-112-01 to FR-112-03): Catch up counts only what was saved (draft for the Khmer reviewer).
+  '{count} not changed': '{count} មិនបានផ្លាស់ប្តូរ',
 };
