@@ -158,7 +158,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
         });
       setHelpers(resourcesOnly ? page.content.filter((helper) => !PEOPLE_KINDS.has(helper.kind)) : page.content);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : tr('Unable to load your helpers.'));
+      setError(loadError instanceof Error ? loadError.message : tr('Unable to load your resources.'));
     }
   }, [token, category, obstacleId, showArchived, resourcesOnly]);
 
@@ -194,7 +194,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
     const loaded = helpers?.find((item) => item.id === id);
     (loaded ? Promise.resolve(loaded) : getHelper(token, id))
       .then((helper) => setEditing({ kind: 'edit', helper }))
-      .catch(() => setError(tr('That helper could not be opened.')));
+      .catch(() => setError(tr('That resource could not be opened.')));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, editParam]);
 
@@ -219,7 +219,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
     setEditing(null);
     // V80 (FR-80-02): a person already among the partners is linked, not added twice.
     showToast(saved.partnerMatched
-      ? tr('Linked to your partner {name}.', { name: saved.partnerName ?? saved.name })
+      ? tr('Linked to {name} in your people.', { name: saved.partnerName ?? saved.name })
       : tr('{name} was saved.', { name: saved.name }));
     if (category && saved.category !== category.type) {
       // A helper saved in another category shows that category, so it doesn't seem to vanish.
@@ -240,7 +240,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
     try {
       setOpen(await getHelper(token, helper.id));
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : tr('Unable to load this helper.'));
+      setError(loadError instanceof Error ? loadError.message : tr('Unable to load this resource.'));
     }
   }
 
@@ -285,11 +285,11 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
       selectedIds={selectedIds}
       onSelectionChange={setSelectedIds}
       items={shown ?? []}
-      entityLabel={tr('helpers')} singularLabel={tr('helper')}
-      onArchive={(ids) => runMany(ids, (id) => archiveHelper(token ?? '', id), (count) => tr('{count} helper(s) archived.', { count }))}
-      onRestore={(ids) => runMany(ids, (id) => restoreHelper(token ?? '', id), (count) => tr('{count} helper(s) restored.', { count }))}
+      entityLabel={tr('resources')} singularLabel={tr('resource')}
+      onArchive={(ids) => runMany(ids, (id) => archiveHelper(token ?? '', id), (count) => tr('{count} resource(s) archived.', { count }))}
+      onRestore={(ids) => runMany(ids, (id) => restoreHelper(token ?? '', id), (count) => tr('{count} resource(s) restored.', { count }))}
       onDeletePermanently={(ids) => runMany(ids, (id) => permanentlyDeleteHelper(token ?? '', id),
-        (count) => tr('{count} helper(s) deleted.', { count }))}
+        (count) => tr('{count} resource(s) deleted.', { count }))}
     />
   );
 
@@ -370,9 +370,9 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
             {helper.archived && <Chip size="small" variant="outlined" label={tr('Archived')} />}
           </Box>
           <Typography variant="caption" color="text.secondary">
-            {tr('Helper ID')}: {helper.code}
+            {tr('Resource ID')}: {helper.code}
             {' · '}{tr('Code')}: {helper.referenceCode || '—'}
-            {helper.partnerName ? ` · ${tr('Partner: {name}', { name: helper.partnerName })}` : ''}
+            {helper.partnerName ? ` · ${tr('Person: {name}', { name: helper.partnerName })}` : ''}
             {helper.partnerArchived ? ` ${tr('(archived)')}` : ''}
           </Typography>
           {helper.details && <Typography variant="body2">{helper.details}</Typography>}
@@ -428,7 +428,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
       onArchive={() => archive(helper)}
       onRestore={() => restore(helper)}
       onDeletePermanently={() => runAsked(() => permanentlyDeleteHelper(token ?? '', helper.id), tr('{name} was deleted.', { name: helper.name }))}
-      confirmDelete={tr('The helper is removed from every obstacle. The obstacles stay. This cannot be undone.')}
+      confirmDelete={tr('It is removed from every obstacle. The obstacles stay. This cannot be undone.')}
     />
   );
 
@@ -458,7 +458,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
     { key: 'kind', label: tr('Kind'), sortValue: (helper) => HELPER_KIND_LABELS[helper.kind], render: (helper) => HELPER_KIND_LABELS[helper.kind] },
     {
       key: 'partner',
-      label: tr('Partner'),
+      label: tr('Person'),
       sortValue: (helper) => helper.partnerName ?? '',
       render: (helper) => (helper.partnerName ? `${helper.partnerName}${helper.partnerArchived ? ` ${tr('(archived)')}` : ''}` : '—'),
     },
@@ -468,7 +468,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
       sortValue: (helper) => helper.helping * 1000 + helper.asked * 10 + helper.toAsk,
       render: (helper) => <span className="help-counts" aria-label={tr('Help counts for {name}', { name: helper.name })}>{helpSummary(helper)}</span>,
     },
-    { key: 'code', label: tr('Helper ID'), optional: true, sortValue: (helper) => helper.code, render: (helper) => <RecordCode code={helper.code} /> },
+    { key: 'code', label: tr('Resource ID'), optional: true, sortValue: (helper) => helper.code, render: (helper) => <RecordCode code={helper.code} /> },
     { key: 'referenceCode', label: tr('Code'), optional: true, sortValue: (helper) => helper.referenceCode ?? '', render: (helper) => helper.referenceCode || '—' },
     {
       key: 'details',
@@ -523,22 +523,22 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
   return (
     <SectionShell
       embedded={embedded}
-      title={tr('Helpers')}
+      title={tr('Resources')}
       subtitle={category ? category.hint : tr('The people and resources that can help you get past your obstacles.')}
-      actions={<Button onClick={() => setEditing({ kind: 'new' })}>{tr('Add helper')}</Button>}
+      actions={<Button onClick={() => setEditing({ kind: 'new' })}>{tr('Add resource')}</Button>}
     >
       {obstacleId && (
         <Alert severity="info" role="status" action={
-          <Button variant="secondary" onClick={() => setSearchParams({})}>{tr('Show all helpers')}</Button>
+          <Button variant="secondary" onClick={() => setSearchParams({})}>{tr('Show all resources')}</Button>
         }>
-          {tr('Showing helpers for Obstacle: {title}', { title: obstacleTitle ?? `#${obstacleId}` })}
+          {tr('Showing who can help with this obstacle: {title}', { title: obstacleTitle ?? `#${obstacleId}` })}
         </Alert>
       )}
       {error && <ErrorMessage message={error} onRetry={() => void load()} />}
       {!helpers && !error && <Loading variant="table" />}
       <SummaryStrip
         chips={[
-          { key: 'total', label: all.length === 1 ? 'helper' : 'helpers', count: all.length },
+          { key: 'total', label: all.length === 1 ? tr('resource') : tr('resources'), count: all.length },
           helpChip('TO_ASK', 'to ask', 'warning'),
           helpChip('ASKED', 'asked'),
           helpChip('HELPING', 'helping', 'positive'),
@@ -555,13 +555,13 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
           { key: 'kind', label: tr('Kind'), kind: 'choice', options: optionsFromLabels(kindLabels) },
           { key: 'helpStatus', label: tr('Help status'), kind: 'choice', options: optionsFromLabels(HELP_STATUS_LABELS) },
           ...(resourcesOnly ? [] : [{
-            key: 'partner' as const, label: tr('Partner'), kind: 'choice' as const,
-            options: [{ value: 'linked', label: tr('Linked to a partner') }, { value: 'none', label: tr('No partner') }],
+            key: 'partner' as const, label: tr('Person'), kind: 'choice' as const,
+            options: [{ value: 'linked', label: tr('Linked to a person') }, { value: 'none', label: tr('No person') }],
           }]),
         ]}
         view={!isPhone && (
           <>
-            <ToggleButtonGroup className="view-toggle" value={view} exclusive size="small" aria-label={tr('Helper view')}
+            <ToggleButtonGroup className="view-toggle" value={view} exclusive size="small" aria-label={tr('Resource view')}
               onChange={(_event, next: HelperView | null) => { if (next) { setView(next); } }}>
               <ToggleButton value="table">{tr('Table')}</ToggleButton>
               <ToggleButton value="list">{tr('List')}</ToggleButton>
@@ -572,16 +572,15 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
       />
       {showFirstRun && (
         <EmptyState
-          headline={obstacleId ? tr('This obstacle has no helpers yet.') : tr(resourcesOnly ? 'No resources yet' : 'No helpers yet')}
+          headline={obstacleId ? tr('Nobody and nothing is linked to this obstacle yet.') : tr('No resources yet')}
           icon={Icon}
           action={(
             <Button variant="secondary" onClick={() => setEditing({ kind: 'new' })}>
-              {tr(resourcesOnly ? 'Add your first resource' : 'Add your first helper')}
+              {tr('Add your first resource')}
             </Button>
           )}
         >
-          {tr(resourcesOnly ? 'No resources here yet. Add one, or add them from an obstacle.'
-            : 'No helpers here yet. Add one, or add them from an obstacle.')}
+          {tr('No resources here yet. Add one, or add them from an obstacle.')}
         </EmptyState>
       )}
       {emptyCategory && (
@@ -599,10 +598,10 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
       )}
       {showFirstRun && !category && !obstacleId && <ShowArchivedToggle checked={showArchived} onToggle={() => setShowArchived((current) => !current)} />}
       {!showFirstRun && !emptyCategory && shown && view === 'list' && shown.length === 0 && (
-        <EmptyState>{tr('No helpers match these filters.')}</EmptyState>
+        <EmptyState>{tr('No resources match these filters.')}</EmptyState>
       )}
       {!showFirstRun && !emptyCategory && shown && view === 'list' && selectedIds.size > 0 && (
-        <Box role="toolbar" aria-label={tr('Selected helpers')}
+        <Box role="toolbar" aria-label={tr('Selected resources')}
           sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', position: 'sticky', top: 0, zIndex: 1, py: 1, bgcolor: 'background.default' }}>
           <Typography variant="body2" sx={{ fontWeight: 600 }}>{tr('{count} selected', { count: selectedIds.size })}</Typography>
           {bulkActions}
@@ -614,7 +613,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
         <Card className="helpers-table">
           <CardContent>
             <DataTable rows={shown} columns={columns}
-              emptyMessage={narrowed ? tr('No helpers match these filters.') : tr('No helpers here yet. Add one, or add them from an obstacle.')}
+              emptyMessage={narrowed ? tr('No resources match these filters.') : tr('No resources here yet. Add one, or add them from an obstacle.')}
               rowClassName={(helper) => (helper.archived ? 'row-archived' : '')}
               // V48 (FR-48-18): a card per helper on a phone.
               mobileCard={(helper) => (
@@ -650,7 +649,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
         </Modal>
       )}
       {editing && (
-        <Modal title={editing.kind === 'edit' ? tr('Edit helper') : tr('Add helper')} onClose={() => setEditing(null)}>
+        <Modal title={editing.kind === 'edit' ? tr('Edit resource') : tr('Add resource')} onClose={() => setEditing(null)}>
           <HelperForm helper={editing.kind === 'edit' ? editing.helper : null} category={category?.type ?? HELPER_CATEGORIES[0].type} partners={partners}
             onSuggestCode={token ? async (kind, details) => (await suggestHelperReferenceCode(token, kind, details)).referenceCode : undefined}
             onSave={save} onCancel={() => setEditing(null)} />
@@ -659,7 +658,7 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
       {deleting && (
         <ConfirmDialog
           title={tr('Delete {name} permanently?', { name: deleting.name })}
-          message={tr('The helper is removed from every obstacle. The obstacles stay. This cannot be undone.')}
+          message={tr('It is removed from every obstacle. The obstacles stay. This cannot be undone.')}
           confirmLabel={tr('Delete permanently')}
           danger
           onClose={() => setDeleting(null)}

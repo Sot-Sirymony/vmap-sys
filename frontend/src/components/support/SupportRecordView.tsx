@@ -1,3 +1,4 @@
+import { stageWords } from '../../utils/growthContent';
 import { useRecordsChanged } from '../in-place/recordsChanged';
 import { useGo } from '../in-place/useGo';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
@@ -167,16 +168,16 @@ function Facts({ loaded }: Readonly<{ loaded: Loaded }>) {
       rows.push([tr('Kind'), HELPER_KIND_LABELS[helper.kind]], [tr('Helps with'), obstacleTypeLabels[helper.category]]);
       if (helper.partnerId) {
         // R-03: these come from the partner, so editing them edits the partner.
-        rows.push([tr('From partner'), helper.partnerName ?? '']);
+        rows.push([tr('From person'), helper.partnerName ?? '']);
         if (helper.partnerEmail) rows.push([tr('Email'), helper.partnerEmail]);
-        if (helper.partnerStatus) rows.push([tr('Partner status'), <StatusBadge key="p" status={helper.partnerStatus} />]);
+        if (helper.partnerStatus) rows.push([tr('Stage'), stageWords(helper.partnerStatus)]);
       }
       if (helper.details) rows.push([tr('Details'), helper.details]);
       break;
     }
     case 'partner': {
       const partner = loaded.record;
-      rows.push([tr('Status'), <StatusBadge key="s" status={partner.status} />], [tr('Support type'), partnerSupportTypeLabels[partner.supportType]]);
+      rows.push([tr('Stage'), stageWords(partner.status)], [tr('Support type'), partnerSupportTypeLabels[partner.supportType]]);
       if (partner.role || partner.organization) rows.push([tr('Role'), [partner.role, partner.organization].filter(Boolean).join(' · ')]);
       if (partner.email) rows.push([tr('Email'), partner.email]);
       if (partner.phone) rows.push([tr('Phone'), partner.phone]);

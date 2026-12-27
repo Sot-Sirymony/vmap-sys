@@ -1,3 +1,4 @@
+import { tr } from '../i18n/translate';
 import type { ChainScoreKey } from '../types/vision';
 import type { LaunchStageKey, ProfileBand } from '../types/growth';
 import type { PartnerStage, PartnerStatus } from '../types/vision';
@@ -92,6 +93,31 @@ export function partnerStage(status: PartnerStatus): PartnerStage {
     default:
       return 'AGREED';
   }
+}
+
+/** V109 (FR-109-25): the status each stage is stored as, when a stage is chosen. */
+export const STAGE_STATUS: Record<PartnerStage, PartnerStatus> = {
+  IDENTIFIED: 'TO_CONTACT', CONTACTED: 'CONTACTED', IN_TALKS: 'IN_TALKS', AGREED: 'AGREED', DECLINED: 'DECLINED',
+};
+
+/** V109 (FR-109-26): the finer statuses, offered under their stage. Nobody must choose one. */
+const FINER_LABELS: Partial<Record<PartnerStatus, string>> = {
+  WAITING: 'Waiting for them', ACTIVE: 'Active now', COMPLETED: 'Completed',
+};
+
+/** The choices of a stage in the order shown: each stage, then its finer statuses. */
+const STAGE_CHOICES: PartnerStatus[] = ['TO_CONTACT', 'CONTACTED', 'IN_TALKS', 'WAITING', 'AGREED', 'ACTIVE', 'COMPLETED', 'DECLINED'];
+
+/** V109: a status as the person reads it: its stage, with the finer status beside it. */
+export function stageWords(status: PartnerStatus): string {
+  const stage = tr(PARTNER_STAGE_LABELS[partnerStage(status)]);
+  const finer = FINER_LABELS[status];
+  return finer ? `${stage} · ${tr(finer)}` : stage;
+}
+
+/** One choice per stored status, so that choosing what is shown changes nothing (FR-109-27). */
+export function stageChoices(): Record<PartnerStatus, string> {
+  return Object.fromEntries(STAGE_CHOICES.map((status) => [status, stageWords(status)])) as Record<PartnerStatus, string>;
 }
 
 /** The Monday of the week a date (YYYY-MM-DD) falls in. */

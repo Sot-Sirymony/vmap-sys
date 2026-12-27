@@ -1,8 +1,9 @@
+import { stageWords } from '../../utils/growthContent';
 import type { ReactNode } from 'react';
 import Link from '@mui/material/Link';
 import { tr } from '../../i18n/translate';
 import type { Story, SupportKind } from '../../types/vision';
-import { communicationStatusLabels, obstacleStatusLabels, partnerStatusLabels, workStatusLabels } from '../../utils/enumLabels';
+import { communicationStatusLabels, obstacleStatusLabels, workStatusLabels } from '../../utils/enumLabels';
 import { HELP_STATUS_LABELS } from '../../utils/helperCategories';
 import { channelLabel } from '../partners/ContactLogCard';
 import { showDay, storyLine } from './storyLine';
@@ -69,9 +70,9 @@ export function StoryPanel({ story, today, onOpen }: Readonly<{
         </StoryList>
       )}
       {partners.length > 0 && (
-        <StoryList title={tr('Partners')}>
+        <StoryList title={tr('People')}>
           {partners.map((partner) => (
-            <li key={partner.id}>{open('partner', partner.id, partner.name)} · {partnerStatusLabels[partner.status]}</li>
+            <li key={partner.id}>{open('partner', partner.id, partner.name)} · {stageWords(partner.status)}</li>
           ))}
         </StoryList>
       )}

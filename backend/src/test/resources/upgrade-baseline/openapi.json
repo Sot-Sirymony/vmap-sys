@@ -19696,6 +19696,14 @@
             "type" : "string",
             "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE", "NOT_LINKED" ]
           }
+        }, {
+          "name" : "stage",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "IDENTIFIED", "CONTACTED", "IN_TALKS", "AGREED", "DECLINED" ]
+          }
         } ],
         "responses" : {
           "200" : {

@@ -39,7 +39,7 @@ import { SummaryStrip } from '../components/common/SummaryStrip';
 import { StatusBoard } from '../components/common/StatusBoard';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { PartnerFormFields } from '../components/partners/PartnerFormFields';
-import { PARTNER_STAGE_LABELS, partnerStage } from '../utils/growthContent';
+import { PARTNER_STAGE_LABELS, STAGE_STATUS, partnerStage, stageChoices, stageWords } from '../utils/growthContent';
 import { SUPPORT_TYPES, partnerRequestFrom, usePartnerForm } from '../components/partners/usePartnerForm';
 import { useSupportDrawer } from '../components/support/useSupportDrawer';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
@@ -48,7 +48,7 @@ import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useFormDraft } from '../hooks/useFormDraft';
 import { keepPageInList, serverSort, useListAddress } from '../hooks/useListAddress';
 import { } from 'react-router';
-import type { Dream, Goal, IdealPartnerProfile, Partner, PartnerRequest, PartnerStatus, PartnerSupportType, TaskItem, VisionArea, VisionStep, WorkStyleArchetype } from '../types/vision';
+import type { Dream, Goal, IdealPartnerProfile, Partner, PartnerRequest, PartnerStage, PartnerStatus, PartnerSupportType, TaskItem, VisionArea, VisionStep, WorkStyleArchetype } from '../types/vision';
 import { idOf, oneOf } from '../utils/listFilters';
 import { obstacleTypeLabels, partnerStatusLabels, partnerSupportTypeLabels } from '../utils/enumLabels';
 import { helpStateWords } from '../components/who-can-help/personHelpStatus';
@@ -60,6 +60,16 @@ import { BOARD_SIZE, BoardCapNote } from '../components/common/BoardCapNote';
 
 /** The columns the server can sort partners by. */
 const SORTABLE = ['name', 'supportType'];
+
+/** The stages counted above the list. */
+const STAGE_CHIPS = [
+  { stage: 'IDENTIFIED', label: 'identified', tone: 'warning' },
+  { stage: 'IN_TALKS', label: 'in talks', tone: undefined },
+  { stage: 'AGREED', label: 'agreed', tone: 'positive' },
+] as const;
+
+/** The five stages, in the reader's language. */
+const stageLabels = () => Object.fromEntries(Object.entries(PARTNER_STAGE_LABELS).map(([value, label]) => [value, tr(label)])) as Record<PartnerStage, string>;
 
 /** V109 (FR-109-20): the choices of the Help filter. */
 const HELP_FILTER_LABELS = { ...HELP_STATUS_LABELS, NOT_LINKED: tr('Not linked yet') };
@@ -84,20 +94,20 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
   // straight into a status-filtered view, and a filtered list stays shareable
   // and bookmarkable. Search and the filters both run on the server, so they
   // span every page, not just the loaded one.
-  const list = useListAddress({ dreamId: idOf(dreams), supportType: oneOf(partnerSupportTypeLabels), status: oneOf(partnerStatusLabels), helpsWith: oneOf(obstacleTypeLabels), help: oneOf(HELP_FILTER_LABELS) });
-  const { dreamId: filterDreamId, supportType: filterSupportType, status: filterStatus, helpsWith: filterHelpsWith, help: filterHelp } = list.filters;
+  const list = useListAddress({ dreamId: idOf(dreams), supportType: oneOf(partnerSupportTypeLabels), status: oneOf(partnerStatusLabels), helpsWith: oneOf(obstacleTypeLabels), help: oneOf(HELP_FILTER_LABELS), stage: oneOf(PARTNER_STAGE_LABELS) });
+  const { dreamId: filterDreamId, supportType: filterSupportType, status: filterStatus, helpsWith: filterHelpsWith, help: filterHelp, stage: filterStage } = list.filters;
   const { page } = list.table;
   const sort = serverSort(list.table, SORTABLE);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const phoneSelect = usePhoneSelect();
   const crud = useCrudEntity<Partner, PartnerRequest>({
     token,
-    entityLabel: 'partners',
+    entityLabel: 'people',
     list: async (currentToken, includeArchived) => {
       // V109 (FR-109-01): the board holds every match, whatever page of the table was open.
       const board = viewMode === 'board';
       const result = await listPartners(currentToken, board ? 0 : page, board ? BOARD_SIZE : rowsPerPage, includeArchived, sort,
-        list.settledSearch, { supportType: filterSupportType, status: filterStatus, dreamId: filterDreamId, helpsWith: filterHelpsWith || undefined, help: filterHelp || undefined });
+        list.settledSearch, { supportType: filterSupportType, status: filterStatus, dreamId: filterDreamId, helpsWith: filterHelpsWith || undefined, help: filterHelp || undefined, stage: filterStage || undefined });
       setTotalRows(result.totalElements);
       if (!board) keepPageInList(list.table, result.totalElements, rowsPerPage);
       return result.content;
@@ -193,8 +203,12 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
       return;
     }
     const estimate = searchParams.get('workStyleType');
+    const toStatus = searchParams.get('toStatus');
     getPartner(token, editId).then((partner) => {
       startEdit(partner);
+      if (toStatus === 'ACTIVE') {
+        form.setStatus('ACTIVE');
+      }
       if (estimate && ['DRIVER', 'CONNECTOR', 'STEADIER', 'PLANNER'].includes(estimate)) {
         form.setWorkStyleType(estimate as WorkStyleArchetype);
       }
@@ -202,6 +216,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
     const next = new URLSearchParams(searchParams);
     next.delete('edit');
     next.delete('workStyleType');
+    next.delete('toStatus');
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, token]);
@@ -225,7 +240,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
     );
     void listIdealPartnerProfiles(token).then(setProfiles);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, page, rowsPerPage, sort, list.settledSearch, filterSupportType, filterStatus, filterDreamId, filterHelpsWith, filterHelp, viewMode]);
+  }, [token, page, rowsPerPage, sort, list.settledSearch, filterSupportType, filterStatus, filterDreamId, filterHelpsWith, filterHelp, filterStage, viewMode]);
 
   // V120 (FR-120-05): a person added from "Who can help".
   useEffect(() => {
@@ -241,7 +256,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
     event.preventDefault();
     if (form.showIntegrityChecklist && form.flagged && !form.values.riskOverrideNote.trim()) {
       crud.form.setFailure(fieldFailure({
-        riskOverrideNote: tr('This partner has one or more integrity concerns flagged. Record why you are proceeding anyway before moving them to Active.'),
+        riskOverrideNote: tr('This person has one or more integrity concerns flagged. Record why you are proceeding anyway before moving them to Active.'),
       }));
       return false;
     }
@@ -270,17 +285,10 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
 
   // Board drag/dropdown move. There is no status PATCH endpoint for partners,
   // so the move sends a full update built from the loaded entity.
-  async function handleMove(partner: Partner, nextStatus: PartnerStatus) {
-    if (!token || partner.status === nextStatus) {
-      return;
-    }
-    // A financial or technical partner's first move to Active needs the integrity check answered, which a drag
-    // cannot collect: the edit form opens, set to Active, instead.
-    const needsVetting = nextStatus === 'ACTIVE' && !partner.vettedAt
-      && (partner.supportType === 'FINANCIAL' || partner.supportType === 'TECHNICAL');
-    if (needsVetting) {
-      startEdit(partner);
-      form.setStatus('ACTIVE');
+  async function handleMove(partner: Partner, stage: PartnerStage) {
+    // FR-109-27: moving inside a column leaves Waiting, Active and Completed as they are.
+    const nextStatus = STAGE_STATUS[stage];
+    if (!token || partnerStage(partner.status) === stage) {
       return;
     }
     await inRow.change(partner.id, 'STATUS', nextStatus);
@@ -307,7 +315,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
             { label: tr('Add step'), onClick: () => setActing({ partner, kind: 'STEP' }) },
           ]),
         ]}
-        label={tr('Partner actions')}
+        label={tr('Person actions')}
       />
     );
   }
@@ -323,7 +331,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
         code: partner.code, title: partner.name, archived: partner.archived, completed: false, values: { STATUS: partner.status },
       };
     },
-    statuses: optionsFromLabels(partnerStatusLabels),
+    statuses: optionsFromLabels(stageChoices()),
     onSaved: (result) => {
       if (result.record) crud.replace(result.record as Partner);
     },
@@ -344,7 +352,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
     return (
       <ValueCell row={inRow} id={partner.id} field="STATUS" label={tr('Stage')} title={partner.name} value={partner.status}
         options={changes.statuses} locked={partner.archived}
-        badge={(value) => <span>{tr(PARTNER_STAGE_LABELS[partnerStage(value as PartnerStatus)])}</span>} />
+        badge={(value) => <span>{stageWords(value as PartnerStatus)}</span>} />
     );
   }
 
@@ -417,15 +425,15 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
   return (
     <SectionShell
       embedded={embedded}
-      title={tr('Partners')}
-      subtitle={tr('Track mentors, experts, advisors, and resources.')}
-      actions={<Button type="button" onClick={() => setCreateOpen(true)}>{tr('Add partner')}</Button>}
+      title={tr('People')}
+      subtitle={tr('Track mentors, experts and advisors.')}
+      actions={<Button type="button" onClick={() => setCreateOpen(true)}>{tr('Add person')}</Button>}
     >
       <CrudModalForm
         editing={crud.editingId !== null}
-        createLabel={tr('Add partner')}
-        createTitle={tr('Add partner')}
-        editTitle={tr('Edit partner')}
+        createLabel={tr('Add person')}
+        createTitle={tr('Add person')}
+        editTitle={tr('Edit person')}
         form={crud.form}
         creating={createOpen}
         onCreatingChange={setCreateOpen}
@@ -438,34 +446,39 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
       </CrudModalForm>
       {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
+      {/* V109 (BR-109-1): a stage is counted only where the page holds everybody, so each number is the list it opens. */}
       <SummaryStrip
         chips={[
-          { key: 'total', label: crud.items.length === 1 ? 'partner' : 'partners', count: crud.items.length },
-          { key: 'to-contact', label: tr('to contact'), count: crud.items.filter((partner) => partner.status === 'TO_CONTACT').length, tone: 'warning', active: filterStatus === 'TO_CONTACT', onClick: () => list.toggleFilter('status', 'TO_CONTACT') },
-          { key: 'active', label: 'active', count: crud.items.filter((partner) => partner.status === 'ACTIVE').length, tone: 'positive', active: filterStatus === 'ACTIVE', onClick: () => list.toggleFilter('status', 'ACTIVE') },
-          { key: 'waiting', label: 'waiting', count: crud.items.filter((partner) => partner.status === 'WAITING').length, active: filterStatus === 'WAITING', onClick: () => list.toggleFilter('status', 'WAITING') },
+          { key: 'total', label: totalRows === 1 ? tr('person') : tr('people'), count: totalRows },
+          ...(totalRows > crud.items.length || filterStage || filterStatus ? [] : STAGE_CHIPS.map((chip) => ({
+            key: chip.stage, label: tr(chip.label), tone: chip.tone,
+            count: crud.items.filter((partner) => partnerStage(partner.status) === chip.stage).length,
+            onClick: () => list.toggleFilter('stage', chip.stage),
+          }))),
         ]}
       />
       {/* FR-70-06: search in view; the other filters behind "Filters". */}
-      <ListToolbar list={list} select={viewMode === 'list' ? phoneSelect : undefined} entityLabel="partners" results={crud.loading ? undefined : totalRows} emptyList={showFirstRun}
+      <ListToolbar list={list} select={viewMode === 'list' ? phoneSelect : undefined} entityLabel="people" results={crud.loading ? undefined : totalRows} emptyList={showFirstRun}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
         filters={[
           { key: 'dreamId', label: tr('Dream'), kind: 'choice', options: optionsFromEntities(dreams, (dream) => dream.title) },
-          { key: 'status', label: tr('Status'), kind: 'choice', options: optionsFromLabels(partnerStatusLabels) },
+          { key: 'stage', label: tr('Stage'), kind: 'choice', options: optionsFromLabels(stageLabels()) },
+          // V109 (FR-109-28): an old address with ?status= still works, and shows which people it means.
+          ...(filterStatus ? [{ key: 'status' as const, label: tr('Status'), kind: 'choice' as const, options: optionsFromLabels(partnerStatusLabels) }] : []),
           { key: 'supportType', label: tr('Support Type'), kind: 'choice', options: optionsFromLabels(partnerSupportTypeLabels) },
           // V109 (FR-109-04): the kind of obstacle a person helps with, through their helper.
           { key: 'helpsWith', label: tr('Helps with'), kind: 'choice', options: optionsFromLabels(obstacleTypeLabels) },
           { key: 'help', label: tr('Help'), kind: 'choice', options: optionsFromLabels(HELP_FILTER_LABELS) },
         ]}
-        view={<ViewToggle value={viewMode} onChange={setViewMode} label={tr('Partner view')} />}
+        view={<ViewToggle value={viewMode} onChange={setViewMode} label={tr('People view')} />}
       />
       {showFirstRun && (
         <EmptyState
-          headline={tr('No partners yet')}
+          headline={tr('No people yet')}
           icon={PartnersIcon}
-          action={<Button type="button" variant="secondary" onClick={() => setCreateOpen(true)}>{tr('Add your first partner')}</Button>}
+          action={<Button type="button" variant="secondary" onClick={() => setCreateOpen(true)}>{tr('Add your first person')}</Button>}
         >
-          {tr('Partners are the mentors, experts, and supporters who help unblock your work — link them to a dream, goal, step, or task.')}
+          {tr('People are the mentors, experts and supporters who help unblock your work — link them to a dream, goal, step, or task.')}
         </EmptyState>
       )}
       {showFirstRun && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
@@ -475,9 +488,9 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
         <StatusBoard
           boardKey="partners"
           items={crud.items}
-          columns={Object.entries(partnerStatusLabels).map(([value, label]) => ({ value: value as PartnerStatus, label }))}
-          statusOf={(partner) => partner.status}
-          entityLabel="partners"
+          columns={Object.entries(stageLabels()).map(([value, label]) => ({ value: value as PartnerStage, label }))}
+          statusOf={(partner) => partnerStage(partner.status)}
+          entityLabel="people"
           onMove={(partner, nextStatus) => handleMove(partner, nextStatus)}
           renderCard={(partner) => (
             <>
@@ -485,6 +498,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
               <p><RecordCode code={partner.code} />{partner.role ? ` · ${partner.role}` : ''}{partner.organization ? ` · ${partner.organization}` : ''}</p>
               <div className="inline-meta">
                 <span>{partnerSupportTypeLabels[partner.supportType]}</span>
+                {stageWords(partner.status) !== tr(PARTNER_STAGE_LABELS[partnerStage(partner.status)]) && <span>{stageWords(partner.status)}</span>}
               </div>
               {partner.action && <HelperActionSummary action={partner.action} />}
               {noteLine(partner.id)}
@@ -502,8 +516,8 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
           columns={columns}
           emptyMessage={
             list.hasFilters
-              ? tr('No partners match these filters.')
-              : tr('No partners yet.')
+              ? tr('No people match these filters.')
+              : tr('No people yet.')
           }
           rowNote={(partner) => noteLine(partner.id)}
           rowClassName={(partner) => (partner.archived ? 'row-archived' : '')}
@@ -543,7 +557,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
                   selectedIds={selectedIds}
                   onSelectionChange={setSelectedIds}
                   items={crud.items}
-                  entityLabel={tr('partners')} singularLabel={tr('partner')}
+                  entityLabel={tr('people')} singularLabel={tr('person')}
                   onArchive={crud.archiveMany}
                   onRestore={crud.restoreMany}
                   onDeletePermanently={crud.permanentlyDeleteMany}
@@ -558,8 +572,8 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
       {profiles.length > 0 && (
         <Card>
           <CardHeader
-            title={tr('Ideal partner profiles')}
-            subheader={tr('The partners your steps still need — defined on the Steps page, recruited from here')}
+            title={tr('Ideal person profiles')}
+            subheader={tr('The people your steps still need — defined on the Steps page, recruited from here')}
           />
           <CardContent>
             <div className="stack-list">
@@ -597,8 +611,8 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
               ?? tasks.find((task) => task.id === acting.partner.relatedTaskId)?.stepId ?? null,
             defaultGoalId: acting.partner.relatedGoalId ?? null,
           }}
-          stepHint={tr('A step of its own. If the partner is linked to a step in that goal, it goes just before it.')}
-          followText={tr('The partner status follows it: Contacted once it is in progress, Active when it is completed.')}
+          stepHint={tr('A step of its own. If the person is linked to a step in that goal, it goes just before it.')}
+          followText={tr('Their stage follows it: Contacted once it is in progress, Active now when it is completed.')}
           onClose={() => setActing(null)}
           submit={async (request) => {
             await convert({ ...request, sourceType: 'PARTNER', sourceId: acting.partner.id }, acting.partner.name);

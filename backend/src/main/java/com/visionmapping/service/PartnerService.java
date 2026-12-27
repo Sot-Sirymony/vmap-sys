@@ -14,6 +14,7 @@ import com.visionmapping.entity.ObstacleHelper;
 import com.visionmapping.entity.enums.HelpFilter;
 import com.visionmapping.entity.Partner;
 import com.visionmapping.entity.enums.ObstacleType;
+import com.visionmapping.entity.enums.PartnerStage;
 import com.visionmapping.entity.enums.PartnerStatus;
 import com.visionmapping.entity.enums.PartnerSupportType;
 import com.visionmapping.exception.BusinessRuleException;
@@ -81,9 +82,10 @@ public class PartnerService {
             @Nullable PartnerStatus status,
             @Nullable Long dreamId,
             @Nullable ObstacleType helpsWith,
-            @Nullable HelpFilter help) {
+            @Nullable HelpFilter help,
+            @Nullable PartnerStage stage) {
         Page<PartnerResponse> found = findPartners(Pageables.whitelist(pageable, PARTNER_SORTS), archiveFilter, search, supportType, status,
-                dreamId, helpsWith, help);
+                dreamId, helpsWith, help, stage);
         Map<Long, List<PartnerResponse.OpenObstacle>> open = openObstaclesOf(found.getContent());
         return PagedResponse.from(found, partner -> partner.toBuilder().openObstacles(open.getOrDefault(partner.id(), List.of())).build());
     }
@@ -96,7 +98,7 @@ public class PartnerService {
             @Nullable PartnerSupportType supportType,
             @Nullable PartnerStatus status,
             @Nullable Long dreamId) {
-        return findPartners(pageable, archiveFilter, search, supportType, status, dreamId, null, null);
+        return findPartners(pageable, archiveFilter, search, supportType, status, dreamId, null, null, null);
     }
 
     private Page<PartnerResponse> findPartners(
@@ -107,11 +109,13 @@ public class PartnerService {
             @Nullable PartnerStatus status,
             @Nullable Long dreamId,
             @Nullable ObstacleType helpsWith,
-            @Nullable HelpFilter help) {
+            @Nullable HelpFilter help,
+            @Nullable PartnerStage stage) {
         return partnerRepository
                 .findFiltered(lookup.userId(), archiveFilter.includesArchived(), supportType, status, dreamId,
                         likeTerm(search).orElse(null), helpsWith,
-                        help == null ? null : help.status().orElse(null), help == HelpFilter.NOT_LINKED, pageable)
+                        help == null ? null : help.status().orElse(null), help == HelpFilter.NOT_LINKED,
+                        stage == null, stage == null ? List.of(PartnerStatus.values()) : stage.statuses(), pageable)
                 .map(mapper::toResponse);
     }
 
@@ -279,7 +283,7 @@ public class PartnerService {
         }
         if (hasIntegrityFlag(entity) && isBlank(entity.getRiskOverrideNote())) {
             throw new BusinessRuleException(
-                    "This partner has one or more integrity concerns flagged. Record why you are proceeding anyway before moving them to Active.");
+                    "This person has one or more integrity concerns flagged. Record why you are proceeding anyway before moving them to Active.");
         }
         entity.setVettedAt(Instant.now(clock));
     }

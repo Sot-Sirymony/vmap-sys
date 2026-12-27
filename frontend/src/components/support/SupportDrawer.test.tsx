@@ -122,12 +122,12 @@ describe('the record drawer and its story (V48, FR-48-02 to FR-48-04)', { timeou
     vi.mocked(partnerApi.listPartners).mockResolvedValue(pageOf([aPartner({ id: 5, name: 'Dr Lina Chan' })]));
     renderPage(<Harness />, { route: '/helpers?open=61&openKind=helper', path: '/helpers' });
     const drawer = await screen.findByRole('dialog', { name: 'Lina Chan' });
-    await user.click(within(drawer).getByRole('button', { name: 'Link to a partner' }));
-    const group = within(drawer).getByRole('group', { name: 'Link to a partner' });
-    expect(within(group).getByRole('combobox', { name: 'Partner' })).toHaveTextContent('Make a partner from Lina Chan');
+    await user.click(within(drawer).getByRole('button', { name: 'Link to a person' }));
+    const group = within(drawer).getByRole('group', { name: 'Link to a person' });
+    expect(within(group).getByRole('combobox', { name: 'Person' })).toHaveTextContent('Make a person from Lina Chan');
     await user.click(within(group).getByRole('button', { name: 'Link' }));
     expect(helperApi.linkHelperToPartner).toHaveBeenCalledWith('token', 61, undefined);
-    expect(await screen.findByText('Lina Chan is now linked to a partner.')).toBeInTheDocument();
+    expect(await screen.findByText('Lina Chan is now linked to a person.')).toBeInTheDocument();
   });
 
   it('offers Write a message for a helper who stands for a partner, on its one obstacle', async () => {

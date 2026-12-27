@@ -120,7 +120,7 @@ describe('the browser name (V101 FR-101-01 to FR-101-04)', () => {
     show('/goals');
     await userEvent.click(screen.getByRole('link', { name: 'Partner menu' }));
     expect(heading('Dara the Mentor')).toBeInTheDocument();
-    expect(document.title).toBe('Partner | Vision Map');
+    expect(document.title).toBe('Person | Vision Map');
   });
 
   it('follows the language', async () => {

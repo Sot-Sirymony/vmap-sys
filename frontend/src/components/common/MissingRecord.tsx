@@ -10,7 +10,7 @@ const LISTS = {
   goal: ['Goals', '/goals'],
   step: ['Steps', '/steps'],
   task: ['Tasks', '/tasks'],
-  partner: ['Partners', '/partners'],
+  partner: ['People', '/partners'],
   review: ['Streamline', '/streamline'],
   report: ['Reports', '/vision-map/reports'],
 } as const;

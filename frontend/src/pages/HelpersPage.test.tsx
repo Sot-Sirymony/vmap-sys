@@ -50,7 +50,7 @@ describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
   it('shows every helper under All, with a count on each filter and the category on each card (D-38.1-2, D-38.1-3)', async () => {
     renderCategory();
     expect(await screen.findByRole('heading', { name: 'Research Design' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: 'Helpers' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Resources' })).toBeInTheDocument();
     expect(helperApi.listHelpers).toHaveBeenCalledWith('token', { category: undefined, includeArchived: false, size: 500 });
     const filter = screen.getByRole('combobox', { name: 'Helps with' });
     await waitFor(() => expect(filter).toHaveAttribute('placeholder', 'All'));
@@ -77,8 +77,8 @@ describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
   it('starts a new helper in the first category under All (D-38.1-4)', async () => {
     renderCategory();
     await screen.findByRole('heading', { name: 'Research Design' });
-    await userEvent.click(screen.getByRole('button', { name: 'Add helper' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Add helper' });
+    await userEvent.click(screen.getByRole('button', { name: 'Add resource' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add resource' });
     expect(within(dialog).getByRole('combobox', { name: 'Helps with' })).toHaveTextContent('Knowledge');
   });
 
@@ -86,13 +86,13 @@ describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
     vi.mocked(obstacleApi.getObstacle).mockResolvedValue(anObstacle({ id: 123, title: 'No time on weekdays' }));
     vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([helper(), helper({ id: 2, name: 'Old course', archived: true })]));
     renderPage(<HelpersPage />, { route: '/helpers?obstacleId=123&category=decision', path: '/helpers' });
-    expect(await screen.findByText('Showing helpers for Obstacle: No time on weekdays')).toBeInTheDocument();
+    expect(await screen.findByText('Showing who can help with this obstacle: No time on weekdays')).toBeInTheDocument();
     expect(helperApi.listHelpers).toHaveBeenCalledWith('token', { obstacleId: 123, includeArchived: true, size: 500 });
     expect(await screen.findByRole('heading', { name: 'Old course' })).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Helps with' })).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: /Show archived/ })).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Show all helpers' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Show all resources' }));
     await waitFor(() => expect(currentLocation()).toBe('/helpers'));
     await waitFor(() => expect(helperApi.listHelpers).toHaveBeenLastCalledWith('token', { category: undefined, includeArchived: false, size: 500 }));
     expect(screen.queryByText(/Showing helpers for Obstacle/)).not.toBeInTheDocument();
@@ -103,15 +103,15 @@ describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
     vi.mocked(obstacleApi.getObstacle).mockRejectedValue(new Error('Obstacle not found'));
     vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([]));
     const { unmount } = renderPage(<HelpersPage />, { route: '/helpers?obstacleId=77', path: '/helpers' });
-    expect(await screen.findByText('Showing helpers for Obstacle: #77')).toBeInTheDocument();
-    expect(await screen.findByText('This obstacle has no helpers yet.')).toBeInTheDocument();
+    expect(await screen.findByText('Showing who can help with this obstacle: #77')).toBeInTheDocument();
+    expect(await screen.findByText('Nobody and nothing is linked to this obstacle yet.')).toBeInTheDocument();
     unmount();
 
     renderPage(<HelpersPage />, { route: '/helpers?obstacleId=abc', path: '/helpers' });
-    expect(await screen.findByText('No helpers here yet. Add one, or add them from an obstacle.')).toBeInTheDocument();
+    expect(await screen.findByText('No resources here yet. Add one, or add them from an obstacle.')).toBeInTheDocument();
     expect(screen.queryByText(/Showing helpers for Obstacle/)).not.toBeInTheDocument();
     // V78 (FR-78-08): the empty state's button is an outline button that opens the form.
-    const first = screen.getByRole('button', { name: 'Add your first helper' });
+    const first = screen.getByRole('button', { name: 'Add your first resource' });
     expect(first).toHaveClass('MuiButton-outlined');
     await userEvent.click(first);
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
@@ -170,14 +170,14 @@ describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
     vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([]));
     vi.mocked(helperApi.createHelper).mockResolvedValue(helper({ id: 2, name: 'Dr Lina', kind: 'PERSON', category: 'DECISION' }));
     renderCategory('decision');
-    expect(await screen.findByText('No helpers here yet. Add one, or add them from an obstacle.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Add helper' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Add helper' });
+    expect(await screen.findByText('No resources here yet. Add one, or add them from an obstacle.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Add resource' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add resource' });
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Name/ }), 'Dr Lina');
     expect(within(dialog).getByRole('combobox', { name: 'Helps with' })).toHaveTextContent('Decision');
-    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Partner' }));
+    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Person' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Dr Lina' }));
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Add helper' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add resource' }));
     await waitFor(() => expect(helperApi.createHelper).toHaveBeenCalledWith('token', expect.objectContaining({
       category: 'DECISION', kind: 'PERSON', name: 'Dr Lina', partnerId: 9, alsoAddAsPartner: false,
     })));
@@ -189,47 +189,47 @@ describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
       id: 2, name: 'Dr Lina', kind: 'PERSON', category: 'DECISION', partnerId: 9, partnerName: 'Dr Lina', partnerMatched: true,
     }));
     renderCategory('decision');
-    await userEvent.click(await screen.findByRole('button', { name: 'Add helper' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Add helper' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Add resource' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add resource' });
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Name/ }), 'dr lina');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Add helper' }));
-    expect(await screen.findByText('Linked to your partner Dr Lina.')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add resource' }));
+    expect(await screen.findByText('Linked to Dr Lina in your people.')).toBeInTheDocument();
   });
 
   it('asks for the name first and adds a person as a new partner from the Partner choice (FR-70-09)', async () => {
     vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([]));
     vi.mocked(helperApi.createHelper).mockResolvedValue(helper({ id: 2, name: 'Dr Lina', kind: 'PERSON', category: 'DECISION' }));
     renderCategory('decision');
-    await userEvent.click(await screen.findByRole('button', { name: 'Add helper' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Add helper' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Add resource' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add resource' });
     const fields = within(dialog).getAllByRole('textbox');
     expect(fields[0]).toHaveAccessibleName(/^Name/);
     expect(within(dialog).queryByRole('checkbox', { name: 'Also add as a partner' })).not.toBeInTheDocument();
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Name/ }), 'Dr Lina');
-    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Partner' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Add as a new partner' }));
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Add helper' }));
+    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Person' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Add as a new person' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add resource' }));
     await waitFor(() => expect(helperApi.createHelper).toHaveBeenCalledWith('token', expect.objectContaining({
       name: 'Dr Lina', partnerId: null, alsoAddAsPartner: true,
     })));
   });
 
-  it('shows the Code after the Helper ID and fills it in from the provider for a new helper (V38.2)', async () => {
+  it('shows the Code after the Resource ID and fills it in from the provider for a new helper (V38.2)', async () => {
     vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([helper({ code: 'H-052', referenceCode: 'U01' }), helper({ id: 2, name: 'Plain book' })]));
     vi.mocked(helperApi.suggestHelperReferenceCode).mockResolvedValue({ referenceCode: 'U02' });
     vi.mocked(helperApi.createHelper).mockResolvedValue(helper({ id: 3, name: 'Scrum course' }));
     renderCategory('knowledge');
-    expect(await screen.findByText(/Helper ID: H-052 · Code: U01/)).toBeInTheDocument();
-    expect(screen.getByText(/Helper ID: H-001 · Code: —/)).toBeInTheDocument();
+    expect(await screen.findByText(/Resource ID: H-052 · Code: U01/)).toBeInTheDocument();
+    expect(screen.getByText(/Resource ID: H-001 · Code: —/)).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Add helper' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Add helper' });
+    await userEvent.click(screen.getByRole('button', { name: 'Add resource' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add resource' });
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Name/ }), 'Scrum course');
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Details/ }), 'Udemy | Instructor');
     const code = within(dialog).getByRole('textbox', { name: /^Code/ });
     await waitFor(() => expect(helperApi.suggestHelperReferenceCode).toHaveBeenLastCalledWith('token', expect.any(String), 'Udemy | Instructor'));
     await waitFor(() => expect(code).toHaveValue('U02'));
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Add helper' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add resource' }));
     await waitFor(() => expect(helperApi.createHelper).toHaveBeenCalledWith('token', expect.objectContaining({ referenceCode: 'U02' })));
   });
 
@@ -237,8 +237,8 @@ describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
     vi.mocked(helperApi.suggestHelperReferenceCode).mockResolvedValue({ referenceCode: 'B01' });
     vi.mocked(helperApi.createHelper).mockResolvedValue(helper({ id: 3 }));
     renderCategory('knowledge');
-    await userEvent.click(await screen.findByRole('button', { name: 'Add helper' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Add helper' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Add resource' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add resource' });
     const code = within(dialog).getByRole('textbox', { name: /^Code/ });
     // FR-70-09: nothing is filled in before there is a provider in Details.
     expect(code).toHaveValue('');
@@ -246,7 +246,7 @@ describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Details/ }), 'Book shop');
     await waitFor(() => expect(code).toHaveValue('B01'));
     await userEvent.clear(code);
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Add helper' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add resource' }));
     await waitFor(() => expect(helperApi.createHelper).toHaveBeenCalledWith('token', expect.objectContaining({ referenceCode: undefined })));
     expect(code).toHaveValue('');
   });
@@ -254,10 +254,10 @@ describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
   it('never offers a partner for a book, course or tool (D-38-2)', async () => {
     renderCategory('system');
     await screen.findByRole('heading', { name: 'Research Design' });
-    await userEvent.click(screen.getByRole('button', { name: 'Add helper' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Add helper' });
+    await userEvent.click(screen.getByRole('button', { name: 'Add resource' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add resource' });
     expect(within(dialog).getByRole('combobox', { name: 'Kind' })).toHaveTextContent('Tool');
-    expect(within(dialog).queryByRole('combobox', { name: 'Partner' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('combobox', { name: 'Person' })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole('checkbox', { name: 'Also add as a partner' })).not.toBeInTheDocument();
   });
 
@@ -301,7 +301,7 @@ describe('HelpersPage Table and List views (V38.4)', { timeout: 30000 }, () => {
     vi.mocked(helperApi.getHelperSummary).mockResolvedValue(counts);
   });
 
-  it('shows a table by default with the Helper ID, Code and counts in columns', async () => {
+  it('shows a table by default with the Resource ID, Code and counts in columns', async () => {
     renderCategory();
     const table = await screen.findByRole('table');
     expect(screen.getByRole('button', { name: 'Table' })).toHaveAttribute('aria-pressed', 'true');
@@ -309,9 +309,9 @@ describe('HelpersPage Table and List views (V38.4)', { timeout: 30000 }, () => {
     const headers = within(table).getAllByRole('columnheader').map((cell) => cell.textContent);
     // V38.11: the first column holds the tick boxes. V48 (FR-48-15): the IDs are chosen columns.
     expect(headers[1]).toBe('Name');
-    expect(headers).not.toContain('Helper ID');
+    expect(headers).not.toContain('Resource ID');
     await userEvent.click(screen.getByRole('button', { name: 'Columns' }));
-    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Helper ID' }));
+    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Resource ID' }));
     await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Code' }));
     await userEvent.keyboard('{Escape}');
     const course = within(table).getByRole('row', { name: /Agile Crash Course/ });
@@ -400,14 +400,14 @@ describe('HelpersPage Table and List views (V38.4)', { timeout: 30000 }, () => {
       vi.mocked(helperApi.archiveHelper).mockResolvedValue(undefined as never);
       renderCategory();
       await screen.findByRole('heading', { name: 'Agile Crash Course' });
-      expect(screen.queryByRole('toolbar', { name: 'Selected helpers' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('toolbar', { name: 'Selected resources' })).not.toBeInTheDocument();
       await userEvent.click(screen.getByRole('checkbox', { name: 'Select Dr Lina' }));
-      const toolbar = screen.getByRole('toolbar', { name: 'Selected helpers' });
+      const toolbar = screen.getByRole('toolbar', { name: 'Selected resources' });
       expect(toolbar).toHaveTextContent('1 selected');
       await userEvent.click(within(toolbar).getByRole('button', { name: 'Archive selected (1)' }));
       await userEvent.click(within(await screen.findByRole('dialog', { name: 'Archive selected' })).getByRole('button', { name: 'Archive' }));
       await waitFor(() => expect(helperApi.archiveHelper).toHaveBeenCalledWith('token', 2));
-      await waitFor(() => expect(screen.queryByRole('toolbar', { name: 'Selected helpers' })).not.toBeInTheDocument());
+      await waitFor(() => expect(screen.queryByRole('toolbar', { name: 'Selected resources' })).not.toBeInTheDocument());
     });
 
     it('clears the ticks from the list toolbar', async () => {
@@ -456,8 +456,8 @@ describe('HelpersPage filters', { timeout: 30000 }, () => {
     await pick('Help status', 'Helping');
     expect(screen.getByRole('row', { name: /Dr Lina/ })).toBeInTheDocument();
 
-    await pick('Partner', 'No partner');
-    expect(screen.getByText('No helpers match these filters.')).toBeInTheDocument();
+    await pick('Person', 'No person');
+    expect(screen.getByText('No resources match these filters.')).toBeInTheDocument();
   });
 
   it('shows help counts as chips that apply the help status filter, like the other list pages', async () => {
@@ -492,13 +492,13 @@ describe('HelpersPage, getting unstuck (V48)', { timeout: 30000 }, () => {
     await userEvent.click(screen.getByRole('button', { name: 'Research Design' }));
     const drawer = await screen.findByRole('dialog', { name: 'Research Design' });
     await userEvent.click(within(drawer).getByRole('button', { name: 'Edit' }));
-    expect(await screen.findByRole('dialog', { name: 'Edit helper' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Edit resource' })).toBeInTheDocument();
   });
 
   it('opens a helper to edit from the address, loading it when it is not listed', async () => {
     vi.mocked(helperApi.getHelper).mockResolvedValue(helper({ id: 77, name: 'An archived course' }));
     renderPage(<HelpersPage />, { route: '/helpers?edit=77', path: '/helpers' });
-    expect(await screen.findByRole('dialog', { name: 'Edit helper' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Edit resource' })).toBeInTheDocument();
     expect(helperApi.getHelper).toHaveBeenCalledWith('token', 77);
     await waitFor(() => expect(currentLocation()).toBe('/helpers'));
   });
@@ -520,7 +520,7 @@ describe('HelpersPage, getting unstuck (V48)', { timeout: 30000 }, () => {
       helper(), helper({ id: 2, code: 'H-002', kind: 'PERSON', name: 'Dr Lina', partnerId: 9, partnerName: 'Dr Lina' }),
     ]));
     renderPage(<HelpersPage embedded />, { route: '/helpers?create=helper', path: '/helpers' });
-    expect(await screen.findByRole('dialog', { name: 'Add helper' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Add resource' })).toBeInTheDocument();
     expect(currentLocation()).toBe('/helpers');
     expect(await screen.findAllByText('Research Design')).not.toHaveLength(0);
     expect(screen.queryByText('Dr Lina', { selector: 'td, td *' })).not.toBeInTheDocument();

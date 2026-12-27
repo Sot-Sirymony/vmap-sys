@@ -110,7 +110,7 @@ describe('V109 WP1: Resources tells the truth', { timeout: 30000 }, () => {
     await screen.findByText('No resources for Knowledge yet.');
     await userEvent.click(screen.getByRole('button', { name: /^filters/i }));
 
-    expect(screen.queryByRole('combobox', { name: 'Partner' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Person' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('combobox', { name: 'Kind' }));
     const options = within(await screen.findByRole('listbox')).getAllByRole('option').map((option) => option.textContent);
     expect(options).toContain('Book');
@@ -127,7 +127,7 @@ describe('V109 WP1: Resources tells the truth', { timeout: 30000 }, () => {
 
     expect(await screen.findByRole('button', { name: 'Dara' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /^filters/i }));
-    expect(screen.getByRole('combobox', { name: 'Partner' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Person' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Kind' })).toHaveValue('Person');
   });
 });
@@ -152,7 +152,7 @@ describe('V109 WP3: finding who can help', { timeout: 30000 }, () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add a person' }));
     const dialog = await screen.findByRole('dialog');
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Name/ }), 'Lina');
-    await userEvent.click(within(dialog).getAllByRole('button', { name: 'Add partner' }).at(-1)!);
+    await userEvent.click(within(dialog).getAllByRole('button', { name: 'Add person' }).at(-1)!);
     await waitFor(() => expect(partnerApi.createPartner).toHaveBeenCalledWith('token', expect.objectContaining({ relatedStepId: 7 })));
   });
 

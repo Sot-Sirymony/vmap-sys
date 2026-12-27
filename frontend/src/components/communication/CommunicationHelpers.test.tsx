@@ -200,15 +200,15 @@ function AdaptForm() {
   );
 }
 
-describe('Adapt to this partner (V15 Phase 5)', () => {
+describe('Adapt to this person (V15 Phase 5)', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('shows the fixed style and motivator tips without AI (AH-FR-60)', async () => {
     vi.mocked(getAiStatus).mockResolvedValue(off);
     render(<AdaptForm />);
     await vi.waitFor(() => expect(getAiStatus).toHaveBeenCalled());
-    await userEvent.click(screen.getByRole('button', { name: 'Adapt to this partner' }));
-    const tips = screen.getByRole('list', { name: 'Tips for this partner' });
+    await userEvent.click(screen.getByRole('button', { name: 'Adapt to this person' }));
+    const tips = screen.getByRole('list', { name: 'Tips for this person' });
     expect(within(tips).getByText(/^You described them as a Planner: Bring the plan and the data/)).toBeInTheDocument();
     expect(within(tips).getByText('Say how their part will be seen and credited.')).toBeInTheDocument();
     expect(communicationHelp).not.toHaveBeenCalled();
@@ -220,7 +220,7 @@ describe('Adapt to this partner (V15 Phase 5)', () => {
       changes: [{ field: 'callToAction', value: 'Could we fix Tuesday 14 January?', reason: 'Planners like a date.' }] });
     render(<AdaptForm />);
     await vi.waitFor(() => expect(getAiStatus).toHaveBeenCalled());
-    await userEvent.click(screen.getByRole('button', { name: 'Adapt to this partner' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Adapt to this person' }));
     expect(communicationHelp).toHaveBeenCalledWith('token', 'en', expect.objectContaining({ mode: 'ADAPT' }));
     expect(await screen.findByRole('region', { name: 'Suggestion for Call to Action' })).toBeInTheDocument();
   });

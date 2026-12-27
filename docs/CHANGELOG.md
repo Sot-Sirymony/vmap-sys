@@ -17,6 +17,13 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 109.3.0 — People and resources who can help: one set of words and stages (built; Khmer review and UAT to do)
+
+- The five stages **Identified, Contacted, In talks, Agreed and Declined** are used in the list, the phone card, the board, the filter, the form, the drawer and record pages. **Waiting for them**, **Active now** and **Completed** are optional finer choices under their stage, and are never overwritten without your choosing.
+- An old address with `?status=` still shows the same people. The pages of Who can help now say **person** and **resource**.
+- The numbers above People count a stage only when everybody is on the page, so a number is always the list it opens.
+- API: `GET /api/partners` takes `stage=`. Names in the API, Excel files and the connector do not change. No database migration.
+
 ## 109.2.0 — People and resources who can help: finding who can help (built; Khmer review and UAT to do)
 
 - The list and the phone card of People say what each person **helps with**: the first open obstacle, how far the help is, then "+2 more". People can be filtered by the help (To ask, Asked, Helping, Done, Not linked yet) over all pages.

@@ -490,7 +490,7 @@ export function CommunicationBuilderPage() {
       <ListToolbar list={list} entityLabel="messages" results={crud.loading ? undefined : totalRows} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
         filters={[
-          { key: 'partnerId', label: tr('Partner'), kind: 'choice', options: optionsFromEntities(partners, (partner) => partner.name) },
+          { key: 'partnerId', label: tr('Person'), kind: 'choice', options: optionsFromEntities(partners, (partner) => partner.name) },
           { key: 'status', label: tr('Status'), kind: 'choice', options: optionsFromLabels(communicationStatusLabels) },
         ]}
         view={(
@@ -531,7 +531,7 @@ export function CommunicationBuilderPage() {
           rows={crud.items}
           columns={columns}
           // V48 (FR-48-17): an empty list says where messages come from, with the button.
-          emptyMessage={list.hasFilters ? tr('No messages match these filters.') : tr('No messages yet. Messages start from a helper or partner: Write a message.')}
+          emptyMessage={list.hasFilters ? tr('No messages match these filters.') : tr('No messages yet. Messages start from a person or a resource: Write a message.')}
           emptyAction={list.hasFilters ? undefined : <Button type="button" variant="secondary" onClick={openWriting}>{tr('Write a message')}</Button>}
           rowClassName={(message) => (message.archived ? 'row-archived' : '')}
           // V48 (FR-48-18): a card per message on a phone.

@@ -2431,3 +2431,9 @@ Finding who can help (109.2.0):
 | `GET /api/v1/partners?help=ASKED` | Only people with an open obstacle where the help is in this state: `TO_ASK`, `ASKED`, `HELPING`, `DONE`; `NOT_LINKED` gives those on no open obstacle |
 | `GET /api/v1/partners` | Each person has `openObstacles`: `obstacleId`, `title`, `helpStatus`, `askedOn`; what needs your move comes first |
 | Obstacle answers | Each entry of `helpers` has `askedOn` |
+
+Stages (109.3.0):
+
+| Request | Meaning |
+|---|---|
+| `GET /api/v1/partners?stage=IN_TALKS` | People at one of the five stages: `IDENTIFIED`, `CONTACTED`, `IN_TALKS`, `AGREED`, `DECLINED`. `status=` still works |

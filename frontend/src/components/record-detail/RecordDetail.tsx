@@ -39,7 +39,7 @@ import type {
 } from '../../types/vision';
 import { goalRequest, stepRequest, taskRequest } from '../../utils/entityRequests';
 import { nudgeAfterStepComplete, nudgeAfterTaskComplete } from '../../utils/completionNudge';
-import { communicationStatusLabels, partnerStatusLabels, priorityLabels, severityLabels, workStatusLabels } from '../../utils/enumLabels';
+import { communicationStatusLabels, priorityLabels, severityLabels, workStatusLabels } from '../../utils/enumLabels';
 import { archiveQuestion, PLAN_KIND } from '../../utils/archiveTexts';
 import { ArchivedBelowNotice } from '../common/ArchivedBelowNotice';
 import { Button } from '../common/Button';
@@ -64,6 +64,7 @@ import type { StatusChange } from '../../utils/statusChange';
 import { WhatChangedDialog } from '../coaching/WhatChangedDialog';
 import { BreakDownDialog } from '../coaching/BreakDownDialog';
 import { GetHelpDialog } from '../obstacles/GetHelpDialog';
+import { stageWords } from '../../utils/growthContent';
 import { obstacleHelpLine } from '../who-can-help/personHelpStatus';
 import { STUCK_ACTIONS } from '../../utils/terms';
 import { canBreakDown, leavesBlocked } from '../../utils/taskBreakdown';
@@ -958,7 +959,7 @@ export function RecordDetail({
                   {partners.map((partner) => (
                     <li key={`p-${partner.id}`}>
                       <PlaceLink from={record.code} to={`/partners/${partner.id}`}>{partner.name}</PlaceLink>
-                      <span className="record-panel-meta">{partnerStatusLabels[partner.status] ?? partner.status}</span>
+                      <span className="record-panel-meta">{stageWords(partner.status)}</span>
                     </li>
                   ))}
                   {messages.map((message) => (

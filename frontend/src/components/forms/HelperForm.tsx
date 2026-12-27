@@ -121,14 +121,14 @@ export function HelperForm({ helper, category: startCategory, partners, onSugges
       });
       forgetDraft();
     } catch (saveError) {
-      setError(saveError instanceof Error ? tr(saveError.message) : tr('Unable to save the helper.'));
+      setError(saveError instanceof Error ? tr(saveError.message) : tr('Unable to save the resource.'));
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <form onSubmit={(event) => void submit(event)} aria-label={helper ? tr('Edit helper') : tr('Add helper')}>
+    <form onSubmit={(event) => void submit(event)} aria-label={helper ? tr('Edit resource') : tr('Add resource')}>
       <Stack spacing={2}>
         {draft.offered && <DraftRestoreBar onRestore={draft.restore} onDiscard={draft.discard} />}
         <label>
@@ -154,16 +154,16 @@ export function HelperForm({ helper, category: startCategory, partners, onSugges
         </label>
         {person && (
           <label>
-            {tr('Partner')}
+            {tr('Person')}
             <FormControl fullWidth size="small">
-              <Select SelectDisplayProps={{ 'aria-label': tr('Partner') }} displayEmpty value={partnerId}
+              <Select SelectDisplayProps={{ 'aria-label': tr('Person') }} displayEmpty value={partnerId}
                 onChange={(event) => setPartnerId(event.target.value)}>
                 <MenuItem value="">{tr('None')}</MenuItem>
-                {!helper?.partnerId && <MenuItem value={NEW_PARTNER}>{tr('Add as a new partner')}</MenuItem>}
+                {!helper?.partnerId && <MenuItem value={NEW_PARTNER}>{tr('Add as a new person')}</MenuItem>}
                 {partners.map((partner) => <MenuItem key={partner.id} value={String(partner.id)}>{partner.name}</MenuItem>)}
               </Select>
             </FormControl>
-            <span className="field-hint">{tr('Link a partner to write them a message from here.')}</span>
+            <span className="field-hint">{tr('Link a person to write them a message from here.')}</span>
           </label>
         )}
         <label>
@@ -185,13 +185,13 @@ export function HelperForm({ helper, category: startCategory, partners, onSugges
         </label>
         {helper && (
           <label>
-            {tr('Helper ID')}
+            {tr('Resource ID')}
             <Input value={helper.code} readOnly />
           </label>
         )}
         <FormError failure={error} />
         <Stack className="dialog-actions" direction="row" spacing={1}>
-          <Button type="submit" disabled={saving || !name.trim()}>{helper ? tr('Save') : tr('Add helper')}</Button>
+          <Button type="submit" disabled={saving || !name.trim()}>{helper ? tr('Save') : tr('Add resource')}</Button>
           <Button variant="secondary" onClick={onCancel}>{tr('Cancel')}</Button>
         </Stack>
       </Stack>
