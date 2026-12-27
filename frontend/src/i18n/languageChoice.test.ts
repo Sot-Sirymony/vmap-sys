@@ -17,6 +17,15 @@ describe('languageChoice (V87 FR-87-01)', () => {
     expect(languageToSave(8)).toEqual({ language: 'km', onlyIfNone: true });
   });
 
+  it('still sends a language that was picked while the one before it was being saved (V114)', () => {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'km');
+    markLanguageChosen();
+    markLanguageSaved(7, 'en');
+    expect(languageToSave(7)).toEqual({ language: 'km', onlyIfNone: false });
+    markLanguageSaved(7, 'km');
+    expect(languageToSave(7)).toBeNull();
+  });
+
   it('writes back only a whole number and a known language', () => {
     markLanguageSaved('<b>' as unknown as number, 'km');
     expect(localStorage).toHaveLength(0);

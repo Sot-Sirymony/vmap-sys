@@ -12,6 +12,8 @@ const FLAG_ICONS = { success: CircleCheck, info: Info, warning: TriangleAlert, e
 type ToastAction = {
   label: string;
   onClick: () => void;
+  /** V115 (FR-115-05): the message stays after it, such as Undo after Show. */
+  keep?: boolean;
 };
 
 type Toast = {
@@ -119,7 +121,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 data-undo={action.label === tr('Undo') ? '' : undefined}
                 onClick={() => {
                   action.onClick();
-                  dismiss(toast.id);
+                  if (!action.keep) dismiss(toast.id);
                 }}
               >
                 {action.label}

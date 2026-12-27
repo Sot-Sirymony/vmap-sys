@@ -997,3 +997,10 @@
     min-height: 44px;
   }
 }
+
+/* V115 (FR-115-17): the row that was asked for, for three seconds. */
+.map-goals .map-row.map-row--shown {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--primary) 16%, var(--card));
+}
