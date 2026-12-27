@@ -24,6 +24,8 @@ import { Modal } from '../common/Modal';
 import { addDaysIso, dayText } from './todayModel';
 import { UNDO_MS } from './useTodayDay';
 import { ICON_SIZE } from '../../design/sizes';
+import { useSaveNumber } from '../../hooks/useSaveNumber';
+import { failureText } from '../../utils/formErrors';
 
 const MAX_HABITS = 3;
 
@@ -54,6 +56,7 @@ export function HabitsBlock({ token, date, habits, initialName = '', onChanged }
   const { showToast } = useToast();
   const [name, setName] = useState(initialName);
   const [error, setError] = useState('');
+  const saveNumber = useSaveNumber();
   const [menu, setMenu] = useState<{ anchor: HTMLElement; habit: Habit } | null>(null);
   const [confirm, setConfirm] = useState<Habit | null>(null);
   const dialog = useDialogAction({ keepsText: false });
@@ -65,7 +68,7 @@ export function HabitsBlock({ token, date, habits, initialName = '', onChanged }
       await action();
       onChanged();
     } catch (actionError) {
-      setError(actionError instanceof Error ? tr(actionError.message) : tr('Unable to save this.'));
+      setError(failureText(actionError, tr('Unable to save this.')));
     }
   }
 
@@ -73,7 +76,8 @@ export function HabitsBlock({ token, date, habits, initialName = '', onChanged }
     event.preventDefault();
     if (!name.trim()) return;
     void run(async () => {
-      await createHabit(token, date, name.trim());
+      await createHabit(token, date, name.trim(), saveNumber.of());
+      saveNumber.renew();
       setName('');
     });
   }

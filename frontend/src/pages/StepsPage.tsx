@@ -71,7 +71,7 @@ import { ARCHETYPE_GUIDANCE, getComplementarySuggestion, workStyleArchetypeLabel
 import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
-import { askServer, fieldFailure, toFailure } from '../utils/formErrors';
+import { failureText, askServer, fieldFailure, toFailure } from '../utils/formErrors';
 import { countOf } from '../utils/plural';
 
 export function StepsPage() {
@@ -311,9 +311,9 @@ export function StepsPage() {
     }
   }
 
-  async function handleQuickAdd(title: string, dueDate?: string) {
+  async function handleQuickAdd(title: string, dueDate: string | undefined, saveNumber: string) {
     if (!token || !quickAddParentId || !user) {
-      return;
+      return false;
     }
     const goalSteps = crud.items.filter((step) => String(step.goalId) === quickAddParentId);
     const nextSequence = goalSteps.reduce((max, step) => Math.max(max, step.sequenceNumber), 0) + 1;
@@ -328,10 +328,12 @@ export function StepsPage() {
         startDate: null,
         targetDate: dueDate,
         status: 'NOT_STARTED',
-      });
+      }, saveNumber);
       await crud.reload();
+      return true;
     } catch (addError) {
-      crud.setError(addError instanceof Error ? addError.message : tr('Unable to add step.'));
+      crud.setError(failureText(addError, tr('Unable to add step.')));
+      return false;
     }
   }
 

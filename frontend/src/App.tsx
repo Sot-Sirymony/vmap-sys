@@ -208,6 +208,8 @@ export function App() {
             <Route path="/vision-map/timeline" element={<VisionTimelinePage />} />
             <Route path="/vision-map/roadmap" element={<VisionRoadmapPage />} />
             <Route path="/vision-map/report" element={<ManagementReportPage />} />
+            {/* V118 (FR-118-25): the address in reminders sent before V118. */}
+            <Route path="/reports" element={<Navigate to="/vision-map/reports" replace />} />
             <Route path="/vision-map/reports" element={<SavedReportsPage />} />
             <Route path="/vision-map/reports/:id" element={<SavedReportPage />} />
             <Route path="/goals" element={<GoalsPage />} />

@@ -7,6 +7,7 @@ import { useStatusUndo } from '../../hooks/useStatusUndo';
 import { tr } from '../../i18n/translate';
 import type { DailyPlan, DailyPlanItem, WorkStatus } from '../../types/vision';
 import { stepRequest, taskRequest } from '../../utils/entityRequests';
+import { failureText } from '../../utils/formErrors';
 import { changeStatus } from '../../utils/statusChange';
 import { DAY_GROUPS, dayText, EMPTY_GROUPS, groupFor, groupsOf, itemKey, type DayGroupName, type DayGroups } from './todayModel';
 
@@ -20,7 +21,7 @@ type Place = { group: Group; index: number; item: DailyPlanItem };
 /** FR-52-09: an action that failed, shown under its row. */
 export type RowError = { message: string; retry: () => void };
 
-const errorText = (error: unknown, fallback: string) => (error instanceof Error ? tr(error.message) : tr(fallback));
+const errorText = (error: unknown, fallback: string) => failureText(error, tr(fallback));
 
 function mapGroups(groups: Groups, change: (rows: DailyPlanItem[], group: Group) => DailyPlanItem[]): Groups {
   const next = { ...groups };

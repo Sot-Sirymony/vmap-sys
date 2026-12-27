@@ -48,9 +48,9 @@ describe('Close the day in three parts (V71, FR-71-04, FR-71-05)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save and close the day' }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(review));
-    expect(createReview).toHaveBeenCalledWith('token', expect.objectContaining({ reviewType: 'DAILY' }));
+    expect(createReview).toHaveBeenCalledWith('token', expect.objectContaining({ reviewType: 'DAILY' }), expect.any(String));
     expect(saveDailyLog).toHaveBeenCalledWith('token', DATE, { applied: 'PARTLY', lesson: 'Start earlier', whatHappened: '' });
-    expect(createGratitudeEntry).toHaveBeenCalledWith('token', { category: 'OTHER', description: 'A quiet morning' });
+    expect(createGratitudeEntry).toHaveBeenCalledWith('token', { category: 'OTHER', description: 'A quiet morning' }, expect.any(String));
   });
 
   it('keeps what saved when one part fails, and retries only that part', async () => {

@@ -5823,6 +5823,11 @@ button.inline-edit:focus-visible .inline-edit-hint {
   color: var(--lz-red-fg, var(--palette-error-darker));
 }
 
+.system-banner--success {
+  background: var(--lz-green-bg, var(--palette-success-lighter));
+  color: var(--lz-green-fg, var(--palette-success-darker));
+}
+
 .system-banner-message {
   flex: 1;
 }
@@ -9059,4 +9064,34 @@ tr:has([data-out-of-view]) td,
   flex-basis: 100%;
   color: var(--muted-foreground);
   font-size: var(--font-meta);
+}
+
+/* V118 (FR-118-14): "Still saving…" beside a button, and at the foot of the page for a control without its own line. */
+.still-saving {
+  align-self: center;
+  color: var(--muted-foreground);
+  font-size: var(--font-caption);
+}
+
+.still-saving:empty {
+  display: none;
+}
+
+.slow-save-line {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: var(--z-toast);
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: var(--font-caption);
+}
+
+@media (max-width: 899.95px) {
+  .slow-save-line {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
 }

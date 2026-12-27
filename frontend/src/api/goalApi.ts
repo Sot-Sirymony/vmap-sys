@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import { createOnce } from './createOnce';
 import type { ArchiveImpact } from '../types/vision';
 import type { Goal, GoalRequest } from '../types/vision';
 
@@ -11,12 +12,8 @@ export function getGoal(token: string, id: number) {
   return apiClient<Goal>(`/goals/${id}`, { token });
 }
 
-export function createGoal(token: string, request: GoalRequest) {
-  return apiClient<Goal>('/goals', {
-    method: 'POST',
-    token,
-    body: JSON.stringify(request),
-  });
+export function createGoal(token: string, request: GoalRequest, saveNumber?: string) {
+  return createOnce<Goal>('/goals', token, request, saveNumber);
 }
 
 export function updateGoal(token: string, id: number, request: GoalRequest) {

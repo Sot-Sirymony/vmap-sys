@@ -118,10 +118,10 @@ export function CommunicationBuilderPage() {
       keepPageInList(list.table, result.totalElements, rowsPerPage);
       return result.content;
     },
-    create: (currentToken, request) => {
+    create: (currentToken, request, saveNumber) => {
       const id = unfinishedId.current;
       const save = (next: CommunicationMessageRequest) => (id === null
-        ? createCommunicationMessage(currentToken, next) : updateCommunicationMessage(currentToken, id, next));
+        ? createCommunicationMessage(currentToken, next, saveNumber) : updateCommunicationMessage(currentToken, id, next));
       return request.status === 'SENT' ? saveAsSent(request, save) : save(request);
     },
     update: (currentToken, id, request) => {

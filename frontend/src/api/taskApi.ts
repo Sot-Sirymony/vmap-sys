@@ -1,16 +1,13 @@
 import { apiClient, fetchAllPages } from './apiClient';
+import { createOnce } from './createOnce';
 import type { TaskActivity, TaskItem, TaskItemRequest, TaskSplitRequest, TaskSplitResult, WeekPlan } from '../types/vision';
 
 export function listTasks(token: string, includeArchived = false) {
   return fetchAllPages<TaskItem>(`/tasks?includeArchived=${includeArchived}`, token);
 }
 
-export function createTask(token: string, request: TaskItemRequest) {
-  return apiClient<TaskItem>('/tasks', {
-    method: 'POST',
-    token,
-    body: JSON.stringify(request),
-  });
+export function createTask(token: string, request: TaskItemRequest, saveNumber?: string) {
+  return createOnce<TaskItem>('/tasks', token, request, saveNumber);
 }
 
 export function updateTask(token: string, id: number, request: TaskItemRequest) {

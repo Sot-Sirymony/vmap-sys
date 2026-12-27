@@ -61,12 +61,27 @@ describe('ReminderLinkPage (V87)', () => {
   });
 
   it('turns reminders off in the language of the person', async () => {
-    const off: ReminderLink = { ...READY, action: 'TURN_OFF', title: null, openPath: null, language: 'km' };
+    const off: ReminderLink = { ...READY, action: 'TURN_OFF', title: null, openPath: null, language: 'km', kind: null };
     vi.mocked(api.getReminderLink).mockResolvedValue(off);
-    vi.mocked(api.pressReminderLink).mockResolvedValue({ ...off, state: 'DONE', canUndo: true });
+    vi.mocked(api.pressReminderLink).mockResolvedValue({ ...off, state: 'DONE', choice: 'ALL', canUndo: true });
     open();
-    await userEvent.click(await screen.findByRole('button', { name: 'បិទ' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'បិទទាំងអស់' }));
+    expect(api.pressReminderLink).toHaveBeenCalledWith('the-token', 'ALL');
     expect(await screen.findByText(/ការរំលឹករបស់អ្នកបានបិទ/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Turn off only this kind: Evening message', 'KIND', 'Off: Evening message. Your other reminders still come.'],
+    ['Pause for a week', 'PAUSE', 'Your reminders are paused until Jan 5, 2020. Then they start again by themselves.'],
+  ] as const)('offers fewer reminders in one press: %s (V118 FR-118-27)', async (button, choice, text) => {
+    const off: ReminderLink = { ...READY, action: 'TURN_OFF', title: null, openPath: null, kind: 'EVENING' };
+    vi.mocked(api.getReminderLink).mockResolvedValue(off);
+    vi.mocked(api.pressReminderLink).mockResolvedValue({ ...off, state: 'DONE', choice, pausedUntil: '2020-01-05', canUndo: true });
+    open();
+    await userEvent.click(await screen.findByRole('button', { name: button }));
+    expect(api.pressReminderLink).toHaveBeenCalledWith('the-token', choice);
+    expect(await screen.findByText(text)).toHaveAttribute('role', 'status');
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
   });
 
   it.each([

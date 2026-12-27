@@ -1,4 +1,4 @@
-import { API_BASE_URL, apiClient, apiErrorFrom } from './apiClient';
+import { apiClient, apiErrorFrom, reach } from './apiClient';
 import type { SharedReport } from '../types/vision';
 
 /**
@@ -12,7 +12,7 @@ export function getSharedReport(shareToken: string, language?: string) {
 
 /** The shared report as a PDF, with only the shared sections. */
 export async function downloadSharedReportPdf(shareToken: string, language: string) {
-  const response = await fetch(`${API_BASE_URL}/public/reports/${encodeURIComponent(shareToken)}.pdf?language=${language}`, { referrerPolicy: 'no-referrer' });
+  const response = await reach(`/public/reports/${encodeURIComponent(shareToken)}.pdf?language=${language}`, { referrerPolicy: 'no-referrer' });
   if (!response.ok) {
     throw await apiErrorFrom(response);
   }

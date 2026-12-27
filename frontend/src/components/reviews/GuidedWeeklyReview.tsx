@@ -37,6 +37,7 @@ import {
   type TopCandidate, type WeeklyAnswers,
 } from './weeklyReviewModel';
 import { toFailure, type FormFailure } from '../../utils/formErrors';
+import { useSaveNumber } from '../../hooks/useSaveNumber';
 
 type Props = {
   token: string;
@@ -150,10 +151,12 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
     });
   }
 
+  const saveNumber = useSaveNumber();
+
   /** V108 (FR-108-02): a task names its review, so an unfinished one is saved as it is now. A finished one stays as it is. */
   async function savedReviewId() {
     if (reviewId !== null && !draft) return reviewId;
-    const saved = reviewId === null ? await createReview(token, request(answers!, true)) : await updateReview(token, reviewId, request(answers!, true));
+    const saved = reviewId === null ? await createReview(token, request(answers!, true), saveNumber.of()) : await updateReview(token, reviewId, request(answers!, true));
     setReviewId(saved.id);
     setKeptQuietly(saved);
     return saved.id;
@@ -177,7 +180,7 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
     const forgetUnsaved = unsaved.saving();
     const finishing = finish && (draft || reviewId === null);
     try {
-      const saved = reviewId === null ? await createReview(token, request(answers, !finish)) : await updateReview(token, reviewId, request(answers, !finish));
+      const saved = reviewId === null ? await createReview(token, request(answers, !finish), saveNumber.of()) : await updateReview(token, reviewId, request(answers, !finish));
       setReviewId(saved.id);
       setDraft(Boolean(saved.draft));
       // Only answers the user gave are sent, so a section left closed never clears saved check-ins.

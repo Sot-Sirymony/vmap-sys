@@ -1,16 +1,13 @@
 import { apiClient, fetchAllPages } from './apiClient';
+import { createOnce } from './createOnce';
 import type { FearEntry, FearEntryRequest } from '../types/vision';
 
 export function listFearEntries(token: string, includeArchived = false) {
   return fetchAllPages<FearEntry>(`/fear-entries?includeArchived=${includeArchived}`, token);
 }
 
-export function createFearEntry(token: string, request: FearEntryRequest) {
-  return apiClient<FearEntry>('/fear-entries', {
-    method: 'POST',
-    token,
-    body: JSON.stringify(request),
-  });
+export function createFearEntry(token: string, request: FearEntryRequest, saveNumber?: string) {
+  return createOnce<FearEntry>('/fear-entries', token, request, saveNumber);
 }
 
 export function archiveFearEntry(token: string, id: number) {

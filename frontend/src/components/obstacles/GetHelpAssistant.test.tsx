@@ -185,7 +185,7 @@ describe('Get help assistant (BRD 40)', { timeout: 30000 }, () => {
     expect(screen.getByRole('combobox', { name: 'Kind' })).toHaveTextContent('Course');
     await userEvent.type(screen.getByRole('textbox', { name: 'Helper name' }), 'Methods 101');
     await userEvent.click(screen.getByRole('button', { name: 'Save helper' }));
-    expect(createHelper).toHaveBeenCalledWith('token', expect.objectContaining({ kind: 'COURSE', name: 'Methods 101' }));
+    expect(createHelper).toHaveBeenCalledWith('token', expect.objectContaining({ kind: 'COURSE', name: 'Methods 101' }), expect.any(String));
   });
 
   it('writes the message, then the check blocks a Must failure and asks for "Keep as is" on a warning (GA-FR-06, GA-FR-09)', async () => {

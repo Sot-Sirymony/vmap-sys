@@ -85,7 +85,7 @@ import { WhatChangedDialog } from '../components/coaching/WhatChangedDialog';
 import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
-import { fieldFailure } from '../utils/formErrors';
+import { failureText, fieldFailure } from '../utils/formErrors';
 import { byStepOrder } from '../utils/taskOrder';
 import { ICON_SIZE } from '../design/sizes';
 
@@ -303,9 +303,9 @@ export function TasksBoardPage() {
 
   // FR-22.1/22.2 quick-add: owner defaults to the signed-in user; the due
   // date — which no default can supply — is asked inline (BR-16).
-  async function handleQuickAdd(title: string, dueDate?: string) {
+  async function handleQuickAdd(title: string, dueDate: string | undefined, saveNumber: string) {
     if (!token || !quickParentId || !dueDate) {
-      return;
+      return false;
     }
     // As on Goals and Steps: a failed add says why, instead of failing silently.
     try {
@@ -317,10 +317,12 @@ export function TasksBoardPage() {
         dueDate,
         status: 'NOT_STARTED',
         progressPercent: 0,
-      });
+      }, saveNumber);
       await crud.reload();
+      return true;
     } catch (addError) {
-      crud.setError(addError instanceof Error ? addError.message : tr('Unable to add task.'));
+      crud.setError(failureText(addError, tr('Unable to add task.')));
+      return false;
     }
   }
 

@@ -36,7 +36,7 @@ export function deviceState(devices: ReminderDevice[]): DeviceState {
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported';
   if (Notification.permission === 'denied') return 'blocked';
   const id = thisDeviceId();
-  return Notification.permission === 'granted' && devices.some((device) => device.id === id) ? 'on' : 'off';
+  return Notification.permission === 'granted' && devices.some((device) => device.id === id && !device.stoppedAt) ? 'on' : 'off';
 }
 
 const BROWSERS: [RegExp, string][] = [
@@ -69,9 +69,11 @@ export async function turnOnThisDevice(token: string, userId: number, publicKey:
   await (await registration.pushManager.getSubscription())?.unsubscribe();
   const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
   const before = stored();
-  if (before?.userId === userId) await removeReminderDevice(token, before.id).catch(() => undefined);
   const { endpoint, keys } = subscription.toJSON();
-  const answer = await addReminderDevice(token, { endpoint: endpoint ?? '', p256dh: keys?.p256dh ?? '', auth: keys?.auth ?? '', label: deviceLabel() });
+  const answer = await addReminderDevice(token, { endpoint: endpoint ?? '', p256dh: keys?.p256dh ?? '', auth: keys?.auth ?? '', label: deviceLabel(),
+    // V118 (FR-118-20): the earlier row of this browser, also one that stopped, goes when the new one is there.
+    replaces: before?.userId === userId ? before.id : undefined,
+  });
   const id = Math.max(...answer.devices.map((device) => device.id));
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ id, userId } satisfies Stored));
   return answer;

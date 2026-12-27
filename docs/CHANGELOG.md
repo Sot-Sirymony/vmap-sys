@@ -17,6 +17,37 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 118.0.0 — Staying informed (built; Khmer review and UAT to do)
+
+Implements [BRD 118](BRD%20Sprint%202/BRD_VMS_v118.md) phases 2 to 4, with the recommended choice (A) for each of D-118-1 to
+D-118-6. Migrations `V192` (saved requests) and `V193` (what became of a reminder, pause, stopped devices). No new library.
+
+**Phase 2, clear words:**
+
+- When VMS cannot be reached, every page says "VMS could not be reached. Check your internet connection and try again.",
+  in English and Khmer, never the words of the browser. When a gateway answers, it says "VMS is not ready. Wait a minute
+  and try again." and support gets the first 300 characters.
+- **Corrected:** the report reminder led to a page that does not exist. `/reports` now opens the saved reports too, and a
+  test checks every address in the reminders.
+- A test keeps new code from showing the message of an error directly (`src/test/errorMessagePlaces.json` only gets shorter).
+
+**Phase 3, saved once:**
+
+- Pressing **Add** again after a lost answer makes no second record, for the fourteen kinds of FR-118-03. When the form was
+  changed in between: "This was already saved at 10:05. Your later changes are not in it." with **Open it**.
+- After 5 seconds: "Still saving…". After 30 seconds: "No answer yet." with **Try again**. AI, import and export keep their
+  own limits.
+- One line at the top says that VMS cannot be reached, also when the device has a network, and then "You are connected again."
+
+**Phase 4, reminders:**
+
+- The Reminders card says what became of the last reminder and why; it has a pause, a group for each message with its time
+  beside it, and confirms every switch.
+- A device that stops taking notifications stays in the list for 30 days, with **Turn on again**.
+- Today says once a week at most that the reminders do not arrive.
+- **Fewer or no reminders** in a message offers **only this kind**, **pause for a week** and **turn off all**, each with Undo.
+- The evening message is not sent when the day is closed or the reflection is answered. It opens **Close the day**.
+
 ## 106.0.0 — Getting help from other people (built; Khmer review and UAT to do)
 
 Implements [BRD 106](BRD%20Sprint%202/BRD_VMS_v106.md) phases 2 to 4, with the recommended choice for each of

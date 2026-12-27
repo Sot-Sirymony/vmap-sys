@@ -1236,6 +1236,20 @@ export type ReminderSettings = {
   showTitles?: boolean;
   /** V87 (FR-87-24): only in the answer to Send a test. */
   test?: { email?: ReminderTestState | null; device?: ReminderTestState | null } | null;
+  /** V118 (FR-118-18, FR-118-19): what became of the last reminder. */
+  last?: LastReminder | null;
+  /** V118 (FR-118-28): the day the reminders start again. */
+  pausedUntil?: string | null;
+};
+
+export type ReminderReason = 'NOTHING_TO_SAY' | 'NO_MAIL_SERVER' | 'MAIL_NOT_TAKEN' | 'NO_DEVICE' | 'DEVICE_STOPPED' | 'DEVICE_NOT_REACHED';
+
+export type LastReminder = {
+  result: 'SENT' | 'FAILED' | 'NOTHING_TO_SAY' | 'RESTING';
+  at?: string | null;
+  places: ('EMAIL' | 'PUSH')[];
+  reasons: ReminderReason[];
+  startsAgainOn?: string | null;
 };
 
 export type ReminderTestState = 'SENT' | 'FAILED' | 'ON_ITS_WAY' | 'NOT_SET_UP' | 'NO_DEVICE';
