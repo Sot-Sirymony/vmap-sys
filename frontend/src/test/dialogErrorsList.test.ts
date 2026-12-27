@@ -29,6 +29,7 @@ const TESTED: Record<string, string> = {
   'components/growth/LifeAreaSelect.tsx': GROUPS,
   'components/inner-blockers/InnerBlockerList.tsx': GROUPS,
   'components/move/MoveDatesDialog.tsx': GROUPS,
+  'components/progress/WorkedOut.tsx': 'components/progress/WorkedOut.test.tsx',
   'components/plan-builder/DatePreview.tsx': 'components/plan-builder/PlanBuilderV76When.test.tsx',
   'components/plan-builder/UndoLastAdd.tsx': GROUPS,
   'components/record-detail/BlockerReasonDialog.tsx': 'components/record-detail/RecordDetail.test.tsx',

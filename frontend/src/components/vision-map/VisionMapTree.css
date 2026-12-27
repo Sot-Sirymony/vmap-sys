@@ -598,6 +598,15 @@
   display: none;
 }
 
+.map-rail-action svg {
+  display: block;
+}
+
+/* With words beside it the pencil is not needed; a phone has room for the pencil alone. */
+.map-rail-action-words + svg {
+  display: none;
+}
+
 .map-rail-value {
   min-width: 3em;
   font-size: var(--font-meta);
@@ -610,7 +619,7 @@
   min-height: 24px;
 }
 
-/* Custom and Auto show when the row is in use, so the column stays calm. */
+/* The buttons for a typed progress show when the row is in use, so the column stays calm. */
 @media (hover: hover) {
   .map-goals .map-row:not(:hover, :focus-within) .map-rail-action {
     opacity: 0;
@@ -689,6 +698,12 @@
 
   .map-goals .map-rail-action {
     padding: 0 2px;
+  }
+
+  /* "Typed" goes on a line of its own when it does not fit beside the number. */
+  .map-goals .map-rail-edit {
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 
   .map-goals .map-rail-value {
@@ -871,7 +886,21 @@
   }
 
   .map-goals .map-rail-edit {
+    flex-wrap: nowrap;
     gap: 0;
+  }
+
+  .map-rail-action-words {
+    display: none;
+  }
+
+  .map-rail-action-words + svg {
+    display: inline;
+  }
+
+  .map-rail .worked-out-button {
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .map-rail-value {

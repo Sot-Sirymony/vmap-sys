@@ -129,9 +129,8 @@ describe('VisionMapTree', () => {
         expect(screen.queryByRole('spinbutton', { name: `Progress of ${title} (%)` })).not.toBeInTheDocument();
       }
       // The dream is the average of its goals: (40 + 20) / 2.
-      expect(screen.getByText('30%', { selector: '.map-rail-value' })).toHaveAttribute('title', 'Worked out from its 2 goals');
-      expect(screen.getAllByText('40%', { selector: '.map-rail-value' }).map((item) => item.getAttribute('title')))
-        .toEqual(['Worked out from its 2 steps', 'Worked out from its 1 task']);
+      expect(screen.getByRole('button', { name: '30%. How is this worked out?' })).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: '40%. How is this worked out?' })).toHaveLength(2);
       // A goal, a step and a task with nothing under them each get a box.
       expect(screen.getByRole('spinbutton', { name: 'Progress of Pick a city (%)' })).toHaveValue(20);
       expect(screen.getByRole('spinbutton', { name: 'Progress of Ask the bank (%)' })).toHaveValue(40);
@@ -212,11 +211,11 @@ describe('VisionMapTree', () => {
       return onDataChange;
     }
 
-    it('opens a box on a parent with Custom and saves the typed value', async () => {
+    it('opens a box on a parent with Type my own and saves the typed value', async () => {
       vi.mocked(setGoalProgress).mockResolvedValue({ ...goal, progressPercent: 70, progressCustom: true });
       const onDataChange = renderPlan(dream);
 
-      await userEvent.click(screen.getByRole('button', { name: 'Set a custom progress for Save a deposit' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Type my own progress for Save a deposit' }));
       const box = screen.getByRole('spinbutton', { name: 'Progress of Save a deposit (%)' });
       expect(box).toHaveFocus();
       await userEvent.clear(box);
@@ -229,22 +228,22 @@ describe('VisionMapTree', () => {
       vi.mocked(setStepProgress).mockResolvedValue({ ...step, progressCustom: true });
       renderPlan(dream);
 
-      await userEvent.click(screen.getByRole('button', { name: 'Set a custom progress for Compare loans' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Type my own progress for Compare loans' }));
       await userEvent.tab();
       expect(setStepProgress).not.toHaveBeenCalled();
       expect(screen.queryByRole('spinbutton', { name: 'Progress of Compare loans (%)' })).not.toBeInTheDocument();
 
-      await userEvent.click(screen.getByRole('button', { name: 'Set a custom progress for Compare loans' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Type my own progress for Compare loans' }));
       await userEvent.keyboard('{Escape}');
       expect(setStepProgress).not.toHaveBeenCalled();
       expect(screen.queryByRole('spinbutton', { name: 'Progress of Compare loans (%)' })).not.toBeInTheDocument();
 
-      await userEvent.click(screen.getByRole('button', { name: 'Set a custom progress for Compare loans' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Type my own progress for Compare loans' }));
       await userEvent.keyboard('{Enter}');
       expect(setStepProgress).toHaveBeenCalledWith('token', 8, 40);
     });
 
-    it('marks a custom value, uses it for the dream, and Auto removes it', async () => {
+    it('marks a custom value, uses it for the dream, and Use 40% removes it', async () => {
       vi.mocked(clearDreamCustomProgress).mockResolvedValue(dream);
       vi.mocked(clearGoalCustomProgress).mockResolvedValue(goal);
       vi.mocked(clearStepCustomProgress).mockResolvedValue(step);
@@ -255,22 +254,25 @@ describe('VisionMapTree', () => {
       expect(screen.getByRole('spinbutton', { name: 'Progress of Own a home (%)' })).toHaveValue(85);
       expect(screen.getByRole('spinbutton', { name: 'Progress of Save a deposit (%)' })).toHaveValue(90);
       expect(screen.getByRole('spinbutton', { name: 'Progress of Compare loans (%)' })).toHaveValue(15);
-      expect(screen.getAllByText('Custom', { selector: '.map-rail-custom' })).toHaveLength(2);
-      // V122 (FR-122-05): the dream card says it in words.
-      expect(screen.getByText('Typed')).toBeInTheDocument();
+      // V122 (FR-122-05), V115 (FR-115-28): it says in words that it was typed, and where it would stand.
+      expect(screen.getAllByRole('button', { name: 'Typed. How is this worked out?' })).toHaveLength(3);
 
-      await userEvent.click(screen.getByRole('button', { name: 'Use the progress worked out for Own a home' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Use 90%, worked out for Own a home' }));
       expect(clearDreamCustomProgress).toHaveBeenCalledWith('token', 5);
-      await userEvent.click(screen.getByRole('button', { name: 'Use the progress worked out for Save a deposit' }));
+      // On a row there is no room for that button: it stands in the window behind "Typed".
+      const why = screen.getAllByRole('button', { name: 'Typed. How is this worked out?' });
+      await userEvent.click(why[1]);
+      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Use 15%' }));
       expect(clearGoalCustomProgress).toHaveBeenCalledWith('token', 3);
-      await userEvent.click(screen.getByRole('button', { name: 'Use the progress worked out for Compare loans' }));
+      await userEvent.click(why[2]);
+      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Use 40%' }));
       expect(clearStepCustomProgress).toHaveBeenCalledWith('token', 8);
       expect(onDataChange).toHaveBeenCalledTimes(3);
     });
 
-    it('offers no Custom button on a row with nothing under it', () => {
+    it('offers no button to type on a row with nothing under it', () => {
       renderPlan(dream);
-      expect(screen.queryByRole('button', { name: 'Set a custom progress for List three banks' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Type my own progress for List three banks' })).not.toBeInTheDocument();
     });
   });
 });

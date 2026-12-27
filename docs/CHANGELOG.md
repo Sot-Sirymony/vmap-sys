@@ -37,6 +37,8 @@ still chosen on step 4, with the date.
 
 ## 115.0.0 — The plan as one map (being built)
 
+## 115.0.0 — The plan as one map (built; Khmer review and UAT to do)
+
 Implements [BRD 115.0.0](BRD%20Sprint%202/BRD_VMS_v115.md) with option A of D-115-1 to D-115-6. No migration, no new library.
 
 **Phase 2, moving:**
@@ -62,6 +64,16 @@ Implements [BRD 115.0.0](BRD%20Sprint%202/BRD_VMS_v115.md) with option A of D-11
 - The drawer of an obstacle links to the task or step it stands on, its goal and its dream.
 - The obstacles of a task show once on its page, not twice.
 - FR-115-14 is not built as written: a dream in the path opens its edit window, as decided later in V121 (D-121-4).
+
+**Phase 4, percentages that explain themselves:**
+
+- A worked-out percentage on the map, the record and the overview of dreams is a button: **How is this worked out?** Its
+  window says the rule in one sentence, lists what counts with links, marks a goal or step with nothing under it (with **Add
+  a step**), and says when archived items do not count. Where rounding matters, it shows the exact value.
+- A typed percentage is marked **Typed** and shows both numbers, "Typed by you: 80%. Worked out from its steps: 45%.", with
+  **Use 45%**. The buttons **Custom** and **Auto** are gone; the one to type a value is **Type my own**.
+- In a row of the map **Use 45%** stands in the window behind **Typed**, as the column is too narrow for it.
+- **Corrected:** with **Show archived** on, the overview counted archived goals in the percentage of a dream.
 
 ---
 
