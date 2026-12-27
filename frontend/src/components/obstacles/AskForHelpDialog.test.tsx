@@ -1,15 +1,20 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { askForHelp } from '../../api/obstacleApi';
-import { anObstacle } from '../../test/builders';
+import { getHelperMatches, listHelpers } from '../../api/helperApi';
+import { askForHelp, createObstacle, listObstacles } from '../../api/obstacleApi';
+import { listPartners } from '../../api/partnerApi';
+import { aPartner, aTask, anObstacle } from '../../test/builders';
+import { pageOf } from '../../test/apiMocks';
 import type { ObstacleHelperLink } from '../../types/vision';
 import { addDays } from '../../utils/growthContent';
 import { formatDay } from '../../utils/formatDay';
 import { localDateIso } from '../../utils/localDate';
 import { AskForHelpDialog, composeMessage } from './AskForHelpDialog';
 
-vi.mock('../../api/obstacleApi', () => ({ askForHelp: vi.fn() }));
+vi.mock('../../api/obstacleApi', () => ({ askForHelp: vi.fn(), createObstacle: vi.fn(), listObstacles: vi.fn() }));
+vi.mock('../../api/helperApi', () => ({ getHelperMatches: vi.fn(), listHelpers: vi.fn() }));
+vi.mock('../../api/partnerApi', () => ({ listPartners: vi.fn() }));
 
 const link = (overrides: Partial<ObstacleHelperLink>): ObstacleHelperLink => ({
   helperId: 8, code: 'H-008', name: 'Dara', kind: 'PERSON', category: 'KNOWLEDGE', partnerId: 3, helpStatus: 'TO_ASK',
@@ -36,7 +41,13 @@ const message = () => screen.getByRole('textbox', { name: /^Message/ });
 const messageText = () => (message() as HTMLTextAreaElement).value;
 
 describe('Ask for help (V80 FR-80-15 to FR-80-18)', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(listHelpers).mockResolvedValue(pageOf([]) as never);
+    vi.mocked(listPartners).mockResolvedValue(pageOf([]) as never);
+    vi.mocked(getHelperMatches).mockResolvedValue({ obstacleType: 'KNOWLEDGE', helpers: [], partners: [] });
+    vi.mocked(listObstacles).mockResolvedValue([]);
+  });
   afterEach(() => vi.unstubAllGlobals());
 
   it('drafts a short message to the person still to ask, and marks it sent with a follow-up a week ahead', async () => {
@@ -44,10 +55,9 @@ describe('Ask for help (V80 FR-80-15 to FR-80-18)', () => {
     const { onDone } = renderDialog();
     const dialog = screen.getByRole('dialog', { name: 'Ask for help' });
     // People only, the one still to ask first.
-    expect(within(dialog).getByRole('combobox', { name: 'Who will you ask?' })).toHaveTextContent('Lina');
-    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Who will you ask?' }));
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Dara', 'Lina', 'Someone else']);
-    await userEvent.click(screen.getByRole('option', { name: 'Lina' }));
+    const who = within(within(dialog).getByRole('group', { name: 'Who will you ask?' }));
+    expect(who.getAllByRole('button').map((button) => button.textContent)).toEqual(['Dara', 'Lina', 'Someone new']);
+    expect(who.getByRole('button', { name: 'Lina' })).toHaveAttribute('aria-pressed', 'true');
     expect(message()).toHaveValue([
       'Hi Lina,', '',
       'I am stuck on this: I don\'t know how to file taxes. It is holding up "File the return", part of my goal "Get my money in order". '
@@ -67,11 +77,10 @@ describe('Ask for help (V80 FR-80-15 to FR-80-18)', () => {
   it('asks someone else by name, keeps an edited message until a part changes, and moves the follow-up', async () => {
     vi.mocked(askForHelp).mockResolvedValue({ obstacle: taxes, message: {} as never });
     renderDialog({ helperId: 8, stepTitle: 'File the return', goalTitle: undefined });
-    expect(screen.getByRole('combobox', { name: 'Who will you ask?' })).toHaveTextContent('Dara');
+    expect(screen.getByRole('button', { name: 'Dara' })).toHaveAttribute('aria-pressed', 'true');
     expect(messageText()).toEqual(expect.stringContaining('It is holding up "File the return".'));
 
-    await userEvent.click(screen.getByRole('combobox', { name: 'Who will you ask?' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Someone else' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Someone new' }));
     const send = screen.getByRole('button', { name: 'Mark as sent' });
     expect(send).toBeDisabled();
     await userEvent.type(screen.getByRole('textbox', { name: /Their name/ }), 'Sophea');
@@ -113,12 +122,12 @@ describe('Ask for help (V80 FR-80-15 to FR-80-18)', () => {
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
     vi.mocked(askForHelp).mockRejectedValue(new Error('This obstacle is closed. Reopen it to ask for help.'));
     const { onClose, onDone } = renderDialog({ obstacle: anObstacle({ id: 6, title: 'No money' }) });
-    // No person on the obstacle: someone else, by name.
-    expect(screen.getByRole('combobox', { name: 'Who will you ask?' })).toHaveTextContent('Someone else');
+    // Nobody known: the name is asked for.
+    expect(await screen.findByRole('textbox', { name: /Their name/ })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Why it matters' })).toHaveValue('It is holding up "File the return", part of my goal "Get my money in order".');
     await userEvent.click(screen.getByRole('button', { name: 'Copy message' }));
-    expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/^Hi,\n\nI am stuck on this: No money\./));
-    expect(await screen.findByText('Copied. Send it, then press Mark as sent.')).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/Hi,\n\nI am stuck on this: No money\./));
+    expect(await screen.findByText('Send it, then press Mark as sent.')).toBeInTheDocument();
 
     await userEvent.type(screen.getByRole('textbox', { name: /Their name/ }), 'Lina');
     await userEvent.click(screen.getByRole('button', { name: 'Mark as sent' }));
@@ -134,6 +143,43 @@ describe('Ask for help (V80 FR-80-15 to FR-80-18)', () => {
     expect(screen.getByRole('textbox', { name: 'Why it matters' })).toHaveValue('');
     await userEvent.click(screen.getByRole('button', { name: 'Copy message' }));
     expect(await screen.findByText('Unable to copy. Select the message and copy it yourself.')).toBeInTheDocument();
+  });
+
+  const blocked = aTask({ id: 12, stepId: 3, title: 'File the return', status: 'BLOCKED', blockerReason: 'No tax forms' });
+
+  it('saves what is blocking a task with the request, once, and keeps it as a draft when asked (V106)', async () => {
+    const made = anObstacle({ id: 30, title: 'No tax forms', relatedTaskId: 12 });
+    vi.mocked(createObstacle).mockResolvedValue(made);
+    vi.mocked(askForHelp).mockRejectedValueOnce(new Error('Try later.')).mockResolvedValue({ obstacle: made, message: {} as never });
+    const { onDone } = renderDialog({ obstacle: undefined, task: blocked });
+    expect(await screen.findByRole('textbox', { name: 'What is blocking you?' })).toHaveValue('No tax forms');
+    await userEvent.type(await screen.findByRole('textbox', { name: /Their name/ }), 'Lina');
+    await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }));
+    expect(await screen.findByText('Try later.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith(made, false));
+    expect(createObstacle).toHaveBeenCalledTimes(1);
+    expect(createObstacle).toHaveBeenCalledWith('token', { title: 'No tax forms', status: 'OPEN', relatedStepId: 3, relatedTaskId: 12 });
+    expect(askForHelp).toHaveBeenLastCalledWith('token', 30, expect.objectContaining({ personName: 'Lina', markSent: false }));
+  });
+
+  it('asks which obstacle, proposes people, finds others and points out a similar name (V106)', async () => {
+    vi.mocked(listObstacles).mockResolvedValue([
+      anObstacle({ id: 30, title: 'No forms', relatedTaskId: 12, helpers: [link({ helperId: 8, name: 'Dara', helpStatus: 'CANNOT_HELP' })] }),
+      anObstacle({ id: 31, title: 'No time', relatedTaskId: 12, helpers: [] }),
+    ]);
+    vi.mocked(listPartners).mockResolvedValue(pageOf([aPartner({ id: 4, name: 'Chan Dara', email: 'chan@example.org' })]) as never);
+    renderDialog({ obstacle: undefined, task: blocked });
+    await userEvent.click(await screen.findByRole('combobox', { name: 'About which one?' }));
+    await userEvent.click(screen.getByRole('option', { name: 'No forms' }));
+    // Dara cannot help, so is not proposed.
+    await screen.findByRole('button', { name: 'Chan Dara' });
+    expect(screen.queryByRole('button', { name: 'Dara' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Someone new' }));
+    await userEvent.type(screen.getByRole('textbox', { name: /Their name/ }), 'Dara Chan');
+    await userEvent.click(screen.getByRole('button', { name: 'Do you mean Chan Dara?' }));
+    expect(screen.getByRole('button', { name: 'Chan Dara' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('link', { name: 'Open in email' })).toHaveAttribute('href', expect.stringMatching(/^mailto:chan(@|%40)example\.org/));
   });
 
   it('puts the three parts together, leaving out what is empty', () => {

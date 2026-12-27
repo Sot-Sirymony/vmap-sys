@@ -85,7 +85,7 @@ public class ObstacleAskService {
         if (request.markSent()) {
             LocalDate followUp = request.followUpDate() == null
                     ? LocalDate.now(clock).plusDays(com.visionmapping.service.support.WaitingRequests.FOLLOW_UP_DAYS) : request.followUpDate();
-            saved = messageSendService.markSent(message.getId(), new MessageSentRequest(followUp)).message();
+            saved = messageSendService.markSent(message.getId(), new MessageSentRequest(followUp, request.noFollowUp())).message();
             // FR-80-18: a follow-up to someone already asked starts the wait again, so the row says Waiting.
             obstacle.getHelperLinks().stream()
                     .filter(link -> link.getHelper().getId().equals(helper.getId()) && link.getHelpStatus() == HelpStatus.ASKED)

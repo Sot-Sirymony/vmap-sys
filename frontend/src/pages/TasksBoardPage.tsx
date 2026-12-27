@@ -79,7 +79,7 @@ import { matchesSearch } from '../utils/search';
 import { priorityRank, workStatusRank, letterRankFilterOptions } from '../utils/sortRank';
 import { canBreakDown, isRepeatedlyBlocked, leavesBlocked } from '../utils/taskBreakdown';
 import { BreakDownDialog } from '../components/coaching/BreakDownDialog';
-import { GetHelpDialog } from '../components/obstacles/GetHelpDialog';
+import { GetHelpWindow } from '../components/obstacles/GetHelpWindow';
 import { STUCK_ACTIONS } from '../utils/terms';
 import { WhatChangedDialog } from '../components/coaching/WhatChangedDialog';
 import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
@@ -1024,7 +1024,7 @@ export function TasksBoardPage() {
         />
       ))}
       {getHelpTask && token && (
-        <GetHelpDialog token={token} fromTask={getHelpTask} defaultOwner={user?.fullName ?? ''}
+        <GetHelpWindow token={token} fromTask={getHelpTask} defaultOwner={user?.fullName ?? ''}
           onClose={() => setGetHelpTask(null)} onChanged={() => void crud.reload()} />
       )}
       {breakTask && token && (
