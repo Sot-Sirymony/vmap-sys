@@ -26,7 +26,7 @@ test.afterAll(async () => {
   await deleteSeedAccount(seed);
 });
 
-test('an unfinished weekly review is continued, not written twice, and a lesson leads back to it (AC-110-01, -02, -09, -10)', async ({ page }) => {
+test('an unfinished weekly review is continued, not written twice, and a lesson leads back to it (AC-110-02, -03, -16, -17, -18)', async ({ page }) => {
   await signIn(page, seed.email);
   await page.goto('/reviews?type=WEEKLY');
   await settle(page);
@@ -56,7 +56,7 @@ test('an unfinished weekly review is continued, not written twice, and a lesson 
   await expect(page.getByText('This obstacle is not there any more.')).toBeVisible();
 });
 
-test('a draft copy, then a link that is copied and stopped, all on Share and download (AC-110-14 to AC-110-16)', async ({ page }) => {
+test('a draft copy, then a link that is copied and stopped, all on Share and download (AC-110-23, -25 to -27)', async ({ page }) => {
   await signIn(page, seed.email);
   await page.goto(`/vision-map/reports/${draftId}?prepare=1`);
   await settle(page);
@@ -92,7 +92,7 @@ test('a draft copy, then a link that is copied and stopped, all on Share and dow
   expect((await api<{ open: boolean }[]>(seed.token, `/reports/saved/${finalId}/shares`)).filter((link) => link.open)).toHaveLength(0);
 });
 
-test('a shared report opens in its own language, once, and in the one the reader chooses (AC-110-06, AC-110-08)', async ({ browser }) => {
+test('a shared report opens in its own language, once, and in the one the reader chooses (AC-110-14, AC-110-15)', async ({ browser }) => {
   const link = await api<{ token: string }>(seed.token, `/reports/saved/${khmerId}/shares`, 'POST', { expiresInDays: 30, sections: ['COMMENTARY', 'GOAL_HEALTH', 'DETAILS'] });
   const context = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } });
   const page = await context.newPage();

@@ -40,7 +40,7 @@ describe('V110: looking back and sharing', { timeout: 30000 }, () => {
     answerEmptyLists([dreamApi, goalApi, reviewApi, visionAreaApi]);
   });
 
-  describe('Insights (AC-110-12)', () => {
+  describe('Insights (AC-110-22)', () => {
     it('keeps the search and the kind in the address, so Back returns to the same list', async () => {
       vi.mocked(insightApi.searchInsights).mockResolvedValue([lesson(4, 'Block mornings.'), lesson(5, 'Too many meetings.', 'ROOT_CAUSE')]);
       renderPage(<InsightsPage />, { route: '/insights?q=meet&kind=ROOT_CAUSE' });
@@ -97,7 +97,7 @@ describe('V110: looking back and sharing', { timeout: 30000 }, () => {
     });
   });
 
-  describe('the review of a period (AC-110-10)', () => {
+  describe('the review of a period (AC-110-17)', () => {
     const week = '2026-12-07';
     const show = (reviews: ReturnType<typeof aReview>[]) => {
       const onWrite = vi.fn();
@@ -128,7 +128,7 @@ describe('V110: looking back and sharing', { timeout: 30000 }, () => {
     });
   });
 
-  it('keeps the filters of Reports in the address (AC-110-17)', async () => {
+  it('keeps the filters of Reports in the address (AC-110-28)', async () => {
     const report = (id: number, name: string, status: 'DRAFT' | 'FINAL') => ({ id, code: `R-00${id}`, name, status, sections: [], archived: false,
       scopeKind: 'ALL', areaId: null, dreamId: null, scopeLabel: null, periodKind: 'THIS_MONTH', seriesId: id,
       filters: { priorities: [], owner: null, healths: [], includeCompleted: true }, commentary: { nothingNeeded: false, goalNotes: {} },
