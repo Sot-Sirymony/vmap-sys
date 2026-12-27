@@ -116,7 +116,7 @@ export function SuggestButton({ assistant, mode, label, onClick, disabled = fals
     <Box>
       <Button variant="secondary" disabled={disabled || assistant.busy !== null} onClick={onClick}>
         <Sparkles size={ICON_SIZE.control} aria-hidden="true" style={{ marginRight: 6 }} />
-        {thinking ? tr('The Dream Coach is thinking…') : label}
+        {thinking ? tr('The assistant is thinking…') : label}
       </Button>
     </Box>
   );
@@ -163,7 +163,7 @@ export function QuestionsCard({ questions, onAsk, onDismiss, busy }: Readonly<{
         <Button disabled={!ready || busy}
           onClick={() => onAsk(questions.map((question, index) => ({ question, answer: answers[index] ?? '' }))
             .filter((item) => item.answer.trim()))}>
-          {busy ? tr('The Dream Coach is thinking…') : tr('Suggest again')}
+          {busy ? tr('The assistant is thinking…') : tr('Suggest again')}
         </Button>
         <Button variant="secondary" onClick={onDismiss}>{tr('Dismiss')}</Button>
       </Box>

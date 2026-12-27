@@ -311,7 +311,134 @@ class PlanBuilderDraftFlowTests {
                 .andExpect(status().isNotFound());
     }
 
+    // ---------- V113: nothing begun is lost ----------
+
+    @Test
+    void v113_aDraftIsKeptNinetyDaysAfterItsLastChange() throws Exception {
+        String user = register(email("v113-days"));
+        long dreamId = dream(user);
+        send(put("/api/ai/plan/drafts/" + dreamId), user, draft("GOALS", List.of(newGoal("Kept", List.of())))).andExpect(status().isOk());
+        assertThat(daysLeft(dreamId)).isEqualTo(90);
+
+        // A draft of 80 days still opens, and a change starts the 90 days again.
+        expireIn(dreamId, 10);
+        mockMvc.perform(get("/api/ai/plan/drafts/" + dreamId).header("Authorization", "Bearer " + user)).andExpect(status().isOk());
+        draftService.deleteExpired();
+        assertThat(count(dreamId)).isEqualTo(1);
+        send(put("/api/ai/plan/drafts/" + dreamId), user, draft("STEPS", List.of(newGoal("Kept", List.of())))).andExpect(status().isOk());
+        assertThat(daysLeft(dreamId)).isEqualTo(90);
+    }
+
+    @Test
+    void v113_keepItStartsTheNinetyDaysAgainAndIsNotAChange() throws Exception {
+        String user = register(email("v113-keep"));
+        long dreamId = dream(user);
+        send(put("/api/ai/plan/drafts/" + dreamId), user, draft("GOALS", List.of(newGoal("Kept", List.of())))).andExpect(status().isOk());
+        expireIn(dreamId, 10);
+        Object changed = jdbcTemplate.queryForObject("select updated_at from plan_builder_drafts where dream_id = ?", Object.class, dreamId);
+
+        String other = register(email("v113-keep-other"));
+        send(post("/api/ai/plan/drafts/" + dreamId + "/keep"), other, Map.of()).andExpect(status().isNotFound());
+        assertThat(daysLeft(dreamId)).isEqualTo(10);
+
+        send(post("/api/ai/plan/drafts/" + dreamId + "/keep"), user, Map.of()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.goals[0].title").value("Kept"));
+        assertThat(daysLeft(dreamId)).isEqualTo(90);
+        assertThat(jdbcTemplate.queryForObject("select updated_at from plan_builder_drafts where dream_id = ?", Object.class, dreamId))
+                .isEqualTo(changed);
+
+        // One that has passed its day, or was never there, cannot be kept.
+        expireIn(dreamId, -1);
+        send(post("/api/ai/plan/drafts/" + dreamId + "/keep"), user, Map.of()).andExpect(status().isNotFound());
+        send(post("/api/ai/plan/drafts/" + dream(user) + "/keep"), user, Map.of()).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void v113_plansInProgressAreListedWithoutTheirContentAndOnlyForTheirOwner() throws Exception {
+        String user = register(email("v113-list"));
+        long first = dream(user);
+        long second = dream(user);
+        long archived = dream(user);
+        long gone = dream(user);
+        for (long id : List.of(first, second, archived, gone)) {
+            send(put("/api/ai/plan/drafts/" + id), user, draft("GOALS", List.of(newGoal("Secret goal", List.of())))).andExpect(status().isOk());
+        }
+        jdbcTemplate.update("update plan_builder_drafts set updated_at = ?, stage = 'SCHEDULE' where dream_id = ?",
+                java.sql.Timestamp.from(java.time.Instant.now().minusSeconds(3600)), first);
+        jdbcTemplate.update("update dreams set archived = true where id = ?", archived);
+        expireIn(gone, -1);
+        // A person's first dream is their current one, whose plan stands first (FR-111-24).
+        mockMvc.perform(get("/api/ai/plan/drafts").header("Authorization", "Bearer " + user))
+                .andExpect(jsonPath("$[0].dreamId").value(first)).andExpect(jsonPath("$[0].currentDream").value(true));
+        jdbcTemplate.update("update dreams set is_current = false where id = ?", first);
+
+        String body = mockMvc.perform(get("/api/ai/plan/drafts").header("Authorization", "Bearer " + user))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].dreamId").value(second))
+                .andExpect(jsonPath("$[0].stage").value("GOALS"))
+                .andExpect(jsonPath("$[1].dreamId").value(first))
+                // An old stage name reads as the stage that holds its content now.
+                .andExpect(jsonPath("$[1].stage").value("WHEN"))
+                .andExpect(jsonPath("$[0].dreamTitle").isNotEmpty())
+                .andExpect(jsonPath("$[0].expiresAt").isNotEmpty())
+                .andExpect(jsonPath("$[0].updatedAt").isNotEmpty())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(body).doesNotContain("Secret goal").doesNotContain("content");
+
+        String other = register(email("v113-list-other"));
+        mockMvc.perform(get("/api/ai/plan/drafts").header("Authorization", "Bearer " + other))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void v113_undoAfterDiscardBringsBackTheContentAndTheRequestsUsed() throws Exception {
+        String user = register(email("v113-undo"));
+        long dreamId = dream(user);
+        Map<String, Object> draft = draft("STEPS", List.of(newGoal("Back again", List.of())));
+        send(put("/api/ai/plan/drafts/" + dreamId), user, draft).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/ai/plan/drafts/" + dreamId).header("Authorization", "Bearer " + user)).andExpect(status().isNoContent());
+
+        Map<String, Object> restore = Map.of("draft", draft, "aiRequestsUsed", 9);
+        String other = register(email("v113-undo-other"));
+        send(post("/api/ai/plan/drafts/" + dreamId + "/restore"), other, restore).andExpect(status().isNotFound());
+        assertThat(count(dreamId)).isZero();
+
+        send(post("/api/ai/plan/drafts/" + dreamId + "/restore"), user, restore).andExpect(status().isOk())
+                .andExpect(jsonPath("$.stage").value("STEPS"))
+                .andExpect(jsonPath("$.aiRequestsUsed").value(9))
+                .andExpect(jsonPath("$.content.goals[0].title").value("Back again"));
+
+        // The count never goes past the limit, and is never lowered.
+        send(post("/api/ai/plan/drafts/" + dreamId + "/restore"), user, Map.of("draft", draft, "aiRequestsUsed", 5000))
+                .andExpect(status().isOk())
+                .andExpect(result -> {
+                    JsonNode answer = objectMapper.readTree(result.getResponse().getContentAsString());
+                    assertThat(answer.get("aiRequestsUsed").asInt()).isEqualTo(answer.get("aiRequestLimit").asInt());
+                });
+        send(post("/api/ai/plan/drafts/" + dreamId + "/restore"), user, Map.of("draft", draft, "aiRequestsUsed", 0)).andExpect(status().isOk())
+                .andExpect(result -> assertThat(objectMapper.readTree(result.getResponse().getContentAsString())
+                        .get("aiRequestsUsed").asInt()).isPositive());
+        send(post("/api/ai/plan/drafts/" + dreamId + "/restore"), user, Map.of("draft", draft, "aiRequestsUsed", -1))
+                .andExpect(status().isBadRequest());
+    }
+
     // ---------- helpers ----------
+
+    private int count(long dreamId) {
+        return jdbcTemplate.queryForObject("select count(*) from plan_builder_drafts where dream_id = ?", Integer.class, dreamId);
+    }
+
+    private void expireIn(long dreamId, int days) {
+        jdbcTemplate.update("update plan_builder_drafts set expires_at = ? where dream_id = ?",
+                java.sql.Timestamp.from(java.time.Instant.now().plus(java.time.Duration.ofDays(days))), dreamId);
+    }
+
+    private long daysLeft(long dreamId) {
+        java.time.Instant until = jdbcTemplate.queryForObject("select expires_at from plan_builder_drafts where dream_id = ?",
+                java.sql.Timestamp.class, dreamId).toInstant();
+        return Math.round(java.time.Duration.between(java.time.Instant.now(), until).toMinutes() / 1440.0);
+    }
 
     private static Map<String, Object> draft(String stage, List<Map<String, Object>> goals) {
         return Map.of("stage", stage, "content", Map.of("goals", goals));

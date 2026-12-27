@@ -90,6 +90,34 @@ Implements [BRD 114.0.0](BRD%20Sprint%202/BRD_VMS_v114.md) with option A of D-11
 
 ---
 
+## 113.0.0 — Plan help that does not get lost (built; Khmer review and UAT to do)
+
+Implements [BRD 113.0.0](BRD%20Sprint%202/BRD_VMS_v113.md), all phases, with option A of D-113-1 to D-113-5. Migration `V190`. No new
+library.
+
+- **Unfinished plans stay.** A draft in Build my plan is kept for 90 days after its last change, not 14. `V190` gives the
+  drafts that are there now the same time. **Build my plan** lists the plans in progress with the day they are kept until. In
+  the last 14 days it says when a draft will be deleted, with **Keep it**. **Discard draft** has **Undo**.
+- **Any dream can be planned** from Build my plan. The links of the guided set-up open the right stage, and a finished set-up
+  folds into one line.
+- **What you type stays.** Start a dream offers your words again. The message to the Assistant and its suggested changes are
+  there when you come back.
+- **One reason, in the same words.** Every page says why AI cannot help: allow it, come back tomorrow, come back next month, or
+  off. **Allow AI** works on the spot. The line can be hidden.
+- **One name.** "Dream Coach", "Plan assistant", "Page assistant" and "Ask the coach" are now **Assistant**. The search still
+  finds "Dream Coach". The guide is **Start a dream**. The consent text is unchanged.
+- **Requests only on a press.** Streamline no longer asks AI by itself. Buttons say what they use, and one line says how many
+  requests are left. **Suggest steps for all goals** shows how far it is, can be cancelled and stops at the first error.
+- **A failure says so.** AI errors say that nothing in your plan changed, with **Try again**. Lists that could not load say so,
+  and trying again does not reload the app. **Not now** in Streamline has **Undo**. Deleting a conversation asks in the app's
+  own window, in your language.
+- **API:** `POST …/drafts/{dreamId}/keep`, `POST …/drafts/{dreamId}/restore` and
+  `POST /api/streamline-reviews/candidate-dismissals/undo` are new, and
+  `GET /api/ai/plan/drafts` of V111 has `expiresAt`. Nothing was removed.
+- Khmer drafts are in [km-review-v113.csv](km-review-v113.csv); the acceptance test is in [UAT_V113.md](UAT_V113.md).
+
+---
+
 ## 111.0.0 — Your day and your week (built; Khmer review and UAT to do)
 
 Implements [BRD 111.0.0](BRD%20Sprint%202/BRD_VMS_v111.md), all phases, with option A of D-111-1 to D-111-5. Migration

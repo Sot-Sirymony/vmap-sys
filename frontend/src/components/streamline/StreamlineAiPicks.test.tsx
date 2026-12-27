@@ -31,7 +31,7 @@ describe('StreamlineAiPicks (V30 D-30-4)', () => {
   it('says why AI is missing, and offers no button', async () => {
     vi.mocked(getAiStatus).mockResolvedValue({ available: false, reason: 'NO_CONSENT', consentGiven: false, dailyLimit: 20, messagesLeftToday: 20 });
     renderPage(<StreamlineAiPicks token="token" onStart={vi.fn()} />);
-    expect(await screen.findByText(/AI suggestions need your AI consent/)).toBeInTheDocument();
+    expect(await screen.findByText(/AI can suggest here if you allow it/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ask AI which to streamline' })).not.toBeInTheDocument();
   });
 

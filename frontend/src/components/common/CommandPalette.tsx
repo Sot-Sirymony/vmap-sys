@@ -98,6 +98,8 @@ export function CommandPalette({ open, onClose, onShowShortcuts }: CommandPalett
     return [
       { key: 'go', label: tr('Go to'), commands: navItems.filter((item) => canSeeNavItem(user, item)).map((item) => ({
         key: `go-${item.to}`, label: tr(item.label), run: go(item.to),
+        // V113 (FR-113-16): its earlier names still find it.
+        keywords: item.to === '/dream-coach' ? `Dream Coach, coach, AI ${tr('Dream Coach')}` : undefined,
         hint: item.to === '/dream-coach' || inSidebar.has(item.to) ? undefined : tr('Hidden from sidebar'),
       })) },
       { key: 'create', label: tr('Create'), commands: [

@@ -135,7 +135,7 @@ export function SlippingStepsCard({ token }: { token: string | null }) {
                 {!idea && (
                   <Box sx={{ mt: 0.5 }}>
                     <Button variant="secondary" disabled={busyId !== null} onClick={() => void getIdeas(step)}>
-                      {busyId === step.stepId ? tr('The Dream Coach is thinking…') : tr('Get ideas')}
+                      {busyId === step.stepId ? tr('The assistant is thinking…') : tr('Get ideas')}
                     </Button>
                   </Box>
                 )}

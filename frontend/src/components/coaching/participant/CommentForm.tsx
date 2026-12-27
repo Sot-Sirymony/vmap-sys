@@ -106,7 +106,7 @@ export function CommentForm({ detail, token, userId, draft, onDraft, inputRef, o
         {detail.summary.aiConsent && (
           <WhenAiOn token={token}>
             <Button variant="secondary" disabled={drafting} onClick={() => void handleDraft()}>
-              {drafting ? tr('The Dream Coach is thinking…') : tr('Draft with AI')}
+              {drafting ? tr('The assistant is thinking…') : tr('Draft with AI')}
             </Button>
           </WhenAiOn>
         )}

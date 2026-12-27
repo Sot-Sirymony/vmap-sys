@@ -83,7 +83,7 @@ public class AiStructuredRequests {
         AiUsageLog usage = usageLogRepository.save(AiUsage.entry(user, feature, answer.model(), answer.inputTokens(),
                 answer.outputTokens(), answer.refused() ? AiOutcome.REFUSED : AiOutcome.OK));
         if (answer.refused() || answer.value() == null) {
-            throw new BusinessRuleException("The Dream Coach could not help with this one. Try rewording it, or ask your coach.");
+            throw new BusinessRuleException("The assistant could not help with this one. Try rewording it, or ask your coach.");
         }
         return new Tracked<>(answer.value(), usage);
     }

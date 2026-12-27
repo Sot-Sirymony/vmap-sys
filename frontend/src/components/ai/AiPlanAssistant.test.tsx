@@ -24,7 +24,7 @@ const goal = { id: 9, dreamId: 5, title: 'Save a deposit', archived: false } as 
 const step = { id: 31, goalId: 9, title: 'Visit three banks', sequenceNumber: 1, archived: false } as VisionStep;
 
 function renderAssistant(onDataChange = vi.fn().mockResolvedValue(undefined), steps: VisionStep[] = []) {
-  render(<AiPlanAssistant dream={dream} goals={[goal]} steps={steps} token="token" onDataChange={onDataChange} />);
+  render(<MemoryRouter><AiPlanAssistant dream={dream} goals={[goal]} steps={steps} token="token" onDataChange={onDataChange} /></MemoryRouter>);
   return onDataChange;
 }
 
@@ -108,7 +108,9 @@ describe('AiPlanAssistant (AI-FR-07 to AI-FR-10)', () => {
     ] });
     renderAssistant();
 
-    expect(await screen.findByRole('button', { name: 'Suggest goals' })).toBeDisabled();
+    // V113 (FR-113-13): no AI buttons, and why, once.
+    expect(await screen.findByText('AI suggestions are off.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Suggest goals' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Check my plan' }));
     expect(await screen.findByText('No resources')).toBeInTheDocument();
     expect(screen.getByText('Step: Call the bank')).toBeInTheDocument();
@@ -117,8 +119,8 @@ describe('AiPlanAssistant (AI-FR-07 to AI-FR-10)', () => {
     vi.mocked(getAiStatus).mockResolvedValue(ready);
     vi.mocked(suggestGoals).mockResolvedValue({ goals: [], clarifyingQuestion: 'Which city?' });
     renderAssistant();
-    const [, second] = await screen.findAllByRole('button', { name: 'Suggest goals' });
-    await vi.waitFor(() => expect(second).toBeEnabled());
+    await vi.waitFor(() => expect(screen.getAllByRole('button', { name: 'Suggest goals' })).toHaveLength(2));
+    const [, second] = screen.getAllByRole('button', { name: 'Suggest goals' });
     await userEvent.click(second);
     expect(await screen.findByText('Which city?')).toBeInTheDocument();
   });
