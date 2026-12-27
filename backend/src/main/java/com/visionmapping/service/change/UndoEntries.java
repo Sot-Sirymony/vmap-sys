@@ -2,13 +2,8 @@ package com.visionmapping.service.change;
 
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.util.Copies;
-import java.nio.charset.StandardCharsets;
-import java.security.GeneralSecurityException;
-import java.security.MessageDigest;
-import java.util.Base64;
+import com.visionmapping.util.SignedJson;
 import java.util.List;
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
@@ -21,7 +16,6 @@ import tools.jackson.databind.ObjectMapper;
 @Component
 public class UndoEntries {
 
-    private static final String ALGORITHM = "HmacSHA256";
     private static final String PURPOSE = "vms:record-change-undo:v1:";
     private static final String REFUSED = "This change can no longer be undone.";
 
@@ -33,51 +27,22 @@ public class UndoEntries {
         }
     }
 
-    private final ObjectMapper objectMapper;
-    private final SecretKeySpec key;
+    private final SignedJson signed;
 
     public UndoEntries(ObjectMapper objectMapper, @Value("${app.security.jwt-secret}") String jwtSecret) {
-        this.objectMapper = objectMapper;
-        this.key = new SecretKeySpec((PURPOSE + jwtSecret).getBytes(StandardCharsets.UTF_8), ALGORITHM);
+        this.signed = new SignedJson(objectMapper, PURPOSE, jwtSecret);
     }
 
     public String write(Entry entry) {
-        byte[] body = objectMapper.writeValueAsBytes(entry);
-        Base64.Encoder encoder = Base64.getUrlEncoder().withoutPadding();
-        return encoder.encodeToString(body) + "." + encoder.encodeToString(sign(body));
+        return signed.write(entry);
     }
 
     /** The entry, when its signature holds and it was written for this person. */
     public Entry read(String text, Long userId) {
-        int dot = text.indexOf('.');
-        if (dot < 0) {
-            throw new BusinessRuleException(REFUSED);
-        }
-        byte[] body;
-        byte[] signature;
-        try {
-            body = Base64.getUrlDecoder().decode(text.substring(0, dot));
-            signature = Base64.getUrlDecoder().decode(text.substring(dot + 1));
-        } catch (IllegalArgumentException invalid) {
-            throw new BusinessRuleException(REFUSED);
-        }
-        if (!MessageDigest.isEqual(sign(body), signature)) {
-            throw new BusinessRuleException(REFUSED);
-        }
-        Entry entry = objectMapper.readValue(body, Entry.class);
+        Entry entry = signed.read(text, Entry.class).orElseThrow(() -> new BusinessRuleException(REFUSED));
         if (!entry.userId().equals(userId) || entry.states().isEmpty()) {
             throw new BusinessRuleException(REFUSED);
         }
         return entry;
-    }
-
-    private byte[] sign(byte[] body) {
-        try {
-            Mac mac = Mac.getInstance(ALGORITHM);
-            mac.init(key);
-            return mac.doFinal(body);
-        } catch (GeneralSecurityException exception) {
-            throw new IllegalStateException("HMAC is not available", exception);
-        }
     }
 }
