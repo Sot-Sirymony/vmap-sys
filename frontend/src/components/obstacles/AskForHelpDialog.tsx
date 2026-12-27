@@ -15,6 +15,8 @@ import { Modal } from '../common/Modal';
 import { Textarea } from '../common/Textarea';
 import { SendButtons } from '../support/SendButtons';
 import { MessageLanguageSwitch } from '../common/MessageLanguageSwitch';
+import { DraftRestoreBar } from '../common/DraftRestoreBar';
+import { useFormDraft } from '../../hooks/useFormDraft';
 import { useMessageLanguage, type Say } from '../../hooks/useMessageLanguage';
 import { tr } from '../../i18n/translate';
 import type { Obstacle, TaskItem, VisionStep } from '../../types/vision';
@@ -118,6 +120,24 @@ export function AskForHelpDialog({
   const [error, setError] = useState<FormFailure | string>('');
   const [left, setLeft] = useState(false);
 
+  // V106 (FR-106-29): closing the window or loading the page again keeps what was typed for this obstacle, with the
+  // person it was written to; it is offered the next time.
+  const where = obstacle ? `obstacle-${obstacle.id}` : task ? `task-${task.id}` : step ? `step-${step.id}` : 'none';
+  const typed = [needText, whyTyped, askTyped, edited].some((text) => text !== null) || blocking !== (task?.blockerReason?.trim() ?? '')
+    || Boolean(who && !who.helperId && who.name.trim());
+  const draft = useFormDraft({
+    name: `ask-${mode}`, id: where, open: true,
+    values: { blocking, need: needText, why: whyTyped, ask: askTyped, message: edited, person: typed ? who : null },
+    onRestore: (kept) => {
+      if (kept.person) setWho(kept.person);
+      setBlocking(kept.blocking);
+      setNeed(kept.need);
+      setWhy(kept.why);
+      setAsk(kept.ask);
+      setEdited(kept.message);
+    },
+  });
+
   const message = edited ?? composeMessage(who?.name ?? '', need, why, ask, userName, say);
   const subject = followUp
     ? say('Following up: {title}', { title: about })
@@ -143,6 +163,7 @@ export function AskForHelpDialog({
     }
     setSaving(true);
     setError('');
+    const done = draft.saving();
     try {
       const on = await obstacleToUse();
       const result = await askForHelp(token, on.id, {
@@ -153,6 +174,7 @@ export function AskForHelpDialog({
         ...(noFollowUp ? { noFollowUp } : {}),
         markSent,
       });
+      done();
       onDone(result.obstacle, markSent);
     } catch (sendError) {
       setError(toFailure(sendError, tr('Unable to save this request.')));
@@ -168,6 +190,7 @@ export function AskForHelpDialog({
       <Box component="form" onSubmit={(event: FormEvent) => { event.preventDefault(); void save(true); }} sx={{ display: 'grid', gap: 1.5, pt: 1 }}>
         <Typography variant="body2" sx={{ fontWeight: 600 }}>{subjectTitle || obstacle?.title}</Typography>
         {subjectTitle && obstacle && <Typography variant="body2" color="text.secondary">{obstacle.title}</Typography>}
+        {draft.offered && <DraftRestoreBar onRestore={draft.restore} onDiscard={draft.discard} />}
         {loadFailed && (
           <Alert severity="error" action={<Button variant="text" onClick={() => setAttempt((count) => count + 1)}>{tr('Try again')}</Button>}>
             {tr('Could not load what is blocking this.')}

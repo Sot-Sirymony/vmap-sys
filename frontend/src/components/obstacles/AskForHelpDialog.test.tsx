@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getHelperMatches, listHelpers } from '../../api/helperApi';
@@ -6,6 +6,7 @@ import { askForHelp, createObstacle, listObstacles } from '../../api/obstacleApi
 import { listPartners } from '../../api/partnerApi';
 import { aPartner, aTask, anObstacle } from '../../test/builders';
 import { pageOf } from '../../test/apiMocks';
+import { renderPage } from '../../test/render';
 import type { ObstacleHelperLink } from '../../types/vision';
 import { addDays } from '../../utils/growthContent';
 import { formatDay } from '../../utils/formatDay';
@@ -32,7 +33,7 @@ const taxes = anObstacle({
 function renderDialog(props: Partial<Parameters<typeof AskForHelpDialog>[0]> = {}) {
   const onDone = vi.fn();
   const onClose = vi.fn();
-  render(<AskForHelpDialog token="token" obstacle={taxes} mode="ASK" stepTitle="File the return" goalTitle="Get my money in order"
+  renderPage(<AskForHelpDialog token="token" obstacle={taxes} mode="ASK" stepTitle="File the return" goalTitle="Get my money in order"
     userName="Sok" onClose={onClose} onDone={onDone} {...props} />);
   return { onDone, onClose };
 }
@@ -43,6 +44,7 @@ const messageText = () => (message() as HTMLTextAreaElement).value;
 describe('Ask for help (V80 FR-80-15 to FR-80-18)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.sessionStorage.clear();
     vi.mocked(listHelpers).mockResolvedValue(pageOf([]) as never);
     vi.mocked(listPartners).mockResolvedValue(pageOf([]) as never);
     vi.mocked(getHelperMatches).mockResolvedValue({ obstacleType: 'KNOWLEDGE', helpers: [], partners: [] });
@@ -180,6 +182,29 @@ describe('Ask for help (V80 FR-80-15 to FR-80-18)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Do you mean Chan Dara?' }));
     expect(screen.getByRole('button', { name: 'Chan Dara' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('link', { name: 'Open in email' })).toHaveAttribute('href', expect.stringMatching(/^mailto:chan(@|%40)example\.org/));
+  });
+
+  it('keeps what was typed when closed, and offers it the next time (V106 FR-106-29)', async () => {
+    renderDialog();
+    await userEvent.type(screen.getByRole('textbox', { name: 'The ask' }), ' Friday?');
+    cleanup();
+    renderDialog();
+    await userEvent.click(screen.getByRole('button', { name: 'Restore what you typed' }));
+    expect(screen.getByRole('textbox', { name: 'The ask' })).toHaveValue(
+      'Could you spare 15 minutes this week to show me how you would handle it? Friday?');
+  });
+
+  it('writes in Khmer when chosen, and asks before replacing a changed text (V106 FR-106-33)', async () => {
+    renderDialog();
+    await userEvent.type(message(), ' PS');
+    await userEvent.click(screen.getByRole('button', { name: 'ខ្មែរ' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Keep my text' }));
+    expect(messageText()).toEqual(expect.stringContaining(' PS'));
+    await userEvent.click(screen.getByRole('button', { name: 'English' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Keep my text' }));
+    await userEvent.click(screen.getByRole('button', { name: 'ខ្មែរ' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Write it again' }));
+    await waitFor(() => expect(messageText()).not.toContain('Thank you,'));
   });
 
   it('puts the three parts together, leaving out what is empty', () => {

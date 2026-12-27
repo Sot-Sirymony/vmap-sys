@@ -44,6 +44,11 @@ import { DEFAULT_KIND, HELPER_KINDS, HELPER_KIND_LABELS, kindCanBePartner } from
 import { localDateIso } from '../../utils/localDate';
 import { helperLinkRequest, obstacleToRequest } from '../../utils/obstacleRequest';
 import { FormError } from '../common/FormError';
+import { DraftRestoreBar } from '../common/DraftRestoreBar';
+import { useFormDraft } from '../../hooks/useFormDraft';
+import { LoadFailed } from '../common/LoadFailed';
+import { Loading } from '../common/Loading';
+import { showDay } from '../support/storyLine';
 import { Button } from '../common/Button';
 import { HelperActionDialog } from './HelperAction';
 import { MAX_HELPERS } from './ObstacleHelperPicker';
@@ -144,6 +149,9 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
   // Step 2: who or what can help.
   const [matches, setMatches] = useState<HelperMatches | null>(null);
   const [allHelpers, setAllHelpers] = useState<Helper[]>([]);
+  // V106 (FR-106-30): "No helpers yet" shows only when the server answered with none.
+  const [peopleState, setPeopleState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [peopleAttempt, setPeopleAttempt] = useState(0);
   const [pickedHelpers, setPickedHelpers] = useState<number[]>([]);
   const [pickedPartners, setPickedPartners] = useState<number[]>([]);
   const [created, setCreated] = useState<Helper[]>([]);
@@ -169,6 +177,24 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
   const [messageStatus, setMessageStatus] = useState<CommunicationStatus>('DRAFT');
   const [acting, setActing] = useState(false);
 
+  // V106 (FR-106-29): unsaved text is kept for this tab, for this obstacle and person.
+  const where = startObstacle ? `obstacle-${startObstacle.id}` : fromTask ? `task-${fromTask.id}` : fromStep ? `step-${fromStep.id}` : 'new';
+  const [subjectTyped, setSubjectTyped] = useState(false);
+  const blockerDraft = useFormDraft({
+    name: 'get-help-blocker', id: where, open: !startObstacle && stage === 0, values: { title, description },
+    onRestore: (kept) => { setTitle(kept.title); setDescription(kept.description); },
+  });
+  const requestDraft = useFormDraft({
+    name: `get-help-${where}`, id: queue[current]?.helperId ?? null, open: stage === 2 && Boolean(queue[current]),
+    values: { request, subject: subjectTyped ? subject : '', body: bodyEdited ? body : '' },
+    onRestore: (kept) => {
+      setRequest(kept.request);
+      if (kept.subject) { setSubject(kept.subject); setSubjectTyped(true); }
+      if (kept.body) { setBody(kept.body); setBodyEdited(true); }
+    },
+  });
+  const offeredDraft = stage === 0 ? blockerDraft : stage === 2 ? requestDraft : null;
+
   const obstacle = saved.obstacle;
   const obstacleTitle = obstacle?.title ?? title;
   const link = queue[current] ?? null;
@@ -192,9 +218,15 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
     if (stage !== 1) {
       return;
     }
-    getHelperMatches(token, obstacleType, obstacle?.id ?? null).then(setMatches).catch(() => setMatches(null));
-    listHelpers(token, { size: 500 }).then((page) => setAllHelpers(page.content)).catch(() => setAllHelpers([]));
-  }, [token, stage, obstacleType, obstacle?.id]);
+    setPeopleState('loading');
+    Promise.all([getHelperMatches(token, obstacleType, obstacle?.id ?? null), listHelpers(token, { size: 500 })])
+      .then(([found, page]) => {
+        setMatches(found);
+        setAllHelpers(page.content);
+        setPeopleState('ready');
+      })
+      .catch(() => setPeopleState('failed'));
+  }, [token, stage, obstacleType, obstacle?.id, peopleAttempt]);
 
   // Step 3 fills the message for a helper who stands for a partner. It starts
   // afresh only when the helper changes, so Back from step 4 keeps the edits.
@@ -208,6 +240,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
     getPartner(token, linkPartnerId).then(setPartner).catch(() => setPartner(null));
     setSubject(say('Could you help with {title}?', { title: obstacleTitle }));
     setLeft(false);
+    setSubjectTyped(false);
     setRequest('');
     setBodyEdited(false);
     setFollowUpDate(followUpDefault());
@@ -510,6 +543,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
         result = await updateObstacle(token, fresh.id,
           obstacleToRequest(fresh, [...(fresh.helpers ?? []).map(helperLinkRequest), ...newLinks]));
       } else {
+        blockerDraft.saving()();
         result = await createObstacle(token, {
           title: title.trim(), obstacleType, severity, status: 'OPEN',
           relatedStepId: stepId ? Number(stepId) : undefined,
@@ -607,6 +641,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
           }
         }
       }
+      requestDraft.saving()();
       rememberSaved({
         obstacle: latest,
         messages: [...saved.messages, { id: message.id, subject: message.subject || tr('(No subject)'), sent, name: link.name }],
@@ -657,6 +692,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
           </Typography>
         ))}
         {stage < 4 && <Typography variant="h6" component="h2">{stepNames[activeStep]}</Typography>}
+        {offeredDraft?.offered && <DraftRestoreBar onRestore={offeredDraft.restore} onDiscard={offeredDraft.discard} />}
         {linkedNote && <Alert severity="info" role="status">{linkedNote}</Alert>}
         {assistant.crisis && <Alert severity="info" role="alert" sx={{ whiteSpace: 'pre-wrap' }}>{assistant.crisis}</Alert>}
         {assistant.error && <Alert severity="warning">{assistant.error}</Alert>}
@@ -766,7 +802,11 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
             )}
             <Box component="section" aria-label={tr('Your helpers')}>
               <Typography variant="subtitle2" component="h3">{tr('Your helpers')}</Typography>
-              {suggestedHelpers.length === 0 && (
+              {peopleState === 'loading' && <Loading />}
+              {peopleState === 'failed' && (
+                <LoadFailed text={tr('Could not load your helpers.')} onRetry={() => setPeopleAttempt((count) => count + 1)} />
+              )}
+              {peopleState === 'ready' && suggestedHelpers.length === 0 && (
                 <Typography variant="body2" color="text.secondary">{tr('No helpers yet. Add one below.')}</Typography>
               )}
               {suggestedHelpers.map((helper) => (
@@ -859,7 +899,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
                       setBodyEdited(false);
                     });
                   }} />
-                <TextField label={tr('Subject')} value={subject} onChange={(event) => setSubject(event.target.value)}
+                <TextField label={tr('Subject')} value={subject} onChange={(event) => { setSubject(event.target.value); setSubjectTyped(true); }}
                   slotProps={{ htmlInput: { maxLength: 220 } }} />
                 <TextField label={tr('Message')} value={body} multiline minRows={6} inputRef={bodyRef}
                   onChange={(event) => { setBody(event.target.value); setBodyEdited(true); }}
@@ -904,7 +944,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
               helperText={tr('You will see it on your follow-ups from this day.')} />
             <FormControlLabel
               control={<Checkbox checked={addFollowUpTask} onChange={(event) => setAddFollowUpTask(event.target.checked)} />}
-              label={tr('Add a follow-up task on {date}', { date: followUpDate })}
+              label={tr('Add a follow-up task on {date}', { date: showDay(followUpDate) })}
             />
             <SuggestButton assistant={assistant} mode="FOLLOW_UP" label={tr('Suggest a date')} onClick={() => void suggestFollowUp()} />
             {followAnswer?.followUp && (
@@ -971,7 +1011,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
               {(saved.followUps ?? []).map((followUp) => (
                 <li key={followUp.taskId}>
                   <Link component={PlaceLink} to={`/tasks/${followUp.taskId}`} onClick={onClose}>
-                    {tr('Follow-up task: {title}, due {date}', { title: followUp.title, date: followUp.date })}
+                    {tr('Follow-up task: {title}, due {date}', { title: followUp.title, date: showDay(followUp.date) })}
                   </Link>
                 </li>
               ))}
