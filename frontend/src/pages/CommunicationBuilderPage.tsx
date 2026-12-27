@@ -467,7 +467,7 @@ export function CommunicationBuilderPage() {
               {/* AI-NFR-02: no AI controls while AI is off. */}
               <WhenAiOn token={token}>
                 <Button type="button" variant="secondary" disabled={aiDrafting} onClick={() => void handleAiDraft()}>
-                  {aiDrafting ? tr('The Dream Coach is thinking…') : tr('Draft with AI')}
+                  {aiDrafting ? tr('The assistant is thinking…') : tr('Draft with AI')}
                 </Button>
               </WhenAiOn>
             </>

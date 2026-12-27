@@ -16,6 +16,8 @@ import type {
 } from '../../types/vision';
 import { dreamRequest } from '../../utils/entityRequests';
 import { localToday } from '../../utils/taskBreakdown';
+import { AiFailed } from '../ai/AiStateLine';
+import { aiFailureText, useAfterAiRequest } from '../ai/aiState';
 import { Button } from '../common/Button';
 import { Loading } from '../common/Loading';
 import { DreamPartRow } from './DreamPartRow';
@@ -43,8 +45,6 @@ type Props = {
   token: string;
   language: string;
   aiReady: boolean;
-  /** AC-56-10: AI is on but this draft's AI requests are used up. */
-  aiUsedUp?: boolean;
   /** The server's clarity check (FR-56-17), refreshed by the page after each save; null until it answers. */
   clarity?: DreamClarity | null;
   /** Next: goals. */
@@ -69,7 +69,7 @@ type Failed = { part: DreamPart; message: string };
  * Answers are kept as notes for later suggestions (FR-56-09). The stage ends
  * with one line, never a gate (FR-56-13, BR-56-04).
  */
-export function ClarifyStage({ dream, content, onChange, onDreamChange, token, language, aiReady, aiUsedUp = false, clarity: given,
+export function ClarifyStage({ dream, content, onChange, onDreamChange, token, language, aiReady, clarity: given,
   onDone, onPlanAnyway, registerFlush }: Props) {
   const clarity = given ?? fallbackClarity(dream);
   const notes = content.clarifications ?? [];
@@ -92,7 +92,14 @@ export function ClarifyStage({ dream, content, onChange, onDreamChange, token, l
   const [method, setMethod] = useState<ClarifyField | null>(null);
   const [restatement, setRestatement] = useState<DreamRestatement | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setErrorText] = useState('');
+  // V113 (FR-113-15): the AI request that failed, for Try again; none for a failed save.
+  const [retry, setRetry] = useState<(() => void) | null>(null);
+  const setError = (text: string) => {
+    setErrorText(text);
+    if (!text) setRetry(null);
+  };
+  const afterRequest = useAfterAiRequest();
   const [touched, setTouched] = useState(false);
   const [arrivedClear, setArrivedClear] = useState<boolean | null>(given ? given.clearCount === 4 : null);
   const [areas, setAreas] = useState<VisionArea[]>([]);
@@ -230,9 +237,11 @@ export function ClarifyStage({ dream, content, onChange, onDreamChange, token, l
         setAsked((count) => count + 1);
       }
     } catch (askError) {
-      setError(askError instanceof Error ? tr(askError.message) : tr('AI help is temporarily unavailable.'));
+      setRetry(() => () => void ask(answers));
+      setError(aiFailureText(askError));
     } finally {
       setBusy(false);
+      afterRequest();
     }
   }
 
@@ -289,9 +298,11 @@ export function ClarifyStage({ dream, content, onChange, onDreamChange, token, l
     try {
       setRestatement(await restateDream(token, dream.id, language, notes));
     } catch (restateError) {
-      setError(restateError instanceof Error ? tr(restateError.message) : tr('AI help is temporarily unavailable.'));
+      setRetry(() => () => void restate());
+      setError(aiFailureText(restateError));
     } finally {
       setBusy(false);
+      afterRequest();
     }
   }
 
@@ -436,13 +447,8 @@ export function ClarifyStage({ dream, content, onChange, onDreamChange, token, l
           <Button variant="secondary" disabled={busy} onClick={() => void restate()}>{tr('Say it in one sentence')}</Button>
         </Box>
       )}
-      {aiUsedUp && (
-        <Typography variant="body2" color="text.secondary">
-          {tr('AI questions are used up for this draft. Each unclear part still offers a question to answer.')}
-        </Typography>
-      )}
       {busy && <Loading />}
-      {error && <Alert severity="error">{error}</Alert>}
+      {error && (aiReady || !retry) && <AiFailed message={error} onRetry={retry ?? undefined} busy={busy} />}
 
       {/* FR-56-12: That's enough questions never says the dream is clear when it is not. */}
       {ended && !allClear && (

@@ -156,7 +156,7 @@ public class PlanAssistantService {
     @Transactional(readOnly = true)
     public ChatContext chatContext(AppUser user, Long dreamId, String surface, String section, String itemRef) {
         if (dreamId == null) {
-            throw new BusinessRuleException("Open a dream to use the plan assistant.");
+            throw new BusinessRuleException("Open a dream to use the assistant.");
         }
         View view = view(user, dreamId, surface, section, itemRef);
         String text = "You are the plan assistant on the participant's " + pageName(view.surface()) + ". They are working on the "

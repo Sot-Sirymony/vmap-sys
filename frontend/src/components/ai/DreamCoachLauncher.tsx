@@ -9,23 +9,22 @@ import Fab from '@mui/material/Fab';
 import IconButton from '@mui/material/IconButton';
 import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
-import { deleteAiConversation, getAiStatus } from '../../api/aiApi';
+import { deleteAiConversation } from '../../api/aiApi';
 import { useAuth } from '../../context/AuthContext';
 import { tr } from '../../i18n/translate';
-import type { AiStatus } from '../../types/vision';
-import { AiConsentCard } from '../common/AiConsentCard';
 import { Button } from '../common/Button';
+import { ConfirmDialog } from '../common/ConfirmDialog';
+import { useAiState } from './aiState';
 import { AiStatusNotice } from './AiStatusNotice';
 import { listPlanBatches } from '../../api/planBatchApi';
 import { isActive, progressOf, putBatch, useFollowBatches, useRunningBatch } from './assistant/batch/planBatchStore';
-import { useWorkWithPlan } from './assistant/workWithPlan';
 import { DreamCoachChat } from './DreamCoachChat';
 import { assistantPageFor, focusFor, quickActionsFor } from './aiFocus';
 import { focusFields, useAssistantFocus, useAssistantOpenRequests } from './assistant/assistantBridge';
 import { ICON_SIZE } from '../../design/sizes';
 
 /**
- * V9 (AI-FR-01, AI-FR-02): the Dream Coach on every screen. The button opens a
+ * V9 (AI-FR-01, AI-FR-02): the assistant on every screen. The button opens a
  * side panel that knows the page, dream or module on screen and offers three
  * quick questions for it. The conversation carries on as the participant moves
  * between pages. It also opens over a form dialog, so a reply can be copied
@@ -34,7 +33,9 @@ import { ICON_SIZE } from '../../design/sizes';
 export function DreamCoachLauncher() {
   const { token } = useAuth();
   const { pathname } = useLocation();
-  const [status, setStatus] = useState<AiStatus | null>(null);
+  const aiState = useAiState(token);
+  const { status, setStatus, refresh } = aiState;
+  const [clearing, setClearing] = useState(false);
   const [open, setOpen] = useState(false);
   const [conversationId, setConversationId] = useState<number | null>(null);
   // V84 (FR-84-19 to FR-84-23): a page with its own assistant hands it to this one while tools are on.
@@ -48,11 +49,10 @@ export function DreamCoachLauncher() {
   }, [openRequests]);
 
   useEffect(() => {
-    if (!token) {
-      return;
+    if (open) {
+      void refresh();
     }
-    getAiStatus(token).then(setStatus).catch(() => setStatus(null));
-  }, [token, open]);
+  }, [refresh, open]);
 
   // V90 (FR-90-27): a batch goes on without the page that started it; the button shows how far it is.
   const running = useRunningBatch();
@@ -65,12 +65,8 @@ export function DreamCoachLauncher() {
   }, [followToken]);
 
   async function handleClear() {
-    if (!token || conversationId === null || !window.confirm(tr('Delete this conversation? This cannot be undone.'))) {
-      return;
-    }
-    try {
+    if (token && conversationId !== null) {
       await deleteAiConversation(token, conversationId);
-    } finally {
       setConversationId(null);
     }
   }
@@ -78,18 +74,16 @@ export function DreamCoachLauncher() {
   // V11 Phase 7 (PB-FR-50): the Plan page and Build my plan have the plan assistant instead, so only one assistant is on screen.
   // V15 (AH-FR-11): the same on the five pages that have the page assistant.
   // V84 (D-84-6): with tools on, those pages hand over to this one Assistant; Build my plan keeps its own (FR-84-19).
-  const workWithPlan = useWorkWithPlan();
   const planAssistantPage = pathname === '/plan' || /^\/dreams\/\d+\/build/.test(pathname) || assistantPageFor(pathname) !== null;
   const handedOver = status?.assistantTools === true && pageFocus !== null;
   if (!token || !status || status.reason === 'OFF' || pathname.startsWith('/dream-coach') || (planAssistantPage && !handedOver)) {
     return null;
   }
 
-  // V83 (FR-83-21): with tools on, the Dream Coach is the Assistant.
-  const withPlan = status.assistantTools === true && workWithPlan;
   const saved = running ? progressOf(running).percent : null;
-  const buttonName = withPlan ? tr('Open the assistant') : tr('Open the Dream Coach');
-  const name = withPlan ? tr('Assistant') : tr('Dream Coach');
+  const buttonName = tr('Open the assistant');
+  // V113 (FR-113-16): one name, with or without the plan.
+  const name = tr('Assistant');
 
   return (
     <>
@@ -129,12 +123,11 @@ export function DreamCoachLauncher() {
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', mb: 2, flexWrap: 'wrap' }}>
           <Button variant="secondary" onClick={() => setConversationId(null)}>{tr('New conversation')}</Button>
           {conversationId !== null && (
-            <Button variant="secondary" onClick={() => void handleClear()}>{tr('Clear this chat')}</Button>
+            <Button variant="secondary" onClick={() => setClearing(true)}>{tr('Clear this chat')}</Button>
           )}
           <Link component={RouterLink} to="/dream-coach" onClick={() => setOpen(false)} variant="body2">{tr('All conversations')}</Link>
         </Box>
-        {status.reason === 'NO_CONSENT' && <AiConsentCard token={token} onChange={setStatus} />}
-        <AiStatusNotice status={status} />
+        <AiStatusNotice token={token} state={aiState} />
         <Box sx={{ mt: 1 }}>
           <DreamCoachChat
             token={token}
@@ -149,6 +142,11 @@ export function DreamCoachLauncher() {
           />
         </Box>
       </Drawer>
+      {clearing && (
+        <ConfirmDialog above danger title={tr('Delete this conversation?')} confirmLabel={tr('Delete conversation')} busyLabel={tr('Deleting…')}
+          message={tr('This conversation with the assistant will be deleted. This cannot be undone. Your plan is not affected.')}
+          onConfirm={handleClear} onClose={() => setClearing(false)} />
+      )}
     </>
   );
 }

@@ -1163,7 +1163,7 @@ Every suggestion answer above now also returns `requestId` (the plan check retur
 
 ### V11: Build my plan drafts (Phase 2)
 
-One draft per user per dream. Only its owner can read it; another user's dream answers 404. A draft is not plan data and does not appear in lists, dashboards, exports, coach views or share links. It is removed 14 days after its last change, when the plan is added, when discarded, with its dream and with the account.
+One draft per user per dream. Only its owner can read it; another user's dream answers 404. A draft is not plan data and does not appear in lists, dashboards, exports, coach views or share links. It is removed 90 days after its last change (V113; 14 days before), when the plan is added, when discarded, with its dream and with the account.
 
 | Method | Path | Notes |
 | --- | --- | --- |
@@ -2416,6 +2416,20 @@ All additions are optional; without them the answers are as before.
 | `GET /api/v1/helpers/summary` | `resourcesOnly=true` | Counts no people or organizations |
 | `GET /api/v1/helpers/summary` | `includeArchived=true` | Counts archived helpers too |
 | `GET /api/v1/partners` | `helpsWith=MONEY` | Only people whose helper is for this kind of obstacle |
+
+## Unfinished plans and Not now (V113)
+
+All need a signed-in user and answer for that user's own records only; another user's dream answers 404.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/ai/plan/drafts` | The list of V111 (below) also has `expiresAt`, the day the draft goes |
+| POST | `/api/ai/plan/drafts/{dreamId}/keep` | Keeps the draft 90 days from now, without changing it → the draft. 404 when there is none |
+| POST | `/api/ai/plan/drafts/{dreamId}/restore` | Body `{ "draft": { "stage", "content" }, "aiRequestsUsed": 4 }`. Undo of a discard: saves the draft again with the AI requests it had used, never fewer than are counted now |
+| POST | `/api/streamline-reviews/candidate-dismissals/undo` | Body `{ "dismissals": [{ "anchorType", "anchorId", "rule" }] }`. Takes back Not now → 204. One that is not hidden changes nothing |
+
+- A draft lives 90 days after its last change (`expiresAt`). Migration `V190` moved the drafts of before.
+- The links of `GET /api/growth/setup` for goals and steps carry `?stage=GOALS` and `?stage=STEPS`.
 
 ## Your day and your week (V111)
 

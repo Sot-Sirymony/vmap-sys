@@ -424,9 +424,9 @@ function NavList({ onNavigate, classic, onCustomise }: { onNavigate: () => void;
                     </ListItem>
                   ))}
                   {group.id === 'home' && (
-                    // V77 (FR-77-20, D-77-7): Ask the coach is a quiet row at the end of Home.
+                    // V77 (FR-77-20, D-77-7): the Assistant is a quiet row at the end of Home.
                     <ListItem disablePadding sx={{ display: 'block', mb: 0.25 }}>
-                      <NavRow item={coachItem} label={tr('Ask the coach')} active={pathname.startsWith(coachItem.to)} collapsed={false}
+                      <NavRow item={coachItem} active={pathname.startsWith(coachItem.to)} collapsed={false}
                         classic={classic} onNavigate={onNavigate} />
                     </ListItem>
                   )}
@@ -450,7 +450,7 @@ function NavList({ onNavigate, classic, onCustomise }: { onNavigate: () => void;
 
 /**
  * V77 (FR-77-24, FR-77-25, D-77-6): the collapsed rail. Home's links (and
- * pins) and Ask the coach keep their own icons; every other group is one icon
+ * pins) and the Assistant keep their own icons; every other group is one icon
  * that opens its links in a flyout. Escape closes it and returns focus.
  */
 function RailList({ onNavigate, classic }: { onNavigate: () => void; classic: boolean }) {
@@ -468,7 +468,7 @@ function RailList({ onNavigate, classic }: { onNavigate: () => void; classic: bo
               ))
             : <RailGroup group={group} current={group.id === currentGroup} activeTo={activeTo} classic={classic} onNavigate={onNavigate} />}
           {group.id === 'home' && (
-            <NavRow item={coachItem} label={tr('Ask the coach')} active={pathname.startsWith(coachItem.to)} collapsed classic={classic}
+            <NavRow item={coachItem} active={pathname.startsWith(coachItem.to)} collapsed classic={classic}
               onNavigate={onNavigate} />
           )}
         </li>

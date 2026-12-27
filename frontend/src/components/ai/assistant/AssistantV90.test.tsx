@@ -110,7 +110,7 @@ describe('The Assistant button while a batch runs (FR-90-27)', () => {
   it('asks for no batches while the tools are off', async () => {
     vi.mocked(getAiStatus).mockResolvedValue({ ...status, assistantTools: false });
     at();
-    await screen.findByRole('button', { name: 'Open the Dream Coach' });
+    await screen.findByRole('button', { name: 'Open the assistant' });
     expect(listPlanBatches).not.toHaveBeenCalled();
   });
 });

@@ -1,12 +1,13 @@
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { listStreamlineCandidates } from '../../api/streamlineApi';
 import { tr } from '../../i18n/translate';
 import { shortDate } from '../../i18n/formatDate';
 import { StreamlineCandidates } from '../../pages/StreamlineListPage';
 import type { StreamlineCandidate, StreamlineDashboard } from '../../types/streamline';
+import { ErrorMessage } from '../common/ErrorMessage';
 import { days } from '../streamline/streamlineLabels';
 import { ChartCard } from './ChartCard';
 import { tabular } from './surface';
@@ -20,10 +21,13 @@ export function StreamlineCard({ token, streamline }: { token: string | null; st
   const navigate = useNavigate();
   const [candidates, setCandidates] = useState<StreamlineCandidate[]>([]);
 
-  useEffect(() => {
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => {
     if (!token) return;
-    listStreamlineCandidates(token).then(setCandidates).catch(() => setCandidates([]));
+    setFailed(false);
+    listStreamlineCandidates(token).then(setCandidates).catch(() => setFailed(true));
   }, [token]);
+  useEffect(load, [load]);
 
   if (!streamline) return null;
   const trend = streamline.cycleTrend;
@@ -72,6 +76,7 @@ export function StreamlineCard({ token, streamline }: { token: string | null; st
             }} />
           ))}
         </Box>
+        {failed && !streamline.nudge && <ErrorMessage message={tr('The suggestions could not be loaded.')} tryAgain onRetry={load} />}
         <StreamlineCandidates token={token} limit={1}
           candidates={streamline.nudge ? [streamline.nudge] : candidates}
           title={streamline.nudge ? tr("This week's suggestion") : undefined}

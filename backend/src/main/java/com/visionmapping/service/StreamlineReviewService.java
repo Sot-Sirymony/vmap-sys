@@ -937,6 +937,15 @@ public class StreamlineReviewService {
         return out;
     }
 
+    /** V113 (FR-113-25): takes back "Not now" for the user's own suggestions; nobody else's row is ever found. */
+    public void undoDismissals(StreamlineRequests.Dismissals request) {
+        Long userId = lookup.userId();
+        for (StreamlineRequests.Dismissal entry : request.dismissals()) {
+            dismissals.findByUser_IdAndAnchorTypeAndAnchorIdAndRule(userId, entry.anchorType(), entry.anchorId(), entry.rule())
+                    .ifPresent(dismissals::delete);
+        }
+    }
+
     /** V32 D-32-12: the user's dismissals still in force. */
     @Transactional(readOnly = true)
     public List<StreamlineResponses.DismissalView> dismissals() {

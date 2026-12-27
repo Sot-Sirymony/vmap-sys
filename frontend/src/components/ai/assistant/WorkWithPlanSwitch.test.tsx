@@ -77,6 +77,6 @@ describe('Work with my plan (MCP) switch', () => {
     vi.mocked(getAiStatus).mockResolvedValue(ready);
     setWorkWithPlan(false);
     render(<MemoryRouter initialEntries={['/today']}><DreamCoachLauncher /></MemoryRouter>);
-    expect(await screen.findByRole('button', { name: 'Open the Dream Coach' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Open the assistant' })).toBeInTheDocument();
   });
 });

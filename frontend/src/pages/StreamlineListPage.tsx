@@ -2,10 +2,10 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import MuiButton from '@mui/material/Button';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { dismissStreamlineCandidates, listStreamlineCandidates, listStreamlineReviews } from '../api/streamlineApi';
+import { dismissStreamlineCandidates, listStreamlineCandidates, listStreamlineReviews, undoStreamlineDismissals } from '../api/streamlineApi';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
@@ -17,6 +17,7 @@ import { StreamlineReportCard } from '../components/streamline/StreamlineReportC
 import { StreamlineResultsCard } from '../components/streamline/StreamlineResultsCard';
 import { StreamlineAiPicks } from '../components/streamline/StreamlineAiPicks';
 import { useAuth } from '../context/AuthContext';
+import { useOptionalToast } from '../context/ToastContext';
 import { surface } from '../design/surface';
 import { tr } from '../i18n/translate';
 import { shortDate } from '../i18n/formatDate';
@@ -61,6 +62,7 @@ export function StreamlineCandidates({ token, candidates, onStart, limit, title 
   limit?: number;
   title?: string;
 }) {
+  const { showToast } = useOptionalToast();
   const [hidden, setHidden] = useState<Set<string>>(() => new Set(Object.keys(oldDismissals())));
   const reasons = CANDIDATE_REASONS();
 
@@ -75,12 +77,36 @@ export function StreamlineCandidates({ token, candidates, onStart, limit, title 
       .catch(() => undefined);
   }, [token, candidates]);
 
-  function notNow(candidate: StreamlineCandidate) {
-    setHidden((current) => new Set(current).add(keyOf(candidate)));
-    if (token) {
-      void dismissStreamlineCandidates(token, [{ anchorType: candidate.anchorType, anchorId: candidate.anchorId, rule: candidate.reason }])
-        .catch(() => undefined);
+  const hide = (candidate: StreamlineCandidate) => setHidden((current) => new Set(current).add(keyOf(candidate)));
+  const show = (candidate: StreamlineCandidate) => setHidden((current) => {
+    const next = new Set(current);
+    next.delete(keyOf(candidate));
+    return next;
+  });
+
+  /** V113 (FR-113-25): says for how long, with Undo; a suggestion that could not be hidden comes back with the reason. */
+  async function notNow(candidate: StreamlineCandidate) {
+    hide(candidate);
+    if (!token) return;
+    const dismissal = [{ anchorType: candidate.anchorType, anchorId: candidate.anchorId, rule: candidate.reason }];
+    const key = `streamline-not-now-${keyOf(candidate)}`;
+    try {
+      await dismissStreamlineCandidates(token, dismissal);
+    } catch (failure) {
+      show(candidate);
+      showToast(failure instanceof Error ? tr(failure.message) : tr('This suggestion could not be hidden. Try again.'), { kind: 'error', key });
+      return;
     }
+    async function undo() {
+      show(candidate);
+      try {
+        await undoStreamlineDismissals(token as string, dismissal);
+      } catch (failure) {
+        hide(candidate);
+        showToast(failure instanceof Error ? tr(failure.message) : tr('Unable to undo.'), { kind: 'error', key });
+      }
+    }
+    showToast(tr('Hidden for 90 days.'), { key, untilPageChange: true, action: { label: tr('Undo'), onClick: () => void undo() } });
   }
 
   const visible = candidates.filter((candidate) => !hidden.has(keyOf(candidate))).slice(0, limit ?? candidates.length);
@@ -105,7 +131,7 @@ export function StreamlineCandidates({ token, candidates, onStart, limit, title 
             <Box sx={{ display: 'flex', gap: 1 }}>
               {/* V78 (FR-78-08): a list repeats this button, so it is an outline button. */}
               <Button variant="secondary" onClick={() => onStart(candidate)}>{tr('Run a Streamline review')}</Button>
-              <Button variant="secondary" onClick={() => notNow(candidate)}>{tr('Not now')}</Button>
+              <Button variant="secondary" onClick={() => void notNow(candidate)}>{tr('Not now')}</Button>
             </Box>
           </Box>
         );
@@ -129,15 +155,26 @@ export function StreamlineListPage() {
   const [reviews, setReviews] = useState<StreamlineListItem[] | null>(null);
   const [candidates, setCandidates] = useState<StreamlineCandidate[]>([]);
   const [error, setError] = useState('');
+  const [candidatesFailed, setCandidatesFailed] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const names = STAGE_NAMES();
   const statuses = STATUS_LABELS();
 
-  useEffect(() => {
+  const loadReviews = useCallback(() => {
     if (!token) return;
+    setError('');
     listStreamlineReviews(token).then(setReviews).catch((loadError: unknown) => setError(loadError instanceof Error ? tr(loadError.message) : tr('Could not load reviews.')));
-    listStreamlineCandidates(token).then(setCandidates).catch(() => setCandidates([]));
   }, [token]);
+  const loadCandidates = useCallback(() => {
+    if (!token) return;
+    setCandidatesFailed(false);
+    listStreamlineCandidates(token).then(setCandidates).catch(() => setCandidatesFailed(true));
+  }, [token]);
+
+  useEffect(() => {
+    loadReviews();
+    loadCandidates();
+  }, [loadReviews, loadCandidates]);
 
   /** FR-46-02: every start opens the preview; the origin is recorded only when Start review is pressed. */
   function preview(anchor: StreamlineAnchor, origin: StreamlineOrigin, originRule?: string) {
@@ -175,10 +212,11 @@ export function StreamlineListPage() {
       )}
       {/* V30 (D-30-4): AI picks first; the rule cards below still work without AI. */}
       {token && <StreamlineAiPicks token={token} onStart={(pick) => preview(pick.anchorType === 'GOAL' ? { goalId: pick.anchorId } : { stepId: pick.anchorId }, 'AI_PICK')} />}
+      {candidatesFailed && <ErrorMessage message={tr('The suggestions could not be loaded.')} tryAgain onRetry={loadCandidates} />}
       <StreamlineCandidates token={token} candidates={candidates} onStart={(candidate) => preview(candidate.anchorType === 'GOAL' ? { goalId: candidate.anchorId } : { stepId: candidate.anchorId }, 'RULE', candidate.reason)} />
       {/* V45 (FR-45-03): what completed reviews achieved. */}
       {token && <StreamlineResultsCard token={token} />}
-      {error && <ErrorMessage message={error} />}
+      {error && <ErrorMessage message={error} tryAgain onRetry={loadReviews} />}
       {!reviews && !error && <Loading />}
       {reviews && reviews.length === 0 && (
         // FR-46-18: start from here instead of being sent away.

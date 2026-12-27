@@ -20,6 +20,7 @@ import { ChangeSuggestions, CoverageCheck, DreamStrip, ExistingGoals, WaitingFor
 import { MAX_NEW_GOALS, afterDream, answersWithCoverage, measureState } from './goalStep';
 import { AnswerQuestion, ApproveAll, DateField, Disclosure, PrioritySelect, ReviewableItem, twoColumns } from './parts';
 import { fieldId } from './problems';
+import { AiFailed } from '../ai/AiStateLine';
 import { useAiAction } from './useAiAction';
 
 type Props = {
@@ -275,7 +276,7 @@ export function GoalsStage({ dream, content, onChange, token, language, aiReady,
           </Typography>
         )}
       </Box>
-      {ai.error && <Alert severity="error">{ai.error}</Alert>}
+      {ai.error && aiReady && <AiFailed message={ai.error} onRetry={() => void ai.retry()} />}
       {ai.busy && !waiting && <Loading />}
       <CoverageCheck dream={dream} content={content} count={content.goals.length} aiReady={aiReady} busy={ai.busy !== null}
         onAnswer={(answer) => onChange((current) => ({ ...current, goalsCover: answer }))}

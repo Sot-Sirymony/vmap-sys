@@ -19,7 +19,7 @@ vi.mock('../api/visionAreaApi', () => ({ listVisionAreas: vi.fn(), createVisionA
 vi.mock('../components/coaching/QuickCheckCard', () => ({ QuickCheckCard: () => null }));
 
 const draft = (dreamId: number, dreamTitle: string, more: Partial<PlanDraftSummary> = {}): PlanDraftSummary =>
-  ({ dreamId, dreamTitle, currentDream: false, stage: 'STEPS', newItems: 4, updatedAt: '2027-01-04T10:00:00Z', ...more });
+  ({ dreamId, dreamTitle, currentDream: false, stage: 'STEPS', newItems: 4, updatedAt: '2027-01-04T10:00:00Z', expiresAt: '2099-01-04T10:00:00Z', ...more });
 
 beforeEach(() => {
   vi.clearAllMocks();

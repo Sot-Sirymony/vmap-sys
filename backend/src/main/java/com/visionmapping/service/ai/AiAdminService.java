@@ -49,7 +49,7 @@ public class AiAdminService {
     /** Keeps the app's words the same in every Khmer draft. */
     private static final String GLOSSARY = """
             Dream = ក្តីស្រមៃ; Goal = គោលដៅ; Step = ជំហាន; Task = កិច្ចការ; Module = ម៉ូឌុល; Coach = គ្រូណែនាំ; \
-            Dream Coach = គ្រូបង្វឹកក្តីស្រមៃ; Partner = ដៃគូ; Vision Area = ផ្នែកចក្ខុវិស័យ; Plan = ផែនការ; \
+            Dream Coach = គ្រូបង្វឹកក្តីស្រមៃ; Assistant = ជំនួយការ; Partner = ដៃគូ; Vision Area = ផ្នែកចក្ខុវិស័យ; Plan = ផែនការ; \
             Journal = កំណត់ហេតុ; Cohort = ក្រុមសិក្សា""";
 
     private final EntityLookup lookup;

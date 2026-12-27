@@ -22,6 +22,9 @@ import { tr } from '../../i18n/translate';
 import type { PlanBatch } from '../../types/planBatch';
 import type { AiChatTurn, AiFocus, AiMessage, AiStatus } from '../../types/vision';
 import { Button } from '../common/Button';
+import { draftKey, readDraft, removeDraft, writeDraft } from '../../utils/sessionDrafts';
+import { AiFailed, AiLeftLine } from './AiStateLine';
+import { aiFailureText, useAfterAiRequest, useUserKey } from './aiState';
 import { basedOn } from './aiFocus';
 import { ICON_SIZE } from '../../design/sizes';
 
@@ -46,6 +49,8 @@ type Props = {
   onNewConversation?: () => void;
   /** V84 (FR-84-14, FR-84-21): the assistant filled in a field of the form on screen. */
   onFill?: (fill: AssistantFill) => void;
+  /** V113 (FR-113-19): in Build my plan, the AI requests the draft has used, and its limit. */
+  draft?: { used: number; limit: number } | null;
 };
 
 /** V84 (FR-84-07): the assistant's part of each reply, by reply id, as the conversation came back from the server. */
@@ -59,18 +64,25 @@ export function extrasFrom(assistant: Record<string, AssistantTurn> | null | und
 }
 
 /**
- * V9 (AI-FR-01 to AI-FR-06, AI-NFR-01): one Dream Coach conversation. The
+ * V9 (AI-FR-01 to AI-FR-06, AI-NFR-01): one conversation with the assistant. The
  * reply streams in as it is written; when it is done, the saved text replaces
  * it. Replies are labelled AI suggestions with the records they used, can be
  * copied, and can be rated.
  */
 export function DreamCoachChat({
   token, status, onStatusChange, conversationId, onConversationChange, onSent, focus, quickActions, onNewConversation, onFill,
-  toolsSwitch = true,
+  toolsSwitch = true, draft: planDraft,
 }: Props) {
   const { language } = useI18n();
   const [messages, setMessages] = useState<AiMessage[]>([]);
-  const [draft, setDraft] = useState('');
+  // V113 (FR-113-09): what was typed stays when the panel closes, until it is sent, cleared or the person signs out.
+  const storedKey = draftKey(useUserKey(), 'assistant-message');
+  const [draft, setDraft] = useState(() => readDraft<string>(storedKey) ?? '');
+  const typed = useRef(draft);
+  const afterRequest = useAfterAiRequest();
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retryable, setRetryable] = useState(false);
+  const [loads, setLoads] = useState(0);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
@@ -88,8 +100,19 @@ export function DreamCoachChat({
   const [awaited, setAwaited] = useState<number | null>(null);
   const handleSummary = useCallback((messageId: number) => setAwaited(messageId), []);
 
+  function type(text: string) {
+    typed.current = text;
+    setDraft(text);
+    if (text) {
+      writeDraft(storedKey, text);
+    } else {
+      removeDraft(storedKey);
+    }
+  }
+
   useEffect(() => {
     setError('');
+    setLoadFailed(false);
     if (conversationId === null) {
       setMessages([]);
       setExtras({});
@@ -103,8 +126,11 @@ export function DreamCoachChat({
         setMessages(conversation.messages ?? []);
         setExtras(extrasFrom(conversation.assistant));
       })
-      .catch((loadError: unknown) => setError(loadError instanceof Error ? tr(loadError.message) : tr('Unable to open this conversation.')));
-  }, [token, conversationId]);
+      .catch((loadError: unknown) => {
+        setLoadFailed(true);
+        setError(loadError instanceof Error ? tr(loadError.message) : tr('Unable to open this conversation.'));
+      });
+  }, [token, conversationId, loads]);
 
   useEffect(() => {
     if (awaited === null || sending || conversationId === null || messages.length === 0) {
@@ -134,6 +160,11 @@ export function DreamCoachChat({
     }
     setSending(true);
     setError('');
+    setLoadFailed(false);
+    setRetryable(false);
+    // The kept text goes only once the message has arrived.
+    writeDraft(storedKey, message);
+    typed.current = '';
     setDraft('');
     const now = new Date().toISOString();
     setMessages((current) => [
@@ -167,6 +198,9 @@ export function DreamCoachChat({
         delete next[STREAMING_ID];
         return turn.assistant ? { ...next, [turn.reply.id]: turn.assistant } : next;
       });
+      if (!typed.current) {
+        removeDraft(storedKey);
+      }
       if (turn.conversationId !== conversationId) {
         createdHere.current = turn.conversationId;
         onConversationChange(turn.conversationId);
@@ -180,17 +214,19 @@ export function DreamCoachChat({
         delete next[STREAMING_ID];
         return next;
       });
-      setDraft(message);
+      type(typed.current.trim() ? `${message}\n${typed.current}` : message);
       if (stop.signal.aborted) {
         setError(tr('Stopped. Nothing was changed.'));
       } else {
-        setError(sendError instanceof Error ? tr(sendError.message) : tr('AI help is temporarily unavailable.'));
+        setRetryable(true);
+        setError(aiFailureText(sendError));
         getAiStatus(token).then(onStatusChange).catch(() => undefined);
       }
     } finally {
       stopRef.current = null;
       setLiveLine(null);
       setSending(false);
+      afterRequest();
     }
   }
 
@@ -276,7 +312,7 @@ export function DreamCoachChat({
     }
   }
 
-  const canSend = status.available;
+  const canSend = status.available && !(planDraft && planDraft.used >= planDraft.limit);
 
   /** The switch is sent only where it shows, so the server keeps its own choice everywhere else. */
   function withSwitch(base: AiFocus): AiFocus {
@@ -336,13 +372,17 @@ export function DreamCoachChat({
         {sending && assistant && <LiveToolLine line={liveLine} />}
         <div ref={endRef} />
       </Box>
-      {error && <Alert severity="error">{error}</Alert>}
+      {error && loadFailed && <AiFailed message={error} onRetry={() => setLoads((current) => current + 1)} />}
+      {/* V113 (FR-113-14): once AI cannot be used, the page's own sentence says why. */}
+      {error && !loadFailed && (canSend || !retryable) && (
+        <AiFailed message={error} onRetry={retryable && draft.trim() ? () => void send(draft) : undefined} busy={sending} />
+      )}
       {onNewConversation && !sending && messages.filter((item) => item.id > 0).length >= LONG_CHAT_MESSAGES && (
         <Alert
           severity="info"
           action={<Button variant="secondary" onClick={onNewConversation}>{tr('New conversation')}</Button>}
         >
-          {tr('This conversation is getting long. The Dream Coach only reads the most recent part, and long chats cost more. A new conversation is a fresh start.')}
+          {tr('This conversation is getting long. The assistant only reads the most recent part, and long chats cost more. A new conversation is a fresh start.')}
         </Alert>
       )}
       {messages.length > 0 && canSend && !sending && (
@@ -360,27 +400,25 @@ export function DreamCoachChat({
           size="small"
           value={draft}
           disabled={!canSend}
-          placeholder={canSend ? (assistant ? tr('Ask the assistant…') : tr('Ask the Dream Coach…')) : ''}
-          onChange={(event) => setDraft(event.target.value)}
+          placeholder={canSend ? tr('Ask the assistant…') : ''}
+          onChange={(event) => type(event.target.value)}
           onKeyDown={handleKeyDown}
           slotProps={{ htmlInput: { 'aria-label': tr('Your message'), maxLength: 4000 } }}
         />
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-          <Typography variant="caption" color="text.secondary">
-            {canSend ? tr('{count} AI requests left today', { count: status.messagesLeftToday }) : ''}
-          </Typography>
+          <Box>{canSend && <AiLeftLine status={status} draft={planDraft} />}</Box>
           <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
             {sending && assistant && (
               <Button variant="text" onClick={() => stopRef.current?.abort()}>{tr('Stop')}</Button>
             )}
-            <Button type="submit" disabled={!canSend || sending || !draft.trim()}>{sending ? tr('The Dream Coach is thinking…') : tr('Send')}</Button>
+            <Button type="submit" disabled={!canSend || sending || !draft.trim()}>{sending ? tr('The assistant is thinking…') : tr('Send')}</Button>
           </Box>
         </Box>
       </Box>
       <Typography variant="caption" color="text.secondary">
         {assistant
           ? tr('The assistant can make mistakes. Check important details. It changes your plan only after you approve, and every change can be undone for 7 days.')
-          : tr('The Dream Coach can make mistakes. Check important details, and talk to your coach about big decisions. Nothing is saved to your plan unless you do it yourself.')}
+          : tr('The assistant can make mistakes. Check important details, and talk to your coach about big decisions. Nothing is saved to your plan unless you do it yourself.')}
       </Typography>
     </Stack>
   );
@@ -432,7 +470,7 @@ function MessageBubble({ message, links, usedTools, onRate }: BubbleProps) {
       >
         <Typography variant="body2">
           {/* The app's own fixed replies have a Khmer entry; anything Claude or the person wrote stays as it is. */}
-          {message.content ? <LinkedText text={mine ? message.content : tr(message.content)} links={links} /> : (streaming ? tr('The Dream Coach is thinking…') : '')}
+          {message.content ? <LinkedText text={mine ? message.content : tr(message.content)} links={links} /> : (streaming ? tr('The assistant is thinking…') : '')}
         </Typography>
       </Box>
       {!mine && message.id > 0 && (
