@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import { tr } from '../../i18n/translate';
 import type { DailyPlanItem } from '../../types/vision';
@@ -20,7 +22,8 @@ export function DayPanel({ token, date, today, userName, onOpen, onChanged }: Re
   /** An item was moved, or the move was undone: the page under the panel counts again. */
   onChanged?: () => void;
 }>) {
-  const day = useTodayDay(token, date, onChanged);
+  const [said, setSaid] = useState<{ line: string; undo?: () => void }>({ line: '' });
+  const day = useTodayDay(token, date, onChanged, (line, undo) => setSaid({ line, undo }));
   if (day.loadError) return <ErrorMessage message={day.loadError} onRetry={() => void day.load()} />;
   if (!day.plan) return <Loading />;
   const items = dueOn(day.groups, date);
@@ -36,6 +39,15 @@ export function DayPanel({ token, date, today, userName, onOpen, onChanged }: Re
         {workDay ? dayText(date, true) : tr('{day} · not a working day', { day: dayText(date, true) })}
       </Typography>
       <Typography variant="body2" sx={{ mb: 1 }} aria-live="polite" data-testid="day-hours">{fill}</Typography>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Typography variant="body2" role="status">{said.line}</Typography>
+        {said.undo && (
+          <Button sx={{ minHeight: 44 }} onClick={() => {
+            said.undo?.();
+            setSaid({ line: '' });
+          }}>{tr('Undo')}</Button>
+        )}
+      </Box>
       {items.length === 0 ? (
         <EmptyState>{date === addDaysIso(today, 1) ? tr('Nothing is due tomorrow.') : tr('Nothing is due that day.')}</EmptyState>
       ) : (

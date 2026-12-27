@@ -59,10 +59,13 @@ public class TaskWeekPlanService {
         LocalDate thisWeek = GrowthClock.weekStart(growthClock.today(user));
         LocalDate week = weekStart == null ? thisWeek : GrowthClock.weekStart(weekStart);
         List<TaskItem> all = taskItemRepository.findByUser_IdAndArchivedFalse(user.getId());
+        List<TaskItem> visible = inView(all);
         List<TaskItem> planned = plannedFor(all, week);
-        Map<Long, List<TaskItem>> byStep = inView(all).stream().filter(task -> task.getStep() != null)
+        Map<Long, List<TaskItem>> byStep = visible.stream().filter(task -> task.getStep() != null)
                 .collect(Collectors.groupingBy(task -> task.getStep().getId()));
-        List<VisionStep> plannedSteps = stepsOf(user, week);
+        LocalDate before = week.minusWeeks(1);
+        List<VisionStep> bothWeeks = inView(visionStepRepository.findByUser_IdAndArchivedFalseAndPlannedWeekIn(user.getId(), List.of(before, week)));
+        List<VisionStep> plannedSteps = stepsOf(bothWeeks, week);
         List<WeekPlanTask> tasks = inView(planned).stream()
                 .map(task -> row(task, week))
                 .sorted(Comparator.comparing((WeekPlanTask row) -> text(row.dreamTitle()))
@@ -74,11 +77,13 @@ public class TaskWeekPlanService {
                 .map(step -> row(step, byStep.getOrDefault(step.getId(), List.of()).size()))
                 .toList();
         return new WeekPlanResponse(week, week.plusDays(6), thisWeek, tasksDone(planned), tasks, steps,
-                hours(user, week, inView(planned), plannedSteps, byStep), week.equals(thisWeek) ? openFrom(user, week.minusWeeks(1), all) : List.of());
+                hours(user, week, inView(planned), plannedSteps, byStep),
+                week.equals(thisWeek) ? openFrom(before, visible, stepsOf(bothWeeks, before)) : List.of());
     }
 
-    private List<VisionStep> stepsOf(AppUser user, LocalDate week) {
-        return inView(visionStepRepository.findByUser_IdAndArchivedFalseAndPlannedWeek(user.getId(), week)).stream()
+    private static List<VisionStep> stepsOf(List<VisionStep> steps, LocalDate week) {
+        return steps.stream()
+                .filter(step -> week.equals(step.getPlannedWeek()))
                 .sorted(Comparator.comparing(VisionStep::getId))
                 .toList();
     }
@@ -117,12 +122,12 @@ public class TaskWeekPlanService {
     }
 
     /** V111 (FR-111-22, BR-111-5): what was planned for the week and is still open. It is only named, never moved. */
-    private List<OpenItem> openFrom(AppUser user, LocalDate week, List<TaskItem> all) {
-        Stream<OpenItem> tasks = inView(all).stream()
+    private static List<OpenItem> openFrom(LocalDate week, List<TaskItem> visible, List<VisionStep> planned) {
+        Stream<OpenItem> tasks = visible.stream()
                 .filter(task -> week.equals(task.getPlannedWeek()) && isOpen(task.getStatus()))
                 .sorted(Comparator.comparing(TaskItem::getId))
                 .map(task -> new OpenItem("TASK", task.getId(), task.getTitle(), dreamTitle(task.getStep())));
-        Stream<OpenItem> steps = stepsOf(user, week).stream()
+        Stream<OpenItem> steps = planned.stream()
                 .filter(step -> isOpen(step.getStatus()))
                 .map(step -> new OpenItem("STEP", step.getId(), step.getTitle(), dreamTitle(step)));
         return Stream.concat(tasks, steps).toList();

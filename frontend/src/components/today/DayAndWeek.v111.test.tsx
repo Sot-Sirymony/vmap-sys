@@ -140,6 +140,27 @@ describe('The coming days (V111, FR-111-14 to FR-111-17)', () => {
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Move to the next day' }));
     await waitFor(() => expect(updateTask).toHaveBeenCalledWith('token', 1, expect.objectContaining({ dueDate: '2027-01-08' })));
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
+
+    // Said in the panel, where the keyboard reaches it. A refused Undo says why there too.
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/^Moved to Fri/));
+    vi.mocked(updateTask).mockRejectedValueOnce(new Error('Server busy'));
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Server busy'));
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+  });
+
+  it('gives a moved item its day back from the panel (NFR-111-03)', async () => {
+    vi.mocked(getDailyPlan).mockResolvedValue(planOf({}));
+    vi.mocked(getTask).mockResolvedValue({ id: 1, title: 'Call the bank', dueDate: THURSDAY } as TaskItem);
+    vi.mocked(updateTask).mockResolvedValue({} as TaskItem);
+    const onChanged = vi.fn();
+    wrap(<DayPanel token="token" date={THURSDAY} today={TODAY} onOpen={vi.fn()} onChanged={onChanged} />);
+    await userEvent.click(within((await screen.findByText('Call the bank')).closest('li')!).getByRole('button', { name: /Move|More|actions/i }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Move to the next day' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(2));
+    expect(updateTask).toHaveBeenLastCalledWith('token', 1, expect.objectContaining({ dueDate: THURSDAY }));
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
   it('names a day off, and an empty day (FR-111-16)', async () => {

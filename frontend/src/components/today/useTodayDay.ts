@@ -57,7 +57,9 @@ const setStatus = (token: string, item: DailyPlanItem, status: WorkStatus) => ch
  * change of status until the message is closed or the page changes (V100),
  * both through the normal endpoints (no hidden history).
  */
-export function useTodayDay(token: string | null | undefined, date: string, onChanged?: () => void) {
+export function useTodayDay(token: string | null | undefined, date: string, onChanged?: () => void,
+  /** V111 (NFR-111-03): says a move inside an open panel, where a message on the page behind it is out of reach of the keyboard. */
+  onMoved?: (line: string, undo?: () => void) => void) {
   const { showToast } = useToast();
   const offerUndo = useStatusUndo(token);
   const [plan, setPlan] = useState<DailyPlan | null>(null);
@@ -75,6 +77,8 @@ export function useTodayDay(token: string | null | undefined, date: string, onCh
   // V111 (FR-111-14): the page under the panel of a day counts again after a change here.
   const changedRef = useRef(onChanged);
   changedRef.current = onChanged;
+  const movedRef = useRef(onMoved);
+  movedRef.current = onMoved;
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -254,22 +258,23 @@ export function useTodayDay(token: string | null | undefined, date: string, onCh
     // V111: always read again, so the hours and the number of the coming days are right.
     void load();
     changedRef.current?.();
-    showToast(tr('Moved to {date}.', { date: dayText(to, 'short') }), {
-      duration: UNDO_MS,
-      action: {
-        label: tr('Undo'),
-        onClick: () => {
-          revert()
-            .then(() => {
-              restore(itemKey(item), place);
-              setMovedOrStarted((current) => current.slice(0, -1));
-              void load();
-              changedRef.current?.();
-            })
-            .catch((error: unknown) => showToast(errorText(error, 'Unable to undo this.'), { kind: 'error' }));
-        },
-      },
-    });
+    const undo = () => {
+      revert()
+        .then(() => {
+          restore(itemKey(item), place);
+          setMovedOrStarted((current) => current.slice(0, -1));
+          void load();
+          changedRef.current?.();
+        })
+        .catch((error: unknown) => {
+          const reason = errorText(error, 'Unable to undo this.');
+          if (movedRef.current) movedRef.current(reason);
+          else showToast(reason, { kind: 'error' });
+        });
+    };
+    const line = tr('Moved to {date}.', { date: dayText(to, 'short') });
+    if (movedRef.current) movedRef.current(line, undo);
+    else showToast(line, { duration: UNDO_MS, action: { label: tr('Undo'), onClick: undo } });
   }, [date, showToast, load]);
 
   /** FR-52-07: Move to another day changes the due date (task) or target date (step); Undo puts it back. */
