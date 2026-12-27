@@ -33,11 +33,11 @@ public class StreamlineDashboard {
     private final StreamlineItemRepository items;
     private final CycleTimeCalculator cycleTime;
     private final StreamlineNudges nudges;
-    private final Clock clock;
+    private final Clock personClock;
 
     public DashboardSummaryResponse.Streamline build(Long userId, Collection<TaskItem> tasks) {
-        ZoneId zone = clock.getZone();
-        LocalDate today = LocalDate.now(clock);
+        ZoneId zone = personClock.getZone();
+        LocalDate today = LocalDate.now(personClock);
         LocalDate quarterStart = today.withMonth(((today.getMonthValue() - 1) / 3) * 3 + 1).withDayOfMonth(1);
         List<StreamlineItem> cut = items.findArchivedSince(userId, quarterStart.atStartOfDay(zone).toInstant()).stream()
                 .filter(item -> item.getDecision() == StreamlineDecision.DELETE || item.getDecision() == StreamlineDecision.MERGE)

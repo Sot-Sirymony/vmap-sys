@@ -169,7 +169,7 @@ public class DailyLogService {
     public DailyLogResponse saveTimeZone(String timeZone) {
         AppUser user = lookup.currentUser();
         if (!GrowthClock.isKnownZone(timeZone)) {
-            throw new BusinessRuleException("That time zone was not recognized.");
+            throw new BusinessRuleException(TimeZoneService.UNKNOWN);
         }
         if (user.getTimeZone() == null) {
             user.setTimeZone(timeZone);

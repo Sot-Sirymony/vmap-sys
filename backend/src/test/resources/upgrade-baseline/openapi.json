@@ -13150,6 +13150,153 @@
         }
       }
     },
+    "/api/v1/account/time-zone" : {
+      "get" : {
+        "tags" : [ "Account" ],
+        "summary" : "Get my time zone",
+        "operationId" : "timeZone",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TimeZoneResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "Account" ],
+        "summary" : "Change my time zone",
+        "description" : "My days and my reminders follow it. No date in the plan changes.",
+        "operationId" : "saveTimeZone_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveTimeZoneRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TimeZoneResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/account/reminders" : {
       "get" : {
         "tags" : [ "Account" ],
@@ -51426,6 +51573,78 @@
         }
       }
     },
+    "/api/v1/ai/plan/drafts" : {
+      "get" : {
+        "tags" : [ "AI plan building" ],
+        "summary" : "List my unfinished plan drafts",
+        "operationId" : "drafts_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PlanDraftSummary"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ai/pages/metrics" : {
       "get" : {
         "tags" : [ "AI page assistant" ],
@@ -63794,6 +64013,28 @@
         },
         "required" : [ "apiKey" ]
       },
+      "SaveTimeZoneRequest" : {
+        "type" : "object",
+        "properties" : {
+          "timeZone" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "onlyIfNone" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "timeZone" ]
+      },
+      "TimeZoneResponse" : {
+        "type" : "object",
+        "properties" : {
+          "timeZone" : {
+            "type" : "string"
+          }
+        }
+      },
       "ReminderSettingsRequest" : {
         "type" : "object",
         "properties" : {
@@ -63854,8 +64095,7 @@
           "showTitles" : {
             "type" : "boolean"
           }
-        },
-        "required" : [ "timeZone" ]
+        }
       },
       "ReminderSettingsResponse" : {
         "type" : "object",
@@ -66948,6 +67188,9 @@
             },
             "sidebarHidden" : {
               "type" : "boolean"
+            },
+            "timeZone" : {
+              "type" : "string"
             },
             "language" : {
               "type" : "string"
@@ -71933,14 +72176,24 @@
               "exclusiveMinimum" : 0
             },
             "maxItems" : 500,
-            "minItems" : 1
+            "minItems" : 0
           },
           "plannedWeek" : {
             "type" : "string",
             "pattern" : "^(|\\d{4}-\\d{2}-\\d{2})$"
+          },
+          "stepIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64",
+              "exclusiveMinimum" : 0
+            },
+            "maxItems" : 500,
+            "minItems" : 0
           }
         },
-        "required" : [ "plannedWeek", "taskIds" ]
+        "required" : [ "plannedWeek" ]
       },
       "StatusUpdateRequestWorkStatus" : {
         "type" : "object",
@@ -72360,6 +72613,24 @@
           }
         }
       },
+      "OpenItem" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "dreamTitle" : {
+            "type" : "string"
+          }
+        }
+      },
       "PlannedStep" : {
         "type" : "object",
         "properties" : {
@@ -72378,6 +72649,28 @@
           },
           "status" : {
             "type" : "string"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "progressPercent" : {
+            "type" : "number"
+          },
+          "taskCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "goalId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dreamId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dreamTitle" : {
+            "type" : "string"
           }
         }
       },
@@ -72395,6 +72688,21 @@
           "percent" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "WeekHours" : {
+        "type" : "object",
+        "properties" : {
+          "planned" : {
+            "type" : "number"
+          },
+          "unestimated" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "perWeek" : {
+            "type" : "number"
           }
         }
       },
@@ -72426,6 +72734,15 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/PlannedStep"
+            }
+          },
+          "hours" : {
+            "$ref" : "#/components/schemas/WeekHours"
+          },
+          "lastWeekOpen" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OpenItem"
             }
           }
         }
@@ -75288,9 +75605,41 @@
           "weekFocus" : {
             "type" : "string"
           },
+          "dayHours" : {
+            "$ref" : "#/components/schemas/DayHours"
+          },
+          "comingDays" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DayHours"
+            }
+          },
           "pausedDreamCount" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        }
+      },
+      "DayHours" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "due" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "plannedHours" : {
+            "type" : "number"
+          },
+          "unestimated" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "workDay" : {
+            "type" : "boolean"
           }
         }
       },
@@ -75410,6 +75759,10 @@
             "items" : {
               "$ref" : "#/components/schemas/ItemRef"
             }
+          },
+          "due" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -75838,6 +76191,10 @@
             "items" : {
               "$ref" : "#/components/schemas/HelperResponse"
             }
+          },
+          "today" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       },
@@ -76128,6 +76485,32 @@
           },
           "coachDream" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "PlanDraftSummary" : {
+        "type" : "object",
+        "properties" : {
+          "dreamId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dreamTitle" : {
+            "type" : "string"
+          },
+          "currentDream" : {
+            "type" : "boolean"
+          },
+          "stage" : {
+            "type" : "string"
+          },
+          "newItems" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },

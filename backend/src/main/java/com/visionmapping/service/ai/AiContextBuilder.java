@@ -75,7 +75,7 @@ public class AiContextBuilder {
     private final FearEntryRepository fearEntryRepository;
     private final ObstacleRepository obstacleRepository;
     private final LearningModuleService learningModuleService;
-    private final Clock clock;
+    private final Clock personClock;
 
     /** text is the records wrapped as data for a system prompt; records is the same content unwrapped. */
     public record AiContext(String text, List<String> sources, String records) {
@@ -98,7 +98,7 @@ public class AiContextBuilder {
         boolean journalModule = focus.moduleNumber() != null && JOURNAL_MODULES.contains(focus.moduleNumber());
         Set<String> sources = new LinkedHashSet<>();
         StringBuilder out = new StringBuilder();
-        out.append("Today is ").append(LocalDate.now(clock)).append(". ");
+        out.append("Today is ").append(LocalDate.now(personClock)).append(". ");
         out.append("The participant is on the ").append(pageName(focus.page())).append(" page.\n");
 
         Dream focusDream = focus.dreamId() == null ? null : dreamRepository.findById(focus.dreamId())
@@ -195,7 +195,7 @@ public class AiContextBuilder {
     }
 
     private boolean appendTasks(StringBuilder out, AppUser user) {
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         List<TaskItem> tasks = inView(taskItemRepository.findByUser_IdAndArchivedFalse(user.getId())).stream()
                 .filter(task -> task.getStatus() != WorkStatus.COMPLETED)
                 .filter(task -> task.getDueDate() != null && !task.getDueDate().isAfter(today.plusDays(7)))

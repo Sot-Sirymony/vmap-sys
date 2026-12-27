@@ -3,11 +3,13 @@ package com.visionmapping.security;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.enums.UserStatus;
 import java.io.Serial;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import lombok.Getter;
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -28,6 +30,9 @@ public class AppUserPrincipal implements UserDetails {
     private final Set<Permission> permissions;
     /** V10 (SEC-07-03): the session the request came from; null at sign-in. */
     private final Long sessionId;
+    /** V111 (FR-111-01): the person's time zone; null when none is saved. */
+    @Nullable
+    private final String timeZone;
 
     public AppUserPrincipal(AppUser user) {
         this(user, null);
@@ -49,6 +54,8 @@ public class AppUserPrincipal implements UserDetails {
         // request, so disabling an account also ends sessions already open.
         this.enabled = user.getStatus() == UserStatus.ACTIVE;
         this.sessionId = sessionId;
+        ZoneId zone = user.zoneOr(null);
+        this.timeZone = zone == null ? null : zone.getId();
     }
 
     @Override
@@ -72,5 +79,11 @@ public class AppUserPrincipal implements UserDetails {
     @Override
     public boolean isEnabled() {
         return enabled;
+    }
+
+    /** V111 (FR-111-01): the saved time zone, checked when the principal was made; null when none is saved. */
+    @Nullable
+    public ZoneId getZone() {
+        return timeZone == null ? null : ZoneId.of(timeZone);
     }
 }

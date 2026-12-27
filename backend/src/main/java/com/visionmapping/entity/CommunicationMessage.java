@@ -197,7 +197,9 @@ public class CommunicationMessage extends BaseAuditableEntity implements PlanLin
             sentOn = null;
         } else if (sentOn == null) {
             // The base entity has just stamped this change; its day is the day the message was sent.
-            sentOn = LocalDate.ofInstant(getUpdatedAt(), java.time.ZoneId.systemDefault());
+            // V111 (FR-111-01): in the person's own time zone.
+            java.time.ZoneId server = java.time.ZoneId.systemDefault();
+            sentOn = LocalDate.ofInstant(getUpdatedAt(), user == null ? server : user.zoneOr(server));
         }
     }
 }

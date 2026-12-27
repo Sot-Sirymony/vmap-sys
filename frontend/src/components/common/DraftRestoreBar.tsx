@@ -9,7 +9,11 @@ import { focusFirstField } from './focusFirstField';
  * V71 (FR-71-18), V98 (FR-98-14): text from before a reload, or from a form closed without saving, offered back.
  * The bar goes away with the button pressed, so in a dialog the first field gets the focus.
  */
-export function DraftRestoreBar({ onRestore, onDiscard }: Readonly<{ onRestore: () => void; onDiscard: () => void }>) {
+export function DraftRestoreBar({ onRestore, onDiscard, message = tr('You have text here that was not saved.'), action = tr('Restore what you typed') }: Readonly<{
+  onRestore: () => void; onDiscard: () => void;
+  /** V111 (FR-111-27): other words for what is not text, such as picks. */
+  message?: string; action?: string;
+}>) {
   const bar = useRef<HTMLDivElement>(null);
 
   function decide(action: () => void) {
@@ -22,11 +26,11 @@ export function DraftRestoreBar({ onRestore, onDiscard }: Readonly<{ onRestore: 
     <Alert ref={bar} severity="info" role="status" data-testid="draft-restore"
       action={(
         <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-          <Button variant="text" onClick={() => decide(onRestore)}>{tr('Restore what you typed')}</Button>
+          <Button variant="text" onClick={() => decide(onRestore)}>{action}</Button>
           <Button variant="text" onClick={() => decide(onDiscard)}>{tr('Discard')}</Button>
         </Box>
       )}>
-      {tr('You have text here that was not saved.')}
+      {message}
     </Alert>
   );
 }

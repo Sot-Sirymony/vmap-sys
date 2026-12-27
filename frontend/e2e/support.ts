@@ -99,6 +99,10 @@ export async function fillSignIn(page: Page, email: string) {
   });
   await page.locator('button[type=submit]').first().click();
   await page.waitForURL((url) => !url.pathname.includes('login'));
+  // A test that puts another language in storage must not meet the first page while it still opens and saves this one:
+  // the page would load again in the middle of the test's next step. Pages without a heading go on after a moment.
+  await page.waitForFunction(() => document.querySelector('h1') && !localStorage.getItem('vms.languagePending'), undefined, { timeout: 5000 })
+    .catch(() => undefined);
 }
 
 /** Lets a page finish loading its data, so checks see content and not a spinner. */

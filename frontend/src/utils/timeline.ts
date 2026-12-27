@@ -1,5 +1,6 @@
 import { isInView, type Hideable } from './visibility';
 import type { CommunicationMessage, Dream, Goal, Milestone, Priority, Review, TaskItem, VisionArea, VisionStep } from '../types/vision';
+import { personNow } from './localDate';
 
 /**
  * V16 (BRD 16.0.0, TL-FR-07 to TL-FR-20): one dream's goals, steps and tasks
@@ -105,13 +106,13 @@ export function fromDay(day: number): string {
 }
 
 /** Today in the participant's own time zone, as a day number. */
-export function todayDay(now: Date = new Date()): number {
+export function todayDay(now: Date = personNow()): number {
   return Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / DAY_MS);
 }
 
 /** An instant (e.g. createdAt) to the participant's local calendar day. */
 function localDayOf(instant: string): number {
-  return todayDay(new Date(instant));
+  return todayDay(personNow(new Date(instant)));
 }
 
 function minOf(values: (number | null)[]): number | null {

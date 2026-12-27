@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { tr } from '../../i18n/translate';
 import { Button } from '../common/Button';
 import { addDays, mondayOf } from '../../utils/growthContent';
-import { localDateIso } from '../../utils/localDate';
+import { localDateIso, personNow } from '../../utils/localDate';
 
 type Props = {
   /** The planned Monday, or '' when not planned. */
@@ -15,7 +15,7 @@ type Props = {
 };
 
 /** The Monday of this week, by the user's own calendar. */
-export function thisMonday(now: Date = new Date()) {
+export function thisMonday(now: Date = personNow()) {
   return mondayOf(localDateIso(now));
 }
 

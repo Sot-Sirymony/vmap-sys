@@ -90,13 +90,14 @@ public interface VisionStepRepository extends JpaRepository<VisionStep, Long>, C
     /**
      * V55 (FR-55-01 to 05): open work in motion: due by {@code until} (late, due,
      * waiting, stuck or coming up), or In progress whatever its date.
+     * V111 (FR-111-09): or planned for {@code week}.
      */
     @Query("""
             select i from VisionStep i join fetch i.goal g join fetch g.dream
             where i.user.id = :userId and i.archived = false and g.dream.status <> com.visionmapping.entity.enums.DreamStatus.PAUSED and i.status not in :excluded
-              and (i.targetDate <= :until or i.status = com.visionmapping.entity.enums.WorkStatus.IN_PROGRESS)
+              and (i.targetDate <= :until or i.status = com.visionmapping.entity.enums.WorkStatus.IN_PROGRESS or i.plannedWeek = :week)
             """)
-    List<VisionStep> findInMotion(@Param("userId") Long userId, @Param("until") LocalDate until,
+    List<VisionStep> findInMotion(@Param("userId") Long userId, @Param("until") LocalDate until, @Param("week") LocalDate week,
                                 @Param("excluded") List<WorkStatus> excluded);
 
     /** V55 (FR-55-07): the user's own items by id, with the dream they serve, for Focus. */
@@ -113,6 +114,9 @@ public interface VisionStepRepository extends JpaRepository<VisionStep, Long>, C
 
     /** V66 (BR-08): the steps planned for one week. */
     List<VisionStep> findByUser_IdAndArchivedFalseAndPlannedWeek(Long userId, java.time.LocalDate plannedWeek);
+
+    /** V111 (FR-111-22): the steps planned for any of these weeks, read at once. */
+    List<VisionStep> findByUser_IdAndArchivedFalseAndPlannedWeekIn(Long userId, java.util.Collection<java.time.LocalDate> plannedWeeks);
 
     /** V81 (FR-81-02): the user's steps in one status, for the review's "What is stuck". */
     List<VisionStep> findByUser_IdAndArchivedFalseAndStatus(Long userId, com.visionmapping.entity.enums.WorkStatus status);

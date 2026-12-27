@@ -21,6 +21,7 @@ import { useToast } from '../../context/ToastContext';
 import { NextActionPromptProvider } from '../../context/NextActionPromptContext';
 import { useOfflineBanner } from '../../hooks/useOfflineBanner';
 import { useNavAttentionLoader } from '../../hooks/useNavAttention';
+import { useFirstZone } from '../../hooks/usePersonZone';
 import { useAuth } from '../../context/AuthContext';
 import { BiometricSignInOffer } from '../security/BiometricSignInOffer';
 import { ResumeDreamOffer } from '../move/ResumeDreamOffer';
@@ -39,7 +40,9 @@ function NavAttentionLoader() {
 }
 
 export function AppLayout() {
-  const { restoring } = useAuth();
+  const { restoring, token } = useAuth();
+  // V111 (FR-111-02): the first zone comes from the browser, before the first page asks for a day.
+  const savingZone = useFirstZone(token, restoring);
   const { pageChanged } = useToast();
   const { pathname } = useLocation();
   // V100 (D-100-5): Undo belongs to the page it was pressed on.
@@ -72,7 +75,7 @@ export function AppLayout() {
               <LessonBarSlot />
               <PageErrorBoundary>
                 {/* V100 (FR-100-17): no page before the session is renewed; its questions would be refused. */}
-                {restoring ? <Loading /> : <Suspense fallback={<Loading />}><Outlet /></Suspense>}
+                {restoring || savingZone ? <Loading /> : <Suspense fallback={<Loading />}><Outlet /></Suspense>}
               </PageErrorBoundary>
             </Box>
           </Box>
