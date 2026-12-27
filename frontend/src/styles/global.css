@@ -7461,6 +7461,14 @@ button.phone-card-title:focus-visible {
   }
 }
 
+/* V117 (FR-117-23): the buttons of the top bar are easy to press with a thumb. */
+@media (max-width: 899.98px), (pointer: coarse) {
+  .app-header .MuiIconButton-root {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
 /*
  * V105 (FR-105-17): a right-side panel has its Close button in the top corner. On a wide screen the coach button moves
  * to the other corner, beside the panel; where the panel takes the whole width it waits until the panel closes.

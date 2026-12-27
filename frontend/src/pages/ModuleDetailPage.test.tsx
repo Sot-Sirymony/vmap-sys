@@ -43,6 +43,13 @@ describe('ModuleDetailPage', () => {
     expect(await screen.findByText('Saved.')).toBeInTheDocument();
   });
 
+  it('has the name of the top bar as its heading, and its title below (V117 FR-117-26)', async () => {
+    vi.mocked(getModule).mockResolvedValue(base);
+    renderPage();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Rewrite Limiting Beliefs' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Module 1' })).toBeInTheDocument();
+  });
+
   it('blocks a data-proven module and says what is missing', async () => {
     vi.mocked(getModule).mockResolvedValue({ ...base, number: 2, linkPath: '/journal', requirementMessage: 'Log at least one fear first.' });
     renderPage();

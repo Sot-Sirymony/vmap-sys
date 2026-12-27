@@ -1,117 +1,49 @@
-import { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useState } from 'react';
+import { useLocation } from 'react-router';
 import AppBar from '@mui/material/AppBar';
 import Toolbar from '@mui/material/Toolbar';
 import IconButton from '@mui/material/IconButton';
 import Breadcrumbs from '@mui/material/Breadcrumbs';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Avatar from '@mui/material/Avatar';
-import AvatarGroup from '@mui/material/AvatarGroup';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import Divider from '@mui/material/Divider';
 import useScrollTrigger from '@mui/material/useScrollTrigger';
-import { Bug, PanelLeft, Plus, Upload } from 'lucide-react';
+import { Bug, PanelLeft } from 'lucide-react';
 import { AppearanceMenu } from './AppearanceMenu';
 import { pageLabel } from './pageLabel';
+import { useCommandPalette } from './command-palette-context';
+import { SearchIcon } from '../common/concept-icons';
 import { useSidebarState } from './sidebar-context';
 import { ReportIssueModal } from '../common/ReportIssueModal';
-import { useAuth } from '../../context/AuthContext';
 import { useInterfaceStyle } from '../../hooks/useInterfaceStyle';
 import { useI18n } from '../../i18n/I18nContext';
-import { listPartners } from '../../api/partnerApi';
-import type { Partner } from '../../types/vision';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
 
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/);
-  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?';
-}
-
 /**
- * FR-48.4 — the collaborator stack.
- *
- * The pattern this is modelled on shows a team roster, and this app has no
- * teams. It has Partners: the real people a user has recorded as mentors,
- * experts, and advisors on their dreams. So the stack shows those, and the `+`
- * adds one — a decoration that means something and leads somewhere, rather than
- * placeholder faces implying a collaboration feature that does not exist.
- *
- * Failures are swallowed on purpose. This is header ornament; a partner list
- * that will not load must not put an error banner above every page, and the
- * Partners page itself reports the same failure properly.
+ * V117 (FR-117-21, FR-117-22, D-117-3, D-117-4): Search on every page: one press away on a phone, and the visible way
+ * to it when the menu is narrow. It took the place of the partners and Export, which have pages of their own.
  */
-function PartnerStack() {
-  const { token } = useAuth();
-  const navigate = useNavigate();
-  const [partners, setPartners] = useState<Partner[]>([]);
-
-  useEffect(() => {
-    if (!token) {
-      return;
-    }
-    let cancelled = false;
-    listPartners(token, 0, 5, false, 'updatedAt,desc')
-      .then((page) => {
-        if (!cancelled) {
-          setPartners(page.content);
-        }
-      })
-      .catch(() => {
-        // Ornament, not information — see above.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [token]);
-
-  return (
-    <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 0.5 }}>
-      {partners.length > 0 && (
-        <AvatarGroup
-          max={4}
-          onClick={() => navigate('/partners')}
-          sx={{
-            cursor: 'pointer',
-            '& .MuiAvatar-root': {
-              width: 28,
-              height: 28,
-              fontSize: 'var(--font-caption)',
-              fontWeight: 600,
-              borderColor: 'background.paper',
-              bgcolor: 'var(--muted)',
-              color: 'var(--foreground)',
-            },
-          }}
-        >
-          {partners.map((partner) => (
-            <Tooltip key={partner.id} title={partner.name}>
-              <Avatar alt={partner.name}>{initials(partner.name)}</Avatar>
-            </Tooltip>
-          ))}
-        </AvatarGroup>
-      )}
-      <Tooltip title={tr('Add a partner')}>
-        <IconButton
-          size="small"
-          aria-label={tr('Add a partner')}
-          onClick={() => navigate('/partners?create=partner')}
-          sx={{
-            width: 28,
-            height: 28,
-            border: '1px dashed',
-            borderColor: 'divider',
-            color: 'text.secondary',
-            '&:hover': { borderColor: 'primary.main', color: 'primary.main' },
-          }}
-        >
-          <Plus size={ICON_SIZE.inline} />
+function HeaderSearch({ compact }: Readonly<{ compact: boolean }>) {
+  const { openPalette } = useCommandPalette();
+  if (compact) {
+    return (
+      <Tooltip title={tr('Search')}>
+        <IconButton size="small" aria-label={tr('Search')} aria-keyshortcuts="Control+K Meta+K" onClick={openPalette}>
+          <SearchIcon size={ICON_SIZE.nav} aria-hidden />
         </IconButton>
       </Tooltip>
-    </Box>
+    );
+  }
+  return (
+    // V78 (FR-78-08): the page's own action is the one solid button.
+    <Button size="small" variant="outlined" aria-keyshortcuts="Control+K Meta+K" onClick={openPalette}
+      startIcon={<SearchIcon size={ICON_SIZE.control} aria-hidden />} sx={{ flexShrink: 0 }}>
+      {tr('Search')}
+    </Button>
   );
 }
 
@@ -137,7 +69,6 @@ function ModernTitle({ pathname, search }: { pathname: string; search: string })
 export function Header() {
   const { t } = useI18n();
   const location = useLocation();
-  const navigate = useNavigate();
   const { toggle, open, mobileOpen, isMobile } = useSidebarState();
   // V126 (FR-126-03): the button says what a press does.
   const sidebarShown = isMobile ? mobileOpen : open;
@@ -178,10 +109,9 @@ export function Header() {
         transition: 'background-color var(--motion-base) var(--motion-ease), border-color var(--motion-base) var(--motion-ease)',
       }}
     >
-      <Toolbar sx={{ gap: 1.5, minHeight: `${modern ? 64 : 56}px !important` }}>
+      <Toolbar sx={{ gap: { xs: 0, md: 1.5 }, minHeight: `${modern ? 64 : 56}px !important` }}>
         <Tooltip title={sidebarAction}>
-          <IconButton onClick={toggle} aria-label={sidebarAction} aria-expanded={sidebarShown} edge="start" size="small"
-            sx={{ '@media (pointer: coarse)': { minWidth: 44, minHeight: 44 } }}>
+          <IconButton onClick={toggle} aria-label={sidebarAction} aria-expanded={sidebarShown} edge="start" size="small">
             <PanelLeft size={ICON_SIZE.nav} />
           </IconButton>
         </Tooltip>
@@ -198,7 +128,7 @@ export function Header() {
           </>
         )}
 
-        {modern && <PartnerStack />}
+        <HeaderSearch compact={isMobile} />
 
         {/* Modern trades the labelled button for an icon to make room for the
             action cluster; the tooltip and aria-label keep it named. */}
@@ -217,23 +147,6 @@ export function Header() {
            
           >
             {t('Report an issue')}
-          </Button>
-        )}
-
-        {/* The reference design's primary header action is Share. This app has
-            no sharing, so the slot holds the real way work leaves the system —
-            the Excel export — rather than a button that would have nothing to
-            do when pressed. */}
-        {modern && (
-          <Button
-            onClick={() => navigate('/import-export')}
-            size="small"
-            // V78 (FR-78-08): the page's own action is the one solid button.
-            variant="outlined"
-            startIcon={<Upload size={ICON_SIZE.control} />}
-            sx={{ display: { xs: 'none', sm: 'inline-flex' }, flexShrink: 0 }}
-          >
-            {t('Export')}
           </Button>
         )}
 

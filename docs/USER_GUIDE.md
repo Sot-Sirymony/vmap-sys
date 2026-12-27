@@ -2648,3 +2648,19 @@ The page is for reading. Add and order goals and steps on the Vision Map.
 - **When they answer:** press **They answered**, then **Will help**, **Not now** or **Cannot help**. **Undo** takes it back.
 - **Follow up:** Today shows one line when a follow-up is due. **Write follow-up** saves nothing until you copy it, save it
   as a draft or mark it as sent.
+
+## Finding your way (V117)
+
+- **Search from any page:** press **Search** in the top bar, or Ctrl K (⌘ K on a Mac). Before you type, it shows the pages
+  you opened last. They are kept in this tab only, and are gone when you log out.
+- **Use your own words:** "calendar" finds the Timeline, "to do" finds Tasks, "password" finds Security. English and Khmer
+  words both work, whatever language is on. If nothing fits, press **Show all pages**.
+- **Do something from Search:** type "log out", "customise" or "blocked".
+- **What waits for you:** a folded group of the menu still shows its links that have a number, such as **Obstacles 1**. They
+  change when you go to another page. You can switch each number off.
+- **Customise the menu:** press **Customise** at the end of the menu. **Pinned** puts your pins in order with the arrows,
+  **Groups and links** hides or pins, and **Numbers** switches the numbers on and off. Your phone's menu shows the same.
+- **Shortcuts:** `g` then `y` opens Today, `g` then `p` Who can help, `g` then `r` the Weekly Review. `n` on Today adds a task,
+  and on Who can help a person or resource. Press `?` for the whole list.
+- Your partners and Export are no longer in the top bar. Find them under **Who can help**, and **Import / Export** in the
+  account menu, or with Search.
