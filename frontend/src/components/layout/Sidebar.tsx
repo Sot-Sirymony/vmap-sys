@@ -23,7 +23,7 @@ import { useInterfaceStyle } from '@/hooks/useInterfaceStyle';
 import { useI18n } from '@/i18n/I18nContext';
 import { useHideWisdom } from '../../hooks/useHideWisdom';
 import { useSidebarChoices } from '../../hooks/useSidebarChoices';
-import { signalFor, useNavAttention } from '../../hooks/useNavAttention';
+import { signalFor, useNavAttention, useNavAttentionAtPageChange } from '../../hooks/useNavAttention';
 import {
   DEFAULT_OPEN_GROUPS, accountMenuItems, activeNavTo, coachItem, groupIdFor, hiddenLinkCount, navGroupsFor, navPathname,
   type NavGroup, type NavItem,
@@ -340,6 +340,18 @@ function readFlag(key: string): boolean {
   }
 }
 
+/** V117 (FR-117-16): what waits in a group, in the words a screen reader hears: "1 blocking, Weekly Review due". */
+function useWaitingWords() {
+  const { t } = useI18n();
+  const { choices } = useSidebarChoices(null);
+  const attention = useNavAttention();
+  return (group: NavGroup) => group.items.flatMap((item) => {
+    const signal = signalFor(item.signal, attention, choices.signalsOff);
+    if (!signal) return [];
+    return item.signal === 'weeklyReview' || item.signal === 'monthlyReview' ? `${t(item.label)} ${signal.spoken}` : signal.spoken;
+  });
+}
+
 /** What both the open list and the rail need to know about the sidebar right now. */
 function useNavModel() {
   const location = useLocation();
@@ -362,6 +374,8 @@ function NavList({ onNavigate, classic, onCustomise }: { onNavigate: () => void;
   const { t } = useI18n();
   const { choices } = useSidebarChoices(null);
   const { groups, activeTo, currentGroup, pathname, hiddenCount } = useNavModel();
+  const attention = useNavAttentionAtPageChange();
+  const waitingWords = useWaitingWords();
   // V37 (D-37-2, BR-37-3): the current page's group is always open; the others
   // stay as the person left them, on this device only.
   const [openGroups, setOpenGroups] = useState<string[]>(readOpenGroups);
@@ -400,6 +414,9 @@ function NavList({ onNavigate, classic, onCustomise }: { onNavigate: () => void;
           const isCurrent = group.id === currentGroup;
           const open = group.flat || isCurrent || openGroups.includes(group.id);
           const listId = `nav-group-${group.id}`;
+          // V117 (FR-117-15, D-117-2): under a folded heading, the links where something waits stay.
+          const shown = open ? group.items : group.items.filter((item) => signalFor(item.signal, attention, choices.signalsOff));
+          const waiting = open ? [] : waitingWords(group);
           const heading = (
             <ButtonBase
               // The current page's group can't fold (BR-37-3); its heading still says it is open.
@@ -407,6 +424,7 @@ function NavList({ onNavigate, classic, onCustomise }: { onNavigate: () => void;
               aria-disabled={isCurrent || undefined}
               aria-expanded={open}
               aria-controls={listId}
+              aria-label={waiting.length > 0 ? [t(group.label), tr('folded'), ...waiting].join(', ') : undefined}
               sx={{
                 width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1,
                 pt: 2, pb: 0.5, px: 1.5, borderRadius: 'var(--radius-md)', fontFamily: 'inherit',
@@ -426,9 +444,9 @@ function NavList({ onNavigate, classic, onCustomise }: { onNavigate: () => void;
                 // FR-77-04: the framework's full name on the short heading.
                 ? <Tooltip describeChild title={t(group.fullLabel)} placement="right">{heading}</Tooltip>
                 : heading)}
-              {open && (
+              {shown.length > 0 && (
                 <List disablePadding id={listId}>
-                  {group.items.map((item) => (
+                  {shown.map((item) => (
                     <ListItem key={item.to} disablePadding sx={{ display: 'block', mb: '2px' }}>
                       <NavRow item={item} active={item.to === activeTo} collapsed={false} classic={classic} onNavigate={onNavigate} />
                     </ListItem>
@@ -491,13 +509,11 @@ function RailGroup({ group, current, activeTo, classic, onNavigate }: {
   group: NavGroup; current: boolean; activeTo: string | null; classic: boolean; onNavigate: () => void;
 }) {
   const { t } = useI18n();
-  const { choices } = useSidebarChoices(null);
-  const attention = useNavAttention();
+  const waiting = useWaitingWords()(group);
   const anchor = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
   const name = t(group.fullLabel ?? group.label);
   const Icon = group.icon ?? group.items[0].icon;
-  const waiting = group.items.some((item) => signalFor(item.signal, attention, choices.signalsOff));
   const flyoutId = `rail-flyout-${group.id}`;
   return (
     <>
@@ -505,7 +521,7 @@ function RailGroup({ group, current, activeTo, classic, onNavigate }: {
         <ListItemButton
           ref={anchor}
           onClick={() => setOpen(true)}
-          aria-label={name}
+          aria-label={[name, ...waiting].join(', ')}
           aria-haspopup="true"
           aria-expanded={open}
           aria-controls={open ? flyoutId : undefined}
@@ -518,7 +534,7 @@ function RailGroup({ group, current, activeTo, classic, onNavigate }: {
           }}
         >
           <ListItemIcon sx={{ minWidth: 0, justifyContent: 'center', color: 'inherit' }}><Icon size={ICON_SIZE.nav} aria-hidden /></ListItemIcon>
-          {waiting && <SignalDot />}
+          {waiting.length > 0 && <SignalDot />}
         </ListItemButton>
       </Tooltip>
       <Popover

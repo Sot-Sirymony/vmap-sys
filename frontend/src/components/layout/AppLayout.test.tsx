@@ -127,12 +127,61 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
     renderLayout('/today');
     const nav = within(sidebar());
     expect(await nav.findByRole('link', { name: /^Today ?, 12 due$/ })).toHaveTextContent('9+');
-    await openGroup('Get unstuck');
+    await openGroup('Get unstuck, folded, 2 blocking');
     expect(nav.getByRole('link', { name: /^Obstacles ?, 2 blocking$/ })).toHaveTextContent('2');
     // Zero shows nothing.
     expect(nav.getByRole('link', { name: 'Requests' })).toBeInTheDocument();
-    await openGroup('Look back');
+    await openGroup('Look back, folded, Weekly Review due');
     expect(nav.getByRole('link', { name: /^Weekly Review ?, due$/ })).toHaveTextContent('Due');
+  });
+
+  describe('what waits in a folded group (V117, FR-117-15 to FR-117-17)', () => {
+    const WAITING = { today: 0, blockingObstacles: 1, followUpsDue: 2, weeklyReviewDue: false, monthlyReviewDue: true };
+    const nav = () => within(sidebar());
+
+    it('keeps the links with a number under the heading, which says so', async () => {
+      vi.mocked(getNavAttention).mockResolvedValue(WAITING);
+      renderLayout('/today');
+      expect(await nav().findByRole('link', { name: /^Obstacles ?, 1 blocking$/ })).toBeInTheDocument();
+      expect(nav().getByRole('link', { name: /^Requests ?, 2 follow-ups due$/ })).toBeInTheDocument();
+      expect(nav().queryByRole('link', { name: 'Who can help' })).not.toBeInTheDocument();
+      const heading = nav().getByRole('button', { name: 'Get unstuck, folded, 1 blocking, 2 follow-ups due' });
+      expect(heading).toHaveAttribute('aria-expanded', 'false');
+      expect(nav().getByRole('button', { name: 'Look back, folded, Monthly Review due' })).toBeInTheDocument();
+      expect(nav().getByRole('button', { name: 'Wisdom' })).toBeInTheDocument();
+      await userEvent.click(heading);
+      expect(nav().getByRole('button', { name: 'Get unstuck' })).toHaveAttribute('aria-expanded', 'true');
+      expect(nav().getByRole('link', { name: 'Who can help' })).toBeInTheDocument();
+    });
+
+    it('shows nothing of a hidden link, a hidden group or a number that is off', async () => {
+      vi.mocked(getNavAttention).mockResolvedValue(WAITING);
+      vi.mocked(getSidebarChoices).mockResolvedValue({ ...NOTHING_HIDDEN, hiddenLinks: ['/obstacles'], hiddenGroups: ['back'], signalsOff: ['requests'] });
+      renderLayout('/today');
+      await waitFor(() => expect(getNavAttention).toHaveBeenCalled());
+      await waitFor(() => expect(nav().queryByRole('button', { name: /Look back/ })).not.toBeInTheDocument());
+      expect(nav().getByRole('button', { name: 'Get unstuck' })).toBeInTheDocument();
+      expect(nav().queryByRole('link', { name: /Obstacles|Requests|Monthly Review/ })).not.toBeInTheDocument();
+    });
+
+    it('moves its links at a change of page only (NFR-117-04)', async () => {
+      renderLayout('/today');
+      await waitFor(() => expect(getNavAttention).toHaveBeenCalledTimes(1));
+      await act(async () => undefined);
+      vi.mocked(getNavAttention).mockResolvedValue(WAITING);
+      await act(async () => { window.dispatchEvent(new Event('focus')); });
+      expect(getNavAttention).toHaveBeenCalledTimes(2);
+      expect(nav().queryByRole('link', { name: /Obstacles/ })).not.toBeInTheDocument();
+      await userEvent.click(nav().getByRole('link', { name: 'Tasks' }));
+      expect(await nav().findByRole('link', { name: /^Obstacles ?, 1 blocking$/ })).toBeInTheDocument();
+    });
+
+    it('is said by the narrow menu too', async () => {
+      vi.mocked(getNavAttention).mockResolvedValue(WAITING);
+      renderLayout('/today');
+      await userEvent.click(screen.getByRole('button', { name: 'Collapse to icons' }));
+      expect(await nav().findByRole('button', { name: 'Get unstuck, 1 blocking, 2 follow-ups due' })).toBeInTheDocument();
+    });
   });
 
   it('hides signals the person switched off (V77 FR-77-16)', async () => {
