@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import Alert from '@mui/material/Alert';
+import Typography from '@mui/material/Typography';
 import { useNavigate, useSearchParams } from 'react-router';
 import { listDreams } from '../api/dreamApi';
 import { getManagementReport, getReportRows, type ReportFilter } from '../api/reportApi';
@@ -11,13 +11,15 @@ import { Loading } from '../components/common/Loading';
 import { usePlanRecordDrawer } from '../components/record-detail/usePlanRecordDrawer';
 import { ReportComparePicker, comparableReports } from '../components/report/ReportComparePicker';
 import { ReportControls } from '../components/report/ReportControls';
+import { ReportReviewDialog } from '../components/report/ReportReviewDialog';
 import { ReportScopeLine } from '../components/report/ReportScopeLine';
+import { ReportViewSwitch } from '../components/report/ReportViewSwitch';
 import { ReportTabs, reportTabFrom, type ReportTab } from '../components/report/ReportTabs';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import type { Dream, ManagementReport, SavedReport, VisionArea } from '../types/vision';
 import { PERIOD_LABELS, filterFromSearch, filterToSearch, periodLabel, reportDate } from '../utils/managementReport';
-import { preparePath, prepareReport } from '../utils/prepareReport';
+import { preparePath, prepareReport, reportInProgress } from '../utils/prepareReport';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
 import { VisionMapTabs } from '../components/vision-map/VisionMapTabs';
@@ -51,6 +53,9 @@ export function ManagementReportPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [preparing, setPreparing] = useState(false);
+  // V125 FR-125-26: Prepare a report opens a look at it first; nothing is saved before Continue.
+  const [reviewing, setReviewing] = useState(false);
+  const [reviewError, setReviewError] = useState('');
   const [savedReports, setSavedReports] = useState<SavedReport[]>([]);
   const [reloads, setReloads] = useState(0);
   // V50 FR-50-14: a "needs attention" task, step or goal opens here, in the drawer.
@@ -90,21 +95,37 @@ export function ManagementReportPage() {
     setSearchParams(next, { replace: true });
   }
 
+  function changeTab(next: ReportTab) {
+    update({ tab: next === 'summary' ? '' : next });
+  }
+
   /** A comparison only holds within one scope (RM-FR-32), so changing the scope drops it. */
   function changeFilter(next: ReportFilter) {
     const sameScope = next.dreamId === filter.dreamId && next.areaId === filter.areaId;
     update(filterToSearch(sameScope ? next : { ...next, compareTo: undefined }));
   }
 
-  /** V50 FR-50-09, FR-50-12: a report in progress from this view, with last time's sections and language. */
-  async function prepare() {
+  function review() {
+    setReviewError('');
+    setReviewing(true);
+  }
+
+  /**
+   * V50 FR-50-09, FR-50-12: a report in progress from this view, with last time's sections and language; or, V125
+   * FR-125-29, the one that is already there.
+   */
+  async function prepare(existing: SavedReport | null) {
     if (!token) return;
+    if (existing) {
+      navigate(preparePath(existing));
+      return;
+    }
     setPreparing(true);
-    setError('');
+    setReviewError('');
     try {
       navigate(preparePath(await prepareReport(token, filter, language)));
     } catch (prepareError) {
-      setError(prepareError instanceof Error ? prepareError.message : tr('Unable to save the report.'));
+      setReviewError(prepareError instanceof Error ? prepareError.message : tr('Unable to save the report.'));
       setPreparing(false);
     }
   }
@@ -119,9 +140,9 @@ export function ManagementReportPage() {
   return (
     <PageSection
       title={tr('Management Report')}
-      subtitle={tr('How your plan is doing, as a short briefing. Prepare a report to send it to a manager, sponsor or mentor.')}
+      subtitle={tr('See how your plan is doing, and prepare a report for a manager, sponsor or mentor.')}
       actions={(
-        <Button onClick={() => void prepare()} disabled={preparing || !report}>{preparing ? tr('Preparing…') : tr('Prepare a report')}</Button>
+        <Button onClick={review} disabled={!report}>{tr('Prepare a report')}</Button>
       )}
     >
       {/* V37 (D-37-3): the Vision Map pages share one tab bar. */}
@@ -137,6 +158,7 @@ export function ManagementReportPage() {
             {picker}
           </ReportControls>
         )}
+        end={<ReportViewSwitch tab={tab} onTabChange={changeTab} />}
       />
 
       {error && <ErrorMessage message={error} />}
@@ -147,20 +169,24 @@ export function ManagementReportPage() {
           report={report}
           filter={filter}
           tab={tab}
-          onTabChange={(next: ReportTab) => update({ tab: next === 'summary' ? '' : next })}
+          onTabChange={changeTab}
           loadRows={(rowsLanguage) => getReportRows(token, filter, rowsLanguage)}
           reloadKey={`${filterKey}|${reloads}`}
           token={token}
-          compareChooser={picker}
+          compareChooser={comparable.length > 0 ? picker : undefined}
+          comparisonHint={tr('Finalise a report to see next time what changed.')}
           onOpenRecord={(kind, id) => recordDrawer.open(kind, id)}
           exportPointer={(
-            <Alert severity="info" sx={{ mt: 1.5 }} action={(
-              <Button variant="secondary" onClick={() => void prepare()} disabled={preparing || !report}>{tr('Prepare a report')}</Button>
-            )}>
-              {tr('To send this, use Prepare a report. Files and links come from a report you can check first.')}
-            </Alert>
+            <Typography component="p" className="no-print" sx={{ m: 0, mt: 2, fontSize: 'var(--font-body-sm)', color: 'var(--text-secondary)' }}>
+              {tr('Check the report before you share a file or link.')}{' '}
+              <Button variant="text" onClick={review} disabled={!report}>{tr('Prepare a report')}</Button>
+            </Typography>
           )}
         />
+      )}
+      {reviewing && report && (
+        <ReportReviewDialog report={report} existing={reportInProgress(savedReports, filter)} busy={preparing} error={reviewError}
+          onContinue={(existing) => void prepare(existing)} onClose={() => setReviewing(false)} />
       )}
       {recordDrawer.drawer}
     </PageSection>

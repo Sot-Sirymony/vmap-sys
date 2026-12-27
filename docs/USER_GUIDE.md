@@ -615,6 +615,30 @@ report in progress cannot be shared yet: finalise it first.
 **Files.** File names keep your report's name in any language, Khmer included, with `_` for spaces and the date at
 the end.
 
+## Management Report: the new Summary (V125)
+
+The Summary has a new layout. The figures and the health rules did not change.
+
+1. **The line under the tabs** says what the report covers. **Change** opens the choices. **Summary** and **Details** are at
+   its right end.
+2. **Executive summary**: a headline with the worst news first ("1 of 3 goals is off track, 1 is at risk"), what is overdue
+   and what needs a decision, and how many goals are on track, at risk, off track and done. Goals without a target date
+   are named here, because their progress cannot be checked against time.
+3. **Five key numbers.** Overdue and blocked are red only when there are any; press them to open the list.
+4. **Needs attention** and **Goal health** show the five most urgent; **Show all** shows the rest. **Health definitions**
+   explains each word. On a phone, Needs attention comes before the numbers.
+5. **Compare** appears beside them when you have a final report on the same scope.
+6. **This month** (or your period): what happened, and **Charts**.
+7. **Goal details**: every goal. With two or more, choose one in **All goals**; this changes only the table.
+
+**Prepare a report** first shows **Review before sharing**: the report as a reader sees it. Nothing is saved yet.
+- **Continue** makes the report in progress and opens its four steps.
+- If you already have one in progress with the same scope, period and filters, **Continue the one from** its date is
+  offered first, and **Start a new one** beside it.
+- **Print or save as PDF** prints what you see. Each sheet says **In progress**, because the figures are not fixed.
+
+You can also print the page itself: it comes out on white, with every goal and without menus or buttons.
+
 ## Management Report and Reports (V50)
 
 V50 makes the report read like a short briefing and gives one path from "how is my plan?" to a report someone can

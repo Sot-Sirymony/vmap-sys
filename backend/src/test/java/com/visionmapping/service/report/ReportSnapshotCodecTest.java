@@ -61,7 +61,7 @@ class ReportSnapshotCodecTest {
         Snapshot snapshot = sample();
         assertThat(codec.json(snapshot)).doesNotContain("executiveSummary");
         ManagementReportResponse withSentences = ExecutiveSummary.attach(snapshot.report(), snapshot.summary(), "en");
-        assertThat(withSentences.executiveSummary()).containsExactly("0 goals on track, 0 at risk, 1 off track, 0 done.",
+        assertThat(withSentences.executiveSummary()).containsExactly("The goal is off track.",
                 "1 task overdue.", "1 item needs a decision or support.");
         // The sentences travel with a comparison, and the Summary without them is the stored one.
         assertThat(withSentences.withComparison(null).executiveSummary()).hasSize(3);

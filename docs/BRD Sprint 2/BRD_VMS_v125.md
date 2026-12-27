@@ -24,7 +24,7 @@
 > **Pictures and prototype:** [assets/v125](assets/v125). The names in this copy of the prototype were replaced with
 > invented ones, because the repository is public and the original held real work items. Its figures are unchanged.
 >
-> **Document ID:** BRD_VMS_v125 · **Status:** Draft. D-125-1 to D-125-8 are open; nothing is built ·
+> **Document ID:** BRD_VMS_v125 · **Status:** In build. D-125-1 to D-125-8 are answered with **A** (27 Dec 2026) ·
 > **Date:** 27 Dec 2026
 
 ---
@@ -190,14 +190,14 @@ and dark, English and Khmer.
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-125-1 | How much to build? | **A.** All, in five building phases. **B.** Only the corrections and the new look (phases 2 and 3). | **A** | |
-| D-125-2 | Which colours and font for the page? | **A.** The person's interface style and font, as on the Map (D-122-2). The default blue, `#2855D9`, is already close. **B.** The prototype's colours and Inter, on this page only. | **A**: with B the report differs from the Map, and Khmer needs a second font | |
-| D-125-3 | In which order do the parts stand? | **A.** The prototype's order; but when something needs attention, that card comes before Goal health, and on a phone before the numbers. **B.** Always the prototype's order. **C.** Today's order (V50) with the new look. | **A**: on a phone the prototype puts Needs attention 1,182 px down | |
-| D-125-4 | Where does the new headline stand? | **A.** On the page and in every file and shared view, from one place on the server. **B.** Only on the page; files keep today's sentence. | **A**: what you read before sending is what the reader gets (V50). Files made later from an old final report get the new sentence too; their figures do not change | |
-| D-125-5 | What does **Prepare a report** do? | **A.** It opens the review window. Nothing is saved yet; there you print, or go on to the four steps of today. **B.** It makes a saved report at once, as today. **C.** As in the prototype: review, then a file straight away; the four steps go. | **A**: the review you ask for, no unwanted reports, and own words and fixed figures stay | |
-| D-125-6 | Is there an HTML file? | **A.** Yes, as a fourth format beside PDF, PowerPoint and Excel, for finalised reports. **B.** No; the share link and the PDF do this. **C.** Yes, straight from the live page. | **A**: it follows the rule of V50 that files come from a checked report. Some mail systems block HTML attachments; PDF stays first | |
-| D-125-7 | Does the report say that goals have no target date? | **A.** Yes, one line in the summary card. **B.** No, as today. | **A**: "All goals are on track" sounds checked against time when it is not | |
-| D-125-8 | Which colours do the health words have? | **A.** Own colours, as in the prototype: On track green, At risk amber, Off track red, Done blue. **B.** At risk and Off track keep the colours of Blocked and Declined. | **A**: with B they look the same (P-3) | |
+| D-125-1 | How much to build? | **A.** All, in five building phases. **B.** Only the corrections and the new look (phases 2 and 3). | **A** | **A** (27 Dec 2026) |
+| D-125-2 | Which colours and font for the page? | **A.** The person's interface style and font, as on the Map (D-122-2). The default blue, `#2855D9`, is already close. **B.** The prototype's colours and Inter, on this page only. | **A**: with B the report differs from the Map, and Khmer needs a second font | **A** (27 Dec 2026) |
+| D-125-3 | In which order do the parts stand? | **A.** The prototype's order; but when something needs attention, that card comes before Goal health, and on a phone before the numbers. **B.** Always the prototype's order. **C.** Today's order (V50) with the new look. | **A**: on a phone the prototype puts Needs attention 1,182 px down | **A** (27 Dec 2026) |
+| D-125-4 | Where does the new headline stand? | **A.** On the page and in every file and shared view, from one place on the server. **B.** Only on the page; files keep today's sentence. | **A**: what you read before sending is what the reader gets (V50). Files made later from an old final report get the new sentence too; their figures do not change | **A** (27 Dec 2026) |
+| D-125-5 | What does **Prepare a report** do? | **A.** It opens the review window. Nothing is saved yet; there you print, or go on to the four steps of today. **B.** It makes a saved report at once, as today. **C.** As in the prototype: review, then a file straight away; the four steps go. | **A**: the review you ask for, no unwanted reports, and own words and fixed figures stay | **A** (27 Dec 2026) |
+| D-125-6 | Is there an HTML file? | **A.** Yes, as a fourth format beside PDF, PowerPoint and Excel, for finalised reports. **B.** No; the share link and the PDF do this. **C.** Yes, straight from the live page. | **A**: it follows the rule of V50 that files come from a checked report. Some mail systems block HTML attachments; PDF stays first | **A** (27 Dec 2026) |
+| D-125-7 | Does the report say that goals have no target date? | **A.** Yes, one line in the summary card. **B.** No, as today. | **A**: "All goals are on track" sounds checked against time when it is not | **A** (27 Dec 2026) |
+| D-125-8 | Which colours do the health words have? | **A.** Own colours, as in the prototype: On track green, At risk amber, Off track red, Done blue. **B.** At risk and Off track keep the colours of Blocked and Declined. | **A**: with B they look the same (P-3) | **A** (27 Dec 2026) |
 
 ## 6. Functional Requirements
 

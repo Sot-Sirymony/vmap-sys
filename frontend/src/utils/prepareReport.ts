@@ -32,6 +32,28 @@ export async function prepareReport(token: string, filter: ReportFilter, languag
   return created;
 }
 
+const sameChoices = (first: readonly string[] = [], second: readonly string[] = []) =>
+  [...first].sort((a, b) => a.localeCompare(b)).join(',') === [...second].sort((a, b) => a.localeCompare(b)).join(',');
+
+/**
+ * V125 FR-125-29: the newest report in progress with exactly this scope, period and these filters, so a second press goes on
+ * with it instead of leaving a copy behind. The comparison may differ: it can be changed in the report.
+ */
+export function reportInProgress(reports: SavedReport[], filter: ReportFilter): SavedReport | null {
+  const kind = filter.dreamId ? 'DREAM' : filter.areaId ? 'AREA' : 'ALL';
+  const period = filter.period ?? 'THIS_MONTH';
+  return lastReport(reports.filter((report) => report.status === 'DRAFT' && !report.archived
+    && report.scopeKind === kind
+    && (kind !== 'DREAM' || report.dreamId === filter.dreamId)
+    && (kind !== 'AREA' || report.areaId === filter.areaId)
+    && report.periodKind === period
+    && (period !== 'CUSTOM' || (report.periodFrom === filter.from && report.periodTo === filter.to))
+    && sameChoices(report.filters?.priorities, filter.priorities)
+    && sameChoices(report.filters?.healths, filter.healths)
+    && (report.filters?.owner ?? '') === (filter.owner ?? '')
+    && (report.filters?.includeCompleted ?? true) === (filter.includeCompleted ?? true)));
+}
+
 /**
  * V50 FR-50-13: "Prepare this month's report" from the reminder: a copy of
  * the latest final report for the next period (same scope, period length,

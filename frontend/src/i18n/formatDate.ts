@@ -38,6 +38,20 @@ export function shortDate(iso: string) {
   return formatDate(new Date(iso.length === 10 ? `${iso}T00:00:00` : iso));
 }
 
+/**
+ * V125 (FR-125-21): two ISO dates as one range with the year once: "Dec 1 – 27, 2026", "Nov 3 – Dec 2, 2026". Khmer puts the
+ * day first. A range over New Year names both years; one day is one date.
+ */
+export function formatDateRange(from: string, to: string) {
+  const [first, last] = [from, to].map((iso) => new Date(`${iso}T00:00:00`));
+  const end = formatDate(last, { year: true });
+  if (from === to) return end;
+  if (first.getFullYear() !== last.getFullYear()) return `${formatDate(first, { year: true })} – ${end}`;
+  if (first.getMonth() !== last.getMonth()) return `${formatDate(first, { year: false })} – ${end}`;
+  return currentLanguage() === 'km' ? `${first.getDate()} – ${end}`
+    : `${formatDate(first, { year: false })} – ${last.getDate()}, ${last.getFullYear()}`;
+}
+
 /** V31 v1 step 3: a month and year, such as "Apr 2027" or "មេសា 2027". */
 export function formatMonth(date: Date) {
   if (currentLanguage() === 'km') {
