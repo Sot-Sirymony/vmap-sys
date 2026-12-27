@@ -48,7 +48,7 @@ Implements [BRD 128.0.0](BRD%20Sprint%202/BRD_VMS_v128.md). No migration, API or
 
 ---
 
-## 114.0.0 — Signing in, your language, and connecting Claude (phases 2 and 3 built; Khmer review and UAT to do)
+## 114.0.0 — Signing in, your language, and connecting Claude (built; Khmer review and UAT to do)
 
 Implements [BRD 114.0.0](BRD%20Sprint%202/BRD_VMS_v114.md) with option A of D-114-1 to D-114-6. No migration, no new library.
 
@@ -81,6 +81,17 @@ Implements [BRD 114.0.0](BRD%20Sprint%202/BRD_VMS_v114.md) with option A of D-11
 - The wanted page and **Remember me** stay through a cancel at Google, an ended two-step question and the other ways to sign in.
 - When VMS cannot be reached, a signed-in person is told so instead of getting the sign-in form. It tries again by itself.
 - With password sign-in off, Sign in names the ways that are really offered.
+
+**Phase 4: connecting Claude**
+
+- A **question from Claude** is not lost any more: every way to sign in leads to **Allow Claude?** while one waits in the tab,
+  also after making an account. Sign in and Create account say "Sign in to connect Claude."
+- It is used once: forgotten after an answer, when it is too old, and at sign-out. **Use another account** signs out and keeps it.
+- **Allow Claude?** shows the email address of the account. A question older than 10 minutes says what to do, with **Go to
+  Today** and **How to use VMS in Claude**. **Cancel** is now **Don't allow**; with the connector off, **Back to Claude**.
+- **Use VMS in Claude** opens with the four steps and five examples. Four topics are folded, with every text of before. Each
+  example has **Copy**; when copying is not possible, the text is marked. The page says since when Claude is connected, or that
+  the connector is off, and offers **Try again** for a part that could not be loaded.
 
 ---
 

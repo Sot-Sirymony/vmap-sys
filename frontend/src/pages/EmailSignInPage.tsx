@@ -13,6 +13,7 @@ import { currentLanguage, tr } from '../i18n/translate';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { continueEmailSignIn } from '../utils/continueEmailSignIn';
 import { readDeviceToken } from '../utils/deviceToken';
+import { waitingConnectPath } from '../utils/connectRequest';
 import { emailBrowserId } from '../utils/emailBrowserId';
 import { readSignInWay } from '../utils/signInWay';
 import type { Problem } from '../utils/problem';
@@ -49,7 +50,10 @@ export function EmailSignInPage() {
     setLoading(true);
     try {
       const answer = await requestEmailSignIn({
-        email: email.trim(), rememberMe: remember, returnPath: from, browserId: emailBrowserId(), language: currentLanguage(),
+        email: email.trim(), rememberMe: remember, 
+        // V114 (FR-114-28): the link in the email opens another tab, which does not have the question from Claude.
+        returnPath: waitingConnectPath() ?? from,
+        browserId: emailBrowserId(), language: currentLanguage(),
       });
       setSent(answer.message);
       setResendIn(answer.resendAfterSeconds || RESEND_AFTER_SECONDS);

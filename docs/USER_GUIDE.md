@@ -2562,6 +2562,9 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
 - **Forgot password?** keeps the address you typed. When a link in an email is too old, the page says so and gives you the way to
   a new one.
 - When Vision Map cannot be reached, you stay signed in on your device. Wait, or press **Try again**.
+- When you connect Claude and have to sign in or make an account first, VMS brings you back to **Allow Claude?** by itself. Wrong
+  account? Press **Use another account** there. Answer within 10 minutes; after that, choose Connect again in Claude.
+- **Use VMS in Claude** has examples to copy: press **Copy** and paste into Claude.
 
 ## Roadmap (V128)
 

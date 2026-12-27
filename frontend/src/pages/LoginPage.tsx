@@ -15,6 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { tr } from '../i18n/translate';
 import { markBiometricOfferDue } from '../utils/biometricOfferDue';
+import { waitingConnectPath } from '../utils/connectRequest';
 import { continueSignIn } from '../utils/continueSignIn';
 import { readDeviceToken } from '../utils/deviceToken';
 import { ICON_SIZE } from '../design/sizes';
@@ -48,6 +49,8 @@ export function LoginPage() {
   // V114 (FR-114-24): the wanted page, "Remember me" and the typed address come back from the other ways in.
   const way = readSignInWay(state);
   const { from } = way;
+  // V114 (FR-114-29): why the person is here, when Claude sent them.
+  const [forClaude] = useState(() => waitingConnectPath() !== null);
   const [email, setEmail] = useState(registeredEmail ?? way.email ?? rememberedEmail);
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(way.remember);
@@ -106,7 +109,7 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout subtitle={tr('Sign in to continue')}>
+    <AuthLayout subtitle={forClaude ? tr('Sign in to connect Claude.') : tr('Sign in to continue')}>
       {showNotice && notice && <MuiAlert severity={state?.sessionExpired ? 'info' : 'success'}>{notice}</MuiAlert>}
       {/* V91 (FR-91-25): above the other ways in when everyone may use it. */}
       {methods.biometric === 'EVERYONE' && <BiometricSignInSection remember={remember} from={from} divider={tr('or')} />}

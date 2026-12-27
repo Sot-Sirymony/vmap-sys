@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { api, createSeedAccount, deleteSeedAccount, expectNoAccessibilityViolations, expectNoSidewaysScroll, signIn, type Seed } from './support';
+import { api, createSeedAccount, deleteSeedAccount, expectNoAccessibilityViolations, expectNoSidewaysScroll, fillSignIn, signIn, smallControls, type Seed } from './support';
 
 /** BRD 114: signing in, the language of a person and connecting Claude, against the real API. */
 
@@ -132,5 +132,68 @@ test('a new password shows its rules first and a difference at the second field,
   await expectNoSidewaysScroll(page);
   await expectNoAccessibilityViolations(page);
   await shot(page, 'km-register-different');
+  await context.close();
+});
+
+test('a question from Claude waits through a new account, and is asked for the person who signs in', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'km-KH', viewport: PHONE });
+  const page = await context.newPage();
+  const key = 'e2eQuestionFromClaude0123456789abcdefghijkl';
+  await page.route(`**/api/connector/requests/${key}`, (route) => route.fulfill({ json: {
+    appName: 'Claude', scopes: ['plan.read', 'plan.write', 'reflections', 'offline_access'], redirectHost: 'claude.ai',
+    expiresAt: new Date(Date.now() + 600_000).toISOString(), allowed: true, notAllowedReason: null,
+  } }));
+  await page.goto(`/connect?request=${key}`);
+  await expect(page.getByText('ចូលដើម្បីភ្ជាប់ Claude។')).toBeVisible();
+  await page.locator('a[href="/register"]').click();
+  await expect(page.getByText('ចូលដើម្បីភ្ជាប់ Claude។')).toBeVisible();
+  await expectNoAccessibilityViolations(page);
+
+  const email = `from-claude-${Date.now()}@example.invalid`;
+  await page.locator('#register-name').fill('From Claude');
+  await page.locator('#register-email').fill(email);
+  await page.locator('#register-password').fill(PASSWORD);
+  await page.locator('#register-confirm-password').fill(PASSWORD);
+  await page.locator('button[type=submit]').click();
+  await expect(page.locator('#login-email')).toHaveValue(email);
+  await page.locator('#login-password').fill(PASSWORD);
+  await page.locator('button[type=submit]').click();
+
+  await expect(page.getByRole('button', { name: 'មិនអនុញ្ញាត' })).toBeVisible();
+  await expect(page.getByText(email)).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await expectNoAccessibilityViolations(page);
+  await shot(page, 'km-connect');
+
+  await page.getByRole('button', { name: 'ប្រើគណនីផ្សេង' }).click();
+  await expect(page.locator('#login-email')).toBeVisible();
+  await expect(page.getByText('ចូលដើម្បីភ្ជាប់ Claude។')).toBeVisible();
+  await fillSignIn(page, seed.email);
+  await expect(page).toHaveURL(/\/connect/);
+  await expect(page.getByText(seed.email)).toBeVisible();
+  await context.close();
+});
+
+test('Use VMS in Claude: steps first on a phone, the rest folded, and nothing wider than the page', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'en-US', viewport: PHONE });
+  const page = await context.newPage();
+  await page.route('**/api/connector/status', (route) => route.fulfill({ json: {
+    available: true, mcpUrl: 'https://vms.example/mcp', recentChanges: [],
+    apps: [{ id: 1, appName: 'Claude', scopes: ['plan.read'], connectedAt: '2026-12-01T08:00:00Z', lastUsedAt: null }],
+  } }));
+  await signIn(page, seed.email);
+  await page.goto('/connect/claude');
+  const lastStep = page.getByText(/choose Allow\./);
+  await expect(lastStep).toBeVisible();
+  const bottom = await lastStep.evaluate((element) => element.getBoundingClientRect().bottom + window.scrollY);
+  expect(bottom).toBeLessThanOrEqual(PHONE.height * 2);
+  await shot(page, 'en-claude-help');
+  expect(await smallControls(page)).toEqual([]);
+  for (const topic of ['More examples', 'What Claude can and cannot do', 'Everything Claude can reach', 'Privacy and disconnecting']) {
+    await page.getByRole('button', { name: topic }).click();
+  }
+  await expect(page.getByRole('heading', { name: 'Never reachable, and why' })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await expectNoAccessibilityViolations(page);
   await context.close();
 });

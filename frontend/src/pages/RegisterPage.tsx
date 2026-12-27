@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+import MuiAlert from '@mui/material/Alert';
 import { register } from '../api/authApi';
 import { AuthField } from '../components/common/AuthField';
 import { ProblemMessage } from '../components/common/ProblemMessage';
@@ -8,6 +9,8 @@ import { NewPasswordFields } from '../components/auth/NewPasswordFields';
 import { useOfferedSignInMethods } from '../hooks/useOfferedSignInMethods';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { tr } from '../i18n/translate';
+import { waitingConnectPath } from '../utils/connectRequest';
+import { readSignInWay } from '../utils/signInWay';
 import type { Problem } from '../utils/problem';
 
 export function RegisterPage() {
@@ -27,6 +30,9 @@ export function RegisterPage() {
   const navigate = useNavigate();
   // V114 (FR-114-24): the wanted page waits on Sign in while the person looks here.
   const cameFrom = useLocation().state as unknown;
+  const { from } = readSignInWay(cameFrom);
+  // V114 (FR-114-29): why the person is here, when Claude sent them.
+  const [forClaude] = useState(() => waitingConnectPath() !== null);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -50,7 +56,7 @@ export function RegisterPage() {
       //
       // The token in the response is deliberately dropped. Registering proves
       // the account exists, not that whoever filled the form can sign in to it.
-      navigate('/login', { replace: true, state: { registeredEmail: email } });
+      navigate('/login', { replace: true, state: { registeredEmail: email, from } });
     } catch (error) {
       setError({ error: error, fallback: 'Registration failed.' });
     } finally {
@@ -60,9 +66,10 @@ export function RegisterPage() {
 
   return (
     <AuthLayout subtitle={tr('Create your account')}>
+      {forClaude && <MuiAlert severity="info">{tr('Sign in to connect Claude.')}</MuiAlert>}
       {/* V14 (GA-FR-22): a new account made with Google keeps its session, like signing up does. */}
       <GoogleSignInSection
-        onClick={() => navigate('/oauth/google', { state: { from: '/', remember: true } })}
+        onClick={() => navigate('/oauth/google', { state: { from, remember: true } })}
         divider={methods.password ? tr('or') : undefined}
       />
       {!methods.password && (

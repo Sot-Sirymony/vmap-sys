@@ -44,4 +44,15 @@ describe('RegisterPage (V24 SA-FR-11)', () => {
     renderPage(<RegisterPage />, { route: '/register', auth: { token: null, user: null } });
     expect(await screen.findByText('Sign-up is turned off. Ask your program admin for an invitation.')).toBeInTheDocument();
   });
+
+  it('V114 (FR-114-29): says why the person is here while a question from Claude waits', async () => {
+    vi.mocked(securityAccessApi.getOfferedSignInMethods).mockResolvedValue({ password: true, google: false });
+    sessionStorage.setItem('vms.connectRequest', 'abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG');
+    try {
+      renderPage(<RegisterPage />, { route: '/register', auth: { token: null, user: null } });
+      expect(await screen.findByText('Sign in to connect Claude.')).toBeInTheDocument();
+    } finally {
+      sessionStorage.clear();
+    }
+  });
 });

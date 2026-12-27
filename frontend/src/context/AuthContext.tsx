@@ -7,6 +7,7 @@ import { forgetOtherPersonsDevice, forgetThisDevice } from '../utils/deviceNotif
 import type { AuthResponse, AuthState, AuthUser } from '../types/auth';
 import type { AppearancePreferences } from '../types/preferences';
 import { adoptAccountLanguage, forgetLanguageChoice } from '../i18n/languageChoice';
+import { forgetConnectRequest } from '../utils/connectRequest';
 import { clearAllDrafts } from '../utils/sessionDrafts';
 
 export type AuthContextValue = AuthState & {
@@ -199,6 +200,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearAllDrafts();
     resetSidebarVisibility();
     forgetLanguageChoice(!expired);
+    if (!expired) forgetConnectRequest();
     tokenRef.current = null;
     signIn.current = null;
     setHeldToken(null);

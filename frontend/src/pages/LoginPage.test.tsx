@@ -173,4 +173,15 @@ describe('LoginPage', () => {
     await waitFor(() => expect(auth.setSession).toHaveBeenCalledWith(session, false));
     await waitFor(() => expect(currentLocation()).toBe('/goals/5?tab=steps'));
   });
+
+  it('V114 (FR-114-29): says why the person is here while a question from Claude waits', async () => {
+    vi.mocked(securityAccessApi.getOfferedSignInMethods).mockResolvedValue({ password: true, google: false });
+    sessionStorage.setItem('vms.connectRequest', 'abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG');
+    try {
+      renderPage(<LoginPage />, { route: '/login', auth: { token: null, user: null } });
+      expect(await screen.findByText('Sign in to connect Claude.')).toBeInTheDocument();
+    } finally {
+      sessionStorage.clear();
+    }
+  });
 });

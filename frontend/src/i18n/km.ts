@@ -9186,4 +9186,16 @@ export const km: Record<string, string> = {
   'Password sign-in is turned off. Sign in with {ways}.': 'ការចូលដោយពាក្យសម្ងាត់ត្រូវបានបិទ។ សូមចូលដោយ {ways}។',
   'Password sign-in is turned off. Ask your program admin for help.': 'ការចូលដោយពាក្យសម្ងាត់ត្រូវបានបិទ។ សូមសុំជំនួយពីអ្នកគ្រប់គ្រងកម្មវិធីរបស់អ្នក។',
   'Vision Map cannot be reached. You are still signed in on this device.': 'មិនអាចភ្ជាប់ទៅ Vision Map បានទេ។ អ្នកនៅតែចូលនៅលើឧបករណ៍នេះ។',
+  // V114 phase 4: connecting Claude.
+  'Sign in to connect Claude.': 'ចូលដើម្បីភ្ជាប់ Claude។',
+  'Use another account': 'ប្រើគណនីផ្សេង',
+  'This question from Claude is older than 10 minutes. Go back to Claude and choose Connect again.': 'សំណួរនេះពី Claude មានអាយុលើសពី 10 នាទីហើយ។ សូមត្រឡប់ទៅ Claude ហើយជ្រើសរើស Connect ម្តងទៀត។',
+  'Don\'t allow': 'មិនអនុញ្ញាត',
+  'Back to Claude': 'ត្រឡប់ទៅ Claude',
+  '{app} is connected since {date}.': '{app} បានភ្ជាប់តាំងពី {date}។',
+  'More examples': 'ឧទាហរណ៍បន្ថែម',
+  'What Claude can and cannot do': 'អ្វីដែល Claude អាច និងមិនអាចធ្វើបាន',
+  'This part could not be loaded.': 'មិនអាចផ្ទុកផ្នែកនេះបានទេ។',
+  'Copy: {text}': 'ចម្លង៖ {text}',
+  'Could not copy. The text is marked, so you can copy it yourself.': 'មិនអាចចម្លងបានទេ។ អត្ថបទត្រូវបានគូសចំណាំ ដើម្បីឱ្យអ្នកចម្លងវាដោយខ្លួនឯង។',
 };
