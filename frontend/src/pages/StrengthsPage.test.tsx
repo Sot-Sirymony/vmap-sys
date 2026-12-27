@@ -206,7 +206,7 @@ describe('StrengthsPage (V8.1 Strengths and Gaps, simplified by V79)', () => {
     expect(form.getByRole('textbox', { name: /Possible blocker/ })).toHaveValue('I give up when progress is slow.');
     expect(form.getByRole('textbox', { name: /How it shows up/ })).toHaveValue('Stopped two courses halfway');
     expect(form.getByRole('textbox', { name: /Short practice/ })).toHaveValue('');
-    expect(form.getByRole('combobox', { name: 'Linked chain' })).toHaveTextContent('Giving up too soon');
+    expect(form.getByRole('combobox', { name: 'Linked barrier' })).toHaveTextContent('Giving up too soon');
 
     await userEvent.type(form.getByRole('textbox', { name: /Short practice/ }), 'Never miss twice');
     await userEvent.click(form.getByRole('button', { name: 'Move it' }));

@@ -419,7 +419,7 @@ export function InnerStage({ content, token, dreamId, dreamTitle = '', today = n
           <Typography variant="caption" color="text.secondary">
             {tr('This is a practice, not a diagnosis. If something feels heavy, talk to your coach or someone you trust.')}{' '}
             <Link href={dreamId === undefined ? '/assessment' : `/assessment?from=build&dreamId=${dreamId}`} target="_blank" rel="noopener">
-              {tr('More about the six chains')}
+              {tr('More about the six barriers')}
             </Link>
           </Typography>
         </>

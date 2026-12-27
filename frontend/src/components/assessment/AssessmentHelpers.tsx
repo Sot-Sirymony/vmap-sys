@@ -20,6 +20,13 @@ import { CHAIN_LABELS, chainScore } from '../../utils/chains';
 import { SuggestionRating } from '../ai/SuggestionRating';
 
 
+/** V107 (FR-107-27): the quick check leads here. */
+export const PRACTICE_ID = 'practise-this-week';
+
+const weakIn = (take: ChainAssessment) => (Object.keys(CHAIN_LABELS) as ChainScoreKey[]).filter((key) => (chainScore(take, key) ?? 6) <= 3);
+
+export const hasPractice = (take: ChainAssessment) => weakIn(take).length > 0;
+
 type Practice = { chainKey: ChainScoreKey; score: number; practice: string; habit: string };
 
 /**
@@ -43,7 +50,7 @@ export function PracticeCard({ token, latest }: Readonly<{ token: string; latest
   }, [token]);
 
   // V17 BL-FR-30: the current six chains; a chain this take did not measure has no practice.
-  const weak = (Object.keys(CHAIN_LABELS) as ChainScoreKey[]).filter((key) => (chainScore(latest, key) ?? 6) <= 3);
+  const weak = weakIn(latest);
   if (weak.length === 0) {
     return null;
   }
@@ -79,7 +86,7 @@ export function PracticeCard({ token, latest }: Readonly<{ token: string; latest
   }
 
   return (
-    <Card component="section" aria-label={tr('Practise this week')}>
+    <Card component="section" id={PRACTICE_ID} tabIndex={-1} aria-label={tr('Practise this week')} sx={{ scrollMarginTop: 80 }}>
       <CardHeader title={tr('Practise this week')} subheader={tr('One small practice for each barrier you scored 3 or less.')} />
       <CardContent>
         {!practices && (

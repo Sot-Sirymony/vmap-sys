@@ -8,9 +8,11 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { getWorkStyleProfile, submitWorkStyleAssessment } from '../api/workStyleProfileApi';
 import { Button } from '../components/common/Button';
+import { CheckFooter, NotTherapyLine, questionId, ResumeCheck, WayOn } from '../components/growth/CheckProgress';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
 import { useAuth } from '../context/AuthContext';
+import { useKeptAnswers } from '../hooks/useKeptAnswers';
 import type { WorkStyleProfile } from '../types/vision';
 import { ARCHETYPE_GUIDANCE, QUIZ_ITEMS, scoreAssessment, workStyleArchetypeLabels } from '../utils/workStyleAssessment';
 import { PageSection } from './PageSection';
@@ -18,6 +20,9 @@ import { currentLanguage, tr } from '../i18n/translate';
 import Box from '@mui/material/Box';
 import { HelpWithThis, PageAssistantProvider, PageHelpButton } from '../components/ai/page-assistant/PageAssistant';
 import { AiUseSwitch, PartnerBalanceCard, StyleResultHelpers } from '../components/workstyle/WorkStyleHelpers';
+
+const COUNT = QUIZ_ITEMS.length;
+const PICKS = ['a', 'b'] as const;
 
 export function WorkStylePage() {
   const { token } = useAuth();
@@ -29,7 +34,9 @@ export function WorkStylePage() {
   // FR-49.1: one-time, retakeable — taking the quiz is an explicit choice,
   // not something a returning user with a profile is dropped into.
   const [taking, setTaking] = useState(false);
-  const [answers, setAnswers] = useState<('a' | 'b' | null)[]>(() => QUIZ_ITEMS.map(() => null));
+  const kept = useKeptAnswers<'a' | 'b'>('work-style', COUNT, PICKS);
+  const { answers, answered: answeredCount } = kept;
+  const [justTaken, setJustTaken] = useState(false);
 
   const load = useCallback(() => {
     if (!token) {
@@ -49,15 +56,12 @@ export function WorkStylePage() {
   useEffect(load, [load]);
 
   function startAssessment() {
-    setAnswers(QUIZ_ITEMS.map(() => null));
     setError('');
     setTaking(true);
   }
 
-  const answeredCount = answers.filter((answer) => answer !== null).length;
-
   async function handleSubmit() {
-    if (!token || answeredCount < QUIZ_ITEMS.length) {
+    if (!token || answeredCount < COUNT) {
       return;
     }
     setSaving(true);
@@ -67,6 +71,8 @@ export function WorkStylePage() {
       const result = await submitWorkStyleAssessment(token, request);
       setProfile(result);
       setTaking(false);
+      kept.forget();
+      setJustTaken(true);
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : tr('Unable to save your work-style profile.'));
     } finally {
@@ -120,6 +126,7 @@ export function WorkStylePage() {
                   <AiUseSwitch token={token} profile={profile} onChange={setProfile} />
                 </>
               )}
+              <WayOn to="/strengths" justTaken={justTaken}>{tr('Go to Strengths & gaps')}</WayOn>
               <Button type="button" variant="secondary" onClick={startAssessment}>{tr('Retake the assessment')}</Button>
             </Stack>
           </CardContent>
@@ -129,17 +136,19 @@ export function WorkStylePage() {
         // V15 (AH-FR-73 to AH-FR-75): partners by style, estimates and working-with tips.
         <Box sx={{ mt: 2 }}><PartnerBalanceCard token={token} /></Box>
       )}
-      {taking && (
+      {taking && kept.paused && <Box sx={{ maxWidth: 640 }}><ResumeCheck check="work-style" kept={kept} count={COUNT} /></Box>}
+      {taking && !kept.paused && (
         <Card sx={{ maxWidth: 640 }}>
           <CardHeader
             title={tr('16 quick picks')}
-            subheader={tr("Pick whichever statement fits you better — there's no wrong answer. {done} of {total} answered.", { done: answeredCount, total: QUIZ_ITEMS.length })}
+            subheader={tr("Pick whichever statement fits you better — there's no wrong answer.")}
           />
           <CardContent>
             <Stack spacing={2}>
               {QUIZ_ITEMS.map((item, index) => (
-                <div className="diligence-row" key={item.a}>
-                  <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <div className="diligence-row" key={item.a} id={questionId('work-style', index)}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Typography variant="body2" color="text.secondary">{tr('Question {number}', { number: index + 1 })}</Typography>
                     <HelpWithThis area={`question:${index + 1}`} title={tr('Question {number}', { number: index + 1 })} />
                   </Box>
                   <ToggleButtonGroup
@@ -147,11 +156,7 @@ export function WorkStylePage() {
                     exclusive
                     fullWidth
                     value={answers[index]}
-                    onChange={(_event, value) => setAnswers((current) => {
-                      const next = [...current];
-                      next[index] = value;
-                      return next;
-                    })}
+                    onChange={(_event, value: 'a' | 'b' | null) => kept.answer(index, value)}
                     aria-label={tr('Question {number}', { number: index + 1 })}
                   >
                     <ToggleButton value="a" sx={{ textAlign: 'left', justifyContent: 'flex-start' }}>
@@ -163,13 +168,16 @@ export function WorkStylePage() {
                   </ToggleButtonGroup>
                 </div>
               ))}
-              <Button type="button" onClick={() => void handleSubmit()} disabled={saving || answeredCount < QUIZ_ITEMS.length}>
-                {saving ? tr('Saving...') : tr('See my result')}
-              </Button>
+              <CheckFooter check="work-style" kept={kept} count={COUNT}>
+                <Button type="button" onClick={() => void handleSubmit()} disabled={saving || answeredCount < COUNT}>
+                  {saving ? tr('Saving...') : tr('See my result')}
+                </Button>
+              </CheckFooter>
             </Stack>
           </CardContent>
         </Card>
       )}
+      <NotTherapyLine />
     </PageSection>
     </PageAssistantProvider>
   );
