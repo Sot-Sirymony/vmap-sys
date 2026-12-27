@@ -99,6 +99,9 @@
     "name" : "Visibility",
     "description" : "Show or hide a plan record; the work is not changed"
   }, {
+    "name" : "Plan moves",
+    "description" : "Move a goal, step or task to another parent, with Undo"
+  }, {
     "name" : "Streamline reviews",
     "description" : "The five-stage Streamline review and its AI help"
   }, {
@@ -19575,6 +19578,164 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/SharedPlanResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan-moves" : {
+      "post" : {
+        "tags" : [ "Plan moves" ],
+        "summary" : "Move a goal to another dream, a step to another goal or a task to another step, at the end",
+        "operationId" : "movePlanItem",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanMove"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanMoveResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan-moves/undo" : {
+      "post" : {
+        "tags" : [ "Plan moves" ],
+        "summary" : "Undo a move: the old parent, the old place and the removed links come back",
+        "operationId" : "undoPlanMove",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanMoveUndo"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanMoveResponse"
                 }
               }
             }
@@ -65083,6 +65244,140 @@
             "format" : "date"
           }
         }
+      },
+      "PlanMove" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "TASK", "STEP", "GOAL", "DREAM", "OBSTACLE", "PARTNER" ]
+          },
+          "itemId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          },
+          "parentId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        },
+        "required" : [ "itemId", "kind", "parentId" ]
+      },
+      "LaterThanParent" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "parentDate" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "MovedParent" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "TASK", "STEP", "GOAL", "DREAM", "OBSTACLE", "PARTNER" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "progressBefore" : {
+            "type" : "number"
+          },
+          "progressAfter" : {
+            "type" : "number"
+          },
+          "reopened" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "PlanMoveResponse" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "TASK", "STEP", "GOAL", "DREAM", "OBSTACLE", "PARTNER" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "parentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "parentTitle" : {
+            "type" : "string"
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "removedLinks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RemovedLink"
+            }
+          },
+          "later" : {
+            "$ref" : "#/components/schemas/LaterThanParent"
+          },
+          "parents" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MovedParent"
+            }
+          },
+          "undo" : {
+            "type" : "string"
+          }
+        }
+      },
+      "RemovedLink" : {
+        "type" : "object",
+        "properties" : {
+          "stepId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "afterStepId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "afterTitle" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PlanMoveUndo" : {
+        "type" : "object",
+        "properties" : {
+          "undo" : {
+            "type" : "string",
+            "maxLength" : 20000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "undo" ]
       },
       "PlanActionRequest" : {
         "type" : "object",

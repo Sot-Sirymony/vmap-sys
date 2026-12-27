@@ -19,7 +19,8 @@
 > reached `main` afterwards; at `8be2bda3` the causes of P-1, P-2 and P-6 were read again in the code and are unchanged.
 >
 > **Document ID:** BRD_VMS_v115 · **Status:** Decisions D-115-1 to D-115-6
-> answered by the product owner (each with option A, 25 Dec 2026); **not built**, waiting for the go-ahead · **Date:** 25 Dec 2026
+> answered by the product owner (each with option A, 25 Dec 2026); building approved 27 Dec 2026: phases 2 and 3 are
+> **built**, phase 4 follows · **Date:** 25 Dec 2026
 
 ---
 

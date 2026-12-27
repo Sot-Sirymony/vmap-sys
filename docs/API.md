@@ -2451,3 +2451,31 @@ Undo answers `{restored, kept}`; `kept` lists records whose date was changed aft
 - Every answer that opens or renews a session has `language`: `en`, `km`, or null when the account has none.
 - `POST /api/admin/users` takes an optional `emailLanguage` (`en`, `km`, `both`) for the invitation email; `both` when left out.
 - `POST /api/admin/users/{id}/invitation` takes an optional body with the same `emailLanguage`.
+
+## Moving in the plan (V115)
+
+`POST /api/v1/plan-moves` puts a goal under another dream, a step under another goal or a task under another step, at the
+end. It is saved completely or not at all, and changes no title, date, status or priority of the moved item.
+
+```json
+{ "kind": "TASK", "itemId": 12, "parentId": 7 }
+```
+
+| Part of the answer | Meaning |
+|---|---|
+| `kind`, `id`, `parentId`, `parentTitle` | What was moved, and where to |
+| `position`, `count` | Its place among its brothers, from 1, and how many there are |
+| `removedLinks` | "Starts after" links that were taken away, as both steps must stand under one goal: `stepId`, `title`, `afterStepId`, `afterTitle` |
+| `later` | `date` and `parentDate` when it ends later than its new parent, else null. Its dates stay |
+| `parents` | The old and the new parent and what is above them: `kind`, `id`, `title`, `progressBefore`, `progressAfter`, `reopened` (a completed one that is In progress again) |
+| `undo` | What to send back to undo the move |
+
+A parent of another person or one that does not exist answers 404. An archived item or parent, and the parent it is under
+already, answer 400 with the reason.
+
+`POST /api/v1/plan-moves/undo` takes `{ "undo": "..." }`, unchanged. It is signed and belongs to one person. It brings back the
+old parent, the old place and the removed links, and answers in the same form with `undo` null. When the item was moved or
+archived since, or its old parent was archived or deleted, nothing is changed and the answer says why.
+
+**Change of behaviour:** `PUT /api/tasks/{id}` with another `stepId` and `PUT /api/goals/{id}` with another `dreamId` now put
+the item at the end of the new parent instead of keeping its old `sortOrder`. `PATCH …/reorder` sets any order.

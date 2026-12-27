@@ -7,6 +7,7 @@ import * as cohortApi from '../../api/cohortApi';
 import * as dreamApi from '../../api/dreamApi';
 import * as goalApi from '../../api/goalApi';
 import * as obstacleApi from '../../api/obstacleApi';
+import * as planMoveApi from '../../api/planMoveApi';
 import * as progressLogApi from '../../api/progressLogApi';
 import * as recordChangeApi from '../../api/recordChangeApi';
 import * as stepApi from '../../api/stepApi';
@@ -15,7 +16,7 @@ import * as visionAreaApi from '../../api/visionAreaApi';
 import { anImpact, counts, mockArchiveApi } from '../../test/archive';
 import { answerEmptyLists } from '../../test/apiMocks';
 import { aDream, aGoal, aStep, aTask, aVisionArea } from '../../test/builders';
-import { renderPage } from '../../test/render';
+import { currentLocation, renderPage } from '../../test/render';
 import { RecordDetail } from './RecordDetail';
 
 vi.mock('../../api/archiveApi');
@@ -23,6 +24,7 @@ vi.mock('../../api/cohortApi');
 vi.mock('../../api/dreamApi');
 vi.mock('../../api/goalApi');
 vi.mock('../../api/obstacleApi');
+vi.mock('../../api/planMoveApi');
 vi.mock('../../api/progressLogApi');
 vi.mock('../../api/recordChangeApi');
 vi.mock('../../api/stepApi');
@@ -109,6 +111,56 @@ describe('RecordDetail (BRD 41 §5.1)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'More actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name }));
   };
+
+  describe('Move to… and the order of the plan (V115)', () => {
+    const moved: planMoveApi.PlanMoveResult = {
+      kind: 'GOAL', id: 3, parentId: 8, parentTitle: 'Write a book', position: 1, count: 1, removedLinks: [], later: null, parents: [], undo: 'signed',
+    };
+    beforeEach(() => {
+      vi.mocked(dreamApi.listDreams).mockResolvedValue([aDream({ id: 2, visionAreaId: 1, title: 'Become a researcher' }), aDream({ id: 8, title: 'Write a book' })]);
+    });
+
+    it('moves a goal to another dream, with Try again after a refusal, and shows it there (AC-115-05)', async () => {
+      vi.mocked(planMoveApi.movePlanItem).mockRejectedValueOnce(new Error('That dream is archived.')).mockResolvedValue(moved);
+      openTask({ kind: 'goal', id: 3 });
+      await choose('Move to…');
+      const window = await screen.findByRole('dialog', { name: 'Move to…' });
+      expect(window).toHaveTextContent('Now under the dream "Become a researcher"');
+      await userEvent.click(within(window).getByRole('button', { name: 'Write a book' }));
+      expect(await screen.findByText('That dream is archived.')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      expect(await screen.findByText('Moved to "Write a book", as goal 1 of 1.')).toBeInTheDocument();
+      expect(planMoveApi.movePlanItem).toHaveBeenLastCalledWith('token', 'goal', 3, 8);
+      await userEvent.click(screen.getByRole('button', { name: 'Show' }));
+      expect(currentLocation()).toBe('/dreams/8?show=goal-3');
+    });
+
+    it.each([['task', 5, 'Now under the step "Search literature"'], ['step', 4, 'Now under the goal "Prepare one concept note"']] as const)(
+      'names the present parent of a %s, and says when there is no other place', async (kind, id, now) => {
+        openTask({ kind, id });
+        await choose('Move to…');
+        const window = await screen.findByRole('dialog', { name: 'Move to…' });
+        expect(window).toHaveTextContent(now);
+        expect(window).toHaveTextContent('There is nowhere else to move it. Completed and archived places are not offered.');
+      });
+
+    it('lists the steps in the order of the plan with number and target date (AC-115-10, FR-115-23)', async () => {
+      vi.mocked(stepApi.listSteps).mockResolvedValue([
+        aStep({ id: 4, code: 'S-004', goalId: 3, title: 'Search literature', sequenceNumber: 2, targetDate: '2030-03-05' }),
+        aStep({ id: 9, code: 'S-009', goalId: 3, title: 'Select a topic', sequenceNumber: 1 }),
+      ]);
+      openTask({ kind: 'goal', id: 3 });
+      const rows = within(await screen.findByRole('table')).getAllByRole('row').slice(1);
+      expect(rows.map((row) => within(row).getAllByRole('cell').slice(0, 3).map((cell) => cell.textContent))).toEqual([
+        ['1', 'S-009', 'Select a topic'], ['2', 'S-004', 'Search literature']]);
+      expect(within(rows[1]).getByText(/Mar 5, 2030/)).toBeInTheDocument();
+    });
+
+    it('lists the due date of the tasks of a step', async () => {
+      openTask({ kind: 'step', id: 4 });
+      expect(within(await screen.findByRole('table')).getByRole('columnheader', { name: 'Due date' })).toBeInTheDocument();
+    });
+  });
 
   it('archives a task with one press and undoes it (V102, FR-102-06, FR-102-09)', async () => {
     vi.mocked(taskApi.archiveTask).mockRejectedValueOnce(new Error('It is still in use.')).mockResolvedValue(undefined);
