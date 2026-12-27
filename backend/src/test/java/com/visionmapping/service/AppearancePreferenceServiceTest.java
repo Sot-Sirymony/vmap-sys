@@ -106,8 +106,8 @@ class AppearancePreferenceServiceTest {
 
         AppearancePreferencesResponse response = service.getMyPreferences();
 
-        assertThat(response.themePreset()).isEqualTo(ThemePreset.FLUENT_SYSTEM);
-        assertThat(response.themeMode()).isEqualTo(ThemeMode.SYSTEM);
+        assertThat(response.themePreset()).isEqualTo(ThemePreset.FLUENT_LIGHT);
+        assertThat(response.themeMode()).isEqualTo(ThemeMode.LIGHT);
         assertThat(response.themeAccent()).isEqualTo(AccentColor.BLUE);
         assertThat(response.uiDensity()).isEqualTo(UiDensity.COMFORTABLE);
         assertThat(response.fontSize()).isEqualTo(FontSize.MEDIUM);
@@ -158,8 +158,8 @@ class AppearancePreferenceServiceTest {
 
         AppearancePreferencesResponse response = service.getMyPreferences();
 
-        assertThat(response.themePreset()).isEqualTo(ThemePreset.FLUENT_SYSTEM);
-        assertThat(response.themeMode()).isEqualTo(ThemeMode.SYSTEM);
+        assertThat(response.themePreset()).isEqualTo(ThemePreset.FLUENT_LIGHT);
+        assertThat(response.themeMode()).isEqualTo(ThemeMode.LIGHT);
         assertThat(response.themeAccent()).isEqualTo(AccentColor.BLUE);
         assertThat(response.uiDensity()).isEqualTo(UiDensity.COMFORTABLE);
         assertThat(response.fontSize()).isEqualTo(FontSize.MEDIUM);

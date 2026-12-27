@@ -69,6 +69,27 @@ describe('ThemeModeProvider (FR-39)', () => {
     vi.useRealTimers();
   });
 
+  /** V127 (FR-127-01, AC-127-02): Light with nothing stored, even on a dark device. */
+  it('starts in Light on a dark device', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    render(<ThemeModeProvider><Probe /></ThemeModeProvider>);
+
+    expect(state()).toBe('FLUENT_LIGHT|light|blue|false|false');
+    expect(document.documentElement.dataset.theme).toBe('light');
+    vi.unstubAllGlobals();
+  });
+
+  /** V127 (FR-127-04): an account that holds System still follows the device. */
+  it('follows a dark device when the account holds System', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    authState.token = 'jwt';
+    authState.appearance = { ...STORED, themePreset: 'FLUENT_SYSTEM', themeMode: 'SYSTEM', themeAccent: 'BLUE' };
+    render(<ThemeModeProvider><Probe /></ThemeModeProvider>);
+
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe('dark'));
+    vi.unstubAllGlobals();
+  });
+
   it('stamps the accessibility attributes only while they are on', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<ThemeModeProvider><Probe /></ThemeModeProvider>);

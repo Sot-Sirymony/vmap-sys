@@ -890,8 +890,8 @@ choose follows you to any browser or device you sign in from.
 
 | Preset | What it is |
 |---|---|
-| Fluent System | Follows your device's light/dark setting (the default) |
-| Fluent Light | Always light, brand blue |
+| Fluent System | Follows your device's light/dark setting |
+| Fluent Light | Always light, brand blue (the default for a new account) |
 | Fluent Dark | Always dark, brand blue |
 | Ocean | Light and teal |
 | Forest | Light and green |
@@ -902,8 +902,8 @@ Change any individual control afterwards and the theme is shown as **Custom** �
 the app won't keep a preset name that no longer describes what you're looking at.
 Pick a preset again to go back to one.
 
-**Mode** — Light, Dark, or System. System follows your device and updates live
-when your device switches.
+**Mode** — Light, Dark, or System. A new account starts in Light. System follows
+your device and updates live when your device switches.
 
 **Accent** — the first colours show in one row; **Show all** shows the rest. The same is true of backgrounds. Every one has been checked for readable contrast in
 both light and dark, so no choice can leave text hard to read.
