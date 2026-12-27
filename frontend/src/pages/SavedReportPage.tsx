@@ -503,7 +503,8 @@ export function SavedReportPage() {
           defaultLanguage={fileLanguage || (isDraft ? undefined : saved.language)} onLanguageChange={setFileLanguage}
           onDownloaded={() => {
             setDownloads((count) => count + 1);
-            markStep({ sent: true });
+            // A draft copy is for the writer; only a final report counts as sent.
+            if (!isDraft) markStep({ sent: true });
           }}
           disabledReason={report?.goals.length === 0 ? tr('Add goals to a dream first; there is nothing to export yet.') : ''} />
       )} />

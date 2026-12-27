@@ -17,6 +17,17 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## Unreleased — A completed step or goal opens again
+
+**Unfinished work no longer hides under a completed step** (rule 11, the other way round). When an unfinished task is added
+to a Completed step, moved into it, made by a repeat, or a done task under it is opened again, the step goes back to In
+progress. Its goal does too when it had no other open step. A step or goal that was completed on purpose while other work
+was open stays Completed, and so does what an imported workbook says is Completed. Undo puts the earlier status back.
+**The same for goals:** an unfinished step that is added, moved in or opened again puts a Completed goal back to In progress.
+No migration.
+
+---
+
 ## 110.0.0 — Looking back and sharing (built; Khmer review and UAT to do)
 
 Implements [BRD 110.0.0](BRD%20Sprint%202/BRD_VMS_v110.md), all phases, with option A of D-110-1 to D-110-6. No migration, no new

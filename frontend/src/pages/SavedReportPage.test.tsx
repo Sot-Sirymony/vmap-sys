@@ -379,6 +379,9 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     expect(screen.getByText('A share link and your coach need a final report.')).toBeInTheDocument();
     await userEvent.click(within(files).getByRole('button', { name: /PDF/ }));
     await waitFor(() => expect(savedReportApi.downloadSavedReport).toHaveBeenCalledWith('token', 3, 'pdf', 'en', expect.anything()));
+    // A draft copy is not yet sending the report.
+    expect(await screen.findByText('Downloaded November_progress.pdf.')).toBeInTheDocument();
+    expect(within(panel).getByRole('listitem', { name: 'Step 4: Send, to do' })).toBeInTheDocument();
     // Nothing was finalised to get it.
     expect(savedReportApi.finalizeSavedReport).not.toHaveBeenCalled();
   });
