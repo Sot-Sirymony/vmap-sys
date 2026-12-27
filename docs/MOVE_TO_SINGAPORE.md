@@ -114,33 +114,15 @@ Tell users the day before. Merge nothing else that day, so both backends run the
 
 ## Copy the database
 
-Use each database's **External Database URL** from Render. The commands ask for them without showing them on screen.
-**Check that NEW is the Singapore database: the second block erases it.**
+Run the script on your computer. It asks for each database's **External Database URL** (Render, database page, **Connect**,
+**External**) and does not show or save them. It stops if the old address is not in Oregon or the new one not in Singapore.
 
 ```bash
-export PATH="$(brew --prefix postgresql@18)/bin:$PATH"   # same version as Render, or newer
-export PGSSLMODE=require
-read -rs "OLD?Old database URL: "; echo
-read -rs "NEW?New Singapore database URL: "; echo
-echo "OLD is ${OLD##*@}"; echo "NEW is ${NEW##*@}"
-
-# 1. Save the old data to a file (reads only)
-F=~/vms-$(date +%Y%m%d-%H%M).dump
-pg_dump --dbname="$OLD" --format=custom --no-owner --no-privileges --file="$F" && ls -lh "$F"
+./scripts/copy-db-to-singapore.sh
 ```
 
-```bash
-# 2. Empty the NEW database and load the file into it
-psql "$NEW" -v ON_ERROR_STOP=1 -c 'DROP SCHEMA public CASCADE' -c 'CREATE SCHEMA public' &&
-pg_restore --dbname="$NEW" --no-owner --no-privileges --exit-on-error "$F" && echo "Restore finished"
-```
-
-```bash
-# 3. Compare the number of rows in every table
-Q="select table_name, (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', table_schema, table_name), false, true, '')))[1]::text from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by 1"
-psql "$OLD" -Atc "$Q" > /tmp/old.txt; psql "$NEW" -Atc "$Q" > /tmp/new.txt
-wc -l /tmp/old.txt; diff /tmp/old.txt /tmp/new.txt && echo "All tables match"
-```
+It saves the old data to a file in `~/vms-move`, replaces everything in the new database, and compares the row counts of
+every table. It only reads the old database.
 
 In practice (Phase 2) small differences are normal, because live users are still working. In Phase 3 there must be none.
 The dump file holds all users' data: keep it private and delete it when it is no longer needed.
@@ -163,7 +145,7 @@ downtime. Fix problems in Singapore instead if possible.
 | Saved AI key and recovery codes stop working | Copy the four secrets exactly; check in Phase 3, step 8 |
 | Users get reminders twice | Mail and notifications stay off until the old backend is suspended |
 | Data changes during the copy | Old backend suspended first; row counts compared |
-| The wrong database is erased | The commands print both addresses; check them before block 2 |
+| The wrong database is erased | The script checks the region in both addresses and asks before it starts |
 | A Render sync undoes the switch | Merge pull request C straight after the checks |
 
 ## Who does what
