@@ -183,6 +183,11 @@ Implements [BRD 126.0.0](BRD%20Sprint%202/BRD_VMS_v126.md), with option A of D-1
 - **Keyboard:** `[` shows or hides the sidebar.
 - **Phone:** no change.
 
+## Unreleased — BRD 112, Undo after a date
+
+**A new date can be taken back** (FR-112-07): after a date is saved in the record window, or for a slipping step,
+**Undo** is offered for 10 seconds, as on the Timeline. With this, phase 2 of BRD V112 is built.
+
 ## Unreleased — BRD 112, dates
 
 - **A typed date is saved as typed** (FR-112-06, FR-112-07): the record window saves when the field is left or Enter is
