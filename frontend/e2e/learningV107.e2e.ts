@@ -86,3 +86,32 @@ test('a log entry has its buttons below the text on a phone (NFR-107-03)', async
   await expectNoSidewaysScroll(page);
   await expectNoAccessibilityViolations(page);
 });
+
+/** V107 phase 3: from learning to the plan. */
+test('a next try becomes a task, and the entry shows it (AC-107-06)', async ({ page }) => {
+  await api(seed.token, '/growth/setbacks', 'POST', { whatHappened: 'Met a partner late', nextTry: 'Send the outline early', status: 'OPEN' });
+  await page.goto('/setbacks');
+  const entry = page.locator('[id^="log-entry-"]').filter({ hasText: 'Met a partner late' });
+  await entry.getByRole('button', { name: 'Add to my plan' }).click();
+  const form = page.getByRole('dialog');
+  await expect(form.getByLabel('Title')).toHaveValue('Send the outline early');
+  await expect(form.getByText('Tasks can be read in plans you share. Change the words if you need to.')).toBeVisible();
+  expect(page.url()).not.toContain('outline');
+  await form.getByRole('button', { name: 'Create task' }).click();
+  await expect(entry.getByText(/In your plan: "Send the outline early" · Not started · due/)).toBeVisible();
+  await page.getByRole('button', { name: 'Open the task', exact: true }).click();
+  await expect(page.locator('.record-drawer').getByText('Send the outline early').first()).toBeVisible();
+});
+
+test('Chain Plans has one open plan with this week’s action (AC-107-07)', async ({ page }) => {
+  await page.goto('/chain-plans');
+  const main = page.locator('main');
+  await expect(main.getByRole('button', { name: 'Save plan' })).toHaveCount(1);
+  await main.getByLabel(/^This week's action/).fill('Ask one person');
+  await main.getByRole('button', { name: 'Save plan' }).click();
+  await main.getByLabel('Done', { exact: true }).check();
+  await page.reload();
+  await expect(main.getByLabel('Done', { exact: true })).toBeChecked();
+  await expectNoSidewaysScroll(page);
+  await expectNoAccessibilityViolations(page);
+});

@@ -27,7 +27,12 @@ export type FormLayer = {
   created: (id: number) => void;
   /** D-121-4: the way to the page of the record being edited, shown inside the window. */
   link?: ReactNode;
+  /** V107 (FR-107-12, FR-107-13): the form was opened from a private entry. */
+  fromEntry?: FromEntry;
 };
+
+/** V107: what a form needs to know about the entry it was opened from. `key` names the entry for unsaved text. */
+export type FromEntry = { key: string; goalId?: number | null; hasCoach: boolean };
 
 export const FormLayerContext = createContext<FormLayer | null>(null);
 

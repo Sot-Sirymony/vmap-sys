@@ -26,7 +26,7 @@ import lombok.Setter;
 @AllArgsConstructor
 @Entity
 @Table(name = "setback_attempts")
-public class SetbackAttempt extends BaseAuditableEntity {
+public class SetbackAttempt extends BaseAuditableEntity implements LeadsToTask {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -64,4 +64,9 @@ public class SetbackAttempt extends BaseAuditableEntity {
 
     @Column(name = "archived", nullable = false)
     private boolean archived;
+
+    /** V107 (FR-107-14): the task this entry led to, for its owner only. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "task_id")
+    private TaskItem task;
 }

@@ -28,7 +28,7 @@ import lombok.Setter;
 @AllArgsConstructor
 @Entity
 @Table(name = "chain_week_actions")
-public class ChainWeekAction extends BaseAuditableEntity {
+public class ChainWeekAction extends BaseAuditableEntity implements LeadsToTask {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -49,4 +49,9 @@ public class ChainWeekAction extends BaseAuditableEntity {
 
     @Column(name = "done_at")
     private Instant doneAt;
+
+    /** V107 (FR-107-14): the task this entry led to, for its owner only. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "task_id")
+    private TaskItem task;
 }

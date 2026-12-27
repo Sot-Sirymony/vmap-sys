@@ -6,8 +6,10 @@ import { km } from './km';
 
 /** V107 (NFR-107-05): every new text has a Khmer entry, as a draft for the reviewer. */
 const CHANGED = [
+  'components/growth/AddToPlan.tsx',
   'components/growth/LogPage.tsx',
   'components/growth/PrivacyLine.tsx',
+  'components/record-detail/GoalSetbacksLine.tsx',
   'hooks/useArchiveUndo.ts',
   'pages/ChainPlansPage.tsx',
   'pages/CharacterLogPage.tsx',
@@ -24,6 +26,8 @@ const CHANGED = [
 
 /** Chosen by a kind, or kept in a list, so not written inside t(). */
 const LISTED: string[] = [
+  'Tasks can be read by your coach and in plans you share. Change the words if you need to.',
+  'Tasks can be read in plans you share. Change the words if you need to.',
   'Do you also want to archive {what}?', 'Archive it too',
   'This week, write one criticism you heard in the Criticism Log, and the useful part of it.', 'Criticism Log',
 ];
