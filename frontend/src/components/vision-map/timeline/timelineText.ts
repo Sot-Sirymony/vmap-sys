@@ -1,5 +1,5 @@
 import { formatDate } from '../../../i18n/formatDate';
-import { tr } from '../../../i18n/translate';
+import { currentLanguage, tr } from '../../../i18n/translate';
 import type { TimelineKind, TimelineRow, WorkedOutReason } from '../../../utils/timeline';
 import { dayToDate } from './timelineScale';
 
@@ -54,8 +54,22 @@ export function parentKind(row: Pick<TimelineRow, 'parentKey'>): Exclude<Timelin
 }
 
 /** FR-49-11: a day as "Fri, Dec 20" (or its Khmer form). */
-export function shortDay(day: number, year?: boolean) {
-  return formatDate(dayToDate(day), { weekday: 'short', year });
+export function shortDay(day: number, year?: boolean, weekday = true) {
+  return formatDate(dayToDate(day), { weekday: weekday && 'short', year });
+}
+
+/** A day with its year, as "20 Dec 2026", for the names of bars and the Table. */
+export function barDay(day: number) {
+  const date = dayToDate(day);
+  return currentLanguage() === 'km'
+    ? formatDate(date, { year: true })
+    : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+/** FR-124-08: the days in view, as "Dec 23, 2026 – Jan 5, 2027", or "Dec 1 – Dec 14, 2026" in one year. */
+export function daysInViewText(first: number, last: number) {
+  const [from, to] = [dayToDate(first), dayToDate(last)];
+  return `${formatDate(from, { year: from.getFullYear() !== to.getFullYear() })} – ${formatDate(to, { year: true })}`;
 }
 
 /** An ISO day (yyyy-mm-dd) as "Fri, Dec 20". */

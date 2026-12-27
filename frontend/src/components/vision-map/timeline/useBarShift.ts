@@ -4,10 +4,18 @@ import type { TimelineRow } from '../../../utils/timeline';
 export type ShiftMode = 'move' | 'start' | 'end';
 export type Shift = { key: string; mode: ShiftMode; delta: number; moved: boolean };
 
+/** A row's start and end with a drag or keyboard move applied. */
+export function shiftedSpan(row: Pick<TimelineRow, 'key' | 'start' | 'end'>, shift: Shift | null): { start: number; end: number } {
+  if (!shift || shift.key !== row.key) return { start: row.start, end: row.end };
+  if (shift.mode === 'move') return { start: row.start + shift.delta, end: row.end + shift.delta };
+  if (shift.mode === 'start') return { start: Math.min(row.start + shift.delta, row.end), end: row.end };
+  return { start: row.start, end: Math.max(row.end + shift.delta, row.start) };
+}
+
 /**
  * Dragging and keyboard-moving bars while Move dates is on (TL-FR-39 to
- * TL-FR-43, FR-49-09, FR-49-10). A task moves whole or by either end; a step
- * or goal moves whole by its body, or by its end. `onCommit` saves (or asks
+ * TL-FR-43, FR-49-09, FR-49-10). A task, step or goal moves whole by its body,
+ * or by either end (V124, FR-124-25). `onCommit` saves (or asks
  * first); the bar shows the new dates until it returns.
  */
 export function useBarShift({ enabled, pxPerDay, onCommit }: {
@@ -21,14 +29,6 @@ export function useBarShift({ enabled, pxPerDay, onCommit }: {
 
   function movable(row: TimelineRow) {
     return enabled && !row.archived && row.kind !== 'dream';
-  }
-
-  /** A row's start and end with a drag or keyboard move applied. */
-  function shifted(row: TimelineRow): { start: number; end: number } {
-    if (!shift || shift.key !== row.key) return { start: row.start, end: row.end };
-    if (shift.mode === 'move') return { start: row.start + shift.delta, end: row.end + shift.delta };
-    if (shift.mode === 'start') return { start: Math.min(row.start + shift.delta, row.end), end: row.end };
-    return { start: row.start, end: Math.max(row.end + shift.delta, row.start) };
   }
 
   async function commit(row: TimelineRow, current = shift) {
@@ -98,5 +98,5 @@ export function useBarShift({ enabled, pxPerDay, onCommit }: {
     return false;
   }
 
-  return { shift, setShift, movable, shifted, onPointerDown, onPointerMove, onPointerUp, consumeClick, onKey };
+  return { shift, setShift, movable, onPointerDown, onPointerMove, onPointerUp, consumeClick, onKey };
 }

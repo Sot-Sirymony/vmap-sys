@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { useStoredState } from '../../../hooks/useStoredState';
 
-const DEFAULT_LABEL_WIDTH = 300;
+const DEFAULT_LABEL_WIDTH = 360;
 const MIN_LABEL_WIDTH = 200;
 const MAX_LABEL_WIDTH = 720;
 

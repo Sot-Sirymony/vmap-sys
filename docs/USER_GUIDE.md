@@ -1397,44 +1397,64 @@ Coaches see a participant's story read-only, without Copy, Open in email, I sent
 
 The Timeline shows your goals, steps and tasks on a calendar. There are two ways to see it:
 
-- **In a dream:** choose the **Timeline** tab; **Map** brings the Tree back. **See with other dreams** opens the Timeline tab with
-  this dream open.
-- **The Timeline tab** (at the top of the Vision Map) shows every dream, grouped by vision area. **New dream** is at
-  the top of the page.
+- **In a dream:** choose the **Timeline** tab; **Map** brings the tree back. The card at the top is the same on both, and
+  what you find or filter stays when you change between them.
+- **The Timeline tab** (at the top of the Vision Map) shows every dream, grouped by vision area. Its card shows the totals.
+  Press the number of late, blocked or due this week to see only those.
 
-### The toolbar
+Press the title of the card to choose another dream, or **All dreams**. The browser's Back button returns.
+
+### Find and filter
 
 | Control | What it does |
 | --- | --- |
-| **‹ Today ›** | Go to today, or one period back or forward |
-| **Zoom** | This month (today's month fills the width), Week, Month, Quarter, Year, or Fit plan (everything shown fits) |
-| **Calendar / Table** | The chart, or the same rows as a table |
-| **Needs attention · Due this week · Hide completed** | Quick filters, as on the Tree. The parents of what matches stay. If nothing matches, **Clear filters** brings everything back |
+| **Find in plan** (or the **/** key) | Finds a title, code or owner. Matches show with what they belong to |
+| **Needs attention · Due this week · Hide completed** | Quick filters, as on the Map |
+| **Filters** | Vision area (all dreams), priority, status, archived and hidden items. What is on stands below; press it to turn it off, or **Clear all** |
+| **View** | Standard or Compact rows (one choice for Map and Timeline), which marks to show, the busy band in Quarter and Year, the legend, the keys, and Print |
+
+### The calendar tools
+
+| Control | What it does |
+| --- | --- |
+| **‹ Today ›** | Go to today, or one period back or forward. The dates in view stand beside it |
+| **Zoom** | Week, 2 weeks, Month, Quarter, Year, or Fit plan (everything shown fits) |
+| **Calendar / Table** | The calendar, or the same rows as a table |
 | **Date problems (n)** | Shown when something is late or does not fit (see below) |
 | **Move dates** | Turns on dragging (see below) |
-| **Fold** | Expand all or Collapse all |
-| **⋯ View options** | Which marks to show (commitment, milestones, reviews, follow-ups), the busy band in Quarter and Year, the legend, the keys, and Print |
+| **Fold** | Expand all, Collapse all, Goals only, or Down to steps |
 
-A dream's Timeline remembers its zoom, filters, Calendar or Table, open rows and marks in this browser. The Timeline
-tab keeps them in the address, so a link opens the same view.
+The Timeline opens on two weeks, with today in view. A dream's Timeline remembers your zoom, open rows and marks in this
+browser. The Timeline tab keeps its choices in the address, so a link opens the same view.
 
 ### Reading a bar
 
-Point at a bar, or move to it with the keyboard, and a note says what it is and what its marks mean, for example:
-"Step S-004 · Tue, Dec 3 – Fri, Dec 20 · End date worked out from its last task · Runs 4 day(s) past its goal". You
-do not need the legend, but it is in View options.
-
+- **Colour:** a dream is lavender, a goal blue, a step teal and a task grey. **Completed** is green with a check,
+  **Waiting** amber with a clock, and **Blocked** rose with its sign. A line below the calendar explains them.
+- **The darker part and the number** say how much is done.
 - A **dashed end** means the date was worked out, not entered.
 - A **striped part** means it runs past what it belongs to.
-- A **red end** and the word **Late** mean it is past its date and not completed. Red means nothing else.
-- The **Today** line has its own colour and label.
+- A **red end** and the word **Late** mean it is past its date and not completed.
+- **A small button with a date,** such as "← Dec 20", means the bar is outside the days in view. Press it to see the bar.
 
-Select a bar to open it. Goals, steps and tasks open in the record details panel, where every field can be changed.
+Point at a bar, or move to it with the keyboard, and a note says what it is and what its marks mean.
+Select a bar to open it in the record details panel, where every field can be changed.
 
 ### Items with no date
 
-When something has no date, a line above the chart says how many. Choose **Show**, pick a date beside a goal or
-step, and **Save date**. It joins the chart at once.
+When something has no date, a line above the calendar says how many. Choose **Set dates**, pick a date beside a goal or
+step, and **Save date**. It joins the calendar at once. The line goes away with the last one.
+
+### Completing a task
+
+Press the circle in front of a task to complete it. Its bar turns green and shows 100%. Press the circle again to open it.
+A blocked task first asks what changed. **Undo** is in the message.
+
+### Changing dates and status in the Table
+
+Choose **Table**. Press a start date, a due date or a status to change it in its place. **Saved** shows beside it, or the
+reason under the row when it cannot be saved. **(worked out)** marks a date that was not entered; when you choose one, it
+becomes the item's own. A task always keeps a due date. Completed items show their dates as text; open them first.
 
 ### Date problems
 
@@ -1450,11 +1470,11 @@ Every fix is an ordinary date change: it is checked like a form save, and **Undo
 
 ### Moving dates
 
-Press **Move dates** (or the **M** key). A bar explains how it works, and **Done** turns it off. It stays on until
-you close the browser.
+Press **Move dates** (or the **M** key). A bar explains how it works, and **Done** turns it off.
 
 - Drag a task to move it, or drag either end to change its start or due date.
-- Drag a step's or goal's end to change its target date.
+- Drag the right end of a step or goal to change its target date, or its left end to change its start date.
+- The new dates show beside the bar while you drag.
 - Drag a step or goal by its middle to move it whole. You are asked whether its tasks (and a goal's steps) move too:
   **Move all**, **Move only {title}** or **Cancel**. If any date cannot move, nothing moves, and the message says
   which one and why.
@@ -1468,7 +1488,7 @@ If something cannot be put back, a message names it with the date it has now.
 ### Keys
 
 **T** today · **+** / **-** zoom in or out · **M** Move dates on or off · **F** the quick filters · **↑ ↓** move
-between bars · **→ ←** open or close a row · **Page Up / Page Down** move the calendar. The list is in View options
+between bars · **→ ←** open or close a row · **Page Up / Page Down** move the calendar. The list is in **View**
 → Keys.
 
 ### On a phone

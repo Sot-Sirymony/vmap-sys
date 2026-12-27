@@ -18,7 +18,7 @@ export const QUICK_LABELS: Record<QuickFilter, string> = {
   hideCompleted: 'Hide completed',
 };
 
-const FOLD_LABELS: Record<FoldChoice, string> = {
+export const FOLD_LABELS: Record<FoldChoice, string> = {
   expandAll: 'Expand all',
   collapseAll: 'Collapse all',
   goalsOnly: 'Goals only',
@@ -98,50 +98,7 @@ export function TreeToolbar(props: Props) {
     helpOpen, onToggleHelp, isPhone, phone, page, density, onDensity, columns } = props;
   const [filterMenu, setFilterMenu] = useState<HTMLElement | null>(null);
   const [moreMenu, setMoreMenu] = useState<HTMLElement | null>(null);
-  const finding = find.trim() !== '';
   const filterCount = quick.length + (phone ? [phone.priority, phone.status].filter(Boolean).length + (phone.showArchived ? 1 : 0) + (phone.showHidden ? 1 : 0) : 0);
-
-  const findBox = (
-    <div className="map-find" role="search">
-      <Search size={ICON_SIZE.control} aria-hidden="true" className="map-find-icon" />
-      <input
-        ref={findRef}
-        className="map-find-input"
-        type="search"
-        value={find}
-        placeholder={tr('Find in plan')}
-        aria-label={tr('Find in plan (title, code or owner)')}
-        aria-describedby={finding ? 'map-find-count' : undefined}
-        onChange={(event) => onFindChange(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault();
-            onJump(event.shiftKey ? -1 : 1);
-          } else if (event.key === 'Escape') {
-            event.preventDefault();
-            onFindChange('');
-          }
-        }}
-      />
-      {!finding && !isPhone && <kbd className="map-find-key" aria-hidden="true">/</kbd>}
-      {finding && (
-        <>
-          <span id="map-find-count" className="map-find-count">
-            {matchCount === 0 ? tr('No match') : tr('{current} of {total}', { current: Math.max(matchIndex, 0) + 1, total: matchCount })}
-          </span>
-          <IconButton size="small" aria-label={tr('Previous match')} disabled={matchCount === 0} onClick={() => onJump(-1)}>
-            <ChevronUp size={ICON_SIZE.control} />
-          </IconButton>
-          <IconButton size="small" aria-label={tr('Next match')} disabled={matchCount === 0} onClick={() => onJump(1)}>
-            <ChevronDown size={ICON_SIZE.control} />
-          </IconButton>
-          <IconButton size="small" aria-label={tr('Clear find')} onClick={() => onFindChange('')}>
-            <X size={ICON_SIZE.control} />
-          </IconButton>
-        </>
-      )}
-    </div>
-  );
 
   const quickButtons = (
     <div className="map-quick" role="group" aria-label={tr('Quick filters')}>
@@ -168,7 +125,7 @@ export function TreeToolbar(props: Props) {
     <>
     <div className="map-toolbar-wrap">
       <div className="map-toolbar" role="toolbar" aria-label={tr('Tree tools')}>
-        {findBox}
+        <FindBox find={find} onFindChange={onFindChange} findRef={findRef} matchCount={matchCount} matchIndex={matchIndex} onJump={onJump} isPhone={isPhone} />
         {isPhone ? (
           <>
             <ToolButton label={filterCount ? tr('Filters ({count})', { count: filterCount }) : tr('Filters')} icon={<Filter size={ICON_SIZE.control} />}
@@ -286,4 +243,51 @@ function pageFilterItems(phone: PhoneTreeTools) {
       {tr('Show hidden')}
     </MenuItem>,
   ];
+}
+
+/** FR-47-03: Find in plan, with the matches to jump through. The Timeline has the same box (V124, FR-124-05). */
+export function FindBox({ find, onFindChange, findRef, matchCount, matchIndex, onJump, isPhone }:
+Readonly<Pick<Props, 'find' | 'onFindChange' | 'findRef' | 'matchCount' | 'matchIndex' | 'onJump' | 'isPhone'>>) {
+  const finding = find.trim() !== '';
+  return (
+    <div className="map-find" role="search">
+      <Search size={ICON_SIZE.control} aria-hidden="true" className="map-find-icon" />
+      <input
+        ref={findRef}
+        className="map-find-input"
+        type="search"
+        value={find}
+        placeholder={tr('Find in plan')}
+        aria-label={tr('Find in plan (title, code or owner)')}
+        aria-describedby={finding ? 'map-find-count' : undefined}
+        onChange={(event) => onFindChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            onJump(event.shiftKey ? -1 : 1);
+          } else if (event.key === 'Escape') {
+            event.preventDefault();
+            onFindChange('');
+          }
+        }}
+      />
+      {!finding && !isPhone && <kbd className="map-find-key" aria-hidden="true">/</kbd>}
+      {finding && (
+        <>
+          <span id="map-find-count" className="map-find-count">
+            {matchCount === 0 ? tr('No match') : tr('{current} of {total}', { current: Math.max(matchIndex, 0) + 1, total: matchCount })}
+          </span>
+          <IconButton size="small" aria-label={tr('Previous match')} disabled={matchCount === 0} onClick={() => onJump(-1)}>
+            <ChevronUp size={ICON_SIZE.control} />
+          </IconButton>
+          <IconButton size="small" aria-label={tr('Next match')} disabled={matchCount === 0} onClick={() => onJump(1)}>
+            <ChevronDown size={ICON_SIZE.control} />
+          </IconButton>
+          <IconButton size="small" aria-label={tr('Clear find')} onClick={() => onFindChange('')}>
+            <X size={ICON_SIZE.control} />
+          </IconButton>
+        </>
+      )}
+    </div>
+  );
 }

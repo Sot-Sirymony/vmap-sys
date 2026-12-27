@@ -13,8 +13,8 @@ import { createTask } from '../../api/taskApi';
 import { useAuth } from '../../context/AuthContext';
 import { useI18n } from '../../i18n/I18nContext';
 import { useLatestCallbacks } from '../../hooks/useLatestCallbacks';
-import { useThemeSettings } from '../../context/ThemeModeContext';
 import { useToast } from '../../context/ToastContext';
+import { useMapDensity } from '../../hooks/useMapDensity';
 import { useStoredState } from '../../hooks/useStoredState';
 import { tr } from '../../i18n/translate';
 import { moonshotTint, moonshotViolet, moonshotVioletDeep } from '../../theme';
@@ -38,7 +38,7 @@ import {
   ArchivedReason, AttentionMarkers, DreamSummary, Highlight, MapNudge, RowFeedbackLine, RowStatus, RowTitle, SelectBox,
 } from './tree/TreeRowParts';
 import { archiveQuestion, deleteQuestion, PLAN_KIND } from '../../utils/archiveTexts';
-import { DreamCard, DreamTitle, type DreamPicker } from './tree/DreamCard';
+import { DreamCard, TitleMenu, type DreamPicker } from './tree/DreamCard';
 import { KeptRow } from './tree/KeptRow';
 import { PlanRow } from './tree/PlanRow';
 import { ColumnNames, PlanValues, TickBox } from './tree/TreeCells';
@@ -54,6 +54,8 @@ import {
 } from './tree/treeModel';
 import { useTreeMutations } from './tree/useTreeMutations';
 import { ICON_SIZE } from '../../design/sizes';
+import type { SharedView } from './VisionMapTimeline';
+import { mapViewKey } from './timeline/timelineViewStore';
 import './VisionMapTree.css';
 
 type VisionMapTreeProps = {
@@ -86,15 +88,17 @@ type VisionMapTreeProps = {
   page?: PageTools;
   /** V122 (FR-122-02): the other dreams and the links of the dream card. */
   picker?: DreamPicker;
+  /** V124 (FR-124-30): Find, kept by the page so that it stays between Map and Timeline. */
+  find?: string;
+  onFindChange?: (find: string) => void;
+  /** V124 (FR-124-01): the Timeline below the dream card, in place of the tree and its tools. */
+  timeline?: { render: (shared: SharedView) => ReactNode; onAddGoal: () => void };
 };
 
 /** Per dream, in this browser (FR-47-19). */
 type StoredView = { quick: QuickFilter[]; select: boolean };
 
 const HELP_SEEN_KEY = 'vms-map-help-seen';
-
-/** V122 (FR-122-09): the density chosen for the tree; '' follows Appearance. */
-export type TreeDensity = 'standard' | 'compact';
 
 function helpSeen(): boolean {
   // V85 (FR-85-21): on a touch screen the help never opens by itself.
@@ -119,10 +123,10 @@ function helpSeen(): boolean {
 export function VisionMapTree({
   dream, visionAreaName, goals, steps, tasks, token, onDataChange, onDreamPermanentlyDeleted,
   priorityFilter = '', statusFilter = '', onClearPageFilters, editRequest = null, addRequest = null, initialFold, phone, page, picker,
+  find: findProp, onFindChange, timeline,
 }: VisionMapTreeProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { settings } = useThemeSettings();
   const { language } = useI18n();
   const { showToast } = useToast();
   const isPhone = useMediaQuery('(max-width:600px)');
@@ -130,19 +134,21 @@ export function VisionMapTree({
   const mutations = { feedback, announcement, clearFeedback, markSaved, ...useLatestCallbacks(changes) };
   const drawer = usePlanRecordDrawer(() => void onDataChange());
   const today = localIsoDate();
-  const [chosenDensity, setDensity] = useStoredState<TreeDensity | ''>('vms-map-density', '');
-  const density: TreeDensity = chosenDensity || (settings.density === 'compact' ? 'compact' : 'standard');
+  const [density, setDensity] = useMapDensity();
   const visibility = useVisibilityChange(onDataChange);
+  const dreamOnly = useMemo(() => [dream], [dream]);
   const inline = useInlineValues({
-    token, dream, goals, steps, tasks, onDataChange,
+    token, dreams: dreamOnly, goals, steps, tasks, onDataChange,
     openRecord: (kind, id) => (kind === 'dream' ? openDreamEdit() : openEdit(kind, id)),
   });
 
   // --- What is shown ---
-  const [view, setView] = useStoredState<StoredView>(`vms-map-view-${dream.id}`, { quick: [], select: false });
+  const [view, setView] = useStoredState<StoredView>(mapViewKey(dream.id), { quick: [], select: false });
   const quick = view.quick ?? [];
-  const selectMode = Boolean(view.select);
-  const [find, setFind] = useState('');
+  const selectMode = Boolean(view.select) && !timeline;
+  const [ownFind, setOwnFind] = useState('');
+  const find = findProp ?? ownFind;
+  const setFind = onFindChange ?? setOwnFind;
   const [matchIndex, setMatchIndex] = useState(-1);
   const findRef = useRef<HTMLInputElement | null>(null);
   // V102.1: a hidden dream opened by its address shows its plan (FR-102.1-19).
@@ -253,7 +259,7 @@ export function VisionMapTree({
   const blockerRollup = useMemo(() => computeBlockerRollup({ obstacles, tasks, steps, goals }), [obstacles, tasks, steps, goals]);
 
   function setQuick(next: QuickFilter[]) {
-    setView({ quick: next, select: selectMode });
+    setView({ ...view, quick: next });
   }
 
   function toggleQuick(filter: QuickFilter) {
@@ -418,11 +424,16 @@ export function VisionMapTree({
     setEditingDream(true);
   }
 
+  /** The bar of a record, for the focus after the drawer that was opened on the Timeline. */
+  function timelineBar(kind: string, id: number): HTMLElement | undefined {
+    return document.querySelector<HTMLElement>(`[data-row-key="${kind}-${id}"] .vm-timeline__bar`) ?? undefined;
+  }
+
   /** FR-47-12: goals, steps and tasks are edited in the record detail drawer. */
   function openEdit(kind: 'goal' | 'step' | 'task', id: number) {
     const key = `${kind[0]}${id}`;
     setFocusedKey(key);
-    drawer.open(kind, id, () => rowRefs.current.get(key));
+    drawer.open(kind, id, () => (timeline ? timelineBar(kind, id) : rowRefs.current.get(key)));
   }
 
   // --- Inline changes ---
@@ -587,7 +598,7 @@ export function VisionMapTree({
   }
 
   function titleCell(row: RowInfo, title: string, archived: boolean) {
-    if (row.kind === 'dream' && picker && editingKey !== row.key) return <DreamTitle dream={dream} find={find} picker={picker} />;
+    if (row.kind === 'dream' && picker && editingKey !== row.key) return <TitleMenu title={dream.title} archived={dream.archived} find={find} current={dream.id} picker={picker} />;
     // FR-122-25: a press on a title opens the record, on every screen.
     return (
       <RowTitle title={title} find={find} archived={archived} editing={editingKey === row.key} value={editValue} onOpen={() => act.openTitle(row)}
@@ -934,14 +945,17 @@ export function VisionMapTree({
       </MapNudge>
     ) : null;
 
+  const openAddGoal = timeline ? timeline.onAddGoal : () => openAdd(dreamRow);
+  const addGoal = dream.archived || (focus && !timeline) ? undefined : openAddGoal;
   const cardDream = inline.withSaved('dream', dream);
+  const cardProps = timeline ? { role: 'group', 'aria-label': dream.title } : { id: 'map-dream-row', ...rowProps(dreamRow) };
   const dreamCard = (
-    <div id="map-dream-row" className={rowClass(DREAM_KEY, `${dream.archived ? ' map-row--archived' : ''} map-card`)} {...rowProps(dreamRow)}>
+    <div className={rowClass(DREAM_KEY, `${dream.archived ? ' map-row--archived' : ''} map-card`)} {...cardProps}>
       <DreamCard dream={dream} areaName={visionAreaName} counts={counts} picker={picker}
-        onAddGoal={dream.archived || focus ? undefined : () => openAdd(dreamRow)}
+        onAddGoal={addGoal}
         // V85 (FR-85-09): commitment, sharing and Build my plan, in a sheet on a phone.
         onOpenDetails={phone?.onOpenDreamDetails}
-        lead={<>{selectCell(dreamKey, dream.title)}{chevron(dreamRow)}</>}
+        lead={timeline ? null : <>{selectCell(dreamKey, dream.title)}{chevron(dreamRow)}</>}
         title={titleCell(dreamRow, dream.title, dream.archived)}
         chips={<>
           {dream.moonshot && moonshotChip}
@@ -978,21 +992,64 @@ export function VisionMapTree({
     </div>
   );
 
+  const treeBelow = (
+    <>
+      <TreeSelectionBar token={token} selected={selected} setSelected={setSelected} rowArchived={rowArchived} steps={steps} tasks={tasks}
+        nameOf={rowName}
+        selectMode={selectMode} onLeaveSelect={toggleSelect} onDataChange={onDataChange} onDreamPermanentlyDeleted={onDreamPermanentlyDeleted}
+        onError={setError} />
+      <div
+        className={`map-tree${selectMode ? ' map-tree--selecting' : ''}`}
+        role="tree"
+        tabIndex={-1}
+        aria-label={tr('Vision map for {title}', { title: dream.title })}
+        aria-owns={collapsed.has(DREAM_KEY) ? 'map-dream-row' : 'map-dream-row map-dream-goals'}
+      >
+        {!collapsed.has(DREAM_KEY) && (
+          <div className="map-goals" role="group" id="map-dream-goals">
+            {tree.map(({ goal, steps: shown }) => renderGoal(goal, shown))}
+            {filtering && tree.length === 0 && (
+              <div role="treeitem" aria-level={2} aria-selected={false} className="map-no-match">
+                <p className="map-meta">{tr('Nothing matches')}</p>
+                <button type="button" className="map-link-button" onClick={clearFilters}>{tr('Clear filters')}</button>
+              </div>
+            )}
+            {!dream.archived && !focus && addSlot(2, 'goal', DREAM_KEY, dream.title, dreamNudge,
+              addRow('goal', DREAM_KEY, null, async (title) => {
+                await createGoal(token, { dreamId: dream.id, title, priority: 'MEDIUM', status: 'NOT_STARTED', moonshot: false, scheduleMode: 'BOTTOM_UP', startDate: null });
+              }))}
+          </div>
+        )}
+      </div>
+      {titleHint === 'show' && (
+        <p className="map-keys-line" role="status">
+          {tr('A press on a title now opens it. To rename, press Enter on the row, or use Rename in ⋮.')}{' '}
+          <button type="button" className="map-link-button" onClick={() => setTitleHint('seen')}>{tr('Got it')}</button>
+        </p>
+      )}
+      {!helpKnown && !isPhone && (
+        <p className="map-keys-line map-hint--keys">
+          <button type="button" className="map-link-button" onClick={openHelp}>{tr('Press ? for the keys')}</button>
+        </p>
+      )}
+    </>
+  );
+
   return (
     // The card stands above the toolbar and the tree below it, so the tree owns the card by name (FR-122-06).
     <div className={`map-tree-area map-tree-area--${density}`} role="presentation" onKeyDown={handleTreeKeyDown}>
       {dreamCard}
-      <TreeToolbar find={find} onFindChange={setFind} findRef={findRef} matchCount={matchKeys.length} matchIndex={matchIndex}
+      {!timeline && <TreeToolbar find={find} onFindChange={setFind} findRef={findRef} matchCount={matchKeys.length} matchIndex={matchIndex}
         onJump={jump} quick={quick} onToggleQuick={toggleQuick} onFold={fold} selectMode={selectMode} onToggleSelect={toggleSelect}
         helpOpen={helpOpen} onToggleHelp={() => setHelpOpen((open) => !open)} isPhone={isPhone} phone={phone} page={page}
-        density={density} onDensity={setDensity} columns={isPhone ? null : <ColumnNames />} />
+        density={density} onDensity={setDensity} columns={isPhone ? null : <ColumnNames />} />}
       {/* FR-47-03, FR-47-13: Find results and saves are announced. */}
       <Box component="span" role="status" aria-live="polite" sx={SCREEN_READER_ONLY}>
-        {find.trim() ? tr('{count} match(es)', { count: matchKeys.length }) : ''}
+        {find.trim() && !timeline ? tr('{count} match(es)', { count: matchKeys.length }) : ''}
       </Box>
       <Box component="span" role="status" aria-live="polite" sx={SCREEN_READER_ONLY}>{mutations.announcement}</Box>
       {error && <p className="map-error" role="alert">{error}</p>}
-      {focus && (
+      {focus && !timeline && (
         <p className="map-focus-bar">
           <span>
             {focus.kind === 'goal'
@@ -1002,7 +1059,7 @@ export function VisionMapTree({
           <button type="button" className="map-link-button" onClick={() => setFocus(null)}>{tr('Back to the whole dream')}</button>
         </p>
       )}
-      {isPhone && filtering && (
+      {isPhone && filtering && !timeline && (
         <p className="map-shown-bar">
           <span>{tr('{count} shown', { count: countShown(tree) })}</span>
           <button type="button" className="map-link-button" onClick={clearFilters}>{tr('Clear')}</button>
@@ -1051,44 +1108,9 @@ export function VisionMapTree({
           setMoveSheet(null);
           if (sheet) void mutations.moveTo(sheet.kind, sheet.id, target.id, target.label);
         }} />
-      <TreeSelectionBar token={token} selected={selected} setSelected={setSelected} rowArchived={rowArchived} steps={steps} tasks={tasks}
-        nameOf={rowName}
-        selectMode={selectMode} onLeaveSelect={toggleSelect} onDataChange={onDataChange} onDreamPermanentlyDeleted={onDreamPermanentlyDeleted}
-        onError={setError} />
-      <div
-        className={`map-tree${selectMode ? ' map-tree--selecting' : ''}`}
-        role="tree"
-        tabIndex={-1}
-        aria-label={tr('Vision map for {title}', { title: dream.title })}
-        aria-owns={collapsed.has(DREAM_KEY) ? 'map-dream-row' : 'map-dream-row map-dream-goals'}
-      >
-        {!collapsed.has(DREAM_KEY) && (
-          <div className="map-goals" role="group" id="map-dream-goals">
-            {tree.map(({ goal, steps: shown }) => renderGoal(goal, shown))}
-            {filtering && tree.length === 0 && (
-              <div role="treeitem" aria-level={2} aria-selected={false} className="map-no-match">
-                <p className="map-meta">{tr('Nothing matches')}</p>
-                <button type="button" className="map-link-button" onClick={clearFilters}>{tr('Clear filters')}</button>
-              </div>
-            )}
-            {!dream.archived && !focus && addSlot(2, 'goal', DREAM_KEY, dream.title, dreamNudge,
-              addRow('goal', DREAM_KEY, null, async (title) => {
-                await createGoal(token, { dreamId: dream.id, title, priority: 'MEDIUM', status: 'NOT_STARTED', moonshot: false, scheduleMode: 'BOTTOM_UP', startDate: null });
-              }))}
-          </div>
-        )}
-      </div>
-      {titleHint === 'show' && (
-        <p className="map-keys-line" role="status">
-          {tr('A press on a title now opens it. To rename, press Enter on the row, or use Rename in ⋮.')}{' '}
-          <button type="button" className="map-link-button" onClick={() => setTitleHint('seen')}>{tr('Got it')}</button>
-        </p>
-      )}
-      {!helpKnown && !isPhone && (
-        <p className="map-keys-line map-hint--keys">
-          <button type="button" className="map-link-button" onClick={openHelp}>{tr('Press ? for the keys')}</button>
-        </p>
-      )}
+      {timeline
+        ? timeline.render({ find, onFindChange: setFind, quick, onQuickChange: setQuick, density, onDensityChange: setDensity })
+        : treeBelow}
     </div>
   );
 }

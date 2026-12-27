@@ -7,6 +7,7 @@ import { aDream, aGoal, aStep, aTask } from '../../test/builders';
 import { expectErrorInDialog } from '../../test/dialogErrors';
 import { renderPage } from '../../test/render';
 import { buildDreamTimeline, toDay } from '../../utils/timeline';
+import { barTone } from './timeline/barLook';
 import { TimelineView, VisionMapTimeline } from './VisionMapTimeline';
 
 // Sunday 15 Nov 2026.
@@ -58,17 +59,21 @@ describe('Timeline UX (BRD 49.0.0)', () => {
     vi.restoreAllMocks();
   });
 
-  it('keeps one calm toolbar row; the rest is in View options (FR-49-02)', async () => {
+  it('has one row to find and filter and one row of calendar tools; the rest is in View (FR-49-02, FR-124-05 to FR-124-08)', async () => {
     renderTimeline();
     const toolbar = within(screen.getByRole('toolbar', { name: 'Timeline tools' }));
-    for (const name of ['Previous period', 'Today', 'Next period', 'Zoom: This month', 'Calendar', 'Table', 'Needs attention',
-      'Due this week', 'Hide completed', 'Date problems (3)', 'Move dates', 'Fold', 'View options']) {
+    for (const name of ['Previous period', 'Today', 'Next period', 'Zoom: 2 weeks', 'Calendar', 'Table', 'Date problems (3)', 'Move dates', 'Fold']) {
       expect(toolbar.getByRole('button', { name })).toBeInTheDocument();
+    }
+    const filterRow = within(screen.getByRole('toolbar', { name: 'Find and filter' }));
+    expect(filterRow.getByRole('searchbox', { name: 'Find in plan (title, code or owner)' })).toBeInTheDocument();
+    for (const name of ['Needs attention', 'Due this week', 'Hide completed', 'View']) {
+      expect(filterRow.getByRole('button', { name })).toBeInTheDocument();
     }
     expect(toolbar.queryByRole('button', { name: 'Legend' })).not.toBeInTheDocument();
     expect(toolbar.queryByRole('button', { name: 'New dream' })).not.toBeInTheDocument();
 
-    await userEvent.click(toolbar.getByRole('button', { name: 'View options' }));
+    await userEvent.click(filterRow.getByRole('button', { name: 'View' }));
     expect(screen.getByRole('menuitem', { name: 'Legend' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Keys' })).toBeInTheDocument();
     expect(screen.getByRole('menuitemcheckbox', { name: 'Busy band (Quarter and Year)' })).toBeChecked();
@@ -76,17 +81,17 @@ describe('Timeline UX (BRD 49.0.0)', () => {
     expect(within(screen.getByRole('region', { name: 'Timeline keys' })).getByText('Move dates on or off')).toBeInTheDocument();
   });
 
-  it('offers This month, Fit plan and the fixed zooms (FR-49-03)', async () => {
+  it('offers Week to Year and Fit plan, and opens on 2 weeks (FR-49-03, FR-124-09)', async () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
       return this.classList?.contains('vm-timeline__scroll') ? 1200 : 0;
     });
     const { region } = renderTimeline();
     const canvas = () => screen.getByRole('region', { name: 'Timeline of Become a researcher' }).firstElementChild as HTMLElement;
-    // This month: 30 November days fill the 900 px track, so each day is drawn as a column.
-    expect(region().getAllByText('November 2026').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Zoom: 2 weeks' })).toBeInTheDocument();
+    expect(region().getAllByText('Dec 1').length).toBeGreaterThan(0);
 
     await userEvent.click(screen.getByRole('button', { name: /^Zoom:/ }));
-    expect(screen.getAllByRole('menuitemradio').map((item) => item.textContent)).toEqual(['This month', 'Week', 'Month', 'Quarter', 'Year', 'Fit plan']);
+    expect(screen.getAllByRole('menuitemradio').map((item) => item.textContent)).toEqual(['Week', '2 weeks', 'Month', 'Quarter', 'Year', 'Fit plan']);
     await userEvent.click(screen.getByRole('menuitemradio', { name: 'Fit plan' }));
     // Fit plan: the whole dream fits the visible width (AC-49-12).
     await waitFor(() => expect(Number.parseFloat(getComputedStyle(canvas()).width)).toBeLessThanOrEqual(1201));
@@ -99,7 +104,6 @@ describe('Timeline UX (BRD 49.0.0)', () => {
     expect(step).toHaveAccessibleDescription(/Runs 15 days past its goal/);
     expect(step).toHaveAccessibleDescription(/Start date worked out from its first task/);
 
-    await userEvent.click(region().getByRole('button', { name: 'Expand Search literature' }));
     const late = region().getByRole('button', { name: /^Task T-001 Search PubMed/ });
     expect(late).toHaveAccessibleDescription(/5 days late/);
     expect(region().getByRole('button', { name: /^Task T-002 Summarise findings/ })).toHaveAccessibleDescription(/No start date, so shown on its due date/);
@@ -110,14 +114,13 @@ describe('Timeline UX (BRD 49.0.0)', () => {
     expect(within(tooltip).getByText('5 days late')).toBeInTheDocument();
   });
 
-  it('marks late work with "Late" and today with its own labelled line (FR-49-06)', async () => {
-    const { region } = renderTimeline();
-    await userEvent.click(region().getByRole('button', { name: 'Expand Search literature' }));
+  it('marks late work with "Late" and today with its own line and date (FR-49-06, FR-124-13)', async () => {
+    renderTimeline();
     const row = screen.getByRole('region', { name: 'Timeline of Become a researcher' }).querySelector('[data-row-key="task-30"]') as HTMLElement;
     expect(within(row).getByText('Late')).toBeInTheDocument();
     const scroll = screen.getByRole('region', { name: 'Timeline of Become a researcher' });
     expect(scroll.querySelector('.vm-timeline__today-line')).not.toBeNull();
-    expect(scroll.querySelector('.vm-timeline__today-label')).toHaveTextContent('Today');
+    expect(scroll.querySelector('[aria-current="date"]')).toHaveTextContent('15');
   });
 
   it('filters to what needs attention, keeping parents, and says when nothing matches (FR-49-04)', async () => {
@@ -141,15 +144,18 @@ describe('Timeline UX (BRD 49.0.0)', () => {
     renderTimeline({ onReschedule });
     const banner = within(screen.getByRole('region', { name: 'Items with no date' }));
     expect(banner.getByText('1 item has no date, so it is not on the timeline.')).toBeInTheDocument();
-    await userEvent.click(banner.getByRole('button', { name: 'Show' }));
+    await userEvent.click(banner.getByRole('button', { name: 'Set dates' }));
 
-    const field = banner.getByLabelText('Target date for Second goal');
-    fireEvent.change(field, { target: { value: '2027-02-01' } });
-    await userEvent.click(banner.getByRole('button', { name: 'Save date' }));
-    expect(await banner.findByRole('alert')).toHaveTextContent('The goal must end by its dream.');
-    await userEvent.click(banner.getByRole('button', { name: 'Save date' }));
+    // FR-124-28: in a window over the page, each item saved on its own.
+    const list = within(screen.getByRole('dialog', { name: 'Items with no date' }));
+    fireEvent.change(list.getByLabelText('Target date for Second goal'), { target: { value: '2027-02-01' } });
+    await userEvent.click(list.getByRole('button', { name: 'Save date' }));
+    expect(await list.findByRole('alert')).toHaveTextContent('The goal must end by its dream.');
+    await userEvent.click(list.getByRole('button', { name: 'Save date' }));
     await waitFor(() => expect(onReschedule).toHaveBeenLastCalledWith({ kind: 'goal', id: 11, targetDate: '2027-02-01' }));
-    expect(banner.queryByRole('alert')).not.toBeInTheDocument();
+    expect(list.queryByRole('alert')).not.toBeInTheDocument();
+    await userEvent.click(list.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
   it('lists date problems by rule with one-click fixes (FR-49-08)', async () => {
@@ -179,19 +185,17 @@ describe('Timeline UX (BRD 49.0.0)', () => {
     expect(onOpen).toHaveBeenCalledWith('step', 21);
   });
 
-  it('turns Move dates on with a bar that says how, and keeps it for the session (FR-49-09)', async () => {
+  it('turns Move dates on with a bar that says how, and off again each time the page opens (FR-49-09, FR-124-24)', async () => {
     const { unmount } = renderTimeline();
-    expect(screen.getByText('Select a bar to open it.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Move dates' }));
     expect(screen.getByText(/^Moving dates: drag a bar to move it/).closest('[role="status"]')).not.toBeNull();
-    expect(sessionStorage.getItem('vision-map:timeline-move-dates')).toBe('on');
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByText(/Moving dates:/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Move dates' }));
     unmount();
 
     renderTimeline();
-    expect(screen.getByRole('button', { name: 'Move dates' })).toHaveAttribute('aria-pressed', 'true');
-    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
-    expect(screen.queryByText(/Moving dates:/)).not.toBeInTheDocument();
-    expect(sessionStorage.getItem('vision-map:timeline-move-dates')).toBe('off');
+    expect(screen.getByRole('button', { name: 'Move dates' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('moves a step whole after asking whether its tasks move too (FR-49-10)', async () => {
@@ -200,10 +204,10 @@ describe('Timeline UX (BRD 49.0.0)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Move dates' }));
     const drag = (name: RegExp) => {
       const bar = region().getByRole('button', { name });
-      // This month has no width in a test, so it draws Month's 6 px a day: 60 px is 10 days.
+      // 2 weeks draws 48 px a day: 480 px is 10 days.
       fireEvent.pointerDown(bar, { button: 0, clientX: 100, pointerId: 1 });
-      fireEvent.pointerMove(bar, { clientX: 160, pointerId: 1 });
-      fireEvent.pointerUp(bar, { clientX: 160, pointerId: 1 });
+      fireEvent.pointerMove(bar, { clientX: 580, pointerId: 1 });
+      fireEvent.pointerUp(bar, { clientX: 580, pointerId: 1 });
     };
 
     drag(/^Step S-001 Search literature/);
@@ -233,34 +237,33 @@ describe('Timeline UX (BRD 49.0.0)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Move dates' }));
     const bar = region().getByRole('button', { name: /^Step S-001 Search literature/ });
     fireEvent.pointerDown(bar, { button: 0, clientX: 100, pointerId: 1 });
-    fireEvent.pointerMove(bar, { clientX: 160, pointerId: 1 });
-    fireEvent.pointerUp(bar, { clientX: 160, pointerId: 1 });
+    fireEvent.pointerMove(bar, { clientX: 580, pointerId: 1 });
+    fireEvent.pointerUp(bar, { clientX: 580, pointerId: 1 });
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Move all' }));
     const refused = await expectErrorInDialog('A step cannot end after its goal.');
     await userEvent.click(refused.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
-  it('remembers each dream’s zoom, quick filters and Table in this browser (FR-49-13)', async () => {
+  it('remembers each dream’s zoom and Table in this browser (FR-49-13)', async () => {
     const { unmount } = renderTimeline();
     await userEvent.click(screen.getByRole('button', { name: /^Zoom:/ }));
     await userEvent.click(screen.getByRole('menuitemradio', { name: 'Quarter' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Needs attention' }));
     await userEvent.click(screen.getByRole('button', { name: 'Table' }));
     unmount();
 
     renderTimeline();
-    expect(screen.getByRole('button', { name: 'Needs attention' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('table', { name: 'Timeline of Become a researcher' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Calendar' }));
     expect(screen.getByRole('button', { name: 'Zoom: Quarter' })).toBeInTheDocument();
   });
 
-  it('answers T, + and -, M and F (FR-49-16)', async () => {
+  it('answers T, + and -, M, F and / (FR-49-16, NFR-124-01)', async () => {
     const { region } = renderTimeline();
     region().getByRole('button', { name: /^Goal G-001/ }).focus();
     await userEvent.keyboard('+');
     expect(screen.getByRole('button', { name: 'Zoom: Week' })).toBeInTheDocument();
+    await userEvent.keyboard('-');
     await userEvent.keyboard('-');
     expect(screen.getByRole('button', { name: 'Zoom: Month' })).toBeInTheDocument();
     await userEvent.keyboard('t');
@@ -268,13 +271,51 @@ describe('Timeline UX (BRD 49.0.0)', () => {
     expect(screen.getByRole('button', { name: 'Move dates' })).toHaveAttribute('aria-pressed', 'true');
     await userEvent.keyboard('f');
     expect(screen.getByRole('button', { name: 'Needs attention' })).toHaveFocus();
+    await userEvent.keyboard('/');
+    expect(screen.getByRole('searchbox')).toHaveFocus();
+  });
+
+  it('finds by title, code and owner, opens what leads to a match, and jumps to it (FR-124-05)', async () => {
+    const { region } = renderTimeline();
+    await userEvent.click(screen.getByRole('button', { name: 'Fold' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Goals only' }));
+    expect(region().queryByRole('button', { name: /^Step S-001/ })).not.toBeInTheDocument();
+    await userEvent.type(screen.getByRole('searchbox'), 'pubmed');
+    expect(region().getByRole('button', { name: /^Task T-001 Search PubMed/ })).toBeInTheDocument();
+    expect(region().queryByRole('button', { name: /^Task T-002/ })).not.toBeInTheDocument();
+    expect(screen.getByText('1 match(es)')).toBeInTheDocument();
+    await userEvent.keyboard('{Enter}');
+    expect(document.querySelector('.vm-timeline__row--current')).toHaveAttribute('data-row-key', 'task-30');
+    // Folding while Find is on is for that view only.
+    await userEvent.click(region().getByRole('button', { name: 'Collapse Search literature' }));
+    expect(region().queryByRole('button', { name: /^Task T-001/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear find' }));
+    expect(region().queryByRole('button', { name: /^Step S-001/ })).not.toBeInTheDocument();
+  });
+
+  it('colours a bar by its state, then its level, with a sign for the state (FR-124-16)', () => {
+    expect(barTone({ kind: 'task', status: 'COMPLETED', blocked: true })).toBe('done');
+    expect(barTone({ kind: 'step', status: 'IN_PROGRESS', blocked: true })).toBe('blocked');
+    expect(barTone({ kind: 'goal', status: 'WAITING', blocked: false })).toBe('waiting');
+    expect(barTone({ kind: 'dream', status: 'ACTIVE', blocked: false })).toBe('dream');
+    renderTimeline();
+    expect(screen.getByRole('list', { name: 'What the colours mean' })).toHaveTextContent('DreamGoalStepTaskCompletedWaitingBlockedLate');
+  });
+
+  it('has the density of the Map in View (FR-124-07)', async () => {
+    renderTimeline();
+    const row = () => document.querySelector('[data-row-key="goal-10"]') as HTMLElement;
+    expect(row().style.height).toBe('42px');
+    await userEvent.click(screen.getByRole('button', { name: 'View' }));
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Compact' }));
+    expect(row().style.height).toBe('34px');
+    expect(localStorage.getItem('vms-map-density')).toBe('"compact"');
   });
 
   it('shows a view-only timeline its problems without fixes, and no way to change dates (AC-49-14)', async () => {
     const timeline = buildDreamTimeline(dream, goals, steps, tasks, TODAY);
     renderPage(<TimelineView timeline={timeline} label="Shared" initialExpanded={new Set(['dream-1', 'goal-10'])} onOpen={vi.fn()} readOnly today={TODAY} />);
     expect(screen.queryByRole('button', { name: 'Move dates' })).not.toBeInTheDocument();
-    expect(screen.queryByText('Select a bar to open it.')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Date problems (3)' }));
     const panel = within(screen.getByRole('region', { name: 'Date problems' }));
     expect(panel.getByText('Step S-001 · Search literature')).toBeInTheDocument();

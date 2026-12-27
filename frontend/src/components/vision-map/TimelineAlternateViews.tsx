@@ -2,81 +2,21 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Ban } from 'lucide-react';
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
-import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { Button } from '../common/Button';
 import { useI18n } from '../../i18n/I18nContext';
-import type { TimelineKind, TimelineMarker, TimelineRow, UndatedRow } from '../../utils/timeline';
+import type { TimelineMarker, TimelineRow, UndatedRow } from '../../utils/timeline';
 import { weekEndDay } from './timeline/timelineScale';
 import { KIND_LABEL, shortDay } from './timeline/timelineText';
 import { ICON_SIZE } from '../../design/sizes';
 
-/** What both views need from the timeline that hosts them. */
 type SharedProps = {
   rows: TimelineRow[];
-  kindLabel: (kind: TimelineKind) => string;
   statusLabel: (row: TimelineRow) => string;
-  formatDay: (day: number) => string;
   onOpen: (row: TimelineRow) => void;
   /** Optional per-row actions (add, edit, archive, restore). */
   renderActions?: (row: TimelineRow) => ReactNode;
 };
-
-/**
- * TL-FR-47: the same rows as a plain table, for screen readers and for
- * copying. Every row is listed whether or not its branch is folded.
- */
-export function TimelineTable({ rows, kindLabel, statusLabel, formatDay, onOpen, renderActions, caption }: SharedProps & { caption: string }) {
-  const { t } = useI18n();
-  const workedOut = (why: unknown) => (why ? ` (${t('worked out')})` : '');
-  return (
-    <TableContainer sx={{ border: 1, borderColor: 'divider', borderRadius: 'var(--style-radius-control)', maxHeight: '70vh' }}>
-      <Table size="small" stickyHeader>
-        <caption style={{ captionSide: 'top', textAlign: 'left', padding: '8px 12px' }}>{caption}</caption>
-        <TableHead>
-          <TableRow>
-            <TableCell>{t('Level')}</TableCell>
-            <TableCell>{t('Code')}</TableCell>
-            <TableCell>{t('Title')}</TableCell>
-            <TableCell>{t('Start')}</TableCell>
-            <TableCell>{t('End')}</TableCell>
-            <TableCell>{t('Status')}</TableCell>
-            <TableCell align="right">{t('Progress')}</TableCell>
-            <TableCell>{t('Owner')}</TableCell>
-            {renderActions && <TableCell aria-label={t('Actions')} />}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {rows.map((row) => (
-            <TableRow key={row.key} hover>
-              <TableCell>{kindLabel(row.kind)}</TableCell>
-              <TableCell sx={{ whiteSpace: 'nowrap' }}>{row.code}</TableCell>
-              <TableCell sx={{ pl: 2 + row.depth * 2 }}>
-                <Link component="button" type="button" onClick={() => onOpen(row)} sx={{ textAlign: 'left' }}>{row.title}</Link>
-                {row.archived ? ` ${t('(archived)')}` : ''}
-              </TableCell>
-              <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDay(row.start)}{workedOut(row.startWorkedOut)}</TableCell>
-              <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDay(row.end)}{workedOut(row.endWorkedOut)}</TableCell>
-              <TableCell>
-                {statusLabel(row)}
-                {row.overdueDays > 0 ? ` · ${t('Overdue by {days} day(s)', { days: row.overdueDays })}` : ''}
-                {row.blockerReason ? ` · ${t('Blocked because')}: ${row.blockerReason}` : ''}
-              </TableCell>
-              <TableCell align="right">{row.progress}%</TableCell>
-              <TableCell>{row.owner ?? ''}</TableCell>
-              {renderActions && <TableCell padding="none">{renderActions(row)}</TableCell>}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </TableContainer>
-  );
-}
 
 type AgendaGroup = 'late' | 'earlier' | 'week' | 'next' | 'later';
 type AgendaEntry = { key: string; day: number; row?: TimelineRow; marker?: TimelineMarker };
@@ -97,7 +37,7 @@ const GROUP_TITLE: Record<Exclude<AgendaGroup, 'earlier'>, string> = {
  */
 export function TimelineAgenda({
   rows, markers, markerText, today, statusLabel, onOpen, renderActions, undated = [],
-}: Omit<SharedProps, 'kindLabel' | 'formatDay'> & { markers: TimelineMarker[]; markerText: (marker: TimelineMarker) => string; today: number; undated?: UndatedRow[] }) {
+}: SharedProps & { markers: TimelineMarker[]; markerText: (marker: TimelineMarker) => string; today: number; undated?: UndatedRow[] }) {
   const { t } = useI18n();
   const [showEarlier, setShowEarlier] = useState(false);
   const weekEnd = weekEndDay(today);
