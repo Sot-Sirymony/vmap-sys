@@ -2978,7 +2978,7 @@ export type ReportTrendPoint = {
 export type ReportTrend = { seriesId: number; scopeKind: 'ALL' | 'AREA' | 'DREAM'; scopeLabel?: string | null; points: ReportTrendPoint[] };
 
 /** V19 RM-FR-25: one download of a saved report. */
-export type ReportExport = { id: number; format: 'xlsx' | 'pptx' | 'pdf'; language: string; createdAt: string };
+export type ReportExport = { id: number; format: 'xlsx' | 'pptx' | 'pdf' | 'html'; language: string; createdAt: string };
 
 /** V19 RM-FR-46: a share link to a final report. token is only in the answer to creating it. */
 export type ReportShare = {

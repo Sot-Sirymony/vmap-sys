@@ -637,6 +637,9 @@ The Summary has a new layout. The figures and the health rules did not change.
   offered first, and **Start a new one** beside it.
 - **Print or save as PDF** prints what you see. Each sheet says **In progress**, because the figures are not fixed.
 
+**HTML.** A final report also downloads as **HTML**, beside PDF, PowerPoint and Excel: one file that opens in any browser,
+also without a connection. Send it to a reader who has no other program.
+
 You can also print the page itself: it comes out on white, with every goal and without menus or buttons.
 
 ## Management Report and Reports (V50)

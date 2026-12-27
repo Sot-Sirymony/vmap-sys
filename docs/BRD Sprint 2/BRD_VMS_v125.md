@@ -24,7 +24,7 @@
 > **Pictures and prototype:** [assets/v125](assets/v125). The names in this copy of the prototype were replaced with
 > invented ones, because the repository is public and the original held real work items. Its figures are unchanged.
 >
-> **Document ID:** BRD_VMS_v125 · **Status:** In build. D-125-1 to D-125-8 are answered with **A** (27 Dec 2026) ·
+> **Document ID:** BRD_VMS_v125 · **Status:** Built; Khmer review and UAT to do. D-125-1 to D-125-8 are answered with **A** (27 Dec 2026) ·
 > **Date:** 27 Dec 2026
 
 ---

@@ -92,6 +92,12 @@ public class ReportActionsService {
         return savedReports.pdf(id, language, sections);
     }
 
+    /** V125 (FR-125-30): a final report as one web page. */
+    public ReportFile savedHtml(Long id, @Nullable String language, @Nullable List<ReportSection> sections) {
+        limitExport();
+        return savedReports.html(id, language, sections);
+    }
+
     /** A saved report as slides. */
     public ReportFile savedDeck(Long id, @Nullable String language, @Nullable String title, boolean includeName,
                                 @Nullable List<ReportSection> sections) {

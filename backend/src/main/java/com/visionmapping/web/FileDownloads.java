@@ -14,6 +14,8 @@ public final class FileDownloads {
     public static final String XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     public static final String PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
     public static final String PDF = "application/pdf";
+    /** Always an attachment, never shown from the app's own address. */
+    public static final String HTML = "text/html;charset=UTF-8";
 
     private FileDownloads() {
     }

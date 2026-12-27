@@ -19,6 +19,7 @@ import com.visionmapping.service.report.ManagementReport.StepInfo;
 import com.visionmapping.service.report.ManagementReport.StepNode;
 import com.visionmapping.service.report.ManagementReportDeckWriter;
 import com.visionmapping.service.report.ManagementReportExcelWriter;
+import com.visionmapping.service.report.ManagementReportHtmlWriter;
 import com.visionmapping.service.report.ManagementReportPdfWriter;
 import com.visionmapping.service.support.PdfFonts;
 import com.lowagie.text.pdf.LayoutProcessor;
@@ -154,6 +155,41 @@ class ReportExtrasWritersTest {
                 new ManagementReportPdfWriter.Cover("Dream", "ចុងក្រោយ · បង្កកថ្ងៃ 2026-12-31"));
         assertThat(new String(khmer, java.nio.charset.StandardCharsets.ISO_8859_1)).contains("NotoSansKhmer");
         assertThat(pdfText(khmer)).contains("100%", "0%");
+    }
+
+    /** V125 (FR-125-30, NFR-125-06): the web page says what the PDF says, and a text from the plan is never markup. */
+    @Test
+    void theWebPageHoldsEverySectionAndNoMarkupFromThePlan() {
+        ManagementReport report = report();
+        String attack = "<script>alert(1)</script> & \"quoted\"";
+        ManagementReportResponse summary = service.toResponse(report).withComparison(comparison(
+                List.of(new ChangeItem("TASK_COMPLETED", "TASK", 1L, attack, "Goal › Step", null, null, false)),
+                List.of(new RemovedGoal(9L, attack, "MOVED"), new RemovedGoal(8L, "Gone", null))));
+        ReportExtras extras = new ReportExtras(new Commentary("- " + attack, "Venue may cancel", null, true, "- Print", Map.of(1L, attack)),
+                null, false);
+
+        String html = html(ManagementReportHtmlWriter.write(report, summary, ReportText.of("en"), extras,
+                new ManagementReportPdfWriter.Cover(attack, "Final · frozen 31 Dec 2026")));
+        assertThat(html).startsWith("<!doctype html>").contains("<html lang=\"en\">", "Final · frozen 31 Dec 2026",
+                "Compared with November (R-001", "The goal is", "Write the paper", "Venue may cancel", "Nothing needed this period.",
+                "What changed", "Change since R-001: −3", "No longer in this report", "Progress by goal", "width:10%", "Overdue items",
+                "Next actions", "Decisions and support needed", "&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;quoted&quot;");
+        // One file: no script, nothing loaded from elsewhere, no link.
+        assertThat(html).doesNotContain("<script", "http://", "https://", "url(", "src=", "href=", "@import").contains("default-src 'none'");
+
+        // Only the chosen sections; Khmer; no goals.
+        ManagementReport empty = new ManagementReport("ALL", null, null, null, TODAY, report.period(), List.of(), List.of(),
+                PeriodFigures.NONE, ReportFilters.NONE, List.of());
+        String plain = html(ManagementReportHtmlWriter.write(empty, service.toResponse(empty), ReportText.of("km"),
+                new ReportExtras(null, Set.of(ReportSection.GOAL_HEALTH, ReportSection.SUPPORT, ReportSection.CHANGES), false),
+                new ManagementReportPdfWriter.Cover(ReportText.of("km").get(ReportText.Key.TITLE), "ចុងក្រោយ")));
+        assertThat(plain).contains("<html lang=\"km\">", "មិនទាន់មានគោលដៅក្នុងរបាយការណ៍នេះទេ")
+                .doesNotContain(ReportText.of("km").get(ReportText.Key.SLIDE_SUPPORT), ReportText.of("km").get(ReportText.Key.SLIDE_CHANGES),
+                        ReportText.of("km").get(ReportText.Key.SLIDE_BLOCKERS));
+    }
+
+    private static String html(byte[] file) {
+        return new String(file, java.nio.charset.StandardCharsets.UTF_8);
     }
 
     private static String pdfText(byte[] pdf) throws IOException {
