@@ -71,7 +71,7 @@ for (const language of ['en', 'km'] as const) {
   for (const count of [0, 1, 5]) {
     test(`Build my plan with ${count} drafts, on a phone and a laptop (${language})`, async ({ page }) => {
       await seedDrafts(count);
-      await page.addInitScript((lang) => window.localStorage.setItem('vms.language', lang), language);
+      await page.addInitScript((lang) => { localStorage.setItem('vms.language', lang); localStorage.setItem('vms.languagePending', '1'); }, language);
       await page.setViewportSize(PHONE);
       await signIn(page, seed.email);
       await page.goto('/build-my-plan');
