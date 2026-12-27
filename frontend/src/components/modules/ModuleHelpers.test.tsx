@@ -4,19 +4,19 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAiStatus } from '../../api/aiApi';
-import { getModuleHelp, getModuleJourney, getNextModuleByRule, suggestNextModule } from '../../api/aiModuleApi';
+import { getModuleHelp, getModuleJourney, suggestNextModule } from '../../api/aiModuleApi';
 import type { AiStatus, LearningModuleDetail, ModuleRow } from '../../types/vision';
 import { ModuleHelpCard } from '../ai/ModuleHelpCard';
 import { ModuleElsewhereCard } from './ModuleElsewhereCard';
 import { ModuleReadinessCheck } from './ModuleReadinessCheck';
-import { JourneyCard, ModuleNextCard } from './ModulesListHelpers';
+import { JourneyCard, WhyThisOne } from './ModulesListHelpers';
 
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ token: 'token', user: { id: 7 } }) }));
 vi.mock('../../api/aiApi', () => ({ getAiStatus: vi.fn() }));
 vi.mock('../../api/aiPlanApi', () => ({ ratePlanAnswer: vi.fn() }));
 vi.mock('../../api/aiModuleApi', () => ({
   getModuleHelp: vi.fn(),
   suggestNextModule: vi.fn(),
-  getNextModuleByRule: vi.fn(),
   getModuleJourney: vi.fn(),
 }));
 
@@ -53,27 +53,21 @@ function ExerciseWithHelper() {
 describe('Modules list helpers (V15 Phase 4)', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('names the next module by the rule without AI, and opens it (AH-FR-14)', async () => {
+  it('says why this lesson is next only when AI is on (AH-FR-13, V107 FR-107-29)', async () => {
     vi.mocked(getAiStatus).mockResolvedValue(off);
-    vi.mocked(getNextModuleByRule).mockResolvedValue({ moduleNumber: 1, title: 'Rewrite Limiting Beliefs',
-      reason: 'This is the next module in the program\'s order.', rule: 'PROGRAM_ORDER', source: 'RULE', requestId: null });
-    withRouter(<ModuleNextCard token="token" />);
+    const { unmount } = withRouter(<WhyThisOne token="token" />);
     await vi.waitFor(() => expect(getAiStatus).toHaveBeenCalled());
-    await userEvent.click(screen.getByRole('button', { name: 'Which module should I do next?' }));
-    expect(await screen.findByText('Rewrite Limiting Beliefs')).toBeInTheDocument();
-    expect(suggestNextModule).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: 'Open this module' }));
-    expect(screen.getByTestId('where')).toHaveTextContent('/modules/1');
-  });
+    expect(screen.queryByRole('button', { name: 'Why this one?' })).not.toBeInTheDocument();
+    unmount();
 
-  it('shows Claude\'s reason when AI is on (AH-FR-13)', async () => {
     vi.mocked(getAiStatus).mockResolvedValue(ready);
-    vi.mocked(suggestNextModule).mockResolvedValue({ moduleNumber: 4, title: 'See Your Dream Clearly',
+    vi.mocked(suggestNextModule).mockRejectedValueOnce(new Error('Try later.')).mockResolvedValue({ moduleNumber: 4, title: 'See Your Dream Clearly',
       reason: 'You have no dreams yet.', rule: 'AI', source: 'AI', requestId: 3 });
-    withRouter(<ModuleNextCard token="token" />);
-    await vi.waitFor(() => expect(getAiStatus).toHaveBeenCalled());
-    await userEvent.click(screen.getByRole('button', { name: 'Which module should I do next?' }));
-    expect(await screen.findByText('You have no dreams yet.')).toBeInTheDocument();
+    withRouter(<WhyThisOne token="token" />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Why this one?' }));
+    expect(await screen.findByText('Try later.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Why this one?' }));
+    expect(await screen.findByText('See Your Dream Clearly: You have no dreams yet.')).toBeInTheDocument();
     expect(screen.getByText('AI suggestion')).toBeInTheDocument();
   });
 
@@ -98,17 +92,20 @@ describe('Module page helpers (V15 Phase 4)', () => {
 
   it('says what to do on another page and whether it is done (AH-FR-19)', async () => {
     const fears = { ...beliefs, number: 2, fields: [], linkPath: '/journal', requirementMessage: 'Log at least one fear.' } as unknown as LearningModuleDetail;
-    withRouter(<ModuleElsewhereCard module={fears} />);
+    withRouter(<ModuleElsewhereCard module={fears} onFinish={vi.fn()} />);
     expect(screen.getByText('Log one fear in your Journal and plan the smallest safe test.')).toBeInTheDocument();
     expect(screen.getByText('Still to do: Log at least one fear.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Open Journal' }));
     expect(screen.getByTestId('where')).toHaveTextContent('/journal');
   });
 
-  it('shows that a module done elsewhere is already done', () => {
+  it('finishes a module the plan already proves (V107 FR-107-33)', async () => {
     const done = { ...beliefs, number: 9, fields: [], linkPath: '/partners', requirementMessage: null } as unknown as LearningModuleDetail;
-    withRouter(<ModuleElsewhereCard module={done} />);
-    expect(screen.getByText('Your data already shows this. You can mark the module as done.')).toBeInTheDocument();
+    const onFinish = vi.fn();
+    withRouter(<ModuleElsewhereCard module={done} onFinish={onFinish} />);
+    expect(screen.getByText('Your plan already shows this. Finish the lesson.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Finish this lesson' }));
+    expect(onFinish).toHaveBeenCalledOnce();
   });
 
   it('lists empty fields before saving without AI (AH-FR-20)', async () => {

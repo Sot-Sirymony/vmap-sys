@@ -129,7 +129,13 @@ export type ProfileAssessment = { takes: ProfileTake[]; nextRetakeOn?: string | 
 
 export type ChainScore = { chainKey: ChainScoreKey; number: number; score: number };
 export type ChainFullTake = { id: number; takenOn: string; answers: number[]; scores: ChainScore[]; focusChain: ChainScoreKey };
-export type ChainFullCheck = { takes: ChainFullTake[]; nextRetakeOn?: string | null; canTake: boolean };
+export type ChainFullCheck = {
+  takes: ChainFullTake[];
+  nextRetakeOn?: string | null;
+  canTake: boolean;
+  /** V69 (D-69-2): the Admin's help lines, shown at a hard result. */
+  helpLines?: string | null;
+};
 
 export type ChainPlanStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'DONE';
 export type ChainPlan = {
@@ -394,6 +400,15 @@ export type StepPathRequest = {
   switchTrigger?: string;
   activePath?: '' | 'MAIN' | 'BACKUP';
   plannedWeek?: string;
+};
+
+/** V107 (FR-107-28): where the person is on the path; a part without content is null or 0. */
+export type WhereIAm = {
+  nextLesson?: { number: number; title: string } | null;
+  weekAction?: { text: string; done: boolean } | null;
+  setbacksWithoutNextTry: number;
+  changesNotMade: number;
+  readyAgain?: { check: 'FULL' | 'PROFILE'; since: string } | null;
 };
 
 /** V107 (FR-107-11, FR-107-14): the entries that can lead to a task, and that task as it is now. */

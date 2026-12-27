@@ -196,6 +196,14 @@ function cacheKey(path: string, token: string | null | undefined) {
   return `${token ?? 'anonymous'} ${path}`;
 }
 
+/** V107 (FR-107-32): told after every write, so that a part of the page can look again at what it shows. */
+const WRITTEN = 'vms:written';
+
+export function onWritten(listener: () => void) {
+  window.addEventListener(WRITTEN, listener);
+  return () => window.removeEventListener(WRITTEN, listener);
+}
+
 export async function apiClient<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const method = (options.method ?? 'GET').toUpperCase();
 
@@ -232,6 +240,7 @@ export async function apiClient<T>(path: string, options: RequestOptions = {}): 
     // unconditionally is the cheap, safe choice: the cost of an unnecessary
     // clear is one refetch, the cost of a missed one is stale data on screen.
     clearApiCache();
+    window.dispatchEvent(new Event(WRITTEN));
   }
 }
 

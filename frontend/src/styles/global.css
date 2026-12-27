@@ -5065,6 +5065,15 @@ button:focus-visible,
   gap: 4px 12px;
 }
 
+.lesson-bar {
+  margin-top: 12px;
+}
+
+/* V107 (FR-107-35): one closed line under the page's title. */
+.when-to-use {
+  margin-bottom: 8px;
+}
+
 .placement-missing-hint {
   color: var(--progress-mid-text);
 }
@@ -8877,4 +8886,19 @@ tr:has([data-out-of-view]) td,
 .form-window-link {
   margin: 0 0 8px;
   text-align: right;
+}
+
+/* V107 (FR-107-22): the end of a check stays in view while its statements are answered. */
+.check-footer {
+  position: sticky;
+  bottom: var(--bottom-nav-height, 0);
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
 }

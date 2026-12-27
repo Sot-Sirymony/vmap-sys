@@ -115,3 +115,67 @@ test('Chain Plans has one open plan with this week’s action (AC-107-07)', asyn
   await expectNoSidewaysScroll(page);
   await expectNoAccessibilityViolations(page);
 });
+
+/** V107 phase 4: kinder checks. */
+test('a full check goes on at the eighth statement after a reload (AC-107-04)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/assessment');
+  const main = page.locator('main');
+  await main.getByRole('button', { name: 'Take the full check' }).click();
+  const statements = main.locator('[id^="full-check-question-"]');
+  await expect(statements).toHaveCount(18);
+  for (let index = 0; index < 7; index += 1) await statements.nth(index).getByRole('button', { name: '3', exact: true }).click();
+  await expect(main.getByText(/7 of 18/).first()).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await expectNoAccessibilityViolations(page);
+  await settle(page);
+  await page.reload();
+  await expect(main.getByTestId('check-resume')).toContainText('You answered 7 of 18.');
+  await main.getByTestId('check-resume').getByRole('button', { name: 'Go on' }).click();
+  await expect(main.getByText(/7 of 18/).first()).toBeVisible();
+  await expect(statements.nth(7).getByRole('button').first()).toBeFocused();
+  await expect(statements.nth(7)).toBeInViewport();
+});
+
+/** V107 phase 5: one path. */
+for (const size of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+  test(`Session Path shows the next step without scrolling at ${size.width} px (AC-107-11)`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto('/modules');
+    const next = page.locator('main').getByRole('button', { name: /^Open: / });
+    await expect(next).toBeInViewport({ ratio: 1 });
+    await settle(page);
+    await expect(next).toBeInViewport({ ratio: 1 });
+    await expectNoSidewaysScroll(page);
+    await expectNoAccessibilityViolations(page);
+  });
+}
+
+test('a finished lesson leads to the next, and a lesson done elsewhere has a way back (AC-107-10)', async ({ page }) => {
+  await page.goto('/modules/4');
+  await page.getByRole('button', { name: 'I did this action step' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Next lesson: Rewrite Limiting Beliefs' }).click();
+  await expect(page).toHaveURL(/\/modules\/1$/);
+  await page.getByRole('textbox', { name: 'Limiting belief' }).fill('Too late');
+  await page.getByRole('textbox', { name: 'Replacement statement' }).fill('I can start now');
+  await page.getByRole('button', { name: 'Save exercise' }).click();
+  await page.getByRole('button', { name: /^Next lesson: / }).click();
+  await expect(page).toHaveURL(/\/modules\/2$/);
+
+  await page.getByRole('button', { name: 'Open Journal' }).click();
+  const bar = page.getByTestId('lesson-bar');
+  await expect(bar).toContainText('Log one fear in your Journal');
+  await page.getByRole('button', { name: 'Write down a fear' }).click();
+  await page.getByLabel('What are you afraid of?').fill('Asking for help');
+  const answers = page.locator('main form textarea:not([aria-hidden=true])');
+  await answers.nth(0).fill('They say no');
+  await answers.nth(1).fill('Ask one friend');
+  await page.locator('main form').getByRole('button', { name: /^Save/ }).click();
+  await expect(bar).toContainText('Done: your plan shows it.');
+  await expectNoAccessibilityViolations(page);
+  await bar.getByRole('button', { name: 'Back to the lesson' }).click();
+  await page.getByRole('button', { name: 'Finish this lesson' }).click();
+  await expect(page.getByRole('button', { name: /^Next lesson: / })).toBeVisible();
+  await expect(bar).toHaveCount(0);
+});

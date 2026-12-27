@@ -3,12 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { completeModuleActionStep } from '../api/growthApi';
-import { completeModule, getModule } from '../api/moduleApi';
+import { completeModule, getModule, listModules } from '../api/moduleApi';
 import type { LearningModuleDetail } from '../types/vision';
 import { ModuleDetailPage } from './ModuleDetailPage';
 
-vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ token: 'token' }) }));
-vi.mock('../api/moduleApi', () => ({ getModule: vi.fn(), completeModule: vi.fn() }));
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ token: 'token', user: { id: 7 } }) }));
+vi.mock('../api/moduleApi', () => ({ getModule: vi.fn(), completeModule: vi.fn(), listModules: vi.fn() }));
 vi.mock('../api/growthApi', () => ({ completeModuleActionStep: vi.fn() }));
 
 const base: LearningModuleDetail = {
@@ -27,6 +27,7 @@ function renderPage() {
 describe('ModuleDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(listModules).mockResolvedValue([]);
   });
 
   it('saves a form exercise with the rows the user typed', async () => {
@@ -39,16 +40,17 @@ describe('ModuleDetailPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save exercise' }));
 
     await waitFor(() => expect(completeModule).toHaveBeenCalledWith('token', 1, [{ belief: 'Too late' }], 'en'));
-    expect(await screen.findByText(/Saved/)).toBeInTheDocument();
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
   });
 
   it('blocks a data-proven module and says what is missing', async () => {
-    vi.mocked(getModule).mockResolvedValue({ ...base, linkPath: '/journal', requirementMessage: 'Log at least one fear first.' });
+    vi.mocked(getModule).mockResolvedValue({ ...base, number: 2, linkPath: '/journal', requirementMessage: 'Log at least one fear first.' });
     renderPage();
 
-    expect(await screen.findByText('Log at least one fear first.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Mark as done' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Go there' })).toBeEnabled();
+    expect(await screen.findByText('Still to do: Log at least one fear first.')).toBeInTheDocument();
+    // V107 (FR-107-32): one button, to the page where it is done.
+    expect(screen.queryByRole('button', { name: 'Finish this lesson' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open Journal' })).toBeEnabled();
   });
 
   it('shows why a locked module cannot open', async () => {

@@ -26,7 +26,7 @@ Implements [BRD 126.1.0](BRD%20Sprint%202/BRD_VMS_v126.1.md). Migration `V186`.
 - **Saved to your account.** Until you press it, the earlier choice on the device applies, then the screen's width.
 - The separate button at the foot of the sidebar is gone.
 
-## 107.0.0 — Learning and growth pages, one path (being built, phase by phase)
+## 107.0.0 — Learning and growth pages, one path (built; Khmer review and UAT to do)
 
 Implements [BRD 107.0.0](BRD%20Sprint%202/BRD_VMS_v107.md), with option A of D-107-1 to D-107-6.
 
@@ -58,6 +58,30 @@ Implements [BRD 107.0.0](BRD%20Sprint%202/BRD_VMS_v107.md), with option A of D-1
 - **Chain Plans** opens one plan, your focus chain or the first in progress; the others are one line each. This week's action
   has the week's date and a tick **Done**; last week's can be used again; earlier weeks are folded below.
 - **A goal** has one line, "Setbacks and attempts", that opens the log for that goal. Only you see it.
+
+**Phase 4: kinder checks.** No migration. No statement, point, band or waiting time changed.
+
+- **One reading.** Every check says how strong the barrier is: weak, medium or strong, beside its number. The quick check
+  and the full check count in opposite directions, so the words now say the same thing. The ends of each scale are named.
+- **Answers wait for you.** Close the page in the middle of a check and go on where you were, in the same browser tab.
+  "7 of 18" stays in view, with a way to the first statement that is missing.
+- **Two parts on Chain Assessment:** the quick check and the full check, each with what it is for and how long it takes.
+  With a result, the form is behind **Take it again**.
+- **One way on** after each check: the plan of the focus barrier, the weekly practice, Session Path, or Strengths & gaps.
+- **One word, barrier,** for the six chains in the text of these pages. The names in the menu stay.
+- A low result says that these checks are not a medical test, and where to find help.
+
+**Phase 5: one path.** No migration.
+
+- **Where I am** opens Session Path: the next lesson with the page's one solid button, this week's action, what is still
+  open in your logs, and a check that you can take again. A line without content is left out. With AI on, **Why this one?**
+  gives the reason. The lessons do not wait for it.
+- **A lesson says how to finish it:** "Do one of these to finish: the action step or the exercise."
+- **Next lesson** and **Back to all lessons** stand at a finished lesson.
+- **A lesson done on another page** has one button. The other page shows what to do and **Back to the lesson**, and says
+  Done when your plan shows it. "Your plan already shows this" in the list finishes the lesson with one press.
+- **Exercise answers** have fields that grow with the text.
+- **When do I use this?** is one closed line on each learning and growth page.
 
 ## 126.0.0 — Show or hide the sidebar (built; Khmer review and UAT to do)
 

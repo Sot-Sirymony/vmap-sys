@@ -33,6 +33,7 @@ export function CriticismLogPage() {
   return (
     <LogPage<CriticismEntry>
       name="criticism"
+      whenToUse="criticism-log"
       privacy="criticism"
       filters={filters}
       title={t('Criticism Log')}

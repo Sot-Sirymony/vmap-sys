@@ -940,6 +940,8 @@ export type LearningModuleSummary = {
   summary: string;
   status: ModuleStatus;
   completedAt?: string | null;
+  /** V107 (FR-107-33): open, and the plan already proves it: one press finishes it. */
+  planShowsIt?: boolean;
 };
 
 export type LearningModuleDetail = LearningModuleSummary & {

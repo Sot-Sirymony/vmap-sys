@@ -106,7 +106,7 @@ describe('AssessmentPage (FR-71)', () => {
       .toEqual(['Not knowing how', '5', 'No longer measured (moved to step gaps)']);
     // A new chain is compared from the first take that measured it.
     const prioritiesRow = screen.getByRole('cell', { name: 'Misplaced priorities' }).closest('tr') as HTMLElement;
-    expect(within(prioritiesRow).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Misplaced priorities', '2', '2']);
+    expect(within(prioritiesRow).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Misplaced priorities', '2', 'Holds you back a lot · 2 of 5']);
   });
 
   it('offers the fear journal when fear or criticism scores 1 or 2 (V17 BL-FR-34)', async () => {
@@ -126,7 +126,7 @@ describe('AssessmentPage (FR-71)', () => {
     renderPage(<AssessmentPage />);
     expect(await screen.findByText('+25% since your baseline on 2026-08-01')).toBeInTheDocument();
     const fearRow = screen.getByRole('cell', { name: 'Fear of failure' }).closest('tr') as HTMLElement;
-    expect(within(fearRow).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Fear of failure', '1', '4']);
+    expect(within(fearRow).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Fear of failure', '1', 'Holds you back a little · 4 of 5']);
     expect(screen.getByText('Take it again')).toBeInTheDocument();
   });
 
