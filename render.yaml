@@ -246,7 +246,7 @@ services:
       # Update this if the backend service ends up on a different
       # Render subdomain than the one predicted above.
       - key: VITE_API_BASE_URL
-        value: https://vision-mapping-backend.onrender.com/api
+        value: https://vision-mapping-backend-sg.onrender.com/api
     routes:
       # SPA fallback so React Router routes don't 404 on refresh/direct link
       - type: rewrite
