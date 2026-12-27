@@ -7,6 +7,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { getWorkStyleProfile, submitWorkStyleAssessment } from '../api/workStyleProfileApi';
+import { WhenToUse } from '../components/growth/WhenToUse';
 import { Button } from '../components/common/Button';
 import { CheckFooter, NotTherapyLine, questionId, ResumeCheck, WayOn } from '../components/growth/CheckProgress';
 import { ErrorMessage } from '../components/common/ErrorMessage';
@@ -96,6 +97,7 @@ export function WorkStylePage() {
       subtitle={tr('A short, retakeable self-assessment — diagnostic only, it never affects any other part of the system.')}
       actions={<PageHelpButton />}
     >
+      <WhenToUse page="work-style" />
       {/* V107 (FR-107-05). */}
       {loadError && <ErrorMessage message={loadError} onRetry={load} tryAgain />}
       {error && <ErrorMessage message={error} />}

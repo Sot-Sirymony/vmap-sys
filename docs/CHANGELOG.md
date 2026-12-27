@@ -17,7 +17,7 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-## 107.0.0 — Learning and growth pages, one path (being built, phase by phase)
+## 107.0.0 — Learning and growth pages, one path (built; Khmer review and UAT to do)
 
 Implements [BRD 107.0.0](BRD%20Sprint%202/BRD_VMS_v107.md), with option A of D-107-1 to D-107-6.
 
@@ -61,6 +61,18 @@ Implements [BRD 107.0.0](BRD%20Sprint%202/BRD_VMS_v107.md), with option A of D-1
 - **One way on** after each check: the plan of the focus barrier, the weekly practice, Session Path, or Strengths & gaps.
 - **One word, barrier,** for the six chains in the text of these pages. The names in the menu stay.
 - A low result says that these checks are not a medical test, and where to find help.
+
+**Phase 5: one path.** No migration.
+
+- **Where I am** opens Session Path: the next lesson with the page's one solid button, this week's action, what is still
+  open in your logs, and a check that you can take again. A line without content is left out. With AI on, **Why this one?**
+  gives the reason. The lessons do not wait for it.
+- **A lesson says how to finish it:** "Do one of these to finish: the action step or the exercise."
+- **Next lesson** and **Back to all lessons** stand at a finished lesson.
+- **A lesson done on another page** has one button. The other page shows what to do and **Back to the lesson**, and says
+  Done when your plan shows it. "Your plan already shows this" in the list finishes the lesson with one press.
+- **Exercise answers** have fields that grow with the text.
+- **When do I use this?** is one closed line on each learning and growth page.
 
 ## 126.0.0 — Show or hide the sidebar (built; Khmer review and UAT to do)
 

@@ -1,7 +1,7 @@
 import { apiClient } from './apiClient';
 import type {
   ChainFullCheck, ChainPlan, ChainPlanRequest, CharacterEntry, CharacterRequest, CriticismEntry, CriticismRequest,
-  DailyEntryRequest, DailyLog, EntryTask, EntryTaskKind, FocusScoreRequest, GoalGap, GoalGapRequest, StageHistory, EntryPrivacy, GrowthDashboard, GrowthMetricsReport, GrowthSettings,
+  DailyEntryRequest, DailyLog, EntryTask, EntryTaskKind, WhereIAm, FocusScoreRequest, GoalGap, GoalGapRequest, StageHistory, EntryPrivacy, GrowthDashboard, GrowthMetricsReport, GrowthSettings,
   MonthlySummary, PassionCheck,
   ProfileAssessment, RelationshipEntry, RelationshipRequest, SetbackRequest, Setback, SetupChecklist, StepPathRequest,
   TopThree, Verse, VerseRequest, WeeklySummary,
@@ -277,4 +277,9 @@ export function setCriticismChangeMade(token: string, id: number, made: boolean,
 /** V107 (FR-107-17). */
 export function setWeekActionDone(token: string, weekActionId: number, done: boolean) {
   return apiClient<ChainPlan[]>(`/growth/chain-week-actions/${weekActionId}/done`, { method: 'PUT', token, body: JSON.stringify({ done }) });
+}
+
+/** V107 (FR-107-28). */
+export function getWhereIAm(token: string, language = 'en') {
+  return apiClient<WhereIAm>(`/growth/where-i-am?language=${language}`, { token });
 }

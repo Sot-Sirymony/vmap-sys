@@ -25,6 +25,7 @@ import { useEntryFocus } from '../../hooks/useEntryFocus';
 import { useFormDraft } from '../../hooks/useFormDraft';
 import { useListAddress } from '../../hooks/useListAddress';
 import { PageSection } from '../../pages/PageSection';
+import { WhenToUse, type WhenToUsePage } from './WhenToUse';
 import { PrivacyLine, type PrivateKind } from './PrivacyLine';
 
 export type LogField = {
@@ -57,6 +58,8 @@ export type LogEntryPage = {
 type LogPageProps<T extends Entry> = {
   /** V107 (FR-107-04): names the form for its unsaved text, such as "setback". */
   name: string;
+  /** V107 (FR-107-35): the page's "When do I use this?" line. */
+  whenToUse: WhenToUsePage;
   title: string;
   subtitle: string;
   intro?: ReactNode;
@@ -238,6 +241,7 @@ export function LogPage<T extends Entry>(props: Readonly<LogPageProps<T>>) {
       </>}
     >
       <Stack spacing={2}>
+        <WhenToUse page={props.whenToUse} />
         {props.intro}
         <PrivacyLine kind={props.privacy} />
         {editing !== null && (

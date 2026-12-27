@@ -10,6 +10,7 @@ import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { getChainAssessments, saveChainAssessment } from '../api/chainAssessmentApi';
+import { WhenToUse } from '../components/growth/WhenToUse';
 import { Button } from '../components/common/Button';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
@@ -140,6 +141,7 @@ export function AssessmentPage() {
         </Box>
       )}
     >
+      <WhenToUse page="assessment" />
       {/* V78 (FR-78-06): the saved note and the retake notes share one notice area. */}
       <PageNotices notices={[
         justSaved && buildDreamId === null && {
