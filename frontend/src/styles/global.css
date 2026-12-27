@@ -9092,6 +9092,7 @@ tr:has([data-out-of-view]) td,
   display: grid;
   gap: 8px;
   overflow-wrap: anywhere;
+}
 
 /* V115 (FR-115-28): both numbers of a typed percentage, under its bar. */
 .record-progress-typed {
