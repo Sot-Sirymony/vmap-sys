@@ -17,7 +17,7 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-## 114.0.0 — Signing in, your language, and connecting Claude (phase 2 built; Khmer review and UAT to do)
+## 114.0.0 — Signing in, your language, and connecting Claude (phases 2 and 3 built; Khmer review and UAT to do)
 
 Implements [BRD 114.0.0](BRD%20Sprint%202/BRD_VMS_v114.md) with option A of D-114-1 to D-114-6. No migration, no new library.
 
@@ -36,6 +36,20 @@ Implements [BRD 114.0.0](BRD%20Sprint%202/BRD_VMS_v114.md) with option A of D-11
   account. An admin chooses English, Khmer or both for an invitation; both at first.
 - **Two checks in CI.** `oneLanguage.test.ts` reads every page for people who are not admins; `serverMessages.test.ts` compares
   the messages of the server with the Khmer texts.
+
+**Phase 3: signing in, signing up and coming back**
+
+- Create account, New password and Invitation show the **rules for a password** before typing. Both fields have the eye, and a
+  difference shows at the second field.
+- The **join code** says where to get one, or that it came with the link.
+- A **reset link** is checked when it opens. An old one shows one message and **Send a new link**, without a form. New public
+  call `POST /auth/reset-password/check`: it answers only "works" or not, does not use the link up, and allows 20 tries in 15
+  minutes from one network.
+- **Forgot password?** takes the typed address along and names the real time a link works.
+- An old **invitation** says whom to ask. **Google** errors have one text for each cause and only ways that can work.
+- The wanted page and **Remember me** stay through a cancel at Google, an ended two-step question and the other ways to sign in.
+- When VMS cannot be reached, a signed-in person is told so instead of getting the sign-in form. It tries again by itself.
+- With password sign-in off, Sign in names the ways that are really offered.
 
 ---
 

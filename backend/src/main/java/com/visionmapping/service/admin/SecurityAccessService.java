@@ -28,6 +28,7 @@ import com.visionmapping.service.support.RequestRateLimiter;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -61,6 +62,10 @@ public class SecurityAccessService {
     private final Clock clock;
     private final com.visionmapping.service.passkey.BiometricSupport biometric;
     private final com.visionmapping.service.emailsignin.EmailSignInSwitches emailSwitches;
+
+    /** V114 (FR-114-21): the real life of a reset link, for Forgot password; the same setting as PasswordResetService. */
+    @Value("${app.password-reset.ttl-minutes:30}")
+    private long passwordResetMinutes = 30;
 
     /** The current settings; a missing row (never expected after V92) means today's defaults. */
     @Transactional(readOnly = true)
@@ -289,7 +294,8 @@ public class SecurityAccessService {
     public OfferedSignInMethodsResponse publicMethods() {
         Settings current = settings();
         return new OfferedSignInMethodsResponse(current.passwordSignIn(), current.googleSignIn() && googleAvailable(),
-                biometricMode().name(), emailSwitches.offered(current.emailSignIn(), current.emailForUsers()));
+                biometricMode().name(), emailSwitches.offered(current.emailSignIn(), current.emailForUsers()),
+                passwordResetMinutes);
     }
 
     /** SA-FR-02: Admins, and read-only for roles with "View security log". */

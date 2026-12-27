@@ -2559,3 +2559,6 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
   or choose it in **Account**.
 - Emails about your password and your account come in that language.
 - **Admins:** in **Add user** choose the **Language of the email**. Not sure? Leave **English and Khmer**.
+- **Forgot password?** keeps the address you typed. When a link in an email is too old, the page says so and gives you the way to
+  a new one.
+- When Vision Map cannot be reached, you stay signed in on your device. Wait, or press **Try again**.

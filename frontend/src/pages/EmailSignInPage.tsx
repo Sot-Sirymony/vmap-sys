@@ -8,16 +8,16 @@ import { AuthField } from '../components/common/AuthField';
 import { ProblemMessage } from '../components/common/ProblemMessage';
 import { useAuth } from '../context/AuthContext';
 import { ICON_SIZE } from '../design/sizes';
+import { useOfferedSignInMethods } from '../hooks/useOfferedSignInMethods';
 import { currentLanguage, tr } from '../i18n/translate';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { continueEmailSignIn } from '../utils/continueEmailSignIn';
 import { readDeviceToken } from '../utils/deviceToken';
 import { emailBrowserId } from '../utils/emailBrowserId';
+import { readSignInWay } from '../utils/signInWay';
 import type { Problem } from '../utils/problem';
 
 const RESEND_AFTER_SECONDS = 60;
-
-type EntryState = { from?: string; remember?: boolean; email?: string } | null;
 
 /**
  * V93 (FR-93-21, FR-93-22, FR-93-27): ask for a sign-in email, then type its
@@ -27,10 +27,11 @@ type EntryState = { from?: string; remember?: boolean; email?: string } | null;
 export function EmailSignInPage() {
   const navigate = useNavigate();
   const { setSession } = useAuth();
-  const state = useLocation().state as EntryState;
-  const from = state?.from ?? '/';
-  const [email, setEmail] = useState(state?.email ?? '');
-  const [remember, setRemember] = useState(state?.remember ?? true);
+  const way = readSignInWay(useLocation().state);
+  const { from } = way;
+  const methods = useOfferedSignInMethods();
+  const [email, setEmail] = useState(way.email ?? '');
+  const [remember, setRemember] = useState(way.remember);
   const [sent, setSent] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState<Problem | null>(null);
@@ -98,7 +99,7 @@ export function EmailSignInPage() {
           </button>
         </form>
         <p className="auth-link" style={{ textAlign: 'center' }}>
-          <Link to="/login" state={{ from: { pathname: from } }}>{tr('Use your password instead')}</Link>
+          <Link to="/login" state={{ from, remember, email }}>{methods.password ? tr('Use your password instead') : tr('Other ways to sign in')}</Link>
         </p>
       </AuthLayout>
     );
@@ -128,7 +129,7 @@ export function EmailSignInPage() {
         </div>
       </form>
       <p className="auth-link" style={{ textAlign: 'center' }}>
-        <Link to="/login" state={{ from: { pathname: from } }}>{tr('Use your password instead')}</Link>
+        <Link to="/login" state={{ from, remember, email }}>{methods.password ? tr('Use your password instead') : tr('Other ways to sign in')}</Link>
       </p>
     </AuthLayout>
   );

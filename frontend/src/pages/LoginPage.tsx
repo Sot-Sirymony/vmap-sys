@@ -18,6 +18,8 @@ import { markBiometricOfferDue } from '../utils/biometricOfferDue';
 import { continueSignIn } from '../utils/continueSignIn';
 import { readDeviceToken } from '../utils/deviceToken';
 import { ICON_SIZE } from '../design/sizes';
+import { readSignInWay } from '../utils/signInWay';
+import { passkeysSupported } from '../utils/webauthn';
 import type { Problem } from '../utils/problem';
 
 // Only the email is stored. The password is never written to disk by this app —
@@ -30,7 +32,6 @@ export function LoginPage() {
   const rememberedEmail = localStorage.getItem(REMEMBERED_EMAIL_KEY) ?? '';
   const location = useLocation();
   const state = location.state as {
-    from?: { pathname?: string; search?: string };
     registeredEmail?: string;
     notice?: string;
     sessionExpired?: boolean;
@@ -44,9 +45,12 @@ export function LoginPage() {
   const notice = registeredEmail
     ? tr('Account created for {email}. Sign in to continue.', { email: registeredEmail })
     : state?.notice && tr(state.notice);
-  const [email, setEmail] = useState(registeredEmail ?? rememberedEmail);
+  // V114 (FR-114-24): the wanted page, "Remember me" and the typed address come back from the other ways in.
+  const way = readSignInWay(state);
+  const { from } = way;
+  const [email, setEmail] = useState(registeredEmail ?? way.email ?? rememberedEmail);
   const [password, setPassword] = useState('');
-  const [remember, setRemember] = useState(true);
+  const [remember, setRemember] = useState(way.remember);
   const [error, setError] = useState<Problem | null>(null);
   // Dismissed on the first submit, so a later failure is never shown underneath
   // a stale success notice.
@@ -58,8 +62,13 @@ export function LoginPage() {
   const passwordShown = methods.password || adminPassword;
   const { setSession } = useAuth();
   const navigate = useNavigate();
-  // V87 (FR-87-16): with its query, so a reminder's link still opens the right window after signing in.
-  const from = state?.from?.pathname ? `${state.from.pathname}${state.from.search ?? ''}` : '/';
+  // V114 (FR-114-26): only the ways an Admin turned on for everyone.
+  const ways = [
+    methods.biometric === 'EVERYONE' && passkeysSupported() && tr('fingerprint or face'),
+    methods.google && 'Google',
+    methods.email === 'EVERYONE' && tr('an email link'),
+  ].filter((name): name is string => Boolean(name));
+  const waysText = ways.length > 1 ? tr('{first} or {last}', { first: ways.slice(0, -1).join(', '), last: ways.at(-1) ?? '' }) : ways[0];
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -108,7 +117,9 @@ export function LoginPage() {
       />
       {!passwordShown && (
         <>
-          <MuiAlert severity="info">{tr('Password sign-in is turned off. Sign in with Google.')}</MuiAlert>
+          <MuiAlert severity="info">{waysText
+            ? tr('Password sign-in is turned off. Sign in with {ways}.', { ways: waysText })
+            : tr('Password sign-in is turned off. Ask your program admin for help.')}</MuiAlert>
           <p className="auth-link" style={{ textAlign: 'center' }}>
             {tr('Admin?')}{' '}
             <button type="button" className="auth-link-button" onClick={() => setAdminPassword(true)}>
@@ -144,7 +155,7 @@ export function LoginPage() {
           required
           labelEnd={
             <span className="auth-link auth-forgot">
-              <Link to="/forgot-password">{tr('Forgot password?')}</Link>
+              <Link to="/forgot-password" state={{ from, remember, email }}>{tr('Forgot password?')}</Link>
             </span>
           }
         />
@@ -163,7 +174,7 @@ export function LoginPage() {
       {/* V91 (FR-91-26): Admins only: a small link. */}
       {methods.biometric === 'ADMINS' && <BiometricSignInSection remember={remember} from={from} />}
       <p className="auth-link" style={{ textAlign: 'center' }}>
-        {tr('No account yet?')} <Link to="/register">{tr('Create one')}</Link>
+        {tr('No account yet?')} <Link to="/register" state={{ from, remember }}>{tr('Create one')}</Link>
       </p>
     </AuthLayout>
   );

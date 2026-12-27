@@ -152,4 +152,25 @@ describe('LoginPage', () => {
     expect(screen.getByRole('button', { name: 'ចូល' })).toBeInTheDocument();
     expect(screen.getByLabelText('អាសយដ្ឋានអ៊ីមែល')).toBeRequired();
   });
+
+  it.each([
+    [{ google: true }, 'Password sign-in is turned off. Sign in with Google.'],
+    [{ google: true, email: 'EVERYONE' }, 'Password sign-in is turned off. Sign in with Google or an email link.'],
+    [{ google: false, email: 'EVERYONE' }, 'Password sign-in is turned off. Sign in with an email link.'],
+    [{ google: false, email: 'ADMINS' }, 'Password sign-in is turned off. Ask your program admin for help.'],
+  ] as const)('V114 (FR-114-26): with password sign-in off, names the ways really offered: %o', async (offered, text) => {
+    vi.mocked(securityAccessApi.getOfferedSignInMethods).mockResolvedValue({ password: false, ...offered });
+    renderPage(<LoginPage />, { route: '/login' });
+    expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
+  it('V114 (FR-114-24): comes back from another way in with the wanted page, "Remember me" and the address', async () => {
+    const { auth } = renderPage(<LoginPage />, { route: '/login', state: { from: '/goals/5?tab=steps', remember: false, email: 'chan@example.com' } });
+    expect(email()).toHaveValue('chan@example.com');
+    expect(screen.getByRole('checkbox', { name: 'Remember me on this device' })).not.toBeChecked();
+    await userEvent.type(password(), 'Password123');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(auth.setSession).toHaveBeenCalledWith(session, false));
+    await waitFor(() => expect(currentLocation()).toBe('/goals/5?tab=steps'));
+  });
 });

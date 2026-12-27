@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { api, createSeedAccount, deleteSeedAccount, expectNoAccessibilityViolations, expectNoSidewaysScroll, type Seed } from './support';
+import { api, createSeedAccount, deleteSeedAccount, expectNoAccessibilityViolations, expectNoSidewaysScroll, signIn, type Seed } from './support';
 
 /** BRD 114: signing in, the language of a person and connecting Claude, against the real API. */
 
@@ -93,4 +93,44 @@ test('another device takes the language of the account, and a refused password i
   await other.locator('button[type=submit]').click();
   await expect(other.getByRole('alert')).toContainText('អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ');
   await khmer.close();
+});
+
+test('with the server gone, a kept session is not asked for a password, and the page opens when it is back', async ({ page }) => {
+  await signIn(page, seed.email);
+  await page.route('**/api/auth/refresh', (route) => route.abort());
+  await page.goto(`/goals/${seed.goalId}`);
+  await expect(page.getByRole('status')).toContainText('Vision Map');
+  await expect(page.locator('#login-email')).toHaveCount(0);
+  await expectNoAccessibilityViolations(page);
+  await shot(page, 'km-unreachable');
+  await page.unroute('**/api/auth/refresh');
+  // Nobody presses anything: it tries again by itself.
+  await expect(page.getByText('Save a deposit').first()).toBeVisible({ timeout: 20_000 });
+});
+
+test('an old reset link says so without a form, and the typed address goes along', async ({ page }) => {
+  await page.goto('/reset-password?token=a-link-that-never-was');
+  await expect(page.getByRole('alert')).toContainText('This reset link no longer works.');
+  await expect(page.locator('input')).toHaveCount(0);
+  await expectNoAccessibilityViolations(page);
+  await page.goto('/login');
+  await page.locator('#login-email').fill('dara@example.invalid');
+  await page.getByRole('link', { name: 'Forgot password?' }).click();
+  await expect(page.locator('#forgot-email')).toHaveValue('dara@example.invalid');
+  await page.locator('button[type=submit]').click();
+  await expect(page.getByText('The link works once and expires in 30 minutes.')).toBeVisible();
+});
+
+test('a new password shows its rules first and a difference at the second field, on a phone', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'km-KH', viewport: PHONE });
+  const page = await context.newPage();
+  await page.goto('/register');
+  await page.locator('#register-password').fill(PASSWORD);
+  await page.locator('#register-confirm-password').fill('Steady-Harbor');
+  await page.locator('#register-join-code').focus();
+  await expect(page.locator('#register-confirm-password-problem')).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await expectNoAccessibilityViolations(page);
+  await shot(page, 'km-register-different');
+  await context.close();
 });

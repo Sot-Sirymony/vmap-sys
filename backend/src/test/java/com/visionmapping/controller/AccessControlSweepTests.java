@@ -82,6 +82,8 @@ class AccessControlSweepTests {
             "POST /api/auth/logout",
             "POST /api/auth/forgot-password",
             "POST /api/auth/reset-password",
+            // V114: says only whether a reset link still works.
+            "POST /api/auth/reset-password/check",
             // V23: an invited person has no token yet; the invitation link is their credential.
             "POST /api/auth/invitation/check",
             "POST /api/auth/invitation/accept",

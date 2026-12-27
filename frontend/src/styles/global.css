@@ -3437,6 +3437,16 @@ button:focus-visible,
   color: var(--text-label);
 }
 
+.auth-hint {
+  margin: 0;
+  font-size: var(--font-meta);
+  color: var(--text-soft);
+}
+
+.auth-hint--problem {
+  color: color-mix(in srgb, var(--destructive) 80%, var(--foreground));
+}
+
 .auth-forgot {
   font-size: var(--font-body-sm);
 }
