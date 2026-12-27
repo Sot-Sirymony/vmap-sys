@@ -70,7 +70,7 @@ test('the review in Khmer on a phone fits and passes the accessibility check (NF
   const tasks = await api<{ content: { id: number }[] }>(seed.token, '/tasks?page=0&size=1');
   expect(tasks.content).toHaveLength(1);
   await signIn(page, seed.email);
-  await page.evaluate(() => localStorage.setItem('vms.language', 'km'));
+  await page.evaluate(() => { localStorage.setItem('vms.language', 'km'); localStorage.setItem('vms.languagePending', '1'); });
   await page.goto('/reviews?type=WEEKLY');
   await settle(page);
   await page.getByRole('button', { name: /សរសេរ/ }).first().click();

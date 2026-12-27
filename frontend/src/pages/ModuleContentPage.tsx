@@ -125,7 +125,7 @@ export function ModuleContentPage() {
           <label>
             {tr('Language')}
             <FormControl fullWidth size="small">
-              <Select SelectDisplayProps={{ 'aria-label': 'Language' }} value={language} onChange={(event) => setLanguage(event.target.value)}>
+              <Select SelectDisplayProps={{ 'aria-label': tr('Language') }} value={language} onChange={(event) => setLanguage(event.target.value)}>
                 {LANGUAGES.map((option) => <MenuItem value={option.value} key={option.value}>{option.label}</MenuItem>)}
               </Select>
             </FormControl>

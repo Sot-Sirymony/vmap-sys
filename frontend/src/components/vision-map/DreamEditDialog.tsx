@@ -189,7 +189,7 @@ export function DreamEditDialog({ token, dream, initialStatus, onClose, onSaved 
         </Field>
       )}
       <Field name="imageUrl" className="field-full">
-        Visual anchor (image link)
+        {tr('Visual anchor (image link)')}
         <Input type="url" value={values.imageUrl} onChange={(event) => change({ imageUrl: event.target.value })} placeholder="https://..." />
       </Field>
       <Field name="scheduleMode" className="field-full">

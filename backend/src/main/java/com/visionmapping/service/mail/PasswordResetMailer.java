@@ -54,7 +54,7 @@ public class PasswordResetMailer {
      * here rather than thrown: there is no caller left to catch it.
      */
     @Async(AsyncConfig.MAIL_EXECUTOR)
-    public void sendResetLink(String email, String fullName, String resetLink, long ttlMinutes) {
+    public void sendResetLink(String email, String fullName, String resetLink, long ttlMinutes, EmailLanguage language) {
         JavaMailSender sender = mailSender.getIfAvailable();
         if (mailHost.isBlank() || sender == null) {
             // WARN, and explicit that nothing was sent: an instance that landed
@@ -78,11 +78,24 @@ public class PasswordResetMailer {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(from);
         message.setTo(email);
-        message.setSubject("Reset your Vision Mapping password");
-        message.setText("""
+        // V114 (FR-114-15): in the language of the account, saying no more in one than in the other (BR-114-5).
+        boolean khmer = language == EmailLanguage.KM;
+        message.setSubject(khmer ? "កំណត់ពាក្យសម្ងាត់ Vision Map របស់អ្នកឡើងវិញ" : "Reset your Vision Map password");
+        message.setText((khmer ? """
+                សួស្តី %s
+
+                យើងបានទទួលសំណើកំណត់ពាក្យសម្ងាត់ឡើងវិញ សម្រាប់គណនី Vision Map របស់អ្នក។
+                សូមបើកតំណខាងក្រោម ដើម្បីជ្រើសរើសពាក្យសម្ងាត់ថ្មី៖
+
+                %s
+
+                តំណនេះផុតកំណត់ក្នុងរយៈពេល %d នាទី ហើយប្រើបានតែម្តងប៉ុណ្ណោះ។
+
+                ប្រសិនបើអ្នកមិនបានស្នើសុំទេ អ្នកអាចមិនអើពើអ៊ីមែលនេះបាន។ ពាក្យសម្ងាត់បច្ចុប្បន្នរបស់អ្នកនៅតែដំណើរការ ហើយគ្មានអ្វីត្រូវបានផ្លាស់ប្តូរទេ។
+                """ : """
                 Hello %s,
 
-                We received a request to reset the password for your Vision Mapping account.
+                We received a request to reset the password for your Vision Map account.
                 Open the link below to choose a new one:
 
                 %s
@@ -91,7 +104,7 @@ public class PasswordResetMailer {
 
                 If you did not ask for this you can ignore this email. Your current
                 password keeps working and nothing has been changed.
-                """.formatted(fullName, resetLink, ttlMinutes));
+                """).formatted(fullName, resetLink, ttlMinutes));
 
         try {
             sender.send(message);

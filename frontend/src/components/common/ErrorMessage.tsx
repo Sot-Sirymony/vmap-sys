@@ -1,9 +1,10 @@
+import type { ReactNode } from 'react';
 import MuiAlert from '@mui/material/Alert';
 import MuiButton from '@mui/material/Button';
 import { tr } from '../../i18n/translate';
 
 type ErrorMessageProps = {
-  message: string;
+  message: ReactNode;
   /**
    * FR-20.3: a failed load should offer the fix, not just the fact. When
    * provided, the alert carries a Retry action wired to the page's reload.

@@ -70,7 +70,7 @@ for (const language of ['en', 'km'] as const) {
   const en = language === 'en';
 
   test(`waiting cards come back with the conversation and Approve all takes them (${language})`, async ({ page }) => {
-    await page.addInitScript((lang) => window.localStorage.setItem('vms.language', lang), language);
+    await page.addInitScript((lang) => { localStorage.setItem('vms.language', lang); localStorage.setItem('vms.languagePending', '1'); }, language);
     await standInForClaude(page);
     await signIn(page, seed.email);
     await page.goto('/dream-coach');
@@ -90,7 +90,7 @@ for (const language of ['en', 'km'] as const) {
   });
 
   test(`Review my week with the assistant fills in the review (${language})`, async ({ page }) => {
-    await page.addInitScript((lang) => window.localStorage.setItem('vms.language', lang), language);
+    await page.addInitScript((lang) => { localStorage.setItem('vms.language', lang); localStorage.setItem('vms.languagePending', '1'); }, language);
     await standInForClaude(page);
     await signIn(page, seed.email);
     await page.goto('/reviews?type=WEEKLY');
@@ -111,7 +111,7 @@ for (const language of ['en', 'km'] as const) {
   });
 
   test(`Work with my plan switches the tools off and on, by keyboard (${language})`, async ({ page }) => {
-    await page.addInitScript((lang) => window.localStorage.setItem('vms.language', lang), language);
+    await page.addInitScript((lang) => { localStorage.setItem('vms.language', lang); localStorage.setItem('vms.languagePending', '1'); }, language);
     await standInForClaude(page);
     const bodies: { useTools?: boolean }[] = [];
     await page.route('**/ai/chat/stream', (route) => {

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { formatTime } from '../../i18n/formatDate';
 import Box from '@mui/material/Box';
 import Drawer from '@mui/material/Drawer';
 import IconButton from '@mui/material/IconButton';
@@ -116,7 +117,7 @@ export function ProgressLine({ stage, fixCount, onOpenFixes, saveState, savedAt,
         {saveState === 'saving' && <Typography variant="caption" color="text.secondary">{tr('Saving…')}</Typography>}
         {saveState === 'saved' && (
           <Typography variant="caption" color="text.secondary">
-            {savedAt ? tr('Saved {time}', { time: savedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }) : tr('Saved')}
+            {savedAt ? tr('Saved {time}', { time: formatTime(savedAt) }) : tr('Saved')}
           </Typography>
         )}
         {saveState === 'error' && (

@@ -2136,7 +2136,7 @@ Admins:
 | `GET`, `PUT /api/v1/admin/security-access` | Also `biometricSignIn` (switch 1), `biometricForUsers` (switch 2), `biometricAvailable` (the server is set up) and `biometric` (`people`, `devices`, `openSessions`, `othersOpenSessions`). Left out of a `PUT`, a switch stays |
 | `GET /api/v1/auth/sign-in-methods` | Also `biometric`: `OFF`, `ADMINS` or `EVERYONE` |
 | `GET /api/v1/admin/two-factor` | Each row also has `biometricDevices` (a count), and people with a device are listed |
-| `POST /api/v1/admin/users/{id}/biometric-devices/remove` | `{reason}`, needs "Reset two-step sign-in" and a fresh `X-Step-Up` (`ADMIN_BIOMETRIC_REMOVE`). Removes all the person's devices, ends their sessions and emails them (204) |
+| `POST /api/admin/users/{id}/biometric-devices/remove` | `{reason}`, needs "Reset two-step sign-in" and a fresh `X-Step-Up` (`ADMIN_BIOMETRIC_REMOVE`). Removes all the person's devices, ends their sessions and emails them (204) |
 
 ## Email sign-in (V93)
 
@@ -2419,3 +2419,31 @@ All need a signed-in user and answer for that user's own records only; another u
 
 - A draft lives 90 days after its last change (`expiresAt`). Migration `V189` moved the drafts of before.
 - The links of `GET /api/growth/setup` for goals and steps carry `?stage=GOALS` and `?stage=STEPS`.
+
+## Moving dates (V112)
+
+All dates are `yyyy-MM-dd`. Kinds are `DREAM`, `GOAL`, `STEP` and `TASK`. Only the signed-in person's own active records
+can be named; anything else answers 404.
+
+| Call | Does |
+|---|---|
+| `POST /api/v1/date-moves/preview` | Shows what a move would change; saves nothing |
+| `POST /api/v1/date-moves` | Saves the same move in one transaction |
+| `POST /api/v1/date-moves/dates` | Sets several dates (`items: [{kind, id, startDate?, endDate}]`), all or none |
+| `POST /api/v1/date-moves/undo` | Takes back a save with its `undoToken` |
+
+A move: `{kind, itemId, withChildren, days | toDate, anchorItem, onlyLate, include: [{kind, id}], extend: [{kind, id}]}`.
+With `toDate`, the item's own end date lands there when `anchorItem`, else the first open date of what moves does.
+
+The answer has `saved`, `days`, `lastDay`, `items` (old and new dates), `leftOut` (`FINISHED`, `NO_DATE`, `NOT_LATE`),
+`conflicts`, `commitmentStartDate` and, once saved, `undoToken`. A `blocking` conflict (the moved parent would end before
+its child) means nothing was saved: answer it with `include` or `extend`, or choose other days. A conflict that is not
+blocking is a child ending after its parent, which is allowed. A parent with a fixed schedule is never changed.
+
+Undo answers `{restored, kept}`; `kept` lists records whose date was changed after the move and was therefore left.
+
+## Your language at sign-in (V114)
+
+- Every answer that opens or renews a session has `language`: `en`, `km`, or null when the account has none.
+- `POST /api/admin/users` takes an optional `emailLanguage` (`en`, `km`, `both`) for the invitation email; `both` when left out.
+- `POST /api/admin/users/{id}/invitation` takes an optional body with the same `emailLanguage`.

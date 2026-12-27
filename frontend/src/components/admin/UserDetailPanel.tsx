@@ -39,11 +39,12 @@ import {
   DeleteUserDialog,
   EditUserDialog,
   ReasonDialog,
+  ResendInvitationDialog,
   countLabel,
 } from './UserDialogs';
 import { ICON_SIZE } from '../../design/sizes';
 
-type Open = 'edit' | 'role' | 'block' | 'unblock' | 'delete' | 'twoFactor' | null;
+type Open = 'edit' | 'role' | 'block' | 'unblock' | 'delete' | 'twoFactor' | 'invitation' | null;
 
 function when(iso?: string | null) {
   return iso ? adminDateTime(iso) : tr('Never');
@@ -187,8 +188,7 @@ export function UserDetailPanel({ token, userId, viewer, roles, cohorts, coaches
               )}
               {manage && !self && <Button variant="secondary" onClick={() => setOpen('role')}>{tr('Change role')}</Button>}
               {manage && !self && active && detail.invitationPending && (
-                <Button variant="secondary" onClick={() => void simpleAction(() => resendAdminUserInvitation(token, account.id),
-                  tr('A new invitation was sent.'))}>{tr('Resend invitation')}</Button>
+                <Button variant="secondary" onClick={() => setOpen('invitation')}>{tr('Resend invitation')}</Button>
               )}
               {manage && !self && active && !detail.invitationPending && (
                 <Button variant="secondary" onClick={() => void simpleAction(() => sendAdminUserPasswordReset(token, account.id),
@@ -234,6 +234,15 @@ export function UserDetailPanel({ token, userId, viewer, roles, cohorts, coaches
       {detail && account && open === 'edit' && (
         <EditUserDialog account={account} cohorts={cohorts} onClose={() => setOpen(null)}
           onSave={async (input) => changed(await updateAdminUser(token, account.id, input), tr('Saved.'))} />
+      )}
+      {detail && account && open === 'invitation' && (
+        <ResendInvitationDialog account={account} onClose={() => setOpen(null)}
+          onSend={async (emailLanguage) => {
+            await resendAdminUserInvitation(token, account.id, emailLanguage);
+            setOpen(null);
+            showToast(tr('A new invitation was sent.'));
+            await load();
+          }} />
       )}
       {detail && account && open === 'role' && (
         <ChangeRoleDialog detail={detail} roles={giveableRoles(viewer, roles)} coaches={coaches} onClose={() => setOpen(null)}
