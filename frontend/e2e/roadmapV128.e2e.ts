@@ -87,7 +87,10 @@ for (const language of ['en', 'km']) {
   test(`one column on a phone, in ${language} (AC-128-05, AC-128-06)`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await signIn(page, seed.email);
-    await page.evaluate((value) => localStorage.setItem('vms.language', value), language);
+    await page.evaluate((value) => {
+      localStorage.setItem('vms.language', value);
+      localStorage.setItem('vms.languagePending', '1');
+    }, language);
     await page.goto(address());
     await page.locator('.roadmap__path').waitFor();
     await settle(page);
