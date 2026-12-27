@@ -251,7 +251,7 @@ public class SignInChallengeService {
         }
         String code = StepUpCodes.newCode();
         try {
-            mailer.sendSignInCode(user.getEmail(), code, EMAIL_CODE_LIFE.toMinutes());
+            mailer.sendSignInCode(user.getEmail(), code, EMAIL_CODE_LIFE.toMinutes(), "km".equals(user.getLanguage()));
         } catch (MailException exception) {
             log.error("Could not send a sign-in code to user {}", user.getId(), exception);
             challenge.setCodeHash(null);

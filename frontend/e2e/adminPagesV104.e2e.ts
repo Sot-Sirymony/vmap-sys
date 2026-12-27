@@ -40,7 +40,7 @@ test('V104 pages fit a phone, speak Khmer, and keep the focus on a change of per
     await expect(page.locator('main h1')).toBeFocused();
 
     for (const language of ['en', 'km']) {
-      await page.evaluate((value) => localStorage.setItem('vms.language', value), language);
+      await page.evaluate((value) => { localStorage.setItem('vms.language', value); localStorage.setItem('vms.languagePending', '1'); }, language);
       for (const path of ['/coach', '/settings/cohorts', '/settings/users', '/settings/two-factor', '/settings/security-log', '/issue-reports', '/settings/growth-metrics']) {
         await page.goto(path);
         await settle(page);

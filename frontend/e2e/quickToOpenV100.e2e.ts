@@ -62,7 +62,7 @@ test('without the Khmer texts it opens in English, says so, and Try again brings
   await chooseKhmer(page);
   await page.route(KHMER, (route) => route.abort());
   await page.goto('/login');
-  await expect(page.locator('.auth-subtitle')).toHaveText('Sign in to continue to your dashboard');
+  await expect(page.locator('.auth-subtitle')).toHaveText('Sign in to continue');
   const again = page.getByRole('button', { name: 'ព្យាយាមម្តងទៀត' });
   await expect(again).toBeVisible();
   await page.unroute(KHMER);

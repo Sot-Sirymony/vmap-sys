@@ -31,7 +31,7 @@ export function DashboardFilterFields({ filters }: Readonly<{ filters: Dashboard
       <label>
         {tr('Period')}
         <FormControl size="small" sx={{ minWidth: 140 }}>
-          <Select SelectDisplayProps={{ 'aria-label': 'Period' }} value={filters.period} onChange={(event) => filters.onPeriod(event.target.value)}>
+          <Select SelectDisplayProps={{ 'aria-label': tr('Period') }} value={filters.period} onChange={(event) => filters.onPeriod(event.target.value)}>
             {filters.periods.map((option) => <MenuItem value={option.value} key={option.value}>{option.label}</MenuItem>)}
           </Select>
         </FormControl>

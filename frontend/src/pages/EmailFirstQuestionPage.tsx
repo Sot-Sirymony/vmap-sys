@@ -3,7 +3,7 @@ import { KeyRound } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { answerFirstQuestion } from '../api/emailSignInApi';
 import { AuthField } from '../components/common/AuthField';
-import { ErrorMessage } from '../components/common/ErrorMessage';
+import { ProblemMessage } from '../components/common/ProblemMessage';
 import { useAuth } from '../context/AuthContext';
 import { ICON_SIZE } from '../design/sizes';
 import { tr } from '../i18n/translate';
@@ -11,6 +11,7 @@ import { AuthLayout } from '../layouts/AuthLayout';
 import type { EmailFirstQuestion } from '../types/emailSignIn';
 import { continueSignIn } from '../utils/continueSignIn';
 import { readDeviceToken } from '../utils/deviceToken';
+import type { Problem } from '../utils/problem';
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -27,7 +28,7 @@ export function EmailFirstQuestionPage() {
   const [removing, setRemoving] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<Problem | null>(null);
   const [loading, setLoading] = useState(false);
 
   if (!question) {
@@ -46,7 +47,7 @@ export function EmailFirstQuestionPage() {
 
   async function send(keepPassword: boolean) {
     if (!question) return;
-    setError('');
+    setError(null);
     setLoading(true);
     try {
       const answer = await answerFirstQuestion({
@@ -57,7 +58,7 @@ export function EmailFirstQuestionPage() {
       });
       continueSignIn(answer, { remember: question.rememberMe, from: question.returnPath || '/', navigate, setSession });
     } catch (caught) {
-      setError(caught instanceof Error ? tr(caught.message) : tr('Could not save your answer.'));
+      setError({ error: caught, fallback: 'Could not save your answer.' });
     } finally {
       setLoading(false);
     }
@@ -66,7 +67,7 @@ export function EmailFirstQuestionPage() {
   function handleRemove(event: FormEvent) {
     event.preventDefault();
     if (newPassword !== confirmPassword) {
-      setError(tr('The new passwords do not match.'));
+      setError('The new passwords do not match.');
       return;
     }
     void send(false);
@@ -89,10 +90,10 @@ export function EmailFirstQuestionPage() {
             {loading ? tr('Saving...') : tr('Yes, keep it')}
           </button>
           <button className="auth-submit auth-submit--text" type="button" disabled={loading}
-            onClick={() => { setRemoving(true); setError(''); }}>
+            onClick={() => { setRemoving(true); setError(null); }}>
             {tr('No, remove it')}
           </button>
-          {error && <ErrorMessage message={error} />}
+          {error && <ProblemMessage problem={error} />}
         </div>
       ) : (
         <form className="auth-form" onSubmit={handleRemove}>
@@ -103,13 +104,13 @@ export function EmailFirstQuestionPage() {
             autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} value={newPassword} onChange={setNewPassword} required />
           <AuthField id="email-first-confirm-password" label={tr('Confirm new password')} type="password" name="confirmPassword"
             autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} value={confirmPassword} onChange={setConfirmPassword} required />
-          {error && <ErrorMessage message={error} />}
+          {error && <ProblemMessage problem={error} />}
           <div className="auth-actions">
             <button className="auth-submit" type="submit" disabled={loading}>
               {loading ? tr('Saving...') : tr('Remove it and set my new password')}
             </button>
             <button className="auth-submit auth-submit--text" type="button" disabled={loading}
-              onClick={() => { setRemoving(false); setError(''); }}>
+              onClick={() => { setRemoving(false); setError(null); }}>
               {tr('Back')}
             </button>
           </div>

@@ -57,14 +57,14 @@ class MailersTest {
 
         @Test
         void emailsTheLinkWithItsExpiryWhenAMailServerIsSet() {
-            mailer("smtp.example").sendResetLink("chan@example.com", "Sok Chan", LINK, 30);
+            mailer("smtp.example").sendResetLink("chan@example.com", "Sok Chan", LINK, 30, EmailLanguage.EN);
 
             ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.forClass(SimpleMailMessage.class);
             verify(sender).send(sent.capture());
             SimpleMailMessage message = sent.getValue();
             assertThat(message.getTo()).containsExactly("chan@example.com");
             assertThat(message.getFrom()).isEqualTo("no-reply@vms.example");
-            assertThat(message.getSubject()).isEqualTo("Reset your Vision Mapping password");
+            assertThat(message.getSubject()).isEqualTo("Reset your Vision Map password");
             assertThat(message.getText()).contains("Hello Sok Chan,").contains(LINK).contains("expires in 30 minutes");
         }
 
@@ -72,14 +72,14 @@ class MailersTest {
         void neverLetsASendFailureEscapeAndNeverLogsTheLink(CapturedOutput output) {
             doThrow(new MailSendException("Connection refused")).when(sender).send(any(SimpleMailMessage.class));
 
-            mailer("smtp.example", "prod").sendResetLink("chan@example.com", "Sok Chan", LINK, 30);
+            mailer("smtp.example", "prod").sendResetLink("chan@example.com", "Sok Chan", LINK, 30, EmailLanguage.EN);
 
             assertThat(output).contains("Could not send the password reset email").doesNotContain("secret-token-123");
         }
 
         @Test
         void logsTheLinkInsteadOfSendingOnALocalOrTestRun(CapturedOutput output) {
-            mailer("", "local").sendResetLink("chan@example.com", "Sok Chan", LINK, 30);
+            mailer("", "local").sendResetLink("chan@example.com", "Sok Chan", LINK, 30, EmailLanguage.EN);
 
             verify(sender, never()).send(any(SimpleMailMessage.class));
             assertThat(output).contains("no email was sent").contains(LINK).doesNotContain("chan@example.com");
@@ -87,7 +87,7 @@ class MailersTest {
 
         @Test
         void neverLogsTheLinkOutsideLocalAndTest(CapturedOutput output) {
-            mailer("", "prod").sendResetLink("chan@example.com", "Sok Chan", LINK, 30);
+            mailer("", "prod").sendResetLink("chan@example.com", "Sok Chan", LINK, 30, EmailLanguage.EN);
 
             verify(sender, never()).send(any(SimpleMailMessage.class));
             assertThat(output).contains("was not sent").contains("not logged outside local/test").doesNotContain("secret-token-123");
@@ -97,9 +97,67 @@ class MailersTest {
         void fallsBackToTheLogWhenTheMailSenderIsMissing(CapturedOutput output) {
             when(provider.getIfAvailable()).thenReturn(null);
 
-            mailer("smtp.example", "test").sendResetLink("chan@example.com", "Sok Chan", LINK, 30);
+            mailer("smtp.example", "test").sendResetLink("chan@example.com", "Sok Chan", LINK, 30, EmailLanguage.EN);
 
             assertThat(output).contains("no email was sent");
+        }
+    }
+
+    /** V114 (FR-114-15, BR-114-5): the same email in the other language, with the same link and time. */
+    @Nested
+    class Languages {
+
+        private SimpleMailMessage sent() {
+            ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.forClass(SimpleMailMessage.class);
+            verify(sender).send(sent.capture());
+            return sent.getValue();
+        }
+
+        private <T> T ready(T mailer) {
+            when(provider.getObject()).thenReturn(sender);
+            ReflectionTestUtils.setField(mailer, "mailHost", "smtp.example");
+            ReflectionTestUtils.setField(mailer, "from", "no-reply@vms.example");
+            return mailer;
+        }
+
+        @Test
+        void theResetEmailInKhmer() {
+            ready(new PasswordResetMailer(provider, new MockEnvironment())).sendResetLink("a@b.co", "Bopha", LINK, 45, EmailLanguage.KM);
+
+            assertThat(sent().getSubject()).contains("ពាក្យសម្ងាត់");
+            assertThat(sent().getText()).contains("សួស្តី Bopha", LINK, "45 នាទី").doesNotContain("Hello");
+        }
+
+        @Test
+        void theInvitationInOneLanguage() {
+            ready(new InvitationMailer(provider, new MockEnvironment())).sendInvitation("a@b.co", "Bopha", "Dara", LINK, 7, EmailLanguage.KM);
+
+            assertThat(sent().getSubject()).contains("អញ្ជើញ").doesNotContain("invited");
+            assertThat(sent().getText()).contains("សួស្តី Bopha", "Dara", LINK, "7 ថ្ងៃ").doesNotContain("Hello");
+        }
+
+        @Test
+        void theInvitationInBothLanguages() {
+            ready(new InvitationMailer(provider, new MockEnvironment())).sendInvitation("a@b.co", "Bopha", "Dara", LINK, 1, EmailLanguage.BOTH);
+
+            assertThat(sent().getSubject()).contains("invited", "អញ្ជើញ");
+            assertThat(sent().getText()).contains("Hello Bopha", "expires in 1 day.", "សួស្តី Bopha").containsSubsequence(LINK, LINK);
+        }
+
+        @Test
+        void theCodeOfTwoStepSignIn() {
+            ready(new StepUpMailer(provider, new MockEnvironment())).sendSignInCode("a@b.co", "123456", 10, true);
+
+            assertThat(sent().getSubject()).contains("លេខកូដ", "123456");
+            assertThat(sent().getText()).contains("123456", "10 នាទី").doesNotContain("Hello", "http");
+        }
+
+        @Test
+        void onlyKnownLanguagesAreRead() {
+            assertThat(EmailLanguage.ofAccount(null)).isEqualTo(EmailLanguage.EN);
+            assertThat(EmailLanguage.ofAccount("km")).isEqualTo(EmailLanguage.KM);
+            assertThat(EmailLanguage.ofInvitation(null)).isEqualTo(EmailLanguage.BOTH);
+            assertThat(EmailLanguage.ofInvitation("en")).isEqualTo(EmailLanguage.EN);
         }
     }
 
