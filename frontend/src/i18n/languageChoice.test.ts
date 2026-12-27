@@ -51,6 +51,7 @@ describe('the language of a first visit (V114 D-114-2)', () => {
 describe('the language after sign-in (V114 D-114-3)', () => {
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     browserSpeaks('en-US');
     resetLanguageView();
   });
@@ -64,6 +65,29 @@ describe('the language after sign-in (V114 D-114-3)', () => {
     // The page loaded again.
     resetLanguageView();
     expect(needsLoadForLanguage('frame')).toBe(false);
+  });
+
+  it('loads once and no more when something puts another language back at every load', () => {
+    const load = () => {
+      localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en');
+      resetLanguageView();
+      adoptAccountLanguage(7, 'km');
+    };
+    load();
+    expect(needsLoadForLanguage('page')).toBe(true);
+    // Asked again before the load starts.
+    expect(needsLoadForLanguage('page')).toBe(true);
+    load();
+    expect(needsLoadForLanguage('page')).toBe(false);
+    expect(needsLoadForLanguage('frame')).toBe(false);
+
+    // Once a page is in the right language, a later person can get another load.
+    resetLanguageView();
+    expect(needsLoadForLanguage('page')).toBe(false);
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en');
+    resetLanguageView();
+    adoptAccountLanguage(8, 'km');
+    expect(needsLoadForLanguage('page')).toBe(true);
   });
 
   it('is the one the person pressed since the last sign-out, and that one is saved', () => {

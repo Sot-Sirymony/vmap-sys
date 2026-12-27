@@ -76,7 +76,7 @@ for (const language of ['en', 'km']) {
   test(`no date in the header is cut or covered, in ${language} (AC-124-04)`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await openTimeline(page);
-    await page.evaluate((value) => localStorage.setItem('vms.language', value), language);
+    await page.evaluate((value) => { localStorage.setItem('vms.language', value); localStorage.setItem('vms.languagePending', '1'); }, language);
     for (const zoom of ['7d', '14d', '1m', '3m', '12m']) {
       await page.goto(`/vision-map/timeline?zoom=${zoom}`);
       await page.locator('.vm-timeline__scroll').waitFor();

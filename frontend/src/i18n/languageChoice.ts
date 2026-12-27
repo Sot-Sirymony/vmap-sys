@@ -46,10 +46,15 @@ export function markLanguageSaved(userId: number, language: Language) {
   }
 }
 
+/** The language this tab was loaded again for. When it did not help, VMS stays in the language it has. */
+const LOADED_FOR_KEY = 'vms.languageLoadedFor';
+
 /** What this page view was opened in. Texts built while modules load are in it until the next load. */
 let openedIn = storedLanguage();
 /** What the open page is in: the same, until the switch changes it without a new load. */
 let shownIn = openedIn;
+/** Set while this page view waits for that load: the question can be asked more than once until it starts. */
+let loadingFor: Language | null = null;
 /** The kinds of signed-in page that were already shown to this person, so none is taken away later. */
 const entered = new Set<'frame' | 'page'>();
 
@@ -87,9 +92,30 @@ export function adoptAccountLanguage(userId: number, account: string | null | un
 export function needsLoadForLanguage(kind: 'frame' | 'page'): boolean {
   if (entered.has(kind)) return false;
   const wanted = chosenLanguage();
-  if (wanted && wanted !== (kind === 'frame' ? openedIn : shownIn)) return true;
+  if (!wanted || wanted === (kind === 'frame' ? openedIn : shownIn)) forgetLoad();
+  else if (loadOnceFor(wanted)) return true;
   entered.add(kind);
   return false;
+}
+
+function forgetLoad() {
+  try {
+    sessionStorage.removeItem(LOADED_FOR_KEY);
+  } catch {
+    // Nothing to forget.
+  }
+}
+
+/** Something can put another language back at every load; without this the page would load for ever. */
+function loadOnceFor(wanted: Language): boolean {
+  try {
+    if (loadingFor !== wanted && sessionStorage.getItem(LOADED_FOR_KEY) === wanted) return false;
+    sessionStorage.setItem(LOADED_FOR_KEY, wanted);
+    loadingFor = wanted;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -110,5 +136,6 @@ export function forgetLanguageChoice(signedOut: boolean) {
 export function resetLanguageView() {
   openedIn = storedLanguage();
   shownIn = openedIn;
+  loadingFor = null;
   entered.clear();
 }

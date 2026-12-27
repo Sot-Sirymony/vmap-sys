@@ -116,7 +116,7 @@ test('ticks and changes a task on a phone without moving sideways (AC-122-10, FR
   for (const language of ['en', 'km']) {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     const page = await context.newPage();
-    await page.addInitScript((value) => window.localStorage.setItem('vms.language', value), language);
+    await page.addInitScript((value) => { localStorage.setItem('vms.language', value); localStorage.setItem('vms.languagePending', '1'); }, language);
     await openTree(page);
     await expectNoSidewaysScroll(page);
     const task = row(page, TASKS[2]);
@@ -146,7 +146,7 @@ for (const interfaceStyle of ['MODERN', 'CLASSIC', 'LIQUID_GLASS', 'TRACKER', 'O
       await api(seed.token, '/preferences/appearance', 'PUT', { interfaceStyle, themeMode, highContrast, reduceMotion: true });
       const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
       const page = await context.newPage();
-      await page.addInitScript((value) => window.localStorage.setItem('vms.language', value), language);
+      await page.addInitScript((value) => { localStorage.setItem('vms.language', value); localStorage.setItem('vms.languagePending', '1'); }, language);
       await openTree(page);
       await expectNoSidewaysScroll(page);
       await expectNoAccessibilityViolations(page);
