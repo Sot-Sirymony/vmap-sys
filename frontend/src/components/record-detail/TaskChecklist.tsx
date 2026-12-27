@@ -7,6 +7,7 @@ import { tr } from '../../i18n/translate';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
 import { ICON_SIZE } from '../../design/sizes';
+import { useKeptText } from './useKeptText';
 
 type Item = { title: string; done: boolean };
 
@@ -18,7 +19,8 @@ type Item = { title: string; done: boolean };
  */
 export function TaskChecklist({ token, taskId, readOnly = false }: { token: string; taskId: number; readOnly?: boolean }) {
   const [items, setItems] = useState<Item[] | null>(null);
-  const [draft, setDraft] = useState('');
+  const kept = useKeptText('checklist');
+  const [draft, setDraft] = useState(kept.found ?? '');
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
@@ -100,10 +102,11 @@ export function TaskChecklist({ token, taskId, readOnly = false }: { token: stri
             if (!draft.trim()) return;
             void save([...items, { title: draft.trim(), done: false }]);
             setDraft('');
+            kept.forget();
           }}
         >
           <Input aria-label={tr('New checklist item')} placeholder={tr('Add an item')} value={draft} maxLength={220}
-            onChange={(event) => setDraft(event.target.value)} />
+            onChange={(event) => { setDraft(event.target.value); kept.keep(event.target.value); }} />
           <Button type="submit" variant="secondary" disabled={!draft.trim()}>{tr('Add')}</Button>
         </form>
       )}
