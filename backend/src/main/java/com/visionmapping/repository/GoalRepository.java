@@ -16,6 +16,11 @@ public interface GoalRepository extends JpaRepository<Goal, Long>, CodedReposito
     /** Next sort position in a dream: a count, not a load of every sibling. */
     long countByDream_IdAndUser_IdAndArchivedFalse(Long dreamId, Long userId);
 
+    /** V115 (FR-115-04): the last place used under this parent, archived records included; -1 when it has none. */
+    @org.springframework.data.jpa.repository.Query("select coalesce(max(r.sortOrder), -1) from Goal r where r.dream.id = :parentId and r.user.id = :userId")
+    int lastSortOrder(@org.springframework.data.repository.query.Param("parentId") Long parentId,
+                      @org.springframework.data.repository.query.Param("userId") Long userId);
+
     boolean existsByUser_IdAndArchivedFalseAndMoonshotTrue(Long userId);
 
     /** V66 (GS-FR-31): goals changed in a period. */

@@ -5,6 +5,7 @@ import * as dreamApi from '../../api/dreamApi';
 import * as goalApi from '../../api/goalApi';
 import * as stepApi from '../../api/stepApi';
 import * as taskApi from '../../api/taskApi';
+import { movePlanItem } from '../../api/planMoveApi';
 import { createProgressLog } from '../../api/progressLogApi';
 import { aDream, aGoal, aStep, aTask } from '../../test/builders';
 import { renderPage } from '../../test/render';
@@ -16,6 +17,7 @@ vi.mock('../../api/goalApi');
 vi.mock('../../api/stepApi');
 vi.mock('../../api/taskApi');
 vi.mock('../../api/progressLogApi');
+vi.mock('../../api/planMoveApi');
 vi.mock('../../api/obstacleApi', () => ({ listObstacles: vi.fn().mockResolvedValue([]) }));
 vi.mock('../record-detail/RecordDetail', () => ({
   RecordDetail: ({ kind, id }: { kind: string; id: number }) => <p>{`Detail of ${kind} ${id}`}</p>,
@@ -54,6 +56,9 @@ const tool = (name: string) => screen.getByRole('button', { name });
 
 describe('VisionMapTree on a phone (BRD 85)', () => {
   beforeEach(() => {
+    vi.mocked(movePlanItem).mockResolvedValue({
+      kind: 'TASK', id: 30, parentId: 21, parentTitle: 'Write rationale', position: 2, count: 2, removedLinks: [], later: null, parents: [], undo: null,
+    });
     vi.useFakeTimers({ toFake: ['Date'], now: NOW });
     vi.clearAllMocks();
     localStorage.clear();
@@ -126,8 +131,8 @@ describe('VisionMapTree on a phone (BRD 85)', () => {
     await userEvent.click(within(item('Book the venue')).getAllByRole('button', { name: 'Task actions' })[0]);
     await userEvent.click(screen.getByRole('menuitem', { name: 'Move to…' }));
     const sheet = screen.getByRole('dialog', { name: 'Move to…' });
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Prepare one concept note › Write rationale' }));
-    await waitFor(() => expect(taskApi.updateTask).toHaveBeenCalledWith('token', 30, expect.objectContaining({ stepId: 21 })));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Write rationale' }));
+    await waitFor(() => expect(movePlanItem).toHaveBeenCalledWith('token', 'task', 30, 21));
   });
 
   it('shows only one goal until Back to the whole dream (AC-85-08)', async () => {
@@ -160,7 +165,7 @@ describe('VisionMapTree on a phone (BRD 85)', () => {
     await userEvent.click(within(item('Search literature')).getAllByRole('button', { name: 'Step actions' })[0]);
     await userEvent.click(screen.getByRole('menuitem', { name: 'Move to…' }));
     await userEvent.click(within(screen.getByRole('dialog', { name: 'Move to…' })).getByRole('button', { name: 'Learn AI research tools' }));
-    await waitFor(() => expect(stepApi.updateStep).toHaveBeenCalledWith('token', 20, expect.objectContaining({ goalId: 11 })));
+    await waitFor(() => expect(movePlanItem).toHaveBeenCalledWith('token', 'step', 20, 11));
   });
 
   it('moves the second task up (FR-85-15)', async () => {
