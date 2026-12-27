@@ -153,6 +153,27 @@ export function useTodayDay(token: string | null | undefined, date: string) {
       .finally(() => release(key));
   }, [token, offerUndo, load]);
 
+  /** V112 (FR-112-01): Done from Catch up. Nothing changes until it is saved, and a refusal is thrown for the dialog. */
+  const completeInDialog = useCallback(async (item: DailyPlanItem) => {
+    const key = itemKey(item);
+    const place = findItem(groupsRef.current, key);
+    if (!token || !place || !claim(key)) {
+      throw new Error('Unable to save this.');
+    }
+    clearError(key);
+    try {
+      const change = await setStatus(token, item, 'COMPLETED');
+      setGroups((current) => {
+        const cleaned = withoutItem(current, key);
+        return { ...cleaned, doneToday: [...cleaned.doneToday, { ...item, status: 'COMPLETED' }] };
+      });
+      if (place.group === 'focus') setFocusDone((count) => count + 1);
+      offerUndo(tr('Done: {title}', { title: item.title }), change, () => void load());
+    } finally {
+      release(key);
+    }
+  }, [token, offerUndo, load]);
+
   /**
    * FR-52-07: Start sets In progress. FR-55-02 (AC-55-04): Start early on a
    * Coming up row moves it to In progress, with Undo.
@@ -329,6 +350,6 @@ export function useTodayDay(token: string | null | undefined, date: string) {
 
   return {
     plan, setPlan, startEarly, groups, focusDone, loadError, rowErrors, busy, movedOrStarted,
-    load, complete, start, unblock, move, moveInDialog, markedBlocked, completeRecord, saveFocus,
+    load, complete, completeInDialog, start, unblock, move, moveInDialog, markedBlocked, completeRecord, saveFocus,
   };
 }

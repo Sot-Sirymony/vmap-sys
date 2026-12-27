@@ -8699,4 +8699,6 @@ export const km: Record<string, string> = {
   'Edit this verse': 'កែខគម្ពីរនេះ',
   'Verses': 'ខគម្ពីរ',
   'This week, write one criticism you heard in the Criticism Log, and the useful part of it.': 'សប្តាហ៍នេះ សរសេរការរិះគន់មួយដែលអ្នកបានឮ នៅក្នុងកំណត់ត្រាការរិះគន់ និងផ្នែកដែលមានប្រយោជន៍របស់វា។',
+  // V112 (FR-112-01 to FR-112-03): Catch up counts only what was saved (draft for the Khmer reviewer).
+  '{count} not changed': '{count} មិនបានផ្លាស់ប្តូរ',
 };
