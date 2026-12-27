@@ -4,6 +4,7 @@ import com.visionmapping.dto.response.PlanScheduleResponses.LoadWeek;
 import com.visionmapping.service.ai.PlanDates.Node;
 import com.visionmapping.service.ai.PlanDates.StepNode;
 import com.visionmapping.service.support.WorkDays;
+import com.visionmapping.util.Copies;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.DayOfWeek;
@@ -55,6 +56,10 @@ final class PlanWeekLoad {
     /** The working days between two dates, week by week from the week with index {@code first}. */
     private record Span(int first, List<Integer> daysByWeek, int days) {
 
+        Span {
+            daysByWeek = Copies.list(daysByWeek);
+        }
+
         void addTo(double[] weeks, double hours) {
             for (int index = 0; index < daysByWeek.size(); index++) {
                 weeks[first + index] += hours * daysByWeek.get(index) / days;
@@ -86,7 +91,7 @@ final class PlanWeekLoad {
             LocalDate to = due.isBefore(week.plusDays(6)) ? due : week.plusDays(6);
             daysByWeek.add(workingDays(from, to, workDays));
         }
-        return new Span((int) Math.min(first, length), List.copyOf(daysByWeek), days);
+        return new Span((int) Math.min(first, length), daysByWeek, days);
     }
 
     private static int workingDays(LocalDate from, LocalDate to, WorkDays workDays) {
