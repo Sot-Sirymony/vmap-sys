@@ -115,3 +115,24 @@ test('Chain Plans has one open plan with this week’s action (AC-107-07)', asyn
   await expectNoSidewaysScroll(page);
   await expectNoAccessibilityViolations(page);
 });
+
+/** V107 phase 4: kinder checks. */
+test('a full check goes on at the eighth statement after a reload (AC-107-04)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/assessment');
+  const main = page.locator('main');
+  await main.getByRole('button', { name: 'Take the full check' }).click();
+  const statements = main.locator('[id^="full-check-question-"]');
+  await expect(statements).toHaveCount(18);
+  for (let index = 0; index < 7; index += 1) await statements.nth(index).getByRole('button', { name: '3', exact: true }).click();
+  await expect(main.getByText(/7 of 18/).first()).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await expectNoAccessibilityViolations(page);
+  await settle(page);
+  await page.reload();
+  await expect(main.getByTestId('check-resume')).toContainText('You answered 7 of 18.');
+  await main.getByTestId('check-resume').getByRole('button', { name: 'Go on' }).click();
+  await expect(main.getByText(/7 of 18/).first()).toBeVisible();
+  await expect(statements.nth(7).getByRole('button').first()).toBeFocused();
+  await expect(statements.nth(7)).toBeInViewport();
+});

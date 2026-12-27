@@ -129,7 +129,13 @@ export type ProfileAssessment = { takes: ProfileTake[]; nextRetakeOn?: string | 
 
 export type ChainScore = { chainKey: ChainScoreKey; number: number; score: number };
 export type ChainFullTake = { id: number; takenOn: string; answers: number[]; scores: ChainScore[]; focusChain: ChainScoreKey };
-export type ChainFullCheck = { takes: ChainFullTake[]; nextRetakeOn?: string | null; canTake: boolean };
+export type ChainFullCheck = {
+  takes: ChainFullTake[];
+  nextRetakeOn?: string | null;
+  canTake: boolean;
+  /** V69 (D-69-2): the Admin's help lines, shown at a hard result. */
+  helpLines?: string | null;
+};
 
 export type ChainPlanStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'DONE';
 export type ChainPlan = {

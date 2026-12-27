@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as workStyleProfileApi from '../api/workStyleProfileApi';
 import { setCurrentLanguage } from '../i18n/translate';
-import { renderPage } from '../test/render';
+import { currentLocation, renderPage } from '../test/render';
 import type { WorkStyleProfile } from '../types/vision';
 import { QUIZ_ITEMS } from '../utils/workStyleAssessment';
 import { WorkStylePage } from './WorkStylePage';
@@ -25,6 +25,7 @@ async function answerAll(choice: 'a' | 'b' = 'a') {
 describe('WorkStylePage (FR-49)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    sessionStorage.clear();
     vi.mocked(workStyleProfileApi.getWorkStyleProfile).mockResolvedValue(noProfile);
     vi.mocked(workStyleProfileApi.submitWorkStyleAssessment).mockResolvedValue(driver);
     // V15 Phase 5: the partner balance card; no partners here.
@@ -51,6 +52,11 @@ describe('WorkStylePage (FR-49)', () => {
     });
     expect(await screen.findByText('Dominant: Driver')).toBeInTheDocument();
     expect(screen.getByText('Secondary: Planner')).toBeInTheDocument();
+    // V107 (FR-107-27): the one way on, solid right after the check.
+    const wayOn = screen.getByRole('button', { name: 'Go to Strengths & gaps' });
+    expect(wayOn).toHaveClass('MuiButton-contained');
+    await userEvent.click(wayOn);
+    expect(currentLocation()).toBe('/strengths');
   }, 20000);
 
   it('shows a saved result with its strengths, blind spot and tip, and lets the person retake it', async () => {

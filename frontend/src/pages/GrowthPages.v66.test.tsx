@@ -248,10 +248,10 @@ describe('ChainPlansPage (GS-FR-25)', () => {
     vi.mocked(growthApi.listChainPlans).mockResolvedValue([aPlan(), aPlan({ chainKey: 'visionScore', number: 6, focus: false, score: null, innerBlockers: [] })]);
     vi.mocked(growthApi.saveChainPlan).mockResolvedValue([aPlan({ limitingBelief: 'I will fail', status: 'IN_PROGRESS' })]);
     renderPage(<ChainPlansPage />);
-    expect(await screen.findByText('Focus chain')).toBeInTheDocument();
-    expect(screen.getByText('Score 8 of 10')).toBeInTheDocument();
+    expect(await screen.findByText('Focus barrier')).toBeInTheDocument();
+    expect(screen.getByText('Holds you back a lot · 8 of 10')).toBeInTheDocument();
     expect(screen.getByText('Afraid to ask')).toBeInTheDocument();
-    expect(screen.queryByText('Take the full chain check to find your focus chain.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Take the full check to find your focus barrier.')).not.toBeInTheDocument();
     const [first] = screen.getAllByRole('textbox', { name: 'The limiting belief' });
     await userEvent.type(first, 'I will fail');
     await userEvent.type(screen.getAllByRole('textbox', { name: 'A truer statement' })[0], 'I learn each time');
@@ -269,7 +269,7 @@ describe('ChainPlansPage (GS-FR-25)', () => {
     vi.mocked(growthApi.listChainPlans).mockResolvedValueOnce([aPlan({ focus: false, innerBlockers: [] })]);
     vi.mocked(growthApi.saveChainPlan).mockRejectedValue(new Error('Status is required'));
     const { unmount } = renderPage(<ChainPlansPage />);
-    expect(await screen.findByText('Take the full chain check to find your focus chain.')).toBeInTheDocument();
+    expect(await screen.findByText('Take the full check to find your focus barrier.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Save plan' }));
     expect(await screen.findByText('This plan could not be saved. Status is required')).toBeInTheDocument();
     unmount();

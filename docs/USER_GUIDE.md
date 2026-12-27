@@ -2492,3 +2492,5 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
 - **Chain Plans** opens the plan that matters now. Press another chain to open it. Tick **Done** when this week's action is
   done. In a new week, **Use again** copies last week's action.
 - The page of a goal has the line **Setbacks and attempts** when you logged any for it. Only you see it.
+- Each check says how strong a **barrier** is: weak, medium or strong. Start with the strong one.
+- You can stop in the middle of a check and **go on** later in the same browser tab. **Start again** clears the answers.

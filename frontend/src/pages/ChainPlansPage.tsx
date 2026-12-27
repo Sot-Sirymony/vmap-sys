@@ -19,6 +19,7 @@ import { DraftRestoreBar } from '../components/common/DraftRestoreBar';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
 import { AddToPlan } from '../components/growth/AddToPlan';
+import { NotTherapyLine } from '../components/growth/CheckProgress';
 import { PrivacyLine } from '../components/growth/PrivacyLine';
 import { useAuth } from '../context/AuthContext';
 import { failed } from '../hooks/useArchiveUndo';
@@ -26,6 +27,7 @@ import { useEntryTasks, type EntryTasks } from '../hooks/useEntryTasks';
 import { useFormDraft, type FormDraft } from '../hooks/useFormDraft';
 import { useI18n } from '../i18n/I18nContext';
 import type { ChainPlan, ChainPlanRequest, ChainPlanStatus } from '../types/growth';
+import { fullStrength, strengthText } from '../utils/barrierStrength';
 import { CHAIN_LABELS } from '../utils/chains';
 import { formatDay } from '../utils/formatDay';
 import { PageSection } from './PageSection';
@@ -69,7 +71,7 @@ export function ChainPlansPage() {
   const openKey = chosen ?? (plans?.find((plan) => plan.focus) ?? plans?.find((plan) => plan.status === 'IN_PROGRESS') ?? plans?.[0])?.chainKey;
 
   return (
-    <PageSection title={t('Chain Plans')} subtitle={t('A plan for each chain that holds you back, starting with your focus chain')}>
+    <PageSection title={t('Chain Plans')} subtitle={t('A plan for each barrier that holds you back, starting with your focus barrier')}>
       <PrivacyLine kind="plan" />
       {loadError && <ErrorMessage message={loadError} onRetry={() => void load()} />}
       {!plans && !loadError && <Loading />}
@@ -77,7 +79,7 @@ export function ChainPlansPage() {
         <Stack spacing={2}>
           {!hasFocus && (
             <Alert severity="info">
-              {t('Take the full chain check to find your focus chain.')}{' '}
+              {t('Take the full check to find your focus barrier.')}{' '}
               <Link component={RouterLink} to="/assessment">{t('Go to the Assessment')}</Link>
             </Alert>
           )}
@@ -89,6 +91,7 @@ export function ChainPlansPage() {
             }}
               open={openKey === plan.chainKey} onToggle={(open) => setChosen(open ? plan.chainKey : '')} entryTasks={entryTasks} />
           ))}
+          <NotTherapyLine />
         </Stack>
       )}
     </PageSection>
@@ -180,8 +183,8 @@ function PlanForm({ plan, token, onSaved, entryTasks, draft, setDraft, unsaved }
   return (
     <Stack spacing={2}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
-        {plan.focus && <Chip size="small" color="primary" label={t('Focus chain')} />}
-        {plan.score != null && <Chip size="small" variant="outlined" label={t('Score {score} of 10', { score: plan.score })} />}
+        {plan.focus && <Chip size="small" color="primary" label={t('Focus barrier')} />}
+        {plan.score != null && <Chip size="small" variant="outlined" label={t('{strength} · {score} of {max}', { strength: strengthText(fullStrength(plan.score)), score: plan.score, max: 10 })} />}
       </Stack>
       {unsaved.offered && <DraftRestoreBar onRestore={unsaved.restore} onDiscard={unsaved.discard} />}
       <TextField multiline minRows={2} label={t('The limiting belief')} value={draft.limitingBelief ?? ''}
@@ -229,7 +232,7 @@ function PlanForm({ plan, token, onSaved, entryTasks, draft, setDraft, unsaved }
       </TextField>
       {plan.innerBlockers.length > 0 && (
         <div>
-          <Typography variant="body2" color="text.secondary">{t('Inner blockers linked to this chain')}</Typography>
+          <Typography variant="body2" color="text.secondary">{t('Inner blockers linked to this barrier')}</Typography>
           <ul style={{ margin: 0 }}>
             {plan.innerBlockers.map((blocker) => (
               <li key={blocker.id}><Typography variant="body2">{blocker.blocker}</Typography></li>
