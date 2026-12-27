@@ -84,17 +84,25 @@ public class ProgressCalculator {
             long open = taskItemRepository.rollUpForStep(step.getId(), step.getUser().getId()).openCount();
             if (open > 0 && open <= opened) {
                 step.changeStatus(WorkStatus.IN_PROGRESS, clock);
-                reopenGoalOf(step);
+                reopenGoal(step.getGoal(), 1);
             }
         }
         recalculateStep(step);
     }
 
-    private void reopenGoalOf(VisionStep reopened) {
-        Goal goal = reopened.getGoal();
-        if (goal.getStatus() == WorkStatus.COMPLETED
-                && visionStepRepository.rollUpForGoal(goal.getId(), goal.getUser().getId()).openCount() == 1) {
-            goal.changeStatus(WorkStatus.IN_PROGRESS);
+    /** The same for a goal: {@code opened} unfinished steps were added, moved in or reopened under it just now. */
+    public void recalculateGoalAfterOpening(Goal goal, long opened) {
+        Objects.requireNonNull(goal, "goal");
+        reopenGoal(goal, opened);
+        recalculateGoal(goal);
+    }
+
+    private void reopenGoal(Goal goal, long opened) {
+        if (opened > 0 && goal.getStatus() == WorkStatus.COMPLETED) {
+            long open = visionStepRepository.rollUpForGoal(goal.getId(), goal.getUser().getId()).openCount();
+            if (open > 0 && open <= opened) {
+                goal.changeStatus(WorkStatus.IN_PROGRESS);
+            }
         }
     }
 
