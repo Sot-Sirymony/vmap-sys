@@ -273,6 +273,9 @@
     "name" : "Admin: users",
     "description" : "Accounts: list, detail, invite, role, block, delete"
   }, {
+    "name" : "Shared by me",
+    "description" : "Every plan and report the signed-in person shares"
+  }, {
     "name" : "Steps",
     "description" : "Steps under a goal"
   }, {
@@ -19547,6 +19550,85 @@
         }
       }
     },
+    "/api/v1/plan-shares/preview" : {
+      "post" : {
+        "tags" : [ "Plan shares" ],
+        "summary" : "See a plan as the reader of a link would; makes no link",
+        "operationId" : "preview",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanShareRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SharedPlanResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/partners" : {
       "get" : {
         "tags" : [ "Partners" ],
@@ -24966,11 +25048,101 @@
         }
       }
     },
+    "/api/v1/excel/imports/{id}/undo" : {
+      "post" : {
+        "tags" : [ "Excel" ],
+        "summary" : "Undo an import: archive what it added",
+        "operationId" : "undoImport",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        }, {
+          "name" : "includeNewer",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/excel/import" : {
       "post" : {
         "tags" : [ "Excel" ],
         "summary" : "Import a plan from an Excel workbook",
         "operationId" : "importWorkbook",
+        "parameters" : [ {
+          "name" : "existing",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "ADD",
+            "enum" : [ "LEAVE_OUT", "ADD" ]
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "multipart/form-data" : {
@@ -24994,6 +25166,91 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ExcelImportSummaryResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/excel/import/check" : {
+      "post" : {
+        "tags" : [ "Excel" ],
+        "summary" : "See what an import of this workbook would add, leave out and skip",
+        "operationId" : "checkWorkbook",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExcelImportCheckResponse"
                 }
               }
             }
@@ -42271,7 +42528,7 @@
       "get" : {
         "tags" : [ "Streamline reviews" ],
         "summary" : "Preview a review of a goal or step before starting it",
-        "operationId" : "preview",
+        "operationId" : "preview_1",
         "parameters" : [ {
           "name" : "goalId",
           "in" : "query",
@@ -42734,6 +42991,78 @@
         "security" : [ ]
       }
     },
+    "/api/v1/shared-by-me" : {
+      "get" : {
+        "tags" : [ "Shared by me" ],
+        "summary" : "List everything I share",
+        "operationId" : "list_32",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SharedItemResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/search" : {
       "get" : {
         "tags" : [ "Search" ],
@@ -43075,7 +43404,7 @@
       "get" : {
         "tags" : [ "Saved reports" ],
         "summary" : "Preview a report as its reader sees it",
-        "operationId" : "preview_1",
+        "operationId" : "preview_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -45614,7 +45943,7 @@
       "get" : {
         "tags" : [ "Learning modules" ],
         "summary" : "List modules",
-        "operationId" : "list_32",
+        "operationId" : "list_33",
         "parameters" : [ {
           "name" : "language",
           "in" : "query",
@@ -46875,7 +47204,7 @@
       "get" : {
         "tags" : [ "Growth logs" ],
         "summary" : "List the tasks the user's entries of one kind led to (V107)",
-        "operationId" : "list_33",
+        "operationId" : "list_34",
         "parameters" : [ {
           "name" : "kind",
           "in" : "path",
@@ -47344,6 +47673,78 @@
                   "type" : "array",
                   "items" : {
                     "$ref" : "#/components/schemas/FollowUpDueRow"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/excel/imports" : {
+      "get" : {
+        "tags" : [ "Excel" ],
+        "summary" : "List my imports of the last 7 days that can be undone",
+        "operationId" : "listImports",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ExcelImportResponse"
                   }
                 }
               }
@@ -49918,7 +50319,7 @@
       "get" : {
         "tags" : [ "Attitude check-ins" ],
         "summary" : "List attitude check-ins, newest first, one page at a time",
-        "operationId" : "list_34",
+        "operationId" : "list_35",
         "parameters" : [ {
           "name" : "pageable",
           "in" : "query",
@@ -51333,7 +51734,7 @@
       "get" : {
         "tags" : [ "Admin: modules" ],
         "summary" : "List the modules' content",
-        "operationId" : "list_35",
+        "operationId" : "list_36",
         "parameters" : [ {
           "name" : "language",
           "in" : "query",
@@ -64157,6 +64558,91 @@
           }
         }
       },
+      "SharedGoal" : {
+        "type" : "object",
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ]
+          },
+          "targetDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "progressPercent" : {
+            "type" : "number"
+          },
+          "steps" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SharedStep"
+            }
+          }
+        }
+      },
+      "SharedPlanResponse" : {
+        "type" : "object",
+        "properties" : {
+          "ownerFirstName" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "dreamTitle" : {
+            "type" : "string"
+          },
+          "dreamDescription" : {
+            "type" : "string"
+          },
+          "successDefinition" : {
+            "type" : "string"
+          },
+          "targetDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "progressPercent" : {
+            "type" : "number"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "goals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SharedGoal"
+            }
+          },
+          "asOf" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "SharedStep" : {
+        "type" : "object",
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ]
+          },
+          "targetDate" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
       "PlanActionRequest" : {
         "type" : "object",
         "properties" : {
@@ -64826,6 +65312,101 @@
           },
           "backupFile" : {
             "type" : "string"
+          },
+          "alreadyThere" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "problems" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImportRemark"
+            }
+          },
+          "remarks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImportRemark"
+            }
+          },
+          "importId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "ImportRemark" : {
+        "type" : "object",
+        "properties" : {
+          "sheet" : {
+            "type" : "string"
+          },
+          "row" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "values" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "ExcelImportCheckResponse" : {
+        "type" : "object",
+        "properties" : {
+          "leaveOut" : {
+            "$ref" : "#/components/schemas/Outcome"
+          },
+          "addAgain" : {
+            "$ref" : "#/components/schemas/Outcome"
+          }
+        }
+      },
+      "Outcome" : {
+        "type" : "object",
+        "properties" : {
+          "toAdd" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skipped" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "alreadyThere" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "toAddBySheet" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "alreadyThereBySheet" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "problems" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImportRemark"
+            }
+          },
+          "remarks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImportRemark"
+            }
           }
         }
       },
@@ -71303,84 +71884,52 @@
           }
         }
       },
-      "SharedGoal" : {
+      "SharedItemResponse" : {
         "type" : "object",
         "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "PLAN", "REPORT", "COACH" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "recordId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "title" : {
             "type" : "string"
           },
-          "status" : {
+          "sharedFor" : {
+            "type" : "string"
+          },
+          "createdAt" : {
             "type" : "string",
-            "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ]
-          },
-          "targetDate" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "progressPercent" : {
-            "type" : "number"
-          },
-          "steps" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/SharedStep"
-            }
-          }
-        }
-      },
-      "SharedPlanResponse" : {
-        "type" : "object",
-        "properties" : {
-          "ownerFirstName" : {
-            "type" : "string"
-          },
-          "partnerName" : {
-            "type" : "string"
-          },
-          "message" : {
-            "type" : "string"
-          },
-          "dreamTitle" : {
-            "type" : "string"
-          },
-          "dreamDescription" : {
-            "type" : "string"
-          },
-          "successDefinition" : {
-            "type" : "string"
-          },
-          "targetDate" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "progressPercent" : {
-            "type" : "number"
+            "format" : "date-time"
           },
           "expiresAt" : {
             "type" : "string",
             "format" : "date-time"
           },
-          "goals" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/SharedGoal"
-            }
-          }
-        }
-      },
-      "SharedStep" : {
-        "type" : "object",
-        "properties" : {
-          "title" : {
-            "type" : "string"
-          },
-          "status" : {
+          "revokedAt" : {
             "type" : "string",
-            "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ]
+            "format" : "date-time"
           },
-          "targetDate" : {
+          "open" : {
+            "type" : "boolean"
+          },
+          "paused" : {
+            "type" : "boolean"
+          },
+          "viewCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lastViewedAt" : {
             "type" : "string",
-            "format" : "date"
+            "format" : "date-time"
           }
         }
       },
@@ -73250,6 +73799,34 @@
             "items" : {
               "$ref" : "#/components/schemas/SortOrder"
             }
+          }
+        }
+      },
+      "ExcelImportResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fileName" : {
+            "type" : "string"
+          },
+          "importedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "undoUntil" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "records" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "addedSince" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },

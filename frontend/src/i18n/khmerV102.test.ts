@@ -7,6 +7,7 @@ import { km } from './km';
 /** V102 (BRD V102.0.0, NFR-102-07): every new text has a Khmer entry, as a draft for the reviewer. */
 const CHANGED = [
   'utils/archiveTexts.ts',
+  'utils/restoreTexts.ts',
   'utils/plural.ts',
   'context/ArchiveContext.tsx',
   'components/common/ArchivedBelowNotice.tsx',

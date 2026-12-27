@@ -23,6 +23,8 @@ type BulkArchiveActionProps = {
   /** V102 (FR-102-10): how many goals, steps and tasks go with the chosen records. */
   deleteDetail?: (ids: number[]) => Promise<string>;
   onDeletePermanently?: (ids: number[]) => Promise<BulkResult>;
+  /** V108 (FR-108-23): what else archiving these records does, such as links that stop. */
+  archiveDetail?: (ids: number[]) => Promise<string>;
 };
 
 type PendingAction = 'archive' | 'restore' | 'delete';
@@ -51,7 +53,7 @@ function nameOf(item: BulkItem) {
  * answered. When some fail it says how many worked, lists the rest with the
  * reason, and Try again repeats only those.
  */
-export function BulkArchiveAction({ selectedIds, onSelectionChange, items, entityLabel, singularLabel = entityLabel, onArchive, onRestore, restoreDirectly = false, deleteDetail, onDeletePermanently }: BulkArchiveActionProps) {
+export function BulkArchiveAction({ selectedIds, onSelectionChange, items, entityLabel, singularLabel = entityLabel, onArchive, onRestore, restoreDirectly = false, deleteDetail, archiveDetail, onDeletePermanently }: BulkArchiveActionProps) {
   const [run, setRun] = useState<Run | null>(null);
   const [failed, setFailed] = useState(false);
   const [detail, setDetail] = useState('');
@@ -66,9 +68,10 @@ export function BulkArchiveAction({ selectedIds, onSelectionChange, items, entit
   function ask(action: PendingAction, rows: BulkItem[]) {
     setFailed(false);
     setDetail('');
-    if (action === 'delete' && deleteDetail) {
+    const more = { archive: archiveDetail, restore: undefined, delete: deleteDetail }[action];
+    if (more) {
       // The general warning stays when the numbers cannot be read.
-      deleteDetail(rows.map((item) => item.id)).then(setDetail).catch(() => undefined);
+      more(rows.map((item) => item.id)).then(setDetail).catch(() => undefined);
     }
     setRun({ action, total: rows.length, left: rows.map((item) => item.id), names: new Map(rows.map((item) => [item.id, nameOf(item)])) });
   }

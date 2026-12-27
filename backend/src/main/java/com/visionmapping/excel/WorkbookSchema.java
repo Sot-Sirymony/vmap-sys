@@ -30,6 +30,7 @@ final class WorkbookSchema {
     // Column labels reused across sheets
     static final String CODE = "Code";
     static final String TITLE = "Title";
+    static final String OWNER = "Owner";
     static final String TYPE = "Type";
     static final String PRIORITY = "Priority";
     static final String STATUS = "Status";
