@@ -80,6 +80,9 @@ Singapore, because they talk over a private network that does not cross regions.
 
 ## Phase 3: Switch (about 30 minutes of downtime)
 
+Planned for **Monday 28 December 2026, 21:00** (Phnom Penh time). Every click and command is in
+[SWITCH_EVENING.md](SWITCH_EVENING.md).
+
 Tell users the day before. Merge nothing else that day, so both backends run the same version.
 
 1. Turn on **Maintenance mode** for the old backend. Users can no longer change data.
