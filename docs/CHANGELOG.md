@@ -144,7 +144,7 @@ Implements [BRD 108.0.0](BRD%20Sprint%202/BRD_VMS_v108.md), with option A of D-1
 - **The Reviews sheet of the export** has six new last columns: time reviewed, what moved, what is stuck, lessons, top 3
   with their state, next week's focus. Older files still import, also those from before steps had an owner.
 - **Streamline dates** (S-3) follow the date style of the other pages since V102; nothing was left to correct.
-- **Migration V185:** `excel_imports` keeps the ids an import added, never plan text, until the 7 days are over.
+- **Migration V186:** `excel_imports` keeps the ids an import added, never plan text, until the 7 days are over.
 - **Taken over from the V110 draft:** the look before an import and its undo (FR-110-06 to FR-110-10). The rest of section
   6.6 stays with V110.
 - **Contract:** `POST /excel/import/check`, `GET /excel/imports`, `POST /excel/imports/{id}/undo`; `existing` on
