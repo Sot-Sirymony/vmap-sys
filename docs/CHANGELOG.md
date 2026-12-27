@@ -62,6 +62,16 @@ Implements [BRD 115.0.0](BRD%20Sprint%202/BRD_VMS_v115.md) with option A of D-11
   `dreamId`, put the item at the end of the new parent. Before, it kept its old place number. New calls:
   `POST /api/v1/plan-moves` and `/undo`. `move_item` of the Claude connector places at the end too.
 
+**Phase 3, going through the plan:**
+
+- A goal, step or task has **Previous** and **Next** among its brothers, with its place: "Task 2 of 4". In the drawer the next
+  record takes the place of this one without reading the plan again; the focus goes to its title.
+- **Show on the map** on every goal, step and task opens the map of its dream at that row and marks it. The address can be shared.
+- Text typed in a field of a record and not saved is kept in the tab, and offered when the record is open again.
+- The drawer of an obstacle links to the task or step it stands on, its goal and its dream.
+- The obstacles of a task show once on its page, not twice.
+- FR-115-14 is not built as written: a dream in the path opens its edit window, as decided later in V121 (D-121-4).
+
 ---
 
 ## 128.0.0 — A Roadmap tab on the Vision Map (built; Khmer review and UAT to do)
