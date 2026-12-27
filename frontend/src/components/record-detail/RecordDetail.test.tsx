@@ -264,6 +264,15 @@ describe('RecordDetail (BRD 41 §5.1)', () => {
       await changedTo(changeKind, id, '2027-03-04');
     });
 
+    it('offers Undo after a saved date, and puts the old one back (FR-112-07)', async () => {
+      vi.mocked(stepApi.updateStep).mockResolvedValue({} as never);
+      open('step', 4);
+      await choose('Start date', '2027-03-01');
+      await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+      await waitFor(() => expect(stepApi.updateStep).toHaveBeenCalledTimes(2));
+      expect(stepApi.updateStep).toHaveBeenLastCalledWith('token', 4, expect.objectContaining({ startDate: null }));
+    });
+
     it('shows the old date again when the server refuses the new one', async () => {
       vi.mocked(recordChangeApi.applyRecordChanges).mockRejectedValue(new Error('Too late.'));
       open('task', 5);
