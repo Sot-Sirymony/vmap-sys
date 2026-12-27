@@ -128,6 +128,8 @@ export function Header() {
           </>
         )}
 
+        {/* V105 (FR-105-17): room for the assistant's fixed button: before the others on a phone, else in the corner. */}
+        {phone && <span className="assistant-slot" aria-hidden="true" />}
         <HeaderSearch compact={isMobile} />
 
         {/* Modern trades the labelled button for an icon to make room for the
@@ -144,15 +146,13 @@ export function Header() {
             size="small"
             color="inherit"
             startIcon={<Bug size={ICON_SIZE.control} />}
-           
           >
             {t('Report an issue')}
           </Button>
         )}
 
         <AppearanceMenu />
-        {/* V105 (FR-105-17): room for the assistant's fixed button. */}
-        <span className="assistant-slot" aria-hidden="true" />
+        {!phone && <span className="assistant-slot" aria-hidden="true" />}
       </Toolbar>
       {reportOpen && <ReportIssueModal onClose={() => setReportOpen(false)} />}
     </AppBar>

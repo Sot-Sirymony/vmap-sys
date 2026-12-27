@@ -155,4 +155,26 @@ test.describe('on a phone', () => {
       await page.keyboard.press('Escape');
     }
   });
+
+  for (const style of ['MODERN', 'CLASSIC']) {
+    test(`the assistant's button lies beside the title and the three buttons of the top bar (${style})`, async ({ page }) => {
+      await api(seed.token, '/preferences/appearance', 'PUT', { interfaceStyle: style });
+      await page.setViewportSize({ width: 360, height: 740 });
+      // AI is off in a test account; the button shows only when it is on.
+      await page.route('**/ai/status', async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...(await response.json()), available: true, reason: 'OK', consentGiven: true } });
+      });
+      await signIn(page, seed.email);
+      await page.goto('/reviews?type=MONTHLY');
+      await settle(page);
+      const assistant = (await page.locator('.dream-coach-fab').first().boundingBox())!;
+      const bar = page.getByRole('banner');
+      for (const part of [...await bar.getByRole('button').all(), bar.getByText('Monthly Review')]) {
+        const at = (await part.boundingBox())!;
+        expect(at.x + at.width <= assistant.x + 0.5 || at.x >= assistant.x + assistant.width - 0.5, await part.innerText()).toBe(true);
+      }
+      await expectNoSidewaysScroll(page);
+    });
+  }
 });

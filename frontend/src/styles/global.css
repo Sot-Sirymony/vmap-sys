@@ -7449,15 +7449,11 @@ button.phone-card-title:focus-visible {
     display: none;
   }
 
-  /* FR-86-19 (D-86-5): on a phone the button stands left of the header's own buttons. */
+  /* FR-86-19 (D-86-5): on a phone the button stands left of the header's own buttons, three of 44px since V117. */
   .dream-coach-fab.MuiFab-root,
   :root:is([data-style="classic"], [data-style="tracker"]) .dream-coach-fab.MuiFab-root {
     top: calc(10px + env(safe-area-inset-top, 0px));
-    right: 100px;
-  }
-
-  body:has(.dream-coach-fab) .assistant-slot {
-    display: none;
+    right: 148px;
   }
 }
 
