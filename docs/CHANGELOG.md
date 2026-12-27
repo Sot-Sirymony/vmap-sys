@@ -35,6 +35,26 @@ D-106-1 to D-106-6. Migration `V189`. The patch (FR-106-15) shipped earlier.
 One difference from FR-106-25: step 3 of the four steps has Copy, Open in email and Share, while **sent** or **draft** is
 still chosen on step 4, with the date.
 
+## 114.0.0 — Signing in, your language, and connecting Claude (phase 2 built; Khmer review and UAT to do)
+
+Implements [BRD 114.0.0](BRD%20Sprint%202/BRD_VMS_v114.md) with option A of D-114-1 to D-114-6. No migration, no new library.
+
+**Phase 2: your language from the first page**
+
+- **English** and **ខ្មែរ** stand on every page before sign-in and on Allow Claude. A press changes the page at once and keeps
+  what is typed, except passwords and codes.
+- A first visit opens in Khmer when the browser prefers Khmer to English. This guess is never saved.
+- After sign-in the language of your account counts, on every device. A press on the switch since the last sign-out comes
+  first and is saved. An account without a language gets the one in use.
+- Messages of the server are in Khmer on these pages. A message without a Khmer text shows a Khmer sentence with the English
+  below it. Without a connection every page says that Vision Map cannot be reached.
+- The texts and dates after sign-in that stayed English are in Khmer: Report an issue, the guided forms, dream, step and task
+  dialogs, the partner page, messages, the change times and others.
+- **Emails.** Reset your password, the two-step code, the security notice and the account notices come in the language of the
+  account. An admin chooses English, Khmer or both for an invitation; both at first.
+- **Two checks in CI.** `oneLanguage.test.ts` reads every page for people who are not admins; `serverMessages.test.ts` compares
+  the messages of the server with the Khmer texts.
+
 ---
 
 ## 126.1.0 — The sidebar shrinks to icons (built; Khmer review and UAT to do)

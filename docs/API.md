@@ -2136,7 +2136,7 @@ Admins:
 | `GET`, `PUT /api/v1/admin/security-access` | Also `biometricSignIn` (switch 1), `biometricForUsers` (switch 2), `biometricAvailable` (the server is set up) and `biometric` (`people`, `devices`, `openSessions`, `othersOpenSessions`). Left out of a `PUT`, a switch stays |
 | `GET /api/v1/auth/sign-in-methods` | Also `biometric`: `OFF`, `ADMINS` or `EVERYONE` |
 | `GET /api/v1/admin/two-factor` | Each row also has `biometricDevices` (a count), and people with a device are listed |
-| `POST /api/v1/admin/users/{id}/biometric-devices/remove` | `{reason}`, needs "Reset two-step sign-in" and a fresh `X-Step-Up` (`ADMIN_BIOMETRIC_REMOVE`). Removes all the person's devices, ends their sessions and emails them (204) |
+| `POST /api/admin/users/{id}/biometric-devices/remove` | `{reason}`, needs "Reset two-step sign-in" and a fresh `X-Step-Up` (`ADMIN_BIOMETRIC_REMOVE`). Removes all the person's devices, ends their sessions and emails them (204) |
 
 ## Email sign-in (V93)
 
@@ -2427,6 +2427,12 @@ its child) means nothing was saved: answer it with `include` or `extend`, or cho
 blocking is a child ending after its parent, which is allowed. A parent with a fixed schedule is never changed.
 
 Undo answers `{restored, kept}`; `kept` lists records whose date was changed after the move and was therefore left.
+
+## Your language at sign-in (V114)
+
+- Every answer that opens or renews a session has `language`: `en`, `km`, or null when the account has none.
+- `POST /api/admin/users` takes an optional `emailLanguage` (`en`, `km`, `both`) for the invitation email; `both` when left out.
+- `POST /api/admin/users/{id}/invitation` takes an optional body with the same `emailLanguage`.
 
 ## Getting help from other people (V106)
 

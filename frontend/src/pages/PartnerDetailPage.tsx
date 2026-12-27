@@ -1,3 +1,4 @@
+import { formatDateTime } from '../i18n/formatDate';
 import { useCallback, useEffect, useState } from 'react';
 import { listWaitingRequests } from '../api/followUpsDueApi';
 import { LoadFailed } from '../components/common/LoadFailed';
@@ -162,7 +163,7 @@ export function PartnerDetailPage() {
   // the fact whether or not this partner was ever flagged.
   const flaggedConcerns = INTEGRITY_CHECKLIST_QUESTIONS.filter((question) => partner[question.key]).map((question) => question.label);
   const vettingRows: { label: string; value: string }[] = [
-    { label: tr('Vetted'), value: partner.vettedAt ? new Date(partner.vettedAt).toLocaleString() : tr('Not yet vetted') },
+    { label: tr('Vetted'), value: partner.vettedAt ? formatDateTime(new Date(partner.vettedAt)) : tr('Not yet vetted') },
     { label: tr('Concerns flagged'), value: flaggedConcerns.length > 0 ? flaggedConcerns.join('; ') : tr('None') },
     ...(partner.riskOverrideNote ? [{ label: tr('Why proceeded anyway'), value: partner.riskOverrideNote }] : []),
   ];

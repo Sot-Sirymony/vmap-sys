@@ -31,7 +31,7 @@ test.afterAll(async () => {
 
 async function open(page: Page, path: string, mode: 'light' | 'dark', language: 'en' | 'km') {
   await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' });
-  await page.addInitScript((value) => localStorage.setItem('vms.language', value), language);
+  await page.addInitScript((value) => { localStorage.setItem('vms.language', value); localStorage.setItem('vms.languagePending', '1'); }, language);
   await page.goto(path);
   await settle(page);
   // The Tasks page keeps "Show archived" as a switch, not in the address.

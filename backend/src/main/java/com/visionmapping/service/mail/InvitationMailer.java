@@ -29,6 +29,9 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class InvitationMailer {
 
+    private static final String SUBJECT_EN = "You are invited to Vision Map";
+    private static final String SUBJECT_KM = "អ្នកត្រូវបានអញ្ជើញឱ្យប្រើ Vision Map";
+
     private final ObjectProvider<JavaMailSender> mailSender;
     private final Environment environment;
 
@@ -45,7 +48,7 @@ public class InvitationMailer {
 
     /** Runs off the request thread; failures are logged, since nobody waits on the result. */
     @Async(AsyncConfig.MAIL_EXECUTOR)
-    public void sendInvitation(String email, String fullName, String invitedBy, String link, long days) {
+    public void sendInvitation(String email, String fullName, String invitedBy, String link, long days, EmailLanguage language) {
         if (!mailConfigured()) {
             if (linkMayBeLogged()) {
                 log.warn("""
@@ -60,8 +63,26 @@ public class InvitationMailer {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(from);
         message.setTo(email);
-        message.setSubject("You are invited to Vision Map");
-        message.setText("""
+        message.setSubject(subject(language));
+        message.setText(body(fullName, invitedBy, link, days, language));
+        try {
+            mailSender.getObject().send(message);
+        } catch (MailException exception) {
+            log.error("Could not send the invitation email to {}", LogMasks.email(email), exception);
+        }
+    }
+
+    private static String subject(EmailLanguage language) {
+        return switch (language) {
+            case EN -> SUBJECT_EN;
+            case KM -> SUBJECT_KM;
+            case BOTH -> SUBJECT_EN + " / " + SUBJECT_KM;
+        };
+    }
+
+    /** V114 (FR-114-15, D-114-4): in both languages the same link stands in each part. */
+    private static String body(String fullName, String invitedBy, String link, long days, EmailLanguage language) {
+        String english = """
                 Hello %s,
 
                 %s has made a Vision Map account for you. Open the link below to
@@ -69,17 +90,28 @@ public class InvitationMailer {
 
                 %s
 
-                This link works once and expires in %d days. If it expires, ask your
-                program admin to send a new one.
+                This link works once and expires in %d %s. If it expires, ask %s
+                to send a new one.
 
                 If you did not expect this email, you can ignore it. Nothing happens
                 until the link is used.
-                """.formatted(fullName, invitedBy, link, days));
-        try {
-            mailSender.getObject().send(message);
-        } catch (MailException exception) {
-            log.error("Could not send the invitation email to {}", LogMasks.email(email), exception);
-        }
+                """.formatted(fullName, invitedBy, link, days, days == 1 ? "day" : "days", invitedBy);
+        String khmer = """
+                សួស្តី %s
+
+                %s បានបង្កើតគណនី Vision Map មួយសម្រាប់អ្នក។ សូមបើកតំណខាងក្រោម ដើម្បីជ្រើសរើសពាក្យសម្ងាត់ ហើយចូលប្រើ៖
+
+                %s
+
+                តំណនេះប្រើបានតែម្តង ហើយផុតកំណត់ក្នុងរយៈពេល %d ថ្ងៃ។ ប្រសិនបើវាផុតកំណត់ សូមសុំ %s ឱ្យផ្ញើតំណថ្មី។
+
+                ប្រសិនបើអ្នកមិនបានរំពឹងអ៊ីមែលនេះទេ អ្នកអាចមិនអើពើវាបាន។ គ្មានអ្វីកើតឡើងទេ រហូតដល់តំណត្រូវបានប្រើ។
+                """.formatted(fullName, invitedBy, link, days, invitedBy);
+        return switch (language) {
+            case EN -> english;
+            case KM -> khmer;
+            case BOTH -> english + "\n----------\n\n" + khmer;
+        };
     }
 
     private boolean mailConfigured() {

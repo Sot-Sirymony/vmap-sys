@@ -58,7 +58,7 @@ for (const size of SIZES) {
 
 test('the pages read in Khmer', async ({ page }) => {
   await emailSignInOn(page);
-  await page.addInitScript(() => localStorage.setItem('vms.language', 'km'));
+  await page.addInitScript(() => { localStorage.setItem('vms.language', 'km'); localStorage.setItem('vms.languagePending', '1'); });
   await page.goto('/sign-in/email');
   await expect(page.getByRole('button', { name: 'ផ្ញើតំណចូលមកអ៊ីមែលខ្ញុំ' })).toBeVisible();
 });

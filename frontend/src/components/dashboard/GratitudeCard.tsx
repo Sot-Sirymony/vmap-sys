@@ -74,7 +74,7 @@ export function GratitudeCard({ token, gratitude, onChanged }: {
   const categoryField = (
     <FormControl size="small" sx={{ minWidth: 120, flex: { xs: 1, sm: 'none' } }}>
       <Select
-        SelectDisplayProps={{ 'aria-label': 'Category' }}
+        SelectDisplayProps={{ 'aria-label': tr('Category') }}
         value={category}
         onChange={(event) => setCategory(event.target.value as GratitudeCategory)}
       >
