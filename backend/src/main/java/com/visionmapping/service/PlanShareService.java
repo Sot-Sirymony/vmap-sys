@@ -54,6 +54,7 @@ public class PlanShareService {
     static final int DEFAULT_EXPIRY_DAYS = 90;
     /** 256 bits from SecureRandom: not guessable, so the hash need not be slow. */
     private static final int TOKEN_BYTES = 32;
+    private static final String RESTORE_FIRST = "Restore this dream before you share it.";
     private static final String LINK_GONE = "This link has ended or was stopped.";
 
     private final EntityLookup lookup;
@@ -78,19 +79,18 @@ public class PlanShareService {
     public PlanShareResponse create(PlanShareRequest request) {
         Dream dream = lookup.dream(request.dreamId());
         if (dream.isArchived()) {
-            throw new BusinessRuleException("Restore this dream before you share it.");
+            throw new BusinessRuleException(RESTORE_FIRST);
         }
         byte[] raw = new byte[TOKEN_BYTES];
         secureRandom.nextBytes(raw);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
-        int days = request.expiresInDays() == null ? DEFAULT_EXPIRY_DAYS : request.expiresInDays();
         PlanShare share = planShareRepository.save(PlanShare.builder()
                 .user(lookup.currentUser())
                 .dream(dream)
                 .partner(lookup.optionalPartner(request.partnerId()))
                 .tokenHash(hash(token))
                 .message(blankToNull(request.message()))
-                .expiresAt(Instant.now(clock).plus(Duration.ofDays(days)))
+                .expiresAt(endOf(request, Instant.now(clock)))
                 .build());
         return toResponse(share, token);
     }
@@ -135,6 +135,34 @@ public class PlanShareService {
         share.setViewCount(share.getViewCount() + 1);
         share.setLastViewedAt(now);
 
+        return planOf(share, now);
+    }
+
+    /**
+     * V108 (FR-108-19): the page as the reader will see it, for the form that
+     * makes a link. It makes no link and counts no opening (NFR-108-04).
+     */
+    @Transactional(readOnly = true)
+    public SharedPlanResponse preview(PlanShareRequest request) {
+        Dream dream = lookup.dream(request.dreamId());
+        if (dream.isArchived()) {
+            throw new BusinessRuleException(RESTORE_FIRST);
+        }
+        Instant now = Instant.now(clock);
+        return planOf(PlanShare.builder()
+                .user(lookup.currentUser())
+                .dream(dream)
+                .partner(lookup.optionalPartner(request.partnerId()))
+                .message(blankToNull(request.message()))
+                .expiresAt(endOf(request, now))
+                .build(), now);
+    }
+
+    private static Instant endOf(PlanShareRequest request, Instant now) {
+        return now.plus(Duration.ofDays(request.expiresInDays() == null ? DEFAULT_EXPIRY_DAYS : request.expiresInDays()));
+    }
+
+    private SharedPlanResponse planOf(PlanShare share, Instant now) {
         Dream dream = share.getDream();
         Long userId = share.getUser().getId();
         List<Goal> goals = inView(goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), userId));
@@ -151,7 +179,7 @@ public class PlanShareService {
         return new SharedPlanResponse(firstName(share.getUser().getFullName()),
                 share.getPartner() == null ? null : share.getPartner().getName(),
                 share.getMessage(), dream.getTitle(), dream.getDescription(), dream.getSuccessDefinition(),
-                dream.getTargetDate(), averageProgress(goals, dream.getProgressPercent(), dream.isProgressCustom()), share.getExpiresAt(), sharedGoals);
+                dream.getTargetDate(), averageProgress(goals, dream.getProgressPercent(), dream.isProgressCustom()), share.getExpiresAt(), sharedGoals, now);
     }
 
     private PlanShareResponse toResponse(PlanShare share, @Nullable String token) {

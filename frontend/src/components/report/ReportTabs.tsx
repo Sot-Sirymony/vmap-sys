@@ -30,7 +30,7 @@ export function reportTabFrom(value: string | null, exportTab = true, savedTabs 
  * summary (FR-50-03), and the live report has no Export tab (FR-50-11).
  */
 export function ReportTabs({
-  report, filter, tab, onTabChange, loadRows, reloadKey, token, download, exportNote, aboveSummary, comparisonHint, sections,
+  report, filter, tab, onTabChange, loadRows, reloadKey, token, download, webPage, exportNote, aboveSummary, comparisonHint, sections,
   onSectionsChange, defaultLanguage, belowExport, onDownloaded, exportPointer, compareChooser, onOpenRecord, commentaryPanel, sharingPanel,
 }: Readonly<{
   report: ManagementReport | null;
@@ -41,6 +41,8 @@ export function ReportTabs({
   reloadKey: string;
   token: string;
   download?: (format: ReportFormat, language: string, deck: DeckOptions) => Promise<{ blob: Blob; fileName: string }>;
+  /** V125 FR-125-30: the Export tab offers HTML too. */
+  webPage?: boolean;
   exportNote?: string;
   aboveSummary?: ReactNode;
   /** V19 RM-FR-36: shown on the Summary when there is no comparison. */
@@ -53,8 +55,8 @@ export function ReportTabs({
   belowExport?: ReactNode;
   onDownloaded?: () => void;
   /**
-   * V50 FR-50-11: the live report has no Export tab; this line (with a way to Prepare a report) shows in its place,
-   * so every file comes from a stored report.
+   * V50 FR-50-11: the live report has no Export tab; this quiet line below the report (V125 FR-125-01) leads to Prepare a
+   * report, so every file comes from a stored report. Its Summary / Details switch stands in the scope line.
    */
   exportPointer?: ReactNode;
   /** V50 FR-50-03: the compare chooser shown on the Summary when there is no comparison. */
@@ -83,17 +85,16 @@ export function ReportTabs({
 
   return (
     <>
-      <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
+      {exportTab && <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
         <Tabs value={tab} onChange={(_event, value: string) => onTabChange(reportTabFrom(value, exportTab, savedTabs))} aria-label={tr('Report views')}
           variant="scrollable" scrollButtons={false}>
           <Tab value="summary" label={tr('Summary')} id="report-tab-summary" aria-controls="report-panel-summary" />
           {commentaryPanel && <Tab value="commentary" label={tr('Commentary')} id="report-tab-commentary" aria-controls="report-panel-commentary" />}
           <Tab value="details" label={tr('Details')} id="report-tab-details" aria-controls="report-panel-details" />
-          {exportTab && <Tab value="export" label={tr('Export')} id="report-tab-export" aria-controls="report-panel-export" />}
+          <Tab value="export" label={tr('Export')} id="report-tab-export" aria-controls="report-panel-export" />
           {sharingPanel && <Tab value="sharing" label={tr('Sharing')} id="report-tab-sharing" aria-controls="report-panel-sharing" />}
         </Tabs>
-      </Box>
-      {exportPointer}
+      </Box>}
 
       <Box role="tabpanel" id="report-panel-summary" aria-labelledby="report-tab-summary" hidden={tab !== 'summary'}>
         {tab === 'summary' && (
@@ -121,7 +122,7 @@ export function ReportTabs({
       {exportTab && (
         <Box role="tabpanel" id="report-panel-export" aria-labelledby="report-tab-export" hidden={tab !== 'export'}>
           {tab === 'export' && (
-            <ReportExportTab token={token} filter={filter} download={download} note={exportNote} sections={sections}
+            <ReportExportTab token={token} filter={filter} download={download} webPage={webPage} note={exportNote} sections={sections}
               onSectionsChange={onSectionsChange} defaultLanguage={defaultLanguage} onDownloaded={onDownloaded}
               disabledReason={empty ? tr('Add goals to a dream first; there is nothing to export yet.') : ''} />
           )}
@@ -133,6 +134,7 @@ export function ReportTabs({
           {tab === 'sharing' && sharingPanel}
         </Box>
       )}
+      {exportPointer}
     </>
   );
 }

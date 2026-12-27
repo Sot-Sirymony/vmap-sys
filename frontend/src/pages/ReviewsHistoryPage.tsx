@@ -1,9 +1,10 @@
-import { useSearchParams } from 'react-router';
+import { Link as RouterLink, useSearchParams } from 'react-router';
 import { offered } from '../utils/visibility';
 import { FormEvent, useEffect, useState } from 'react';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import FormControl from '@mui/material/FormControl';
+import Link from '@mui/material/Link';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import { listDreams } from '../api/dreamApi';
@@ -24,10 +25,11 @@ import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { Textarea } from '../components/common/Textarea';
 import { DueReviewsCard } from '../components/reviews/DueReviewsCard';
+import { reviewTime, reviewTimeOrder, topThreeWords, usefulLine } from '../components/reviews/reviewTime';
+import { WhichPage } from '../components/reviews/WhichPage';
 import { useGuidedReviews } from '../components/reviews/useGuidedReviews';
 import { useAuth } from '../context/AuthContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
-import { formatDate } from '../i18n/formatDate';
 import { tr } from '../i18n/translate';
 import type { DueReview, Dream, Review, ReviewRequest, ReviewType, VisionArea } from '../types/vision';
 import { reviewTypeLabels } from '../utils/enumLabels';
@@ -63,11 +65,6 @@ function nowForDateTimeInput(): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 }
 
-/** Design review FINDING-001: "Nov 1, 2026", not the stored "2026-11-01T18:00:00". */
-export function reviewDay(review: Review) {
-  return formatDate(new Date(review.reviewDate));
-}
-
 function optionalNumber(value: string) {
   return value ? Number(value) : undefined;
 }
@@ -79,7 +76,7 @@ function optionalNumber(value: string) {
  */
 export function ReviewsHistoryPage() {
   const { token } = useAuth();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const crud = useCrudEntity<Review, ReviewRequest>({
     token,
     entityLabel: 'reviews',
@@ -180,6 +177,20 @@ export function ReviewsHistoryPage() {
     setGratitudeNote('');
   }
 
+  // V108 (FR-108-12): Change on the reading view opens the form here, for each type its own.
+  const editParam = searchParams.get('edit');
+  useEffect(() => {
+    if (!editParam || crud.loading) return;
+    const review = crud.items.find((item) => String(item.id) === editParam);
+    if (!review) return;
+    startEdit(review);
+    setSearchParams((current) => {
+      current.delete('edit');
+      return current;
+    }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editParam, crud.items, crud.loading]);
+
   function cancelEdit() {
     crud.cancelEdit();
     clearForm();
@@ -237,7 +248,15 @@ export function ReviewsHistoryPage() {
       sortValue: (review) => reviewTypeLabels[review.reviewType],
       render: (review) => <StatusBadge status={review.reviewType} />,
     },
-    { key: 'reviewDate', label: tr('Date'), sortValue: (review) => review.reviewDate, render: (review) => <span title={review.reviewDate}>{reviewDay(review)}</span> },
+    // V108 (FR-108-10, FR-108-12): the time the review is about, which opens it: to read, or to finish.
+    {
+      key: 'reviewDate',
+      label: tr('Time reviewed'),
+      sortValue: reviewTimeOrder,
+      render: (review) => (review.draft && !review.archived
+        ? <Link component="button" type="button" onClick={() => startEdit(review)}>{reviewTime(review)}</Link>
+        : <Link component={RouterLink} to={`/reviews/${review.id}`}>{reviewTime(review)}</Link>),
+    },
     {
       key: 'letterRank',
       label: tr('Rank'),
@@ -247,8 +266,8 @@ export function ReviewsHistoryPage() {
     {
       key: 'summary',
       label: tr('Summary'),
-      sortValue: (review) => review.summary,
-      render: (review) => review.summary || '-',
+      sortValue: usefulLine,
+      render: (review) => [usefulLine(review), topThreeWords(review)].filter(Boolean).join(' · ') || '-',
     },
     {
       key: 'diligence',
@@ -277,7 +296,7 @@ export function ReviewsHistoryPage() {
         <RowActionsMenu
           onEdit={() => startEdit(review)}
           onArchive={() => crud.archive(review.id)}
-          onRestore={() => void crud.restore(review.id)}
+          onRestore={() => crud.restore(review.id)}
           onDeletePermanently={() => crud.permanentlyDelete(review.id)}
           archived={review.archived}
           label={tr('Review actions')}
@@ -388,6 +407,7 @@ export function ReviewsHistoryPage() {
 
   return (
     <PageSection title={tr('Past reviews')} subtitle={tr('Every review you have written, of every type.')}>
+      <WhichPage />
       {token && <DueReviewsCard token={token} refreshKey={crud.items} onStart={startDueReview} />}
       {guided.dialogs}
       <CrudModalForm
@@ -447,7 +467,7 @@ export function ReviewsHistoryPage() {
             selection={{
               selectedIds,
               onChange: setSelectedIds,
-              rowLabel: (review) => tr('{type} review {date}', { type: reviewTypeLabels[review.reviewType], date: reviewDay(review) }),
+              rowLabel: (review) => tr('{type} review {date}', { type: reviewTypeLabels[review.reviewType], date: reviewTime(review) }),
               actions: (
                 <BulkArchiveAction
                   selectedIds={selectedIds}

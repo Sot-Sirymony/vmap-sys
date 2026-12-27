@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ApiError, clearApiCache, onSessionEnded, setTokenRefresher } from '../api/apiClient';
+import { ApiError, clearApiCache, onSessionEnded, setTokenRefresher, setTokenResolver } from '../api/apiClient';
 import { logoutSession, refreshSession } from '../api/authApi';
+import { receiveSidebarHidden, resetSidebarVisibility } from '../hooks/sidebarVisibilityStore';
 import { forgetOtherPersonsDevice, forgetThisDevice } from '../utils/deviceNotifications';
 import type { AuthResponse, AuthState, AuthUser } from '../types/auth';
 import type { AppearancePreferences } from '../types/preferences';
@@ -156,11 +157,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [appearance, setAppearance] = useState<AppearancePreferences | null>(null);
   const [sessionExpired, setSessionExpired] = useState(false);
   const tokenRef = useRef<string | null>(null);
+  // V120 (FR-120-14): the token pages hold stays the same while one sign-in is
+  // renewed, so no page loads again. `tokens` are that sign-in's tokens so far.
+  const [heldToken, setHeldToken] = useState<string | null>(null);
+  const signIn = useRef<{ userId: number; held: string; tokens: Set<string> } | null>(null);
   const renewing = useRef<Promise<string | null> | null>(null);
 
-  const applyToken = useCallback((token: string | null, user: AuthUser | null) => {
+  const applyToken = useCallback((token: string | null, user: AuthUser | null, renewal = false) => {
     tokenRef.current = token;
-    setAuth({ token, user });
+    const last = signIn.current;
+    if (!token || !user) {
+      signIn.current = null;
+    } else if (renewal && last && last.userId === user.id) {
+      last.tokens.add(token);
+    } else {
+      signIn.current = { userId: user.id, held: token, tokens: new Set([token]) };
+    }
+    setHeldToken(signIn.current?.held ?? null);
+    // An unchanged user keeps its object, so a renewal is not a change of user either.
+    setAuth((current) => ({ token, user: JSON.stringify(current.user) === JSON.stringify(user) ? current.user : user }));
   }, []);
 
   const clearSession = useCallback((expired: boolean) => {
@@ -168,7 +183,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearStored();
     // V71 (FR-71-19): unsaved form text goes with the session.
     clearAllDrafts();
+    resetSidebarVisibility();
     tokenRef.current = null;
+    signIn.current = null;
+    setHeldToken(null);
     setAppearance(null);
     setSessionExpired(expired);
     setRestoring(false);
@@ -190,7 +208,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (!response) {
             return null;
           }
-          applyToken(response.token, userOf(response));
+          receiveSidebarHidden(response.userId, response.sidebarHidden);
+          applyToken(response.token, userOf(response), true);
           return response.token;
         })
         .finally(() => {
@@ -199,6 +218,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     return renewing.current;
   }, [applyToken]);
+
+  useEffect(() => setTokenResolver((held) => (signIn.current?.tokens.has(held) ? tokenRef.current ?? held : held)), []);
 
   // The API client renews the token after a 401 before giving up.
   useEffect(() => setTokenRefresher(renewAccessToken), [renewAccessToken]);
@@ -262,6 +283,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthContextValue>(() => ({
     ...auth,
+    token: heldToken,
     appearance,
     sessionExpired,
     restoring,
@@ -276,6 +298,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAppearance(response.appearance ?? null);
       const user = userOf(response);
       forgetOtherPersonsDevice(user.id);
+      receiveSidebarHidden(user.id, response.sidebarHidden, true);
       if (response.refreshToken) {
         const stored: StoredSession = { refreshToken: response.refreshToken, user };
         (remember ? localStorage : sessionStorage).setItem(STORAGE_KEY, JSON.stringify(stored));
@@ -293,7 +316,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       clearSession(false);
     },
-  }), [auth, appearance, sessionExpired, restoring, clearSession, applyToken]);
+  }), [auth, heldToken, appearance, sessionExpired, restoring, clearSession, applyToken]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

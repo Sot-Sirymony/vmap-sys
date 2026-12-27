@@ -5,7 +5,7 @@ import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
-import { FileSpreadsheet, FileText, Presentation } from 'lucide-react';
+import { FileSpreadsheet, FileText, Globe, Presentation } from 'lucide-react';
 import { downloadManagementReport, type DeckOptions, type ReportFilter, type ReportFormat } from '../../api/reportApi';
 import { useI18n } from '../../i18n/I18nContext';
 import { saveBlob } from '../../utils/saveBlob';
@@ -24,7 +24,7 @@ import { Select } from '../common/Select';
  * a saved report remembers the sections through onSectionsChange.
  */
 export function ReportExportTab({
-  token, filter, disabledReason, download: downloadFile, note, sections: initialSections, onSectionsChange, defaultLanguage, onDownloaded,
+  token, filter, disabledReason, download: downloadFile, note, webPage = false, sections: initialSections, onSectionsChange, defaultLanguage, onDownloaded,
 }: Readonly<{
   token: string;
   filter: ReportFilter;
@@ -34,6 +34,8 @@ export function ReportExportTab({
   download?: (format: ReportFormat, language: string, deck: DeckOptions) => Promise<{ blob: Blob; fileName: string }>;
   /** V19 RM-FR-43: a line above the buttons, e.g. that a draft's files are marked DRAFT. */
   note?: string;
+  /** V125 FR-125-30: also offer HTML, for a final report. */
+  webPage?: boolean;
   /** RM-FR-39: the sections chosen before (all when left out). */
   sections?: ReportSection[];
   onSectionsChange?: (sections: ReportSection[]) => void;
@@ -161,6 +163,20 @@ export function ReportExportTab({
           </Box>
         </CardContent>
       </Card>
+      {webPage && (
+        <Card component="section" aria-label={tr('Web page')}>
+          <CardHeader avatar={<Globe aria-hidden="true" />} title={tr('Web page')}
+            titleTypographyProps={{ variant: 'subtitle1', component: 'h3', fontWeight: 600 }} />
+          <CardContent sx={{ pt: 0, display: 'grid', gap: 1.5 }}>
+            <Typography variant="body2">{tr('One HTML file with everything in it. It opens in any browser, also without a connection.')}</Typography>
+            <Box>
+              <Button onClick={() => void download('html')} disabled={off || busy.has('html')}>
+                {busy.has('html') ? tr('Preparing…') : tr('Export to HTML')}
+              </Button>
+            </Box>
+          </CardContent>
+        </Card>
+      )}
       {disabledReason && <Alert severity="info" sx={{ gridColumn: '1 / -1' }}>{disabledReason}</Alert>}
       {error && <Alert severity="error" sx={{ gridColumn: '1 / -1' }}>{error}</Alert>}
       {saved && <Alert severity="success" sx={{ gridColumn: '1 / -1' }} role="status">{saved}</Alert>}

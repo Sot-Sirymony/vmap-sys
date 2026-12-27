@@ -20,8 +20,8 @@
 > **Order of building:** V102 advised not to write a further BRD before phase 2 of V100, V101 and V102 is in use. The
 > product owner asked for this one anyway. That does not make it urgent: see section 9.
 >
-> **Document ID:** BRD_VMS_v107 · **Status:** Draft for product owner review; decisions
-> D-107-1 to D-107-6 are open · **Date:** 24 Dec 2026
+> **Document ID:** BRD_VMS_v107 · **Status:** Built; Khmer review and UAT to do. The product owner asked for
+> all phases on 27 Dec 2026; D-107-2 to D-107-6 follow the recommended option A · **Date:** 24 Dec 2026
 
 ---
 
@@ -232,12 +232,12 @@ The page of "Make a Clear Ask" does not say that the coach can read the pitch.
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-107-1 | How much of this to build? | **A.** All, in four building phases. **B.** Only phases 2 and 3 (safe entries, and from learning to the plan). **C.** Only phase 2. | **A**, and stop after each phase to see whether the next is still wanted | Open |
-| D-107-2 | What does **Add to my plan** do? | **A.** It opens the task form with the text filled in. The person chooses the step, may change the words, and saves. The entry then shows the task and its state. **B.** The same, but the entry does not remember the task. No migration. **C.** VMS makes the task by itself. | **A**: the entry shows what came of it. **C** would put private words into the plan, which a coach can read, without a look at them | Open |
-| D-107-3 | Where does a person see the path? | **A.** At the top of the Session Path page, with the menu as it is. **B.** On a new page "My growth". **C.** By putting all growth pages into one group of the menu. | **A**: no new page, and the menu of V77 was chosen by the product owner. **C** can follow if the test shows that people still search | Open |
-| D-107-4 | How are the two checks made to agree? | **A.** Show both in words that go the same way ("holds you back a lot, some, little"), with the number behind them. Points and history stay. **B.** Turn the numbers of the quick check around on the screen. **C.** Offer only the full check. | **A**: the same number never changes its meaning for people who remember their old score | Open |
-| D-107-5 | Where does criticism belong? | **A.** The Criticism Log is its home: the Journal and the weekly practice lead there. The worksheet on Obstacles stays for a conflict that blocks work. **B.** Leave the links as they are. | **A** | Open |
-| D-107-6 | Where do half-finished answers of a check wait? | **A.** In the browser tab, like other unsaved text. They go at sign-out and when the tab is closed. **B.** On the server, so that a check started on the phone can be finished on a computer. | **A**: no half-finished private answers are stored. **B** is more useful for the 18 statements, but needs a table and a rule for how long | Open |
+| D-107-1 | How much of this to build? | **A.** All, in four building phases. **B.** Only phases 2 and 3 (safe entries, and from learning to the plan). **C.** Only phase 2. | **A**, and stop after each phase to see whether the next is still wanted | **A** (27 Dec 2026) |
+| D-107-2 | What does **Add to my plan** do? | **A.** It opens the task form with the text filled in. The person chooses the step, may change the words, and saves. The entry then shows the task and its state. **B.** The same, but the entry does not remember the task. No migration. **C.** VMS makes the task by itself. | **A**: the entry shows what came of it. **C** would put private words into the plan, which a coach can read, without a look at them | **A** (27 Dec 2026) |
+| D-107-3 | Where does a person see the path? | **A.** At the top of the Session Path page, with the menu as it is. **B.** On a new page "My growth". **C.** By putting all growth pages into one group of the menu. | **A**: no new page, and the menu of V77 was chosen by the product owner. **C** can follow if the test shows that people still search | **A** (27 Dec 2026) |
+| D-107-4 | How are the two checks made to agree? | **A.** Show both in words that go the same way ("holds you back a lot, some, little"), with the number behind them. Points and history stay. **B.** Turn the numbers of the quick check around on the screen. **C.** Offer only the full check. | **A**: the same number never changes its meaning for people who remember their old score | **A** (27 Dec 2026) |
+| D-107-5 | Where does criticism belong? | **A.** The Criticism Log is its home: the Journal and the weekly practice lead there. The worksheet on Obstacles stays for a conflict that blocks work. **B.** Leave the links as they are. | **A** | **A** (27 Dec 2026) |
+| D-107-6 | Where do half-finished answers of a check wait? | **A.** In the browser tab, like other unsaved text. They go at sign-out and when the tab is closed. **B.** On the server, so that a check started on the phone can be finished on a computer. | **A**: no half-finished private answers are stored. **B** is more useful for the 18 statements, but needs a table and a rule for how long | **A** (27 Dec 2026) |
 
 ## 6. Functional Requirements
 

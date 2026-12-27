@@ -17,18 +17,11 @@ export type VisibilityTarget = {
   onChanged: () => unknown;
 };
 
-/**
- * V102.1: the eye of one record. An open eye hides it, a crossed eye shows it. A record hidden only because of a parent
- * says which one and offers to show that one; an archived record has no eye (FR-102.1-05, FR-102.1-10).
- */
-export function VisibilityControl({ kind, record, onChanged }: Readonly<VisibilityTarget>) {
+/** V102.1: hides or shows one record, with what went with it and Undo. V122: also used by the menu of a Vision Map row. */
+export function useVisibilityChange(onChanged: () => unknown) {
   const { token } = useAuth();
   const { showToast } = useOptionalToast();
   const [busy, setBusy] = useState(false);
-  if (record.archived) return null;
-  const by = record.hiddenBy;
-  const fromParent = Boolean(by && (by.kind !== kind || by.id !== record.id));
-  const title = record.title ?? record.name ?? '';
 
   async function change(targetKind: PlanRecordKind, id: number, hidden: boolean) {
     if (!token) return;
@@ -50,6 +43,20 @@ export function VisibilityControl({ kind, record, onChanged }: Readonly<Visibili
       setBusy(false);
     }
   }
+
+  return { change, busy };
+}
+
+/**
+ * V102.1: the eye of one record. An open eye hides it, a crossed eye shows it. A record hidden only because of a parent
+ * says which one and offers to show that one; an archived record has no eye (FR-102.1-05, FR-102.1-10).
+ */
+export function VisibilityControl({ kind, record, onChanged }: Readonly<VisibilityTarget>) {
+  const { change, busy } = useVisibilityChange(onChanged);
+  if (record.archived) return null;
+  const by = record.hiddenBy;
+  const fromParent = Boolean(by && (by.kind !== kind || by.id !== record.id));
+  const title = record.title ?? record.name ?? '';
 
   let control;
   if (by && fromParent) {

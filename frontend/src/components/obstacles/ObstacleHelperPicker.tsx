@@ -1,5 +1,5 @@
+import { useGo } from '../in-place/useGo';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Checkbox from '@mui/material/Checkbox';
@@ -75,7 +75,7 @@ export function ObstacleHelperPicker({
   token, obstacleType, value, onChange, helpers, onHelperCreated, title, description, solution,
   savedObstacle = null, defaultOwner = '', severity = null, onActionCreated, partners = [],
 }: Readonly<Props>) {
-  const navigate = useNavigate();
+  const go = useGo();
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState('');
   const [newKind, setNewKind] = useState<HelperKind>(DEFAULT_KIND[obstacleType]);
@@ -179,7 +179,7 @@ export function ObstacleHelperPicker({
       params.set('obstacleId', String(savedObstacle.id));
       params.set('helperId', String(link.helperId));
     }
-    navigate(`/communication?${params.toString()}`);
+    go(`/communication?${params.toString()}`);
   }
 
   return (

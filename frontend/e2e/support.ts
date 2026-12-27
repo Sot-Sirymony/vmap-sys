@@ -37,6 +37,8 @@ type WithId = { id: number };
 export async function createSeedAccount(): Promise<Seed> {
   const email = `e2e-${Date.now()}-${Math.floor(Math.random() * 10000)}@example.invalid`;
   const { token } = await api<{ token: string }>(null, '/auth/register', 'POST', { fullName: 'E2E Tester', email, password: PASSWORD });
+  // V127: a new account is Light. The dark-mode checks emulate a dark device, so the seed follows the device.
+  await api(token, '/preferences/appearance', 'PUT', { themeMode: 'SYSTEM', themePreset: 'FLUENT_SYSTEM' });
   // A new session opens on Today; '/' must show the Dashboard here, so its checks see the Dashboard.
   await api(token, '/today-preferences', 'PUT', { hiddenBlocks: [], startOnToday: false });
   const area = await api<WithId>(token, '/vision-areas', 'POST', { name: 'Career', priority: 'HIGH', status: 'ACTIVE' });
@@ -82,6 +84,11 @@ export async function deleteSeedAccount(seed: Seed | undefined) {
 
 export async function signIn(page: Page, email: string) {
   await page.goto('/login');
+  await fillSignIn(page, email);
+}
+
+/** On the sign-in page a protected address led to, which then opens that address. */
+export async function fillSignIn(page: Page, email: string) {
   await page.locator('input[type=email], input[name=email]').first().fill(email);
   await page.locator('input[type=password]').first().fill(PASSWORD);
   await page.locator('button[type=submit]').first().click();

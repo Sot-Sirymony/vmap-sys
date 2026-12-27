@@ -1,3 +1,4 @@
+import { TASKS_ALL_OPEN } from '../../../utils/timeline';
 import { isInView, type Hideable } from '../../../utils/visibility';
 import type { Dream, Goal, TaskItem, VisionStep } from '../../../types/vision';
 
@@ -101,18 +102,18 @@ export type TreeFilters = {
   priority: string;
   status: string;
   quick: QuickFilter[];
-  /** FR-47-03: Find in plan, on titles and codes only (§7.6). */
+  /** FR-47-03: Find in plan, on titles, codes and (V122, FR-122-08) owners. */
   find: string;
   today: string;
   /** V102.1: false leaves out what is hidden. */
   showHidden?: boolean;
 };
 
-type Filterable = { priority: string; status: string; title: string; code: string; archived?: boolean };
+type Filterable = { priority: string; status: string; title: string; code: string; owner?: string | null; archived?: boolean };
 
-export function findMatches(record: { title: string; code: string }, find: string): boolean {
+export function findMatches(record: { title: string; code: string; owner?: string | null }, find: string): boolean {
   const query = find.trim().toLowerCase();
-  return query !== '' && (record.title.toLowerCase().includes(query) || record.code.toLowerCase().includes(query));
+  return query !== '' && [record.title, record.code, record.owner ?? ''].some((text) => text.toLowerCase().includes(query));
 }
 
 /** FR-47-04: every chosen quick filter must hold for the row itself. */
@@ -246,6 +247,16 @@ export function attentionCounts(index: PlanIndex, today: string) {
   };
 }
 
+/** V122 (FR-122-01): what the plan holds, archived items left out with everything under them. */
+export type PlanCounts = { goals: number; steps: number; tasks: number; done: number };
+
+export function planCounts(index: PlanIndex): PlanCounts {
+  const goals = index.dreamGoals.filter((goal) => !goal.archived);
+  const steps = goals.flatMap((goal) => index.stepsOf(goal.id)).filter((step) => !step.archived);
+  const tasks = steps.flatMap((step) => index.tasksOf(step.id)).filter((task) => !task.archived);
+  return { goals: goals.length, steps: steps.length, tasks: tasks.length, done: tasks.filter((task) => task.status === 'COMPLETED').length };
+}
+
 /* ---------- FR-47-02: fold the whole Tree at once ---------- */
 
 export type FoldChoice = 'expandAll' | 'collapseAll' | 'goalsOnly' | 'downToSteps';
@@ -257,9 +268,6 @@ export function foldKeys(choice: FoldChoice, index: PlanIndex): string[] {
   if (choice === 'goalsOnly') return index.dreamGoals.map((goal) => goalKey(goal.id));
   return index.dreamGoals.flatMap((goal) => index.stepsOf(goal.id).map((step) => stepKey(step.id)));
 }
-
-/** D-101-5: a plan with more tasks than this opens at its steps. */
-const TASKS_ALL_OPEN = 15;
 
 /** V101 (FR-101-21): what is folded on the first visit to a dream. */
 export function firstFold(index: PlanIndex): string[] {

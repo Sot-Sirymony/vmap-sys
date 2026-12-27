@@ -1,6 +1,6 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PageNotices } from '../components/common/PageNotices';
-import { Pencil, RotateCcw, X } from 'lucide-react';
+import { Archive, Pencil, RotateCcw, X } from 'lucide-react';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
 import Link from '@mui/material/Link';
 import Alert from '@mui/material/Alert';
@@ -31,6 +31,7 @@ import {
   updateSelfAssessmentItem,
 } from '../api/strengthsApi';
 import { getWorkStyleProfile } from '../api/workStyleProfileApi';
+import { WhenToUse } from '../components/growth/WhenToUse';
 import { Button } from '../components/common/Button';
 import { Disclosure } from '../components/common/Disclosure';
 import { EmptyState } from '../components/common/EmptyState';
@@ -51,6 +52,7 @@ import { useAuth } from '../context/AuthContext';
 import { ICON_SIZE } from '../design/sizes';
 import { useClientErrorLog } from '../hooks/useClientErrorLog';
 import { useDialogAction } from '../hooks/useDialogAction';
+import { useArchiveUndo } from '../hooks/useArchiveUndo';
 import { useI18n } from '../i18n/I18nContext';
 import { tr } from '../i18n/translate';
 import type {
@@ -91,6 +93,9 @@ function byRank(dreams: Dream[]) {
 
 /** The API paths this page calls, so only its own failures are logged under it. */
 const PAGE_API_PATHS = ['/strengths-profiles', '/self-assessment-items', '/dreams', '/goals', '/work-style-profile', '/chain-assessments', '/growth/goal-gaps'] as const;
+
+/** V107 (FR-107-02): a partner and a step are archived with the item; a row of a form is removed. */
+const ARCHIVES_LINKED: GapCoverMethod[] = ['PARTNER', 'LEARN'];
 
 type PendingRemoval = { item: SelfAssessmentItem; action: 'archive' | 'uncover' };
 
@@ -236,6 +241,12 @@ export function StrengthsPage() {
     ? strengthSuggestions(workStyle, [...activeItems, ...archived].map((item) => item.description))
     : [];
 
+  const { rowError, archive: archiveItem, restore: restoreItem, announce } = useArchiveUndo({
+    archive: useCallback((id: number) => archiveSelfAssessmentItem(token ?? '', id, false), [token]),
+    restore: useCallback((id: number) => restoreSelfAssessmentItem(token ?? '', id), [token]),
+    reload: load,
+  });
+
   async function run(action: () => Promise<unknown>, failure: string) {
     setActionError('');
     setNotice('');
@@ -307,6 +318,8 @@ export function StrengthsPage() {
     }
   }
 
+  const archivesLinked = Boolean(pendingRemoval?.item.coverMethod && ARCHIVES_LINKED.includes(pendingRemoval.item.coverMethod));
+
   function closeDialog() {
     dialog.close();
     setEditing(null);
@@ -335,12 +348,15 @@ export function StrengthsPage() {
     };
     if (pendingRemoval) {
       // V94: asked in a dialog, which shows a refusal and closes only once it is done.
-      if (!(await dialog.run(send, t('Unable to remove this.')))) {
+      if (!(await dialog.run(send, removal.action === 'archive' ? t('This entry could not be archived.') : t('Unable to remove this.')))) {
         return;
       }
       setPendingRemoval(null);
       setNotice('');
+      if (removal.action === 'archive') announce(removal.item.id);
       await load();
+    } else if (removal.action === 'archive') {
+      await archiveItem(removal.item.id);
     } else {
       await run(send, t('Unable to remove this.'));
     }
@@ -434,10 +450,11 @@ export function StrengthsPage() {
           <IconButton size="small" aria-label={t('Edit {name}', { name: item.description })} onClick={() => setEditing(item)}>
             <Pencil size={ICON_SIZE.inline} />
           </IconButton>
-          <IconButton size="small" aria-label={t('Remove {name}', { name: item.description })} onClick={() => requestRemoval(item, 'archive')}>
-            <X size={ICON_SIZE.inline} />
+          <IconButton size="small" aria-label={t('Archive {name}', { name: item.description })} onClick={() => requestRemoval(item, 'archive')}>
+            <Archive size={ICON_SIZE.inline} />
           </IconButton>
         </Box>
+        {rowError?.id === item.id && <Alert severity="error">{rowError.message}</Alert>}
         {moving?.id === item.id && token && (
           // V36 (D-36-4, D-36-5): the inner blocker form, filled in; the practice is the participant's to write.
           <Box component="section" aria-label={t('Move to inner blockers')}
@@ -482,6 +499,7 @@ export function StrengthsPage() {
       subtitle={t('What you bring and what you lack for one dream')}
       actions={dreamId ? <Button variant="secondary" onClick={() => navigate(`/plan?dreamId=${dreamId}`)}>{t('Back to the plan checklist')}</Button> : undefined}
     >
+      <WhenToUse page="strengths" />
       {error && <ErrorMessage message={error} onRetry={() => void load()} />}
       {!dreams && !error && <Loading />}
       {dreams && dreams.length === 0 && (
@@ -645,15 +663,16 @@ export function StrengthsPage() {
                   </Box>
                 </Box>
                 {showArchived && archived.length > 0 && (
-                  <Stack spacing={1} aria-label={t('Removed')}>
-                    <Typography variant="subtitle2">{t('Removed')}</Typography>
+                  <Stack spacing={1} role="group" aria-label={t('Archived')}>
+                    <Typography variant="subtitle2">{t('Archived')}</Typography>
                     {archived.map((item) => (
-                      <Box key={item.id} sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                      <Box key={item.id} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                         <Typography variant="body2" sx={{ flex: 1 }}>{item.description}</Typography>
                         <IconButton size="small" aria-label={t('Restore {name}', { name: item.description })}
-                          onClick={() => void run(() => restoreSelfAssessmentItem(token as string, item.id), t('Unable to restore this.'))}>
+                          onClick={() => void restoreItem(item.id)}>
                           <RotateCcw size={ICON_SIZE.inline} />
                         </IconButton>
+                        {rowError?.id === item.id && <Alert severity="error" sx={{ flexBasis: '100%' }}>{rowError.message}</Alert>}
                       </Box>
                     ))}
                   </Stack>
@@ -703,17 +722,17 @@ export function StrengthsPage() {
 
       {pendingRemoval && pendingRemoval.item.coverMethod && (
         <Modal
-          title={pendingRemoval.action === 'archive' ? t('Remove this item?') : t('Change how this gap is covered?')}
+          title={pendingRemoval.action === 'archive' ? t('Archive this item?') : t('Change how this gap is covered?')}
           onClose={closeDialog}
           locked={dialog.locked}
         >
           <Stack spacing={2} sx={{ pt: 1 }}>
             <Typography variant="body2">
-              {t('Do you also want to remove {what}?', { what: t(LINKED_RECORD[pendingRemoval.item.coverMethod] ?? '') })}
+              {t(archivesLinked ? 'Do you also want to archive {what}?' : 'Do you also want to remove {what}?', { what: t(LINKED_RECORD[pendingRemoval.item.coverMethod] ?? '') })}
             </Typography>
             <FormError failure={dialog.failure} slow={dialog.slow} />
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-              <Button variant="danger" disabled={dialog.running} onClick={() => void finishRemoval(pendingRemoval, true)}>{t('Remove it too')}</Button>
+              <Button variant="danger" disabled={dialog.running} onClick={() => void finishRemoval(pendingRemoval, true)}>{t(archivesLinked ? 'Archive it too' : 'Remove it too')}</Button>
               <Button variant="secondary" disabled={dialog.running} onClick={() => void finishRemoval(pendingRemoval, false)}>{t('Keep it')}</Button>
               <Button variant="text" disabled={dialog.locked} onClick={closeDialog}>{t('Cancel')}</Button>
             </Box>

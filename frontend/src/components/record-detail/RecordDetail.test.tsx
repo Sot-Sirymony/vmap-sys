@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectErrorInDialog } from '../../test/dialogErrors';
@@ -8,6 +8,7 @@ import * as dreamApi from '../../api/dreamApi';
 import * as goalApi from '../../api/goalApi';
 import * as obstacleApi from '../../api/obstacleApi';
 import * as progressLogApi from '../../api/progressLogApi';
+import * as recordChangeApi from '../../api/recordChangeApi';
 import * as stepApi from '../../api/stepApi';
 import * as taskApi from '../../api/taskApi';
 import * as visionAreaApi from '../../api/visionAreaApi';
@@ -23,6 +24,7 @@ vi.mock('../../api/dreamApi');
 vi.mock('../../api/goalApi');
 vi.mock('../../api/obstacleApi');
 vi.mock('../../api/progressLogApi');
+vi.mock('../../api/recordChangeApi');
 vi.mock('../../api/stepApi');
 vi.mock('../../api/taskApi');
 vi.mock('../../api/visionAreaApi');
@@ -229,5 +231,47 @@ describe('RecordDetail (BRD 41 §5.1)', () => {
   it('says so when the record is not found', async () => {
     renderPage(<RecordDetail kind="task" id={999} token="token" variant="page" />);
     expect(await screen.findByText(/This record was not found/)).toBeInTheDocument();
+  });
+
+  describe('dates (V112, FR-112-06)', () => {
+    const open = (kind: 'task' | 'step' | 'goal', id: number) =>
+      renderPage(<RecordDetail kind={kind} id={id} token="token" userName="Test Participant" variant="drawer" onClose={vi.fn()} />);
+    const choose = async (label: string, date: string) => fireEvent.change(await screen.findByLabelText(label), { target: { value: date } });
+
+    beforeEach(() => {
+      vi.mocked(recordChangeApi.applyRecordChanges).mockResolvedValue([{ saved: true } as never]);
+    });
+    const changedTo = (kind: string, id: number, to: string | null) => waitFor(() => expect(recordChangeApi.applyRecordChanges)
+      .toHaveBeenLastCalledWith('token', [expect.objectContaining({ kind, id, field: 'DATE', to })]));
+
+    it('saves the start and due date of a task', async () => {
+      open('task', 5);
+      await choose('Start date', '2026-12-03');
+      await waitFor(() => expect(taskApi.updateTask).toHaveBeenLastCalledWith('token', 5, expect.objectContaining({ startDate: '2026-12-03' })));
+      await choose('Due date', '2027-02-15');
+      await changedTo('TASK', 5, '2027-02-15');
+    });
+
+    it.each([
+      ['step', 4, stepApi.updateStep, 'STEP'],
+      ['goal', 3, goalApi.updateGoal, 'GOAL'],
+    ] as const)('saves the dates of a %s', async (kind, id, update, changeKind) => {
+      vi.mocked(update).mockResolvedValue({} as never);
+      open(kind, id);
+      await choose('Start date', '2027-03-01');
+      await waitFor(() => expect(update).toHaveBeenLastCalledWith('token', id, expect.objectContaining({ startDate: '2027-03-01' })));
+      await choose('Target date', '2027-03-04');
+      await changedTo(changeKind, id, '2027-03-04');
+    });
+
+    it('shows the old date again when the server refuses the new one', async () => {
+      vi.mocked(recordChangeApi.applyRecordChanges).mockRejectedValue(new Error('Too late.'));
+      open('task', 5);
+      const field = await screen.findByLabelText<HTMLInputElement>('Due date');
+      const before = field.value;
+      await choose('Due date', '2027-02-15');
+      expect(await screen.findByText('Too late.')).toBeInTheDocument();
+      expect(field).toHaveValue(before);
+    });
   });
 });

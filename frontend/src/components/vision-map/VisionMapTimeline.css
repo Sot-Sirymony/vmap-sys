@@ -1,0 +1,1171 @@
+/* V16 to V124: the Timeline. Loaded with the pages that show it.
+   Places and widths come from the component; colours, corners and type from the
+   design tokens. DESIGN.md "Timeline" says what each colour means. */
+.vm-timeline {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* ---------- Find and filter, and the tools of the calendar (FR-124-05 to FR-124-08) ---------- */
+.vm-filter-row {
+  display: grid;
+  gap: 8px;
+}
+
+.vm-timeline .map-toolbar .map-quick {
+  margin-right: auto;
+}
+
+.vm-timeline .map-chips {
+  margin: 0;
+}
+
+.vm-timeline .map-link-button {
+  min-height: 24px;
+  font-size: var(--font-body-sm);
+}
+
+.vm-calendar-tools {
+  gap: 6px 8px;
+}
+
+.vm-timeline__nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* As wide as the longest dates, so the buttons beside it do not move while the calendar scrolls. */
+.vm-days-in-view {
+  min-width: 190px;
+  margin-right: auto;
+  font-size: var(--font-body-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.vm-timeline .MuiToggleButton-root {
+  min-height: 32px;
+  padding-block: 2px;
+}
+
+/* ---------- The calendar ---------- */
+.vm-timeline__scroll {
+  position: relative;
+  max-height: 75vh;
+  overflow: auto;
+  overflow-anchor: none;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.vm-timeline__canvas {
+  position: relative;
+}
+
+.vm-timeline__header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+
+.vm-timeline__corner {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 10px 2px 12px;
+  font-size: var(--font-meta);
+  font-weight: 600;
+  color: var(--text-soft);
+  background: var(--card);
+  border-right: 1px solid var(--border);
+}
+
+.vm-timeline__corner-busy {
+  font-size: var(--font-caption);
+  font-weight: 400;
+}
+
+.vm-timeline__track {
+  position: relative;
+  flex: 1;
+}
+
+/* TL-NFR-01: only the place of a cell is set per cell, so hundreds of them cost no extra styling. */
+.vm-timeline__date,
+.vm-timeline__busy {
+  position: absolute;
+  overflow: hidden;
+  font-size: var(--font-caption);
+  white-space: nowrap;
+}
+
+.vm-timeline__date {
+  height: 24px;
+  line-height: 24px;
+}
+
+.vm-timeline__date--weekday {
+  text-align: center;
+  color: var(--text-soft);
+}
+
+.vm-timeline__date--period {
+  padding-left: 6px;
+  font-weight: 600;
+}
+
+.vm-timeline__date--bottom {
+  top: 24px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.vm-timeline__date--today > span:not(:empty) {
+  padding: 2px 7px;
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border-radius: var(--radius-pill);
+}
+
+.vm-timeline__busy {
+  top: 48px;
+  height: 22px;
+  line-height: 22px;
+  text-align: center;
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+}
+
+.vm-timeline__grid {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.vm-timeline__grid-tick,
+.vm-timeline__grid-major,
+.vm-timeline__today-column {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.vm-timeline__grid-tick {
+  border-left: 1px solid var(--border-soft);
+}
+
+.vm-timeline__grid-tick--weekend {
+  background: color-mix(in srgb, var(--muted) 65%, transparent);
+}
+
+.vm-timeline__grid-major {
+  border-left: 1px solid var(--border);
+}
+
+/* FR-124-13: today is the accent colour; red means late only (FR-49-06). */
+.vm-timeline__today-column {
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+
+.vm-timeline__today-line {
+  position: absolute;
+  bottom: 0;
+  z-index: 1;
+  width: 2px;
+  background: var(--primary);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.vm-timeline__divider {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.vm-timeline__divider-place {
+  position: sticky;
+  left: 0;
+  height: 100%;
+}
+
+/* Draggable vertical divider between the title panel and schedule track. */
+.vm-timeline--resizing {
+  user-select: none;
+  cursor: col-resize;
+}
+
+.vm-timeline__resizer {
+  position: absolute;
+  top: 0;
+  right: -5px;
+  bottom: 0;
+  width: 9px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: col-resize;
+  touch-action: none;
+  pointer-events: auto;
+}
+
+.vm-timeline__resizer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+  background: var(--ring);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.vm-timeline__resizer:hover::after,
+.vm-timeline__resizer:focus-visible::after,
+.vm-timeline--resizing .vm-timeline__resizer::after {
+  opacity: 0.85;
+}
+
+.vm-timeline__resizer:focus-visible {
+  outline: none;
+}
+
+/* ---------- Rows (FR-124-14, FR-124-15, FR-124-18) ---------- */
+.vm-timeline__group {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-size: var(--font-meta);
+  font-weight: 700;
+  background: var(--background-subtle);
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.vm-timeline__group > span {
+  position: sticky;
+  left: 0;
+  padding-left: 12px;
+}
+
+.vm-timeline__row {
+  --vm-row: var(--card);
+
+  position: relative;
+  display: flex;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+/* D-124: as quiet as the goal row of the Map. */
+.vm-timeline__row--dream {
+  --vm-row: color-mix(in srgb, var(--level-dream-bg) 55%, var(--card));
+}
+
+.vm-timeline__row--goal {
+  --vm-row: color-mix(in srgb, var(--primary) 8%, var(--card));
+}
+
+.vm-timeline__row:hover {
+  --vm-row: var(--background-subtle);
+}
+
+.vm-timeline__row--archived {
+  opacity: 0.6;
+}
+
+.vm-timeline__row--dream > .vm-timeline__track,
+.vm-timeline__row--goal > .vm-timeline__track {
+  background: color-mix(in srgb, var(--vm-row) 60%, transparent);
+}
+
+.vm-timeline__sticky-label {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-right: 6px;
+  background: var(--vm-row);
+  border-right: 1px solid var(--border);
+}
+
+.vm-timeline__row--current > .vm-timeline__sticky-label {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.vm-timeline__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+span.vm-timeline__toggle {
+  cursor: default;
+}
+
+.vm-level {
+  display: inline-flex;
+  flex: none;
+}
+
+.vm-level--dream { color: var(--level-dream-edge); }
+.vm-level--goal { color: var(--level-goal-edge); }
+.vm-level--step { color: var(--level-step-edge); }
+.vm-level--task { color: var(--level-task-edge); }
+
+.vm-row-code {
+  flex: none;
+  font-size: var(--font-caption);
+}
+
+.vm-row-title {
+  flex: 0 1 auto;
+  min-width: 40px;
+  min-height: 24px;
+  padding: 0;
+  overflow: hidden;
+  font: inherit;
+  font-size: var(--font-body-sm);
+  line-height: 24px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+  background: transparent;
+  border: 0;
+}
+
+button.vm-row-title {
+  cursor: pointer;
+}
+
+button.vm-row-title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.vm-row-title--dream,
+.vm-row-title--goal {
+  font-weight: 700;
+}
+
+.vm-row-title--step {
+  font-weight: 600;
+}
+
+.vm-row-actions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-left: auto;
+}
+
+.vm-timeline__add,
+.vm-timeline__menu {
+  min-width: 24px;
+  min-height: 24px;
+  color: var(--text-soft);
+}
+
+.vm-timeline__add:hover {
+  background: var(--accent);
+}
+
+.vm-timeline__toggle:focus-visible,
+.vm-row-title:focus-visible,
+.vm-show-bar:focus-visible,
+.vm-timeline__marker:focus-visible,
+.vm-timeline__bar:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+/* ---------- Bars (FR-124-15 to FR-124-17) ---------- */
+.vm-tone--dream { --vm-bg: var(--level-dream-bg); --vm-part: var(--level-dream-part); --vm-edge: var(--level-dream-edge); --vm-text: var(--level-dream-text); }
+.vm-tone--goal { --vm-bg: var(--level-goal-bg); --vm-part: var(--level-goal-part); --vm-edge: var(--level-goal-edge); --vm-text: var(--level-goal-text); }
+.vm-tone--step { --vm-bg: var(--level-step-bg); --vm-part: var(--level-step-part); --vm-edge: var(--level-step-edge); --vm-text: var(--level-step-text); }
+.vm-tone--task { --vm-bg: var(--level-task-bg); --vm-part: var(--level-task-part); --vm-edge: var(--level-task-edge); --vm-text: var(--level-task-text); }
+.vm-tone--done { --vm-bg: var(--level-done-bg); --vm-part: var(--level-done-part); --vm-edge: var(--level-done-edge); --vm-text: var(--level-done-text); }
+.vm-tone--waiting { --vm-bg: var(--level-waiting-bg); --vm-part: var(--level-waiting-part); --vm-edge: var(--level-waiting-edge); --vm-text: var(--level-waiting-text); }
+.vm-tone--blocked { --vm-bg: var(--level-blocked-bg); --vm-part: var(--level-blocked-part); --vm-edge: var(--level-blocked-edge); --vm-text: var(--level-blocked-text); }
+
+.vm-timeline__bar {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  padding: 0;
+  overflow: hidden;
+  overflow: clip;
+  font: inherit;
+  color: var(--vm-text);
+  cursor: pointer;
+  background: var(--vm-bg);
+  border: 1px solid var(--vm-edge);
+  border-radius: var(--radius-md);
+}
+
+span.vm-timeline__bar {
+  cursor: default;
+}
+
+[data-percent]::before {
+  content: attr(data-percent);
+}
+
+.vm-timeline__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--vm-part);
+  pointer-events: none;
+}
+
+/* BR-40 overrun: the part past the parent's end is hatched (TL-FR-20). */
+.vm-timeline__overrun {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--vm-edge) 45%, transparent) 5px 7px);
+  pointer-events: none;
+}
+
+/* TL-FR-18: a red end; the row also says "Late". */
+.vm-timeline__overdue {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--progress-low);
+  pointer-events: none;
+}
+
+.vm-timeline__label {
+  position: sticky;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 0 3px;
+  font-size: var(--font-caption);
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.vm-timeline__label > svg {
+  flex: none;
+}
+
+.vm-timeline__label-title {
+  margin-left: 3px;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+.vm-timeline__bar-text {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  padding: 0 3px;
+  font-size: var(--font-caption);
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--vm-row) 85%, transparent);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* TL-FR-13, TL-FR-15: marks on dream rows, and the day of completion. */
+.vm-timeline__marker {
+  position: absolute;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font: inherit;
+  cursor: default;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+}
+
+.vm-timeline__marker > span {
+  display: inline-flex;
+  background: var(--card);
+  border-radius: var(--radius-pill);
+}
+
+/* FR-124-19: at the side of the calendar on which the bar lies. */
+.vm-show-bar {
+  position: sticky;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  margin-top: 8px;
+  padding: 0 7px;
+  font: inherit;
+  font-size: var(--font-caption);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--foreground);
+  cursor: pointer;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+}
+
+.vm-show-bar:hover {
+  background: var(--accent);
+}
+
+.vm-show-bar--before {
+  left: calc(var(--vm-label-width) + 6px);
+}
+
+/* Sticky to the right side: pushed there by a margin as wide as the track. */
+.vm-show-bar--after {
+  right: 6px;
+  float: right;
+}
+
+.vm-timeline--compact .vm-show-bar {
+  margin-top: 4px;
+}
+
+.vm-tip {
+  display: grid;
+  gap: 2px;
+  font-size: var(--font-caption);
+}
+
+/* ---------- Move dates (FR-49-09, FR-124-24) ---------- */
+.vm-timeline__bar--movable {
+  cursor: grab;
+  touch-action: none;
+}
+
+.vm-timeline__bar--movable:active {
+  cursor: grabbing;
+}
+
+.vm-timeline__bar--shifted {
+  z-index: 3;
+  outline: 2px dashed var(--ring);
+  outline-offset: 2px;
+}
+
+.vm-timeline__handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+  background: color-mix(in srgb, var(--vm-edge) 45%, transparent);
+}
+
+.vm-timeline__handle--start {
+  left: 0;
+}
+
+.vm-timeline__handle--end {
+  right: 0;
+}
+
+/* FR-124-24: the new dates of a bar while it is moved. */
+.vm-timeline__bar-text--dates {
+  z-index: 4;
+  padding: 0 6px;
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+/* FR-124-22: the tick circle takes the place of the arrow. */
+.vm-timeline .map-tick.MuiCheckbox-root {
+  width: 24px;
+  height: 24px;
+}
+
+/* ---------- The Table (FR-124-23) ---------- */
+.vm-table {
+  max-height: 75vh;
+  overflow: auto;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.vm-table table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--font-body-sm);
+}
+
+.vm-table caption {
+  padding: 8px 12px;
+  font-size: var(--font-meta);
+  color: var(--text-soft);
+  text-align: left;
+}
+
+.vm-table th,
+.vm-table td {
+  height: 42px;
+  padding: 4px 8px;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.vm-timeline--compact .vm-table th,
+.vm-timeline--compact .vm-table td {
+  height: 34px;
+  padding-block: 0;
+}
+
+.vm-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 36px;
+  font-size: var(--font-meta);
+  font-weight: 600;
+  color: var(--text-soft);
+  background: var(--card);
+  border-bottom-color: var(--border);
+}
+
+.vm-table tbody th {
+  max-width: 340px;
+  padding-left: 6px;
+  font-weight: 400;
+}
+
+.vm-table__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.vm-table .vm-table__number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.vm-table .vm-table__actions {
+  padding-inline: 4px;
+}
+
+.vm-table__row--dream > * {
+  background: color-mix(in srgb, var(--level-dream-bg) 55%, var(--card));
+}
+
+.vm-table__row--goal > * {
+  background: color-mix(in srgb, var(--primary) 8%, var(--card));
+}
+
+.vm-table__row--current > th {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.vm-table .row-value-button {
+  min-height: 28px;
+}
+
+/* ---------- The list of a phone (FR-124-31) ---------- */
+.vm-list {
+  display: grid;
+  gap: 12px;
+}
+
+.vm-list__group {
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.vm-list__group h3 {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: var(--font-body-sm);
+  font-weight: 600;
+  background: var(--surface);
+}
+
+.vm-list__group--late h3 {
+  color: color-mix(in srgb, var(--destructive) 80%, var(--foreground));
+  background: var(--danger-bg);
+}
+
+.vm-list__group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vm-list__group li {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 4px 4px 8px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.vm-list__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+}
+
+.vm-list .map-tick.MuiCheckbox-root {
+  width: 44px;
+  height: 44px;
+}
+
+.vm-list__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.vm-list__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  font: inherit;
+  font-size: var(--font-body-sm);
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.vm-list__title--plain {
+  cursor: default;
+}
+
+.vm-list__title:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* A long title stops after three lines, so a card stays under 200 px; the record has it whole. */
+.vm-list__name {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.vm-list__name--dream,
+.vm-list__name--goal {
+  font-weight: 700;
+}
+
+.vm-list__name--step {
+  font-weight: 600;
+}
+
+.vm-list__facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: var(--font-meta);
+  color: var(--text-soft);
+}
+
+.vm-list__late {
+  font-weight: 600;
+  color: color-mix(in srgb, var(--destructive) 80%, var(--foreground));
+}
+
+.vm-list__actions {
+  flex: none;
+}
+
+.vm-list__marker {
+  padding: 8px;
+  font-size: var(--font-body-sm);
+  overflow-wrap: anywhere;
+}
+
+/* NFR-124-03: 44 px on a touch screen. Calendar rows keep their height; the controls fill it. */
+@media (pointer: coarse) {
+  .vm-timeline .map-quick-filter,
+  .vm-timeline .map-tool,
+  .vm-timeline .vm-calendar-tools button,
+  .vm-timeline button.vm-row-title,
+  .vm-timeline .vm-timeline__toggle,
+  .vm-timeline .map-tick.MuiCheckbox-root,
+  .vm-timeline .vm-timeline__menu,
+  .vm-table .row-value-button,
+  .vm-table .record-status-button,
+  .vm-undated .map-link-button {
+    min-height: 44px;
+  }
+
+  .vm-timeline .vm-calendar-tools button,
+  .vm-timeline .vm-timeline__menu {
+    min-width: 44px;
+  }
+
+  .vm-timeline .vm-timeline__toggle,
+  .vm-timeline .map-tick.MuiCheckbox-root {
+    width: 44px;
+  }
+
+  /* Add is in the menu of the row too; the place goes to the title. */
+  .vm-timeline__scroll .vm-timeline__add {
+    display: none;
+  }
+
+  /* A bar keeps its height; the place a finger can press fills the row. */
+  .vm-timeline__bar {
+    overflow: visible;
+  }
+
+  .vm-timeline__bar .vm-timeline__fill,
+  .vm-timeline__bar .vm-timeline__overrun {
+    border-radius: inherit;
+  }
+
+  .vm-timeline__bar::after,
+  .vm-timeline__marker::after {
+    position: absolute;
+    inset: -10px 0;
+    content: '';
+  }
+}
+
+@media (max-width: 600px) {
+  .vm-list .vm-timeline__menu {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* ---------- The line of colours and the legend (FR-124-20, TL-FR-22) ---------- */
+.vm-colours,
+.vm-timeline__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  font-size: var(--font-caption);
+  color: var(--text-label);
+  list-style: none;
+}
+
+.vm-colours > li,
+.vm-timeline__legend > li,
+.vm-legend__sign {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vm-timeline__legend {
+  padding: 8px 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.vm-legend__swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 16px;
+  color: var(--vm-text);
+  background: linear-gradient(to right, var(--vm-part, transparent) 50%, var(--vm-bg, transparent) 50%);
+  border: 1px solid var(--vm-edge, var(--level-task-edge));
+  border-radius: var(--radius-sm);
+}
+
+.vm-legend__swatch--part {
+  background: linear-gradient(to right, var(--level-task-part) 50%, var(--level-task-bg) 50%);
+}
+
+.vm-legend__swatch--dashed {
+  border-right-style: dashed;
+  border-left-style: dashed;
+}
+
+.vm-legend__swatch--hatched {
+  background: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--level-task-edge) 45%, transparent) 5px 7px);
+}
+
+.vm-legend__swatch--overdue {
+  background: linear-gradient(to left, var(--progress-low) 4px, transparent 4px);
+}
+
+.vm-legend__swatch--today {
+  width: 2px;
+  background: var(--primary);
+  border: 0;
+}
+
+.vm-legend__swatch--busy {
+  background: color-mix(in srgb, var(--progress-mid) 50%, transparent);
+}
+
+/* FR-49-09: the Move dates mode bar. */
+.vm-move-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: var(--font-meta);
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  border: 1px solid var(--primary);
+  border-radius: var(--style-radius-control);
+}
+
+.vm-move-bar > span {
+  flex: 1 1 240px;
+}
+
+/* FR-49-07: the undated banner. */
+.vm-undated {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 32px;
+  padding: 2px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--style-radius-control);
+  background: var(--card);
+  font-size: var(--font-meta);
+}
+
+.vm-undated__list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vm-undated__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.vm-undated__item > :first-child {
+  flex: 1 1 200px;
+  text-align: left;
+}
+
+.vm-undated__date,
+.vm-problems__fixes {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vm-undated__input {
+  min-height: 32px;
+  padding: 4px 6px;
+  font: inherit;
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--style-radius-control);
+}
+
+.vm-undated__input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.vm-undated__error {
+  flex-basis: 100%;
+  font-size: var(--font-caption);
+  color: var(--progress-low-text);
+}
+
+/* FR-49-08: Date problems. */
+.vm-problems {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--style-radius-control);
+  background: var(--card);
+}
+
+.vm-problems__title {
+  margin: 0 0 6px;
+  font-size: var(--font-meta);
+  font-weight: 600;
+}
+
+.vm-problems__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vm-problems__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.vm-problems__what {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.vm-problems__name {
+  text-align: left;
+  font-weight: 600;
+}
+
+.vm-nothing {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: var(--font-meta);
+}
+
+@media (max-width: 599.95px) {
+  .vm-problems__item {
+    align-items: stretch;
+  }
+
+  .vm-problems__fixes {
+    width: 100%;
+  }
+}
+
+/* NFR-49-05: the Timeline's panels stay off paper; the chart and legend print. */
+@media print {
+  .vm-move-bar,
+  .vm-undated,
+  .vm-problems,
+  .vm-nothing {
+    display: none !important;
+  }
+}
+
+/* ---------- Paper (TL-FR-38, NFR-124-07) ---------- */
+.vm-timeline__print-only {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vm-timeline * {
+    scroll-behavior: auto;
+  }
+}
+
+@media print {
+  @page {
+    size: landscape;
+  }
+
+  .vm-timeline__toolbar,
+  .vm-timeline__toggle,
+  .vm-timeline__add,
+  .vm-timeline__menu,
+  .vm-timeline__handle,
+  .vm-timeline__resizer,
+  .vm-show-bar {
+    display: none !important;
+  }
+
+  .map-card .MuiButton-root,
+  .map-card .MuiIconButton-root {
+    display: none;
+  }
+
+  .vm-timeline__print-only {
+    display: block;
+  }
+
+  .vm-timeline__scroll {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .vm-timeline__row {
+    break-inside: avoid;
+  }
+
+  .vm-timeline__bar,
+  .vm-timeline__fill,
+  .vm-timeline__overdue,
+  .vm-timeline__row,
+  .vm-timeline__date--today > span,
+  .vm-legend__swatch {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

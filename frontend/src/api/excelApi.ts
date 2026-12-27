@@ -1,5 +1,5 @@
 import { apiClient, authorizedFetch, reportSessionEnded } from './apiClient';
-import type { ExcelImportSummary } from '../types/vision';
+import type { ExcelImportCheck, ExcelImportSummary, ExistingRows, UndoableImport } from '../types/vision';
 
 /** The export gives up after this long instead of waiting for ever. */
 export const EXPORT_TIMEOUT_MS = 120_000;
@@ -27,12 +27,27 @@ export async function exportExcelWorkbook(token: string, timeoutMs = EXPORT_TIME
   return response.blob();
 }
 
-export function importExcelWorkbook(token: string, file: File) {
+function withFile(file: File) {
   const body = new FormData();
   body.append('file', file);
-  return apiClient<ExcelImportSummary>('/excel/import', {
-    method: 'POST',
-    token,
-    body,
-  });
+  return body;
+}
+
+/** V108 (FR-110-06): looks at the file and changes nothing. */
+export function checkExcelWorkbook(token: string, file: File) {
+  return apiClient<ExcelImportCheck>('/excel/import/check', { method: 'POST', token, body: withFile(file) });
+}
+
+export function importExcelWorkbook(token: string, file: File, existing: ExistingRows) {
+  return apiClient<ExcelImportSummary>(`/excel/import?existing=${existing}`, { method: 'POST', token, body: withFile(file) });
+}
+
+/** V108 (FR-108-33): the imports of the last 7 days that can be undone. */
+export function listUndoableImports(token: string) {
+  return apiClient<UndoableImport[]>('/excel/imports', { token });
+}
+
+/** `includeNewer`: the person knows that what they added under these records since goes along. */
+export function undoImport(token: string, id: number, includeNewer: boolean) {
+  return apiClient<void>(`/excel/imports/${id}/undo?includeNewer=${includeNewer}`, { method: 'POST', token });
 }

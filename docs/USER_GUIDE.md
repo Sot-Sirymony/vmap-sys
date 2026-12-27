@@ -296,7 +296,7 @@ Open a dream on the **Vision Map** to see its **Tree**: the dream, its goals, th
   press **N** on a row). The add row keeps the owner you used last in this dream. Paste a list (one item per line,
   bullets and numbers are removed) and choose **Add 5** to add them all in order with the same owner and date. A task
   with no date of its own takes its step's, goal's or dream's date; when none has one, you are asked for a date first.
-- **Changing.** Change a status, rename a row (double-click or **Enter**) or type a progress right on the row:
+- **Changing.** Change a status, rename a row (**Enter**, or **Rename** in ⋮) or type a progress right on the row:
   **Saved** shows beside it for a moment. If a change fails, the row says why and offers **Try again**.
 - **Editing.** **Edit** on a goal, step or task opens its record details at the side (see *Record details*), with
   every field. The dream keeps its own form.
@@ -576,6 +576,38 @@ each dream you marked Revise and start the Streamline review.
 again where you left it. Closing with unsaved answers asks first. A review written before V81 opens in the same
 sections, with its text in the boxes.
 
+**From a review to your plan (V108).**
+
+- **Next actions** is a list: one line for each action, Enter for the next one. **Make a task** on a line asks for its step,
+  owner and date, and adds it to your plan. The line then shows the task and how it is going; the task says which review it
+  came from. **Undo** stands beside it for two minutes. **Add to top 3** puts it in next week's top 3.
+- In **What is stuck**, a late task has **New date** and **Done**. A blocked one without an obstacle has **Name the
+  obstacle**.
+- After **Finish review** you see what came out of it. Lines that are still notes can become tasks there. Press **Done**.
+- The next weekly review starts with **What you planned last week**. **Take into next week** moves what is still open.
+- **Next week's focus** stands above **This week's top 3** on Today for the whole week.
+
+**Past reviews (V108).** The list shows the time each review is about. Press it to read the review; **Change this review**
+opens the form, and **Print** gives a clean page. **Then and now** shows how your top 3, the tasks you made and your
+decisions stand today. Which page answers which question:
+
+| My question | Page | Where |
+|---|---|---|
+| How was my week or month? | Weekly Review, Monthly Review | Look back |
+| What did I write in March? | Past reviews | At the bottom of those two pages |
+| What have I learned? | Insights | Look back |
+| What can I leave out of a goal? | Streamline | Look back |
+| Is my plan on track, for someone else to read? | Management Report | A tab of Vision Map |
+| What did I report last time? | Reports | A tab of Vision Map |
+| Who can see my plan? | Shared by me | Account menu |
+| How do I get my data out? | Import / Export | Account menu |
+
+**What you share (V108).** The account menu has **Shared by me**: every link to a plan or a report, and every report your
+coach can open, with its end and how often it was opened. Every opening counts, also your own. **Stop** ends one at once;
+a new link has another address. You still make a link on the dream or the report. **What they will see** on the share form
+shows the page before there is a link. People who open your plan always see it as it is on that day, in English or Khmer,
+and can print it.
+
 ## Reports: write, finalise, share and look back (V51)
 
 V51 makes your reports easier to write and share, and turns the Reports tab into a history. Nothing about the
@@ -614,6 +646,33 @@ report in progress cannot be shared yet: finalise it first.
 
 **Files.** File names keep your report's name in any language, Khmer included, with `_` for spaces and the date at
 the end.
+
+## Management Report: the new Summary (V125)
+
+The Summary has a new layout. The figures and the health rules did not change.
+
+1. **The line under the tabs** says what the report covers. **Change** opens the choices. **Summary** and **Details** are at
+   its right end.
+2. **Executive summary**: a headline with the worst news first ("1 of 3 goals is off track, 1 is at risk"), what is overdue
+   and what needs a decision, and how many goals are on track, at risk, off track and done. Goals without a target date
+   are named here, because their progress cannot be checked against time.
+3. **Five key numbers.** Overdue and blocked are red only when there are any; press them to open the list.
+4. **Needs attention** and **Goal health** show the five most urgent; **Show all** shows the rest. **Health definitions**
+   explains each word. On a phone, Needs attention comes before the numbers.
+5. **Compare** appears beside them when you have a final report on the same scope.
+6. **This month** (or your period): what happened, and **Charts**.
+7. **Goal details**: every goal. With two or more, choose one in **All goals**; this changes only the table.
+
+**Prepare a report** first shows **Review before sharing**: the report as a reader sees it. Nothing is saved yet.
+- **Continue** makes the report in progress and opens its four steps.
+- If you already have one in progress with the same scope, period and filters, **Continue the one from** its date is
+  offered first, and **Start a new one** beside it.
+- **Print or save as PDF** prints what you see. Each sheet says **In progress**, because the figures are not fixed.
+
+**HTML.** A final report also downloads as **HTML**, beside PDF, PowerPoint and Excel: one file that opens in any browser,
+also without a connection. Send it to a reader who has no other program.
+
+You can also print the page itself: it comes out on white, with every goal and without menus or buttons.
 
 ## Management Report and Reports (V50)
 
@@ -852,8 +911,8 @@ choose follows you to any browser or device you sign in from.
 
 | Preset | What it is |
 |---|---|
-| Fluent System | Follows your device's light/dark setting (the default) |
-| Fluent Light | Always light, brand blue |
+| Fluent System | Follows your device's light/dark setting |
+| Fluent Light | Always light, brand blue (the default for a new account) |
 | Fluent Dark | Always dark, brand blue |
 | Ocean | Light and teal |
 | Forest | Light and green |
@@ -864,8 +923,8 @@ Change any individual control afterwards and the theme is shown as **Custom** �
 the app won't keep a preset name that no longer describes what you're looking at.
 Pick a preset again to go back to one.
 
-**Mode** — Light, Dark, or System. System follows your device and updates live
-when your device switches.
+**Mode** — Light, Dark, or System. A new account starts in Light. System follows
+your device and updates live when your device switches.
 
 **Accent** — the first colours show in one row; **Show all** shows the rest. The same is true of backgrounds. Every one has been checked for readable contrast in
 both light and dark, so no choice can leave text hard to read.
@@ -951,20 +1010,25 @@ Export downloads the current system data as an `.xlsx` workbook.
 Import adds the records in a workbook to your account. It works best with a workbook this app exported (you can add
 rows to it by hand).
 
-1. Choose an `.xlsx` file and start the import. Files with macros, files over 10 MB, and very large workbooks
-   (over 30 sheets or 5,000 rows on a sheet) are refused.
-2. First, the app saves a backup of your current data. If it cannot save the backup, nothing is imported.
-3. The app then adds the vision areas, dreams, goals, steps and tasks, then the obstacles and, if the workbook has
-   them, the helpers and the links between obstacles and helpers. Everything is added as new; nothing you already have
-   is changed.
-4. You see a summary: how many records were added from each sheet, how many rows were skipped and why, and any
-   warnings.
+1. Choose an `.xlsx` file. The app only looks at it and shows what it would add, which rows it would skip and why. Files
+   with macros, files over 10 MB, and very large workbooks (over 30 sheets or 5,000 rows on a sheet) are refused.
+2. When rows are already in your plan (same kind, same title, same place), choose **Leave them out** or **Add them again**.
+   New rows below a row that is left out go under the record you have. So you can bring your own export back in without
+   having your plan twice.
+3. Press **Add … records**. First, the app saves a backup of your current data. If it cannot save the backup, nothing is
+   imported.
+4. The app then adds the vision areas, dreams, goals, steps and tasks, then the obstacles and, if the workbook has
+   them, the helpers and the links between obstacles and helpers. Nothing you already have is changed.
+5. You see a summary: how many records were added, how many rows were left out or skipped and why.
+
+**Undo.** For 7 days the page lists your imports under **Imports you can undo**. **Undo** moves what an import added to the
+archive, where you can restore it. If you added something under those records since, the app says how much and asks first.
 
 Good to know:
 
 - To link a new row to its parent, give the parent's **ID** from the workbook or its **Code** (for example `G-002`).
 - A row with a missing required field (for example a task with no owner or due date) is skipped. So are its children.
-- A **Resolved** or **Accepted** obstacle is skipped, because the workbook does not hold its root cause or
+- A new **Resolved** or **Accepted** obstacle is skipped, because the workbook does not hold its root cause or
   alternatives. Add it in the app instead.
 - An obstacle on a dream or goal is imported with a warning. Choose a step for it on the Obstacles page.
 - Partners, messages, reviews and progress logs are not imported yet.
@@ -1370,44 +1434,70 @@ Coaches see a participant's story read-only, without Copy, Open in email, I sent
 
 The Timeline shows your goals, steps and tasks on a calendar. There are two ways to see it:
 
-- **In a dream:** choose the **Timeline** tab; **Map** brings the Tree back. **See with other dreams** opens the Timeline tab with
-  this dream open.
-- **The Timeline tab** (at the top of the Vision Map) shows every dream, grouped by vision area. **New dream** is at
-  the top of the page.
+- **In a dream:** choose the **Timeline** tab; **Map** brings the tree back. The card at the top is the same on both, and
+  what you find or filter stays when you change between them.
+- **The Timeline tab** (at the top of the Vision Map) shows every dream, grouped by vision area. Its card shows the totals.
+  Press the number of late, blocked or due this week to see only those.
 
-### The toolbar
+Press the title of the card to choose another dream, or **All dreams**. The browser's Back button returns.
+
+### Find and filter
 
 | Control | What it does |
 | --- | --- |
-| **‹ Today ›** | Go to today, or one period back or forward |
-| **Zoom** | This month (today's month fills the width), Week, Month, Quarter, Year, or Fit plan (everything shown fits) |
-| **Calendar / Table** | The chart, or the same rows as a table |
-| **Needs attention · Due this week · Hide completed** | Quick filters, as on the Tree. The parents of what matches stay. If nothing matches, **Clear filters** brings everything back |
+| **Find in plan** (or the **/** key) | Finds a title, code or owner. Matches show with what they belong to |
+| **Needs attention · Due this week · Hide completed** | Quick filters, as on the Map |
+| **Filters** | Vision area (all dreams), priority, status, archived and hidden items. What is on stands below; press it to turn it off, or **Clear all** |
+| **View** | Standard or Compact rows (one choice for Map and Timeline), which marks to show, the busy band in Quarter and Year, the legend, the keys, and Print |
+
+### The calendar tools
+
+| Control | What it does |
+| --- | --- |
+| **‹ Today ›** | Go to today, or one period back or forward. The dates in view stand beside it |
+| **Zoom** | Week, 2 weeks, Month, Quarter, Year, or Fit plan (everything shown fits) |
+| **Calendar / Table** | The calendar, or the same rows as a table |
 | **Date problems (n)** | Shown when something is late or does not fit (see below) |
 | **Move dates** | Turns on dragging (see below) |
-| **Fold** | Expand all or Collapse all |
-| **⋯ View options** | Which marks to show (commitment, milestones, reviews, follow-ups), the busy band in Quarter and Year, the legend, the keys, and Print |
+| **Fold** | Expand all, Collapse all, Goals only, or Down to steps |
 
-A dream's Timeline remembers its zoom, filters, Calendar or Table, open rows and marks in this browser. The Timeline
-tab keeps them in the address, so a link opens the same view.
+The Timeline opens on two weeks, with today in view. A dream's Timeline remembers your zoom, open rows and marks in this
+browser. The Timeline tab keeps its choices in the address, so a link opens the same view.
 
 ### Reading a bar
 
-Point at a bar, or move to it with the keyboard, and a note says what it is and what its marks mean, for example:
-"Step S-004 · Tue, Dec 3 – Fri, Dec 20 · End date worked out from its last task · Runs 4 day(s) past its goal". You
-do not need the legend, but it is in View options.
-
+- **Colour:** a dream is lavender, a goal blue, a step teal and a task grey. **Completed** is green with a check,
+  **Waiting** amber with a clock, and **Blocked** rose with its sign. A line below the calendar explains them.
+- **The darker part and the number** say how much is done.
 - A **dashed end** means the date was worked out, not entered.
 - A **striped part** means it runs past what it belongs to.
-- A **red end** and the word **Late** mean it is past its date and not completed. Red means nothing else.
-- The **Today** line has its own colour and label.
+- A **red end** and the word **Late** mean it is past its date and not completed.
+- **A small button with a date,** such as "← Dec 20", means the bar is outside the days in view. Press it to see the bar.
 
-Select a bar to open it. Goals, steps and tasks open in the record details panel, where every field can be changed.
+Point at a bar, or move to it with the keyboard, and a note says what it is and what its marks mean.
+Select a bar to open it in the record details panel, where every field can be changed.
 
 ### Items with no date
 
-When something has no date, a line above the chart says how many. Choose **Show**, pick a date beside a goal or
-step, and **Save date**. It joins the chart at once.
+When something has no date, a line above the calendar says how many. Choose **Set dates**, pick a date beside a goal or
+step, and **Save date**. It joins the calendar at once. The line goes away with the last one.
+
+### Completing a task
+
+Press the circle in front of a task to complete it. Its bar turns green and shows 100%. Press the circle again to open it.
+A blocked task first asks what changed. **Undo** is in the message.
+
+### The Timeline on a phone or tablet
+
+A phone shows a list in place of the calendar: **Late** first, then **This week**, **Next week** and **Later**. Press the
+circle to complete a task, or the title to open it and change its dates. A tablet shows the calendar; scroll it with a
+finger, and change dates in the **Table** or in the record.
+
+### Changing dates and status in the Table
+
+Choose **Table**. Press a start date, a due date or a status to change it in its place. **Saved** shows beside it, or the
+reason under the row when it cannot be saved. **(worked out)** marks a date that was not entered; when you choose one, it
+becomes the item's own. A task always keeps a due date. Completed items show their dates as text; open them first.
 
 ### Date problems
 
@@ -1423,22 +1513,25 @@ Every fix is an ordinary date change: it is checked like a form save, and **Undo
 
 ### Moving dates
 
-Press **Move dates** (or the **M** key). A bar explains how it works, and **Done** turns it off. It stays on until
-you close the browser.
+Press **Move dates** (or the **M** key). A bar explains how it works, and **Done** turns it off.
 
 - Drag a task to move it, or drag either end to change its start or due date.
-- Drag a step's or goal's end to change its target date.
+- Drag the right end of a step or goal to change its target date, or its left end to change its start date.
+- The new dates show beside the bar while you drag.
 - Drag a step or goal by its middle to move it whole. You are asked whether its tasks (and a goal's steps) move too:
   **Move all**, **Move only {title}** or **Cancel**. If any date cannot move, nothing moves, and the message says
   which one and why.
-- With a bar focused, **Shift + ← →** moves it a day, **Enter** saves and **Esc** cancels.
+- With a bar focused, **Shift + ← →** moves it a day, **Enter** saves and **Esc** cancels. A goal or step moves whole
+  and asks the same question.
+- The start date and the target date move by the same number of days. An empty date stays empty.
 
 After a move, a message says where it went, for example "Moved Book the venue to Fri, Dec 20.", with **Undo**.
+If something cannot be put back, a message names it with the date it has now.
 
 ### Keys
 
 **T** today · **+** / **-** zoom in or out · **M** Move dates on or off · **F** the quick filters · **↑ ↓** move
-between bars · **→ ←** open or close a row · **Page Up / Page Down** move the calendar. The list is in View options
+between bars · **→ ←** open or close a row · **Page Up / Page Down** move the calendar. The list is in **View**
 → Keys.
 
 ### On a phone
@@ -1729,6 +1822,11 @@ group's links.
 links, pin up to 5 pages to the top, and turn the numbers off. Your choices are saved to your account, so your phone
 shows the same sidebar. Search (Ctrl K or ⌘ K) still finds hidden pages. **Reset to default** brings everything back,
 and **Undo** puts your choices back for 10 seconds.
+
+**Show or hide the sidebar** with the button at the left of the header, or the `[` key. Hidden, the page takes the full
+width; the same button brings the sidebar back. Your choice is saved to your account, so it is the same after you sign
+in again and on your other computers. To keep the sidebar but make it narrow, use **Collapse to icons** at its foot
+(**Expand sidebar** brings the words back); that choice stays on this device.
 
 On a phone, the bar at the bottom reads Today, Tasks, Map, Dashboard and More.
 
@@ -2369,3 +2467,61 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
 - It stays solid while High contrast is on, or when your device asks for less transparency or more contrast.
 - It uses its own blue. Your accent and background are kept for the other styles.
 - To go back, choose another theme. **Undo** brings it back.
+
+## Staying on the page (V121)
+
+- In the drawer, tap a linked record (a goal, step, task, blocker, helper, partner or message) to see it in the same
+  drawer. **Back to …** returns. **Close** (or Esc) closes the drawer and you are where you started.
+- **+ Task**, **+ Step**, **+ Obstacle**, **+ Partner**, **+ Message** and **Edit** open a window over the drawer. Save or
+  close the window, and the drawer is still there.
+- In a form, a link such as **Add a step first** opens a second window. What you typed in the first one stays.
+- The dream or vision area in the path at the top of the drawer opens its edit window, with **Open the map** or
+  **View dreams** if you want to go there.
+- **Full screen** still takes you to the record's own page.
+
+## The Vision Map tree in columns (V122)
+
+- **The card at the top** is your dream. Tap its title to open another dream. Change its status, priority and target date
+  right there. **3 late** and **2 blocked** show only those rows. **Add goal** adds the next goal.
+- **The columns** are Plan item, Priority, Due date, Status and Progress. They are the same for goals, steps and tasks.
+- **Finish a task:** tap the circle in front of it. It becomes Completed, 100%. Tap again and it is Not started, 0%.
+  **Undo** in the message brings back what it was.
+- **Change a priority or a date:** tap it in the row and choose. The row says **Saved**.
+- **Open a goal, step or task:** tap its title. To rename it, choose **Rename** in ⋮, or press Enter on the row.
+- **Add below:** tap **+** on a goal or a step.
+- **Hide or archive:** in ⋮. A hidden item shows a crossed eye; tap it to show the item again.
+- **Work on several rows:** choose **Select** in **View**. The circles change to square boxes until you leave Select.
+- **Move a row:** point at it and drag the dots at its left edge. On a phone use **Move up**, **Move down** and
+  **Move to…** in ⋮.
+- **See more rows:** choose **Compact** in **View**. It is kept for this tree on this device.
+- **Keyboard:** ↑ ↓ move, → ← open and close, **Space** ticks a task, **Enter** renames, **N** adds, **/** finds.
+
+## Buttons, status and priority (V123)
+
+- A **status** shows as a colour, a sign and a word: In progress (blue circle), Blocked (rose, prohibited), Completed
+  (green check), Waiting (amber clock).
+- A **priority** shows bars: one for Low, two for Medium, three for High; Critical has a triangle.
+- A button that deletes something for good is red text with a bin, and always asks first.
+- In **Appearance**, the preview works: try a status and a priority, **Delete** with **Undo**, and **Focus mode**.
+  Nothing in the preview is saved to your plan.
+
+## Learning and growth pages (V107)
+
+- **Archive** puts an entry away at once. Press **Undo** in the message, or **Show archived** and **Restore** later. This
+  works in the Journal, the four logs, the Verse Library and Strengths & gaps.
+- Text you typed but did not save is offered again in the same browser tab, until you sign out.
+- From 10 entries on a log has a search and **Filters**. It shows the latest 30 entries first.
+- One line on each private page says **who can read it now**. **Change who can read it** opens your Account settings.
+- **Add to my plan** makes a task from a next try, a change you planned, this week's action or a first test. Change the words
+  if you like, choose the step and save. The entry then shows the task; the task does not show the entry.
+- In the Criticism Log, tick **I made this change** when you did it.
+- **Chain Plans** opens the plan that matters now. Press another chain to open it. Tick **Done** when this week's action is
+  done. In a new week, **Use again** copies last week's action.
+- The page of a goal has the line **Setbacks and attempts** when you logged any for it. Only you see it.
+- Each check says how strong a **barrier** is: weak, medium or strong. Start with the strong one.
+- You can stop in the middle of a check and **go on** later in the same browser tab. **Start again** clears the answers.
+- **Session Path** starts with **Where I am**: your next lesson, this week's action, what is still open, and a check you can
+  take again. Press the button to open the lesson.
+- Finish a lesson with its action step **or** its exercise. Then press **Next lesson**.
+- Some lessons are done on another page. There, a bar at the top says what to do and leads **Back to the lesson**.
+- Press **When do I use this?** at the top of a page to see when it helps, how long it takes and what comes after.

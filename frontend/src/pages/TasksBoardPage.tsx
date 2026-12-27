@@ -1,8 +1,10 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { PlaceLink } from '../components/in-place/PlaceLink';
+import { useFormLayer, usePageParams } from '../components/in-place/formLayer';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { isInView, offered } from '../utils/visibility';
 import { GripVertical } from 'lucide-react';
 import { TasksIcon } from '../components/common/concept-icons';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, } from 'react-router';
 import { listDreams } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
 import { listIdealPartnerProfiles } from '../api/idealPartnerProfileApi';
@@ -101,7 +103,8 @@ export function TasksBoardPage() {
   // BRD 41 §4.3: the style decides whether a blocked card also shows a lozenge
   // (a token, never the style's name).
   const { statusShape } = useInterfaceStyle().tokens;
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = usePageParams();
+  const fromEntry = useFormLayer()?.fromEntry;
   const [autoOpenCreate, setAutoOpenCreate] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   // The dashboard's "New Task" button lands here with ?new=true — open the
@@ -275,6 +278,20 @@ export function TasksBoardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
+  // V107 (FR-107-12): from an entry, the steps of its goal come first, or those of the current dream.
+  const stepsOffered = useMemo(() => {
+    if (!fromEntry) return steps;
+    const goalIds = new Set(fromEntry.goalId ? [fromEntry.goalId]
+      : goals.filter((goal) => dreams.some((dream) => dream.current && dream.id === goal.dreamId)).map((goal) => goal.id));
+    const first = (step: VisionStep) => goalIds.has(step.goalId) && step.status !== 'COMPLETED';
+    return [...steps.filter(first), ...steps.filter((step) => !first(step))];
+  }, [fromEntry, steps, goals, dreams]);
+  useEffect(() => {
+    if (fromEntry && parents === 'known') changeForm({ stepId: String(stepsOffered.find(isInView)?.id ?? '') });
+    // Once, when everything it depends on has been read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parents]);
+
   // An active step filter is a strong hint of which step the next task
   // belongs under.
   function openCreateTask() {
@@ -308,7 +325,8 @@ export function TasksBoardPage() {
   }
 
   const draft = useFormDraft({
-    name: 'task', id: crud.editingId, open: createOpen || crud.editingId !== null, values: form, onRestore: setForm,
+    // V107: words of a private entry are kept for that entry, and are not offered in another new task.
+    name: fromEntry ? `task-${fromEntry.key}` : 'task', id: crud.editingId, open: createOpen || crud.editingId !== null, values: form, onRestore: setForm,
     counts: ({ stepId: _filledIn, ...typed }) => typed,
   });
 
@@ -354,7 +372,7 @@ export function TasksBoardPage() {
   }
 
   // BL-FR-27: a move out of Blocked asks one optional line first.
-  function handleMove(id: number, nextStatus: WorkStatus) {
+  function handleMove(id: number, nextStatus: WorkStatus): Promise<void> | undefined {
     const task = crud.items.find((item) => item.id === id);
     // V103 (R-4): a card moved to Blocked asks what blocks it, as the list does.
     if (task && nextStatus === 'BLOCKED' && task.status !== 'BLOCKED') {
@@ -365,7 +383,7 @@ export function TasksBoardPage() {
       setPendingMove({ task, nextStatus });
       return;
     }
-    void saveMove(id, nextStatus);
+    return saveMove(id, nextStatus);
   }
 
   /** With `inDialog` a refusal is thrown for the dialog to show; otherwise it stands under the row. */
@@ -411,7 +429,7 @@ export function TasksBoardPage() {
         <p>{tr('This keeps getting stuck. Break it into smaller tasks, or record what is in the way as an obstacle on this task.')}</p>
         <div className="row-actions">
           <Button type="button" variant="secondary" onClick={() => setBreakTask(task)}>{tr(STUCK_ACTIONS.breakDown)}</Button>
-          <Link to={obstacleLink}>{tr('Add an obstacle on this task')}</Link>
+          <PlaceLink to={obstacleLink}>{tr('Add an obstacle on this task')}</PlaceLink>
         </div>
       </div>
     );
@@ -659,7 +677,7 @@ export function TasksBoardPage() {
           visibility={{ kind: 'TASK', record: task, onChanged: () => crud.reload() }}
           onEdit={() => startEdit(task)}
           onArchive={() => crud.archive(task.id)}
-          onRestore={() => void crud.restore(task.id)}
+          onRestore={() => crud.restore(task.id)}
           onDeletePermanently={() => crud.permanentlyDelete(task.id)}
           confirmDelete={() => deleteQuestion(token ?? '', 'TASK', task)}
           confirmArchive={false}
@@ -693,7 +711,7 @@ export function TasksBoardPage() {
             visibility={{ kind: 'TASK', record: task, onChanged: () => crud.reload() }}
             onEdit={() => startEdit(task)}
             onArchive={() => crud.archive(task.id)}
-            onRestore={() => void crud.restore(task.id)}
+            onRestore={() => crud.restore(task.id)}
             onDeletePermanently={() => crud.permanentlyDelete(task.id)}
             confirmDelete={() => deleteQuestion(token ?? '', 'TASK', task)}
             confirmArchive={false}
@@ -758,13 +776,14 @@ export function TasksBoardPage() {
   const editingFrom = crud.editingId !== null ? followUps.byRecord.get(followUpKey('TASK', crud.editingId)) : undefined;
   const formFields = (
     <>
+      {fromEntry && <FromEntryNote hasCoach={fromEntry.hasCoach} />}
       {editingFrom && (
         <div className="field-full" data-testid="task-form-from">
           <span className="form-section">{tr('From')}</span>
           <FollowUpSourceLink followUp={editingFrom} />
         </div>
       )}
-      <TaskFormFields values={form} change={changeForm} steps={steps} editing={crud.editingId !== null}
+      <TaskFormFields values={form} change={changeForm} steps={stepsOffered} editing={crud.editingId !== null}
         leavesBlocked={editingLeavesBlocked} hasPartnerProfile={profileByStepId.has(Number(form.stepId))}>
         {editingTask && canBreakDown(editingTask) && (
           <div className="field-full">
@@ -826,7 +845,7 @@ export function TasksBoardPage() {
         }} />
       )}
       {energyNudge.dialog}
-      {crud.loading && crud.items.length === 0 && <Loading variant="cards" />}
+      {crud.loading && <Loading variant="cards" />}
       <CrudPageErrors crud={crud} />
       <ListToolbar list={list} select={viewMode === 'list' ? phoneSelect : undefined} entityLabel="tasks" results={weekView ? undefined : visibleTasks.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
@@ -964,7 +983,7 @@ export function TasksBoardPage() {
             showAll: showAllCompleted || filterStatus === 'COMPLETED' || list.search.trim() !== '',
             onShowAll: () => setShowAllCompleted(true),
           }}
-          onMove={(task, nextStatus) => void handleMove(task.id, nextStatus)}
+          onMove={(task, nextStatus) => handleMove(task.id, nextStatus)}
           onReorder={(draggedId, targetId) => void handleReorderTasks(draggedId, targetId)}
           cardClassName={taskHighlightClass}
           renderCard={(task) => (
@@ -993,7 +1012,7 @@ export function TasksBoardPage() {
               visibility={{ kind: 'TASK', record: task, onChanged: () => crud.reload() }}
               onEdit={() => startEdit(task)}
               onArchive={() => crud.archive(task.id)}
-              onRestore={() => void crud.restore(task.id)}
+              onRestore={() => crud.restore(task.id)}
               onDeletePermanently={() => crud.permanentlyDelete(task.id)}
               confirmDelete={() => deleteQuestion(token ?? '', 'TASK', task)}
               confirmArchive={false}
@@ -1070,4 +1089,15 @@ function taskHighlightClass(task: TaskItem) {
     return 'list-card--blocked';
   }
   return '';
+}
+
+/** V107 (FR-107-13, BR-107-1): the words come from a private entry, and a task is not private. */
+function FromEntryNote({ hasCoach }: Readonly<{ hasCoach: boolean }>) {
+  return (
+    <p className="field-full field-hint" data-testid="from-entry-note">
+      {hasCoach
+        ? tr('Tasks can be read by your coach and in plans you share. Change the words if you need to.')
+        : tr('Tasks can be read in plans you share. Change the words if you need to.')}
+    </p>
+  );
 }

@@ -18,6 +18,7 @@ import { FontPicker } from '../components/common/FontPicker';
 import { styleTokens } from '../design/tokens';
 import { PageSection } from './PageSection';
 import { InterfaceStylePicker } from '../components/common/InterfaceStylePicker';
+import { AppearancePreview } from '../components/settings/AppearancePreview';
 import { ProgressBar } from '../components/common/ProgressBar';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { PriorityBadge } from '../components/common/PriorityBadge';
@@ -167,62 +168,7 @@ export function AppearanceSettingsPage() {
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
             {tr('Real components, not mock-ups — this is how your data will look.')}
           </Typography>
-          <Card>
-            <CardContent sx={{ display: 'grid', gap: 2 }}>
-              <Box>
-                <Typography variant="h2">{tr('Prepare one concept note')}</Typography>
-                <Typography variant="body2" color="text.secondary">
-                  {tr('Goal under Career Development · target 30 Sep')}
-                </Typography>
-              </Box>
-
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
-                <StatusBadge status="IN_PROGRESS" />
-                <StatusBadge status="BLOCKED" />
-                <StatusBadge status="COMPLETED" />
-                <StatusBadge status="WAITING" />
-              </Box>
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
-                <PriorityBadge priority="LOW" />
-                <PriorityBadge priority="MEDIUM" />
-                <PriorityBadge priority="HIGH" />
-                <PriorityBadge priority="CRITICAL" />
-              </Box>
-
-              <ProgressBar value={62} />
-
-              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                <Button variant="contained" size="small">{tr('Primary action')}</Button>
-                <Button variant="outlined" size="small">{tr('Secondary')}</Button>
-                <Button size="small" color="error">{tr('Delete')}</Button>
-              </Box>
-
-              <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--font-body-sm)' }}>
-                <Box component="thead">
-                  <Box component="tr" sx={{ textAlign: 'left', color: 'text.secondary' }}>
-                    <Box component="th" sx={{ p: 'var(--cell-pad-y) var(--cell-pad-x)', borderBottom: 1, borderColor: 'divider' }}>{tr('Task')}</Box>
-                    <Box component="th" sx={{ p: 'var(--cell-pad-y) var(--cell-pad-x)', borderBottom: 1, borderColor: 'divider' }}>{tr('Due')}</Box>
-                  </Box>
-                </Box>
-                <Box component="tbody">
-                  {[
-                    { task: 'Search PubMed', due: '12 Aug' },
-                    { task: 'Summarize key findings', due: '19 Aug' },
-                  ].map((row) => (
-                    <Box component="tr" key={row.task}>
-                      <Box component="td" sx={{ p: 'var(--cell-pad-y) var(--cell-pad-x)', borderBottom: 1, borderColor: 'divider' }}>{row.task}</Box>
-                      <Box component="td" sx={{ p: 'var(--cell-pad-y) var(--cell-pad-x)', borderBottom: 1, borderColor: 'divider' }}>{row.due}</Box>
-                    </Box>
-                  ))}
-                </Box>
-              </Box>
-
-              <Box sx={{ display: 'flex', gap: 0.75, alignItems: 'center' }}>
-                <Chip size="small" label={tr('Focus mode')} color="primary" />
-                <Typography variant="caption" sx={{ color: 'var(--text-faint)' }}>{tr('G-001 · updated just now')}</Typography>
-              </Box>
-            </CardContent>
-          </Card>
+          <AppearancePreview />
     </Box>
   );
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PriorityBadge } from './PriorityBadge';
 
 function chipFor(priority: string) {
-  return screen.getByText(priority).closest('.MuiChip-root') as HTMLElement;
+  return screen.getByText(priority).closest('.state-chip') as HTMLElement;
 }
 
 describe('PriorityBadge', () => {
@@ -26,7 +26,7 @@ describe('PriorityBadge', () => {
     // HIGH and CRITICAL used to render as the same red chip, which made the top
     // of the escalation scale unreadable. All four levels must now differ.
     const shades = ['Low', 'Medium', 'High', 'Critical'].map(
-      (level) => getComputedStyle(chipFor(level)).backgroundColor,
+      (level) => chipFor(level).style.backgroundColor,
     );
 
     expect(new Set(shades).size).toBe(4);

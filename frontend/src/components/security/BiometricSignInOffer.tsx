@@ -6,21 +6,12 @@ import { useNavigate } from 'react-router';
 import { getBiometricDevices } from '../../api/biometricApi';
 import { useAuth } from '../../context/AuthContext';
 import { tr } from '../../i18n/translate';
+import { DUE_KEY } from '../../utils/biometricOfferDue';
 import { builtInReaderAvailable } from '../../utils/webauthn';
 import { Button } from '../common/Button';
 
-const DUE_KEY = 'vmap.biometricOfferDue';
 const NOT_NOW_KEY = 'vmap.biometricOfferNotNowUntil';
 const NOT_NOW_DAYS = 90;
-
-/** Called by Sign In after a password sign-in: the offer may show once on the next page. */
-export function markBiometricOfferDue() {
-  try {
-    sessionStorage.setItem(DUE_KEY, '1');
-  } catch {
-    // Storage blocked: no offer, nothing else changes.
-  }
-}
 
 function takeDue(): boolean {
   try {

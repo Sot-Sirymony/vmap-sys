@@ -1,5 +1,5 @@
+import { useGo } from '../components/in-place/useGo';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -71,7 +71,7 @@ export function useNextActionPrompts(): PromptApi {
 export function NextActionPromptProvider({ children }: { children: ReactNode }) {
   const { token } = useAuth();
   const { showToast } = useToast();
-  const navigate = useNavigate();
+  const go = useGo();
   const [asking, setAsking] = useState<FollowUp | null>(null);
   const [askedThisSession] = useState(() => new Set<number>());
   const [stage, setStage] = useState<'ASK' | 'ROOT_CAUSE'>('ASK');
@@ -106,10 +106,10 @@ export function NextActionPromptProvider({ children }: { children: ReactNode }) 
     const partnerId = followUp.sourceType === 'PARTNER' ? followUp.sourceId : followUp.partnerId;
     if (partnerId && (followUp.sourceType === 'PARTNER' || followUp.sourceType === 'CONTACT_POINT')) {
       showToast(tr('Done. Log how the contact went?'), {
-        action: { label: tr('Log contact'), onClick: () => navigate(`/partners/${partnerId}?log=1`) },
+        action: { label: tr('Log contact'), onClick: () => go(`/partners/${partnerId}?log=1`) },
       });
     }
-  }, [askedThisSession, navigate, showToast, token]);
+  }, [askedThisSession, go, showToast, token]);
 
   /** NFR-07: each answer is kept in the audit trail; a failure there never blocks the answer itself. */
   function recordAnswer(followUp: FollowUp, answer: LoopAnswer) {
@@ -176,7 +176,7 @@ export function NextActionPromptProvider({ children }: { children: ReactNode }) 
               <>
                 <Button type="button" onClick={() => void startResolve()}>{tr('Yes')}</Button>
                 <Button type="button" variant="secondary" onClick={() => { snooze(asking.sourceId); recordAnswer(asking, 'NOT_YET'); setAsking(null); }}>{tr('Not yet')}</Button>
-                <Button type="button" variant="secondary" onClick={() => { recordAnswer(asking, 'ADD_NEXT'); setAsking(null); navigate(`/obstacles?act=${asking.sourceId}`); }}>
+                <Button type="button" variant="secondary" onClick={() => { recordAnswer(asking, 'ADD_NEXT'); setAsking(null); go(`/obstacles?act=${asking.sourceId}`); }}>
                   {tr('Add next action')}
                 </Button>
               </>

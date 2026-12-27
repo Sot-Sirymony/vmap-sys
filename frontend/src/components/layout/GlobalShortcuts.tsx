@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { CommandPalette } from '../common/CommandPalette';
 import { ShortcutHelp } from '../common/ShortcutHelp';
 import { useCommandPalette } from './command-palette-context';
+import { useOptionalSidebarState } from './sidebar-context';
 import { tr } from '../../i18n/translate';
 import { moveNavFocus, openFocusedNavItem, pressRowAction, pressUndo, toggleFocusedNavItem } from './navShortcuts';
 
@@ -50,6 +51,7 @@ export function GlobalShortcuts() {
   // search button opens the same palette this shortcut does.
   const { open: paletteOpen, closePalette, toggle: togglePalette } = useCommandPalette();
   const [helpOpen, setHelpOpen] = useState(false);
+  const toggleSidebar = useOptionalSidebarState()?.toggle;
   const pendingGo = useRef<number | null>(null);
   const goArmed = useRef(false);
 
@@ -96,11 +98,15 @@ export function GlobalShortcuts() {
           navigate(CREATE_TARGETS[base]);
         }
       } else if (event.key === '/') {
-        const search = document.querySelector<HTMLInputElement>(`.search-bar input, input[placeholder="${tr('Search Here')}"]`);
+        const search = document.querySelector<HTMLInputElement>(`.search-bar input, .map-find-input, input[placeholder="${tr('Search Here')}"]`);
         if (search) {
           event.preventDefault();
           search.focus();
         }
+      } else if (event.key === '[' && toggleSidebar && !document.querySelector('.MuiDrawer-modal')) {
+        // V126 (FR-126-08): the same as the header button.
+        event.preventDefault();
+        toggleSidebar();
       } else if (event.key === '?') {
         event.preventDefault();
         setHelpOpen(true);
@@ -121,7 +127,7 @@ export function GlobalShortcuts() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [navigate, location.pathname, togglePalette]);
+  }, [navigate, location.pathname, togglePalette, toggleSidebar]);
 
   return (
     <>

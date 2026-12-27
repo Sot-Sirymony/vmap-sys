@@ -1,3 +1,5 @@
+import { useGo } from '../components/in-place/useGo';
+import { usePageParams } from '../components/in-place/formLayer';
 import { FormEvent, useEffect, useState } from 'react';
 import { isInView, offered } from '../utils/visibility';
 import { RecordCode } from '../components/common/RecordCode';
@@ -6,7 +8,7 @@ import { listTasks } from '../api/taskApi';
 import { BlockerRollupLink, blockerRollupText } from '../components/coaching/BlockerRollupLink';
 import { archiveQuestion, deleteManyDetail, deleteQuestion } from '../utils/archiveTexts';
 import { computeBlockerRollup, rollupFor, type BlockerCount } from '../utils/blockerRollup';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, } from 'react-router';
 import { Rocket, TriangleAlert } from 'lucide-react';
 import { GoalsIcon } from '../components/common/concept-icons';
 import { listDreams } from '../api/dreamApi';
@@ -86,6 +88,7 @@ export function GoalsPage() {
   const { token } = useAuth();
   const latestStreamline = useLatestStreamline(token);
   const navigate = useNavigate();
+  const go = useGo();
   const [autoOpenCreate, setAutoOpenCreate] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const crud = useCrudEntity<Goal, GoalRequest>({
@@ -117,11 +120,11 @@ export function GoalsPage() {
   // empty. Goals without a target date drop out while a bound is set.
   const list = useListAddress({
     visionAreaId: idOf(visionAreas), dreamId: idOf(dreams), status: oneOf(statusOptions.map((option) => option.value)), priority: oneOf(priorityLabels), letterRank: isLetter,
-    targetFrom: isDate, targetTo: isDate, overdue: isFlag, moonshot: isFlag,
+    targetFrom: isDate, targetTo: isDate, overdue: isFlag, moonshot: isFlag, noTarget: isFlag,
   });
   const {
     visionAreaId: filterVisionAreaId, dreamId: filterDreamId, status: filterStatus, priority: filterPriority, letterRank: filterLetterRank,
-    targetFrom: filterTargetFrom, targetTo: filterTargetTo, overdue: filterOverdueOnly, moonshot: filterMoonshotOnly,
+    targetFrom: filterTargetFrom, targetTo: filterTargetTo, overdue: filterOverdueOnly, moonshot: filterMoonshotOnly, noTarget: filterNoTargetOnly,
   } = list.filters;
   const [quickParentId, setQuickParentId] = useState('');
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
@@ -131,7 +134,7 @@ export function GoalsPage() {
   const [synergyGoal, setSynergyGoal] = useState<Goal | null>(null);
   const [viewMode, setViewMode] = useStoredState<ViewMode>('vms-view-goals', 'list');
   const phoneSelect = usePhoneSelect();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = usePageParams();
   const { showToast } = useToast();
 
   // V99 (FR-99-20): Create is never off; what is missing is made first, then the form opens.
@@ -220,7 +223,7 @@ export function GoalsPage() {
       // The next one starts with the same dream, date and priority; the fields behind More details start again.
       setForm((current) => ({ ...NEW_GOAL, dreamId: current.dreamId, ...(editingId == null && { targetDate: current.targetDate, priority: current.priority }) }));
       if (token && editingId != null && previousStatus !== 'COMPLETED' && form.status === 'COMPLETED') {
-        void nudgeContributionForGoal({ token, goalId: editingId, showToast, navigate });
+        void nudgeContributionForGoal({ token, goalId: editingId, showToast, navigate: go });
       }
     }
     return success;
@@ -293,6 +296,10 @@ export function GoalsPage() {
       return false;
     }
     if (filterMoonshotOnly && !goal.moonshot) {
+      return false;
+    }
+    // V125 (FR-125-37): goals still open that the report cannot check against time.
+    if (filterNoTargetOnly && (targetLoaded || goal.status === 'COMPLETED')) {
       return false;
     }
     // Target-date range: string compare is safe because targetDate is ISO yyyy-MM-dd.
@@ -373,7 +380,7 @@ export function GoalsPage() {
       answers: nextStatus === 'COMPLETED' ? { confirmed: true } : undefined,
     });
     if (result?.saved && nextStatus === 'COMPLETED') {
-      void nudgeContributionForGoal({ token: token!, goalId: goal.id, showToast, navigate });
+      void nudgeContributionForGoal({ token: token!, goalId: goal.id, showToast, navigate: go });
     }
   }
 
@@ -395,14 +402,14 @@ export function GoalsPage() {
         visibility={{ kind: 'GOAL', record: goal, onChanged: () => crud.reload() }}
         onEdit={() => startEdit(goal)}
         onArchive={() => crud.archive(goal.id)}
-        onRestore={() => void crud.restore(goal.id)}
+        onRestore={() => crud.restore(goal.id)}
         onDeletePermanently={() => crud.permanentlyDelete(goal.id)}
         confirmDelete={() => deleteQuestion(token ?? '', 'GOAL', goal)}
         archived={goal.archived}
         confirmArchive={() => archiveQuestion(token ?? '', 'GOAL', goal)}
         extraActions={[
           { label: tr('View steps'), onClick: () => navigate(`/steps?goalId=${goal.id}`) },
-          { label: tr('Add step'), onClick: () => navigate(`/steps?create=step&parent=${goal.id}`) },
+          { label: tr('Add step'), onClick: () => go(`/steps?create=step&parent=${goal.id}`) },
           // V27 SR-FR-11: trim this goal's steps and tasks.
           ...(!goal.archived ? [{ label: tr('Streamline'), onClick: () => navigate(`/streamline/new?goalId=${goal.id}&from=PLAN`) }] : []),
           { label: tr('Synergy links'), onClick: () => setSynergyGoal(goal) },
@@ -639,7 +646,7 @@ export function GoalsPage() {
       {synergyGoal && token && (
         <GoalSynergyDialog goal={synergyGoal} goals={crud.items} token={token} onClose={() => setSynergyGoal(null)} />
       )}
-      {crud.loading && crud.items.length === 0 && <Loading variant="table" />}
+      {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
       <ListToolbar list={list} select={viewMode === 'list' ? phoneSelect : undefined} entityLabel="goals" results={filteredGoals.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
@@ -653,6 +660,7 @@ export function GoalsPage() {
           { key: 'targetFrom', label: tr('Target from'), kind: 'date' },
           { key: 'targetTo', label: tr('Target to'), kind: 'date' },
           { key: 'overdue', label: tr('Overdue only'), kind: 'flag' },
+          { key: 'noTarget', label: tr('Open, no target date'), kind: 'flag' },
           { key: 'moonshot', label: tr('Moonshots only'), kind: 'flag' },
         ]}
         view={(
@@ -695,7 +703,7 @@ export function GoalsPage() {
           columns={statusOptions}
           statusOf={(goal) => goal.status}
           entityLabel="goals"
-          onMove={(goal, nextStatus) => void handleMove(goal, nextStatus)}
+          onMove={(goal, nextStatus) => handleMove(goal, nextStatus)}
           cardClassName={(goal) => (isOverdue(goal.targetDate, goal.status) ? 'list-card--overdue' : '')}
           renderCard={(goal) => (
             <>

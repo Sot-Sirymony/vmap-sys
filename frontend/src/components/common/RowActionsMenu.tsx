@@ -2,6 +2,7 @@ import { useState, type MouseEvent } from 'react';
 import { MoreVertical } from 'lucide-react';
 import IconButton from '@mui/material/IconButton';
 import Menu from '@mui/material/Menu';
+import CircularProgress from '@mui/material/CircularProgress';
 import Divider from '@mui/material/Divider';
 import MenuItem from '@mui/material/MenuItem';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -18,7 +19,8 @@ type RowActionsMenuProps = {
   /** V94: resolves when it is archived, or rejects with the reason, which the question then shows. */
   onArchive: () => Promise<unknown>;
   /** When set and `archived` is true, the menu offers Restore instead of Edit/Archive. */
-  onRestore?: () => void;
+  /** V120 (FR-120-11): return the promise, and the row shows that it is working. */
+  onRestore?: () => unknown;
   /**
    * When set and `archived` is true, the menu also offers "Delete permanently",
    * gated behind a strong confirmation. Only archived records can be deleted.
@@ -51,6 +53,17 @@ export function RowActionsMenu({ onEdit, onArchive, onRestore, onDeletePermanent
   const [deleteMessage, setDeleteMessage] = useState<string | null>(null);
 
   const { showToast } = useOptionalToast();
+  // V120 (FR-120-11): an action with no question of its own shows on the row's menu button.
+  const [working, setWorking] = useState(false);
+
+  async function run(action: () => unknown) {
+    setWorking(true);
+    try {
+      await action();
+    } finally {
+      setWorking(false);
+    }
+  }
 
   function handleOpen(event: MouseEvent<HTMLElement>) {
     event.stopPropagation();
@@ -75,7 +88,7 @@ export function RowActionsMenu({ onEdit, onArchive, onRestore, onDeletePermanent
     handleClose();
     if (confirmArchive === false) {
       try {
-        await onArchive();
+        await run(onArchive);
       } catch (error) {
         showToast(error instanceof Error ? error.message : tr('Unable to archive.'), { kind: 'error' });
       }
@@ -98,12 +111,12 @@ export function RowActionsMenu({ onEdit, onArchive, onRestore, onDeletePermanent
   return (
     <>
       {visibility && <VisibilityControl {...visibility} />}
-      <IconButton size="small" onClick={handleOpen} aria-label={label}>
-        <MoreVertical size={ICON_SIZE.control} />
+      <IconButton size="small" onClick={handleOpen} aria-label={label} disabled={working} aria-busy={working || undefined}>
+        {working ? <CircularProgress size={ICON_SIZE.control} aria-label={tr('Working...')} /> : <MoreVertical size={ICON_SIZE.control} />}
       </IconButton>
       <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleClose}>
         {archived ? ([
-          onRestore && <MenuItem key="restore" onClick={() => { handleClose(); onRestore(); }}>{tr('Restore')}</MenuItem>,
+          onRestore && <MenuItem key="restore" onClick={() => { handleClose(); void run(onRestore); }}>{tr('Restore')}</MenuItem>,
           // FR-102-10: apart from Restore, so one is not pressed for the other.
           onRestore && onDeletePermanently && <Divider key="apart" />,
           onDeletePermanently && (

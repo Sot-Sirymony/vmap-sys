@@ -3,10 +3,10 @@
 name: Vision Map
 description: A quiet planning instrument; plain type, one blue that means "do this", and space instead of boxes, so the next step is always obvious.
 colors:
-  primary: "#0F6CBD"
-  primary-hover: "#0B5A9E"
+  primary: "#2855D9"
+  primary-hover: "#1944BF"
   on-primary: "#FFFFFF"
-  primary-tint: "#EBF3FC"
+  primary-tint: "#EEF3FF"
   canvas: "#F6F7F9"
   surface: "#FFFFFF"
   text: "#1B1F24"
@@ -75,15 +75,15 @@ components:
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
-    rounded: "{rounded.full}"
-    minHeight: 32px
+    rounded: 10px
+    minHeight: 41px
     minHeightPhone: 44px
   button-primary-hover:
     backgroundColor: "{colors.primary-hover}"
   button-outline:
     borderColor: "{colors.line}"
     textColor: "{colors.text}"
-    rounded: "{rounded.full}"
+    rounded: 10px
   button-text:
     textColor: "{colors.primary}"
   input:
@@ -97,7 +97,7 @@ components:
     backgroundColor: "{colors.primary-tint}"
     rounded: "{rounded.lg}"
   chip:
-    rounded: "{rounded.full}"
+    rounded: 8px
   nav-link-current:
     backgroundColor: "{colors.primary-tint}"
     textColor: "{colors.primary}"
@@ -142,14 +142,14 @@ Depth comes from the canvas-to-surface step and 1px lines first. Only floating t
 
 ## Shapes
 
-Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px for controls (inputs, menu rows), 12px for surfaces (panels, dialogs, the next-step block). Buttons, chips and progress bars are fully round. A nested element's radius is the outer radius minus the gap.
+Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px for controls (inputs, menu rows), 12px for surfaces (panels, dialogs, the next-step block). Buttons have 10px corners and status and priority chips 8px, in every style (V123); progress bars and filter chips are fully round. A nested element's radius is the outer radius minus the gap.
 
 ## Components
 
-- **Buttons:** at most one primary (solid blue) per screen, labelled with the outcome ("Plan my day", "Start this task"). Other actions are outline or text buttons. Buttons are fully round, at least 32px tall on a computer and 44px on a phone (D-105-2); a button shows a hover change within 120ms, a 2px blue focus ring with 2px offset, and 45% opacity with a not-allowed cursor when disabled. Loading labels end with "…".
+- **Buttons:** at most one primary (solid blue) per screen, labelled with the outcome ("Plan my day", "Start this task"). Other actions are outline or text buttons. Buttons have 10px corners, are at least 41px tall on a computer and 44px on a phone, and are 14px semibold Inter unless the person picked a font (V123); they show a hover change within 150ms, move 1px when pressed, have a 3px blue focus ring, and are grey but readable when disabled. A button that leads to a permanent delete is red text with a trash icon. Loading labels end with "…".
 - **Next step block:** the primary tint panel at the top of Today (and Dashboard) holding the first undone task, its context, and the single primary button.
 - **Lists and tables:** rows separated by soft lines; hover tints the row with the canvas colour. The path to the dream stays on one line and truncates, with the full path in a tooltip. Dates read as time to act ("in 3 days", "130 days overdue") and never wrap.
-- **Status chips:** state words on a tint of their own colour. Never colour alone.
+- **Status chips:** an icon and the state word on a tint: In progress blue, Blocked rose, Completed emerald, Waiting amber (V123). Priority chips are slate, violet, orange and crimson with one to three bars or a triangle. Never colour alone.
 - **Notices:** a tinted strip with a bold first phrase and one sentence. One notice area per page; several messages share it.
 - **Inputs:** visible label above, hint below; errors say what is wrong and how to fix it, in red text under the field.
 - **Dialogs:** An action started in a dialog shows its error in that dialog; the dialog closes only on success.
@@ -175,6 +175,15 @@ Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px 
 - **Duration:** UI 100-150ms press and hover, 150-250ms controls and popovers, 300ms max; 250-400ms dialogs, drawers, sheets, toasts
 - **The one authored moment:** ticking the next step. The done row fades and lifts away in 200ms and the following task moves into the next-step block. With reduced motion, it swaps without movement.
 
+## Loading (BRD 120)
+
+- **Content that is shown is never replaced by a placeholder.** A skeleton (`Loading`) is for the first load only.
+- **Reading again** keeps the old content; a thin line (`RefreshLine`) shows after 1 second. With reduced motion it does not move.
+- **A button that acts** takes `busy`: a spinner beside its words ("Saving…"), and it cannot be pressed again.
+- **A row or card that acts** shows it on itself (its menu button or a small spinner); the others stay usable.
+- The screen changes only after the server has answered. If reading again fails, the old content stays with **Try again**.
+- A renewed sign-in reloads nothing.
+
 ## Orbit style (BRD 102.2)
 
 Orbit is an opt-in interface style. The rules above still hold for every other style; inside Orbit only, these differ:
@@ -185,7 +194,7 @@ Orbit is an opt-in interface style. The rules above still hold for every other s
 - **Compact sidebar.** 38px rows on a computer (44px on a phone), dark current page.
 - **Shape.** Cards 18px, fields and navigation 10px, buttons fully round.
 
-Still true in Orbit: nothing below 12px (13px Khmer), one primary button, 32px / 44px controls, status in words.
+Still true in Orbit: nothing below 12px (13px Khmer), one primary button, 41px / 44px buttons, status in words.
 
 ## Liquid Glass — Premium style (BRD 102.3)
 
@@ -200,6 +209,59 @@ An opt-in interface style. The rules above still hold for every other style; ins
   glass and the gradient.
 
 Still true: 4.5:1 text on any part of the backdrop, one primary button, 32px / 44px controls, status in words.
+
+## Vision Map tree (BRD 122)
+
+The tree of one dream is a table-like workspace: `components/vision-map/VisionMapTree.css`. Its layout is the same in
+every interface style; colours, corners and fonts come from the style.
+
+- **Columns:** Plan item, Priority, Due date, Status, Progress, actions. Every level has the same column edges. Widths are
+  measured on the tree (container `map`), not on the screen: narrower and without codes under 1040 px, priority and date
+  under the title under 840 px, the phone form under 600 px.
+- **Two colours mark a level:** the light blue goal row (accent 8% on the card) and the teal step icon
+  (`--level-step-edge`, one colour with the Timeline since V124). They are not states and are never used for one. The level is also
+  shown by its icon, its indent of 26 px and a thin line, so colour is never the only sign.
+- **Progress** is the accent, and green at 100%. Lateness has its own word and never colours the bar.
+- **Priority** is a flag with its word. The flag is the priority colour mixed with the text colour, so each has 3:1.
+- **Round box = complete a task; square box = select a row.** The two never show together.
+- **Quiet until used:** the drag handle, the arrows of the values and Custom show on hover or focus. On a touch screen
+  nothing waits for hover.
+- **Density:** Standard and Compact, chosen in View for the tree only; the default follows Appearance.
+- **Dream card:** the one solid button of the page is **Add goal**.
+
+## Timeline (BRD 124)
+
+The Timeline is a planning calendar beside the tree of BRD 122: `components/vision-map/VisionMapTimeline.css`. It uses the
+same card, filter row, density and level icons as the tree.
+
+- **Colours of a bar** are the tokens `--level-*` (`bg`, `part`, `edge`, `text`), with values for light, dark and High
+  contrast. The first that fits: Completed green, Blocked rose, Waiting amber, else the level: dream lavender, goal blue,
+  step teal, task slate. `design/levelColours.v124.test.ts` checks 4.5:1 for text and 3:1 for the edge.
+- **Never by colour alone.** Completed, Blocked and Waiting have an icon in the bar, each level its icon in the row, and a
+  late bar a red end and the word Late.
+- **Rows** are 42 px and bars 25 px (Compact 34 px). The darker part of a bar is its progress; the number always shows, in
+  the bar or beside it.
+- **Row tints** (dream lavender, goal blue) are no stronger than the goal row of the tree.
+- **Today** is a tinted column, a highlighted date and a line behind the bars, so no text is crossed out.
+- **The header** has two levels. A label that does not fit is left out or shortened, never cut.
+
+## Management Report (BRD 125)
+
+An executive dashboard: `components/report/report.css`, `health.css`. The same Summary is the page, a saved report, the
+reader's preview, a shared link and the coach's view, so its layout follows its own width (container `report`).
+
+- **Order:** summary card, the person's own words, what changed (when compared), five key numbers, what needs attention
+  beside goal health, the period, the goals. With something urgent, Needs attention stands left of Goal health, and on a
+  phone before the numbers.
+- **Summary card:** the one tinted card (accent 6% on the card). Its edge is red with a goal off track, amber with one at
+  risk; the headline says the same in words.
+- **Health has its own colours** (`--health-*`): green, amber, red, blue for done, grey for done with open work. A badge
+  always has an icon and a word; a count has a dot and a word.
+- **Key numbers:** icon and label, the number, one line. Red is for overdue and blocked work above zero only. The ring is a
+  picture; the number beside it is the text.
+- **At most five rows** in Goal health and Needs attention; the rest is one press away.
+- **Summary / Details** is a two-part switch on the scope line (full width on a phone). It is a tab list.
+- **One solid button:** Prepare a report.
 
 ## Decisions Log
 | Date | Decision | Rationale |
@@ -227,3 +289,9 @@ Still true: 4.5:1 text on any part of the backdrop, one primary button, 32px / 4
 | 2026-12-25 | V105: round buttons, 32px on a computer and 44px on a phone (D-105-2); the dark values are the ones in the code (D-105-3); status and priority words in sentence case (D-105-4); moonshot violet, area dots and the priority scale are the only colours that are not states (D-105-5) | BRD V105.0.0, recommended answers, taken because all phases were asked for; `no-hardcoded-style.test.ts` and `e2e/oneLookV105.e2e.ts` guard them. |
 | 2026-12-26 | Orbit added as an opt-in style with a navy wave banner on Today, its own blue and a dark current page | BRD V102.2.0, all seven recommended answers; `tokens.ts`, `TodayHero.tsx`, checked by `e2e/orbitV102_2.e2e.ts`. |
 | 2026-12-26 | Liquid Glass — Premium added as an opt-in style with frosted content cards and a gradient backdrop, beside the existing Liquid Glass | BRD V102.3.0, all eight recommended answers; `tokens.ts`, `global.css`, checked by `e2e/glassPremiumV102_3.e2e.ts`. |
+| 2026-12-26 | V122: the Vision Map tree has columns, a light blue goal row and a lavender step icon as a named exception, and blue progress that turns green when done | BRD V122.0.0, option A of all eight questions, accepted by the product owner; checked by `e2e/visionTreeV122.e2e.ts`. |
+| 2026-12-26 | V123: one button and chip design (10px / 8px corners, 41px, Inter, royal blue default, status icons, priority bars), supplied by the product owner; replaces the pill buttons of D-105-2 | BRD V123.0.0, recommended answers; `theme.ts`, `StatusChip.tsx`, `PriorityBadge.tsx`. |
+| 2026-12-27 | V124: level colours as tokens for the Timeline; the step icon of the tree changes from lavender to teal, because lavender now means a dream | BRD V124.0.0, option A of all eight questions; checked by `design/levelColours.v124.test.ts`. |
+| 2026-12-27 | V125: the Management Report is an executive dashboard: a tinted summary card with a headline, five key numbers, own health colours, a Summary / Details switch | BRD V125.0.0, option A of all eight questions, accepted by the product owner; checked by `e2e/managementReportV125.e2e.ts`. |
+| 2026-12-27 | Sidebar (V126): the header button shows or hides it; full width or icon rail has its own quiet button at the sidebar's foot | BRD V126.0.0 D-126-1, D-126-2; one button, one job. |
+| 2026-12-27 | V127: a new account and a browser with no saved choice start in Light, as the Light or dark rule says | BRD V127.0.0; the product owner's request. Existing accounts keep their setting. |

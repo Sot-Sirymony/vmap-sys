@@ -17,6 +17,294 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## Unreleased — A completed step or goal opens again
+
+**Unfinished work no longer hides under a completed step** (rule 11, the other way round). When an unfinished task is added
+to a Completed step, moved into it, made by a repeat, or a done task under it is opened again, the step goes back to In
+progress. Its goal does too when it had no other open step. A step or goal that was completed on purpose while other work
+was open stays Completed, and so does what an imported workbook says is Completed. Undo puts the earlier status back.
+**The same for goals:** an unfinished step that is added, moved in or opened again puts a Completed goal back to In progress.
+No migration.
+
+## 127.0.0 — Light theme for new accounts (built; UAT to do)
+
+Implements [BRD 127.0.0](BRD%20Sprint%202/BRD_VMS_v127.md). Migration `V187`.
+
+- A new account starts in **Light**, also on a device set to dark. Before, it followed the device.
+- The sign-in and register pages are Light in a browser with no saved choice.
+- **Appearance → Reset** goes back to Light.
+- Existing accounts keep their setting. **System** and **Dark** stay as choices.
+
+---
+
+## 107.0.0 — Learning and growth pages, one path (built; Khmer review and UAT to do)
+
+Implements [BRD 107.0.0](BRD%20Sprint%202/BRD_VMS_v107.md), with option A of D-107-1 to D-107-6.
+
+**Phase 2: safe entries and true words about privacy.** No migration.
+
+- **Archive has Undo** in the four logs, the fear log, the Verse Library and Strengths & gaps, without a question first.
+  Strengths still asks when a cover added something. The four logs and the verses have **Show archived** and **Restore**;
+  an entry comes back as it was. The word is Archive on all these pages.
+- **Editing keeps your place.** Edit opens the form with the focus on "Edit this entry"; Save and Cancel go back to the entry.
+- **Unsaved text is kept** for the browser tab and offered again: the Journal, the four logs, Verses, Chain Plans, Passion
+  Check and the exercises of the modules. Signing out removes it.
+- **Errors stand beside the entry** and say what failed; the list stays. Work Style has **Try again**.
+- **Long logs** get search and Filters from 10 entries on, and show the latest 30 with **Show more**. Typed words never
+  stand in the address.
+- **The Journal** shows the list first; **Write down a fear** opens the form. Its Criticism log button, and the weekly
+  practice for "Avoiding criticism", lead to the Criticism Log.
+- **Who can read this** is one line on each private page, made from your own settings: only you, your coach, the
+  assistant, or connected apps by name. "Make a Clear Ask" says that a coach can read the pitch before it is saved.
+  "Connect Claude" says when the Criticism Log is shared.
+
+**Phase 3: from learning to the plan.** Migration `V185`: one optional column on four tables; no existing row changes.
+
+- **Add to my plan** stands at a saved "Next try", "The change I will make", "This week's action" and "First test". The task
+  form opens over the page with your words, a date in 7 days and the steps of the right goal or dream first. Nothing is
+  saved until you save. Above the form stands who can read tasks.
+- **The entry shows its task**, with its state and date, and says when the task is archived. The task says nothing about the
+  entry: not to a coach, not in a shared plan, not in an export.
+- **Criticism Log:** tick **I made this change**; the day stands beside it.
+- **Chain Plans** opens one plan, your focus chain or the first in progress; the others are one line each. This week's action
+  has the week's date and a tick **Done**; last week's can be used again; earlier weeks are folded below.
+- **A goal** has one line, "Setbacks and attempts", that opens the log for that goal. Only you see it.
+
+**Phase 4: kinder checks.** No migration. No statement, point, band or waiting time changed.
+
+- **One reading.** Every check says how strong the barrier is: weak, medium or strong, beside its number. The quick check
+  and the full check count in opposite directions, so the words now say the same thing. The ends of each scale are named.
+- **Answers wait for you.** Close the page in the middle of a check and go on where you were, in the same browser tab.
+  "7 of 18" stays in view, with a way to the first statement that is missing.
+- **Two parts on Chain Assessment:** the quick check and the full check, each with what it is for and how long it takes.
+  With a result, the form is behind **Take it again**.
+- **One way on** after each check: the plan of the focus barrier, the weekly practice, Session Path, or Strengths & gaps.
+- **One word, barrier,** for the six chains in the text of these pages. The names in the menu stay.
+- A low result says that these checks are not a medical test, and where to find help.
+
+**Phase 5: one path.** No migration.
+
+- **Where I am** opens Session Path: the next lesson with the page's one solid button, this week's action, what is still
+  open in your logs, and a check that you can take again. A line without content is left out. With AI on, **Why this one?**
+  gives the reason. The lessons do not wait for it.
+- **A lesson says how to finish it:** "Do one of these to finish: the action step or the exercise."
+- **Next lesson** and **Back to all lessons** stand at a finished lesson.
+- **A lesson done on another page** has one button. The other page shows what to do and **Back to the lesson**, and says
+  Done when your plan shows it. "Your plan already shows this" in the list finishes the lesson with one press.
+- **Exercise answers** have fields that grow with the text.
+- **When do I use this?** is one closed line on each learning and growth page.
+
+## 126.0.0 — Show or hide the sidebar (built; Khmer review and UAT to do)
+
+Implements [BRD 126.0.0](BRD%20Sprint%202/BRD_VMS_v126.md), with option A of D-126-1 to D-126-5. Migration `V183`.
+
+- **Hide the whole sidebar.** On a computer the button at the left of the header now hides the sidebar, or shows it
+  again, and the page takes the full width. Its name says which: **Hide sidebar** or **Show sidebar**.
+- **Saved to your account**, so it holds after a reload, a new sign-in and on your other computers.
+- **The icon rail has moved** to its own button at the foot of the sidebar: **Collapse to icons** or **Expand sidebar**.
+  That choice stays on the device, as before.
+- **Keyboard:** `[` shows or hides the sidebar.
+- **Phone:** no change.
+
+## Unreleased — BRD 112, dates
+
+- **A typed date is saved as typed** (FR-112-06, FR-112-07): the record window saves when the field is left or Enter is
+  pressed, a calendar choice at once. Escape brings back the old date. A year before 2000 or after 2100 is not sent.
+- **Undo after a move brings back all dates** (FR-112-05), also when a task was already due after its step.
+
+## Unreleased — BRD 112, Catch up only
+
+**Catch up counts only what was saved** (FR-112-01 to FR-112-03): Done and Move now wait for the server before the next
+item. A refused change stays with its reason and **Try again**, and if it is then skipped the summary says
+"not changed". The rest of BRD V112 is not built.
+
+## 108.0.0 — Looking back, reporting and sharing (built; Khmer review and UAT to do)
+
+Implements [BRD 108.0.0](BRD%20Sprint%202/BRD_VMS_v108.md), with option A of D-108-1 to D-108-7. Built in four parts.
+
+### Phase 2: a review leads to the plan (FR-108-01 to FR-108-09)
+
+- **Next actions are a list.** One line for each action, Enter for the next. **Make a task** on a line opens the small form
+  that obstacles and partners use, with the end of next week as its date. The line then shows the task and its state, and
+  the task says "From your weekly review of Dec 21 – 27, 2026". A line stays a note until you press it.
+- **Undo stands on the line**, for two minutes, and what happened is said inside the dialog. A message of the app is
+  outside a dialog, where a keyboard or a screen reader cannot reach it.
+- **Late work can be dealt with in the review:** each late task is a link and has **New date** and **Done**, with Undo.
+  A blocked item without an obstacle has **Name the obstacle**.
+- **A finished review ends on what came out of it:** tasks made, late work dealt with, the top 3, and the lines that are
+  still notes, once more with **Make a task**. Taken over from the V110 draft (FR-110-18), which is not built.
+- **The next weekly review starts with last week's plan.** What is still open goes into the new week with one press.
+- **Next week's focus** stands above "This week's top 3" on Today.
+- **Migration V184:** a follow-up action can come from a review and keeps the line it was made from. Your coach sees that
+  a task came from a review, never the line.
+- **Contract:** only additions (`openapi.json`): `followUps` on a review, `previous` on a review period, `weekFocus` on
+  the daily plan, `sourceText` and the time reviewed on a follow-up.
+
+### Phase 3: sharing you can see and trust (FR-108-16 to FR-108-30, S-1, S-2)
+
+- **Shared by me**, a new page in the account menu, lists every link to a plan or a report and every report your coach can
+  open: for whom, since when, until when and how often it was opened. Each can be stopped there, after a question.
+- **What they will see** shows the page of the reader before a link is made. It shares nothing and counts nothing.
+- **The share form says what is visible**, and that readers always see the plan of the day. **Stop** asks first.
+  Archiving a dream says how many of its links stop working. A link that was not copied says so.
+- **The shared plan** has English and ខ្មែរ at the top and opens in the language of the reader's browser; a language picked
+  in the app on that browser goes first. It says "Read only · as of … · this link works until …", has the year in every
+  date, says how to answer, and has **Print or save as PDF**, which always prints the list.
+- **"This link has ended or was stopped."** shows only when the server says so. No connection, too many openings and a
+  server error each have their own words and **Try again**.
+- **On a phone** names in the Timeline of a shared plan are no buttons any more, and the tasks of a shared report wait
+  behind "Show all 18 tasks".
+- **Contract:** only additions: `GET /shared-by-me`, `POST /plan-shares/preview`, `asOf` on a shared plan.
+
+### Phase 4: past reviews you can find and read (FR-108-10 to FR-108-15)
+
+- **Past reviews shows the time reviewed** ("Dec 21 – 27, 2026", "December 2026") and sorts by it. A review without a
+  summary shows the first line it has and "2 of 3 done" for its top 3.
+- **A finished review opens to read,** at an address of its own (`/reviews/12`), with only the answers given and links to
+  the items it names. **Change this review** opens its form. An unfinished review opens in its form, as before.
+- **Then and now** sets the plan of today beside the review: its top 3, the tasks made from it and, for a month, the
+  decision on each dream.
+- **Print** gives the review without menu and buttons.
+- **"Looking for something else?"** leads from Past reviews to the page that answers the question.
+- A task made from a review now links to that review.
+
+### Phase 5: files that come back in once (FR-108-31 to FR-108-36)
+
+- **Choosing a file only checks it.** The Import page says how many records will be added, how many rows are in your plan
+  already and which rows will be skipped, and why. Nothing happens before **Add 46 records**. The import then gives the
+  same numbers.
+- **Rows that are already in your plan are left out** unless you choose **Add them again**. A row is there when its kind,
+  title and place are the same. New rows below it go under the record you have.
+- **Undo for 7 days.** The Import page lists the imports of the last 7 days. Undo moves what an import added to the archive.
+  When you added something under it since, it says how much goes along and asks first.
+- **Reasons for skipped rows are sentences** in English or Khmer, with sheet and row. A row that breaks a rule of the plan,
+  such as a start date after the target date, is now skipped with its reason; before, it stopped the whole import.
+- **The Reviews sheet of the export** has six new last columns: time reviewed, what moved, what is stuck, lessons, top 3
+  with their state, next week's focus. Older files still import, also those from before steps had an owner.
+- **Streamline dates** (S-3) follow the date style of the other pages since V102; nothing was left to correct.
+- **Migration V186:** `excel_imports` keeps the ids an import added, never plan text, until the 7 days are over.
+- **Taken over from the V110 draft:** the look before an import and its undo (FR-110-06 to FR-110-10). The rest of section
+  6.6 stays with V110.
+- **Contract:** `POST /excel/import/check`, `GET /excel/imports`, `POST /excel/imports/{id}/undo`; `existing` on
+  `POST /excel/import`, which adds everything when it is left out, as before. The sentences in `validationErrors` changed.
+
+## 125.0.0 — The Management Report as an executive dashboard (built; Khmer review and UAT to do)
+
+Implements [BRD 125.0.0](BRD%20Sprint%202/BRD_VMS_v125.md), with option A of D-125-1 to D-125-8. No migration.
+
+- **Right date.** "Due by" is the report's date plus 14 days in every time zone. East of UTC it was one day early.
+- **At risk and Off track look different.** Goal health has its own colours: green, amber, red, blue for done and grey for
+  done with open work, each with its icon and word, in the list, the table and the bars.
+- **Goals without a target date** are named in the summary, because their progress cannot be checked against time. The
+  owner gets a link; the Goals page has the filter **Open, no target date** for it.
+- **A new Summary.** A summary card with a headline ("1 of 3 goals is off track") and the goals by health, five key
+  numbers, what needs attention beside goal health, one card for the period, then the goals. On a phone what needs
+  attention comes before the numbers. The headline is written once on the server, so the page and the files say the same.
+- **Summary / Details** is a switch on the line that says what the report covers. **Charts** open under the period.
+  **Health definitions** open in a window. Goal details can show one goal.
+- **Prepare a report** is the page's only solid button. It opens **Review before sharing**: the report as a reader sees it,
+  from the figures on the page. Nothing is saved before **Continue**. A report in progress with the same scope, period
+  and filters is offered first.
+- **Clean paper.** Printing the page or the review window gives the report on white, upright, with every goal and nothing
+  to press. A print of the window says on each sheet that the figures are not fixed.
+- **HTML.** A final report also downloads as one web page that opens without a connection. It holds no script, loads
+  nothing from elsewhere, and follows the same privacy list as the PDF.
+- **Fixed:** the download history shows a file right after it is downloaded, in every format.
+
+## 124.0.0 — The Timeline as a planning calendar (built; Khmer review and UAT to do)
+
+Implements [BRD 124.0.0](BRD%20Sprint%202/BRD_VMS_v124.md), with option A of D-124-1 to D-124-8. No migration, no API
+change.
+
+- **Moving a goal or step is complete.** Its start date now moves with its target date; before, only the target date
+  moved. An empty date stays empty. **Shift + ← →** moves a goal or step whole, and asks about what is under it, as a
+  drag does.
+- **Undo tells the truth.** Everything that can be put back is put back; what cannot is named with the date it has now.
+- **A new look.** The Timeline has the dream card of the Map, one row to find and filter, one row of calendar tools, a
+  header with two levels, taller rows, and bars coloured by level with their progress as a darker part and a number.
+- **Zooms show what they say:** Week, 2 weeks (new, and the first view), Month, Quarter, Year and Fit plan. The dates in
+  view stand beside **Today** and follow the scrolling. Old links open on the nearest zoom.
+- **Find, density, Fold levels** and the choices in Filters work as on the Map, and stay when changing between the two.
+- **A bar out of view** has a button with its date that brings it into view.
+- **All dreams** has a card with the totals; its title opens the list of dreams.
+- **The step icon on the Map** is teal instead of lavender, as on the Timeline.
+- **Complete a task on the Timeline** with its circle, as on the Map, with Undo and the suggestion for its step.
+- **The Table can be changed.** Start, due date and status change in their cells, with "Saved", the reason of a refusal and
+  Undo. It has the levels and the folding of the calendar.
+- **Move dates** shows the new dates beside the bar, and the left end of a goal or step now changes its start date. It is
+  off each time the page opens.
+- **Set dates** opens a window where every item without a date gets one.
+- **A start date after the due date** of a task is now refused on the Timeline, with the reason.
+- **On a phone** each item in the list has the icon of its level, its status as a chip, and the circle that completes a
+  task. Late stays first.
+- **Print** shows the whole plan over the width of a page, with every row, the dates and the colours.
+- **On a touch screen** the controls of the Timeline are at least 44 px high.
+- **Fixed after release:** the shortcuts work while the circle of a task has the focus, so **/** opens Find right after a
+  tick, on the Timeline and on the Map.
+- Checked: all six styles in light and dark and High contrast without accessibility errors; with 500 tasks open, folding
+  and changing the zoom show in under 0.1 seconds. Checklist: [UAT_V124.md](UAT_V124.md).
+
+## 123.0.0 — One button and chip design (built; Khmer review and UAT to do)
+
+Implements [BRD 123.0.0](BRD%20Sprint%202/BRD_VMS_v123.md). No migration, no API change.
+
+- **Buttons** in every style: 10px corners, 41px (44px on a phone), semibold Inter, clearer focus and disabled states.
+  Buttons that lead to a permanent delete are red text with a trash icon.
+- **Status chips** have their own colour and icon; Waiting and Blocked are no longer the same amber. **Priority chips**
+  show one, two or three bars, or a triangle.
+- **The default blue** is now royal blue `#2855D9`. A chosen accent stays.
+- **Appearance preview** works: choose, save, restore, delete with undo, and Focus mode.
+
+## 122.0.0 — The Vision Map tree in columns (built; UAT to do)
+
+Implements [BRD 122](BRD%20Sprint%202/BRD_VMS_v122.md), with option A of D-122-1 to D-122-8, all phases together. No
+migration. One small, optional addition to the server.
+
+- **One card for the dream.** It replaces the dream picker, the path and the dream row. The title opens the list of
+  dreams. **Add goal** is the only solid button; New dream, Rename, Hide and Archive are in ⋮.
+- **Columns.** Priority, due date, status and progress stand under each other for goals, steps and tasks. Icons, indents
+  and thin lines show the level. In a narrow window the columns get narrower first, then go under the title.
+- **Tick to complete.** The circle in front of a task makes it Completed with 100%; taking the tick away makes it Not
+  started with 0%. A blocked task still asks what changed. **Space** does the same from the keyboard.
+- **Change it where it stands.** Priority and date open in the row, with Saved, Try again and Undo.
+- **A press on a title opens the record.** Rename is in ⋮, or press Enter on the row. A line says so once.
+- **Find** also looks at the owner. **View** has Standard and Compact, for this tree only.
+- **Calmer rows.** Progress is blue, and green when done. The eye moved into ⋮ as Hide; a hidden item keeps its crossed
+  eye in the row. Select boxes show only in Select. A row is dragged by its handle.
+- **Phone.** The layout of V85 with the new icons, circle and flag; the card is at most 200 px high.
+- **Speed.** With 500 tasks open, a press shows its result in about a tenth of a second; before this it redrew every row.
+- **Server.** `PATCH /tasks/{id}/status` takes an optional `progressPercent`. Without it the call works as before.
+- **Different from the BRD:** the line under the page title is no longer shown on this page, so the first goal starts
+  higher. On a phone the blocker count of the dream is behind **Dream details** (Blockers); goals keep theirs in the row.
+
+## 121.0.0 — Stay on the page (built; UAT to do)
+
+Implements [BRD 121.0.0](BRD%20Sprint%202/BRD_VMS_v121.md), with the recommended option of D-121-1 to D-121-5. No migration
+and no server change.
+
+- **One drawer.** A goal, step, task, blocker, helper, partner or message opens in the same drawer, from any of the
+  others. **Back to …** returns to the record before; **Close** leaves them all.
+- **Windows over the page.** Add, Edit, Write a message, Log contact and Add next action open in a window over the
+  drawer or the list. A record added from the drawer is linked to the record it was added from.
+- **A form inside a form.** A second window opens over the first, and what was typed stays. A step added from the
+  blocker form is chosen there.
+- **Lists.** Add goal, step, task, dream, partner from a row or a message keep the list, its filters and its place.
+  After adding, **Show** opens the new record.
+- **Full screen** is the one button in the drawer that still leaves the page.
+- **Different from the BRD:** closing a window with typed text does not ask first (FR-121-23); the text is kept as a
+  draft, as since V98. **Show** is not offered after adding a dream or a vision area, which have no drawer (FR-121-24).
+
+## 120.0.0 — A page keeps its content while it reads again (built; UAT to do)
+
+Implements [BRD 120](BRD%20Sprint%202/BRD_VMS_v120.md). No migration, no API change.
+
+- **After a change** (add, edit, archive, restore, move), pages keep what they show. A thin line appears if reading again
+  takes more than a second. Fixed on the Vision Map, the Timeline, Vision areas, Past reviews, Messages, Who can help and
+  Issue reports.
+- **What is working says so.** Saving buttons, confirm buttons, the import button, a row's menu and a board card show a
+  spinner.
+- **A renewed sign-in reloads nothing.** Pages left open no longer go back to their loading state.
+
 ## Unreleased — Move to Singapore, phase 1
 
 - **Render:** an empty PostgreSQL 18 database in Singapore, `vision-mapping-db-sg`, is added to `render.yaml`. Nothing uses
@@ -1409,7 +1697,7 @@ needed for now" on Resources needed counts towards complete plans, FR-75) and th
 after the core), Q-54-4 (inner blockers as a count), Q-54-5 (no health group) and Q-54-6 (open on the dream that
 needs work). What makes the core rows done, `planReady`, inner blocker privacy and D-23-3 are unchanged (BR-54-02).
 
-- **Data** (FR-54-09): migration `V122__plan_checklist_nothing_needed.sql` adds `plan_nothing_needed` (one choice per
+- **Data** (FR-54-09): migration `V123__plan_checklist_nothing_needed.sql` adds `plan_nothing_needed` (one choice per
   dream and row, with an optional note and the date). An obstacle or partner added later makes the row done and
   clears the choice. Covered by account deletion and the access sweep.
 - **API** (FR-54-10, FR-54-02, FR-54-14): plan status rows carry `group`, `state`, `numbers`, `missing` (up to 10 goals

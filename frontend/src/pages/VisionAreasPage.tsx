@@ -1,5 +1,8 @@
+import { useGo } from '../components/in-place/useGo';
+import { useRecordsChanged } from '../components/in-place/recordsChanged';
+import { usePageParams } from '../components/in-place/formLayer';
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, } from 'react-router';
 import { archiveVisionArea, permanentlyDeleteVisionArea, createVisionArea, listVisionAreas, reorderVisionAreas, updateVisionArea, updateVisionAreaStatus } from '../api/visionAreaApi';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -72,6 +75,7 @@ const NEW_AREA: { name: string; description: string; visionStatement: string; pr
 export function VisionAreasPage() {
   const { token } = useAuth();
   const navigate = useNavigate();
+  const go = useGo();
   const areaNumbers = useAreaNumbers(token);
   const { numbersOf } = areaNumbers;
   const crud = useCrudEntity<VisionArea, VisionAreaRequest>({
@@ -93,7 +97,7 @@ export function VisionAreasPage() {
   // form remains for edits and for "skip the guide".
   const [wizardOpen, setWizardOpen] = useState(false);
   const [flatCreateOpen, setFlatCreateOpen] = useState(false);
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = usePageParams();
   // V99 (FR-99-22): after the area that a dream was waiting for, the dream's form opens.
   const parentFirst = useParentFirst('area', {});
 
@@ -111,6 +115,9 @@ export function VisionAreasPage() {
   // (new users) or the flat form (returning users), then strip the param so
   // a refresh doesn't reopen it. Waits for the list to load first so an
   // existing user's areas aren't still empty when the decision is made.
+  // V121: something was saved in a window over this page.
+  useRecordsChanged(() => void crud.reload());
+
   useEffect(() => {
     if (searchParams.get('create') !== 'area' || crud.loading) {
       return;
@@ -127,6 +134,19 @@ export function VisionAreasPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, crud.loading]);
   const { values: form, change: changeForm, replace: setForm } = useFormValues(NEW_AREA);
+  // V121 (D-121-4): ?edit={id} opens an area's form, as from the breadcrumbs of a record.
+  const editParam = searchParams.get('edit');
+  useEffect(() => {
+    const area = crud.items.find((item) => String(item.id) === editParam);
+    if (!area) return;
+    startEdit(area);
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete('edit');
+      return next;
+    }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editParam, crud.items]);
   const { name, description, visionStatement, priority, letterRank, status } = form;
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   // FR-95-21: in the address, as on Dreams, so a filtered list survives a reload and can be saved.
@@ -255,14 +275,14 @@ export function VisionAreasPage() {
         visibility={{ kind: 'VISION_AREA', record: area, onChanged: () => crud.reload() }}
         onEdit={() => startEdit(area)}
         onArchive={() => crud.archive(area.id)}
-        onRestore={() => void crud.restore(area.id)}
+        onRestore={() => crud.restore(area.id)}
         onDeletePermanently={() => crud.permanentlyDelete(area.id)}
         confirmDelete={() => deleteQuestion(token ?? '', 'VISION_AREA', { id: area.id, title: area.name })}
         archived={area.archived}
         confirmArchive={() => archiveQuestion(token ?? '', 'VISION_AREA', { id: area.id, title: area.name })}
         extraActions={[
           { label: tr('View dreams'), onClick: () => navigate(areaDreamsPath(area.id)) },
-          { label: tr('Add dream'), onClick: () => navigate(`/dreams?create=dream&parent=${area.id}`) },
+          { label: tr('Add dream'), onClick: () => go(`/dreams?create=dream&parent=${area.id}`) },
           // V31 v1 (DC-FR-02): the Dream Coach with this area already chosen.
           { label: tr('Plan a dream in this area'), onClick: () => navigate(`/plan/new?areaId=${area.id}`) },
           ...moveActions,
@@ -475,7 +495,7 @@ export function VisionAreasPage() {
           columns={crud.showArchived ? [...chosenStatuses, archivedColumn] : chosenStatuses}
           statusOf={(area) => area.status}
           entityLabel={tr('vision areas')}
-          onMove={(area, nextStatus) => void handleMove(area, nextStatus)}
+          onMove={(area, nextStatus) => handleMove(area, nextStatus)}
           canMove={canMoveOnBoard}
           cardClassName={(area) => (hasOverdueDreams(area) ? 'list-card--overdue' : '')}
           renderCard={(area) => <VisionAreaBoardCard area={area} numbers={numbersOf(area)} />}

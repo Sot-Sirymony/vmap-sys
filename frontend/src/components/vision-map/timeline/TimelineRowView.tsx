@@ -1,21 +1,19 @@
-import { useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { Ban, ChevronDown, ChevronRight, CircleCheck, MoreVertical, Plus } from 'lucide-react';
-import Box from '@mui/material/Box';
+import { memo, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronRight, CircleCheck, MoreVertical, Plus } from 'lucide-react';
 import IconButton from '@mui/material/IconButton';
-import Link from '@mui/material/Link';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Tooltip from '@mui/material/Tooltip';
-import Typography from '@mui/material/Typography';
 import { RecordCode } from '../../common/RecordCode';
-import { tintColors } from '../../common/TintedChip';
 import { useI18n } from '../../../i18n/I18nContext';
 import { priorityLabels } from '../../../utils/enumLabels';
-import { progressTone } from '../../../utils/progressTone';
 import type { TimelineKind, TimelineMarker, TimelineRow } from '../../../utils/timeline';
+import { TickBox } from '../tree/TreeCells';
+import { Highlight } from '../tree/TreeRowParts';
+import { LevelIcon, TONE_ICON, barTone } from './barLook';
 import { MARKER_INFO } from './TimelineLegend';
-import { BAR_HEIGHT, ROW_HEIGHT } from './timelineScale';
-import { KIND_LABEL, barSentences, shortDay } from './timelineText';
+import { BAR_HEIGHT, labelWidth as widthOf } from './timelineScale';
+import { KIND_LABEL, barDay, barSentences, shortDay } from './timelineText';
 import type { Shift } from './useBarShift';
 import { ICON_SIZE } from '../../../design/sizes';
 
@@ -39,7 +37,7 @@ export type RowActions = {
 };
 
 /** A row's actions: add a child, edit, archive, or restore once archived. */
-export function TimelineRowMenu({ row, actions }: { row: TimelineRow; actions: RowActions }) {
+export function TimelineRowMenu({ row, actions }: Readonly<{ row: TimelineRow; actions: RowActions }>) {
   const { t } = useI18n();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const run = (action: (target: TimelineRow) => void) => () => { setAnchor(null); action(row); };
@@ -70,251 +68,318 @@ export function TimelineRowMenu({ row, actions }: { row: TimelineRow; actions: R
   );
 }
 
-/** What every row needs from the timeline that draws it. */
-export type RowContext = {
-  labelWidth: number;
-  trackWidth: number;
-  rangeStart: number;
-  pxPerDay: number;
-  readOnly: boolean;
-  expanded: ReadonlySet<string>;
-  onToggle: (key: string) => void;
-  onOpen: (row: TimelineRow) => void;
-  onQuickAdd?: (row: TimelineRow) => void;
-  /** Row menu actions; none on a view-only timeline. */
-  actions?: RowActions;
-  statusHue: (status: string) => string;
-  statusLabel: (row: TimelineRow) => string;
-  formatDay: (day: number) => string;
-  markers: TimelineMarker[];
-  markerText: (marker: TimelineMarker) => string;
-  shift: Shift | null;
-  shifted: (row: TimelineRow) => { start: number; end: number };
-  movable: (row: TimelineRow) => boolean;
-  savingKey: string | null;
-  onBarClick: (row: TimelineRow) => void;
-  onBarKey: (event: KeyboardEvent<HTMLElement>, row: TimelineRow) => void;
-  onBarPointerDown: (event: ReactPointerEvent<HTMLElement>, row: TimelineRow) => void;
-  onBarPointerMove: (event: ReactPointerEvent<HTMLElement>, row: TimelineRow) => void;
-  onBarPointerUp: (row: TimelineRow) => void;
-  onBarPointerCancel: () => void;
+/** Where the calendar draws; the same object for every row until it changes. */
+export type RowPlace = { labelWidth: number; trackWidth: number; rangeStart: number; pxPerDay: number; rowHeight: number };
+
+/** What a row calls. These stay the same functions, so a row is drawn again only when it changes (NFR-124-04). */
+export type RowCalls = {
+  toggle: (key: string) => void;
+  tick: (row: TimelineRow, done: boolean) => void;
+  open: (row: TimelineRow) => void;
+  show: (row: TimelineRow) => void;
+  barClick: (row: TimelineRow) => void;
+  barKey: (event: KeyboardEvent<HTMLElement>, row: TimelineRow) => void;
+  barPointerDown: (event: ReactPointerEvent<HTMLElement>, row: TimelineRow) => void;
+  barPointerMove: (event: ReactPointerEvent<HTMLElement>, row: TimelineRow) => void;
+  barPointerUp: (row: TimelineRow) => void;
+  barPointerCancel: () => void;
 };
 
+type RowProps = {
+  row: TimelineRow;
+  place: RowPlace;
+  calls: RowCalls;
+  /** Undefined on a view-only timeline. */
+  actions?: RowActions;
+  readOnly: boolean;
+  open: boolean;
+  find: string;
+  markers: TimelineMarker[];
+  markerText: (marker: TimelineMarker) => string;
+  statusLabel: (row: TimelineRow) => string;
+  /** The side of the days in view on which the whole bar lies (FR-124-19). */
+  side: 'before' | 'after' | null;
+  movable: boolean;
+  /** The change under way on this row only. */
+  shift: Shift | null;
+  spanStart: number;
+  spanEnd: number;
+  saving: boolean;
+  /** The match that Find stands on. */
+  current: boolean;
+  /** FR-124-22: the tick circle of a task, or null where nothing can be completed. */
+  ticked: boolean | null;
+};
+
+/** NFR-124-03: the button of a mark; its sign inside is 16 px. */
+const MARK_SIZE = 24;
+
+const markLeft = (day: number, { rangeStart, pxPerDay }: RowPlace) => (day - rangeStart) * pxPerDay + (pxPerDay - MARK_SIZE) / 2;
+
 /** Marks closer than one icon apart alternate between an upper and a lower lane, so none hides another. */
-function staggered(list: TimelineMarker[], rangeStart: number, pxPerDay: number) {
+function staggered(list: TimelineMarker[], { rangeStart, pxPerDay }: RowPlace) {
   let lastX = Number.NEGATIVE_INFINITY;
   let lastLane = 1;
   return list.map((marker) => {
     const x = (marker.day - rangeStart) * pxPerDay;
-    const lane = x - lastX < 16 ? (lastLane === 0 ? 1 : 0) : 0;
+    const lane = x - lastX < 16 && lastLane === 0 ? 1 : 0;
     lastX = x;
     lastLane = lane;
     return { marker, lane };
   });
 }
 
-/**
- * One row of the calendar: its sticky title cell and its bar. V49
- * (FR-49-05): the bar explains itself in a tooltip on hover and focus, and
- * the same sentences are its accessible description. FR-49-06: late is red
- * and always says "Late".
- */
-export function TimelineRowView({ row, ctx }: { row: TimelineRow; ctx: RowContext }) {
+/** FR-124-14: a title that is cut is shown in full on hover and on focus. */
+function RowTitle({ row, find, onOpen }: Readonly<{ row: TimelineRow; find: string; onOpen?: () => void }>) {
   const { t } = useI18n();
-  const { labelWidth, trackWidth, rangeStart, pxPerDay, readOnly, expanded } = ctx;
-  const tint = tintColors(ctx.statusHue(row.status));
-  const span = ctx.shifted(row);
-  const left = (span.start - rangeStart) * pxPerDay;
-  const width = Math.max(10, (span.end - span.start + 1) * pxPerDay);
-  const canMove = ctx.movable(row);
-  const isShifted = ctx.shift?.key === row.key && ctx.shift.delta !== 0;
-  const isDream = row.kind === 'dream';
-  const isExpanded = expanded.has(row.key);
-  const showTitleInside = width >= 140;
-  const showPercentInside = !showTitleInside && width >= 34;
-  const completedNearRight = row.completedOn !== null && row.completedOn !== row.end
-    && (row.completedOn - span.end) * pxPerDay > -12
-    && (row.completedOn - span.end) * pxPerDay < 180;
-  const showOutsideLabel = !showTitleInside && ctx.markers.length === 0 && !completedNearRight;
-  const BarElement = readOnly ? 'span' : 'button';
+  const [full, setFull] = useState(false);
+  const look = (element: HTMLElement) => setFull(element.scrollWidth > element.clientWidth);
+  const className = `vm-row-title vm-row-title--${row.kind}`;
+  const words = <><Highlight text={row.title} find={find} />{row.archived ? ` ${t('(archived)')}` : ''}</>;
+  return (
+    <Tooltip title={row.title} open={full} placement="top-start" disableInteractive>
+      {onOpen ? (
+        <button type="button" className={className} onClick={onOpen}
+          onMouseEnter={(event) => look(event.currentTarget)} onMouseLeave={() => setFull(false)}
+          onFocus={(event) => look(event.currentTarget)} onBlur={() => setFull(false)}>
+          {words}
+        </button>
+      ) : (
+        <span className={className} onMouseEnter={(event) => look(event.currentTarget)} onMouseLeave={() => setFull(false)}>{words}</span>
+      )}
+    </Tooltip>
+  );
+}
+
+/** The sticky cell with what the row is. Its actions stand at the end, in one column. */
+function RowLabel({ row, place, calls, actions, readOnly, open, find, ticked }: Readonly<Pick<RowProps, 'row' | 'place' | 'calls' | 'actions' | 'readOnly' | 'open' | 'find' | 'ticked'>>) {
+  const { t } = useI18n();
+  const canAdd = actions?.onAdd && row.kind !== 'task' && !row.archived;
+  return (
+    <div className="vm-timeline__sticky-label" style={{ width: place.labelWidth, paddingLeft: 6 + row.depth * 16 }}>
+      {row.hasChildren && (
+        <button
+          type="button"
+          className="vm-timeline__toggle"
+          aria-expanded={open}
+          aria-label={open ? t('Collapse {title}', { title: row.title }) : t('Expand {title}', { title: row.title })}
+          onClick={() => calls.toggle(row.key)}
+        >
+          {open ? <ChevronDown size={ICON_SIZE.control} aria-hidden="true" /> : <ChevronRight size={ICON_SIZE.control} aria-hidden="true" />}
+        </button>
+      )}
+      {!row.hasChildren && (ticked === null
+        ? <span className="vm-timeline__toggle" aria-hidden="true" />
+        : <TickBox title={row.title} checked={ticked} onChange={(done) => calls.tick(row, done)} />)}
+      <LevelIcon kind={row.kind} />
+      {row.code && <span className="vm-row-code"><RecordCode code={row.code} /></span>}
+      <RowTitle row={row} find={find} onOpen={readOnly ? undefined : () => calls.open(row)} />
+      {row.blocked && <span className="map-marker map-marker--blocked">{t('Blocked')}</span>}
+      {row.overdueDays > 0 && <span className="map-marker map-marker--late">{t('Late')}</span>}
+      {actions && (
+        <span className="vm-row-actions">
+          {canAdd && row.kind !== 'task' && (
+            <button
+              type="button"
+              className="vm-timeline__toggle vm-timeline__add"
+              aria-label={t(ADD_CHILD_LABEL[row.kind], { title: row.title })}
+              title={t(ADD_CHILD_LABEL[row.kind], { title: row.title })}
+              onClick={() => actions.onAdd?.(row)}
+            >
+              <Plus size={ICON_SIZE.inline} aria-hidden="true" />
+            </button>
+          )}
+          <TimelineRowMenu row={row} actions={actions} />
+        </span>
+      )}
+    </div>
+  );
+}
+
+function completedText(row: TimelineRow, t: (text: string, values?: Record<string, string | number>) => string) {
+  const done = row.completedOn ?? row.end;
+  const difference = done - row.end;
+  const date = barDay(done);
+  return difference < 0
+    ? t('Completed on {date}, {days} day(s) early', { date, days: -difference })
+    : t('Completed on {date}, {days} day(s) late', { date, days: difference });
+}
+
+/** The room a sign takes in a bar, and the space at both its ends. */
+const ICON_ROOM = 16;
+const BAR_PADDING = 8;
+
+/**
+ * What stands in a bar and what beside it. The number is always there: beside
+ * the bar when the bar is too short for it. The title is only ever inside
+ * (FR-124-15).
+ */
+function barText(width: number, percent: string, hasIcon: boolean) {
+  const icon = hasIcon ? ICON_ROOM : 0;
+  const number = widthOf(percent) + BAR_PADDING;
+  return {
+    iconInside: hasIcon && width >= ICON_ROOM + BAR_PADDING,
+    numberInside: width >= icon + number,
+    titleInside: width >= icon + number + 70,
+  };
+}
+
+function TimelineBar({ row, place, calls, readOnly, statusLabel, movable, shift, spanStart, spanEnd, saving }: Readonly<Omit<RowProps, 'find' | 'open' | 'markers' | 'markerText' | 'side' | 'current' | 'ticked'>>) {
+  const { t } = useI18n();
+  const { rangeStart, pxPerDay, rowHeight, labelWidth } = place;
+  const left = (spanStart - rangeStart) * pxPerDay;
+  const width = Math.max(10, (spanEnd - spanStart + 1) * pxPerDay);
+  const isShifted = shift !== null && shift.delta !== 0;
+  const tone = barTone(row);
+  const Icon = TONE_ICON[tone];
+  const percent = `${row.progress}%`;
+  const inside = barText(width, percent, Icon !== undefined);
+  // Beside the bar, and after the sign of the day of completion when that stands there.
+  const beside = left + width + 4;
+  const mark = row.completedOn !== null && row.completedOn !== row.end ? markLeft(row.completedOn, place) : null;
+  const markThere = mark !== null && mark + MARK_SIZE > beside && mark < beside + widthOf(percent);
+  const numberLeft = markThere ? mark + MARK_SIZE : beside;
   const sentences = barSentences(row);
   const descriptionId = `vm-bar-desc-${row.key}`;
   const late = row.overdueDays > 0;
 
   const ariaLabel = [
     `${t(KIND_LABEL[row.kind])} ${row.code} ${row.title}`,
-    `${ctx.formatDay(row.start)} – ${ctx.formatDay(row.end)}`,
-    ctx.statusLabel(row),
-    `${row.progress}%`,
+    `${barDay(row.start)} – ${barDay(row.end)}`,
+    statusLabel(row),
+    percent,
+    ...(late ? [t('Late')] : []),
   ].join(', ');
   const name = isShifted
-    ? `${ariaLabel}, ${t('moving to {start} – {end}, Enter saves', { start: ctx.formatDay(span.start), end: ctx.formatDay(span.end) })}`
+    ? `${ariaLabel}, ${t('moving to {start} – {end}, Enter saves', { start: barDay(spanStart), end: barDay(spanEnd) })}`
     : ariaLabel;
 
   const tooltip = (
-    <Box sx={{ display: 'grid', gap: 0.25, py: 0.5 }}>
-      <Typography variant="body2" sx={{ fontWeight: 600 }}>{t(KIND_LABEL[row.kind])} {row.code} · {row.title}</Typography>
-      <Typography variant="caption" component="div">{shortDay(row.start, true)} – {shortDay(row.end, true)}</Typography>
-      <Typography variant="caption" component="div">{ctx.statusLabel(row)} · {row.progress}%</Typography>
-      {row.priority && <Typography variant="caption" component="div">{t('Priority')}: {t(priorityLabels[row.priority as keyof typeof priorityLabels] ?? row.priority)}</Typography>}
-      {row.owner && <Typography variant="caption" component="div">{t('Owner')}: {row.owner}</Typography>}
-      {sentences.map((sentence) => <Typography key={sentence} variant="caption" component="div">{sentence}</Typography>)}
-    </Box>
+    <span className="vm-tip">
+      <strong>{t(KIND_LABEL[row.kind])} {row.code} · {row.title}</strong>
+      <span>{shortDay(row.start, true)} – {shortDay(row.end, true)}</span>
+      <span>{statusLabel(row)} · {percent}</span>
+      {row.priority && <span>{t('Priority')}: {t(priorityLabels[row.priority as keyof typeof priorityLabels] ?? row.priority)}</span>}
+      {row.owner && <span>{t('Owner')}: {row.owner}</span>}
+      {sentences.map((sentence) => <span key={sentence}>{sentence}</span>)}
+    </span>
   );
 
+  const Bar = readOnly ? 'span' : 'button';
   return (
-    <Box
-      data-row-key={row.key}
-      className={`vm-timeline__row${isDream ? ' vm-timeline__row--dream' : ''}`}
-      sx={{ display: 'flex', height: ROW_HEIGHT, borderBottom: 1, borderColor: 'divider', opacity: row.archived ? 0.55 : 1 }}
-    >
-      <Box
-        className="vm-timeline__sticky-label"
-        sx={{
-          width: labelWidth, flex: 'none', position: 'sticky', left: 0, zIndex: 2, bgcolor: 'var(--style-card-bg)',
-          borderRight: 1, borderColor: 'divider', display: 'flex', alignItems: 'center', gap: 0.5, pl: 0.5 + row.depth * 1.5, pr: 1, minWidth: 0,
-        }}
-      >
-        {row.hasChildren ? (
-          <button
-            type="button"
-            className="vm-timeline__toggle"
-            aria-expanded={isExpanded}
-            aria-label={isExpanded ? t('Collapse {title}', { title: row.title }) : t('Expand {title}', { title: row.title })}
-            onClick={() => ctx.onToggle(row.key)}
-          >
-            {isExpanded ? <ChevronDown size={ICON_SIZE.control} aria-hidden="true" /> : <ChevronRight size={ICON_SIZE.control} aria-hidden="true" />}
-          </button>
-        ) : (
-          <Box sx={{ width: 24, flex: 'none' }} />
-        )}
-        <Typography variant="caption" color="text.secondary" sx={{ flex: 'none' }}><RecordCode code={row.code} /></Typography>
-        {readOnly ? (
-          <Typography sx={{ fontSize: 'var(--font-body-sm)', fontWeight: isDream ? 700 : row.kind === 'goal' ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
-            {row.title}
-          </Typography>
-        ) : (
-          <Link
-            component="button"
-            type="button"
-            underline="hover"
-            color="inherit"
-            onClick={() => ctx.onOpen(row)}
-            sx={{ fontSize: 'var(--font-body-sm)', fontWeight: isDream ? 700 : row.kind === 'goal' ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left', minWidth: 0 }}
-          >
-            {row.title}{row.archived ? ` ${t('(archived)')}` : ''}
-          </Link>
-        )}
-        {ctx.onQuickAdd && !readOnly && row.kind !== 'task' && !row.archived && (
-          <button
-            type="button"
-            className="vm-timeline__toggle vm-timeline__add"
-            aria-label={t(ADD_CHILD_LABEL[row.kind], { title: row.title })}
-            title={t(ADD_CHILD_LABEL[row.kind], { title: row.title })}
-            onClick={() => ctx.onQuickAdd?.(row)}
-          >
-            <Plus size={ICON_SIZE.inline} aria-hidden="true" />
-          </button>
-        )}
-        {ctx.actions && <TimelineRowMenu row={row} actions={ctx.actions} />}
-        {row.blocked && <Ban size={ICON_SIZE.inline} aria-label={t('Blocked')} style={{ flex: 'none', color: ctx.statusHue('BLOCKED') }} />}
-        {late && <span className="vm-timeline__late">{t('Late')}</span>}
-      </Box>
-      <Box sx={{ position: 'relative', minWidth: trackWidth, flexGrow: 1 }}>
-        <span id={descriptionId} className="sr-only">{sentences.join('. ')}</span>
-        <Tooltip title={tooltip} placement="top" arrow describeChild enterDelay={100} enterNextDelay={100}>
-          <BarElement
-            {...(readOnly ? { role: 'img', tabIndex: 0 } : { type: 'button' as const })}
-            className={`vm-timeline__bar${canMove ? ' vm-timeline__bar--movable' : ''}${isShifted ? ' vm-timeline__bar--shifted' : ''}`}
-            aria-label={name}
-            aria-describedby={sentences.length ? descriptionId : undefined}
-            aria-busy={ctx.savingKey === row.key || undefined}
-            onClick={() => ctx.onBarClick(row)}
-            onKeyDown={(event: KeyboardEvent<HTMLElement>) => ctx.onBarKey(event, row)}
-            onPointerDown={(event: ReactPointerEvent<HTMLElement>) => ctx.onBarPointerDown(event, row)}
-            onPointerMove={(event: ReactPointerEvent<HTMLElement>) => ctx.onBarPointerMove(event, row)}
-            onPointerUp={() => ctx.onBarPointerUp(row)}
-            onPointerCancel={ctx.onBarPointerCancel}
-            style={{
-              opacity: ctx.savingKey === row.key ? 0.6 : undefined,
-              left,
-              width,
-              top: (ROW_HEIGHT - (isDream ? BAR_HEIGHT + 4 : BAR_HEIGHT)) / 2,
-              height: isDream ? BAR_HEIGHT + 4 : BAR_HEIGHT,
-              background: tint.background,
-              borderColor: row.blocked ? ctx.statusHue('BLOCKED') : tint.border,
-              borderWidth: row.blocked || isDream ? 2 : 1,
-              borderLeftStyle: row.startWorkedOut ? 'dashed' : 'solid',
-              borderRightStyle: row.endWorkedOut ? 'dashed' : 'solid',
-            }}
-          >
-            <span
-              className="vm-timeline__fill"
-              style={{ width: `${Math.min(100, Math.max(0, row.progress))}%`, background: `var(--progress-${progressTone(row.progress)})` }}
-            />
-            {row.overrunFrom !== null && (
-              <span
-                className="vm-timeline__overrun"
-                aria-hidden="true"
-                style={{ left: Math.max(0, (row.overrunFrom - row.start) * pxPerDay), right: 0 }}
-              />
-            )}
-            {late && <span className="vm-timeline__overdue" aria-hidden="true" />}
-            {showTitleInside && (
-              <span className="vm-timeline__label vm-timeline__label--sticky" aria-hidden="true" style={{ left: labelWidth + 8 }}>{row.title} · {row.progress}%</span>
-            )}
-            {showPercentInside && (
-              <span className="vm-timeline__label" aria-hidden="true">{row.progress}%</span>
-            )}
-            {canMove && row.kind === 'task' && <span className="vm-timeline__handle vm-timeline__handle--start" data-handle="start" aria-hidden="true" />}
-            {canMove && <span className="vm-timeline__handle vm-timeline__handle--end" data-handle="end" aria-hidden="true" />}
-          </BarElement>
-        </Tooltip>
-        {showOutsideLabel && (
-          <span className="vm-timeline__bar-text" aria-hidden="true" style={{ left: left + width + 6 }}>
-            {showPercentInside ? row.title : `${row.title} · ${row.progress}%`}
-            {late ? ` · ${t('Late')}` : ''}
-          </span>
-        )}
-        {staggered(ctx.markers, rangeStart, pxPerDay).map(({ marker, lane }) => {
-          const info = MARKER_INFO[marker.type];
-          const Icon = info.icon;
-          const text = ctx.markerText(marker);
-          return (
-            <Tooltip key={marker.key} title={text} placement="top" arrow>
-              <button
-                type="button"
-                className="vm-timeline__marker"
-                aria-label={text}
-                style={{ left: (marker.day - rangeStart) * pxPerDay + pxPerDay / 2 - 8, top: lane === 0 ? 2 : 18, color: info.colour }}
-              >
-                <Icon size={ICON_SIZE.control} aria-hidden="true" />
-              </button>
-            </Tooltip>
-          );
-        })}
-        {row.completedOn !== null && row.completedOn !== row.end && (
-          <Tooltip title={completedText(row, ctx.formatDay, t)} placement="top" arrow>
-            <button
-              type="button"
-              className="vm-timeline__marker"
-              aria-label={completedText(row, ctx.formatDay, t)}
-              style={{ left: (row.completedOn - rangeStart) * pxPerDay + pxPerDay / 2 - 8, color: 'var(--progress-done)' }}
-            >
-              <CircleCheck size={ICON_SIZE.control} aria-hidden="true" />
+    <>
+      <span id={descriptionId} className="sr-only">{sentences.join('. ')}</span>
+      <Tooltip title={isShifted ? '' : tooltip} placement="top" arrow describeChild enterDelay={100} enterNextDelay={100}>
+        <Bar
+          {...(readOnly ? { role: 'img', tabIndex: 0 } : { type: 'button' as const })}
+          className={`vm-timeline__bar vm-tone--${tone}${movable ? ' vm-timeline__bar--movable' : ''}${isShifted ? ' vm-timeline__bar--shifted' : ''}`}
+          aria-label={name}
+          aria-describedby={sentences.length ? descriptionId : undefined}
+          aria-busy={saving || undefined}
+          onClick={() => calls.barClick(row)}
+          onKeyDown={(event: KeyboardEvent<HTMLElement>) => calls.barKey(event, row)}
+          onPointerDown={(event: ReactPointerEvent<HTMLElement>) => calls.barPointerDown(event, row)}
+          onPointerMove={(event: ReactPointerEvent<HTMLElement>) => calls.barPointerMove(event, row)}
+          onPointerUp={() => calls.barPointerUp(row)}
+          onPointerCancel={calls.barPointerCancel}
+          style={{
+            left,
+            width,
+            top: (rowHeight - 1 - BAR_HEIGHT) / 2,
+            height: BAR_HEIGHT,
+            borderLeftStyle: row.startWorkedOut ? 'dashed' : 'solid',
+            borderRightStyle: row.endWorkedOut ? 'dashed' : 'solid',
+          }}
+        >
+          <span className="vm-timeline__fill" style={{ width: `${Math.min(100, Math.max(0, row.progress))}%` }} />
+          {row.overrunFrom !== null && (
+            <span className="vm-timeline__overrun" aria-hidden="true" style={{ left: Math.max(0, (row.overrunFrom - row.start) * pxPerDay), right: 0 }} />
+          )}
+          {late && <span className="vm-timeline__overdue" aria-hidden="true" />}
+          {(inside.iconInside || inside.numberInside) && (
+            <span className="vm-timeline__label" aria-hidden="true" style={{ left: labelWidth + 6 }}>
+              {inside.iconInside && Icon && <Icon size={ICON_SIZE.inline} strokeWidth={2.5} />}
+              {/* Drawn by CSS beside a title: the text of the button is then the title, which its name holds word for word (WCAG 2.5.3). */}
+              {inside.numberInside && (inside.titleInside ? <span data-percent={percent} /> : <span>{percent}</span>)}
+              {inside.titleInside && <span className="vm-timeline__label-title">{row.title}</span>}
+            </span>
+          )}
+          {movable && <span className="vm-timeline__handle vm-timeline__handle--start" data-handle="start" aria-hidden="true" />}
+          {movable && <span className="vm-timeline__handle vm-timeline__handle--end" data-handle="end" aria-hidden="true" />}
+        </Bar>
+      </Tooltip>
+      {isShifted && (
+        // FR-124-24: where the bar would go; the name of the bar says the same.
+        <span className="vm-timeline__bar-text vm-timeline__bar-text--dates" aria-hidden="true" style={{ left: beside }}>
+          {spanStart === spanEnd ? shortDay(spanEnd) : `${shortDay(spanStart)} – ${shortDay(spanEnd)}`}
+        </span>
+      )}
+      {!inside.numberInside && !isShifted && (
+        <span className="vm-timeline__bar-text" aria-hidden="true" style={{ left: numberLeft }}>{percent}</span>
+      )}
+    </>
+  );
+}
+
+/** FR-124-19: the date of a bar that lies outside the days in view; a press brings the bar there. */
+function ShowBar({ row, side, onShow }: Readonly<{ row: TimelineRow; side: 'before' | 'after'; onShow: () => void }>) {
+  const { t } = useI18n();
+  const date = shortDay(side === 'before' ? row.end : row.start, undefined, false);
+  return (
+    // Not a stop of its own for the Tab key: the bar is one, and moving to it brings it into view as well.
+    <button type="button" tabIndex={-1} className={`vm-show-bar vm-show-bar--${side}`} onClick={onShow}
+      aria-label={t('{date}: show the bar of {title}', { date, title: row.title })}>
+      {side === 'before' && <ArrowLeft size={ICON_SIZE.inline} aria-hidden="true" />}
+      {date}
+      {side === 'after' && <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" />}
+    </button>
+  );
+}
+
+/** The marks of a dream and the day a task was really completed. */
+function RowMarks({ row, place, markers, markerText }: Readonly<Pick<RowProps, 'row' | 'place' | 'markers' | 'markerText'>>) {
+  const { t } = useI18n();
+  const middle = (place.rowHeight - 1 - MARK_SIZE) / 2;
+  return (
+    <>
+      {staggered(markers, place).map(({ marker, lane }) => {
+        const { icon: Icon, colour } = MARKER_INFO[marker.type];
+        const text = markerText(marker);
+        return (
+          <Tooltip key={marker.key} title={text} placement="top" arrow>
+            <button type="button" className="vm-timeline__marker" aria-label={text} style={{ left: markLeft(marker.day, place), top: middle + (lane === 0 ? -9 : 9), color: colour }}>
+              <span><Icon size={ICON_SIZE.control} aria-hidden="true" /></span>
             </button>
           </Tooltip>
-        )}
-      </Box>
-    </Box>
+        );
+      })}
+      {row.completedOn !== null && row.completedOn !== row.end && (
+        <Tooltip title={completedText(row, t)} placement="top" arrow>
+          <button type="button" className="vm-timeline__marker" aria-label={completedText(row, t)} style={{ left: markLeft(row.completedOn, place), top: middle, color: 'var(--level-done-edge)' }}>
+            <span><CircleCheck size={ICON_SIZE.control} aria-hidden="true" /></span>
+          </button>
+        </Tooltip>
+      )}
+    </>
   );
 }
 
-function completedText(row: TimelineRow, formatDay: (day: number) => string, t: (text: string, values?: Record<string, string | number>) => string) {
-  const done = row.completedOn ?? row.end;
-  const difference = done - row.end;
-  const date = formatDay(done);
-  return difference < 0
-    ? t('Completed on {date}, {days} day(s) early', { date, days: -difference })
-    : t('Completed on {date}, {days} day(s) late', { date, days: difference });
-}
+/**
+ * One row of the calendar: its sticky title cell and its bar. V49
+ * (FR-49-05): the bar explains itself in a tooltip on hover and focus, and
+ * the same sentences are its accessible description. V124: the colour says
+ * the level or the state, and red still means late only.
+ */
+export const TimelineRowView = memo(function TimelineRowView(props: Readonly<RowProps>) {
+  const { row, place, calls, actions, readOnly, open, find, markers, markerText, side, current, ticked } = props;
+  return (
+    <div data-row-key={row.key} className={`vm-timeline__row vm-timeline__row--${row.kind}${row.archived ? ' vm-timeline__row--archived' : ''}${current ? ' vm-timeline__row--current' : ''}`} style={{ height: place.rowHeight }}>
+      <RowLabel row={row} place={place} calls={calls} actions={actions} readOnly={readOnly} open={open} find={find} ticked={ticked} />
+      <div className="vm-timeline__track" style={{ minWidth: place.trackWidth }}>
+        <TimelineBar {...props} />
+        <RowMarks row={row} place={place} markers={markers} markerText={markerText} />
+        {side && <ShowBar row={row} side={side} onShow={() => calls.show(row)} />}
+      </div>
+    </div>
+  );
+});

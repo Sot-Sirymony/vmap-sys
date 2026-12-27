@@ -202,9 +202,17 @@ public class TaskItem extends HideableEntity {
 
     /** A status-only change, such as a move on the Tasks board. */
     public void changeStatus(WorkStatus newStatus, Clock clock) {
+        changeStatus(newStatus, null, clock);
+    }
+
+    /** V122 (FR-122-21): the same, with the progress that goes with the new status; null keeps it. */
+    public void changeStatus(WorkStatus newStatus, @Nullable BigDecimal newProgress, Clock clock) {
         requireBlockerReason(Objects.requireNonNull(newStatus, "status"), blockerReason);
         countBlock(newStatus);
         status = newStatus;
+        if (newProgress != null) {
+            progressPercent = newProgress;
+        }
         applyCompletionRule(clock);
         stampStart(clock);
     }

@@ -1,3 +1,4 @@
+import { useFormLayer } from '../common/Modal';
 import type { ReactNode } from 'react';
 import { PageSection } from '../../pages/PageSection';
 
@@ -12,6 +13,8 @@ export function SectionShell({ embedded, title, subtitle, actions, children }: R
   actions?: ReactNode;
   children: ReactNode;
 }>) {
+  const inWindow = useFormLayer() !== null;
+  if (inWindow) return <>{children}</>;
   if (embedded) {
     return <div className="who-can-help-section">{children}</div>;
   }

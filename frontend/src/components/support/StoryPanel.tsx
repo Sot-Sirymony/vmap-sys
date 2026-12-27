@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { Link as RouterLink } from 'react-router';
 import Link from '@mui/material/Link';
 import { tr } from '../../i18n/translate';
 import type { Story, SupportKind } from '../../types/vision';
@@ -7,6 +6,7 @@ import { communicationStatusLabels, obstacleStatusLabels, partnerStatusLabels, w
 import { HELP_STATUS_LABELS } from '../../utils/helperCategories';
 import { channelLabel } from '../partners/ContactLogCard';
 import { showDay, storyLine } from './storyLine';
+import { PlaceLink } from '../in-place/PlaceLink';
 
 /**
  * V48 (FR-48-02, FR-48-03): the story of a record. One plain sentence first,
@@ -101,7 +101,7 @@ export function StoryPanel({ story, today, onOpen }: Readonly<{
         <StoryList title={tr('Next actions')}>
           {story.actions.map((action) => (
             <li key={action.id}>
-              <Link component={RouterLink} to={action.kind === 'STEP' ? `/steps?open=${action.recordId}` : `/tasks?open=${action.recordId}`}>
+              <Link component={PlaceLink} to={action.kind === 'STEP' ? `/steps?open=${action.recordId}` : `/tasks?open=${action.recordId}`}>
                 {action.title}
               </Link>
               {` · ${workStatusLabels[action.status]}`}

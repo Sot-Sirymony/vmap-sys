@@ -512,31 +512,35 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
 
   it('cancels a rename with Escape, and skips saving an unchanged title', async () => {
     renderTree();
-    await userEvent.dblClick(screen.getByText('Search literature', { selector: '.map-title' }));
+    item('Search literature').focus();
+    await userEvent.keyboard('{Enter}');
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('textbox', { name: 'Rename' })).not.toBeInTheDocument();
-    await userEvent.dblClick(screen.getByText('Search PubMed', { selector: '.map-title' }));
+    item('Search PubMed').focus();
+    await userEvent.keyboard('{Enter}');
     await userEvent.keyboard('{Enter}');
     expect(taskApi.updateTask).not.toHaveBeenCalled();
   });
 
   it('renames a step and a task in place', async () => {
     renderTree();
-    await userEvent.dblClick(screen.getByText('Search literature', { selector: '.map-title' }));
+    item('Search literature').focus();
+    await userEvent.keyboard('{Enter}');
     await userEvent.type(screen.getByRole('textbox', { name: 'Rename' }), ' (PubMed first){Enter}');
     expect(stepApi.updateStep).toHaveBeenCalledWith('token', 20, expect.objectContaining({ title: 'Search literature (PubMed first)' }));
     await settle();
-    await userEvent.dblClick(screen.getByText('Search PubMed', { selector: '.map-title' }));
+    item('Search PubMed').focus();
+    await userEvent.keyboard('{Enter}');
     await userEvent.type(screen.getByRole('textbox', { name: 'Rename' }), ' and Scopus{Enter}');
     expect(taskApi.updateTask).toHaveBeenCalledWith('token', 30, expect.objectContaining({ title: 'Search PubMed and Scopus' }));
   });
 
-  it('reorders goals by dragging one onto another', async () => {
+  it('reorders goals by dragging the handle of one onto another', async () => {
     renderTree();
     // jsdom has no drag data, so the events carry a minimal one.
     const data = new Map<string, string>();
     const dataTransfer = { effectAllowed: '', dropEffect: '', setData: (k: string, v: string) => data.set(k, v), getData: (k: string) => data.get(k) ?? '' };
-    fireEvent.dragStart(item('Learn AI research tools'), { dataTransfer });
+    fireEvent.dragStart(item('Learn AI research tools').querySelector('.map-grip') as HTMLElement, { dataTransfer });
     fireEvent.dragOver(item('Prepare one concept note'), { dataTransfer });
     fireEvent.drop(item('Prepare one concept note'), { dataTransfer });
     await waitFor(() => expect(goalApi.reorderGoals).toHaveBeenCalledWith('token', 1, [11, 10]));

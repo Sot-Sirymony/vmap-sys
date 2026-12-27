@@ -1,5 +1,5 @@
 /** V66 (BRD 66.0.0): the personal growth tools. Mirrors backend GrowthResponses / GrowthRequests. */
-import type { ChainScoreKey } from './vision';
+import type { ChainScoreKey, WorkStatus } from './vision';
 
 export type ProverbLine = { verse: number; text: string };
 
@@ -44,6 +44,8 @@ export type Verse = {
   chapter?: number | null;
   verseNumber?: number | null;
   verseText?: string | null;
+  /** V107 (FR-107-02). */
+  archived?: boolean;
 };
 
 export type VerseRequest = {
@@ -127,7 +129,13 @@ export type ProfileAssessment = { takes: ProfileTake[]; nextRetakeOn?: string | 
 
 export type ChainScore = { chainKey: ChainScoreKey; number: number; score: number };
 export type ChainFullTake = { id: number; takenOn: string; answers: number[]; scores: ChainScore[]; focusChain: ChainScoreKey };
-export type ChainFullCheck = { takes: ChainFullTake[]; nextRetakeOn?: string | null; canTake: boolean };
+export type ChainFullCheck = {
+  takes: ChainFullTake[];
+  nextRetakeOn?: string | null;
+  canTake: boolean;
+  /** V69 (D-69-2): the Admin's help lines, shown at a hard result. */
+  helpLines?: string | null;
+};
 
 export type ChainPlanStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'DONE';
 export type ChainPlan = {
@@ -141,6 +149,12 @@ export type ChainPlan = {
   weekAction?: string | null;
   status: ChainPlanStatus;
   innerBlockers: { id: number; blocker: string; status: string }[];
+  /** V69 (DC-FR-04): this week's action row, last week's text while this week has none, and the weeks before. */
+  weekStart?: string;
+  weekActionId?: number | null;
+  weekActionDone?: boolean;
+  lastWeekAction?: string | null;
+  earlierWeeks?: { id: number; weekStart: string; actionText: string; done: boolean }[];
 };
 export type ChainPlanRequest = {
   limitingBelief?: string | null;
@@ -193,8 +207,9 @@ export type Setback = {
   lesson?: string | null;
   nextTry?: string | null;
   status: 'OPEN' | 'COMPLETE';
+  archived?: boolean;
 };
-export type SetbackRequest = Omit<Setback, 'id' | 'goalTitle' | 'entryDate'> & { entryDate?: string | null };
+export type SetbackRequest = Omit<Setback, 'id' | 'goalTitle' | 'entryDate' | 'archived'> & { entryDate?: string | null };
 
 export type CriticismEntry = {
   id: number;
@@ -203,8 +218,11 @@ export type CriticismEntry = {
   whatSaid: string;
   usefulPart?: string | null;
   changePlanned?: string | null;
+  /** The day the planned change was made; empty while it is not. */
+  changeMadeOn?: string | null;
+  archived?: boolean;
 };
-export type CriticismRequest = Omit<CriticismEntry, 'id' | 'entryDate'> & { entryDate?: string | null };
+export type CriticismRequest = Omit<CriticismEntry, 'id' | 'entryDate' | 'changeMadeOn' | 'archived'> & { entryDate?: string | null };
 
 export type CharacterEntry = {
   id: number;
@@ -213,8 +231,9 @@ export type CharacterEntry = {
   situation: string;
   whatIDid?: string | null;
   result?: string | null;
+  archived?: boolean;
 };
-export type CharacterRequest = Omit<CharacterEntry, 'id' | 'entryDate'> & { entryDate?: string | null };
+export type CharacterRequest = Omit<CharacterEntry, 'id' | 'entryDate' | 'archived'> & { entryDate?: string | null };
 
 export type RelationshipEntry = {
   id: number;
@@ -228,8 +247,9 @@ export type RelationshipEntry = {
   status: 'OPEN' | 'RESOLVED';
   /** V67 GW-FR-08. */
   outcome?: string | null;
+  archived?: boolean;
 };
-export type RelationshipRequest = Omit<RelationshipEntry, 'id' | 'entryDate'> & { entryDate?: string | null };
+export type RelationshipRequest = Omit<RelationshipEntry, 'id' | 'entryDate' | 'archived'> & { entryDate?: string | null };
 
 export type PassionCheckView = { id: number; weekStart: string; dreamId?: number | null; energy: number; whyMatters?: string | null };
 export type PassionCheck = {
@@ -380,4 +400,30 @@ export type StepPathRequest = {
   switchTrigger?: string;
   activePath?: '' | 'MAIN' | 'BACKUP';
   plannedWeek?: string;
+};
+
+/** V107 (FR-107-28): where the person is on the path; a part without content is null or 0. */
+export type WhereIAm = {
+  nextLesson?: { number: number; title: string } | null;
+  weekAction?: { text: string; done: boolean } | null;
+  setbacksWithoutNextTry: number;
+  changesNotMade: number;
+  readyAgain?: { check: 'FULL' | 'PROFILE'; since: string } | null;
+};
+
+/** V107 (FR-107-11, FR-107-14): the entries that can lead to a task, and that task as it is now. */
+export type EntryTaskKind = 'SETBACK' | 'CRITICISM' | 'WEEK_ACTION' | 'FEAR';
+export type EntryTask = { entryId: number; taskId: number; title: string; status: WorkStatus; dueDate?: string | null; archived: boolean };
+
+/** V107 (FR-107-08): who can read the person's private entries at this moment. */
+export type EntryPrivacy = {
+  coachName?: string | null;
+  coachReadsJournals: boolean;
+  dreamCoachReadsJournals: boolean;
+  assistantReadsPlan: boolean;
+  assistantReadsReflections: boolean;
+  assistantReadsCriticism: boolean;
+  planApps: string[];
+  reflectionApps: string[];
+  criticismApps: string[];
 };

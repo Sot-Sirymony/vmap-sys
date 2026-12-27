@@ -43,6 +43,10 @@ public final class NavResponses {
         }
     }
 
+    /** V126 (FR-126-10): the stored value after a save. */
+    public record SidebarVisibilityResponse(boolean hidden) {
+    }
+
     /**
      * FR-77-13: counts only, never titles. {@code today} is what Today lists as
      * due today or late (steps and tasks); {@code blockingObstacles} the open

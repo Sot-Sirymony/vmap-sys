@@ -19,8 +19,8 @@
 > the page's content was, or above it. The menu and top bar stay. If the owner sees something else, a screenshot and
 > the page address are needed (D-120-5).
 >
-> **Document ID:** BRD_VMS_v120 · **Status:** Draft; decisions D-120-1 to D-120-5 are open, and building is not
-> approved · **Date:** 26 Dec 2026
+> **Document ID:** BRD_VMS_v120 · **Status:** Built, UAT to do. The product owner accepted D-120-1 to D-120-4 and asked
+> for all phases on 26 Dec 2026; D-120-5 is open · **Date:** 26 Dec 2026
 
 ---
 
@@ -64,6 +64,9 @@ Steps, Tasks, Dreams, Obstacles and Partners already show the skeleton only when
 | Today | `components/today/useTodayDay.ts` | The day is cleared when the sign-in is renewed; ordinary actions keep it | P-4 |
 | Who can help → Resources | `pages/HelpersPage.tsx` | The list is cleared and an open item is closed when the sign-in is renewed | P-4 |
 | Partner detail, Work Style | `pages/PartnerDetailPage.tsx`, `pages/WorkStylePage.tsx` | The whole page becomes a skeleton when the sign-in is renewed | P-4 |
+
+**Found when building (Phase 0).** Issue reports hid its list while reading again after a change, and Import / Export
+showed a page skeleton while importing. Both are fixed too.
 
 **About P-4.** The access token lasts 15 minutes and is renewed one minute before it ends
 (`context/AuthContext.tsx`). Many pages start their first load again whenever the token value changes. This is not
@@ -118,13 +121,13 @@ of language or a new release; server speed; offline use.
 
 ### 5.3 Decisions for the product owner
 
-| ID | Question | Recommendation |
+| ID | Question | Answer |
 |---|---|---|
-| D-120-1 | Should a saving button show a spinner as well as its words? | Yes: spinner and words, using the MUI button's `loading` state |
-| D-120-2 | What shows while a whole list or map is read again? | A thin progress line at the top of that list or map, only after 1 second |
-| D-120-3 | Should the screen change before the server answers? | No. A refused change would have to be taken back in front of the person |
-| D-120-4 | Is the sign-in renewal (P-4) part of this work? | Yes. Without it, pages still go blank from time to time |
-| D-120-5 | Is there a loader that says "fetching data" or covers the whole screen? | Owner to send a screenshot and the address if this BRD does not describe what they see |
+| D-120-1 | Should a saving button show a spinner as well as its words? | **Accepted.** Yes: spinner and words, using the MUI button's `loading` state |
+| D-120-2 | What shows while a whole list or map is read again? | **Accepted.** A thin progress line at the top of that list or map, only after 1 second |
+| D-120-3 | Should the screen change before the server answers? | **Accepted.** No. A refused change would have to be taken back in front of the person |
+| D-120-4 | Is the sign-in renewal (P-4) part of this work? | **Accepted.** Yes. Without it, pages still go blank from time to time |
+| D-120-5 | Is there a loader that says "fetching data" or covers the whole screen? | **Open.** Owner to send a screenshot and the address if this BRD does not describe what they see |
 
 ## 6. Functional Requirements
 
@@ -137,7 +140,7 @@ of language or a new release; server speed; offline use.
 | A change on one row or card (status, restore, move, tick) | A mark on that row or card; its controls are off until the answer | Page skeleton |
 | Archive or delete | "Archiving…" or "Deleting…" on the confirm button, or on the row when there is no dialog | Page skeleton |
 | A bulk action | Spinner on the bulk button | Page skeleton |
-| Reading a list or map again after a change | The old content stays; a progress line after 1 second (D-120-2) | Skeleton, empty state, "no results" |
+| Reading a list or map again after a change | The old content stays; a progress line after 1 second | Skeleton, empty state, "no results" |
 | Reading again fails | The old content stays, with an error message and **Try again** | A blank page |
 
 ### 6.2 WP1 Keep the content
@@ -199,13 +202,24 @@ Each is checked with the network slowed to about 3 seconds per request.
 | AC-120-06 | Open a page for the first time: its skeleton shows as before |
 | AC-120-07 | Sign out and sign in as another user: nothing of the first user is shown |
 
+## 8.1 As built
+
+- **Confirmed in the running app** before the change: Vision areas, Past reviews, Messages, the Vision Map overview and
+  Who can help showed a skeleton after a change. `frontend/e2e/keepContentV120.e2e.ts` checks these, the Timeline and a
+  saving button.
+- **WP3:** instead of changing each page, `AuthContext` gives pages the same token for as long as one sign-in lasts, and
+  `apiClient` sends the newest one in its place. A new sign-in gives a new token.
+- **FR-120-10, partly:** the bulk Status, Priority and Date menus keep their "Saving…" words without a spinner.
+- **Not checked by hand:** AC-120-02 by dragging a date, AC-120-04, the 20-minute wait of AC-120-05 (a test covers the
+  token), phone width, and the Khmer words.
+
 ## 9. Project Timeline and Deliverables
 
 ### Project Timeline
 
 | Phase | Work | Depends on |
 |---|---|---|
-| 0 | Confirm section 2.3 in the running app; try every other page with a slowed network and add what is found | D-120-1 to D-120-5 |
+| 0 | Confirm section 2.3 in the running app; try every other page with a slowed network and add what is found | Building approved |
 | 1 | WP1: `useCrudEntity`, then the pages (fixes what the owner reported) | Phase 0 |
 | 2 | WP2: button busy state and row marks | Phase 1 |
 | 3 | WP3: sign-in renewal | Phase 1 |
@@ -230,7 +244,7 @@ Each is checked with the network slowed to about 3 seconds per request.
 
 | Stakeholder | Role |
 |---|---|
-| Product owner | Answers D-120-1 to D-120-5, accepts the work |
+| Product owner | Answers D-120-5, accepts the work |
 | Frontend developer | Builds WP1 to WP3 |
 | Tester | Runs section 8 |
 

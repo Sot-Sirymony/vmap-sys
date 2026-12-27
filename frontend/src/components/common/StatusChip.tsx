@@ -1,5 +1,5 @@
-import Box from '@mui/material/Box';
-import { Circle, CircleAlert, CircleCheck, CircleDot, CirclePause, CircleSlash, Hourglass, OctagonX, type LucideIcon } from 'lucide-react';
+import './StateChip.css';
+import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CirclePause, CircleX, Clock, type LucideIcon } from 'lucide-react';
 import { useThemeSettings } from '../../context/ThemeModeContext';
 import type { StatusFamily } from '../../design/tokens';
 import { currentLanguage, tr } from '../../i18n/translate';
@@ -9,11 +9,11 @@ import { ICON_SIZE } from '../../design/sizes';
 
 /** BRD 25 §5.2 — one icon per meaning family, so status never rests on colour alone (D-25-5). */
 export const STATUS_ICONS: Record<StatusFamily, LucideIcon> = {
-  moving: CircleDot,
-  waiting: Hourglass,
-  blocked: OctagonX,
+  moving: CircleDashed,
+  waiting: Clock,
+  blocked: Ban,
   open: CircleAlert,
-  declined: CircleSlash,
+  declined: CircleX,
   done: CircleCheck,
   idle: Circle,
   held: CirclePause,
@@ -58,48 +58,39 @@ type StatusChipProps = {
   label?: string;
 };
 
-/**
- * BRD 25 §11 — the status chip: colour + icon + label, 24px high. It replaces
- * StatusBadge gradually; both read the same palette.
- */
-export function StatusChip({ status, variant = 'subtle', label }: StatusChipProps) {
+/** The colours of a status chip, in the current mode and contrast. */
+export function useStatusChipStyle() {
   const { settings, resolvedMode } = useThemeSettings();
-  const family = familyOf(status);
-  const Icon = STATUS_ICONS[family];
+  return (status: string, variant: 'subtle' | 'outline' = 'subtle') => {
+    const family = familyOf(status);
+    const dashed = family === 'held' ? 'dashed' : 'solid';
+    if (settings.highContrast) {
+      const tint = tintColors(statusColor(status.toUpperCase() as StatusToken, resolvedMode, true));
+      return {
+        family,
+        style: { backgroundColor: variant === 'outline' ? 'transparent' : tint.background, color: tint.text, borderColor: tint.border, borderStyle: dashed },
+      };
+    }
+    const bordered = variant === 'outline' || family === 'held';
+    return {
+      family,
+      style: {
+        backgroundColor: variant === 'outline' ? 'transparent' : `var(--st-${family}-bg)`,
+        color: `var(--st-${family}-fg)`,
+        ...(bordered ? { borderColor: `var(--st-${family}-fg)`, borderStyle: dashed } : {}),
+      },
+    };
+  };
+}
 
-  let background = variant === 'outline' ? 'transparent' : `var(--st-${family}-bg)`;
-  let color = `var(--st-${family}-fg)`;
-  let border = variant === 'outline' || family === 'held' ? `1px ${family === 'held' ? 'dashed' : 'solid'} var(--st-${family}-fg)` : '1px solid transparent';
-  if (settings.highContrast) {
-    const tint = tintColors(statusColor(status.toUpperCase() as StatusToken, resolvedMode, true));
-    background = variant === 'outline' ? 'transparent' : tint.background;
-    color = tint.text;
-    border = `1px solid ${tint.border}`;
-  }
-
+/** BRD 25 §11, restyled by V123 — the status chip: soft colour + icon + label. */
+export function StatusChip({ status, variant = 'subtle', label }: StatusChipProps) {
+  const chip = useStatusChipStyle()(status, variant);
+  const Icon = STATUS_ICONS[chip.family];
   return (
-    <Box
-      component="span"
-      data-status-family={family}
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 0.5,
-        height: 24,
-        px: 1,
-        borderRadius: 'var(--radius-pill)',
-        fontSize: 'var(--font-caption)',
-        lineHeight: 1,
-        fontWeight: 500,
-        whiteSpace: 'nowrap',
-        bgcolor: background,
-        color,
-        border,
-        verticalAlign: 'middle',
-      }}
-    >
-      <Icon size={ICON_SIZE.inline} strokeWidth={1.75} aria-hidden="true" />
+    <span className="state-chip" data-status-family={chip.family} style={chip.style}>
+      <Icon size={ICON_SIZE.control} strokeWidth={2} aria-hidden="true" />
       {label ?? statusLabel(status)}
-    </Box>
+    </span>
   );
 }

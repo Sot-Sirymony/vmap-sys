@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ProgressBar } from '../common/ProgressBar';
 import { tr } from '../../i18n/translate';
-import { progressTone } from '../../utils/progressTone';
 
 type Props = {
   /** The progress to show, 0 to 100. */
@@ -18,6 +17,8 @@ type Props = {
   custom?: boolean;
   /** Archived rows show their progress only. */
   readOnly?: boolean;
+  /** V122 (FR-122-05): the dream card says in words whether it is worked out or typed. */
+  inWords?: boolean;
   onSave: (percent: number) => Promise<void>;
   /** V38.13: removes the custom progress; the row follows its children again. */
   onUseAuto?: () => Promise<void>;
@@ -33,7 +34,7 @@ type Props = {
  * "Custom" and replaces the worked-out one until "Auto" is pressed.
  */
 export function ProgressCell({
-  value, title, workedOutFrom, custom = false, readOnly = false, onSave, onUseAuto,
+  value, title, workedOutFrom, custom = false, readOnly = false, inWords = false, onSave, onUseAuto,
 }: Readonly<Props>) {
   const shown = Math.round(value);
   const [draft, setDraft] = useState(String(shown));
@@ -113,17 +114,20 @@ export function ProgressCell({
     }
   }
 
-  const tone = progressTone(value);
+  // D-122-7: blue while under way, green when done. Lateness has its own word.
+  const done = shown >= 100 ? ' map-rail--done' : '';
   const isParent = workedOutFrom !== null;
+  let mark = custom ? <span className="map-rail-custom">{tr('Custom')}</span> : null;
+  if (inWords) mark = <span className="map-rail-words">{isParent && !custom ? tr('Worked out') : tr('Typed')}</span>;
   const editing = !readOnly && (!isParent || custom || opening);
 
   if (!editing) {
     return (
-      <div className="map-rail">
-        <ProgressBar value={value} colored />
+      <div className={`map-rail${done}`}>
+        <ProgressBar value={value} />
         <span className="map-rail-edit">
-          {custom && <span className="map-rail-custom">{tr('Custom')}</span>}
-          <span className={`map-rail-value progress-text--${tone}`}
+          {mark}
+          <span className="map-rail-value"
             title={isParent && !custom ? tr('Worked out from its {children}', { children: workedOutFrom }) : undefined}>
             {shown}%
           </span>
@@ -140,11 +144,11 @@ export function ProgressCell({
     );
   }
   return (
-    <div className="map-rail">
-      <ProgressBar value={value} colored />
+    <div className={`map-rail${done}`}>
+      <ProgressBar value={value} />
       <span className="map-rail-edit">
-        {custom && <span className="map-rail-custom">{tr('Custom')}</span>}
-        <label className={`map-rail-edit progress-text--${tone}`}>
+        {mark}
+        <label className="map-rail-edit">
           <input
             ref={inputRef}
             className="map-rail-input"

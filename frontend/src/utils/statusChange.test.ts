@@ -75,6 +75,14 @@ describe('undoStatusChange', () => {
     expect(goalApi.updateGoalStatus).not.toHaveBeenCalled();
   });
 
+  it('puts a parent back as Not started when the server has opened it again itself', async () => {
+    vi.mocked(stepApi.getStep).mockResolvedValue({ ...step, status: 'IN_PROGRESS' });
+    vi.mocked(goalApi.getGoal).mockResolvedValue({ ...goal, status: 'IN_PROGRESS' });
+    await undoStatusChange('t', { kind: 'TASK', before, after, parents: { step: { ...step, status: 'NOT_STARTED' }, goal } });
+    expect(stepApi.updateStepStatus).toHaveBeenCalledWith('t', 2, 'NOT_STARTED');
+    expect(goalApi.updateGoalStatus).not.toHaveBeenCalled();
+  });
+
   it('puts back a step and a goal', async () => {
     const stepDone = { ...step, status: 'COMPLETED' as const };
     vi.mocked(stepApi.getStep).mockResolvedValue(stepDone);

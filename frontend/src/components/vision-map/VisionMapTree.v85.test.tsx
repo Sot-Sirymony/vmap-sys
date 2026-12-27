@@ -149,7 +149,7 @@ describe('VisionMapTree on a phone (BRD 85)', () => {
 
   it('says how many rows a filter shows, with Clear (FR-85-23)', async () => {
     renderTree();
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Find in plan (title or code)' }), 'venue');
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Find in plan (title, code or owner)' }), 'venue');
     expect(await screen.findByText(/\d+ shown/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(screen.queryByText(/\d+ shown/)).not.toBeInTheDocument();

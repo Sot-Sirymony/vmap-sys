@@ -1,10 +1,11 @@
+import { useMemo } from 'react';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { archiveCharacter, createCharacter, listCharacter, updateCharacter } from '../api/growthApi';
-import { LogPage, type LogField, type Values } from '../components/growth/LogPage';
+import { archiveCharacter, createCharacter, listCharacter, restoreCharacter, updateCharacter } from '../api/growthApi';
+import { LogPage, type LogField, type LogFilter, type Values } from '../components/growth/LogPage';
 import { useI18n } from '../i18n/I18nContext';
 import { localDateIso } from '../utils/localDate';
 import type { CharacterEntry, CharacterRequest } from '../types/growth';
@@ -51,8 +52,16 @@ export function lastFourWeeks(entries: CharacterEntry[], today: string) {
 /** V66 (GS-FR-28) and V67 (GW-FR-06, GW-FR-07): a quality practised in a real situation. */
 export function CharacterLogPage() {
   const { t } = useI18n();
+  const filters = useMemo<LogFilter<CharacterEntry>[]>(() => [
+    { key: 'quality', label: t('Quality'), options: [...QUALITIES.map((quality) => ({ value: quality as string, label: t(quality) })), { value: OTHER, label: t('Other') }],
+      valueOf: (entry) => qualityOf(entry.quality) ?? OTHER },
+  ], [t]);
   return (
     <LogPage<CharacterEntry>
+      name="character"
+      whenToUse="character-log"
+      privacy="log"
+      filters={filters}
       title={t('Character Log')}
       subtitle={t('Notice the qualities you practise, one situation at a time')}
       addLabel={t('Log a moment')}
@@ -76,6 +85,7 @@ export function CharacterLogPage() {
       create={(token, values) => createCharacter(token, values as unknown as CharacterRequest)}
       update={(token, id, values) => updateCharacter(token, id, values as unknown as CharacterRequest)}
       archive={archiveCharacter}
+      restore={restoreCharacter}
       heading={(entry) => `${qualityOf(entry.quality) ? t(qualityOf(entry.quality) as string) : entry.quality}: ${entry.situation}`}
       summary={(entries) => <LastFourWeeks entries={entries} />}
       details={(entry) => (

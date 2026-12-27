@@ -103,6 +103,14 @@ public class TaskItemService {
 
     /** CLAUDE.md Core Business Rule 4: the new record belongs to one step, which must be the caller's own. */
     public TaskItemResponse createTask(TaskItemRequest request) {
+        return createTask(request, false);
+    }
+
+    /**
+     * The same for a row of a workbook. {@code keepStepStatus}: the workbook says that the step is
+     * Completed, so an unfinished task under it does not open it again.
+     */
+    public TaskItemResponse createTask(TaskItemRequest request, boolean keepStepStatus) {
         AppUser user = lookup.currentUser();
         VisionStep step = lookup.step(request.stepId());
         TaskItem entity = TaskItem.builder()
@@ -129,8 +137,12 @@ public class TaskItemService {
         applyPlannedWeek(entity, request.plannedWeek());
         TaskItem saved = taskItemRepository.save(entity);
         statusHistory.record(saved, null);
-        progress.recalculateStep(step);
+        progress.recalculateStepAfterOpening(step, keepStepStatus || !isOpen(saved) ? 0 : 1);
         return mapper.toResponse(saved);
+    }
+
+    private static boolean isOpen(TaskItem task) {
+        return !task.isArchived() && task.getStatus() != WorkStatus.COMPLETED;
     }
 
     @Cacheable(CacheConfig.TASK_CACHE)
@@ -149,8 +161,9 @@ public class TaskItemService {
                 request.status(), progress.normalizeProgress(request.progressPercent()), request.estimatedHours(),
                 request.actualHours(), request.blockerReason(), request.nextAction(), request.energyDemand()), clock);
         statusHistory.record(entity, statusBefore);
+        boolean arrived = statusBefore == WorkStatus.COMPLETED || !oldStep.getId().equals(entity.getStep().getId());
         progress.recalculateStep(oldStep);
-        progress.recalculateStep(entity.getStep());
+        progress.recalculateStepAfterOpening(entity.getStep(), arrived && isOpen(entity) ? 1 : 0);
         if (!oldStep.getId().equals(entity.getStep().getId())) {
             obstacleAnchorSync.afterTaskMoved(entity);
         }
@@ -165,12 +178,17 @@ public class TaskItemService {
 
     /** V17 BL-FR-27: a move out of Blocked may carry a "What changed?" note for the progress log. */
     public TaskItemResponse updateTaskStatus(Long id, WorkStatus status, @Nullable String changeNote) {
+        return updateTaskStatus(id, status, changeNote, null);
+    }
+
+    /** V122 (FR-122-21): the same change with the progress that goes with it, such as Not started at 0%. */
+    public TaskItemResponse updateTaskStatus(Long id, WorkStatus status, @Nullable String changeNote, @Nullable BigDecimal progressPercent) {
         TaskItem entity = lookup.task(id);
         BigDecimal progressBefore = entity.getProgressPercent();
         WorkStatus statusBefore = entity.getStatus();
-        entity.changeStatus(status, clock);
+        entity.changeStatus(status, progressPercent == null ? null : progress.normalizeProgress(progressPercent), clock);
         statusHistory.record(entity, statusBefore);
-        progress.recalculateStep(entity.getStep());
+        progress.recalculateStepAfterOpening(entity.getStep(), statusBefore == WorkStatus.COMPLETED && isOpen(entity) ? 1 : 0);
         logChange(entity, progressBefore, changeNoteFor(statusBefore, entity, changeNote));
         return mapper.toResponse(entity);
     }
@@ -238,7 +256,7 @@ public class TaskItemService {
             archiveCascade.archiveTask(original, null);
             saveLog(original, original.getProgressPercent(), note);
         }
-        progress.recalculateStep(step);
+        progress.recalculateStepAfterOpening(step, count);
         return new TaskSplitResponse(created.stream().map(mapper::toResponse).toList(), mapper.toResponse(original));
     }
 

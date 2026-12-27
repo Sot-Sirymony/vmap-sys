@@ -147,8 +147,8 @@ describe('GetHelpDialog (BRD 39)', { timeout: 30000 }, () => {
     }));
 
     const summary = await screen.findByRole('status');
-    expect(within(summary).getByRole('link', { name: 'Obstacle: Not sure how to write methods' })).toHaveAttribute('href', '/obstacles?edit=44');
-    expect(within(summary).getByRole('link', { name: '1 helper on it' })).toHaveAttribute('href', '/helpers?obstacleId=44');
+    expect(within(summary).getByRole('link', { name: 'Obstacle: Not sure how to write methods' })).toHaveAttribute('href', '/obstacles/44');
+    expect(within(summary).getByRole('link', { name: '1 helper on it' })).toHaveAttribute('href', '/obstacles/44');
     expect(within(summary).getByText(/Message to Dr Lina: Could you help with Not sure how to write methods\?/)).toBeInTheDocument();
     expect(within(summary).getByRole('link', { name: 'Dr Lina is now Contacted' })).toBeInTheDocument();
     expect(within(summary).getByRole('link', { name: /Follow-up task: Follow up: Help/ })).toHaveAttribute('href', '/tasks/77');

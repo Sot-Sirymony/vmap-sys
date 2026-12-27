@@ -12,7 +12,6 @@ import { useKhmerMissing } from './hooks/useKhmerMissing';
 import { useLoadAhead } from './hooks/useLoadAhead';
 import { AuthLayout } from './layouts/AuthLayout';
 import { LoginPage } from './pages/LoginPage';
-import { RegisterPage } from './pages/RegisterPage';
 
 // The authenticated pages are code-split: each becomes its own chunk loaded on
 // navigation, instead of everything shipping in one bundle. This is what keeps
@@ -22,6 +21,8 @@ import { RegisterPage } from './pages/RegisterPage';
 // is lazy() that can load a file again after a failure.
 // V100 (NFR-100-01): the menu and top bar too; the sign-in page does not need them.
 // Only for someone signed in, so the sign-in page does not carry it (NFR-100-01).
+// V100 (NFR-100-01): most visits to the sign-in page never create an account.
+const RegisterPage = lazyPart(() => import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })));
 const StartOnToday = lazyPart(() => import('./components/today/StartOnToday').then((m) => ({ default: m.StartOnToday })));
 const AppLayout = lazyPart(() => import('./components/layout/AppLayout').then((m) => ({ default: m.AppLayout })));
 const DashboardPage = lazyPart(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
@@ -70,6 +71,8 @@ const StreamlineStartPage = lazyPart(() => import('./pages/StreamlineListPage').
 const StreamlineReviewPage = lazyPart(() => import('./pages/StreamlineReviewPage').then((m) => ({ default: m.StreamlineReviewPage })));
 const InsightsPage = lazyPart(() => import('./pages/InsightsPage').then((m) => ({ default: m.InsightsPage })));
 const IssueReportsPage = lazyPart(() => import('./pages/IssueReportsPage').then((m) => ({ default: m.IssueReportsPage })));
+const ReviewReadPage = lazyPart(() => import('./pages/ReviewReadPage').then((m) => ({ default: m.ReviewReadPage })));
+const SharedByMePage = lazyPart(() => import('./pages/SharedByMePage').then((m) => ({ default: m.SharedByMePage })));
 const ImportExportPage = lazyPart(() => import('./pages/ImportExportPage').then((m) => ({ default: m.ImportExportPage })));
 const AppearanceSettingsPage = lazyPart(() => import('./pages/AppearanceSettingsPage').then((m) => ({ default: m.AppearanceSettingsPage })));
 const ForgotPasswordPage = lazyPart(() => import('./pages/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })));
@@ -139,7 +142,7 @@ export function App() {
       <LanguageSync />
       <Routes>
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/register" element={<Suspense fallback={<Loading />}><RegisterPage /></Suspense>} />
         {/* Public: recovery is for users who cannot sign in. */}
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -220,6 +223,7 @@ export function App() {
             <Route path="/reviews" element={<ReviewsPage />} />
             {/* V81 (FR-81-24, D-81-6): every past review; /reviews without a type opens it. */}
             <Route path="/reviews/history" element={<ReviewsHistoryPage />} />
+            <Route path="/reviews/:reviewId" element={<ReviewReadPage />} />
             {/* V27: the Streamline review (BRD 27). */}
             <Route path="/streamline" element={<StreamlineListPage />} />
             <Route path="/streamline/new" element={<StreamlineStartPage />} />
@@ -227,6 +231,7 @@ export function App() {
             <Route path="/insights" element={<InsightsPage />} />
             <Route path="/issue-reports" element={<IssueReportsPage />} />
             <Route path="/import-export" element={<ImportExportPage />} />
+            <Route path="/shared-by-me" element={<SharedByMePage />} />
             {/* FR-39.5 */}
             <Route path="/settings/appearance" element={<AppearanceSettingsPage />} />
             <Route path="/settings/module-content" element={<ModuleContentPage />} />

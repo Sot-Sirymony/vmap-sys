@@ -1,6 +1,6 @@
+import { useGo } from '../in-place/useGo';
 import { useEffect, useState } from 'react';
 import { aiOnFor } from '../ai/aiFocus';
-import { useNavigate } from 'react-router';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -59,7 +59,7 @@ export function ObstacleHelpers({
   token, obstacleId, obstacleType, read, apply, chosenHelperIds, onAddHelper, onHelperCreated, helpersFull,
 }: Readonly<Props>) {
   const { language } = useI18n();
-  const navigate = useNavigate();
+  const go = useGo();
   const [aiOn, setAiOn] = useState(false);
   const [busy, setBusy] = useState<ObstacleHelpMode | null>(null);
   const [error, setError] = useState('');
@@ -173,7 +173,7 @@ export function ObstacleHelpers({
     if (task.description) {
       params.set('description', task.description);
     }
-    navigate(`/tasks?${params.toString()}`);
+    go(`/tasks?${params.toString()}`);
   }
 
   return (

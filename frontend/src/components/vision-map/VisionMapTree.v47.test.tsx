@@ -74,10 +74,10 @@ describe('VisionMapTree: an easier, faster, clearer Tree (BRD 47)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows no empty add fields and no tick boxes, only one + Add link per parent (AC-47-01)', () => {
+  it('shows no empty add fields and no select boxes, only one + Add link per parent (AC-47-01)', () => {
     renderTree();
     expect(screen.queryByRole('textbox', { name: /^New (goal|step|task) title$/ })).not.toBeInTheDocument();
-    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    expect(screen.queryAllByRole('checkbox', { name: /^Select/ })).toHaveLength(0);
     expect(tool('Add goal to Become a researcher')).toBeInTheDocument();
     expect(tool('Add step to Prepare one concept note')).toBeInTheDocument();
     expect(tool('Add task to Search literature')).toBeInTheDocument();
@@ -85,9 +85,9 @@ describe('VisionMapTree: an easier, faster, clearer Tree (BRD 47)', () => {
     // An empty goal keeps its nudge, with the link inside it.
     expect(screen.getByText('No steps yet — what has to happen, in order, to reach this goal?').closest('.map-nudge'))
       .toContainElement(tool('Add step to Learn AI research tools'));
-    // The tick box shows on hover (FR-47-08).
+    // V122 (FR-122-23): select boxes are there only in Select, not on hover.
     fireEvent.mouseEnter(item('Search literature'));
-    expect(screen.getByRole('checkbox', { name: 'Select Search literature' })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Select Search literature' })).not.toBeInTheDocument();
   });
 
   it('sums up the plan on the dream row and marks late and blocked rows in words (AC-47-06)', () => {
@@ -139,7 +139,7 @@ describe('VisionMapTree: an easier, faster, clearer Tree (BRD 47)', () => {
 
   it('finds a task by title or code, shows its parents, and Esc restores the Tree (AC-47-04, AC-47-05)', async () => {
     renderTree();
-    const find = screen.getByRole('searchbox', { name: 'Find in plan (title or code)' });
+    const find = screen.getByRole('searchbox', { name: 'Find in plan (title, code or owner)' });
     await userEvent.type(find, 'venue');
     expect(screen.getByText('1 of 1')).toBeInTheDocument();
     expect(screen.getByText('1 match(es)')).toBeInTheDocument();
@@ -298,7 +298,8 @@ describe('VisionMapTree: an easier, faster, clearer Tree (BRD 47)', () => {
   it('shows and announces Saved after a rename (AC-47-14)', async () => {
     vi.mocked(stepApi.updateStep).mockResolvedValue(literature);
     renderTree();
-    await userEvent.dblClick(screen.getByText('Search literature', { selector: '.map-title' }));
+    item('Search literature').focus();
+    await userEvent.keyboard('{Enter}');
     await userEvent.type(screen.getByRole('textbox', { name: 'Rename' }), ' (PubMed first){Enter}');
     expect(stepApi.updateStep).toHaveBeenCalledWith('token', 20, expect.objectContaining({ title: 'Search literature (PubMed first)' }));
     expect(await within(item('Search literature')).findByText('Saved')).toBeInTheDocument();
@@ -326,7 +327,7 @@ describe('VisionMapTree: an easier, faster, clearer Tree (BRD 47)', () => {
     renderTree();
     item('Prepare one concept note').focus();
     await userEvent.keyboard('/');
-    expect(screen.getByRole('searchbox', { name: 'Find in plan (title or code)' })).toHaveFocus();
+    expect(screen.getByRole('searchbox', { name: 'Find in plan (title, code or owner)' })).toHaveFocus();
     item('Prepare one concept note').focus();
     await userEvent.keyboard('s');
     expect(isOn('Select')).toBe(true);
@@ -396,7 +397,7 @@ describe('VisionMapTree: an easier, faster, clearer Tree (BRD 47)', () => {
       addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
     }));
     renderTree();
-    expect(screen.getByRole('searchbox', { name: 'Find in plan (title or code)' })).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Find in plan (title, code or owner)' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Needs attention' })).not.toBeInTheDocument();
     await userEvent.click(tool('Filters'));
     await userEvent.click(screen.getByRole('menuitemcheckbox', { name: /Needs attention/ }));

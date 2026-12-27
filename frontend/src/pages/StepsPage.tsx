@@ -1,9 +1,11 @@
+import { useGo } from '../components/in-place/useGo';
+import { usePageParams } from '../components/in-place/formLayer';
 import { FormEvent, useEffect, useState } from 'react';
 import { isInView, offered } from '../utils/visibility';
 import { RecordCode } from '../components/common/RecordCode';
 import { RelativeDate } from '../components/common/RelativeDate';
 import { StepsIcon } from '../components/common/concept-icons';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, } from 'react-router';
 import { listDreams } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
 import { archiveIdealPartnerProfile, createIdealPartnerProfile, listIdealPartnerProfiles, updateIdealPartnerProfile } from '../api/idealPartnerProfileApi';
@@ -76,6 +78,7 @@ export function StepsPage() {
   const { token, user } = useAuth();
   const latestStreamline = useLatestStreamline(token);
   const navigate = useNavigate();
+  const go = useGo();
   const crud = useCrudEntity<VisionStep, VisionStepRequest>({
     token,
     entityLabel: 'steps',
@@ -115,7 +118,7 @@ export function StepsPage() {
     complex: filterComplexOnly,
   } = list.filters;
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = usePageParams();
   const [autoOpenCreate, setAutoOpenCreate] = useState(false);
   const [parents, setParents] = useState<ParentsState>('loading');
   const [createOpen, setCreateOpen] = useState(false);
@@ -460,14 +463,14 @@ export function StepsPage() {
         visibility={{ kind: 'STEP', record: step, onChanged: () => crud.reload() }}
         onEdit={() => startEdit(step)}
         onArchive={() => (step.createdPartnerId ? Promise.resolve(setArchiveAsk(step)) : crud.archive(step.id))}
-        onRestore={() => void crud.restore(step.id)}
+        onRestore={() => crud.restore(step.id)}
         onDeletePermanently={() => crud.permanentlyDelete(step.id)}
         confirmDelete={() => deleteQuestion(token ?? '', 'STEP', step)}
         archived={step.archived}
         confirmArchive={() => archiveQuestion(token ?? '', 'STEP', step)}
         extraActions={[
           { label: tr('View tasks'), onClick: () => navigate(`/tasks?stepId=${step.id}`) },
-          { label: tr('Add task'), onClick: () => navigate(`/tasks?create=task&parent=${step.id}`) },
+          { label: tr('Add task'), onClick: () => go(`/tasks?create=task&parent=${step.id}`) },
           ...(!step.archived ? [{ label: tr('Backup path and week'), onClick: () => setPathStep(step) }] : []),
           // V27 SR-FR-11: trim this step's tasks.
           ...(!step.archived ? [{ label: tr('Streamline'), onClick: () => navigate(`/streamline/new?stepId=${step.id}&from=PLAN`) }] : []),
@@ -663,7 +666,7 @@ export function StepsPage() {
           parentFirst.forget();
         }} />
       )}
-      {crud.loading && crud.items.length === 0 && <Loading variant="table" />}
+      {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
       <ListToolbar list={list} select={viewMode === 'list' ? phoneSelect : undefined} entityLabel="steps" results={filteredSteps.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
@@ -717,7 +720,7 @@ export function StepsPage() {
           columns={Object.entries(workStatusLabels).map(([value, label]) => ({ value: value as WorkStatus, label }))}
           statusOf={(step) => step.status}
           entityLabel="steps"
-          onMove={(step, nextStatus) => void handleMove(step, nextStatus)}
+          onMove={(step, nextStatus) => handleMove(step, nextStatus)}
           cardClassName={(step) => (isOverdue(step.targetDate, step.status) ? 'list-card--overdue' : '')}
           renderCard={(step) => (
             <>

@@ -185,6 +185,11 @@ public class AppUser extends BaseAuditableEntity {
     @Column(name = "sidebar_preferences", columnDefinition = "TEXT")
     private String sidebarPreferences;
 
+    /** V126 (FR-126-10): the sidebar is hidden on computer screens. */
+    @Column(name = "sidebar_hidden", nullable = false)
+    @Builder.Default
+    private boolean sidebarHidden = false;
+
     /** V68 (GM-FR-12): the Monday "Plan your week" reminder, off by default. */
     @Column(name = "reminder_plan_week", nullable = false)
     @Builder.Default
@@ -241,8 +246,8 @@ public class AppUser extends BaseAuditableEntity {
 
     // FR-39.6: appearance preferences live on the account so a chosen look
     // follows the user across browsers and devices. Every field is non-null
-    // with the same default the frontend has used since FR-18, so a user who
-    // never opens the Appearance settings behaves exactly as before. The
+    // with the same default as the frontend. V127: a new account starts in
+    // Light, whatever the device is set to. The
     // @Builder.Default values matter: AuthService creates users through the
     // builder, and without them a new user would be saved with nulls against
     // NOT NULL columns.
@@ -250,12 +255,12 @@ public class AppUser extends BaseAuditableEntity {
     @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "theme_preset", nullable = false, length = 40)
-    private ThemePreset themePreset = ThemePreset.FLUENT_SYSTEM;
+    private ThemePreset themePreset = ThemePreset.FLUENT_LIGHT;
 
     @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "theme_mode", nullable = false, length = 20)
-    private ThemeMode themeMode = ThemeMode.SYSTEM;
+    private ThemeMode themeMode = ThemeMode.LIGHT;
 
     @Builder.Default
     @Enumerated(EnumType.STRING)

@@ -31,7 +31,7 @@ function keep(address: string, top: number) {
  * kept per step of the browser history, in this tab only. The list loads after the page opens, so
  * the place is reached as soon as the page is long enough, unless the person has begun to scroll.
  */
-export function useScrollMemory() {
+export function useScrollMemory(remembers = true) {
   const { key, pathname } = useLocation();
   const arrivedBy = useNavigationType();
   const address = `${pathname}#${key}`;
@@ -47,15 +47,16 @@ export function useScrollMemory() {
   }, [address]);
 
   useEffect(() => {
+    if (!remembers) return undefined;
     const remember = () => {
       if (!returning.current) keep(current.current, window.scrollY);
     };
     window.addEventListener('scroll', remember, { passive: true });
     return () => window.removeEventListener('scroll', remember);
-  }, []);
+  }, [remembers]);
 
   useEffect(() => {
-    const top = arrivedBy === NavigationType.Pop ? places().find(([kept]) => kept === address)?.[1] : undefined;
+    const top = remembers && arrivedBy === NavigationType.Pop ? places().find(([kept]) => kept === address)?.[1] : undefined;
     if (!top) return;
     returning.current = true;
     const stop = () => {

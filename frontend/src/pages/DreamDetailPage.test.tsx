@@ -335,8 +335,9 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
   it('switches to another dream from the picker', async () => {
     renderMap('/dreams/1');
     await screen.findByRole('tree');
-    await userEvent.click(screen.getByRole('combobox', { name: 'Dream' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Run a marathon' }));
+    // V122 (FR-122-02): the title in the dream card opens the list.
+    await userEvent.click(screen.getByRole('button', { name: /choose another dream$/ }));
+    await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Run a marathon' }));
     expect(currentLocation()).toBe('/dreams/2');
   });
 
@@ -383,9 +384,7 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
     const timeline = within(await screen.findByRole('region', { name: 'Timeline of Become a researcher' }));
     expect(timeline.getByRole('button', { name: /^Goal G-001 Prepare one concept note/ })).toBeInTheDocument();
     expect(timeline.getByRole('button', { name: /^Step S-001 Search literature/ })).toBeInTheDocument();
-    // Tasks start folded under their step.
-    expect(timeline.queryByRole('button', { name: /^Task T-001/ })).not.toBeInTheDocument();
-    await userEvent.click(timeline.getByRole('button', { name: 'Expand Search literature' }));
+    // V124 (FR-124-10): open down to the tasks, as on the Map.
     expect(timeline.getByRole('button', { name: /^Task T-001 Search PubMed/ })).toBeInTheDocument();
     expect(localStorage.getItem('vision-map:dream-view')).toBe('"timeline"');
 
@@ -426,10 +425,34 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
   it('opens the Timeline tab from a dream’s Timeline, focused on that dream (TL-FR-03, FR-49-01)', async () => {
     renderMap('/dreams/1');
     await screen.findByRole('tree');
-    expect(screen.queryByRole('button', { name: 'See with other dreams' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('link', { name: 'Timeline' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'See with other dreams' }));
-    expect(currentLocation()).toBe('/vision-map/timeline?focus=1');
+    // V124 (FR-124-01, FR-124-03): the dream card stands above the Timeline too; its title leads to all dreams.
+    await userEvent.click(await screen.findByRole('button', { name: 'Needs attention' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Become a researcher: choose another dream' }));
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'All dreams' }));
+    expect(currentLocation()).toBe('/vision-map/timeline?focus=1&quick=attention');
+  });
+
+  it('keeps Find, the quick filters and the density between Map and Timeline (FR-124-30, AC-124-12)', async () => {
+    renderMap('/dreams/1');
+    await screen.findByRole('tree');
+    await userEvent.type(screen.getByRole('searchbox'), 'pubmed');
+    await userEvent.click(screen.getByRole('button', { name: 'Needs attention' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Timeline' }));
+    await screen.findByRole('region', { name: 'Timeline of Become a researcher' });
+    expect(screen.queryByRole('tree')).not.toBeInTheDocument();
+    expect(screen.getByRole('searchbox')).toHaveValue('pubmed');
+    expect(screen.getByRole('button', { name: 'Needs attention' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('link', { name: 'Map' }));
+    expect(screen.getByRole('searchbox')).toHaveValue('pubmed');
+  });
+
+  it('adds a goal from the card on the Timeline (FR-124-04)', async () => {
+    renderMap('/dreams/1?view=timeline');
+    await screen.findByRole('region', { name: 'Timeline of Become a researcher' });
+    const card = screen.getByRole('group', { name: 'Become a researcher' });
+    await userEvent.click(within(card).getByRole('button', { name: 'Add goal' }));
+    expect(await screen.findByRole('dialog', { name: 'Add a goal · Become a researcher' })).toBeInTheDocument();
   });
 
   it('opens the record named in the link from a timeline bar, then forgets it (TL-FR-27)', async () => {
@@ -448,7 +471,8 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
       const tools = within(await screen.findByRole('toolbar', { name: 'Tree tools' }));
       expect(tools.getAllByRole('button').map((button) => button.textContent?.trim()))
         .toEqual(['Needs attention', 'Due this week', 'Filters (1)', 'View']);
-      expect(screen.getByRole('combobox', { name: 'Dream' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /choose another dream$/ })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'All dreams' })).toHaveAttribute('href', '/vision-map?priority=HIGH');
       expect(screen.queryByRole('combobox', { name: 'Status' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Management report' })).not.toBeInTheDocument();
 

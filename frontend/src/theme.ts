@@ -563,7 +563,7 @@ export function matchPreset(mode: 'light' | 'dark' | 'system', accent: AccentId,
 const PALETTE_CONTRAST_TEXT = grey[800];
 
 /** Buttons are pills in every interface style (docs/Optimize Appearance/button.md). */
-export const BUTTON_RADIUS = '9999px';
+export const BUTTON_RADIUS = 'var(--radius-button)';
 
 /** BRD 41 D-41-8: the shared selected and focus-visible treatment for list rows. */
 const SELECTION_AND_FOCUS = {
@@ -983,6 +983,18 @@ export function effectiveFontStack(font: FontFamilyId, style: InterfaceStyleId):
     return styleStack;
   }
   return fontStack(font);
+}
+
+/** V123 (D-123-3): the fonts an account has when the person has not picked one. */
+const DEFAULT_FONTS: readonly FontFamilyId[] = ['system', 'nunitoSans'];
+
+/** V123 (FR-123-03): buttons are set in Inter; a font the person picked wins. Khmer keeps Noto Sans Khmer. */
+export function buttonsUseInter(font: FontFamilyId): boolean {
+  return DEFAULT_FONTS.includes(font);
+}
+
+export function buttonFontStack(font: FontFamilyId, style: InterfaceStyleId): string {
+  return buttonsUseInter(font) ? `"Inter Variable", ${SYSTEM_STACK}` : effectiveFontStack(font, style);
 }
 
 /** BRD 43 (D-43-4): the stack headings use, with the same Tracker rule for System default. */
@@ -1509,11 +1521,10 @@ export function createAppTheme({
     components: {
       // MUI's contained Button defaults to uppercase text + a drop shadow;
       // the current design is flat, sentence-case, and semibold.
-      // Button design system (docs/Optimize Appearance/button.md): a pill
-      // shape and four states (normal, hover, pressed, disabled) for each of
-      // the filled, outline and text variants. A left icon is the filled
-      // variant with `startIcon`. Colours come from the user's accent, not a
-      // fixed blue, so the accent picker and the contrast floors still apply.
+      // Button design system (BRD V123): 10px corners, 41px high (44px for a
+      // finger), 14px semibold, and four states (normal, hover, pressed,
+      // disabled) for the filled, outline and text variants. Colours come from
+      // the user's accent, so the accent picker and contrast floors still apply.
       MuiButton: {
         defaultProps: { disableElevation: true },
         styleOverrides: {
@@ -1525,23 +1536,28 @@ export function createAppTheme({
             // Outline and text buttons in a neutral colour use body text, not
             // the pale `secondary` fill, which is unreadable as text.
             const neutral = ownerState.color !== 'primary' && ownerState.color !== 'error';
-            const ring = `0 0 0 4px ${alpha(tone.main, dark ? 0.35 : 0.22)}`;
-            const disabledFill = dark ? grey[800] : grey[200];
-            const disabledText = dark ? grey[600] : grey[400];
+            const rest = `0 1px 2px ${alpha(tone.main, 0.2)}`;
+            // V123: a disabled button stays readable.
+            const disabledFill = dark ? grey[800] : '#eef1f6';
+            const disabledText = dark ? grey[500] : '#647187';
             const base = {
               textTransform: 'none' as const,
-              fontWeight: 500,
+              fontFamily: 'var(--font-button, inherit)',
+              fontWeight: 600,
+              lineHeight: 1.2,
               borderRadius: shape.buttonRadius,
               paddingInline: 16,
-              transition: 'background-color 150ms ease, box-shadow 150ms ease, color 150ms ease, border-color 150ms ease',
-              '&:focus-visible': { outline: `2px solid ${tone.main}`, outlineOffset: 2 },
+              transition: 'background-color 150ms ease, box-shadow 150ms ease, color 150ms ease, border-color 150ms ease, transform 120ms ease',
+              '&:active:not(.Mui-disabled)': { transform: 'translateY(1px)' },
+              '&:focus-visible': { outline: `3px solid ${tone.main}`, outlineOffset: 3 },
             };
             if (ownerState.variant === 'contained') {
               return {
                 ...base,
                 backgroundColor: tone.main,
                 color: tone.contrast,
-                '&:hover': { backgroundColor: tone.main, boxShadow: ring },
+                boxShadow: rest,
+                '&:hover': { backgroundColor: `color-mix(in srgb, ${tone.main} 86%, #000000)`, boxShadow: rest },
                 '&:active': { backgroundColor: tone.pressed, boxShadow: 'none' },
                 '&.Mui-disabled': { backgroundColor: disabledFill, color: disabledText, boxShadow: 'none' },
               };
@@ -1582,6 +1598,7 @@ export function createAppTheme({
             const textColour = neutral ? tokens.foreground : tone.main;
             return {
               ...base,
+              fontFamily: 'var(--font-button, inherit)',
               paddingInline: 12,
               color: textColour,
               '&:hover': { backgroundColor: alpha(textColour, 0.1) },
@@ -1590,10 +1607,11 @@ export function createAppTheme({
             };
           },
           // The left icon reads as a small badge beside the label.
-          startIcon: { marginRight: 6, '& > *:nth-of-type(1)': { fontSize: '1.05em' } },
+          startIcon: { marginRight: 8, '& > *:nth-of-type(1)': { fontSize: '1.2em' } },
+          endIcon: { marginLeft: 8, '& > *:nth-of-type(1)': { fontSize: '1.2em' } },
           // V105 (FR-105-03): the type tokens, which never go below the smallest size.
-          sizeSmall: { minHeight: 32, paddingBlock: 4, fontSize: 'var(--font-meta)' },
-          sizeMedium: { minHeight: 38, paddingBlock: 6, fontSize: 'var(--font-body-sm)' },
+          sizeSmall: { minHeight: 41, paddingBlock: 4, fontSize: 'var(--font-body-sm)', '@media (pointer: coarse), (max-width: 599.95px)': { minHeight: 44 } },
+          sizeMedium: { minHeight: 41, paddingBlock: 6, fontSize: 'var(--font-body-sm)', '@media (pointer: coarse), (max-width: 599.95px)': { minHeight: 44 } },
           sizeLarge: { minHeight: 46, paddingBlock: 8, fontSize: '1rem' },
         },
       },

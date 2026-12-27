@@ -7,7 +7,6 @@ import Select from '@mui/material/Select';
 import { useThemeSettings } from '../../../context/ThemeModeContext';
 import { tr } from '../../../i18n/translate';
 import { statusColor, type StatusToken } from '../../../theme';
-import { progressToneLegend } from '../../../utils/progressTone';
 import { StatusBadge } from '../../common/StatusBadge';
 import { tintColors } from '../../common/TintedChip';
 import type { Attention } from './treeModel';
@@ -73,7 +72,7 @@ export function RowStatus({ value, dreamRow, title, archived, onChange }: {
   );
 }
 
-/** V29 AR-FR-07, FR-47-08: the row's tick box, shown in Select mode or on hover and focus. */
+/** V29 AR-FR-07, FR-47-08: the square box that selects a row, shown in Select mode only (FR-122-23). */
 export function SelectBox({ title, checked, onChange }: { title: string; checked: boolean; onChange: (checked: boolean) => void }) {
   return (
     <Checkbox
@@ -109,6 +108,7 @@ export function AttentionMarkers({ late, blocked, below }: { late: boolean; bloc
 /** FR-47-13: "Saved" for a moment, or what went wrong and Try again, on the row. */
 export function RowFeedbackLine({ feedback, onDismiss }: { feedback?: RowFeedback; onDismiss: () => void }) {
   if (!feedback) return null;
+  if (feedback.kind === 'saving') return <span className="map-saved" role="status">{tr('Saving…')}</span>;
   if (feedback.kind === 'saved') {
     return (
       <span className="map-saved" aria-hidden="true">
@@ -158,16 +158,12 @@ export function MapNudge({ children, emphasis = false, action }: { children: Rea
   );
 }
 
-/** What the progress colours mean. The colour always sits next to its number. */
+/** What the progress colours mean (D-122-7). The colour always sits next to its number. */
 export function ProgressLegend() {
   return (
     <ul className="progress-legend" aria-label={tr('Progress colours')}>
-      {progressToneLegend().map((item) => (
-        <li key={item.tone}>
-          <span className={`progress-legend-dot progress-dot--${item.tone}`} aria-hidden="true" />
-          {item.label} <span className="progress-legend-range">{item.range}</span>
-        </li>
-      ))}
+      <li><span className="progress-legend-dot map-legend-dot" aria-hidden="true" />{tr('Under way')} <span className="progress-legend-range">0–99%</span></li>
+      <li><span className="progress-legend-dot progress-dot--done" aria-hidden="true" />{tr('Done')} <span className="progress-legend-range">100%</span></li>
     </ul>
   );
 }
@@ -205,30 +201,24 @@ export function DreamSummary({ counts, hasTasks, onShow }: {
   );
 }
 
-/** The row's title: double-click (or Enter on the row) renames it in place. */
-export function RowTitle({ title, find, archived, editing, value, onStart, onChange, onSave, onCancel, onOpen }: {
+/** The row's title: a press opens the record (V122, FR-122-25); Enter on the row, or Rename in ⋮, renames it in place. */
+export function RowTitle({ title, find, archived, editing, value, onChange, onSave, onCancel, onOpen }: {
   title: string;
   find: string;
   archived: boolean;
   editing: boolean;
   value: string;
-  onStart: () => void;
   onChange: (value: string) => void;
   onSave: () => void;
   onCancel: () => void;
-  /** V85 (FR-85-16): set on a phone, where a tap on the title opens the record. */
-  onOpen?: () => void;
+  onOpen: () => void;
 }) {
-  if (onOpen && !editing) {
+  if (!editing) {
     return (
       <button type="button" className={`map-title map-title-open${archived ? ' map-title--archived' : ''}`} onClick={onOpen}>
         <Highlight text={title} find={find} />
       </button>
     );
-  }
-  if (archived) return <span className="map-title map-title--archived"><Highlight text={title} find={find} /></span>;
-  if (!editing) {
-    return <span className="map-title" onDoubleClick={onStart}><Highlight text={title} find={find} /></span>;
   }
   return (
     <input

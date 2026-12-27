@@ -187,7 +187,7 @@ describe('Build my plan, V57 step 2 Inner blockers', () => {
     expect(await screen.findByText(/^Your last check was on .*, more than three months ago\.$/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Take it again' }));
     expect(screen.getByRole('button', { name: 'See my result' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'More about the six chains' })).toHaveAttribute('href', '/assessment?from=build&dreamId=9');
+    expect(screen.getByRole('link', { name: 'More about the six barriers' })).toHaveAttribute('href', '/assessment?from=build&dreamId=9');
   });
 
   it('lets a returning user pass in one tap, or look again (FR-57-14, Q-57-6, AC-57-10)', async () => {

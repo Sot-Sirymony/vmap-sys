@@ -1,0 +1,22 @@
+/* V108 (FR-108-29): a shared plan on paper is the list, upright, with no goal cut in two where it fits on one page. */
+.shared-plan__paper-only {
+  display: none;
+}
+
+@media print {
+  .shared-plan__paper-only {
+    display: block;
+  }
+
+  .shared-plan {
+    page: shared-plan;
+  }
+
+  .shared-plan__goal {
+    break-inside: avoid;
+  }
+
+  @page shared-plan {
+    size: portrait;
+  }
+}

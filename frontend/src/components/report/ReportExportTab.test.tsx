@@ -63,6 +63,17 @@ describe('Management Report export tab (V18 MR-FR-15)', () => {
     expect(onDownloaded).toHaveBeenCalledTimes(1);
   });
 
+  it('fr125_30: offers HTML for a final report only', async () => {
+    const blob = new Blob(['<!doctype html>']);
+    const download = vi.fn().mockResolvedValue({ blob, fileName: 'report.html' });
+    const { rerender } = render(<ReportExportTab token="t" filter={{}} disabledReason="" download={download} />);
+    expect(screen.queryByRole('button', { name: 'Export to HTML' })).not.toBeInTheDocument();
+    rerender(<ReportExportTab token="t" filter={{}} disabledReason="" download={download} webPage />);
+    await userEvent.click(screen.getByRole('button', { name: 'Export to HTML' }));
+    await waitFor(() => expect(saveBlob).toHaveBeenCalledWith(blob, 'report.html'));
+    expect(download).toHaveBeenCalledWith('html', 'en', {});
+  });
+
   it('busies only the button clicked; the other formats stay ready', async () => {
     let finish: (value: { blob: Blob; fileName: string }) => void = () => {};
     downloadManagementReport.mockReturnValue(new Promise((resolve) => { finish = resolve; }));

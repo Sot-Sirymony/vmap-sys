@@ -624,6 +624,8 @@ V17 phase 4, break it down (BRD 17.0.0, BL-FR-25 to BL-FR-29):
   `changeNote` (max 1000) is saved as the progress-log note when the task
   leaves Blocked, and ignored otherwise. `PUT /tasks/{id}` accepts the same
   `changeNote`.
+- V122: `PATCH /tasks/{id}/status` also takes an optional `progressPercent` (0 to 100), saved with the status, such as
+  Not started at 0. Without it the progress stays as it is; a Completed task is always 100.
 - Task responses add `blockedCount`: each move into Blocked counts once
   (staying Blocked does not).
 - `POST /ai/plan/tasks/{taskId}/smaller-tasks?language=en`: 2 to 5 smaller
@@ -990,6 +992,8 @@ until the user changes the style, then `CHOSEN`. A request that carries the styl
 the account already holds does not count as a choice, because the app sends the
 whole appearance on every save. Accounts that held `CLASSIC` before V93 keep it
 with source `DEFAULT` (Q-26-1).
+
+A new account starts with `themeMode` `LIGHT` and `themePreset` `FLUENT_LIGHT` (V127).
 
 A value outside these sets is rejected with **400** rather than stored, so the
 database can only ever hold something the UI can render (BR-33). `CUSTOM` is
@@ -1758,6 +1762,28 @@ Form field:
 file
 ```
 
+V108: optional parameter `existing`: `LEAVE_OUT` leaves out rows that are in the plan already (same kind, title and place)
+and puts new rows below them under the existing records; `ADD`, the default, adds everything as new. The answer also has
+`alreadyThere`, `importId` (for the undo; null when nothing was added), `problems` and `remarks`: each with `sheet`, `row`,
+`message` (an English sentence with names in braces) and `values`. `validationErrors` and `warnings` hold the same as text.
+
+```text
+POST /excel/import/check
+```
+
+V108: takes the same `file` and answers what an import would do, without changing anything: `leaveOut` and `addAgain`, each
+with `toAdd`, `skipped`, `alreadyThere`, `toAddBySheet`, `alreadyThereBySheet`, `problems` and `remarks`. Limited to three
+checks for each allowed import.
+
+```text
+GET  /excel/imports
+POST /excel/imports/{id}/undo?includeNewer=false
+```
+
+V108: the imports of the last 7 days that can be undone (`id`, `fileName`, `importedAt`, `undoUntil`, `records`,
+`addedSince`), and the undo, which archives what the import added (`204`). When `addedSince` is above 0 it answers `409`
+unless `includeNewer=true`. After 7 days, when undone, or for another person's import: `404`.
+
 The import checks the workbook, saves a snapshot of the person's current data, then creates the valid rows for the
 signed-in person and reports created and skipped rows, errors and warnings. `backupFile` is the snapshot's file name
 only (for example `vision-mapping-backup-20261122-101010-0a1b2c3d.xlsx`), never a server path; snapshots are deleted
@@ -1903,6 +1929,15 @@ additive (BR-66-1).
 | GET | `/api/v1/nav/attention` | | `{ today, blockingObstacles, followUpsDue, weeklyReviewDue, monthlyReviewDue }` for the signed-in user: Today's due and late items, open obstacles on a blocked task or step, follow-ups due, and whether each review is due by the user's rhythm (7 days when there is none) |
 
 Migration `V158` adds `app_users.sidebar_preferences` (text, JSON).
+
+## Show or hide the sidebar (V126)
+
+| Method | Path | Body | What it does |
+| --- | --- | --- | --- |
+| PUT | `/api/v1/nav/visibility` | `{ "hidden": true }` | Saves whether the caller's sidebar is hidden on computer screens, and answers with the stored value. Only `true` or `false` is accepted |
+
+Every session answer (sign-in of any kind, and renewal) carries `sidebarHidden`. Migration `V183` adds
+`app_users.sidebar_hidden` (false for every account at first). Saving the Customise sidebar choices does not change it.
 
 ## Get unstuck (V80)
 
@@ -2309,3 +2344,58 @@ change.
 
 `/api/preferences/appearance`: `themePreset` and `interfaceStyle` also accept `LIQUID_GLASS_PREMIUM`. A new optional
 boolean `solidSurfaces` (default `false`) is saved and returned: the Glass or Solid choice of that style.
+
+## Management Report as a web page (V125)
+
+- `GET /api/reports/saved/{id}.html?language=en|km&sections=`: a **final** report as one HTML file (`text/html`, always an
+  attachment). It has the sections, sentences and figures of the PDF, no script, and loads nothing. `409` while the report
+  is in progress, `404` for another person's report. The download limit applies, and the download history lists it with
+  `format` `html`.
+- `executiveSummary[0]` in every report answer is now a headline: "1 of 3 goals is off track, 1 is at risk." A final report
+  gets it too, because the sentences are made from its fixed figures when it is read.
+
+## Learning and growth pages (V107)
+
+- `GET /api/growth/setbacks`, `/criticism-entries`, `/character-entries`, `/relationship-entries` and `GET /api/verses`:
+  `includeArchived=true` adds archived entries. Each entry has `archived`.
+- `POST /api/growth/{setbacks|criticism-entries|character-entries|relationship-entries}/{id}/restore` and
+  `POST /api/verses/{id}/restore`: brings an entry back as it was. `204`, or `404` for another person's entry. A verse is
+  the verse of its day again unless that day has another one by now.
+- `GET /api/growth/privacy`: who can read the caller's private entries now: `coachName`, `coachReadsJournals`,
+  `dreamCoachReadsJournals`, `assistantReadsPlan`, `assistantReadsReflections`, `assistantReadsCriticism`, and the names of
+  connected apps in `planApps`, `reflectionApps` and `criticismApps`.
+- `GET /api/growth/entry-tasks/{SETBACK|CRITICISM|WEEK_ACTION|FEAR}`: the tasks the caller's own entries of one kind led to:
+  `entryId`, `taskId`, `title`, `status`, `dueDate`, `archived`. This link is in no other answer: not in the entry, the
+  task, a coach's view, an export or a connected app.
+- `PUT /api/growth/entry-tasks/{kind}/{entryId}` with `{"taskId": 40}` remembers a task, and with `{"taskId": null}`
+  forgets it. `204`; `404` when the entry or the task is another person's; an archived task is refused.
+- `GET /api/growth/where-i-am?language=en`: `nextLesson` (`number`, `title`), `weekAction` of the focus chain (`text`,
+  `done`), `setbacksWithoutNextTry`, `changesNotMade`, and `readyAgain` (`check` `FULL` or `PROFILE`, `since`). A part
+  without content is `null` or `0`.
+- `GET /api/modules`: each lesson has `planShowsIt`: it is open and the plan already proves it, so
+  `PUT /api/modules/{number}/completion` with `{"rows": []}` finishes it.
+
+## Looking back, reporting and sharing (V108)
+
+**A review leads to the plan**
+
+- `POST /api/v1/follow-ups` also takes `sourceType: REVIEW` with `sourceId` (the review) and `sourceText` (the line of its
+  next actions, 1 to 500 characters). `stepId` or `goalId` is required. A review takes up to 50, and several may be open.
+- `DELETE /api/v1/follow-ups/{id}` takes back any task of a review within 2 minutes while it is untouched, not only the
+  newest.
+- `GET /api/v1/follow-ups`: for a review each row also has `sourceText`, `reviewType`, `reviewStart` and `reviewEnd`. In
+  the coach's view `sourceText` is always null.
+- `GET /reviews…`: each review has `followUps`: `id`, `line`, `kind`, `recordId`, `code`, `title`, `status`, `date`, `done`,
+  `archived`. Each of its `dreamDecisions` also has `dreamStatus` and `dreamArchived`, as they are now.
+- `GET /reviews/period?type=WEEKLY`: also `previous`, the finished review of the week before, or null.
+- `GET /api/daily-plan`: also `weekFocus`, the focus written in the finished weekly review of the week before, or null.
+
+**Sharing**
+
+- `GET /api/v1/shared-by-me`: everything the caller shares, newest first: `kind` (`PLAN`, `REPORT`, `COACH`), `id`,
+  `recordId` (the dream or the report), `title`, `sharedFor`, `createdAt`, `expiresAt`, `revokedAt`, `open`, `paused` (open,
+  but its dream or report is archived or hidden), `viewCount`, `lastViewedAt`. Never the address of a link. Each kind is
+  stopped where it was before.
+- `POST /api/v1/plan-shares/preview` takes the body of `POST /plan-shares` and answers what the reader would get. It makes
+  no link and counts no opening.
+- `GET /api/shared-plans/{token}`: also `asOf`, when the server read the plan.

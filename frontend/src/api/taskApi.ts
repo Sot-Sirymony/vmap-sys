@@ -33,11 +33,12 @@ export function archiveTask(token: string, id: number, reason?: string) {
 }
 
 // V17 BL-FR-27: changeNote answers "What changed?" when the task leaves Blocked.
-export function updateTaskStatus(token: string, id: number, status: string, changeNote?: string) {
+// V122 (FR-122-21): `progressPercent` is saved with the status, such as Not started at 0%.
+export function updateTaskStatus(token: string, id: number, status: string, changeNote?: string, progressPercent?: number) {
   return apiClient<TaskItem>(`/tasks/${id}/status`, {
     method: 'PATCH',
     token,
-    body: JSON.stringify(changeNote ? { status, manualOverride: true, changeNote } : { status, manualOverride: true }),
+    body: JSON.stringify({ status, manualOverride: true, ...(changeNote ? { changeNote } : {}), ...(progressPercent === undefined ? {} : { progressPercent }) }),
   });
 }
 

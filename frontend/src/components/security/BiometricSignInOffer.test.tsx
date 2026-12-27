@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as biometricApi from '../../api/biometricApi';
 import { currentLocation, renderPage } from '../../test/render';
-import { BiometricSignInOffer, markBiometricOfferDue } from './BiometricSignInOffer';
+import { markBiometricOfferDue } from '../../utils/biometricOfferDue';
+import { BiometricSignInOffer } from './BiometricSignInOffer';
 
 vi.mock('../../api/biometricApi');
 const reader = { available: true };

@@ -1,7 +1,10 @@
+import { useGo } from '../components/in-place/useGo';
+import { useRecordsChanged } from '../components/in-place/recordsChanged';
+import { usePageParams } from '../components/in-place/formLayer';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { isInView } from '../utils/visibility';
 import { RecordCode } from '../components/common/RecordCode';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, } from 'react-router';
 import { archiveDream, permanentlyDeleteDream, createDream, listDreams, reorderDreams, updateDream } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
 import { listVisionAreas } from '../api/visionAreaApi';
@@ -49,6 +52,7 @@ import { useStoredState } from '../hooks/useStoredState';
 import type { Dream, DreamRequest, DreamStatus, VisionArea } from '../types/vision';
 import { useListAddress } from '../hooks/useListAddress';
 import { moonshotViolet } from '../theme';
+import { linksStopWords } from '../utils/sharedItems';
 import { archiveQuestion, deleteManyDetail, deleteQuestion } from '../utils/archiveTexts';
 import { nudgeContributionForDream } from '../utils/contributionNudge';
 import { dreamRequest } from '../utils/entityRequests';
@@ -68,6 +72,7 @@ import { countOf } from '../utils/plural';
 export function DreamsPage() {
   const { token } = useAuth();
   const navigate = useNavigate();
+  const go = useGo();
   const { showToast } = useToast();
   const crud = useCrudEntity<Dream, DreamRequest>({
     token,
@@ -102,7 +107,7 @@ export function DreamsPage() {
     overdue: filterOverdueOnly, moonshot: filterMoonshotOnly,
   } = list.filters;
   const { hasFilters } = list;
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = usePageParams();
   // FR-21.3: creation goes through the coaching wizard for first-timers; once
   // someone already has a dream, they know the drill and the flat form —
   // reachable via the wizard's own "skip" too — is faster.
@@ -153,6 +158,9 @@ export function DreamsPage() {
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, crud.loading]);
+
+  // V121: something was saved in a window over this page.
+  useRecordsChanged(() => void crud.reload());
 
   useEffect(() => {
     if (!token) {
@@ -230,7 +238,7 @@ export function DreamsPage() {
       setDecisionAnswers(EMPTY_DECISION_ANSWERS);
       setEditingDecisionGateClearedAt(null);
       if (token && editingId != null && previousStatus !== 'COMPLETED' && form.status === 'COMPLETED') {
-        void nudgeContributionForDream({ token, dreamId: editingId, showToast, navigate });
+        void nudgeContributionForDream({ token, dreamId: editingId, showToast, navigate: go });
       }
     }
     return success;
@@ -278,7 +286,7 @@ export function DreamsPage() {
     }
     const result = await inRow.change(dream.id, 'STATUS', nextStatus);
     if (result?.saved && nextStatus === 'COMPLETED') {
-      void nudgeContributionForDream({ token, dreamId: dream.id, showToast, navigate });
+      void nudgeContributionForDream({ token, dreamId: dream.id, showToast, navigate: go });
     }
   }
 
@@ -428,7 +436,7 @@ export function DreamsPage() {
         visibility={{ kind: 'DREAM', record: dream, onChanged: () => crud.reload() }}
         onEdit={() => startEdit(dream)}
         onArchive={() => crud.archive(dream.id)}
-        onRestore={() => void crud.restore(dream.id)}
+        onRestore={() => crud.restore(dream.id)}
         onDeletePermanently={() => crud.permanentlyDelete(dream.id)}
         confirmDelete={() => deleteQuestion(token ?? '', 'DREAM', dream)}
         archived={dream.archived}
@@ -436,7 +444,7 @@ export function DreamsPage() {
         extraActions={[
           { label: tr('View map'), onClick: () => navigate(`/dreams/${dream.id}`) },
           { label: tr('View goals'), onClick: () => navigate(`/goals?dreamId=${dream.id}`) },
-          { label: tr('Add goal'), onClick: () => navigate(`/goals?create=goal&parent=${dream.id}`) },
+          { label: tr('Add goal'), onClick: () => go(`/goals?create=goal&parent=${dream.id}`) },
           // V66 (GS-FR-04, D-66-3): one current dream; marking this one moves the mark.
           ...(!dream.current && !dream.archived ? [{ label: tr('Make this my current dream'), onClick: () => void makeCurrent(dream) }] : []),
         ]}
@@ -592,7 +600,7 @@ export function DreamsPage() {
           parentFirst.forget();
         }} />
       )}
-      {crud.loading && crud.items.length === 0 && <Loading variant="table" />}
+      {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
       <ListToolbar list={list} select={viewMode === 'list' ? phoneSelect : undefined} entityLabel="dreams" results={filteredDreams.length} emptyList={nothingYet}
         archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
@@ -662,6 +670,7 @@ export function DreamsPage() {
                     onRestore={crud.restoreMany}
                     restoreDirectly
                     deleteDetail={(ids) => deleteManyDetail(token ?? '', ids.map((id) => ({ kind: 'DREAM', id })))}
+                    archiveDetail={(ids) => linksStopWords(token ?? '', ids)}
                     onDeletePermanently={crud.permanentlyDeleteMany}
                   />
                 </>
@@ -678,7 +687,7 @@ export function DreamsPage() {
           canMove={(_dream, nextStatus) => nextStatus !== 'ARCHIVED'}
           statusOf={(dream) => dream.status}
           entityLabel="dreams"
-          onMove={(dream, nextStatus) => void handleMove(dream, nextStatus)}
+          onMove={(dream, nextStatus) => handleMove(dream, nextStatus)}
           cardClassName={(dream) => (isOverdue(dream.targetDate, dream.status) ? 'list-card--overdue' : '')}
           renderCard={(dream) => (
             <>

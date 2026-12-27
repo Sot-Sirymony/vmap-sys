@@ -55,7 +55,7 @@
     "frozen" : true
   }, {
     "name" : "Reviews",
-    "firstRow" : [ "ID", "Type", "Date", "Vision Area ID", "Dream ID", "Summary", "Next Actions" ],
+    "firstRow" : [ "ID", "Type", "Date", "Vision Area ID", "Dream ID", "Summary", "Next Actions", "Time Reviewed", "What Moved", "What Is Stuck", "Lessons", "Top 3", "Next Week's Focus" ],
     "dataValidations" : 1,
     "conditionalFormats" : 0,
     "frozen" : true

@@ -1,5 +1,6 @@
 import { CSSProperties, DragEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import CircularProgress from '@mui/material/CircularProgress';
 import FormControl from '@mui/material/FormControl';
 import Select from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
@@ -41,7 +42,8 @@ type StatusBoardProps<T extends { id: number; archived: boolean }, S extends str
   /** Row actions (edit/archive menu), rendered next to the move dropdown. */
   cardActions?: (item: T) => ReactNode;
   /** Enables drag-and-drop between columns and the per-card status dropdown. */
-  onMove?: (item: T, status: S) => void;
+  /** V120 (FR-120-11): return the promise of a server call, and the card shows that it is moving. */
+  onMove?: (item: T, status: S) => unknown;
   /** V95 (FR-95-29): closes a column to moves, by drag and by dropdown. Defaults to every move allowed. */
   canMove?: (item: T, status: S) => boolean;
   /**
@@ -92,6 +94,16 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
   // FR-26.2: moves are announced for screen readers, whether they came from
   // drag-and-drop or the per-card dropdown.
   const [announcement, setAnnouncement] = useState('');
+  // V120 (FR-120-11): cards whose move is not answered yet.
+  const [moving, setMoving] = useState<ReadonlySet<number>>(new Set());
+
+  function sendMove(item: T, status: S) {
+    const answer = onMove?.(item, status);
+    if (!(answer instanceof Promise)) return;
+    setMoving((current) => new Set(current).add(item.id));
+    const done = () => setMoving((current) => new Set([...current].filter((id) => id !== item.id)));
+    answer.then(done, done);
+  }
   // FR-28.2: one column at a time on small screens, chosen by a switcher —
   // moves keep working through each card's dropdown (drag needs no pointer
   // estate we don't have).
@@ -191,7 +203,7 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
       if (!canMove(item, targetStatus)) {
         return;
       }
-      onMove(item, targetStatus);
+      sendMove(item, targetStatus);
       announceMove(targetStatus);
     }
     onReorder(item.id, target.id);
@@ -219,7 +231,7 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
     if (!item || statusOf(item) === column || !onMove || !canMove(item, column)) {
       return;
     }
-    onMove(item, column);
+    sendMove(item, column);
     announceMove(column);
   }
 
@@ -271,9 +283,10 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
         key={item.id}
         data-row-id={item.id}
         data-nav-item=""
+        aria-busy={moving.has(item.id) || undefined}
         tabIndex={-1}
         style={pointerReorder.cardStyle(item.id)}
-        draggable={!isNarrow && (canChangeStatus || Boolean(onReorder)) && !item.archived}
+        draggable={!isNarrow && (canChangeStatus || Boolean(onReorder)) && !item.archived && !moving.has(item.id)}
         onDragStart={(event) => handleDragStart(event, item.id)}
         onDragEnd={handleDragEnd}
         onDragOver={(event) => handleCardDragOver(event, item)}
@@ -284,17 +297,19 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
         {item.archived && <span className="archived-word">{tr('Archived')}</span>}
         {renderCard(item)}
         <div className="row-actions">
+          {moving.has(item.id) && <CircularProgress size={16} aria-label={tr('Saving...')} />}
           {onMove && canChangeStatus && !item.archived && (
             <FormControl size="small">
               <Select
                 SelectDisplayProps={{ 'aria-label': tr('Move to status') }}
                 value={statusOf(item)}
+                disabled={moving.has(item.id)}
                 onChange={(event) => {
                   const next = event.target.value as S;
                   if (!isNarrow) {
                     revealAfterMove(item.id, next);
                   }
-                  onMove(item, next);
+                  sendMove(item, next);
                   announceMove(next);
                 }}
               >

@@ -29,7 +29,7 @@ import lombok.Setter;
 @AllArgsConstructor
 @Entity
 @Table(name = "fear_entries")
-public class FearEntry extends BaseAuditableEntity {
+public class FearEntry extends BaseAuditableEntity implements LeadsToTask {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -58,4 +58,9 @@ public class FearEntry extends BaseAuditableEntity {
 
     @Column(nullable = false)
     private boolean archived;
+
+    /** V107 (FR-107-14): the task this entry led to, for its owner only. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "task_id")
+    private TaskItem task;
 }

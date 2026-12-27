@@ -3,21 +3,26 @@ package com.visionmapping.excel;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.Map;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.util.CellReference;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Typed, forgiving access to one spreadsheet row. Wraps Apache POI so the
  * import logic never touches the library directly, and turns bad or missing
  * cells into {@link RowParseException} with a human-readable reason.
- * Columns are 1-based in messages (what a user sees) but 0-based in calls.
+ * Messages name a column by its heading in the file; calls count from 0.
  */
 class RowReader {
 
     private static final DataFormatter FORMATTER = new DataFormatter();
+
+    private static final int SHOWN_VALUE = 60;
+    private static final String COLUMN = "column";
 
     private final Row row;
 
@@ -28,6 +33,18 @@ class RowReader {
     /** The spreadsheet's own row number (the header is row 1). */
     int rowNumber() {
         return row.getRowNum() + 1;
+    }
+
+    /** V108 (FR-108-34): the name above a column in this file, which is what the person looks for. */
+    private String heading(int column) {
+        Row header = row.getSheet().getRow(0);
+        String name = header == null ? "" : new RowReader(header).text(column);
+        return name.isEmpty() ? CellReference.convertNumToColString(column) : name;
+    }
+
+    private RowParseException wrong(String reason, int column, String value) {
+        String shown = value.length() > SHOWN_VALUE ? value.substring(0, SHOWN_VALUE) + "…" : value;
+        return new RowParseException(reason, Map.of(COLUMN, heading(column), "value", shown));
     }
 
     boolean isBlank() {
@@ -71,10 +88,10 @@ class RowReader {
         return value.isEmpty() ? null : value;
     }
 
-    String requiredText(int column, String field) {
+    String requiredText(int column) {
         String value = text(column);
         if (value.isEmpty()) {
-            throw new RowParseException(field + " is required");
+            throw new RowParseException(ImportReasons.EMPTY, Map.of(COLUMN, heading(column)));
         }
         return value;
     }
@@ -90,8 +107,8 @@ class RowReader {
         return value.isEmpty() ? null : key(value);
     }
 
-    String requiredKey(int column, String field) {
-        return key(requiredText(column, field));
+    String requiredKey(int column) {
+        return key(requiredText(column));
     }
 
     static String key(String value) {
@@ -116,14 +133,14 @@ class RowReader {
         try {
             return LocalDate.parse(value);
         } catch (DateTimeParseException exception) {
-            throw new RowParseException("invalid date '" + value + "' in column " + (column + 1));
+            throw wrong(ImportReasons.NOT_A_DATE, column, value);
         }
     }
 
-    LocalDate requiredDate(int column, String field) {
+    LocalDate requiredDate(int column) {
         LocalDate value = dateOrNull(column);
         if (value == null) {
-            throw new RowParseException(field + " is required");
+            throw new RowParseException(ImportReasons.EMPTY, Map.of(COLUMN, heading(column)));
         }
         return value;
     }
@@ -136,7 +153,7 @@ class RowReader {
         try {
             return new BigDecimal(value);
         } catch (NumberFormatException exception) {
-            throw new RowParseException("invalid number '" + value + "' in column " + (column + 1));
+            throw wrong(ImportReasons.NOT_A_NUMBER, column, value);
         }
     }
 
@@ -148,7 +165,7 @@ class RowReader {
         try {
             return (int) Double.parseDouble(value);
         } catch (NumberFormatException exception) {
-            throw new RowParseException("invalid whole number '" + value + "' in column " + (column + 1));
+            throw wrong(ImportReasons.NOT_A_NUMBER, column, value);
         }
     }
 
@@ -156,12 +173,12 @@ class RowReader {
         return Boolean.parseBoolean(text(column));
     }
 
-    <E extends Enum<E>> E enumValue(Class<E> type, int column, String field) {
-        String value = requiredText(column, field).toUpperCase();
+    <E extends Enum<E>> E enumValue(Class<E> type, int column) {
+        String value = requiredText(column).toUpperCase(java.util.Locale.ROOT);
         try {
             return Enum.valueOf(type, value);
         } catch (IllegalArgumentException exception) {
-            throw new RowParseException("invalid " + field + " '" + value + "'");
+            throw wrong(ImportReasons.NOT_A_CHOICE, column, value);
         }
     }
 }

@@ -176,7 +176,7 @@ class ExcelSecurityFlowTests {
         String importer = register();
         JsonNode summary = importFile(importer, "long.xlsx", edited);
 
-        assertThat(summary.get("validationErrors").toString()).contains("name: size must be between");
+        assertThat(summary.get("validationErrors").toString()).contains("\\\"Name\\\" is too long. It can have at most 160 characters.");
         assertThat(areaNames(importer)).containsExactly("Fine");
     }
 

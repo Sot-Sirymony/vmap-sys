@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react';
-import { Link as RouterLink } from 'react-router';
 import FormControl from '@mui/material/FormControl';
 import ListSubheader from '@mui/material/ListSubheader';
 import Link from '@mui/material/Link';
@@ -15,6 +14,7 @@ import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
 import { Modal } from '../common/Modal';
+import { PlaceLink } from '../in-place/PlaceLink';
 
 type ActionKind = HelperAction['kind'];
 
@@ -73,7 +73,7 @@ export function HelperActionSummary({ action }: Readonly<{ action: HelperAction 
   const label = action.kind === 'TASK' ? tr('Task') : tr('Step');
   return (
     <span className="field-hint">
-      {label}: <Link component={RouterLink} to={actionLink(action)}>{action.title}</Link>
+      {label}: <Link component={PlaceLink} to={actionLink(action)}>{action.title}</Link>
       {' · '}{workStatusLabels[action.status]}
       {' · '}{Math.round(Number(action.progressPercent))}%
       {action.archived ? ` · ${tr('Archived')}` : ''}

@@ -373,7 +373,7 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     vi.mocked(savedReportApi.previewSavedReport).mockResolvedValue({
       name: 'November progress', code: 'R-003', sharedBy: 'Dara', language: 'en', finalizedAt: null, expiresAt: null,
       sections: ['COMMENTARY', 'GOAL_HEALTH', 'CHANGES'], commentary: saved().commentary, rows: null,
-      report: { ...summary, attention: [], owners: [], executiveSummary: ['1 goal on track, 0 at risk, 0 off track, 0 done.'] },
+      report: { ...summary, attention: [], owners: [], executiveSummary: ['The goal is on track.'] },
     });
     open();
     const panel = await screen.findByRole('complementary', { name: 'Prepare a report' });
@@ -381,7 +381,7 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Preview as reader' });
     const reader = await within(dialog).findByTestId('reader-preview');
     expect(within(reader).getByText('Dara shared this report with you')).toBeInTheDocument();
-    expect(within(reader).getByTestId('executive-summary')).toHaveTextContent('1 goal on track');
+    expect(within(reader).getByTestId('executive-summary')).toHaveTextContent('The goal is on track');
     expect(within(reader).queryByRole('region', { name: 'Needs attention' })).not.toBeInTheDocument();
     expect(savedReportApi.previewSavedReport).toHaveBeenCalledWith('token', 3, ['COMMENTARY', 'GOAL_HEALTH', 'CHANGES']);
     await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Details / Report rows' }));

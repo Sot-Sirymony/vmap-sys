@@ -22,7 +22,7 @@ import { askServer } from '../../../utils/formErrors';
 import type { RowKind } from './treeModel';
 
 /** FR-47-13: what a row says after an inline change. */
-export type RowFeedback = { kind: 'saved' } | { kind: 'error'; message: string; retry?: () => void };
+export type RowFeedback = { kind: 'saved' } | { kind: 'saving'; status: string } | { kind: 'error'; message: string; retry?: () => void };
 
 /** How long "Saved" stays beside a row. */
 export const SAVED_FOR_MS = 2000;
@@ -88,11 +88,13 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
   /**
    * Runs one change for a row: reloads the plan, then marks the row saved; a
    * failure is kept on the row. `quiet` skips "Saved" for actions whose
-   * result is plain to see (archive, restore, delete).
+   * result is plain to see (archive, restore, delete). `saving` shows on the
+   * row until the server has answered.
    */
-  async function run(key: string, action: () => Promise<unknown>, fallback: string, quiet = false): Promise<boolean> {
+  async function run(key: string, action: () => Promise<unknown>, fallback: string, quiet = false, saving?: RowFeedback): Promise<boolean> {
     clearFeedback(key);
     const attempt = async (): Promise<boolean> => {
+      if (saving) setFeedback((current) => ({ ...current, [key]: saving }));
       try {
         await action();
         await onDataChange();
@@ -141,14 +143,16 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
     offerUndo(tr('"{title}" is now {status}.', { title, status: workStatusLabels[status] }), change, () => void onDataChange());
   }
 
-  async function applyStatus(kind: RowKind, id: number, status: string) {
+  /** V122 (FR-122-21): `progress` goes with a task's status in the same save, such as Not started at 0%. */
+  async function applyStatus(kind: RowKind, id: number, status: string, progress?: number) {
     const saved = await run(keyOf(kind, id), async () => {
       if (kind === 'dream') await updateDream(token, dream.id, { ...dreamRequest(dream), status: status as DreamStatus });
       else {
         const send = { goal: updateGoalStatus, step: updateStepStatus, task: updateTaskStatus }[kind];
-        offerStatusUndo(kind, id, { ...await send(token, id, status), status: status as WorkStatus });
+        const after = progress === undefined ? await send(token, id, status) : await updateTaskStatus(token, id, status, undefined, progress);
+        offerStatusUndo(kind, id, { ...after, status: status as WorkStatus });
       }
-    }, tr('Unable to update status.'));
+    }, tr('Unable to update status.'), false, { kind: 'saving', status });
     if (saved && kind === 'task') afterTaskStatus(id, status);
   }
 

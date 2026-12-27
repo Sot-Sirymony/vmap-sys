@@ -1,0 +1,84 @@
+/* V125 (FR-125-36): goal health colours, the same values as healthTones in design/tokens.ts. */
+:root {
+  --health-on: #0F7B5A;
+  --health-on-bg: #DFF7ED;
+  --health-on-fg: #086749;
+  --health-risk: #B8720A;
+  --health-risk-bg: #FFF4DA;
+  --health-risk-fg: #885009;
+  --health-off: #C50F1F;
+  --health-off-bg: #FDECEC;
+  --health-off-fg: #B4262A;
+  --health-done: #2855D9;
+  --health-done-bg: #EAF2FF;
+  --health-done-fg: #1B55BB;
+  --health-open: #6B7380;
+  --health-open-bg: #EEF0F3;
+  --health-open-fg: #57606A;
+}
+
+:root[data-theme="dark"] {
+  --health-on: #4CC796;
+  --health-on-bg: #17352C;
+  --health-on-fg: #6FDCB2;
+  --health-risk: #E5A83B;
+  --health-risk-bg: #383020;
+  --health-risk-fg: #F2BE5C;
+  --health-off: #F47A84;
+  --health-off-bg: #3A292F;
+  --health-off-fg: #F47A84;
+  --health-done: #4FA3F0;
+  --health-done-bg: #1C2740;
+  --health-done-fg: #9DBBFF;
+  --health-open: #98A1AD;
+  --health-open-bg: #2C3036;
+  --health-open-fg: #98A1AD;
+}
+
+/* High contrast: no tint behind the words, and a line around the badge instead. */
+:root[data-contrast="high"] {
+  --health-on: #00502F;
+  --health-on-bg: #FFFFFF;
+  --health-on-fg: #00502F;
+  --health-risk: #6B3A00;
+  --health-risk-bg: #FFFFFF;
+  --health-risk-fg: #6B3A00;
+  --health-off: #8E0B14;
+  --health-off-bg: #FFFFFF;
+  --health-off-fg: #8E0B14;
+  --health-done: #00378A;
+  --health-done-bg: #FFFFFF;
+  --health-done-fg: #00378A;
+  --health-open: #2B2B2B;
+  --health-open-bg: #FFFFFF;
+  --health-open-fg: #2B2B2B;
+}
+
+:root[data-theme="dark"][data-contrast="high"] {
+  --health-on: #8FF0C8;
+  --health-on-bg: #0F0F0F;
+  --health-on-fg: #8FF0C8;
+  --health-risk: #FFD685;
+  --health-risk-bg: #0F0F0F;
+  --health-risk-fg: #FFD685;
+  --health-off: #FFB3B8;
+  --health-off-bg: #0F0F0F;
+  --health-off-fg: #FFB3B8;
+  --health-done: #A9D8FF;
+  --health-done-bg: #0F0F0F;
+  --health-done-fg: #A9D8FF;
+  --health-open: #E8E8E8;
+  --health-open-bg: #0F0F0F;
+  --health-open-fg: #E8E8E8;
+}
+
+:root[data-contrast="high"] .health-badge {
+  outline: 1px solid currentColor;
+}
+
+@media print {
+  .health-badge {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

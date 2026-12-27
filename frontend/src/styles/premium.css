@@ -3,7 +3,7 @@
 
 :root[data-style="premium"] {
   --style-radius-control: 14px;
-  --style-radius-button-lines: 17px;
+  --style-radius-button-lines: var(--radius-button);
   --style-radius-card: 24px;
   --style-radius-chip: 999px;
   --style-radius-dialog: 24px;

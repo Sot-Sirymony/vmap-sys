@@ -1,57 +1,63 @@
 import type { ReactNode } from 'react';
-import { Ban, CircleCheck, ClipboardCheck, Diamond, Flag, Mail, type LucideIcon } from 'lucide-react';
-import Box from '@mui/material/Box';
-import Typography from '@mui/material/Typography';
+import { CircleCheck, ClipboardCheck, Diamond, Flag, Mail, type LucideIcon } from 'lucide-react';
 import { useI18n } from '../../../i18n/I18nContext';
 import { MARKER_TYPES, type TimelineMarkerType } from '../../../utils/timeline';
-import { progressToneLegend } from '../../../utils/progressTone';
 import { ICON_SIZE } from '../../../design/sizes';
+import { TONE_ICON, type BarTone } from './barLook';
 
 export const MARKER_INFO: Record<TimelineMarkerType, { icon: LucideIcon; label: string; colour: string }> = {
   commitment: { icon: Flag, label: 'Commitment start', colour: 'var(--progress-done)' },
-  milestone: { icon: Diamond, label: 'Milestones', colour: 'var(--moonshot-fg, #6b4fbb)' },
+  milestone: { icon: Diamond, label: 'Milestones', colour: 'var(--moonshot-fg)' },
   review: { icon: ClipboardCheck, label: 'Reviews', colour: 'var(--progress-high)' },
   'follow-up': { icon: Mail, label: 'Follow-ups', colour: 'var(--progress-mid-text)' },
 };
 
-/**
- * What the bars' colours and marks mean (TL-FR-14). V49 (FR-49-06): red means
- * late and nothing else; the today line has its own colour and label. The
- * legend is one click away in View options, and printed with the chart.
- */
-export function TimelineLegend({ blockedColour, showBusy }: { blockedColour: string; showBusy: boolean }) {
+const TONES: [BarTone, string][] = [
+  ['dream', 'Dream'], ['goal', 'Goal'], ['step', 'Step'], ['task', 'Task'], ['done', 'Completed'], ['waiting', 'Waiting'], ['blocked', 'Blocked'],
+];
+
+/** V124 (FR-124-20): the colours of the bars, always in one line below the calendar. */
+export function ColourLine() {
   const { t } = useI18n();
   return (
-    <Box className="vm-timeline__legend" sx={{ display: 'grid', gap: 1, gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', border: 1, borderColor: 'divider', borderRadius: 'var(--style-radius-control)', p: 1.5 }}>
-      {progressToneLegend().map((tone) => (
-        <LegendItem key={tone.tone} swatch={<span className="vm-legend__swatch" style={{ background: `var(--progress-${tone.tone})` }} />}>
-          {t('Filled part: {label} ({range})', { label: t(tone.label), range: tone.range })}
-        </LegendItem>
-      ))}
-      <LegendItem swatch={<span className="vm-legend__swatch vm-legend__swatch--dashed" />}>{t('Dashed end: date worked out, not entered')}</LegendItem>
-      <LegendItem swatch={<span className="vm-legend__swatch vm-legend__swatch--hatched" />}>{t('Hatched: runs past what it belongs to')}</LegendItem>
-      <LegendItem swatch={<span className="vm-legend__swatch vm-legend__swatch--overdue" />}>{t('Red end and "Late": past its date, not completed')}</LegendItem>
-      <LegendItem swatch={<Ban size={ICON_SIZE.inline} aria-hidden="true" style={{ color: blockedColour }} />}>{t('Blocked')}</LegendItem>
-      <LegendItem swatch={<span className="vm-legend__swatch vm-legend__swatch--today" />}>{t('Line marked "Today": today')}</LegendItem>
-      <LegendItem swatch={<CircleCheck size={ICON_SIZE.inline} aria-hidden="true" style={{ color: 'var(--progress-done)' }} />}>{t('Check: the day a task was really completed')}</LegendItem>
-      {MARKER_TYPES.map((type) => {
-        const Icon = MARKER_INFO[type].icon;
+    <ul className="vm-colours" aria-label={t('What the colours mean')}>
+      {TONES.map(([tone, label]) => {
+        const Icon = TONE_ICON[tone];
         return (
-          <LegendItem key={type} swatch={<Icon size={ICON_SIZE.inline} aria-hidden="true" style={{ color: MARKER_INFO[type].colour }} />}>
-            {t(MARKER_INFO[type].label)}
-          </LegendItem>
+          <li key={tone}>
+            <span className={`vm-legend__swatch vm-tone--${tone}`} aria-hidden="true">{Icon && <Icon size={ICON_SIZE.inline} strokeWidth={2.5} />}</span>
+            {t(label)}
+          </li>
         );
       })}
-      {showBusy && <LegendItem swatch={<span className="vm-legend__swatch vm-legend__swatch--busy" />}>{t('Busy band: unfinished goals, steps and tasks in each period')}</LegendItem>}
-    </Box>
+      <li><span className="vm-legend__swatch vm-legend__swatch--overdue" aria-hidden="true" />{t('Late')}</li>
+    </ul>
   );
 }
 
-function LegendItem({ swatch, children }: { swatch: ReactNode; children: ReactNode }) {
+/**
+ * What the other signs mean (TL-FR-14), one click away in View and printed
+ * with the calendar. V49 (FR-49-06): red means late and nothing else.
+ */
+export function TimelineLegend({ showBusy }: Readonly<{ showBusy: boolean }>) {
+  const { t } = useI18n();
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-      <Box sx={{ width: 28, display: 'flex', justifyContent: 'center', flex: 'none' }}>{swatch}</Box>
-      <Typography variant="caption">{children}</Typography>
-    </Box>
+    <ul className="vm-timeline__legend" aria-label={t('Legend')}>
+      <LegendItem swatch={<span className="vm-legend__swatch vm-legend__swatch--part" />}>{t('Darker part: how much is done')}</LegendItem>
+      <LegendItem swatch={<span className="vm-legend__swatch vm-legend__swatch--dashed" />}>{t('Dashed end: date worked out, not entered')}</LegendItem>
+      <LegendItem swatch={<span className="vm-legend__swatch vm-legend__swatch--hatched" />}>{t('Hatched: runs past what it belongs to')}</LegendItem>
+      <LegendItem swatch={<span className="vm-legend__swatch vm-legend__swatch--overdue" />}>{t('Red end and "Late": past its date, not completed')}</LegendItem>
+      <LegendItem swatch={<span className="vm-legend__swatch vm-legend__swatch--today" />}>{t('Line through all rows: today')}</LegendItem>
+      <LegendItem swatch={<CircleCheck size={ICON_SIZE.inline} style={{ color: 'var(--level-done-edge)' }} />}>{t('Check: the day a task was really completed')}</LegendItem>
+      {MARKER_TYPES.map((type) => {
+        const { icon: Icon, colour, label } = MARKER_INFO[type];
+        return <LegendItem key={type} swatch={<Icon size={ICON_SIZE.inline} style={{ color: colour }} />}>{t(label)}</LegendItem>;
+      })}
+      {showBusy && <LegendItem swatch={<span className="vm-legend__swatch vm-legend__swatch--busy" />}>{t('Busy band: unfinished goals, steps and tasks in each period')}</LegendItem>}
+    </ul>
   );
+}
+
+function LegendItem({ swatch, children }: Readonly<{ swatch: ReactNode; children: ReactNode }>) {
+  return <li><span className="vm-legend__sign" aria-hidden="true">{swatch}</span>{children}</li>;
 }

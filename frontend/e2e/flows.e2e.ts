@@ -38,30 +38,31 @@ test('a day on Today: attitude, habit, and finishing due work', async ({ page })
 
 test('the fear log saves, edits, archives and restores', async ({ page }) => {
   await page.goto('/journal');
+  await page.getByRole('button', { name: 'Write down a fear' }).click();
   await page.getByLabel('What are you afraid of?').fill('Rejected by the bank');
   const answers = page.locator('form textarea:not([aria-hidden=true])');
   await answers.nth(0).fill('Wait a year');
   await answers.nth(1).fill('Ask one bank');
-  await page.getByRole('button', { name: 'Save fear' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Worst case: Wait a year')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Edit Rejected by the bank' }).click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await page.getByLabel('What are you afraid of?').fill('Edited fear');
-  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Edited fear')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Remove Edited fear' }).click();
+  await page.getByRole('button', { name: 'Archive', exact: true }).click();
   await expect(page.getByText('No fears written down yet.')).toBeVisible();
   await page.getByLabel('Show archived').check();
-  await page.getByRole('button', { name: 'Restore Edited fear' }).click();
-  await expect(page.getByRole('button', { name: 'Edit Edited fear' })).toBeVisible();
+  await page.getByRole('button', { name: 'Restore', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
 });
 
 test('modules unlock in order through real data and forms', async ({ page }) => {
   await page.goto('/modules');
   // A locked module is not a button, and names the action step that opens it.
   await expect(page.getByRole('button', { name: /Rewrite Limiting Beliefs/ })).toHaveCount(0);
-  await page.getByRole('button', { name: /See Your Dream Clearly/ }).click();
+  await page.getByRole('button', { name: 'Open: See Your Dream Clearly' }).click();
   // V66 (GS-FR-19): the action step completes the module and opens the next one.
   await page.getByRole('button', { name: 'I did this action step' }).click();
   await page.getByLabel('Note (optional)').fill('Written down');
@@ -69,7 +70,7 @@ test('modules unlock in order through real data and forms', async ({ page }) => 
   await expect(page.getByText(/^Done on .* The next module is open\.$/)).toBeVisible();
 
   await page.goto('/modules');
-  await page.getByRole('button', { name: /Rewrite Limiting Beliefs/ }).click();
+  await page.getByRole('button', { name: 'Open: Rewrite Limiting Beliefs' }).click();
   await page.getByRole('textbox', { name: 'Limiting belief' }).fill('Too late');
   await page.getByRole('textbox', { name: 'Replacement statement' }).fill('I can start now');
   await page.getByRole('button', { name: 'Save exercise' }).click();

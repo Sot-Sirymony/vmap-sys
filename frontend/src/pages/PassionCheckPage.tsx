@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Link from '@mui/material/Link';
@@ -8,11 +9,16 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { Link as RouterLink } from 'react-router';
 import { getPassionCheck, savePassionCheck } from '../api/growthApi';
+import { WhenToUse } from '../components/growth/WhenToUse';
 import { Button } from '../components/common/Button';
+import { DraftRestoreBar } from '../components/common/DraftRestoreBar';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
+import { PrivacyLine } from '../components/growth/PrivacyLine';
 import { ScaleButtons } from '../components/growth/ScaleButtons';
 import { useAuth } from '../context/AuthContext';
+import { failed } from '../hooks/useArchiveUndo';
+import { useFormDraft } from '../hooks/useFormDraft';
 import { useI18n } from '../i18n/I18nContext';
 import type { PassionCheck } from '../types/growth';
 import { PageSection } from './PageSection';
@@ -31,6 +37,9 @@ export function PassionCheckPage() {
   const [loadError, setLoadError] = useState('');
   const [saveError, setSaveError] = useState('');
   const [saved, setSaved] = useState(false);
+
+  const unsaved = useFormDraft({ name: 'passion', id: data?.weekStart ?? null, open: Boolean(data?.currentDreamId), values: { energy, why },
+    onRestore: (kept) => { setEnergy(kept.energy); setWhy(kept.why); } });
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -53,16 +62,20 @@ export function PassionCheckPage() {
     if (!token || energy === null) return;
     setSaveError('');
     setSaved(false);
+    const settled = unsaved.saving();
     try {
       setData(await savePassionCheck(token, energy, why.trim()));
+      settled();
       setSaved(true);
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : t('Unable to save.'));
+      setSaveError(failed(t('This check could not be saved.'), error));
     }
   }
 
   return (
     <PageSection title={t('Passion Check')} subtitle={t('Once a week: does your dream still give you energy?')}>
+      <WhenToUse page="passion-check" />
+      <PrivacyLine kind="plan" />
       {loadError && <ErrorMessage message={loadError} onRetry={() => void load()} />}
       {!data && !loadError && <Loading />}
       {data && (
@@ -86,6 +99,7 @@ export function PassionCheckPage() {
                     {t('Why you said it matters')}: {data.currentDreamWhy}
                   </Typography>
                 )}
+                {unsaved.offered && <Box sx={{ mt: 2 }}><DraftRestoreBar onRestore={unsaved.restore} onDiscard={unsaved.discard} /></Box>}
                 <Typography variant="body1" sx={{ mt: 2 }}>
                   {t('Week of {date}: how much energy does this dream give you? (1 = none, 5 = a lot)', { date: data.weekStart })}
                 </Typography>
