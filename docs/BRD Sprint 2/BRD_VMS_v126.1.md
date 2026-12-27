@@ -26,7 +26,7 @@
 
 ## Data
 
-Migration `V186` lets `app_users.sidebar_hidden` be empty, meaning never chosen, and clears the `false` values that
+Migration `V187` lets `app_users.sidebar_hidden` be empty, meaning never chosen, and clears the `false` values that
 `V183` filled in. `sidebarHidden` is left out of the session answer while empty.
 
 ## User Acceptance Criteria

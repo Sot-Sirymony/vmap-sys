@@ -1935,7 +1935,7 @@ Migration `V158` adds `app_users.sidebar_preferences` (text, JSON).
 | PUT | `/api/v1/nav/visibility` | `{ "hidden": true }` | Saves whether the caller's sidebar shows as icons only on computer screens, and answers with the stored value. Only `true` or `false` is accepted |
 
 Every session answer (sign-in of any kind, and renewal) carries `sidebarHidden`, left out while the person never chose.
-Migration `V183` adds `app_users.sidebar_hidden`; `V186` lets it be empty. Saving the Customise sidebar choices does not change it.
+Migration `V183` adds `app_users.sidebar_hidden`; `V187` lets it be empty. Saving the Customise sidebar choices does not change it.
 
 ## Get unstuck (V80)
 
