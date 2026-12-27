@@ -68,7 +68,8 @@ describe('PageErrorBoundary (V100)', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Steps' }));
 
     expect(await screen.findByText('You are offline. This page opens when the connection is back.')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'This page could not be opened' })).toHaveFocus();
+    // The focus moves just after the message is drawn.
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'This page could not be opened' })).toHaveFocus());
     expect(screen.getByRole('link', { name: 'Start' })).toBeInTheDocument();
     expect(document.title).toContain('This page could not be opened');
     expect(reload).not.toHaveBeenCalled();
