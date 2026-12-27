@@ -614,7 +614,7 @@ export function GoalsPage() {
           chips={[
             { key: 'total', label: crud.items.length === 1 ? 'goal' : 'goals', count: crud.items.length },
             { key: 'overdue', label: 'overdue', count: crud.items.filter((goal) => isOverdue(goal.targetDate, goal.status)).length, tone: 'critical', active: Boolean(filterOverdueOnly), onClick: () => list.toggleFilter('overdue') },
-            { key: 'blocked', label: 'blocked', count: crud.items.filter((goal) => goal.status === 'BLOCKED').length, tone: 'warning', active: filterStatus === 'BLOCKED', onClick: () => list.toggleFilter('status', 'BLOCKED') },
+            { key: 'blocked', label: 'blocked', count: crud.items.filter((goal) => goal.status === 'BLOCKED').length, tone: 'blocked', active: filterStatus === 'BLOCKED', onClick: () => list.toggleFilter('status', 'BLOCKED') },
             { key: 'completed', label: 'completed', count: crud.items.filter((goal) => goal.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => list.toggleFilter('status', 'COMPLETED') },
           ]}
         />

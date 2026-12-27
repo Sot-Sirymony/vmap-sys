@@ -6200,8 +6200,9 @@ h4 {
 }
 
 .map-marker--blocked {
-  color: var(--palette-warning-darker);
-  background: var(--palette-warning-lighter);
+  /* Rose, as on a blocked bar and status chip (DESIGN.md); amber means Waiting. */
+  color: var(--level-blocked-text);
+  background: var(--level-blocked-bg);
 }
 
 .map-marker--soft {
