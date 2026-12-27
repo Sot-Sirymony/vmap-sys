@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useOptionalToast } from '../../context/ToastContext';
 import { tr } from '../../i18n/translate';
 
 /** V112 (FR-112-07): a year outside these is a typing slip, and is not sent. */
 const FIRST_YEAR = 2000;
 const LAST_YEAR = 2100;
+/** How long the Undo offer stays, as on the Timeline. */
+const UNDO_MS = 10_000;
 
 /** Keys that change a part of the date while it is typed. */
 const editsDate = (key: string) => /^\d$/.test(key) || ['ArrowUp', 'ArrowDown', 'Backspace', 'Delete'].includes(key);
@@ -12,7 +15,7 @@ const editsDate = (key: string) => /^\d$/.test(key) || ['ArrowUp', 'ArrowDown', 
  * V112 (FR-112-06, FR-112-07): a date of the record window. A typed date is
  * saved when the field is left or Enter is pressed, never while it is being
  * typed; a day chosen in the browser's calendar is saved at once. Escape brings
- * back the old date.
+ * back the old date. A saved date is offered an Undo for ten seconds.
  */
 export function RecordDateInput({ label, value, disabled, required = false, onSave }: Readonly<{
   label: string;
@@ -28,6 +31,12 @@ export function RecordDateInput({ label, value, disabled, required = false, onSa
   /** What was last sent, so that Enter and then leaving the field send one change. */
   const sent = useRef(saved);
   const [error, setError] = useState('');
+  const { showToast } = useOptionalToast();
+  /** The save of the latest render, so that Undo works on the record as it is now. */
+  const latestSave = useRef(onSave);
+  useEffect(() => {
+    latestSave.current = onSave;
+  }, [onSave]);
 
   const reset = () => {
     typing.current = false;
@@ -58,9 +67,20 @@ export function RecordDateInput({ label, value, disabled, required = false, onSa
     }
     setError('');
     if (next === sent.current) return;
+    const previous = sent.current;
     sent.current = next;
-    onSave(next).catch(reset);
+    onSave(next).then(() => offerUndo(previous), reset);
   };
+
+  const offerUndo = (previous: string) => showToast(tr('New date saved.'), {
+    duration: UNDO_MS,
+    key: `date-${label}`,
+    action: {
+      label: tr('Undo'),
+      // A refusal is already reported by onSave.
+      onClick: () => { latestSave.current(previous).catch(() => undefined); },
+    },
+  });
 
   const keyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {
