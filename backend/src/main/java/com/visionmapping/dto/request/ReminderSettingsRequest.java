@@ -2,9 +2,9 @@ package com.visionmapping.dto.request;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A blank or missing reminderEmail sends reminders to the login email; the service trims and checks it.
@@ -13,7 +13,8 @@ import jakarta.validation.constraints.Size;
  */
 public record ReminderSettingsRequest(
         boolean enabled,
-        @NotBlank @Size(max = 60) String timeZone,
+        // V111 (FR-111-05): used only by a person who has no time zone yet; /account/time-zone changes it.
+        @Nullable @Size(max = 60) String timeZone,
         @Size(max = 255) String reminderEmail,
         @Pattern(regexp = "NONE|WEEKLY|MONTHLY") String reportReminder,
         @Min(1) @Max(7) Integer reportReminderDay,

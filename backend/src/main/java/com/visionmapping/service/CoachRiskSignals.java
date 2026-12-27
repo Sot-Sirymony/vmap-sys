@@ -10,6 +10,7 @@ import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.repository.AttitudeCheckInRepository;
 import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.repository.VisionStepRepository;
+import com.visionmapping.service.support.GrowthClock;
 import com.visionmapping.util.Plurals;
 import java.time.Clock;
 import java.time.Instant;
@@ -55,7 +56,7 @@ public class CoachRiskSignals {
      * the list never counts more items than the coach can see there.
      */
     public List<Signal> signals(AppUser participant) {
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = GrowthClock.today(clock, participant);
         Instant now = Instant.now(clock);
         Instant weekAgo = now.minus(7, ChronoUnit.DAYS);
         Instant twoWeeksAgo = now.minus(14, ChronoUnit.DAYS);

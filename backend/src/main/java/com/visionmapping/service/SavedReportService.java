@@ -43,6 +43,7 @@ import com.visionmapping.service.report.ReportSnapshotCodec.Snapshot;
 import com.visionmapping.service.report.ReportSnapshotCodec;
 import com.visionmapping.service.report.ReportText;
 import com.visionmapping.service.support.EntityLookup;
+import com.visionmapping.service.support.GrowthClock;
 import com.visionmapping.service.support.ServiceSupport;
 import com.visionmapping.util.Pageables;
 import java.text.Normalizer;
@@ -108,11 +109,11 @@ public class SavedReportService {
     private final EntityLookup lookup;
     private final ObjectMapper mapper;
     private final ReportSnapshotCodec codec;
-    private final Clock clock;
+    private final Clock personClock;
 
     public SavedReportService(SavedReportRepository repository, ReportExportRepository exports, ReportShareLinkRepository shareLinks,
                               ReportCoachShareRepository coachShares,
-                              ManagementReportService reports, EntityLookup lookup, ObjectMapper mapper, Clock clock) {
+                              ManagementReportService reports, EntityLookup lookup, ObjectMapper mapper, Clock personClock) {
         this.repository = repository;
         this.exports = exports;
         this.shareLinks = shareLinks;
@@ -121,7 +122,7 @@ public class SavedReportService {
         this.lookup = lookup;
         this.mapper = mapper;
         this.codec = new ReportSnapshotCodec(mapper);
-        this.clock = clock;
+        this.personClock = personClock;
     }
 
     // ---------- reading ----------
@@ -254,7 +255,7 @@ public class SavedReportService {
                 .report(saved)
                 .format(format)
                 .language(languageOf(saved, language))
-                .createdAt(Instant.now(clock).truncatedTo(ChronoUnit.MICROS))
+                .createdAt(Instant.now(personClock).truncatedTo(ChronoUnit.MICROS))
                 .build());
     }
 
@@ -378,8 +379,8 @@ public class SavedReportService {
     @Transactional(readOnly = true)
     public ReportReminderResponse reminder() {
         AppUser user = lookup.currentUser();
-        ZoneId zone = user.getReminderTimeZone() == null ? clock.getZone() : ZoneId.of(user.getReminderTimeZone());
-        LocalDate today = LocalDate.now(clock.withZone(zone));
+        ZoneId zone = GrowthClock.zone(personClock, user);
+        LocalDate today = LocalDate.now(personClock.withZone(zone));
         LocalDate dueOn = ReportReminders.lastDue(user.getReportReminder(), user.getReportReminderDay(), today);
         SavedReport latest = repository.findByUser_IdOrderByUpdatedAtDesc(user.getId()).stream()
                 .filter(report -> report.isFinal() && !report.isArchived() && report.getFinalizedAt() != null)
@@ -450,7 +451,7 @@ public class SavedReportService {
         report.setSnapshotChecksum(encoded.checksum());
         report.setSnapshotVersion(encoded.version());
         report.setStatus(SavedReport.FINAL);
-        report.setFinalizedAt(Instant.now(clock));
+        report.setFinalizedAt(Instant.now(personClock));
         return toResponse(report, built, true);
     }
 
@@ -465,7 +466,7 @@ public class SavedReportService {
         if (repository.countByUser_Id(userId) >= MAX_REPORTS) {
             throw new BusinessRuleException(AT_LIMIT);
         }
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         ReportPeriod sourcePeriod = source.isFinal()
                 ? new ReportPeriod(Kind.valueOf(source.getPeriodKind()), source.getPeriodFrom(), source.getPeriodTo())
                 : ReportPeriod.resolve(source.getPeriodKind(), source.getPeriodFrom(), source.getPeriodTo(), today);
@@ -516,7 +517,7 @@ public class SavedReportService {
         SavedReport report = owned(id);
         report.setArchived(archived);
         if (archived) {
-            Instant now = Instant.now(clock);
+            Instant now = Instant.now(personClock);
             shareLinks.findByReport_IdAndUser_IdOrderByCreatedAtDescIdDesc(report.getId(), lookup.userId()).stream()
                     .filter(link -> link.isOpenAt(now))
                     .forEach(link -> link.setRevokedAt(now));
@@ -701,7 +702,7 @@ public class SavedReportService {
     /** FR-51-03: open links (count and views) and coach shares, per report, in two queries. */
     private Map<Long, SavedReportResponse.Sharing> sharingByReport() {
         Long userId = lookup.userId();
-        Instant now = Instant.now(clock);
+        Instant now = Instant.now(personClock);
         Map<Long, int[]> links = new HashMap<>();
         for (ReportShareLink link : shareLinks.findByUser_Id(userId)) {
             if (link.isOpenAt(now)) {
@@ -722,7 +723,7 @@ public class SavedReportService {
 
     private SavedReportResponse.Sharing sharingOf(SavedReport report) {
         Long userId = lookup.userId();
-        Instant now = Instant.now(clock);
+        Instant now = Instant.now(personClock);
         List<ReportShareLink> open = shareLinks.findByReport_IdAndUser_IdOrderByCreatedAtDescIdDesc(report.getId(), userId).stream()
                 .filter(link -> link.isOpenAt(now)).toList();
         return new SavedReportResponse.Sharing(open.size(), open.stream().mapToInt(ReportShareLink::getViewCount).sum(),
@@ -831,7 +832,7 @@ public class SavedReportService {
         report.setScopeKind(scopeKind);
         report.setAreaId(request.areaId());
         report.setDreamId(request.dreamId());
-        Kind kind = ReportPeriod.resolve(request.period(), request.from(), request.to(), LocalDate.now(clock)).kind();
+        Kind kind = ReportPeriod.resolve(request.period(), request.from(), request.to(), LocalDate.now(personClock)).kind();
         report.setPeriodKind(kind.name());
         report.setPeriodFrom(kind == Kind.CUSTOM ? request.from() : null);
         report.setPeriodTo(kind == Kind.CUSTOM ? request.to() : null);

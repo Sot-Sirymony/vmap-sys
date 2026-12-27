@@ -23,6 +23,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -220,7 +221,7 @@ class ReminderLinkActions {
     }
 
     static ZoneId zone(AppUser user) {
-        return ZoneId.of(user.getReminderTimeZone() == null ? "UTC" : user.getReminderTimeZone());
+        return Objects.requireNonNull(user.zoneOr(ZoneOffset.UTC));
     }
 
     private static TaskItemRequest request(TaskItem task, @Nullable LocalDate day, WorkStatus status, BigDecimal progress) {

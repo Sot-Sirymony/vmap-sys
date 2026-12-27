@@ -9,6 +9,7 @@ import { AccountSettingsPage } from './AccountSettingsPage';
 
 const logout = vi.fn();
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ token: 'token', logout }) }));
+vi.mock('../context/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock('../api/aiApi', () => ({ getAiStatus: vi.fn().mockResolvedValue({ available: false, reason: 'OFF', consentGiven: false, dailyLimit: 20, messagesLeftToday: 20 }), setAiConsent: vi.fn() }));
 vi.mock('../api/accountApi', () => ({
   deleteAccount: vi.fn(),
@@ -39,13 +40,13 @@ describe('AccountSettingsPage', () => {
     expect(await screen.findByText(/no reminder emails can be sent yet/)).toBeInTheDocument();
   });
 
-  it('saves reminders with the browser time zone', async () => {
+  it('saves reminders and leaves the time zone alone (V111 FR-111-05)', async () => {
     vi.mocked(updateReminderSettings).mockResolvedValue({ enabled: true, timeZone: 'UTC', emailConfigured: true, sendHour: 8, reminderEmail: null, sendsTo: LOGIN });
     render(<AccountSettingsPage />);
 
     await userEvent.click(await screen.findByRole('switch', { name: 'Morning: due work, your focus and reviews' }));
 
-    await waitFor(() => expect(updateReminderSettings).toHaveBeenCalledWith('token', true, expect.any(String), '', undefined, { account: undefined, confirm: undefined }));
+    await waitFor(() => expect(updateReminderSettings).toHaveBeenCalledWith('token', true, '', undefined, { account: undefined, confirm: undefined }));
   });
 
   it('saves a weekly report reminder on a chosen weekday, then a monthly one (V19 RM-FR-49)', async () => {
@@ -58,14 +59,14 @@ describe('AccountSettingsPage', () => {
     render(<AccountSettingsPage />);
 
     await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Remind me to prepare a report' }), 'WEEKLY');
-    await waitFor(() => expect(updateReminderSettings).toHaveBeenCalledWith('token', false, expect.any(String), '',
+    await waitFor(() => expect(updateReminderSettings).toHaveBeenCalledWith('token', false, '',
       { reportReminder: 'WEEKLY', reportReminderDay: 5 }, { account: undefined, confirm: undefined }));
     expect(await screen.findByText('Report reminder saved.')).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Weekday' }), 'Monday');
-    await waitFor(() => expect(updateReminderSettings).toHaveBeenLastCalledWith('token', false, expect.any(String), '',
+    await waitFor(() => expect(updateReminderSettings).toHaveBeenLastCalledWith('token', false, '',
       { reportReminder: 'WEEKLY', reportReminderDay: 1 }, { account: undefined, confirm: undefined }));
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Remind me to prepare a report' }), 'MONTHLY');
-    await waitFor(() => expect(updateReminderSettings).toHaveBeenLastCalledWith('token', false, expect.any(String), '',
+    await waitFor(() => expect(updateReminderSettings).toHaveBeenLastCalledWith('token', false, '',
       { reportReminder: 'MONTHLY', reportReminderDay: null }, { account: undefined, confirm: undefined }));
     expect(screen.queryByRole('combobox', { name: 'Weekday' })).not.toBeInTheDocument();
   });
@@ -79,7 +80,7 @@ describe('AccountSettingsPage', () => {
     const toggle = await screen.findByRole('switch', { name: 'A weekly Streamline suggestion in the morning message and on the Dashboard' });
     expect(toggle).toBeChecked();
     await userEvent.click(toggle);
-    await waitFor(() => expect(updateReminderSettings).toHaveBeenCalledWith('token', true, expect.any(String), '',
+    await waitFor(() => expect(updateReminderSettings).toHaveBeenCalledWith('token', true, '',
       { streamlineNudges: false }, { account: undefined, confirm: undefined }));
     expect(await screen.findByText('Streamline suggestion setting saved.')).toBeInTheDocument();
   });
@@ -95,7 +96,7 @@ describe('AccountSettingsPage', () => {
     await userEvent.type(screen.getByLabelText('Send reminders to'), ' inbox@example.org ');
     expect(screen.getByRole('button', { name: 'Send a test' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Save email' }));
-    await waitFor(() => expect(updateReminderSettings).toHaveBeenCalledWith('token', true, expect.any(String), 'inbox@example.org', undefined, { account: undefined, confirm: undefined }));
+    await waitFor(() => expect(updateReminderSettings).toHaveBeenCalledWith('token', true, 'inbox@example.org', undefined, { account: undefined, confirm: undefined }));
     expect(await screen.findByText('Reminder email saved.')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Send a test' }));
@@ -190,11 +191,11 @@ describe('AccountSettingsPage', () => {
     vi.mocked(updateReminderSettings).mockResolvedValue({ ...base, morning: true, evening: false, weeklyReview: false, eveningHour: 19 });
     render(<AccountSettingsPage />);
 
-    expect(await screen.findByText('Times are in your time zone: UTC.')).toBeInTheDocument();
+    expect(await screen.findByText(/^It is \d\d:\d\d there now\. Your days and reminders follow this time\.$/)).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'When' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('switch', { name: 'Morning: read, capture and plan in the Daily Log' }));
 
-    await waitFor(() => expect(updateReminderSettings).toHaveBeenCalledWith('token', true, expect.any(String), '', { morning: true },
+    await waitFor(() => expect(updateReminderSettings).toHaveBeenCalledWith('token', true, '', { morning: true },
       { account: undefined, confirm: undefined }));
     expect(screen.getByRole('switch', { name: 'Evening: reflect on the day' })).not.toBeChecked();
     expect(screen.getByRole('combobox', { name: 'Evening time' })).toHaveValue('19');
@@ -204,7 +205,7 @@ describe('AccountSettingsPage', () => {
     expect(hour).toHaveValue('8');
     expect(within(hour).getAllByRole('option')).toHaveLength(24);
     await userEvent.selectOptions(hour, '06:00');
-    await waitFor(() => expect(updateReminderSettings).toHaveBeenLastCalledWith('token', true, expect.any(String), '', { morningHour: 6 },
+    await waitFor(() => expect(updateReminderSettings).toHaveBeenLastCalledWith('token', true, '', { morningHour: 6 },
       { account: undefined, confirm: undefined }));
   });
 });

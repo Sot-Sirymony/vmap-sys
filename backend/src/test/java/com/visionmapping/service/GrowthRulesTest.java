@@ -7,7 +7,6 @@ import com.visionmapping.service.support.GrowthClock;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -59,7 +58,7 @@ class GrowthRulesTest {
     }
 
     @Test
-    void theUsersZoneWinsThenTheReminderZoneThenTheServerZone() {
+    void aPersonHasOneZoneAndWithoutOneTheServersDayCounts() {
         Clock clock = Clock.fixed(Instant.parse("2026-12-16T20:00:00Z"), ZoneOffset.UTC);
         GrowthClock growthClock = new GrowthClock(clock);
         AppUser user = new AppUser();
@@ -69,9 +68,11 @@ class GrowthRulesTest {
         user.setReminderTimeZone("Asia/Phnom_Penh");
         assertThat(growthClock.today(user)).isEqualTo(LocalDate.of(2026, 12, 17));
         user.setTimeZone(" ");
-        assertThat(growthClock.zoneOf(user)).isEqualTo(ZoneId.of("Asia/Phnom_Penh"));
+        assertThat(growthClock.zoneOf(user)).isEqualTo(ZoneOffset.UTC);
+        // V111 (FR-111-01): the reminder zone follows it.
         user.setTimeZone("America/New_York");
         assertThat(growthClock.today(user)).isEqualTo(LocalDate.of(2026, 12, 16));
+        assertThat(user.getReminderTimeZone()).isEqualTo("America/New_York");
         assertThat(GrowthClock.weekStart(LocalDate.of(2026, 12, 20))).isEqualTo(LocalDate.of(2026, 12, 14));
         assertThat(GrowthClock.isKnownZone("Europe/Paris")).isTrue();
         assertThat(GrowthClock.isKnownZone("Nowhere")).isFalse();

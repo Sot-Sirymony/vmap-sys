@@ -1,6 +1,7 @@
 import { TASKS_ALL_OPEN } from '../../../utils/timeline';
 import { isInView, type Hideable } from '../../../utils/visibility';
 import type { Dream, Goal, TaskItem, VisionStep } from '../../../types/vision';
+import { personNow } from '../../../utils/localDate';
 
 /**
  * BRD 47: the Tree's pure logic, kept apart from rendering so it can be tested
@@ -32,7 +33,7 @@ export const stepKey = (id: number) => `s${id}`;
 export const taskKey = (id: number) => `t${id}`;
 
 /** Today as yyyy-MM-dd in the user's own time zone (A-03). */
-export function localIsoDate(date: Date = new Date()): string {
+export function localIsoDate(date: Date = personNow()): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${date.getFullYear()}-${month}-${day}`;

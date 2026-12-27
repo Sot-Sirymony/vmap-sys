@@ -16,8 +16,9 @@ import { Button } from '../../common/Button';
 import { RelativeDate } from '../../common/RelativeDate';
 import { StatusBadge } from '../../common/StatusBadge';
 
-const isLateOrBlocked = (step: VisionStep) =>
-  step.status === 'BLOCKED' || (step.status !== 'COMPLETED' && Boolean(step.targetDate) && step.targetDate! < localDateIso());
+/** V111 (FR-111-08): late by the participant's day, not the coach's. */
+const isLateOrBlocked = (step: VisionStep, today: string) =>
+  step.status === 'BLOCKED' || (step.status !== 'COMPLETED' && Boolean(step.targetDate) && step.targetDate! < today);
 
 /**
  * The participant's plan, read-only (BR-104-3): nothing here changes it. V104: a comment can be
@@ -25,7 +26,7 @@ const isLateOrBlocked = (step: VisionStep) =>
  */
 export function PlanCard({ detail, onComment }: Readonly<{ detail: CoachParticipantDetail; onComment: (target: string) => void }>) {
   const [onlyLate, setOnlyLate] = useState(false);
-  const steps = onlyLate ? detail.steps.filter(isLateOrBlocked) : detail.steps;
+  const steps = onlyLate ? detail.steps.filter((step) => isLateOrBlocked(step, detail.today ?? localDateIso())) : detail.steps;
   const goals = onlyLate ? detail.goals.filter((goal) => steps.some((step) => step.goalId === goal.id)) : detail.goals;
   const dreams = onlyLate ? detail.dreams.filter((dream) => goals.some((goal) => goal.dreamId === dream.id)) : detail.dreams;
 
