@@ -8550,14 +8550,9 @@ tr:has([data-out-of-view]) td,
   display: none;
 }
 
-.record-detail > .hidden-banner,
-.record-visibility {
+.record-detail > .hidden-banner {
   display: flex;
   padding: 8px 24px 0;
-}
-
-.record-visibility {
-  justify-content: flex-end;
 }
 
 /* V115 (FR-115-15, FR-115-17): the way on from a record, under its path. */
@@ -8566,8 +8561,15 @@ tr:has([data-out-of-view]) td,
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 16px;
+  gap: 0 16px;
   padding: 4px 16px 0;
+}
+
+.record-way-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .record-way-steps {
@@ -8583,10 +8585,17 @@ tr:has([data-out-of-view]) td,
 
 .record-way-map {
   padding: 4px 8px;
+  color: var(--primary);
   font-size: var(--font-body-sm);
+  text-decoration: underline;
 }
 
 @media (max-width: 599.95px) {
+  .record-way-end {
+    flex: 1;
+    justify-content: space-between;
+  }
+
   .record-way .MuiButton-root,
   .record-way-map {
     display: inline-flex;

@@ -7,6 +7,8 @@ import { createStep, listSteps, updateStep } from '../../api/stepApi';
 import type { VisionStep } from '../../types/vision';
 import { SlippingStepsCard } from './SlippingStepsCard';
 
+const showToast = vi.fn();
+vi.mock('../../context/ToastContext', () => ({ useOptionalToast: () => ({ showToast }) }));
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ token: 'token', user: { fullName: 'Sokha Chan' } }) }));
 vi.mock('../../api/aiPlanApi', () => ({ listSlippingSteps: vi.fn(), rescueStep: vi.fn() }));
 vi.mock('../../api/stepApi', () => ({ createStep: vi.fn(), listSteps: vi.fn(), updateStep: vi.fn() }));
@@ -41,5 +43,10 @@ describe('SlippingStepsCard (AI-FR-11)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Use this date' }));
     expect(updateStep).toHaveBeenCalledWith('token', 4, expect.objectContaining({ targetDate: '2026-11-20', resources: 'Phone' }));
     expect(createStep).not.toHaveBeenCalled();
+
+    // V112 (FR-112-07): the message offers Undo, which puts the old date back.
+    await vi.waitFor(() => expect(showToast).toHaveBeenCalledWith('New date saved.', expect.objectContaining({ duration: 10_000 })));
+    showToast.mock.calls[0][1].action.onClick();
+    await vi.waitFor(() => expect(updateStep).toHaveBeenLastCalledWith('token', 4, expect.objectContaining({ targetDate: '2026-10-30' })));
   });
 });

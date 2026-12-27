@@ -772,12 +772,11 @@ export function RecordDetail({
       </header>
 
       {!readOnly && (
-        <RecordWay kind={kind} id={id} code={record.code} brothers={brothers} dreamId={dream?.id} inDrawer={variant === 'drawer'} />
+        <RecordWay kind={kind} id={id} code={record.code} brothers={brothers} dreamId={dream?.id} inDrawer={variant === 'drawer'}>
+          {isInView(record) && <VisibilityControl kind={PLAN_RECORD_KIND[kind]} record={record} onChanged={load} />}
+        </RecordWay>
       )}
-
-      {!readOnly && (isInView(record)
-        ? <div className="record-visibility"><VisibilityControl kind={PLAN_RECORD_KIND[kind]} record={record} onChanged={load} /></div>
-        : <HiddenBanner kind={PLAN_RECORD_KIND[kind]} record={record} onChanged={load} />)}
+      {!readOnly && !isInView(record) && <HiddenBanner kind={PLAN_RECORD_KIND[kind]} record={record} onChanged={load} />}
 
       {/* V71 (FR-71-20): on a phone the drawer's main action stays at the bottom, in reach. */}
       {variant === 'drawer' && !readOnly && !locked && !record.archived && (stuckRecord || status !== 'COMPLETED') && (

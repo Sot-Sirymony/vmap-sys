@@ -35,6 +35,16 @@ Implements [BRD 115.0.0](BRD%20Sprint%202/BRD_VMS_v115.md) with option A of D-11
   `dreamId`, put the item at the end of the new parent. Before, it kept its old place number. New calls:
   `POST /api/v1/plan-moves` and `/undo`. `move_item` of the Claude connector places at the end too.
 
+**Phase 3, going through the plan:**
+
+- A goal, step or task has **Previous** and **Next** among its brothers, with its place: "Task 2 of 4". In the drawer the next
+  record takes the place of this one without reading the plan again; the focus goes to its title.
+- **Show on the map** on every goal, step and task opens the map of its dream at that row and marks it. The address can be shared.
+- Text typed in a field of a record and not saved is kept in the tab, and offered when the record is open again.
+- The drawer of an obstacle links to the task or step it stands on, its goal and its dream.
+- The obstacles of a task show once on its page, not twice.
+- FR-115-14 is not built as written: a dream in the path opens its edit window, as decided later in V121 (D-121-4).
+
 ---
 
 ## 126.1.0 — The sidebar shrinks to icons (built; Khmer review and UAT to do)
@@ -175,6 +185,11 @@ Implements [BRD 126.0.0](BRD%20Sprint%202/BRD_VMS_v126.md), with option A of D-1
   That choice stays on the device, as before.
 - **Keyboard:** `[` shows or hides the sidebar.
 - **Phone:** no change.
+
+## Unreleased — BRD 112, Undo after a date
+
+**A new date can be taken back** (FR-112-07): after a date is saved in the record window, or for a slipping step,
+**Undo** is offered for 10 seconds, as on the Timeline. With this, phase 2 of BRD V112 is built.
 
 ## Unreleased — BRD 112, dates
 

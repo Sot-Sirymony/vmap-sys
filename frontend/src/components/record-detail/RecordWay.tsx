@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import type { MoveKind } from '../../api/planMoveApi';
@@ -25,7 +25,7 @@ function placeText(kind: MoveKind, position: number, count: number) {
  * V115 (FR-115-15, FR-115-17): the way on from a record: the one before and the one after it in the order of the plan,
  * and its place on the map. In the drawer the next record takes the place of this one; on its own page it opens as a page.
  */
-export function RecordWay({ kind, id, code, brothers, dreamId, inDrawer }: Readonly<{
+export function RecordWay({ kind, id, code, brothers, dreamId, inDrawer, children }: Readonly<{
   kind: MoveKind;
   id: number;
   code: string;
@@ -33,6 +33,8 @@ export function RecordWay({ kind, id, code, brothers, dreamId, inDrawer }: Reado
   brothers: Brother[];
   dreamId?: number;
   inDrawer: boolean;
+  /** The eye, at the end of the row. */
+  children?: ReactNode;
 }>) {
   const inPlace = useInPlace();
   const navigate = useNavigate();
@@ -68,9 +70,12 @@ export function RecordWay({ kind, id, code, brothers, dreamId, inDrawer }: Reado
           {button(tr('Next'), brothers[at + 1], 'after')}
         </nav>
       )}
-      {dreamId !== undefined && (
-        <Link className="record-way-map" to={mapAddress(dreamId, kind, id)} onClick={showOnMap}>{tr('Show on the map')}</Link>
-      )}
+      <div className="record-way-end">
+        {dreamId !== undefined && (
+          <Link className="record-way-map" to={mapAddress(dreamId, kind, id)} onClick={showOnMap}>{tr('Show on the map')}</Link>
+        )}
+        {children}
+      </div>
     </div>
   );
 }
