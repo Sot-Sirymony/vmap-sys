@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ApiError } from '../api/apiClient';
 import { acceptInvitation, checkInvitation } from '../api/authApi';
-import { AuthField } from '../components/common/AuthField';
+import { NewPasswordFields } from '../components/auth/NewPasswordFields';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { ProblemMessage } from '../components/common/ProblemMessage';
 import { GoogleSignInButton } from '../components/common/GoogleSignInButton';
@@ -15,8 +15,12 @@ import type { InvitationInfo } from '../types/admin';
 import { continueSignIn } from '../utils/continueSignIn';
 import { isNotReached, type Problem } from '../utils/problem';
 
-/** Matches the backend's @Size(min = 8) on the password. */
-const MIN_PASSWORD_LENGTH = 8;
+/** V114 (FR-114-22): shown in place of the words of the server, which do not say whom to ask. */
+const GONE = 'This invitation no longer works. Ask the person who invited you for a new one. Their name is in the email.';
+
+function whyGone(error: unknown): Problem {
+  return error instanceof ApiError && error.status === 410 ? GONE : { error, fallback: GONE };
+}
 
 /**
  * V23 (BRD 23.0.0, UM-FR-24, UM-FR-26): a person a program admin added opens the
@@ -34,6 +38,7 @@ export function AcceptInvitationPage() {
   const [gone, setGone] = useState<Problem | null>(null);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [different, setDifferent] = useState(false);
   const [error, setError] = useState<Problem | null>(null);
   const [saving, setSaving] = useState(false);
   // V24 (SA-FR-11): with password sign-in off, the invitation is accepted with Google.
@@ -47,7 +52,7 @@ export function AcceptInvitationPage() {
         if (!cancelled) setInvitation(info);
       })
       .catch((caught: unknown) => {
-        if (!cancelled) setGone({ error: caught, fallback: 'This invitation link does not work.' });
+        if (!cancelled) setGone(whyGone(caught));
       })
       .finally(() => {
         if (!cancelled) setChecking(false);
@@ -67,7 +72,8 @@ export function AcceptInvitationPage() {
     event.preventDefault();
     setError(null);
     if (password !== confirm) {
-      setError('The passwords do not match.');
+      setDifferent(true);
+      document.getElementById('invitation-confirm')?.focus();
       return;
     }
     setSaving(true);
@@ -76,7 +82,7 @@ export function AcceptInvitationPage() {
       continueSignIn(answer, { remember: true, from: '/', navigate, setSession });
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 410) {
-        setGone({ error: caught, fallback: 'This invitation link does not work.' });
+        setGone(GONE);
       } else {
         setError({ error: caught, fallback: 'Could not save your password.' });
       }
@@ -104,7 +110,7 @@ export function AcceptInvitationPage() {
   if (gone || !invitation) {
     return (
       <AuthLayout subtitle={tr('Accept your invitation')}>
-        <ProblemMessage problem={gone ?? 'This invitation link does not work.'} />
+        <ProblemMessage problem={gone ?? GONE} />
         {gone && typeof gone !== 'string' && isNotReached(gone.error) && (
           <button className="auth-submit" type="button" onClick={checkAgain}>{tr('Try again')}</button>
         )}
@@ -131,31 +137,10 @@ export function AcceptInvitationPage() {
         {tr('Choose a password for {email}. Only you will know it.', { email: invitation.email })}
       </p>
       <form className="auth-form" onSubmit={handleSubmit}>
-        <AuthField
-          id="invitation-password"
-          label={tr('Password')}
-          type="password"
-          name="password"
-          autoComplete="new-password"
-          minLength={MIN_PASSWORD_LENGTH}
-          value={password}
-          onChange={setPassword}
-          required
+        <NewPasswordFields tried={different}
+          password={{ id: 'invitation-password', label: tr('Password'), name: 'password', value: password, onChange: setPassword }}
+          confirm={{ id: 'invitation-confirm', label: tr('Confirm password'), name: 'confirmPassword', value: confirm, onChange: setConfirm }}
         />
-        <AuthField
-          id="invitation-confirm"
-          label={tr('Confirm password')}
-          type="password"
-          name="confirmPassword"
-          autoComplete="new-password"
-          minLength={MIN_PASSWORD_LENGTH}
-          value={confirm}
-          onChange={setConfirm}
-          required
-        />
-        <p className="auth-status-note" style={{ margin: 0, maxWidth: 'none' }}>
-          {tr('Use at least {count} characters.', { count: MIN_PASSWORD_LENGTH })}
-        </p>
         {error && <ProblemMessage problem={error} />}
         <button className="auth-submit" type="submit" disabled={saving}>
           {saving ? tr('Saving...') : tr('Save password and sign in')}

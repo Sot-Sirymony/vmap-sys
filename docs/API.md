@@ -2483,6 +2483,9 @@ Undo answers `{restored, kept}`; `kept` lists records whose date was changed aft
 - Every answer that opens or renews a session has `language`: `en`, `km`, or null when the account has none.
 - `POST /api/admin/users` takes an optional `emailLanguage` (`en`, `km`, `both`) for the invitation email; `both` when left out.
 - `POST /api/admin/users/{id}/invitation` takes an optional body with the same `emailLanguage`.
+- `POST /api/auth/reset-password/check` `{ "token" }`: public. `{ "works": true }` or `false`, never why or whose. It changes
+  nothing. 20 tries in 15 minutes from one network, then 429.
+- `GET /api/auth/sign-in-methods` also has `passwordResetMinutes`: how long a reset link works.
 
 ## Moving in the plan (V115)
 
