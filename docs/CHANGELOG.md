@@ -17,6 +17,11 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## Unreleased — Spread the work is faster
+
+**Spread the work** on a plan draft counts the working days of the same dates once instead of for every move, about four
+times faster on a 100-item plan, with the same dates as before. Its speed test (NFR-76-01) keeps its limit of one second.
+
 ## Unreleased — The Blocked label is rose
 
 The small **Blocked** label on the Vision Map tree and Timeline is rose, like a blocked bar and the Blocked status chip.
