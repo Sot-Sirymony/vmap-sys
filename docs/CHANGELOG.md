@@ -25,6 +25,17 @@ progress. Its goal does too when it had no other open step. A step or goal that 
 was open stays Completed, and so does a step that an imported workbook says is Completed. Undo puts the earlier status back.
 No migration.
 
+## 127.0.0 — Light theme for new accounts (built; UAT to do)
+
+Implements [BRD 127.0.0](BRD%20Sprint%202/BRD_VMS_v127.md). Migration `V187`.
+
+- A new account starts in **Light**, also on a device set to dark. Before, it followed the device.
+- The sign-in and register pages are Light in a browser with no saved choice.
+- **Appearance → Reset** goes back to Light.
+- Existing accounts keep their setting. **System** and **Dark** stay as choices.
+
+---
+
 ## 107.0.0 — Learning and growth pages, one path (built; Khmer review and UAT to do)
 
 Implements [BRD 107.0.0](BRD%20Sprint%202/BRD_VMS_v107.md), with option A of D-107-1 to D-107-6.
