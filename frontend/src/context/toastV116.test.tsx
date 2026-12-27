@@ -72,9 +72,11 @@ describe('messages (FR-116-01, FR-116-02)', () => {
     menu.setAttribute('role', 'menu');
     await userEvent.keyboard('u');
     expect(undone).not.toHaveBeenCalled();
-    menu.remove();
+    // Closed, and still fading out.
+    menu.setAttribute('aria-hidden', 'true');
     await userEvent.keyboard('u');
     expect(undone.mock.calls).toEqual([['Second']]);
+    menu.remove();
   });
 
   it('u does nothing, and is not offered, while single letters are off (FR-116-27)', async () => {

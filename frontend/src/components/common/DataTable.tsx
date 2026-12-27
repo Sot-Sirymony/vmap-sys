@@ -286,7 +286,9 @@ export function DataTable<T extends { id: number }>({
 
   // V116 (FR-116-18): the row that is moving, so that the table turns to its page and the focus stays on it.
   const followed = useRef<number | null>(null);
+  const followTimer = useRef<number | undefined>(undefined);
   function follow(rowId: number | null) {
+    window.clearTimeout(followTimer.current);
     followed.current = rowId;
   }
   useEffect(() => {
@@ -296,7 +298,10 @@ export function DataTable<T extends { id: number }>({
     if (at !== -1 && pageOfRow !== safePage) goToPage(pageOfRow);
   });
   /** Long enough for the new order to show; after that the person turns the pages. */
-  const stopFollowing = () => window.setTimeout(() => follow(null), 1000);
+  function stopFollowing() {
+    window.clearTimeout(followTimer.current);
+    followTimer.current = window.setTimeout(() => follow(null), 1000);
+  }
 
   const moveByOne = useMoveByOne(reorder && (async (rowId, targetId) => {
     const send = async <R,>(action: () => Promise<R>) => {
@@ -313,9 +318,9 @@ export function DataTable<T extends { id: number }>({
 
   /** The next row, on this page or another, whose place this one may take. */
   function neighbourOf(rowId: number, delta: 1 | -1): number | undefined {
-    const step = sortedRows.findIndex((row) => row.id === rowId);
-    if (step === -1) return undefined;
-    for (let at = step + delta; at >= 0 && at < sortedRows.length; at += delta) {
+    const from = sortedRows.findIndex((row) => row.id === rowId);
+    if (from === -1) return undefined;
+    for (let at = from + delta; at >= 0 && at < sortedRows.length; at += delta) {
       if (canDropOn(rowId, sortedRows[at].id)) return sortedRows[at].id;
     }
     return undefined;
