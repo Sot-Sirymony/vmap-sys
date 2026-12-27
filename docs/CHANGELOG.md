@@ -17,7 +17,7 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-## 125.0.0 — The Management Report as an executive dashboard (in build)
+## 125.0.0 — The Management Report as an executive dashboard (built; Khmer review and UAT to do)
 
 Implements [BRD 125.0.0](BRD%20Sprint%202/BRD_VMS_v125.md), with option A of D-125-1 to D-125-8. No migration.
 
@@ -31,7 +31,14 @@ Implements [BRD 125.0.0](BRD%20Sprint%202/BRD_VMS_v125.md), with option A of D-1
   attention comes before the numbers. The headline is written once on the server, so the page and the files say the same.
 - **Summary / Details** is a switch on the line that says what the report covers. **Charts** open under the period.
   **Health definitions** open in a window. Goal details can show one goal.
-- **Prepare a report** is the page's only solid button.
+- **Prepare a report** is the page's only solid button. It opens **Review before sharing**: the report as a reader sees it,
+  from the figures on the page. Nothing is saved before **Continue**. A report in progress with the same scope, period
+  and filters is offered first.
+- **Clean paper.** Printing the page or the review window gives the report on white, upright, with every goal and nothing
+  to press. A print of the window says on each sheet that the figures are not fixed.
+- **HTML.** A final report also downloads as one web page that opens without a connection. It holds no script, loads
+  nothing from elsewhere, and follows the same privacy list as the PDF.
+- **Fixed:** the download history shows a file right after it is downloaded, in every format.
 
 ## 123.0.0 — One button and chip design (built; Khmer review and UAT to do)
 

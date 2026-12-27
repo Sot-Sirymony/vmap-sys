@@ -15,6 +15,7 @@ const FORMATS: { format: ReportFormat; label: string }[] = [
   { format: 'pdf', label: 'PDF' },
   { format: 'pptx', label: 'PowerPoint' },
   { format: 'xlsx', label: 'Excel' },
+  { format: 'html', label: 'HTML' },
 ];
 
 /**

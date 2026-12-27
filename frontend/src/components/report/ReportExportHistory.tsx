@@ -8,7 +8,7 @@ import { formatDate } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
 import type { ReportExport } from '../../types/vision';
 
-const FORMAT_LABELS: Record<ReportExport['format'], string> = { xlsx: 'Excel', pptx: 'PowerPoint', pdf: 'PDF' };
+const FORMAT_LABELS: Record<ReportExport['format'], string> = { xlsx: 'Excel', pptx: 'PowerPoint', pdf: 'PDF', html: 'HTML' };
 
 /** V51 FR-51-17: the time of day, 24-hour, the same in both languages (Khmer uses these digits too). */
 export function timeOf(iso: string) {

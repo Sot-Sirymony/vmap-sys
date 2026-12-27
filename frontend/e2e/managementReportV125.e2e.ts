@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import {
   api, createSeedAccount, deleteSeedAccount, expectNoAccessibilityViolations, expectNoSidewaysScroll, settle, signIn, smallControls, type Seed,
@@ -22,6 +23,9 @@ async function open(page: Page, width: number, height: number) {
   await expect(page.getByRole('region', { name: 'Goal details' })).toBeVisible();
   await settle(page);
 }
+
+/** How many sheets of paper a PDF has. */
+const sheets = (pdf: Buffer) => (pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
 
 const top = async (page: Page, name: string) => (await page.getByRole('region', { name }).boundingBox())!.y;
 
@@ -90,3 +94,70 @@ for (const interfaceStyle of ['MODERN', 'CLASSIC', 'LIQUID_GLASS', 'LIQUID_GLASS
     await api(seed.token, '/preferences/appearance', 'PUT', { interfaceStyle: 'MODERN', themeMode: 'LIGHT' });
   });
 }
+
+test('the review window saves nothing, prints on one sheet, and offers the report in progress (AC-125-06, -07)', async ({ page }) => {
+  const reports = async () => (await api<{ totalElements: number }>(seed.token, '/reports/saved?includeArchived=true')).totalElements;
+  const before = await reports();
+  await signIn(page, seed.email);
+  await open(page, 1280, 800);
+  const prepare = page.getByRole('main').getByRole('button', { name: 'Prepare a report' }).first();
+  await prepare.click();
+  const review = page.getByRole('dialog', { name: 'Review before sharing' });
+  await expect(review.getByRole('button', { name: 'Continue' })).toBeFocused();
+  await expectNoAccessibilityViolations(page);
+  expect(sheets(await page.pdf({ preferCSSPageSize: true }))).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect(prepare).toBeFocused();
+  expect(await reports()).toBe(before);
+
+  await prepare.click();
+  await review.getByRole('button', { name: 'Continue' }).click();
+  await expect(page).toHaveURL(/reports\/\d+\?prepare=1/);
+  expect(await reports()).toBe(before + 1);
+
+  await open(page, 1280, 800);
+  await prepare.click();
+  await review.getByRole('button', { name: /^Continue the one from/ }).click();
+  await expect(page).toHaveURL(/reports\/\d+\?prepare=1/);
+  expect(await reports()).toBe(before + 1);
+});
+
+test('paper shows the report on white, without anything to press (AC-125-07)', async ({ page }) => {
+  await signIn(page, seed.email);
+  await open(page, 1280, 800);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByRole('region', { name: 'Goal details' })).toBeVisible();
+  for (const name of ['Prepare a report', 'Change', 'Charts', 'Health definitions']) {
+    await expect(page.getByRole('main').getByRole('button', { name, exact: true })).toHaveCount(0);
+  }
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  await expect(page.getByRole('navigation')).toHaveCount(0);
+});
+
+test('a final report downloads as one web page that opens without a connection (AC-125-08)', async ({ page, context }) => {
+  const saved = await api<{ id: number; code: string }>(seed.token, '/reports/saved', 'POST', { dreamId: seed.dreamId, name: 'Year <b>end</b>' });
+  await api(seed.token, `/reports/saved/${saved.id}/finalize`, 'POST', {});
+  await signIn(page, seed.email);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/vision-map/reports/${saved.id}?tab=sharing`);
+  const download = page.waitForEvent('download');
+  await page.getByRole('group', { name: 'Download a file' }).getByRole('button', { name: 'HTML' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/\.html$/);
+  await expect(page.getByText(/^HTML · English/)).toBeVisible();
+
+  const asked: string[] = [];
+  const html = await readFile(await file.path(), 'utf8');
+  await context.setOffline(true);
+  const reader = await context.newPage();
+  reader.on('request', (request) => asked.push(request.url()));
+  await reader.setContent(html);
+  await expect(reader.getByRole('heading', { level: 1, name: 'Year <b>end</b>' })).toBeVisible();
+  await expect(reader.getByRole('heading', { level: 2, name: /^The goal is/ })).toBeVisible();
+  await expectNoSidewaysScroll(reader);
+  await expectNoAccessibilityViolations(reader);
+  await reader.setViewportSize({ width: 360, height: 740 });
+  await expectNoSidewaysScroll(reader);
+  expect(asked).toEqual([]);
+  await context.setOffline(false);
+});

@@ -1,7 +1,7 @@
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { ReportFilter } from '../../api/reportApi';
 import { surface } from '../../design/surface';
@@ -11,7 +11,7 @@ import { tr } from '../../i18n/translate';
 import type { ManagementReport } from '../../types/vision';
 import { goalsWithoutTarget, noTargetLink, obstaclesLink, unplacedLink } from '../../utils/managementReport';
 import { ExecutiveSummaryCard } from './ExecutiveSummaryCard';
-import { GOAL_DETAILS_ID, GoalDetailsCard } from './GoalDetailsCard';
+import { GoalDetailsCard } from './GoalDetailsCard';
 import { HealthDefinitionsDialog } from './HealthDefinitionsDialog';
 import { BlockersChart, ProgressTrendCard, TasksByStatusChart } from './ReportCharts';
 import { ReportKeyNumbers } from './ReportKeyNumbers';
@@ -22,13 +22,6 @@ import './report.css';
 
 /** Q-50-6: whether Charts was left open, remembered in this browser. */
 export const CHARTS_OPEN_KEY = 'vision-map:report-charts-open';
-
-/** V125 FR-125-14: the rest of a long goal list is in Goal details. */
-function showGoalDetails() {
-  const table = document.getElementById(GOAL_DETAILS_ID);
-  table?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-  table?.focus({ preventScroll: true });
-}
 
 /**
  * V18 MR-FR-07 to MR-FR-13, V19 RM-FR-07 to RM-FR-37, laid out by V125 (D-125-3): the summary card, the person's own
@@ -57,6 +50,17 @@ export function ReportSummary({
   shared?: boolean;
 }>) {
   const phone = useIsPhone();
+  // The review window shows a second Summary over the page, so the ids are its own.
+  const goalsId = useId();
+  const chartsId = useId();
+
+  /** V125 FR-125-14: the rest of a long goal list is in Goal details. */
+  function showGoalDetails() {
+    const table = document.getElementById(goalsId);
+    table?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    table?.focus({ preventScroll: true });
+  }
+
   const [chartsOpen, setChartsOpen] = useStoredState<boolean>(CHARTS_OPEN_KEY, false);
   const [definitionsOpen, setDefinitionsOpen] = useState(false);
   const showGoals = !shared || report.goals.length > 0;
@@ -132,10 +136,10 @@ export function ReportSummary({
 
         {middle}
 
-        <PeriodCard report={report} chartsOpen={chartsOpen} onCharts={() => setChartsOpen(!chartsOpen)} />
+        <PeriodCard report={report} chartsId={chartsId} chartsOpen={chartsOpen} onCharts={() => setChartsOpen(!chartsOpen)} />
         {chartsOpen && (
           // V50 FR-50-05: each chart once, closed until asked for (open again next time, Q-50-6).
-          <Box id="report-charts" component="section" aria-label={tr('Charts')} className="report-charts">
+          <Box id={chartsId} component="section" aria-label={tr('Charts')} className="report-charts">
             {showGoals && <GoalProgressBars goals={report.goals} />}
             <PriorityBars report={report} />
             <TasksByStatusChart report={report} />
@@ -144,7 +148,7 @@ export function ReportSummary({
           </Box>
         )}
 
-        {showGoals && <GoalDetailsCard report={report} />}
+        {showGoals && <GoalDetailsCard report={report} id={goalsId} />}
       </div>
       {definitionsOpen && <HealthDefinitionsDialog onClose={() => setDefinitionsOpen(false)} />}
     </div>

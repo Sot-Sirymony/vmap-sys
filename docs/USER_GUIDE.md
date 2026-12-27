@@ -631,6 +631,17 @@ The Summary has a new layout. The figures and the health rules did not change.
 6. **This month** (or your period): what happened, and **Charts**.
 7. **Goal details**: every goal. With two or more, choose one in **All goals**; this changes only the table.
 
+**Prepare a report** first shows **Review before sharing**: the report as a reader sees it. Nothing is saved yet.
+- **Continue** makes the report in progress and opens its four steps.
+- If you already have one in progress with the same scope, period and filters, **Continue the one from** its date is
+  offered first, and **Start a new one** beside it.
+- **Print or save as PDF** prints what you see. Each sheet says **In progress**, because the figures are not fixed.
+
+**HTML.** A final report also downloads as **HTML**, beside PDF, PowerPoint and Excel: one file that opens in any browser,
+also without a connection. Send it to a reader who has no other program.
+
+You can also print the page itself: it comes out on white, with every goal and without menus or buttons.
+
 ## Management Report and Reports (V50)
 
 V50 makes the report read like a short briefing and gives one path from "how is my plan?" to a report someone can
