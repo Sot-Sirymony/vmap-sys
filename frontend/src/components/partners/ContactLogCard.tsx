@@ -1,3 +1,5 @@
+import { LoadFailed } from '../common/LoadFailed';
+import { Loading } from '../common/Loading';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import Card from '@mui/material/Card';
@@ -235,12 +237,15 @@ export function ContactLogCard({ token, partner, goals, steps, defaultStepId, ow
   const [searchParams, setSearchParams] = useSearchParams();
   const [logs, setLogs] = useState<ContactLog[]>([]);
   const [logging, setLogging] = useState(false);
+  // V106 (FR-106-30): "nothing yet" shows only when the server answered with nothing.
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
 
   const load = useCallback(async () => {
     try {
       setLogs(await listContactLogs(token, partner.id));
+      setState('ready');
     } catch {
-      setLogs([]);
+      setState('failed');
     }
   }, [token, partner.id]);
 
@@ -266,7 +271,11 @@ export function ContactLogCard({ token, partner, goals, steps, defaultStepId, ow
         action={!readOnly && !partner.archived ? <Button type="button" variant="secondary" onClick={() => setLogging(true)}>{tr('Log contact')}</Button> : undefined}
       />
       <CardContent>
-        {logs.length === 0 ? (
+        {state === 'loading' ? (
+          <Loading />
+        ) : state === 'failed' ? (
+          <LoadFailed text={tr('Could not load the contacts.')} onRetry={() => { setState('loading'); void load(); }} />
+        ) : logs.length === 0 ? (
           <p className="record-empty">{tr('Log a call, message, meeting or email to keep what was agreed.')}</p>
         ) : (
           <ol className="contact-timeline">

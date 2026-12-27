@@ -1,4 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { listWaitingRequests } from '../api/followUpsDueApi';
+import { LoadFailed } from '../components/common/LoadFailed';
+import { PhoneLink } from '../components/common/PhoneLink';
+import { PlaceLink } from '../components/in-place/PlaceLink';
+import { showDay } from '../components/support/storyLine';
+import { useAnswerDialog } from '../components/support/useAnswerDialog';
 import { ContactLogCard } from '../components/partners/ContactLogCard';
 import { StageHistoryCard } from '../components/partners/StageHistoryCard';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -27,7 +33,7 @@ import { isMissing, MissingRecord } from '../components/common/MissingRecord';
 import { Loading } from '../components/common/Loading';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { useAuth } from '../context/AuthContext';
-import type { CommunicationMessage, Dream, Goal, Partner, PartnerStage, TaskItem, VisionArea, VisionStep } from '../types/vision';
+import type { CommunicationMessage, Dream, FollowUpDueRow, Goal, Partner, PartnerStage, TaskItem, VisionArea, VisionStep } from '../types/vision';
 import { INTEGRITY_CHECKLIST_QUESTIONS, offerTypeLabels, partnerMotivatorLabels, partnerSupportTypeLabels } from '../utils/enumLabels';
 import { workStyleArchetypeLabels } from '../utils/workStyleAssessment';
 import { PageSection } from './PageSection';
@@ -48,40 +54,62 @@ export function PartnerDetailPage() {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [steps, setSteps] = useState<VisionStep[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
+  const [waiting, setWaiting] = useState<FollowUpDueRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [missing, setMissing] = useState(false);
+  // V106 (FR-106-31): the parts fail on their own; what did load still shows.
+  const [messagesFailed, setMessagesFailed] = useState(false);
+  const [workFailed, setWorkFailed] = useState(false);
+
+  const loadMessages = useCallback(() => {
+    if (!token || !partnerId) {
+      return Promise.resolve();
+    }
+    setMessagesFailed(false);
+    const read = async () => {
+      setMessages((await listCommunicationMessages(token, 0, 100, false, 'id,desc', '', { partnerId, status: '' })).content);
+    };
+    // Which message still waits for an answer only decides where "They answered" shows.
+    const readWaiting = async () => setWaiting((await listWaitingRequests(token)) ?? []);
+    readWaiting().catch(() => setWaiting([]));
+    return read().catch(() => setMessagesFailed(true));
+  }, [token, partnerId]);
+
+  const loadWork = useCallback(() => {
+    if (!token) {
+      return Promise.resolve();
+    }
+    setWorkFailed(false);
+    return Promise.all([listVisionAreas(token), listDreams(token), listGoals(token), listSteps(token), listTasks(token)])
+      .then(([areaData, dreamData, goalData, stepData, taskData]) => {
+        setVisionAreas(areaData);
+        setDreams(dreamData);
+        setGoals(goalData);
+        setSteps(stepData);
+        setTasks(taskData);
+      })
+      .catch(() => setWorkFailed(true));
+  }, [token]);
 
   useEffect(() => {
     if (!token || !partnerId) {
       return;
     }
     setLoading(true);
-    void Promise.all([
-      getPartner(token, Number(partnerId)),
-      listCommunicationMessages(token, 0, 100, false, 'id,desc', '', { partnerId, status: '' }),
-      listVisionAreas(token),
-      listDreams(token),
-      listGoals(token),
-      listSteps(token),
-      listTasks(token),
-    ])
-      .then(([partnerData, messagePage, areaData, dreamData, goalData, stepData, taskData]) => {
+    const loadPartner = getPartner(token, Number(partnerId))
+      .then((partnerData) => {
         setPartner(partnerData);
-        setMessages(messagePage.content);
-        setVisionAreas(areaData);
-        setDreams(dreamData);
-        setGoals(goalData);
-        setSteps(stepData);
-        setTasks(taskData);
         setError('');
       })
       .catch((loadError) => {
         setMissing(isMissing(loadError));
         setError(loadError instanceof Error ? loadError.message : tr('Unable to load partner.'));
-      })
-      .finally(() => setLoading(false));
-  }, [token, partnerId]);
+      });
+    void Promise.all([loadPartner, loadMessages(), loadWork()]).finally(() => setLoading(false));
+  }, [token, partnerId, loadMessages, loadWork]);
+
+  const answering = useAnswerDialog(token, () => void loadMessages());
 
   if (loading) {
     return <PageSection title={tr('Partner')} subtitle={tr('Loading partner details.')}><Loading /></PageSection>;
@@ -115,19 +143,19 @@ export function PartnerDetailPage() {
   ].filter((item): item is { label: string; name: string; to: string } => Boolean(item));
 
   // FR-70-13: only the details that are filled in; Add details opens the form for the rest.
-  const allProfileRows: { label: string; value: string | null | undefined }[] = [
+  const allProfileRows: { label: string; value: string | null | undefined; phone?: boolean }[] = [
     { label: tr('Support Type'), value: partnerSupportTypeLabels[partner.supportType] },
     { label: tr('Role'), value: partner.role },
     { label: tr('Organization'), value: partner.organization },
     { label: tr('Email'), value: partner.email },
-    { label: tr('Phone'), value: partner.phone },
+    { label: tr('Phone'), value: partner.phone, phone: true },
     { label: tr('Strength'), value: partner.strength },
     { label: tr('Offer Type'), value: partner.offerType ? offerTypeLabels[partner.offerType] : null },
     { label: tr('Primary Motivator'), value: partner.primaryMotivator ? partnerMotivatorLabels[partner.primaryMotivator] : null },
     { label: tr('Work Style'), value: partner.workStyleType ? workStyleArchetypeLabels[partner.workStyleType] : null },
     { label: tr('Notes'), value: partner.notes },
   ];
-  const profileRows = allProfileRows.filter((row): row is { label: string; value: string } => Boolean(row.value?.trim()));
+  const profileRows = allProfileRows.filter((row): row is { label: string; value: string; phone?: boolean } => Boolean(row.value?.trim()));
   const editPath = `/partners?edit=${partner.id}`;
 
   // FR-50.3: an audit trail, not just a one-time gate — visible here after
@@ -177,7 +205,7 @@ export function PartnerDetailPage() {
               {profileRows.map((row) => (
                 <div className="status-row" key={row.label}>
                   <Typography variant="body2" color="text.secondary">{row.label}</Typography>
-                  <Typography variant="body2" sx={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{row.value}</Typography>
+                  <Typography variant="body2" sx={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{row.phone ? <PhoneLink phone={row.value} /> : row.value}</Typography>
                 </div>
               ))}
             </div>
@@ -186,7 +214,9 @@ export function PartnerDetailPage() {
         <Card>
           <CardHeader title={tr('Linked work')} subheader={tr('Where this partner is expected to help')} />
           <CardContent>
-            {linkedItems.length === 0 ? (
+            {workFailed ? (
+              <LoadFailed text={tr('Could not load the linked work.')} onRetry={() => void loadWork()} />
+            ) : linkedItems.length === 0 ? (
               <EmptyState>{tr('Not linked to any work item yet.')}</EmptyState>
             ) : (
               <div className="status-grid">
@@ -231,9 +261,11 @@ export function PartnerDetailPage() {
       <Card>
         <CardHeader title={tr('Communication history')} subheader={tr('Every message prepared for this partner')} />
         <CardContent>
-          {messages.length === 0 ? (
+          {messagesFailed ? (
+            <LoadFailed text={tr('Could not load the messages.')} onRetry={() => void loadMessages()} />
+          ) : messages.length === 0 ? (
             <EmptyState>
-              No messages yet. <Link to="/communication">{tr('Draft one in the Communication Builder.')}</Link>
+              {tr('No messages yet.')} <Link to={`/communication?create=message&partnerId=${partner.id}`}>{tr('Write a message')}</Link>
             </EmptyState>
           ) : (
             <TableContainer tabIndex={0} role="region" aria-label={tr('Messages to this partner')}>
@@ -249,10 +281,22 @@ export function PartnerDetailPage() {
                 <TableBody>
                   {messages.map((message) => (
                     <TableRow key={message.id}>
-                      <TableCell sx={{ fontWeight: 500 }}>{message.subject || tr('(No subject)')}</TableCell>
+                      <TableCell sx={{ fontWeight: 500 }}>
+                        <PlaceLink from={partner.name} to={`/communication?open=${message.id}&openKind=message`}>
+                          {message.subject || tr('(No subject)')}
+                        </PlaceLink>
+                      </TableCell>
                       <TableCell>{message.audience || '-'}</TableCell>
                       <TableCell><StatusBadge status={message.status} /></TableCell>
-                      <TableCell>{message.followUpDate ?? '-'}</TableCell>
+                      <TableCell>
+                        {message.followUpDate ? showDay(message.followUpDate) : '-'}
+                        {waiting.some((row) => row.messageId === message.id) && (
+                          <Button type="button" variant="text" onClick={() => answering.answer({
+                            target: { messageId: message.id }, who: partner.name, about: message.subject,
+                            partnerId: partner.id, obstacleId: message.relatedObstacleId,
+                          })}>{tr('They answered')}</Button>
+                        )}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -261,6 +305,7 @@ export function PartnerDetailPage() {
           )}
         </CardContent>
       </Card>
+      {answering.dialog}
     </PageSection>
   );
 }

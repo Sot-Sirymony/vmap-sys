@@ -14,6 +14,8 @@ import { Input } from '../common/Input';
 import { Modal } from '../common/Modal';
 import { Textarea } from '../common/Textarea';
 import { SendButtons } from '../support/SendButtons';
+import { MessageLanguageSwitch } from '../common/MessageLanguageSwitch';
+import { useMessageLanguage, type Say } from '../../hooks/useMessageLanguage';
 import { tr } from '../../i18n/translate';
 import type { Obstacle, TaskItem, VisionStep } from '../../types/vision';
 import { addDays } from '../../utils/growthContent';
@@ -28,11 +30,11 @@ const TITLE_MAX = 220;
 
 export type AskMode = 'ASK' | 'FOLLOW_UP';
 
-/** FR-80-16: the message from its three short parts. */
-export function composeMessage(name: string, need: string, why: string, ask: string, from: string): string {
-  const greeting = name.trim() ? tr('Hi {name},', { name: name.trim() }) : tr('Hi,');
+/** FR-80-16: the message from its three short parts, in the message's language (V106 FR-106-33). */
+export function composeMessage(name: string, need: string, why: string, ask: string, from: string, say: Say = tr): string {
+  const greeting = name.trim() ? say('Hi {name},', { name: name.trim() }) : say('Hi,');
   const body = [need, why, ask].map((part) => part.trim()).filter(Boolean).join(' ');
-  return [greeting, '', body, '', tr('Thank you,'), from.trim()].join('\n').trim();
+  return [greeting, '', body, '', say('Thank you,'), from.trim()].join('\n').trim();
 }
 
 const isOpen = (obstacle: Obstacle) => !obstacle.archived && (obstacle.status === 'OPEN' || obstacle.status === 'IN_PROGRESS');
@@ -97,13 +99,17 @@ export function AskForHelpDialog({
   const followUp = mode === 'FOLLOW_UP';
   const [who, setWho] = useState<Asked | null>(null);
   const [needText, setNeed] = useState<string | null>(null);
+  const { language, say, choose } = useMessageLanguage();
+  // Each part follows the message's language until it is typed over.
   const need = needText ?? (about
-    ? (followUp ? tr('I wanted to follow up on my message about this: {title}.', { title: about }) : tr('I am stuck on this: {title}.', { title: about }))
+    ? (followUp ? say('I wanted to follow up on my message about this: {title}.', { title: about }) : say('I am stuck on this: {title}.', { title: about }))
     : '');
-  const [why, setWhy] = useState(followUp ? '' : whyText(stepTitle, goalTitle));
-  const [ask, setAsk] = useState(followUp
-    ? tr('Is there a good time this week to talk about it?')
-    : tr('Could you spare 15 minutes this week to show me how you would handle it?'));
+  const [whyTyped, setWhy] = useState<string | null>(null);
+  const why = whyTyped ?? (followUp ? '' : whyText(say, stepTitle, goalTitle));
+  const [askTyped, setAsk] = useState<string | null>(null);
+  const ask = askTyped ?? (followUp
+    ? say('Is there a good time this week to talk about it?')
+    : say('Could you spare 15 minutes this week to show me how you would handle it?'));
   const [edited, setEdited] = useState<string | null>(null);
   const [followUpDate, setFollowUpDate] = useState(() => addDays(localDateIso(), FOLLOW_UP_DAYS));
   const [noFollowUp, setNoFollowUp] = useState(false);
@@ -112,10 +118,10 @@ export function AskForHelpDialog({
   const [error, setError] = useState<FormFailure | string>('');
   const [left, setLeft] = useState(false);
 
-  const message = edited ?? composeMessage(who?.name ?? '', need, why, ask, userName);
+  const message = edited ?? composeMessage(who?.name ?? '', need, why, ask, userName, say);
   const subject = followUp
-    ? tr('Following up: {title}', { title: about })
-    : tr('Help with: {title}', { title: about });
+    ? say('Following up: {title}', { title: about })
+    : say('Help with: {title}', { title: about });
   const ready = Boolean(message.trim()) && Boolean(who?.name.trim()) && Boolean(obstacle || (needsBlocking && blocking.trim()));
 
   /** The obstacle the request is saved on, saved first when there is none yet (FR-106-20). */
@@ -200,6 +206,12 @@ export function AskForHelpDialog({
           {tr('The ask')}
           <Input value={ask} maxLength={500} onChange={(event) => { setAsk(event.target.value); setEdited(null); }} />
         </label>
+        <MessageLanguageSwitch value={language} edited={edited !== null || needText !== null || whyTyped !== null || askTyped !== null}
+          onChange={(next, rewrite) => {
+            // Keeping the text keeps it as it reads now; only what is written from here on changes language.
+            if (rewrite) { setEdited(null); setNeed(null); setWhy(null); setAsk(null); } else { setEdited(message); }
+            void choose(next);
+          }} />
         <label>
           {tr('Message')}
           <Textarea value={message} onChange={(event) => setEdited(event.target.value)} />
@@ -230,12 +242,12 @@ export function AskForHelpDialog({
   );
 }
 
-function whyText(stepTitle?: string, goalTitle?: string): string {
+function whyText(say: Say, stepTitle?: string, goalTitle?: string): string {
   if (stepTitle && goalTitle) {
-    return tr('It is holding up "{step}", part of my goal "{goal}".', { step: stepTitle, goal: goalTitle });
+    return say('It is holding up "{step}", part of my goal "{goal}".', { step: stepTitle, goal: goalTitle });
   }
   if (stepTitle) {
-    return tr('It is holding up "{step}".', { step: stepTitle });
+    return say('It is holding up "{step}".', { step: stepTitle });
   }
   return '';
 }

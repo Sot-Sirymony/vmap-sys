@@ -29,7 +29,10 @@ import { listSteps } from '../../api/stepApi';
 import { listTasks } from '../../api/taskApi';
 import { createFollowUp } from '../../api/followUpApi';
 import { useToast } from '../../context/ToastContext';
-import { tr } from '../../i18n/translate';
+import { tr, translate } from '../../i18n/translate';
+import { useMessageLanguage } from '../../hooks/useMessageLanguage';
+import { MessageLanguageSwitch } from '../common/MessageLanguageSwitch';
+import { SendButtons } from '../support/SendButtons';
 import { obstacleTypeHint } from '../../utils/obstacleTypeHints';
 import type {
   CommunicationStatus, GetHelpAnswer, GetHelpRuleResult, Goal, Helper, HelperKind, HelperMatches, Obstacle, ObstacleHelperLink,
@@ -53,8 +56,8 @@ import { PlaceLink } from '../in-place/PlaceLink';
 const OBSTACLE_TYPES = Object.keys(obstacleTypeLabels) as ObstacleType[];
 const SEVERITIES = Object.keys(severityLabels) as Severity[];
 
-/** Q-39-1: the follow-up is three days out unless the participant changes it. */
-const FOLLOW_UP_DAYS = 3;
+/** V106 (D-106-4): the follow-up is a week out unless the participant changes it. */
+const FOLLOW_UP_DAYS = 7;
 
 /** The four steps of D-39-1, then the summary (D-39-7). */
 type Stage = 0 | 1 | 2 | 3 | 4;
@@ -158,8 +161,11 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
   const [body, setBody] = useState('');
   const [bodyEdited, setBodyEdited] = useState(false);
   const [followUpDate, setFollowUpDate] = useState(followUpDefault());
-  // V42 (D-42-6, Q-42-2): a follow-up date becomes a task unless the participant unticks this.
-  const [addFollowUpTask, setAddFollowUpTask] = useState(true);
+  // V106 (D-106-5): the follow-up task is offered unticked, so one request has one reminder.
+  const [addFollowUpTask, setAddFollowUpTask] = useState(false);
+  // V106 (FR-106-33): the message's own language.
+  const { language, say, choose } = useMessageLanguage();
+  const [left, setLeft] = useState(false);
   const [messageStatus, setMessageStatus] = useState<CommunicationStatus>('DRAFT');
   const [acting, setActing] = useState(false);
 
@@ -200,7 +206,8 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
       return;
     }
     getPartner(token, linkPartnerId).then(setPartner).catch(() => setPartner(null));
-    setSubject(tr('Could you help with {title}?', { title: obstacleTitle }));
+    setSubject(say('Could you help with {title}?', { title: obstacleTitle }));
+    setLeft(false);
     setRequest('');
     setBodyEdited(false);
     setFollowUpDate(followUpDefault());
@@ -238,13 +245,16 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
     }
     setBody(generateMessageBody({
       recipient: partner?.name ?? link.name,
-      purpose: tr('Help with: {title}', { title: obstacleTitle }),
+      // V106 (FR-106-34): a whole sentence, not "I am working on Help with: ...".
+      hook: say('I am stuck on this: {title}.', { title: obstacleTitle }),
+      purpose: '',
       problem: obstacle?.description ?? '',
       request,
       wordPicture: '', objectionsAndAnswers: '', socialProof: '', valueComparison: '',
-      expectedOutcome: '', benefitToPartner: '', callToAction: '', hook: '',
-    }));
-  }, [stage, link, partner, request, bodyEdited, obstacleTitle, obstacle?.description]);
+      expectedOutcome: '', benefitToPartner: '', callToAction: '',
+    }, 'DEFAULT', language));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, link, partner, request, bodyEdited, obstacleTitle, obstacle?.description, language]);
 
   const goalTitle = useMemo(() => new Map(goals.map((goal) => [goal.id, goal.title])), [goals]);
   const stepTasks = tasks.filter((task) => String(task.stepId) === stepId);
@@ -841,12 +851,26 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
                   <FormControlLabel label={tr('Keep as is')}
                     control={<Checkbox checked={keepAsIs} onChange={(event) => setKeepAsIs(event.target.checked)} />} />
                 )}
+                <MessageLanguageSwitch value={language} edited={bodyEdited}
+                  onChange={(next, rewrite) => {
+                    void choose(next).then(() => {
+                      if (!rewrite) return;
+                      setSubject(translate(next, 'Could you help with {title}?', { title: obstacleTitle }));
+                      setBodyEdited(false);
+                    });
+                  }} />
                 <TextField label={tr('Subject')} value={subject} onChange={(event) => setSubject(event.target.value)}
                   slotProps={{ htmlInput: { maxLength: 220 } }} />
                 <TextField label={tr('Message')} value={body} multiline minRows={6} inputRef={bodyRef}
                   onChange={(event) => { setBody(event.target.value); setBodyEdited(true); }}
                   slotProps={{ htmlInput: { maxLength: 6000 } }}
                   helperText={bodyEdited ? '' : tr('Written for you from your request. Edit it as you like.')} />
+                {/* V106 (FR-106-25): the same ways to take the message out; it is marked sent on the next step. */}
+                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                  <SendButtons subject={subject} body={body} email={partner?.email} onError={setError}
+                    onLeft={() => { setError(''); setLeft(true); }} />
+                </Box>
+                {left && <Alert severity="success">{tr('Send it, then say on the next step that you have sent it.')}</Alert>}
               </>
             ) : (
               <>
@@ -938,7 +962,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
               )}
               {saved.messages.map((message) => (
                 <li key={message.id}>
-                  <Link component={PlaceLink} to={`/communication/${message.id}`} onClick={onClose}>
+                  <Link component={PlaceLink} to={`/communication?open=${message.id}&openKind=message`} onClick={onClose}>
                     {tr('Message to {name}: {subject}', { name: message.name, subject: message.subject })}
                   </Link>
                   {' · '}{message.sent ? tr('Sent') : tr('Draft')}

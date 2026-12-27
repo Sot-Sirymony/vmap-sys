@@ -1,3 +1,5 @@
+import { MessageAbout } from './MessageAbout';
+import { MessageLanguageSwitch } from '../common/MessageLanguageSwitch';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import { useState, type ReactNode } from 'react';
@@ -121,9 +123,12 @@ export function MessageFormFields(props: Readonly<Props>) {
         </CommunicationHelpers>
       )}
       {select('partnerId', 'To', partners.map((partner) => ({ id: partner.id, name: partner.name })))}
+      {token && <MessageAbout token={token} form={form} creating={editingId === null} tasks={tasks} />}
       {textArea('request', 'What you are asking for', 'The specific help you want, in a sentence or two.')}
       {textArea('benefitToPartner', 'Why it would help them', 'What they gain: a result, a chance to teach, a shared goal.')}
       {textArea('subject', 'Subject', 'Suggested from what you are asking for. Change it if you like.', true)}
+      <MessageLanguageSwitch value={form.language} edited={form.bodyByHand}
+        onChange={(next, rewrite) => void form.chooseLanguage(next, rewrite)} />
       <Field name="messageBody" className="field-full" htmlFor="message-messageBody">
         {tr('Message')}
         <HelpWithThis compact area="field:messageBody" itemId={editingId} label={tr(MESSAGE_FIELD_LABELS.messageBody)} />

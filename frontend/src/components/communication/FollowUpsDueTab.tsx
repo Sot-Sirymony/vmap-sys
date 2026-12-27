@@ -18,6 +18,7 @@ import { aiOnFor } from '../ai/aiFocus';
 import { Button } from '../common/Button';
 import { EmptyState } from '../common/EmptyState';
 import { Input } from '../common/Input';
+import { LoadFailed } from '../common/LoadFailed';
 import { Loading } from '../common/Loading';
 import { showDay } from '../support/storyLine';
 import { useAnswerDialog } from '../support/useAnswerDialog';
@@ -114,10 +115,15 @@ export function FollowUpsDueTab({ token, reloadKey, onOpenRecord, onOpenMessage,
   const [aiOn, setAiOn] = useState(false);
   const [following, setFollowing] = useState<FollowUpOf | null>(null);
 
+  // V106 (FR-106-30): a list that could not be loaded is not an empty list.
+  const [failed, setFailed] = useState('');
   const load = useCallback(() => {
-    listFollowUpsDue(token).then(setRows).catch((caught) => {
+    listFollowUpsDue(token).then((found) => {
+      setRows(found);
+      setFailed('');
+    }).catch((caught) => {
       setRows([]);
-      setError(caught instanceof Error ? caught.message : tr('Could not load the follow-ups.'));
+      setFailed(caught instanceof Error ? caught.message : tr('Could not load the follow-ups.'));
     });
   }, [token]);
 
@@ -155,7 +161,7 @@ export function FollowUpsDueTab({ token, reloadKey, onOpenRecord, onOpenMessage,
       }
       // V106 (FR-106-14): the text opens; nothing is saved until it is saved, copied or marked as sent.
       setFollowing({
-        messageId: row.recordId, who: row.who ?? '', email: row.partnerEmail,
+        messageId: row.recordId, who: row.who ?? '', email: row.partnerEmail, about: row.about ?? '',
         subject: draft.subject || tr('Following up on {subject}', { subject: row.about ?? '' }), messageBody: draft.messageBody ?? '',
       });
     } finally {
@@ -192,7 +198,9 @@ export function FollowUpsDueTab({ token, reloadKey, onOpenRecord, onOpenMessage,
     <section aria-label={tr('Follow-ups due')} className="follow-ups-due">
       <p className="muted">{tr('One line for each request that is due, and waiting partners with no next action.')}</p>
       {error && <Alert severity="error" sx={{ mb: 1 }}>{error}</Alert>}
-      {rows.length === 0 ? (
+      {failed ? (
+        <LoadFailed text={failed} onRetry={() => { setRows(null); setFailed(''); load(); }} />
+      ) : rows.length === 0 ? (
         <EmptyState>{tr('Nothing to follow up today.')}</EmptyState>
       ) : (
         <ul className="follow-ups-due__list">

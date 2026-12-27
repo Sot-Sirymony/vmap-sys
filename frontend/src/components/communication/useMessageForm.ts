@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import type { CommunicationMessage, CommunicationMessageRequest, CommunicationStatus, NewMessageDraft, Partner } from '../../types/vision';
 import { generateMessageBody, type MessageTone } from '../../utils/communicationMessageGenerator';
+import { useMessageLanguage } from '../../hooks/useMessageLanguage';
+import { translate, type Language } from '../../i18n/translate';
 
 /** The message's text fields, by their stored names. */
 export const MESSAGE_TEXT_FIELDS = [
@@ -60,9 +62,12 @@ export function useMessageForm(partners: Partner[]) {
 
   const partner = partners.find((item) => String(item.id) === values.partnerId) ?? null;
 
-  function bodyFrom(next: MessageText, nextTone: MessageTone = tone): string {
+  // V106 (FR-106-33): the message's own language.
+  const { language, choose } = useMessageLanguage();
+
+  function bodyFrom(next: MessageText, nextTone: MessageTone = tone, inLanguage = language): string {
     return generateMessageBody({
-      recipient: next.audience || partners.find((item) => String(item.id) === next.partnerId)?.name || 'there',
+      recipient: next.audience || partners.find((item) => String(item.id) === next.partnerId)?.name || translate(inLanguage, 'there'),
       hook: next.hook,
       purpose: next.purpose,
       problem: next.problem,
@@ -74,7 +79,7 @@ export function useMessageForm(partners: Partner[]) {
       expectedOutcome: next.expectedOutcome,
       benefitToPartner: next.benefitToPartner,
       callToAction: next.callToAction,
-    }, nextTone);
+    }, nextTone, inLanguage);
   }
 
   /** Sets one field; the suggested subject and the written body follow the answers until typed over. */
@@ -104,6 +109,14 @@ export function useMessageForm(partners: Partner[]) {
   }
 
   /** "Generate message": writes the body from the answers again, over any hand edits (FR-17.3, FR-52.2). */
+  async function chooseLanguage(next: Language, rewrite: boolean) {
+    await choose(next);
+    if (rewrite && values.request.trim()) {
+      setValues((current) => ({ ...current, messageBody: bodyFrom(current, tone, next) }));
+      setBodyByHand(false);
+    }
+  }
+
   function regenerate() {
     setValues((current) => ({ ...current, messageBody: bodyFrom(current) }));
     setBodyByHand(false);
@@ -227,7 +240,7 @@ export function useMessageForm(partners: Partner[]) {
   }
 
   return {
-    kept, restoreKept, values, set, status, setStatus, noFollowUp, setNoFollowUp, tone, chooseTone, regenerate, partner,
+    kept, restoreKept, values, set, status, setStatus, noFollowUp, setNoFollowUp, language, chooseLanguage, bodyByHand, tone, chooseTone, regenerate, partner,
     load, reset, clearWriting, fillDraft, fillFrom, toRequest, read, apply,
   };
 }

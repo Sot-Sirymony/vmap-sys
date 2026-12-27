@@ -65,7 +65,7 @@ describe('Follow up window (V106 FR-106-14)', () => {
   it('shows a refusal inside and stays open', async () => {
     const server = serve({});
     const onClose = vi.fn();
-    renderPage(<FollowUpDialog token="token" of={{ messageId: 1, who: 'Dara', subject: 'Following up', messageBody: 'Dear Dara' }}
+    renderPage(<FollowUpDialog token="token" of={{ messageId: 1, who: 'Dara', about: 'No budget', subject: 'Following up', messageBody: 'Dear Dara' }}
       onClose={onClose} onOpenMessage={vi.fn()} onChanged={vi.fn()} />);
     server.refuse('The message could not be saved.');
     await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }));

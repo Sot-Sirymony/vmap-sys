@@ -1,7 +1,10 @@
 import { useRef, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import { createFollowUpDraft, markMessageSent, updateCommunicationMessage } from '../../api/communicationApi';
-import { tr } from '../../i18n/translate';
+import { tr, translate } from '../../i18n/translate';
+import { useMessageLanguage } from '../../hooks/useMessageLanguage';
+import { followUpTemplate } from '../../utils/messageTemplates';
+import { MessageLanguageSwitch } from '../common/MessageLanguageSwitch';
 import type { CommunicationMessage } from '../../types/vision';
 import { requestFrom } from '../../utils/messageRequest';
 import { Button } from '../common/Button';
@@ -11,7 +14,7 @@ import { Textarea } from '../common/Textarea';
 import { SendButtons } from '../support/SendButtons';
 import { useSentUndo } from '../support/useSentUndo';
 
-export type FollowUpOf = { messageId: number; who: string; email?: string | null; subject: string; messageBody: string };
+export type FollowUpOf = { messageId: number; who: string; email?: string | null; about: string; subject: string; messageBody: string };
 
 /**
  * V106 (FR-106-14): a follow-up to a sent message. It is saved when the person saves it, copies it or marks it as
@@ -27,6 +30,7 @@ export function FollowUpDialog({ token, of, onClose, onOpenMessage, onChanged }:
   const [subject, setSubject] = useState(of.subject);
   const [body, setBody] = useState(of.messageBody);
   const [busy, setBusy] = useState(false);
+  const { language, choose } = useMessageLanguage();
   const [left, setLeft] = useState(false);
   const [error, setError] = useState('');
   const saved = useRef<CommunicationMessage | null>(null);
@@ -58,6 +62,14 @@ export function FollowUpDialog({ token, of, onClose, onOpenMessage, onChanged }:
   return (
     <Modal title={tr('Follow up with {name}', { name: of.who || tr('them') })} onClose={onClose} locked={busy}>
       <div className="form-grid">
+        <MessageLanguageSwitch value={language} edited={subject !== of.subject || body !== of.messageBody}
+          onChange={(next, rewrite) => {
+            void choose(next).then(() => {
+              if (!rewrite) return;
+              setSubject(translate(next, 'Following up on {subject}', { subject: of.about }));
+              setBody(followUpTemplate(of.who, of.about, '', next));
+            });
+          }} />
         <label className="field-full">
           {tr('Subject')}
           <Input value={subject} maxLength={220} onChange={(event) => setSubject(event.target.value)} />

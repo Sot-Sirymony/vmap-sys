@@ -198,7 +198,7 @@ export function WhatIsStuckSection({ period, answers, update, live, late, stepOf
                 <li key={request.id}>
                   {request.subject ? `${request.subject}: ` : ''}
                   {request.followUpDue
-                    ? <ReviewLink to="/communication">{tr('Follow up with {name}', { name })}</ReviewLink>
+                    ? <ReviewLink to={`/communication?open=${request.id}&openKind=message`}>{tr('Follow up with {name}', { name })}</ReviewLink>
                     : request.followUpDate
                       ? tr('Waiting for {name} until {date}', { name, date: request.followUpDate })
                       : tr('Waiting for {name}', { name })}

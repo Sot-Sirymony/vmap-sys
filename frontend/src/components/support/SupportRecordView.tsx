@@ -21,6 +21,7 @@ import { LinkPartnerControl } from './LinkPartnerControl';
 import { MessageSendActions } from './MessageSendActions';
 import { StoryPanel } from './StoryPanel';
 import { showDay } from './storyLine';
+import { PhoneLink } from '../common/PhoneLink';
 import { useAnswerDialog } from './useAnswerDialog';
 import { ICON_SIZE } from '../../design/sizes';
 
@@ -33,8 +34,9 @@ type Loaded =
 /** Translated when shown, so a language change applies at once. */
 export const SUPPORT_KIND_LABELS: Record<SupportKind, string> = {
   obstacle: 'Obstacle',
-  helper: 'Helper',
-  partner: 'Partner',
+  // V106 (FR-106-35): the words of the menu. A helper who is a person says Person too.
+  helper: 'Resource',
+  partner: 'Person',
   message: 'Message',
 };
 
@@ -105,7 +107,8 @@ export function SupportRecordView({ token, kind, id, onClose, onOpen, onChanged,
   return (
     <article className="record-detail record-detail--drawer support-record" aria-labelledby="support-record-title">
       <header className="record-topbar">
-        <span className="support-record__kind">{tr(SUPPORT_KIND_LABELS[kind])}</span>
+        <span className="support-record__kind">{tr(loaded?.kind === 'helper' && (loaded.record.kind === 'PERSON' || loaded.record.kind === 'ORGANIZATION')
+          ? 'Person' : SUPPORT_KIND_LABELS[kind])}</span>
         <IconButton size="small" aria-label={tr('Close')} onClick={onClose}><X size={ICON_SIZE.control} aria-hidden /></IconButton>
       </header>
       {/* FR-70-01: one padded body under the top bar. */}
@@ -192,7 +195,7 @@ function Facts({ loaded }: Readonly<{ loaded: Loaded }>) {
       rows.push([tr('Status'), <StatusBadge key="s" status={partner.status} />], [tr('Support type'), partnerSupportTypeLabels[partner.supportType]]);
       if (partner.role || partner.organization) rows.push([tr('Role'), [partner.role, partner.organization].filter(Boolean).join(' · ')]);
       if (partner.email) rows.push([tr('Email'), partner.email]);
-      if (partner.phone) rows.push([tr('Phone'), partner.phone]);
+      if (partner.phone) rows.push([tr('Phone'), <PhoneLink key="t" phone={partner.phone} />]);
       break;
     }
     default: {
