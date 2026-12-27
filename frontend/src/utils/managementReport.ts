@@ -1,4 +1,4 @@
-import { localDateIso } from './localDate';
+import { dayOfMoment } from './localDate';
 import type {
   ManagementReport, ReportAttentionKind, ReportChangeKind, ReportComparison, ReportHealth, ReportHealthReason, ReportPeriodKind, ReportSection,
 } from '../types/vision';
@@ -60,7 +60,7 @@ export function reportDate(isoDate: string) {
 
 /** V110 (FR-110-35): the day a moment fell on for the person reading, not the day in London. */
 export function reportDay(moment: string) {
-  return reportDate(localDateIso(new Date(moment)));
+  return reportDate(dayOfMoment(moment));
 }
 
 /** The report counts tasks due from its own date to this many days later (ReportRules.DUE_SOON_DAYS). */

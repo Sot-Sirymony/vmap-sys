@@ -18,6 +18,7 @@ import com.visionmapping.security.Permission;
 import com.visionmapping.security.PermissionService;
 import com.visionmapping.service.support.CycleTimeCalculator;
 import com.visionmapping.service.support.EntityLookup;
+import com.visionmapping.service.support.GrowthClock;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
@@ -100,7 +101,7 @@ public class StreamlineResults {
         results.save(StreamlineReviewResult.builder()
                 .review(review)
                 .user(review.getUser())
-                .snapshotDate(LocalDate.now(clock))
+                .snapshotDate(GrowthClock.today(clock, review.getUser()))
                 .cutCount((int) all.stream().filter(StreamlineResults::cut).count())
                 .broughtBackCount((int) all.stream().filter(StreamlineResults::broughtBack).count())
                 .hoursRemoved(hoursRemoved)

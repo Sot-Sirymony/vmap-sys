@@ -32,7 +32,7 @@ public class AssistantPageRules {
     private static final Set<String> MESSAGES = Set.of("draft_message", "update_message");
     private static final List<String> DATE_KEYS = List.of("due_date", "target_date", "start_date");
 
-    private final Clock clock;
+    private final Clock personClock;
 
     /** What the page's rules say about one proposed change; empty when they pass or the page has none. */
     public List<RuleResult> check(@Nullable String page, String tool, Map<String, Object> input) {
@@ -41,7 +41,7 @@ public class AssistantPageRules {
         }
         List<RuleResult> results = new ArrayList<>();
         if (DATED.contains(tool)) {
-            LocalDate today = LocalDate.now(clock);
+            LocalDate today = LocalDate.now(personClock);
             for (String key : DATE_KEYS) {
                 LocalDate date = date(input.get(key));
                 if (date != null) {

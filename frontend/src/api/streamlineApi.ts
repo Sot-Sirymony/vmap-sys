@@ -148,6 +148,11 @@ export function dismissStreamlineCandidates(token: string, dismissals: { anchorT
   return send<unknown>(token, `${base}/candidate-dismissals`, 'POST', { dismissals });
 }
 
+/** V113 (FR-113-25): Undo of Not now. */
+export function undoStreamlineDismissals(token: string, dismissals: { anchorType: 'GOAL' | 'STEP'; anchorId: number; rule: string }[]) {
+  return send<unknown>(token, `${base}/candidate-dismissals/undo`, 'POST', { dismissals });
+}
+
 /** V30 SA-FR-01: AI-ranked goals and steps to streamline. Suggestions only. */
 export function pickStreamlineCandidates(token: string, language: string) {
   return send<StreamlinePicks>(token, `${base}/ai-candidates?language=${language}`, 'POST');

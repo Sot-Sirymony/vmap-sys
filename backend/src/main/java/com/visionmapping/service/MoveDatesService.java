@@ -36,7 +36,7 @@ public class MoveDatesService {
     private final PlanTree planTree;
     private final DateMoveUndo undoTokens;
     private final EntityLookup lookup;
-    private final Clock clock;
+    private final Clock personClock;
 
     @Transactional(readOnly = true)
     public DateMoveResponse preview(DateMoveRequests.Move request) {
@@ -155,6 +155,6 @@ public class MoveDatesService {
     }
 
     private LocalDate today() {
-        return LocalDate.now(clock);
+        return LocalDate.now(personClock);
     }
 }

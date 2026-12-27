@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deleteAiConversation, deleteAllAiConversations, getAiConversation, getAiStatus, listAiConversations, rateAiMessage, streamAiMessage } from '../api/aiApi';
+import { expectErrorInDialog } from '../test/dialogErrors';
 import type { AiChatTurn, AiStatus } from '../types/vision';
 import { DreamCoachPage } from './DreamCoachPage';
 
@@ -35,13 +36,16 @@ describe('DreamCoachPage (V9 Phases 3 and 4)', () => {
   it('says AI is unavailable and keeps the box closed when AI is off', async () => {
     vi.mocked(getAiStatus).mockResolvedValue({ ...ready, available: false, reason: 'OFF' });
     render(<DreamCoachPage />);
-    expect(await screen.findByText('AI help is temporarily unavailable. Everything else in the app works as usual.')).toBeInTheDocument();
+    expect(await screen.findByText('AI suggestions are off.')).toBeInTheDocument();
     expect(screen.getByLabelText('Your message')).toBeDisabled();
   });
 
   it('asks for consent first when it has not been given', async () => {
     vi.mocked(getAiStatus).mockResolvedValue({ ...ready, available: false, reason: 'NO_CONSENT', consentGiven: false });
     render(<DreamCoachPage />);
+    // V113 (FR-113-12): the card opens in place, from the one line.
+    expect(await screen.findByText('AI can suggest here if you allow it.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Allow AI' }));
     expect(await screen.findByText('Allow AI to use my data')).toBeInTheDocument();
   });
 
@@ -76,7 +80,7 @@ describe('DreamCoachPage (V9 Phases 3 and 4)', () => {
     const box = await screen.findByLabelText('Your message');
     await userEvent.type(box, 'Hello');
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
-    expect(await screen.findByText('AI help is temporarily unavailable.')).toBeInTheDocument();
+    expect(await screen.findByText('AI could not answer. Nothing in your plan changed.')).toBeInTheDocument();
     expect(box).toHaveValue('Hello');
 
     vi.mocked(streamAiMessage).mockResolvedValueOnce({
@@ -100,16 +104,17 @@ describe('DreamCoachPage (V9 Phases 3 and 4)', () => {
     vi.mocked(listAiConversations).mockResolvedValueOnce([{ id: 9, title: 'Old chat', updatedAt: '2026-11-03T08:00:00Z' }]);
     vi.mocked(getAiConversation).mockResolvedValue({ id: 9, title: 'Old chat', updatedAt: '2026-11-03T08:00:00Z', messages: long });
     vi.mocked(deleteAllAiConversations).mockResolvedValue(undefined);
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<DreamCoachPage />);
 
     await userEvent.click(await screen.findByText('Old chat'));
     expect(await screen.findByText(/This conversation is getting long/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Delete all conversations' }));
-    expect(confirm).toHaveBeenCalled();
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/Your 1 conversation with the assistant will be deleted/)).toBeInTheDocument();
+    expect(deleteAllAiConversations).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete all conversations' }));
     expect(deleteAllAiConversations).toHaveBeenCalledWith('token');
     expect(await screen.findByText('No conversations yet.')).toBeInTheDocument();
-    confirm.mockRestore();
   });
   it('deletes one conversation after confirming, and keeps it when the person says no', async () => {
     vi.mocked(getAiStatus).mockResolvedValue(ready);
@@ -118,17 +123,19 @@ describe('DreamCoachPage (V9 Phases 3 and 4)', () => {
       { id: 10, title: 'Bakery plan', updatedAt: '2026-11-04T08:00:00Z' },
     ]).mockResolvedValue([{ id: 10, title: 'Bakery plan', updatedAt: '2026-11-04T08:00:00Z' }]);
     vi.mocked(deleteAiConversation).mockResolvedValue(undefined);
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
     render(<DreamCoachPage />);
 
     const list = await screen.findByRole('list', { name: 'Conversations' });
     await userEvent.click(within(list).getByRole('button', { name: 'Delete conversation Old chat' }));
+    expect(await screen.findByText(/"Old chat" will be deleted/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(deleteAiConversation).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await userEvent.click(within(list).getByRole('button', { name: 'Delete conversation Old chat' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete conversation' }));
     expect(deleteAiConversation).toHaveBeenCalledWith('token', 9);
     await vi.waitFor(() => expect(within(list).queryByText('Old chat')).not.toBeInTheDocument());
     expect(within(list).getByText('Bakery plan')).toBeInTheDocument();
-    confirm.mockRestore();
   });
 
   it('shows why a conversation could not be deleted', async () => {
@@ -136,19 +143,25 @@ describe('DreamCoachPage (V9 Phases 3 and 4)', () => {
     vi.mocked(listAiConversations).mockResolvedValue([{ id: 9, title: 'Old chat', updatedAt: '2026-11-03T08:00:00Z' }]);
     vi.mocked(deleteAiConversation).mockRejectedValue(new Error('Conversation not found'));
     vi.mocked(deleteAllAiConversations).mockRejectedValue(new Error('Please try again later'));
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<DreamCoachPage />);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Delete conversation Old chat' }));
-    expect(await screen.findByText('Conversation not found')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete conversation' }));
+    // The dialog stays open and says why (DESIGN.md).
+    await expectErrorInDialog('Conversation not found');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await userEvent.click(screen.getByRole('button', { name: 'Delete all conversations' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete all conversations' }));
     expect(await screen.findByText('Please try again later')).toBeInTheDocument();
-    confirm.mockRestore();
   });
 
-  it('shows why the Dream Coach could not load', async () => {
-    vi.mocked(getAiStatus).mockRejectedValue(new Error('Server unavailable'));
+  it('shows why the conversations could not load, and tries again (FR-113-24)', async () => {
+    vi.mocked(getAiStatus).mockResolvedValue(ready);
+    vi.mocked(listAiConversations).mockRejectedValueOnce(new Error('Server unavailable'));
     render(<DreamCoachPage />);
     expect(await screen.findByText('Server unavailable')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('No conversations yet.')).toBeInTheDocument();
   });
 });

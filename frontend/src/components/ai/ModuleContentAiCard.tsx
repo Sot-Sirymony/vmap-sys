@@ -88,13 +88,13 @@ export function ModuleContentAiCard({ token, module, language, onFill }: Props) 
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
             <TextField size="small" sx={{ flex: '1 1 240px' }} label={tr('What should change? (optional)')} value={instruction}
               onChange={(event) => setInstruction(event.target.value)} slotProps={{ htmlInput: { maxLength: 1000 } }} />
-            <Button variant="secondary" disabled={busy} onClick={() => void askDraft()}>{busy ? tr('The Dream Coach is thinking…') : tr('Draft with AI')}</Button>
+            <Button variant="secondary" disabled={busy} onClick={() => void askDraft()}>{busy ? tr('The assistant is thinking…') : tr('Draft with AI')}</Button>
           </Box>
         )}
         {language === 'km' && (
           <Box>
             <Button variant="secondary" disabled={busy} onClick={() => void askTranslation()}>
-              {busy ? tr('The Dream Coach is thinking…') : tr('Translate from English with AI')}
+              {busy ? tr('The assistant is thinking…') : tr('Translate from English with AI')}
             </Button>
           </Box>
         )}

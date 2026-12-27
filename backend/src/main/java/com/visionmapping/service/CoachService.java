@@ -27,6 +27,7 @@ import com.visionmapping.security.PermissionService;
 import com.visionmapping.security.audit.SecurityAudit;
 import com.visionmapping.security.audit.SecurityEventType;
 import com.visionmapping.service.support.EntityLookup;
+import com.visionmapping.service.support.GrowthClock;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -109,7 +110,8 @@ public class CoachService {
                         .orElse(null),
                 guidePlans(id),
                 shared ? innerBlockerService.forParticipant(id) : null,
-                helperService.forParticipant(id));
+                helperService.forParticipant(id),
+                GrowthClock.today(clock, participant));
     }
 
     /** V31 v2 (DC-FR-67): the latest guided plan per dream, for dreams still in the plan. Never the draft or the chat. */
@@ -163,7 +165,7 @@ public class CoachService {
         List<CoachRiskSignals.Signal> signals = coachRiskSignals.signals(participant);
         return new CoachParticipantResponse(participant.getId(), participant.getFullName(), participant.getEmail(),
                 cohort.getId(), cohort.getName(), lastActive, daysInactive, daysInactive >= AT_RISK_AFTER_DAYS,
-                progressMetricsService.metricsFor(participant.getId(), LocalDate.now(clock)),
+                progressMetricsService.metricsFor(participant.getId(), GrowthClock.today(clock, participant)),
                 signals.stream().map(CoachRiskSignals.Signal::text).toList(), participant.getAiConsentAt() != null,
                 signals.stream().map(CoachRiskSignals.Signal::code).toList(),
                 coachCommentService.lastWritten(participant.getId(), lookup.userId()),

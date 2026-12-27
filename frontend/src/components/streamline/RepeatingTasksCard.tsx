@@ -10,6 +10,7 @@ import { tr } from '../../i18n/translate';
 import { shortDate } from '../../i18n/formatDate';
 import type { RepeatCadence, StreamlineRepeatRule } from '../../types/streamline';
 import { Button } from '../common/Button';
+import { ErrorMessage } from '../common/ErrorMessage';
 import { CADENCE_LABELS } from './streamlineLabels';
 
 /**
@@ -18,11 +19,13 @@ import { CADENCE_LABELS } from './streamlineLabels';
  */
 export function RepeatingTasksCard({ token }: { token: string }) {
   const [rules, setRules] = useState<StreamlineRepeatRule[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [error, setError] = useState('');
   const cadences = CADENCE_LABELS();
 
   const load = useCallback(() => {
-    listTaskRepeatRules(token).then(setRules).catch(() => setRules([]));
+    setFailed(false);
+    listTaskRepeatRules(token).then(setRules).catch(() => setFailed(true));
   }, [token]);
 
   useEffect(load, [load]);
@@ -37,6 +40,7 @@ export function RepeatingTasksCard({ token }: { token: string }) {
     }
   }
 
+  if (failed) return <ErrorMessage message={tr('Your repeating tasks could not be loaded.')} tryAgain onRetry={load} />;
   if (!rules || rules.length === 0) return null;
   return (
     <Box component="section" aria-labelledby="repeating-tasks" sx={{ ...surface('card'), display: 'grid', gap: 1 }}>

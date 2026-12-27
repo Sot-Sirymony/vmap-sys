@@ -35,7 +35,7 @@ public class InsightService {
     private final EntityLookup lookup;
     private final ReviewRepository reviewRepository;
     private final ObstacleRepository obstacleRepository;
-    private final Clock clock;
+    private final Clock personClock;
 
     public List<InsightResponse> searchInsights(@Nullable String query) {
         Long userId = lookup.userId();
@@ -51,7 +51,7 @@ public class InsightService {
         for (Obstacle obstacle : obstacleRepository.findByUser_IdAndArchivedFalse(userId)) {
             LocalDate date = obstacle.getUpdatedAt() == null
                     ? null
-                    : obstacle.getUpdatedAt().atZone(clock.getZone()).toLocalDate();
+                    : obstacle.getUpdatedAt().atZone(personClock.getZone()).toLocalDate();
             if (!isBlank(obstacle.getRootCause())) {
                 insights.add(new InsightResponse("OBSTACLE", "ROOT_CAUSE", obstacle.getId(),
                         obstacle.getTitle(), obstacle.getRootCause(), date));

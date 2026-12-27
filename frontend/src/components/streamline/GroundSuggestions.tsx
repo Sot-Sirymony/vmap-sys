@@ -1,15 +1,14 @@
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { useEffect, useState } from 'react';
-import { getAiStatus } from '../../api/aiApi';
 import { getSavedStreamlineSuggestions, suggestStreamline } from '../../api/streamlineApi';
 import { surface } from '../../design/surface';
 import { currentLanguage, tr } from '../../i18n/translate';
 import type { StreamlineSuggestion } from '../../types/streamline';
-import type { AiStatus } from '../../types/vision';
+import { AiFailed, AiLeftLine, AiStateLine } from '../ai/AiStateLine';
+import { aiFailureText, useAiState } from '../ai/aiState';
 import { Button } from '../common/Button';
-import { aiUnavailableMessage } from './StreamlineSuggestionsPanel';
+import { ErrorMessage } from '../common/ErrorMessage';
 
 /** V82: Boil it down's AI cards are saved as "stage 0" (FR-82-30). */
 export const GROUND_STAGE = 0;
@@ -27,7 +26,9 @@ export function GroundSuggestions({ token, reviewId, kind, onAdd }: {
   /** Adds the card's text; resolves true once saved. */
   onAdd: (card: StreamlineSuggestion) => Promise<boolean>;
 }) {
-  const [status, setStatus] = useState<AiStatus | null>(null);
+  const aiState = useAiState(token);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [cards, setCards] = useState<StreamlineSuggestion[] | null>(null);
   const [hidden, setHidden] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -35,15 +36,15 @@ export function GroundSuggestions({ token, reviewId, kind, onAdd }: {
 
   useEffect(() => {
     let current = true;
-    getAiStatus(token).then((loaded) => current && setStatus(loaded)).catch(() => current && setStatus(null));
+    setLoadFailed(false);
     // D-32-1: saved cards show at once, with no new request.
     getSavedStreamlineSuggestions(token, reviewId, GROUND_STAGE)
       .then((saved) => current && saved && setCards(saved.suggestions))
-      .catch(() => undefined);
+      .catch(() => current && setLoadFailed(true));
     return () => {
       current = false;
     };
-  }, [token, reviewId]);
+  }, [token, reviewId, attempt]);
 
   async function ask() {
     setBusy(true);
@@ -52,16 +53,18 @@ export function GroundSuggestions({ token, reviewId, kind, onAdd }: {
       setCards((await suggestStreamline(token, reviewId, GROUND_STAGE, currentLanguage())).suggestions);
       setHidden([]);
     } catch (failure) {
-      setError(failure instanceof Error ? tr(failure.message) : tr('AI help is temporarily unavailable.'));
+      setError(aiFailureText(failure));
     } finally {
       setBusy(false);
+      void aiState.refresh();
     }
   }
 
   const label = kind === 'BELIEF' ? tr('Suggest beliefs to check') : tr('Suggest parts');
   const shown = (cards ?? []).filter((card) => card.action === kind && !hidden.includes(card.detail));
-  if (status && !status.available) {
-    return <Alert severity="info" data-testid="ground-ai-off">{aiUnavailableMessage(status.reason)}</Alert>;
+  // Saved cards can still be added while AI cannot be used.
+  if (!aiState.ready && shown.length === 0 && !loadFailed) {
+    return <AiStateLine token={token} state={aiState} />;
   }
   return (
     <Box sx={{ ...surface('inset'), p: 1.25, display: 'grid', gap: 1 }} role="region" aria-label={label}>
@@ -71,9 +74,12 @@ export function GroundSuggestions({ token, reviewId, kind, onAdd }: {
             ? tr('AI can suggest beliefs worth checking. Each one arrives as Not sure: only you can check a fact.')
             : tr('AI can suggest what this is made of. You type the costs.')}
         </Typography>
-        <Button variant="secondary" disabled={busy || !status} onClick={() => void ask()}>{busy ? tr('Thinking…') : label}</Button>
+        {aiState.ready && <Button variant="secondary" disabled={busy} onClick={() => void ask()}>{busy ? tr('Thinking…') : label}</Button>}
       </Box>
-      {error && <Alert severity="warning">{error}</Alert>}
+      <AiStateLine token={token} state={aiState} />
+      <AiLeftLine status={aiState.status} />
+      {loadFailed && <ErrorMessage message={tr('Saved suggestions could not be loaded.')} tryAgain onRetry={() => setAttempt((current) => current + 1)} />}
+      {error && aiState.ready && <AiFailed message={error} onRetry={() => void ask()} busy={busy} />}
       {cards && shown.length === 0 && <Typography variant="body2">{tr('No suggestions left.')}</Typography>}
       {shown.length > 0 && (
         <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 0.5 }}>

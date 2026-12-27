@@ -172,7 +172,7 @@ describe('Who can read it (FR-107-08, BR-107-2)', () => {
   };
 
   it('names the readers of each kind of entry', () => {
-    expect(readersOf('journal', all, plain)).toEqual(['your coach Dara', 'the AI Dream Coach', 'the AI assistant in this app', 'Claude']);
+    expect(readersOf('journal', all, plain)).toEqual(['your coach Dara', 'the AI assistant', 'the AI assistant in this app', 'Claude']);
     expect(readersOf('log', all, plain)).toEqual(['the AI assistant in this app', 'Claude']);
     expect(readersOf('criticism', all, plain)).toEqual([]);
     expect(readersOf('plan', all, plain)).toEqual(['the AI assistant in this app', 'Claude', 'Other app']);

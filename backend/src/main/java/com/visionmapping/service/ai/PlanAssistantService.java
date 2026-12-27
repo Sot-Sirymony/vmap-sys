@@ -114,7 +114,7 @@ public class PlanAssistantService {
     private final ObstacleService obstacleService;
     private final Validator validator;
     private final TransactionTemplate transactions;
-    private final Clock clock;
+    private final Clock personClock;
 
     /**
      * One item the section shows. date is the item's own date; latest is the
@@ -156,7 +156,7 @@ public class PlanAssistantService {
     @Transactional(readOnly = true)
     public ChatContext chatContext(AppUser user, Long dreamId, String surface, String section, String itemRef) {
         if (dreamId == null) {
-            throw new BusinessRuleException("Open a dream to use the plan assistant.");
+            throw new BusinessRuleException("Open a dream to use the assistant.");
         }
         View view = view(user, dreamId, surface, section, itemRef);
         String text = "You are the plan assistant on the participant's " + pageName(view.surface()) + ". They are working on the "
@@ -187,7 +187,7 @@ public class PlanAssistantService {
             sessionGuard.use(user.getId(), dreamId); // PB-NFR-03
         }
         View view = transactions.execute(status -> view(user, dreamId, request.surface(), request.section(), request.itemRef()));
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         Ref focus = request.itemRef() == null ? null : view.refs().get(request.itemRef().trim());
         String task = "Propose up to " + MAX_CHANGES + " small, concrete changes to the " + sectionName(view.section())
                 + " section of this plan, and nothing outside it. Allowed kinds: " + kindHelp(view.section()) + " Use the refs in "
@@ -609,7 +609,7 @@ public class PlanAssistantService {
     private StringBuilder dreamRecords(Dream dream, Map<String, Ref> refs, boolean editable) {
         refs.put(DREAM_REF, new Ref(DREAM_REF, "DREAM", dream.getTitle(), editable, dream.getTargetDate(), null));
         StringBuilder out = new StringBuilder();
-        out.append("Today is ").append(LocalDate.now(clock)).append(".\n");
+        out.append("Today is ").append(LocalDate.now(personClock)).append(".\n");
         out.append("Dream [").append(DREAM_REF).append("] (can change) ").append(clip(dream.getTitle()))
                 .append(" | target: ").append(dream.getTargetDate() == null ? "none" : dream.getTargetDate()).append('\n');
         out.append("  Why it matters: ").append(blank(dream.getWhyImportant()) ? "not written" : clip(dream.getWhyImportant())).append('\n');

@@ -17,7 +17,7 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-## 115.0.0 — The plan as one map (being built)
+## 115.0.0 — The plan as one map (built; Khmer review and UAT to do)
 
 Implements [BRD 115.0.0](BRD%20Sprint%202/BRD_VMS_v115.md) with option A of D-115-1 to D-115-6. No migration, no new library.
 
@@ -44,6 +44,16 @@ Implements [BRD 115.0.0](BRD%20Sprint%202/BRD_VMS_v115.md) with option A of D-11
 - The drawer of an obstacle links to the task or step it stands on, its goal and its dream.
 - The obstacles of a task show once on its page, not twice.
 - FR-115-14 is not built as written: a dream in the path opens its edit window, as decided later in V121 (D-121-4).
+
+**Phase 4, percentages that explain themselves:**
+
+- A worked-out percentage on the map, the record and the overview of dreams is a button: **How is this worked out?** Its
+  window says the rule in one sentence, lists what counts with links, marks a goal or step with nothing under it (with **Add
+  a step**), and says when archived items do not count. Where rounding matters, it shows the exact value.
+- A typed percentage is marked **Typed** and shows both numbers, "Typed by you: 80%. Worked out from its steps: 45%.", with
+  **Use 45%**. The buttons **Custom** and **Auto** are gone; the one to type a value is **Type my own**.
+- In a row of the map **Use 45%** stands in the window behind **Typed**, as the column is too narrow for it.
+- **Corrected:** with **Show archived** on, the overview counted archived goals in the percentage of a dream.
 
 ---
 
@@ -102,6 +112,58 @@ Implements [BRD 114.0.0](BRD%20Sprint%202/BRD_VMS_v114.md) with option A of D-11
 - **Use VMS in Claude** opens with the four steps and five examples. Four topics are folded, with every text of before. Each
   example has **Copy**; when copying is not possible, the text is marked. The page says since when Claude is connected, or that
   the connector is off, and offers **Try again** for a part that could not be loaded.
+
+---
+
+## 113.0.0 — Plan help that does not get lost (built; Khmer review and UAT to do)
+
+Implements [BRD 113.0.0](BRD%20Sprint%202/BRD_VMS_v113.md), all phases, with option A of D-113-1 to D-113-5. Migration `V190`. No new
+library.
+
+- **Unfinished plans stay.** A draft in Build my plan is kept for 90 days after its last change, not 14. `V190` gives the
+  drafts that are there now the same time. **Build my plan** lists the plans in progress with the day they are kept until. In
+  the last 14 days it says when a draft will be deleted, with **Keep it**. **Discard draft** has **Undo**.
+- **Any dream can be planned** from Build my plan. The links of the guided set-up open the right stage, and a finished set-up
+  folds into one line.
+- **What you type stays.** Start a dream offers your words again. The message to the Assistant and its suggested changes are
+  there when you come back.
+- **One reason, in the same words.** Every page says why AI cannot help: allow it, come back tomorrow, come back next month, or
+  off. **Allow AI** works on the spot. The line can be hidden.
+- **One name.** "Dream Coach", "Plan assistant", "Page assistant" and "Ask the coach" are now **Assistant**. The search still
+  finds "Dream Coach". The guide is **Start a dream**. The consent text is unchanged.
+- **Requests only on a press.** Streamline no longer asks AI by itself. Buttons say what they use, and one line says how many
+  requests are left. **Suggest steps for all goals** shows how far it is, can be cancelled and stops at the first error.
+- **A failure says so.** AI errors say that nothing in your plan changed, with **Try again**. Lists that could not load say so,
+  and trying again does not reload the app. **Not now** in Streamline has **Undo**. Deleting a conversation asks in the app's
+  own window, in your language.
+- **API:** `POST …/drafts/{dreamId}/keep`, `POST …/drafts/{dreamId}/restore` and
+  `POST /api/streamline-reviews/candidate-dismissals/undo` are new, and
+  `GET /api/ai/plan/drafts` of V111 has `expiresAt`. Nothing was removed.
+- Khmer drafts are in [km-review-v113.csv](km-review-v113.csv); the acceptance test is in [UAT_V113.md](UAT_V113.md).
+
+---
+
+## 111.0.0 — Your day and your week (built; Khmer review and UAT to do)
+
+Implements [BRD 111.0.0](BRD%20Sprint%202/BRD_VMS_v111.md), all phases, with option A of D-111-1 to D-111-5. Migration
+`V189` (one time zone for each person). No new table, no new library.
+
+- **One day for each person.** The saved time zone decides which day it is on every page, in reminders, for repeating tasks,
+  in the connector and in the coach's view. **Some numbers on the Dashboard, Goals, Steps and Tasks change with this
+  release:** they counted late and due items by the server's day, and now count them by yours, as Today did. No date in a
+  plan changes.
+- **The zone is saved from the browser** at the first visit, and only then. On a trip Today says "Your device is on Tokyo
+  time. Your days follow Phnom Penh." with **Use Tokyo time** and **Keep**. The zone is in the **When** part of Reminders,
+  with the time there and a list with search. Saving another reminder setting no longer changes it.
+- **Today shows the week.** What is planned for this week stands first in **Coming up**, marked **Planned this week**, and
+  comes after late and due work in Plan my day. **Plan for this week** and **Take out of this week** are in each row's menu.
+- **Coming days.** The week strip shows how much is due on each coming day; a press opens that day with its hours. **Move
+  some** says how full Tomorrow and Next week are and has **Pick a day**. A day off is named, and too full is said in words.
+- **This week's plan is planned on the page.** **Add to this week** takes several tasks and steps at once; a row has **Take
+  out of this week** and **Next week**. Steps are rows. The top line compares the planned hours with your hours a week. What
+  was planned last week and is not done is offered once. Every change has Undo.
+- **Nothing half done is lost.** Build my plan lists **Plans in progress**. The Dream Coach's first page, every answer of Close
+  the day and the picks of Plan my day are kept in the tab and offered again.
 
 ---
 

@@ -10,6 +10,7 @@ import { type DraftUpdate, dateRows } from './draftModel';
 import { ScheduleStage } from './ScheduleStage';
 import { usePlanLoad } from './usePlanLoad';
 import { WeeksPart } from './WeeksPart';
+import { personNow } from '../../utils/localDate';
 
 type Props = Readonly<{
   dream: Dream;
@@ -35,7 +36,7 @@ const isoDay = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() +
  * and the days to look back. Nothing moves without the user's say.
  */
 export function WhenStage({ dream, content, onChange, existingSteps, existingTasks, token, saveDraft, onMoveDreamDate, onEditDream, onAddHours,
-  capacity, onCapacityChange, today = new Date() }: Props) {
+  capacity, onCapacityChange, today = personNow() }: Props) {
   const [only, setOnly] = useState<Set<string> | null>(null);
   const proposal = { onChange, token, dreamId: dream.id, dreamDate: dream.targetDate, onMoveDreamDate, saveDraft };
   const dates = useDateProposal(proposal);

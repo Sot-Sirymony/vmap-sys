@@ -1,16 +1,14 @@
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
-import { useEffect, useState } from 'react';
-import { getAiStatus } from '../../api/aiApi';
+import { useState } from 'react';
 import { pickStreamlineCandidates } from '../../api/streamlineApi';
 import { currentLanguage, tr } from '../../i18n/translate';
 import { surface } from '../../design/surface';
-import type { AiStatus } from '../../types/vision';
 import type { StreamlinePick } from '../../types/streamline';
+import { AiFailed, AiLeftLine, AiStateLine } from '../ai/AiStateLine';
+import { aiFailureText, useAiOfferHidden, useAiState } from '../ai/aiState';
 import { Button } from '../common/Button';
-import { aiUnavailableMessage } from './StreamlineSuggestionsPanel';
 import { StreamlineSizeWords } from './StreamlineSizeWords';
 
 /**
@@ -19,18 +17,11 @@ import { StreamlineSizeWords } from './StreamlineSizeWords';
  * nothing starts until the user chooses Start review.
  */
 export function StreamlineAiPicks({ token, onStart }: { token: string; onStart: (pick: StreamlinePick) => void }) {
-  const [status, setStatus] = useState<AiStatus | null>(null);
+  const aiState = useAiState(token);
+  const [offerHidden] = useAiOfferHidden();
   const [picks, setPicks] = useState<StreamlinePick[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    let cancelled = false;
-    getAiStatus(token).then((value) => !cancelled && setStatus(value)).catch(() => !cancelled && setStatus(null));
-    return () => {
-      cancelled = true;
-    };
-  }, [token]);
 
   async function ask() {
     setBusy(true);
@@ -38,24 +29,30 @@ export function StreamlineAiPicks({ token, onStart }: { token: string; onStart: 
     try {
       setPicks((await pickStreamlineCandidates(token, currentLanguage())).candidates);
     } catch (askError) {
-      setError(askError instanceof Error ? tr(askError.message) : tr('AI help is temporarily unavailable.'));
+      setError(aiFailureText(askError));
     } finally {
       setBusy(false);
+      void aiState.refresh();
     }
   }
+
+  // V113 (FR-113-13): with AI switched off, or not wanted, there is no card at all.
+  const reason = aiState.status?.reason;
+  if (!aiState.known || reason === 'OFF' || (reason === 'NO_CONSENT' && offerHidden)) return null;
 
   return (
     <Box component="section" aria-label={tr('AI picks')} sx={{ ...surface('card'), display: 'grid', gap: 1 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
         <Typography variant="h3">{tr('AI picks')}</Typography>
-        {(!status || status.available) && (
+        {aiState.ready && (
           <Button variant="secondary" disabled={busy} onClick={() => void ask()}>
             {busy ? tr('Thinking…') : picks ? tr('Ask again') : tr('Ask AI which to streamline')}
           </Button>
         )}
       </Box>
-      {status && !status.available && <Alert severity="info">{aiUnavailableMessage(status.reason)}</Alert>}
-      {error && <Alert severity="warning">{error}</Alert>}
+      <AiStateLine token={token} state={aiState} />
+      <AiLeftLine status={aiState.status} />
+      {error && aiState.ready && <AiFailed message={error} onRetry={() => void ask()} busy={busy} />}
       {picks && picks.length === 0 && (
         <Typography variant="body2">{tr('Nothing stands out right now. Your open goals and steps look lean.')}</Typography>
       )}
@@ -70,7 +67,7 @@ export function StreamlineAiPicks({ token, onStart }: { token: string; onStart: 
           {pick.reason && <Typography variant="body2">{pick.reason}</Typography>}
           <StreamlineSizeWords sizes={pick.size} />
           <Box>
-            <Button onClick={() => onStart(pick)}>{tr('Start review')}</Button>
+            <Button variant="secondary" onClick={() => onStart(pick)}>{tr('Start review')}</Button>
           </Box>
         </Box>
       ))}

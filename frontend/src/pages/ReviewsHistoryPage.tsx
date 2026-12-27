@@ -41,6 +41,7 @@ import { idOf, isLetter, oneOf } from '../utils/listFilters';
 import { matchesSearch } from '../utils/search';
 import { letterRankFilterOptions } from '../utils/sortRank';
 import { PageSection } from './PageSection';
+import { personNow } from '../utils/localDate';
 
 /** V81: weekly and monthly reviews are written in their guided reviews; this form writes the other two types. */
 type FormType = Extract<ReviewType, 'DAILY' | 'QUARTERLY'>;
@@ -64,7 +65,7 @@ const REVIEW_GUIDES: Record<FormType, string[]> = {
 // datetime-local input value format, seconds included: "YYYY-MM-DDTHH:mm:ss",
 // from local getters so the picker shows the user's own wall-clock time.
 function nowForDateTimeInput(): string {
-  const now = new Date();
+  const now = personNow();
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 }

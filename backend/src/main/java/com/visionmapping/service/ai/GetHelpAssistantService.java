@@ -37,6 +37,7 @@ import com.visionmapping.repository.VisionStepRepository;
 import com.visionmapping.service.AiSettingsService;
 import com.visionmapping.service.ObstacleSupportService;
 import com.visionmapping.service.support.EntityLookup;
+import com.visionmapping.service.support.GrowthClock;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -436,7 +437,7 @@ public class GetHelpAssistantService {
             return new GetHelpAnswer(asked.requestId(), "REQUEST_MESSAGE", questions, null, null, null, null, null, List.of(), "");
         }
         if (blank(draft.body())) {
-            throw new BusinessRuleException("The Dream Coach could not write this one. Try adding what you are asking for.");
+            throw new BusinessRuleException("The assistant could not write this one. Try adding what you are asking for.");
         }
         List<String> unknown = messageUnknowns(draft, facts);
         if (!unknown.isEmpty()) {
@@ -490,7 +491,7 @@ public class GetHelpAssistantService {
             throw new BusinessRuleException("Save the obstacle and pick a helper first.");
         }
         limit(user, "REQUEST_TASK", context.limitKey());
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = GrowthClock.today(clock, user);
         LocalDate stepLatest = context.step() == null ? null : context.step().getTargetDate();
         LocalDate upTo = earliest(stepLatest != null ? stepLatest : context.latest(), context.dreamTarget());
         StringBuilder records = new StringBuilder(context.obstacleText()).append(context.placement()).append(context.helperText());
@@ -504,7 +505,7 @@ public class GetHelpAssistantService {
         Asked<GetHelpDrafts.TaskDraft> asked = ask(user, apiKey, language, records.toString(), task, GetHelpDrafts.TaskDraft.class);
         GetHelpDrafts.TaskDraft draft = asked.value();
         if (blank(draft.title())) {
-            throw new BusinessRuleException("The Dream Coach could not suggest a task for this one. Add it yourself.");
+            throw new BusinessRuleException("The assistant could not suggest a task for this one. Add it yourself.");
         }
         List<RuleResult> rules = new ArrayList<>();
         LocalDate due = date(draft.dueDate());
@@ -531,7 +532,7 @@ public class GetHelpAssistantService {
             throw new BusinessRuleException("Save the obstacle first.");
         }
         limit(user, "FOLLOW_UP", context.limitKey());
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = GrowthClock.today(clock, user);
         LocalDate upTo = earliest(context.latest(), context.dreamTarget());
         StringBuilder records = new StringBuilder(context.obstacleText()).append(context.placement()).append(context.helperText());
         records.append("Today: ").append(today).append('\n');
@@ -579,7 +580,7 @@ public class GetHelpAssistantService {
         }
         if (request.followUpDate() != null) {
             LocalDate date = date(request.followUpDate());
-            rules.add(GetHelpRules.dateInRange(date, LocalDate.now(clock), context.dreamTarget(), "followUpDate"));
+            rules.add(GetHelpRules.dateInRange(date, GrowthClock.today(clock, user), context.dreamTarget(), "followUpDate"));
             rules.add(GetHelpRules.notAfter(date, context.latest(), "followUpDate"));
         }
         if (request.handled() != null) {

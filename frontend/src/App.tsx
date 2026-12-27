@@ -202,7 +202,7 @@ export function App() {
             <Route path="/dreams" element={<DreamsPage />} />
             <Route path="/dreams/:dreamId" element={<DreamDetailPage />} />
             <Route path="/dreams/:dreamId/build" element={<PlanBuilderPage />} />
-            {/* V31 v1: the Dream Coach's area and dream stages, before the dream exists. */}
+            {/* V31 v1: Start a dream, its area and dream stages, before the dream exists. */}
             <Route path="/plan/new" element={<DreamCoachStartPage />} />
             <Route path="/vision-map" element={<DreamDetailPage />} />
             <Route path="/vision-map/timeline" element={<VisionTimelinePage />} />

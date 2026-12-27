@@ -249,7 +249,7 @@ describe('CoachParticipantPage (V9 FR-17; BR-14, D-6)', () => {
   it('shows which plans were built with the Dream Coach, and nothing else about it (V31 DC-FR-67)', async () => {
     vi.mocked(cohortApi.getCoachParticipant).mockResolvedValue(detail({ guidePlans: [{ dreamId: 1, finishedAt: '2026-11-20T09:00:00Z' }] }));
     open();
-    expect(await screen.findByText(`Planned with the Dream Coach on ${shortDate('2026-11-20')}`)).toBeInTheDocument();
+    expect(await screen.findByText(`Planned with the assistant on ${shortDate('2026-11-20')}`)).toBeInTheDocument();
   });
 
   const openInRound = () => renderPage(<CoachParticipantPage />, {

@@ -1,13 +1,13 @@
 import { tr } from '../i18n/translate';
 import type { Obstacle, ObstacleType, Partner } from '../types/vision';
-import { localDateIso } from './localDate';
+import { localDateIso, personNow } from './localDate';
 
 /** A suggested next action: a first title and due date the user can edit or discard (FR-06). */
 export type NextActionSuggestion = { title: string; dueDate: string };
 
 const MAX_TITLE = 220;
 
-function inDays(days: number, from = new Date()): string {
+function inDays(days: number, from = personNow()): string {
   const date = new Date(from.getFullYear(), from.getMonth(), from.getDate() + days);
   return localDateIso(date);
 }
@@ -34,7 +34,7 @@ const OBSTACLE_TEMPLATES: Record<ObstacleType, { title: (subject: string, goal: 
 };
 
 /** FR-10 to FR-13: the suggestion for an obstacle; {@code goal} is the goal's title when known. */
-export function suggestForObstacle(obstacle: Obstacle, goal?: string | null, today = new Date()): NextActionSuggestion {
+export function suggestForObstacle(obstacle: Obstacle, goal?: string | null, today = personNow()): NextActionSuggestion {
   const template = OBSTACLE_TEMPLATES[obstacle.obstacleType] ?? OBSTACLE_TEMPLATES.OTHER;
   const own = obstacle.solution?.trim() || obstacle.conflictNextAction?.trim();
   const subject = obstacle.title.trim();
@@ -49,7 +49,7 @@ export function suggestForObstacle(obstacle: Obstacle, goal?: string | null, tod
  * contact gets "Contact {name} about {goal}" in 2 days; Contacted or Waiting
  * gets "Follow up with {name}" in 3 days; anyone else "Work with {name}" in a week.
  */
-export function suggestForPartner(partner: Partner, goal?: string | null, today = new Date()): NextActionSuggestion {
+export function suggestForPartner(partner: Partner, goal?: string | null, today = personNow()): NextActionSuggestion {
   if (partner.status === 'TO_CONTACT') {
     return {
       title: clip(goal ? tr('Contact {name} about {goal}', { name: partner.name, goal }) : tr('Contact {name}', { name: partner.name })),
@@ -63,7 +63,7 @@ export function suggestForPartner(partner: Partner, goal?: string | null, today 
 }
 
 /** FR-15, FR-16: a follow-up date still ahead, else three days from today. */
-export function followUpDueDate(date?: string | null, today = new Date()): string {
+export function followUpDueDate(date?: string | null, today = personNow()): string {
   const todayIso = inDays(0, today);
   return date && date > todayIso ? date : inDays(3, today);
 }

@@ -233,6 +233,22 @@ class StreamlineAutomationFlowTests {
     }
 
     @Test
+    void v113_notNowCanBeTakenBackOnlyByItsOwner() throws Exception {
+        Plan plan = plan(8, 0);
+        Map<String, Object> body = Map.of("dismissals", List.of(Map.of("anchorType", "GOAL", "anchorId", plan.goalId(), "rule", "MANY_STEPS")));
+        send(post("/api/streamline-reviews/candidate-dismissals"), plan.token(), body).andExpect(status().isOk());
+        assertThat(candidateFor(plan, "GOAL", plan.goalId())).isNull();
+
+        send(post("/api/streamline-reviews/candidate-dismissals/undo"), plan(1, 0).token(), body).andExpect(status().isNoContent());
+        assertThat(candidateFor(plan, "GOAL", plan.goalId())).isNull();
+
+        send(post("/api/streamline-reviews/candidate-dismissals/undo"), plan.token(), body).andExpect(status().isNoContent());
+        assertThat(candidateFor(plan, "GOAL", plan.goalId())).isNotNull();
+        // Pressing it twice is harmless.
+        send(post("/api/streamline-reviews/candidate-dismissals/undo"), plan.token(), body).andExpect(status().isNoContent());
+    }
+
+    @Test
     void sfc14_aCoachReadsTheReviewButReachesNoneOfTheV32Controls() throws Exception {
         String adminEmail = "streamline-admin-" + UUID.randomUUID() + "@example.com";
         String admin = register(adminEmail);

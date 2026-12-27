@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { tr } from '../../i18n/translate';
 import type { DraftIssue, Dream, Goal, PlanDraftContent, VisionStep } from '../../types/vision';
 import { SuggestionRating } from '../ai/SuggestionRating';
+import { AiFailed } from '../ai/AiStateLine';
 import { Button } from '../common/Button';
 import { Loading } from '../common/Loading';
 import { InnerBlockersNote } from '../inner-blockers/InnerBlockersNote';
@@ -144,7 +144,8 @@ function Group({ id, title, children }: Readonly<{ id: string; title: string; ch
 /** FR-76-45: the AI review, on a tap only. */
 function AskAi({ aiReady, token, review, onAsk }: Readonly<{ aiReady: boolean; token: string; review: AiReview; onAsk: () => void }>) {
   if (!aiReady) {
-    return <Typography variant="body2" color="text.secondary">{tr('AI review is off. The plan check still applies.')}</Typography>;
+    // V113 (FR-113-13): the page says once why there is no AI here.
+    return null;
   }
   return (
     <Box sx={{ display: 'grid', gap: 1, justifyItems: 'start' }}>
@@ -152,7 +153,7 @@ function AskAi({ aiReady, token, review, onAsk }: Readonly<{ aiReady: boolean; t
         {review.asked ? tr('Ask AI to look again') : tr('Ask AI to look')}
       </Button>
       {review.busy === 'check' && <Loading />}
-      {review.error && <Alert severity="error">{review.error}</Alert>}
+      {review.error && <AiFailed message={review.error} onRetry={onAsk} busy={review.busy !== null} />}
       <Box role="status">
         {review.unavailable && (
           <Typography variant="body2" color="text.secondary">{tr('The AI review was not available. The plan check still applies.')}</Typography>

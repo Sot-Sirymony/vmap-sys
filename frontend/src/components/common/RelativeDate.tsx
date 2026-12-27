@@ -1,9 +1,10 @@
 import { tr } from '../../i18n/translate';
 import { formatDate } from '../../i18n/formatDate';
+import { personNow } from '../../utils/localDate';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function daysFromToday(iso: string): number {
-  const today = new Date();
+  const today = personNow();
   const target = new Date(`${iso}T00:00:00`);
   const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   return Math.round((target.getTime() - startOfToday.getTime()) / DAY_MS);

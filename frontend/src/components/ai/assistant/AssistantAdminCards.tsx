@@ -98,7 +98,7 @@ export function AssistantToolsCard({ settings, token, onChanged }: SettingsProps
     <Card>
       <CardHeader
         title={tr('Assistant tools')}
-        subheader={tr('Let the Dream Coach look things up in a participant\'s plan and, when they approve, make changes.')}
+        subheader={tr('Let the assistant look things up in a participant\'s plan and, when they approve, make changes.')}
       />
       <CardContent sx={{ display: 'grid', gap: 1.5 }}>
         <FormControlLabel

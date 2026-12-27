@@ -12,7 +12,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -54,7 +53,7 @@ class ReminderClaims {
         if (user == null || user.getReminderTimeZone() == null || user.getStatus() != UserStatus.ACTIVE) {
             return List.of();
         }
-        ZonedDateTime local = now.atZone(ZoneId.of(user.getReminderTimeZone()));
+        ZonedDateTime local = now.atZone(ReminderLinkActions.zone(user));
         List<Due> due = due(user, local);
         if (due.isEmpty()) {
             return List.of();

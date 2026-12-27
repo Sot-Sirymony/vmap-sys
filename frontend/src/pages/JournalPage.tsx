@@ -17,7 +17,7 @@ import { useEntryTasks } from '../hooks/useEntryTasks';
 import { useI18n } from '../i18n/I18nContext';
 import type { AttitudeCheckIn, FearEntry, FearEntryRequest } from '../types/vision';
 import { fearLikelihoodLabels } from '../utils/enumLabels';
-import { localDateIso } from '../utils/localDate';
+import { dayOfMoment } from '../utils/localDate';
 
 const FIELDS: LogField[] = [
   { key: 'fear', label: 'What are you afraid of?', kind: 'text', required: true },
@@ -68,7 +68,7 @@ export function JournalPage() {
       details={(entry, { goBack }) => (
         <>
           <Typography variant="caption" color="text.secondary" component="div">
-            {t('{date} · {level} likelihood', { date: localDateIso(new Date(entry.createdAt)), level: t(fearLikelihoodLabels[entry.likelihood]) })}
+            {t('{date} · {level} likelihood', { date: dayOfMoment(entry.createdAt), level: t(fearLikelihoodLabels[entry.likelihood]) })}
           </Typography>
           <Typography variant="body2">{t('Worst case: {text}', { text: entry.worstCase })}</Typography>
           <Typography variant="body2">{t('First test: {text}', { text: entry.firstTest })}</Typography>

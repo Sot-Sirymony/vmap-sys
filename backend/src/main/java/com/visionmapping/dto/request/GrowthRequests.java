@@ -1,5 +1,8 @@
 package com.visionmapping.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.visionmapping.util.Copies;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -107,12 +110,37 @@ public final class GrowthRequests {
     public record ActionStepRequest(@Size(max = 1000, message = "Keep it to 1,000 characters.") String note) {
     }
 
-    /** V68 (GM-FR-02, BR-68-1): plan tasks for a week; blank clears it. */
+    /**
+     * V68 (GM-FR-02, BR-68-1): plan tasks for a week; blank clears it.
+     * V111 (FR-111-18): steps too. At least one task or step.
+     */
     public record PlannedWeekRequest(
-            @NotNull @Size(min = 1, max = 500) java.util.List<@NotNull @Positive Long> taskIds,
-            @NotNull @Pattern(regexp = "^(|\\d{4}-\\d{2}-\\d{2})$", message = "Choose a week.") String plannedWeek) {
+            @Size(max = 500) java.util.List<@NotNull @Positive Long> taskIds,
+            @NotNull @Pattern(regexp = "^(|\\d{4}-\\d{2}-\\d{2})$", message = "Choose a week.") String plannedWeek,
+            @Size(max = 500) java.util.List<@NotNull @Positive Long> stepIds) {
         public PlannedWeekRequest {
-            taskIds = taskIds == null ? null : java.util.List.copyOf(taskIds);
+            taskIds = Copies.list(taskIds);
+            stepIds = Copies.list(stepIds);
+        }
+
+        /** Tasks only, as before V111. */
+        public PlannedWeekRequest(java.util.List<Long> taskIds, String plannedWeek) {
+            this(taskIds, plannedWeek, null);
+        }
+
+        /** The chosen tasks; empty when left out. */
+        public List<Long> tasks() {
+            return taskIds == null ? List.of() : taskIds;
+        }
+
+        public List<Long> steps() {
+            return stepIds == null ? List.of() : stepIds;
+        }
+
+        @AssertTrue(message = "Choose at least one task or step.")
+        @JsonIgnore
+        public boolean isSomethingChosen() {
+            return !tasks().isEmpty() || !steps().isEmpty();
         }
     }
 
