@@ -69,6 +69,8 @@ test.describe('on a trip', () => {
 
 for (const [language, width] of [['en', 1280], ['en', 390], ['km', 1280], ['km', 390], ['km', 360]] as const) {
   test(`a week is planned and reaches Today, ${language} at ${width} px (FR-111-09 to FR-111-23)`, async ({ page }) => {
+    // The account and the browser agree, or the app would load once more for the language of the account in the middle of a step.
+    await api(seed.token, '/account/language', 'PUT', { language, onlyIfNone: false });
     await page.addInitScript((lang) => localStorage.setItem('vms.language', lang), language);
     await page.setViewportSize({ width, height: 844 });
     await signIn(page, seed.email);
