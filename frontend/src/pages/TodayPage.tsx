@@ -635,8 +635,8 @@ export function TodayPage() {
       {catchingUp && token && (
         <CatchUpDialog today={date} items={catchingUp} focus={groups.focus}
           actions={{
-            onDone: day.complete,
-            onMove: day.move,
+            onDone: day.completeInDialog,
+            onMove: day.moveInDialog,
             onSaveFocus: day.saveFocus,
             onArchive: async (item) => {
               if (item.kind === 'TASK') await archiveTask(token, item.id);

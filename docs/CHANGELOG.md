@@ -29,6 +29,12 @@ Implements [BRD 126.0.0](BRD%20Sprint%202/BRD_VMS_v126.md), with option A of D-1
 - **Keyboard:** `[` shows or hides the sidebar.
 - **Phone:** no change.
 
+## Unreleased — BRD 112, Catch up only
+
+**Catch up counts only what was saved** (FR-112-01 to FR-112-03): Done and Move now wait for the server before the next
+item. A refused change stays with its reason and **Try again**, and if it is then skipped the summary says
+"not changed". The rest of BRD V112 is not built.
+
 ## 108.0.0 — Looking back, reporting and sharing (in progress; Khmer review and UAT to do)
 
 Implements [BRD 108.0.0](BRD%20Sprint%202/BRD_VMS_v108.md), with option A of D-108-1 to D-108-7. Built in four parts.
