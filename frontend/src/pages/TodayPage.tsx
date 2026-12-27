@@ -265,7 +265,7 @@ export function TodayPage() {
           ? tr('Your weekly review is due. The last one was {date}.', { date: dayText(plan.lastWeeklyReviewDate.slice(0, 10)) })
           : tr("Your weekly review is due: steps done, blockers, and next week's priorities."),
         actionLabel: tr('Start review'),
-        onAction: () => navigate('/reviews'),
+        onAction: () => navigate('/reviews?type=WEEKLY'),
       });
     }
     if (slipping > 0) {

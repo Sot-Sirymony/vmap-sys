@@ -1,4 +1,4 @@
-import { Link as RouterLink, useSearchParams } from 'react-router';
+import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { offered } from '../utils/visibility';
 import { FormEvent, useEffect, useState } from 'react';
 import Card from '@mui/material/Card';
@@ -14,13 +14,14 @@ import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { DataTable, type DataTableColumn } from '../components/common/DataTable';
-import { FilterPanel } from '../components/common/FilterPanel';
-import { FilterSelect, optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
+import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { Field } from '../components/common/Field';
 import { Input } from '../components/common/Input';
+import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
+import { PageNotices } from '../components/common/PageNotices';
+import { PhoneCard } from '../components/common/PhoneCard';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
-import { SearchBar } from '../components/common/SearchBar';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { Textarea } from '../components/common/Textarea';
@@ -30,9 +31,13 @@ import { WhichPage } from '../components/reviews/WhichPage';
 import { useGuidedReviews } from '../components/reviews/useGuidedReviews';
 import { useAuth } from '../context/AuthContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
+import { useFormDraft } from '../hooks/useFormDraft';
+import { useListAddress } from '../hooks/useListAddress';
+import { usePhoneSelect } from '../hooks/usePhoneSelect';
 import { tr } from '../i18n/translate';
 import type { DueReview, Dream, Review, ReviewRequest, ReviewType, VisionArea } from '../types/vision';
 import { reviewTypeLabels } from '../utils/enumLabels';
+import { idOf, isLetter, oneOf } from '../utils/listFilters';
 import { matchesSearch } from '../utils/search';
 import { letterRankFilterOptions } from '../utils/sortRank';
 import { PageSection } from './PageSection';
@@ -42,20 +47,19 @@ type FormType = Extract<ReviewType, 'DAILY' | 'QUARTERLY'>;
 const FORM_TYPES: FormType[] = ['DAILY', 'QUARTERLY'];
 
 // FR-16.3: guided questions per review type, shown alongside the form.
+// The questions are built when the module loads, in the chosen language.
 const REVIEW_GUIDES: Record<FormType, string[]> = {
   DAILY: [
-    'What moved forward today?',
-    'What is delayed or blocked?',
-    'What is the single next action for tomorrow?',
+    tr('What moved forward today?'),
+    tr('What is delayed or blocked?'),
+    tr('What is the single next action for tomorrow?'),
   ],
   QUARTERLY: [
-    'Are these still the right vision areas?',
-    'What worked and what failed this quarter?',
-    'What changes for next quarter?',
+    tr('Are these still the right vision areas?'),
+    tr('What worked and what failed this quarter?'),
+    tr('What changes for next quarter?'),
   ],
 };
-
-const REVIEW_TYPES = ['DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY'];
 
 // datetime-local input value format, seconds included: "YYYY-MM-DDTHH:mm:ss",
 // from local getters so the picker shows the user's own wall-clock time.
@@ -63,6 +67,12 @@ function nowForDateTimeInput(): string {
   const now = new Date();
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+}
+
+/** V110 (FR-110-23): no review is called Active. */
+function stateWords(review: Review) {
+  if (review.archived) return tr('Archived');
+  return review.draft ? tr('Unfinished') : tr('Finished');
 }
 
 function optionalNumber(value: string) {
@@ -76,6 +86,7 @@ function optionalNumber(value: string) {
  */
 export function ReviewsHistoryPage() {
   const { token } = useAuth();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const crud = useCrudEntity<Review, ReviewRequest>({
     token,
@@ -104,12 +115,11 @@ export function ReviewsHistoryPage() {
   // FR-59.3: never stored on the Review, so it always starts blank, also on edit.
   const [gratitudeNote, setGratitudeNote] = useState('');
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  const [searchTerm, setSearchTerm] = useState('');
-  const requestedType = searchParams.get('type') ?? '';
-  const [filterReviewType, setFilterReviewType] = useState(REVIEW_TYPES.includes(requestedType) ? requestedType : '');
-  const [filterLetterRank, setFilterLetterRank] = useState('');
-  const [filterVisionAreaId, setFilterVisionAreaId] = useState('');
-  const [filterDreamId, setFilterDreamId] = useState('');
+  // V110 (FR-110-23): the search, the filters and the page are in the address, so Back returns to the same list.
+  const list = useListAddress({ type: oneOf(reviewTypeLabels), letterRank: isLetter, areaId: idOf(visionAreas), dreamId: idOf(dreams) });
+  const phoneSelect = usePhoneSelect();
+  // V110 (FR-110-05): a link led to a review that is gone.
+  const [missing, setMissing] = useState((useLocation().state as { missingReview?: boolean } | null)?.missingReview === true);
   const guided = useGuidedReviews({ token, reviews: crud.items, dreams, onSaved: () => void crud.reload() });
 
   useEffect(() => {
@@ -191,6 +201,32 @@ export function ReviewsHistoryPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editParam, crud.items, crud.loading]);
 
+  // V110 (FR-110-22): what is typed here survives a reload and a wrong press.
+  const values = {
+    reviewType, reviewDate, letterRank, relatedVisionAreaId, relatedDreamId, summary, completedTasks, blockedTasks, lessonsLearned, nextActions, gratitudeNote,
+  };
+  const draft = useFormDraft({
+    name: 'review',
+    id: crud.editingId,
+    open: creating || crud.editingId !== null,
+    values,
+    // The form fills in the day by itself.
+    counts: ({ reviewDate: _day, ...typed }) => typed,
+    onRestore: (found) => {
+      setReviewType(found.reviewType);
+      setReviewDate(found.reviewDate);
+      setLetterRank(found.letterRank);
+      setRelatedVisionAreaId(found.relatedVisionAreaId);
+      setRelatedDreamId(found.relatedDreamId);
+      setSummary(found.summary);
+      setCompletedTasks(found.completedTasks);
+      setBlockedTasks(found.blockedTasks);
+      setLessonsLearned(found.lessonsLearned);
+      setNextActions(found.nextActions);
+      setGratitudeNote(found.gratitudeNote);
+    },
+  });
+
   function cancelEdit() {
     crud.cancelEdit();
     clearForm();
@@ -210,21 +246,15 @@ export function ReviewsHistoryPage() {
   }
 
   const filteredReviews = crud.items.filter((review) => {
-    if (filterReviewType && review.reviewType !== filterReviewType) {
-      return false;
-    }
-    if (filterLetterRank && review.letterRank !== filterLetterRank) {
-      return false;
-    }
-    if (filterVisionAreaId && String(review.relatedVisionAreaId ?? '') !== filterVisionAreaId) {
-      return false;
-    }
-    if (filterDreamId && String(review.relatedDreamId ?? '') !== filterDreamId) {
-      return false;
-    }
+    const { type, letterRank: rank, areaId, dreamId } = list.filters;
+    if (type && review.reviewType !== type) return false;
+    if (rank && review.letterRank !== rank) return false;
+    if (areaId && String(review.relatedVisionAreaId ?? '') !== areaId) return false;
+    if (dreamId && String(review.relatedDreamId ?? '') !== dreamId) return false;
     return matchesSearch(
-      searchTerm,
+      list.search,
       reviewTypeLabels[review.reviewType],
+      reviewTime(review),
       review.reviewDate,
       review.summary,
       review.completedTasks,
@@ -235,11 +265,28 @@ export function ReviewsHistoryPage() {
     );
   });
 
-  const hasFilters = Boolean(searchTerm || filterReviewType || filterLetterRank || filterVisionAreaId || filterDreamId);
   // V99 (FR-99-23): with nothing to filter, the explanation comes first.
-  const nothingYet = !crud.loading && crud.items.length === 0 && !hasFilters;
+  const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
   // FR-57.4-style: only letters actually in use are offered.
   const letterRankOptions = letterRankFilterOptions(crud.items);
+
+  const stateOf = (review: Review) => (review.archived ? <StatusBadge status="ARCHIVED" /> : <span>{stateWords(review)}</span>);
+  const menuOf = (review: Review) => (
+    <RowActionsMenu
+      onEdit={() => startEdit(review)}
+      onArchive={() => crud.archive(review.id)}
+      onRestore={() => crud.restore(review.id)}
+      onDeletePermanently={() => crud.permanentlyDelete(review.id)}
+      archived={review.archived}
+      label={tr('Review actions')}
+    />
+  );
+  /** V110 (FR-110-24): one card for a review on a phone: its kind and day, its state, and what it says first. */
+  const reviewCard = (review: Review) => (
+    <PhoneCard title={tr('{type} review {date}', { type: reviewTypeLabels[review.reviewType], date: reviewTime(review) })}
+      onOpen={() => (review.draft && !review.archived ? startEdit(review) : navigate(`/reviews/${review.id}`))}
+      menu={menuOf(review)} status={stateOf(review)} meta={usefulLine(review) || undefined} />
+  );
 
   const columns: DataTableColumn<Review>[] = [
     {
@@ -283,25 +330,14 @@ export function ReviewsHistoryPage() {
     {
       key: 'status',
       label: tr('Status'),
-      sortValue: (review) => review.archived,
-      render: (review) => (review.draft && !review.archived
-        ? <span>{tr('Unfinished')}</span>
-        : <StatusBadge status={review.archived ? 'ARCHIVED' : 'ACTIVE'} />),
+      sortValue: stateWords,
+      render: stateOf,
     },
     {
       key: 'actions',
       label: tr('Action'),
       className: 'row-actions',
-      render: (review) => (
-        <RowActionsMenu
-          onEdit={() => startEdit(review)}
-          onArchive={() => crud.archive(review.id)}
-          onRestore={() => crud.restore(review.id)}
-          onDeletePermanently={() => crud.permanentlyDelete(review.id)}
-          archived={review.archived}
-          label={tr('Review actions')}
-        />
-      ),
+      render: menuOf,
     },
   ];
 
@@ -324,7 +360,7 @@ export function ReviewsHistoryPage() {
       <Field name="reviewType">
         {tr('Type')}
         <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': 'Type' }} value={reviewType} disabled={crud.editingId !== null}
+          <Select SelectDisplayProps={{ 'aria-label': tr('Type') }} value={reviewType} disabled={crud.editingId !== null}
             onChange={(event) => setReviewType(event.target.value as FormType)}>
             {FORM_TYPES.map((value) => (
               <MenuItem value={value} key={value}>{reviewTypeLabels[value]}</MenuItem>
@@ -346,13 +382,13 @@ export function ReviewsHistoryPage() {
           maxLength={1}
         />
         <span className="field-hint">
-          Optional. A, B, C… — assigned after listing everything. Ties are fine; nothing enforces a unique order.
+          {tr('Optional. A, B, C… — assigned after listing everything. Ties are fine; nothing enforces a unique order.')}
         </span>
       </Field>
       <Field name="relatedVisionAreaId">
         {tr('Vision Area')}
         <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': 'Vision Area' }} displayEmpty value={relatedVisionAreaId} onChange={(event) => handleVisionAreaChange(event.target.value)}>
+          <Select SelectDisplayProps={{ 'aria-label': tr('Vision Area') }} displayEmpty value={relatedVisionAreaId} onChange={(event) => handleVisionAreaChange(event.target.value)}>
             <MenuItem value="">{tr('None')}</MenuItem>
             {offered(visionAreas, relatedVisionAreaId).map((area) => <MenuItem value={String(area.id)} key={area.id}>{area.name}</MenuItem>)}
           </Select>
@@ -361,14 +397,14 @@ export function ReviewsHistoryPage() {
       <Field name="relatedDreamId">
         {tr('Dream')}
         <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': 'Dream' }} displayEmpty value={relatedDreamId} onChange={(event) => setRelatedDreamId(event.target.value)}>
+          <Select SelectDisplayProps={{ 'aria-label': tr('Dream') }} displayEmpty value={relatedDreamId} onChange={(event) => setRelatedDreamId(event.target.value)}>
             <MenuItem value="">{tr('None')}</MenuItem>
             {offered(formDreams, relatedDreamId).map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}</MenuItem>)}
           </Select>
         </FormControl>
       </Field>
       <div className="field-full coaching-panel">
-        <strong>{reviewTypeLabels[reviewType]} review questions</strong>
+        <strong>{tr('{type} review questions', { type: reviewTypeLabels[reviewType] })}</strong>
         <ul>
           {REVIEW_GUIDES[reviewType].map((question) => (
             <li key={question}><span aria-hidden="true">-</span> {question}</li>
@@ -399,7 +435,7 @@ export function ReviewsHistoryPage() {
         {tr('What\'s something you\'re grateful for this period?')}
         <Textarea value={gratitudeNote} onChange={(event) => setGratitudeNote(event.target.value)} />
         <span className="field-hint">
-          Optional. Answering logs it to your gratitude list; leaving it blank changes nothing about this review.
+          {tr('Optional. Answering logs it to your gratitude list; leaving it blank changes nothing about this review.')}
         </span>
       </Field>
     </>
@@ -407,6 +443,7 @@ export function ReviewsHistoryPage() {
 
   return (
     <PageSection title={tr('Past reviews')} subtitle={tr('Every review you have written, of every type.')}>
+      <PageNotices notices={[missing && { key: 'missing', text: tr('This review is not there any more.'), onClose: () => setMissing(false) }]} />
       <WhichPage />
       {token && <DueReviewsCard token={token} refreshKey={crud.items} onStart={startDueReview} />}
       {guided.dialogs}
@@ -415,7 +452,9 @@ export function ReviewsHistoryPage() {
         onCreatingChange={setCreating}
         editing={crud.editingId !== null}
         createLabel={tr('Create review')}
-        editTitle="Edit Review"
+        editTitle={tr('Edit Review')}
+        createTitle={tr('Create Review')}
+        draft={draft}
         form={crud.form}
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
@@ -424,48 +463,29 @@ export function ReviewsHistoryPage() {
       </CrudModalForm>
       {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
-      <FilterPanel activeCount={[searchTerm, filterReviewType, filterLetterRank, filterVisionAreaId, filterDreamId].filter(Boolean).length} emptyList={nothingYet}>
-        <SearchBar value={searchTerm} onChange={setSearchTerm} entityLabel="reviews" />
-        <FilterSelect
-          label={tr('Review Type')}
-          value={filterReviewType}
-          onChange={setFilterReviewType}
-          options={optionsFromLabels(reviewTypeLabels)}
-        />
-        {letterRankOptions.length > 0 && (
-          <FilterSelect
-            label={tr('Rank')}
-            value={filterLetterRank}
-            onChange={setFilterLetterRank}
-            options={letterRankOptions}
-          />
-        )}
-        <FilterSelect
-          label={tr('Vision Area')}
-          value={filterVisionAreaId}
-          onChange={setFilterVisionAreaId}
-          options={optionsFromEntities(visionAreas, (area) => area.name)}
-        />
-        <FilterSelect
-          label={tr('Dream')}
-          value={filterDreamId}
-          onChange={setFilterDreamId}
-          options={optionsFromEntities(dreams, (dream) => dream.title)}
-        />
-        <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />
-      </FilterPanel>
+      <ListToolbar list={list} entityLabel="reviews" results={filteredReviews.length} emptyList={nothingYet} select={phoneSelect}
+        archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
+        filters={[
+          { key: 'type', label: tr('Review Type'), kind: 'choice', options: optionsFromLabels(reviewTypeLabels) },
+          { key: 'letterRank', label: tr('Rank'), kind: 'choice', options: letterRankOptions },
+          { key: 'areaId', label: tr('Vision Area'), kind: 'choice', options: optionsFromEntities(visionAreas, (area) => area.name) },
+          { key: 'dreamId', label: tr('Dream'), kind: 'choice', options: optionsFromEntities(dreams, (dream) => dream.title) },
+        ]}
+      />
       <Card>
         <CardContent>
           <DataTable
             rows={filteredReviews}
             columns={columns}
-            emptyMessage={hasFilters ? tr('No reviews match these filters.') : tr('No reviews yet.')}
-            pageResetKey={`${searchTerm}|${filterReviewType}|${filterLetterRank}|${filterVisionAreaId}|${filterDreamId}`}
+            emptyMessage={list.hasFilters ? tr('No reviews match these filters.') : tr('No reviews yet.')}
+            address={list.table}
+            mobileCard={reviewCard}
             defaultSortKey="reviewDate"
             defaultSortDirection="desc"
             rowClassName={(review) => (review.archived ? 'row-archived says-archived' : '')}
             selection={{
               selectedIds,
+              phone: phoneSelect.on,
               onChange: setSelectedIds,
               rowLabel: (review) => tr('{type} review {date}', { type: reviewTypeLabels[review.reviewType], date: reviewTime(review) }),
               actions: (

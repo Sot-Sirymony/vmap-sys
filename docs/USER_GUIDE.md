@@ -2525,3 +2525,15 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
 - Finish a lesson with its action step **or** its exercise. Then press **Next lesson**.
 - Some lessons are done on another page. There, a bar at the top says what to do and leads **Back to the lesson**.
 - Press **When do I use this?** at the top of a page to see when it helps, how long it takes and what comes after.
+
+## Looking back and sharing (V110)
+
+- **Weekly Review** and **Monthly Review** have one button for the time you look at. It says **Write**, **Continue** or **Open**
+  the review of those days. **Write another** makes a second one.
+- Text you did not save in a review is kept for the browser tab. Open the review again and take it back.
+- In **Insights**, press the name under a lesson to open the review or obstacle it came from.
+- **Past reviews**, **Insights** and **Reports** keep your search and filters. Come back and the list is as you left it.
+- A saved report has the tab **Share and download**. Choose the language and the sections once; every file uses them.
+- While a report is in progress you can take a **draft copy**. Links and your coach need a final report.
+- Copy a new link before you press **Done**: it is shown only once. **Stop** asks first, and a stopped link never opens again.
+- Someone who opens your report reads it in the language of the report and can change it at the top.

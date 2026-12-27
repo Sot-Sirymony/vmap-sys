@@ -122,9 +122,9 @@ public class ReportActionsService {
     }
 
     /** RM-FR-47: a shared report opened through its link, limited per link. */
-    public SharedReportResponse publicView(String token) {
+    public SharedReportResponse publicView(String token, @Nullable String language) {
         rateLimiter.check(RequestRateLimiter.Action.SHARED_REPORT, ReportShareService.hash(token));
-        return shares.view(token);
+        return shares.view(token, language);
     }
 
     /** RM-FR-47: a shared report's PDF opened through its link, limited per link. */

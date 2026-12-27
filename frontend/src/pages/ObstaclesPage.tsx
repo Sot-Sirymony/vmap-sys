@@ -143,6 +143,20 @@ export function ObstaclesPage() {
     },
   });
 
+  // V110 (FR-110-05): a link from another page names an obstacle that was archived or deleted meanwhile: the list says so.
+  const [askedFor] = useState(() => (searchParams.get('openKind') === 'obstacle' ? Number(searchParams.get('open')) : 0));
+  const [gone, setGone] = useState(false);
+  const checked = useRef(false);
+  useEffect(() => {
+    if (!askedFor || checked.current || crud.loading || crud.loadError) return;
+    checked.current = true;
+    if (!crud.items.some((item) => item.id === askedFor)) {
+      setGone(true);
+      stripParams(['open', 'openKind']);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askedFor, crud.loading, crud.loadError, crud.items]);
+
   // Opened by the command palette / 'n' shortcut (FR-29); the params are stripped so a refresh doesn't reopen it.
   useEffect(() => {
     if (searchParams.get('create') !== 'obstacle') {
@@ -583,6 +597,7 @@ export function ObstaclesPage() {
       )}
       {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
+      {gone && <Alert severity="info" role="status" onClose={() => setGone(false)}>{tr('This obstacle is not there any more.')}</Alert>}
       {/* V78 (FR-78-05): one notice area: blockers not on a step, and blocked tasks with no obstacle. */}
       {token && (
         <ObstacleNotices token={token} reloadKey={crud.items.length} unplacedCount={unplacedCount}

@@ -18,13 +18,14 @@ import { ALL_SECTIONS, SECTION_LABELS } from '../../utils/managementReport';
 import { Select } from '../common/Select';
 
 /**
- * V18 MR-FR-15, MR-FR-23: the Export tab. Each file follows the scope chosen
+ * V18 MR-FR-15, MR-FR-23: the files of a report (V110: a part of Share and download, whose one solid button is
+ * the share link). Each file follows the scope chosen
  * above. V19 RM-FR-39, RM-FR-44: the participant picks the file language
  * (default: the app's, or a final report's own) and the sections to include;
  * a saved report remembers the sections through onSectionsChange.
  */
 export function ReportExportTab({
-  token, filter, disabledReason, download: downloadFile, note, webPage = false, sections: initialSections, onSectionsChange, defaultLanguage, onDownloaded,
+  token, filter, disabledReason, download: downloadFile, note, webPage = false, sections: initialSections, onSectionsChange, defaultLanguage, onLanguageChange, onDownloaded,
 }: Readonly<{
   token: string;
   filter: ReportFilter;
@@ -41,6 +42,8 @@ export function ReportExportTab({
   onSectionsChange?: (sections: ReportSection[]) => void;
   /** RM-FR-44: the file language to start with, e.g. a final report's own. */
   defaultLanguage?: string;
+  /** V110 (FR-110-28): the language counts for every later file too. */
+  onLanguageChange?: (language: string) => void;
   /** Called after each successful download, e.g. to refresh the download history. */
   onDownloaded?: () => void;
 }>) {
@@ -83,7 +86,8 @@ export function ReportExportTab({
   function toggle(section: ReportSection, on: boolean) {
     const next = ALL_SECTIONS.filter((value) => (value === section ? on : sections.includes(value)));
     setSections(next);
-    onSectionsChange?.(next);
+    // None is never remembered: a file needs at least one.
+    if (next.length > 0) onSectionsChange?.(next);
   }
 
   const off = Boolean(disabledReason) || sections.length === 0;
@@ -96,7 +100,10 @@ export function ReportExportTab({
         <CardContent sx={{ pt: 0, display: 'grid', gap: 1.5 }}>
           <label>
             {tr('File language')}
-            <Select value={language} onChange={(event) => setLanguage(event.target.value)}>
+            <Select value={language} onChange={(event) => {
+              setLanguage(event.target.value);
+              onLanguageChange?.(event.target.value);
+            }}>
               <option value="en">English</option>
               <option value="km">ខ្មែរ (Khmer)</option>
             </Select>
@@ -121,7 +128,7 @@ export function ReportExportTab({
             {tr('One row per task with its goal and step, blockers and management issues, progress, priority, due date and next action. Also a summary sheet and a list of every blocker.')}
           </Typography>
           <Box>
-            <Button onClick={() => void download('xlsx')} disabled={off || busy.has('xlsx')}>
+            <Button variant="secondary" onClick={() => void download('xlsx')} disabled={off || busy.has('xlsx')}>
               {busy.has('xlsx') ? tr('Preparing…') : tr('Export to Excel')}
             </Button>
           </Box>
@@ -143,7 +150,7 @@ export function ReportExportTab({
             {tr('Put my name on the title slide')}
           </label>
           <Box>
-            <Button onClick={() => void download('pptx')} disabled={off || busy.has('pptx')}>
+            <Button variant="secondary" onClick={() => void download('pptx')} disabled={off || busy.has('pptx')}>
               {busy.has('pptx') ? tr('Preparing…') : tr('Export to PowerPoint')}
             </Button>
           </Box>
@@ -157,7 +164,7 @@ export function ReportExportTab({
             {tr('A printable A4 report: commentary, headline figures, goal health with reasons, what changed, blockers, next actions and the support needed, with page numbers.')}
           </Typography>
           <Box>
-            <Button onClick={() => void download('pdf')} disabled={off || busy.has('pdf')}>
+            <Button variant="secondary" onClick={() => void download('pdf')} disabled={off || busy.has('pdf')}>
               {busy.has('pdf') ? tr('Preparing…') : tr('Export to PDF')}
             </Button>
           </Box>
@@ -170,7 +177,7 @@ export function ReportExportTab({
           <CardContent sx={{ pt: 0, display: 'grid', gap: 1.5 }}>
             <Typography variant="body2">{tr('One HTML file with everything in it. It opens in any browser, also without a connection.')}</Typography>
             <Box>
-              <Button onClick={() => void download('html')} disabled={off || busy.has('html')}>
+              <Button variant="secondary" onClick={() => void download('html')} disabled={off || busy.has('html')}>
                 {busy.has('html') ? tr('Preparing…') : tr('Export to HTML')}
               </Button>
             </Box>

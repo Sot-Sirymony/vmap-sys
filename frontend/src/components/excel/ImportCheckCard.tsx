@@ -32,13 +32,15 @@ type Props = Readonly<{
   onExisting: (existing: ExistingRows) => void;
   onAdd: () => void;
   onCancel: () => void;
+  /** V110 (FR-110-09): opens the file window again, offered when this file has nothing to add. */
+  onChooseAnother: () => void;
   adding: boolean;
   error: string;
   headingRef: RefObject<HTMLHeadingElement | null>;
 }>;
 
 /** V108 (FR-108-31, FR-110-07 to FR-110-09): what a file would add, before anything is added. */
-export function ImportCheckCard({ check, fileName, existing, onExisting, onAdd, onCancel, adding, error, headingRef }: Props) {
+export function ImportCheckCard({ check, fileName, existing, onExisting, onAdd, onCancel, onChooseAnother, adding, error, headingRef }: Props) {
   const outcome = existing === 'ADD' ? check.addAgain : check.leaveOut;
   const there = check.leaveOut.alreadyThere;
   return (
@@ -72,9 +74,10 @@ export function ImportCheckCard({ check, fileName, existing, onExisting, onAdd, 
         {outcome.toAdd > 0 && <Typography variant="body2">{tr('Nothing you already have is changed.')}</Typography>}
         <ImportRemarks title={tr('Skipped, and why')} remarks={outcome.problems} />
         <ImportRemarks title={tr('Good to know')} remarks={outcome.remarks} />
-        {error && <ErrorMessage message={error} />}
+        {error && <ErrorMessage message={error} tryAgain onRetry={onAdd} />}
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-          {outcome.toAdd > 0 && <Button onClick={onAdd} busy={adding}>{tr('Add {count} records', { count: outcome.toAdd })}</Button>}
+          {outcome.toAdd > 0 ? <Button onClick={onAdd} busy={adding}>{tr('Add {count} records', { count: outcome.toAdd })}</Button>
+            : <Button variant="secondary" onClick={onChooseAnother}>{tr('Choose another file')}</Button>}
           <Button variant="secondary" onClick={onCancel} disabled={adding}>{tr('Cancel')}</Button>
         </Box>
       </CardContent>

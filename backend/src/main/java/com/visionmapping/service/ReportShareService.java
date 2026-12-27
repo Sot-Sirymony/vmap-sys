@@ -126,28 +126,31 @@ public class ReportShareService {
     // ---------- the reviewer (public, no sign-in) ----------
 
     /** RM-FR-47: the shared view. Counts the visit; the log keeps only the date and the link (RM-FR-52). */
-    public SharedReportResponse view(String token) {
+    public SharedReportResponse view(String token, @Nullable String language) {
         ReportShareLink link = open(token);
         Instant now = Instant.now(clock);
         link.setViewCount(link.getViewCount() + 1);
         link.setLastViewedAt(now);
         securityEvents.recordAnonymous(SecurityEventType.SHARE_LINK_OPENED, SecurityOutcome.SUCCESS, TARGET, link.getId(), "view");
-        return sharedView(link.getReport(), sectionsOf(link), link.getExpiresAt());
+        return sharedView(link.getReport(), sectionsOf(link), link.getExpiresAt(), language);
     }
 
     /**
      * RM-FR-47, and RM-FR-50 for a coach: a final report with only the chosen
      * sections, from its snapshot. expiresAt is null for a coach share.
+     * V110 (FR-110-16): the sentences and rows VMS writes follow the reader's
+     * language, or the report's own when it is null; the sender's words stay.
      */
-    SharedReportResponse sharedView(SavedReport report, Set<ReportSection> sections, @Nullable Instant expiresAt) {
+    SharedReportResponse sharedView(SavedReport report, Set<ReportSection> sections, @Nullable Instant expiresAt, @Nullable String language) {
         Built content = savedReports.content(report);
-        // V50 FR-50-02: the opening sentences, in the report's language, as its files start with.
-        ManagementReportResponse summary = ExecutiveSummary.attach(content.report(), shared(content.summary(), sections), report.getLanguage());
+        String shownIn = language == null || language.isBlank() ? report.getLanguage() : language;
+        // V50 FR-50-02: the opening sentences, as its files start with.
+        ManagementReportResponse summary = ExecutiveSummary.attach(content.report(), shared(content.summary(), sections), shownIn);
         return new SharedReportResponse(report.getName(), report.getCode(), firstName(report.getUser().getFullName()), report.getLanguage(),
                 report.getFinalizedAt(), expiresAt, sections.stream().map(Enum::name).toList(), summary,
                 sections.contains(ReportSection.COMMENTARY) ? savedReports.commentaryOf(report) : null,
                 sections.contains(ReportSection.DETAILS)
-                        ? ReportRowsMapper.toResponse(reports.rows(content.report(), report.getLanguage())).rows() : null);
+                        ? ReportRowsMapper.toResponse(reports.rows(content.report(), shownIn)).rows() : null);
     }
 
     /**
@@ -157,7 +160,7 @@ public class ReportShareService {
      */
     @Transactional(readOnly = true)
     public SharedReportResponse preview(Long reportId, @Nullable List<ReportSection> sections) {
-        return sharedView(savedReports.owned(reportId), chosen(sections), null);
+        return sharedView(savedReports.owned(reportId), chosen(sections), null, null);
     }
 
     /** RM-FR-48, RM-FR-50: only a final, unarchived, verified report can be shared, by link or with a coach. */

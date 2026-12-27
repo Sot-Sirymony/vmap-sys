@@ -52,8 +52,8 @@ describe('ReviewsPage weekly and monthly summaries (GS-FR-30, GS-FR-31)', { time
   it('writes the weekly review from the summary with the top verse and next week focus', async () => {
     vi.mocked(growthApi.getWeeklySummary).mockResolvedValue(aWeek());
     renderPage(<ReviewsPage />, { route: '/reviews?type=WEEKLY' });
-    await userEvent.click(await screen.findByRole('button', { name: "Write this week's review" }));
-    const dialog = await screen.findByRole('dialog', { name: 'Weekly review: week of 2026-12-07' });
+    await userEvent.click(await screen.findByRole('button', { name: "Write the review of Dec 7 – 13, 2026" }));
+    const dialog = await screen.findByRole('dialog', { name: 'Weekly review: Dec 7 – 13, 2026' });
     await waitFor(() => expect(reviewApi.getReviewPeriod).toHaveBeenCalledWith('token', 'WEEKLY', '2026-12-07'));
     for (let step = 0; step < 3; step += 1) {
       await userEvent.click(await within(dialog).findByRole('button', { name: 'Next' }));
@@ -71,8 +71,8 @@ describe('ReviewsPage weekly and monthly summaries (GS-FR-30, GS-FR-31)', { time
   it('keeps the Sunday fields closed before Sunday', async () => {
     vi.mocked(growthApi.getWeeklySummary).mockResolvedValue(aWeek({ sundayOpen: false }));
     renderPage(<ReviewsPage />, { route: '/reviews?type=WEEKLY&week=2026-12-07' });
-    await userEvent.click(await screen.findByRole('button', { name: "Write this week's review" }));
-    const dialog = await screen.findByRole('dialog', { name: 'Weekly review: week of 2026-12-07' });
+    await userEvent.click(await screen.findByRole('button', { name: "Write the review of Dec 7 – 13, 2026" }));
+    const dialog = await screen.findByRole('dialog', { name: 'Weekly review: Dec 7 – 13, 2026' });
     for (let step = 0; step < 3; step += 1) {
       await userEvent.click(await within(dialog).findByRole('button', { name: 'Next' }));
     }
@@ -93,9 +93,9 @@ describe('ReviewsPage weekly and monthly summaries (GS-FR-30, GS-FR-31)', { time
       profileRetakeDue: false, chainRetakeDue: false, goalUpdates: [],
     });
     renderPage(<ReviewsPage />, { route: '/reviews?type=MONTHLY' });
-    await userEvent.click(await screen.findByRole('button', { name: "Write this month's review" }));
+    await userEvent.click(await screen.findByRole('button', { name: "Write the review of December 2026" }));
     // V81 (FR-81-17): the guided monthly review of the summary's month, with its figures folded at the top.
-    const dialog = await screen.findByRole('dialog', { name: 'Monthly review: 2026-12' });
+    const dialog = await screen.findByRole('dialog', { name: 'Monthly review: December 2026' });
     await waitFor(() => expect(reviewApi.getReviewPeriod).toHaveBeenCalledWith('token', 'MONTHLY', '2026-12-01'));
     expect(await within(dialog).findByRole('button', { name: 'Your month in numbers' })).toBeInTheDocument();
     expect(within(dialog).getByText('1 of 4')).toBeInTheDocument();
@@ -123,7 +123,7 @@ describe('ReviewsPage weekly and monthly summaries (GS-FR-30, GS-FR-31)', { time
     expect(within(recent).getByRole('button', { name: 'Continue the review of Nov 16 – 22, 2026' })).toHaveTextContent('Continue');
     expect(within(recent).getByRole('link', { name: 'Past reviews' })).toHaveAttribute('href', '/reviews/history?type=WEEKLY');
     await userEvent.click(within(recent).getByRole('button', { name: 'Continue the review of Nov 16 – 22, 2026' }));
-    expect(await screen.findByRole('dialog', { name: 'Weekly review: week of 2026-11-16' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Weekly review: Nov 16 – 22, 2026' })).toBeInTheDocument();
   });
 
   it('opens past reviews when no type is given (FR-81-24)', async () => {

@@ -95,7 +95,7 @@ for (const language of ['en', 'km'] as const) {
     await signIn(page, seed.email);
     await page.goto('/reviews?type=WEEKLY');
     await settle(page);
-    await page.getByRole('button', { name: en ? 'Write this week\'s review' : 'សរសេរការពិនិត្យសប្តាហ៍នេះ' }).click();
+    await page.getByRole('button', { name: en ? /^Write the review of/ : /^សរសេរការពិនិត្យនៃ/ }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('button', { name: en ? 'Draft with AI' : 'ព្រាងជាមួយ AI' })).toHaveCount(0);
 

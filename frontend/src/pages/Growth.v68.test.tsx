@@ -171,15 +171,15 @@ describe('Weekly summary additions (V68 GM-FR-08)', () => {
       tasksPlanned: 10, tasksDone: 7, tasksDonePercent: 70,
       stageChanges: [{ partnerId: 1, partnerName: 'Dara', fromStage: 'IN_TALKS', toStage: 'AGREED', changedAt: '2026-12-16T10:00:00Z' }],
     }));
-    renderPage(<WeeklySummaryPanel token="token" onWeekChange={vi.fn()} onStartReview={vi.fn()} />);
+    renderPage(<WeeklySummaryPanel token="token" onWeekChange={vi.fn()} reviewAction={() => null} />);
     expect(await screen.findByText('7 of 10 · 70%')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Partners and gaps/ }));
-    expect(screen.getByText('Dara: In talks → Agreed, 2026-12-16')).toBeInTheDocument();
+    expect(screen.getByText('Dara: In talks → Agreed, Dec 16')).toBeInTheDocument();
   });
 
   it('says No tasks planned and no stage changes (AC-68-13)', async () => {
     vi.mocked(growthApi.getWeeklySummary).mockResolvedValue(summary({ tasksPlanned: 0, tasksDone: 0, tasksDonePercent: null, stageChanges: [] }));
-    renderPage(<WeeklySummaryPanel token="token" onWeekChange={vi.fn()} onStartReview={vi.fn()} />);
+    renderPage(<WeeklySummaryPanel token="token" onWeekChange={vi.fn()} reviewAction={() => null} />);
     expect(await screen.findByText('No tasks planned')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Partners and gaps/ }));
     expect(screen.getByText('No stage changes this week.')).toBeInTheDocument();

@@ -2399,3 +2399,9 @@ boolean `solidSurfaces` (default `false`) is saved and returned: the Glass or So
 - `POST /api/v1/plan-shares/preview` takes the body of `POST /plan-shares` and answers what the reader would get. It makes
   no link and counts no opening.
 - `GET /api/shared-plans/{token}`: also `asOf`, when the server read the plan.
+
+## A shared report in the reader's language (V110)
+
+- `GET /api/public/reports/{token}?language=en|km`: optional. The sentences VMS writes come in that language; without it, in the
+  language of the report. `language` in the answer stays the language of the report, and what the sender wrote is not
+  translated. Any other value answers 400.

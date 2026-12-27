@@ -14,7 +14,7 @@ import { UserCheck } from 'lucide-react';
 import { getCoachShare, shareReportWithCoach, unshareReportWithCoach } from '../../api/savedReportApi';
 import { tr } from '../../i18n/translate';
 import type { CoachShareStatus, ReportSection } from '../../types/vision';
-import { ALL_SECTIONS, SECTION_LABELS, reportDate } from '../../utils/managementReport';
+import { ALL_SECTIONS, SECTION_LABELS, reportDay } from '../../utils/managementReport';
 import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { DEFAULT_SHARE_SECTIONS } from './ReportShareCard';
@@ -82,7 +82,7 @@ export function ReportCoachShareCard({ token, reportId, disabledReason, onShared
   if (status.available && status.shared) {
     action = <Button variant="secondary" disabled={busy} onClick={() => void act(() => unshareReportWithCoach(token, reportId))}>{tr('Stop sharing')}</Button>;
   } else if (status.available) {
-    action = <Button onClick={openDialog} disabled={Boolean(disabledReason)}>{tr('Share with my coach')}</Button>;
+    action = <Button variant="secondary" onClick={openDialog} disabled={Boolean(disabledReason)}>{tr('Share with my coach')}</Button>;
   }
 
   return (
@@ -96,7 +96,7 @@ export function ReportCoachShareCard({ token, reportId, disabledReason, onShared
         {status.available && status.shared && (
           <>
             <Typography variant="body2" role="status">
-              {tr('Shared with {coach} since {date}.', { coach, date: reportDate((status.sharedAt ?? '').slice(0, 10)) })}
+              {tr('Shared with {coach} since {date}.', { coach, date: status.sharedAt ? reportDay(status.sharedAt) : '' })}
             </Typography>
             <Typography variant="caption" color="text.secondary">
               {status.sections.map((section) => tr(SECTION_LABELS[section])).join(', ')}

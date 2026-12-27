@@ -32,7 +32,7 @@ const onClose = vi.fn();
 
 function open(existing = null as ReturnType<typeof aReview> | null) {
   renderPage(<GuidedMonthlyReview token="token" month="2026-11" existing={existing} onClose={onClose} onSaved={onSaved} />);
-  return screen.findByRole('dialog', { name: 'Monthly review: 2026-11' });
+  return screen.findByRole('dialog', { name: 'Monthly review: November 2026' });
 }
 
 async function next(dialog: HTMLElement, times = 1) {

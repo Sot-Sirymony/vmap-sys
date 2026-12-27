@@ -50,7 +50,7 @@ const onClose = vi.fn();
 function open(existing = null as ReturnType<typeof aReview> | null) {
   renderPage(<GuidedWeeklyReview token="token" weekStart="2026-12-14" existing={existing} relatedDreamId={8}
     onClose={onClose} onSaved={onSaved} />);
-  return screen.findByRole('dialog', { name: 'Weekly review: week of 2026-12-14' });
+  return screen.findByRole('dialog', { name: 'Weekly review: Dec 14 – 20, 2026' });
 }
 
 async function next(dialog: HTMLElement, times = 1) {

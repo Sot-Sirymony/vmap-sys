@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link as RouterLink, useNavigate, useParams } from 'react-router';
+import { Link as RouterLink, Navigate, useNavigate, useParams } from 'react-router';
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
-import { ApiError } from '../api/apiClient';
 import { listDreams } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
 import { listVerses } from '../api/growthApi';
@@ -14,6 +13,7 @@ import { listTasks } from '../api/taskApi';
 import { Button } from '../components/common/Button';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
+import { isMissing } from '../components/common/MissingRecord';
 import { codesIn, ReviewReading, type RecordPaths } from '../components/reviews/ReviewReading';
 import { reviewTime } from '../components/reviews/reviewTime';
 import { useAuth } from '../context/AuthContext';
@@ -40,13 +40,14 @@ export function ReviewReadPage() {
   const { token } = useAuth();
   const navigate = useNavigate();
   const [review, setReview] = useState<Review | null>(null);
-  const [problem, setProblem] = useState<{ message: string; again: boolean } | null>(null);
+  const [problem, setProblem] = useState('');
+  const [missing, setMissing] = useState(false);
   const [paths, setPaths] = useState<RecordPaths>(new Map());
   const [verse, setVerse] = useState('');
 
   const load = useCallback(async () => {
     if (!token) return;
-    setProblem(null);
+    setProblem('');
     try {
       const next = await getReview(token, id);
       setReview(next);
@@ -59,8 +60,8 @@ export function ReviewReadPage() {
         }).catch(() => undefined);
       }
     } catch (error) {
-      setProblem(error instanceof ApiError && error.status === 404 ? { message: tr('This review is not there any more.'), again: false }
-        : { message: error instanceof Error ? tr(error.message) : tr('Unable to load this review.'), again: true });
+      if (isMissing(error)) setMissing(true);
+      else setProblem(error instanceof Error ? tr(error.message) : tr('Unable to load this review.'));
     }
   }, [token, id]);
 
@@ -68,11 +69,14 @@ export function ReviewReadPage() {
     void load();
   }, [load]);
 
+  // V110 (FR-110-05): the list opens and says that the review is gone.
+  if (missing) return <Navigate to="/reviews/history" replace state={{ missingReview: true }} />;
+
   const back = <Link component={RouterLink} to="/reviews/history" className="no-print">{tr('All past reviews')}</Link>;
   if (!review) {
     return (
       <PageSection title={tr('Review')} subtitle="">
-        {problem ? <ErrorMessage message={problem.message} tryAgain onRetry={problem.again ? () => void load() : undefined} /> : <Loading />}
+        {problem ? <ErrorMessage message={problem} tryAgain onRetry={() => void load()} /> : <Loading />}
         <Box>{back}</Box>
       </PageSection>
     );
