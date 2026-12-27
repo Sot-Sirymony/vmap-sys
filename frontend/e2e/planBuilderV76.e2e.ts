@@ -43,7 +43,7 @@ for (const [name, size] of [['a 360 px phone', { width: 360, height: 740 }], ['a
     await offered.nth(0).click();
     await sheet.getByRole('button', { name: 'New book, course, tool or other' }).click();
     await sheet.getByRole('textbox', { name: /^Name/ }).fill('Saving course');
-    await sheet.getByRole('button', { name: 'Add resource' }).click();
+    await sheet.getByRole('button', { name: 'Add helper' }).click();
     await expect(sheet.getByRole('button', { name: 'Save gap' })).toBeInViewport();
     await expectNoSidewaysScroll(page);
     await page.waitForTimeout(400);
