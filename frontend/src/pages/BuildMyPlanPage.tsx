@@ -22,11 +22,11 @@ import { PageSection } from './PageSection';
 
 const SETUP_LABELS: Record<string, string> = {
   profileAssessment: 'Take the profile assessment',
-  chainFullCheck: 'Take the full chain check',
+  chainFullCheck: 'Take the full check',
   dream: 'Choose your current dream and write why it matters',
   goals: 'Add goals to the current dream',
   steps: 'Add steps to those goals',
-  focusChainPlan: 'Write a plan for your focus chain',
+  focusChainPlan: 'Write a plan for your focus barrier',
 };
 
 /**

@@ -102,7 +102,7 @@ export function WeeklySummaryPanel({ token, weekStart, onWeekChange, onStartRevi
       ],
     },
     {
-      key: 'dream', title: t('Dream and chains'), rows: [
+      key: 'dream', title: t('Dream and barriers'), rows: [
         [t('Module sessions'), String(summary.sessionsDone)],
         [t('Engines used'), t('{used} of 5', { used: summary.engines.used })],
         [t('Steps without a backup path'), String(summary.stepsWithoutBackup.length)],

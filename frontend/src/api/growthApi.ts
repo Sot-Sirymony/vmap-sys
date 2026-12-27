@@ -1,7 +1,7 @@
 import { apiClient } from './apiClient';
 import type {
   ChainFullCheck, ChainPlan, ChainPlanRequest, CharacterEntry, CharacterRequest, CriticismEntry, CriticismRequest,
-  DailyEntryRequest, DailyLog, FocusScoreRequest, GoalGap, GoalGapRequest, StageHistory, EntryPrivacy, GrowthDashboard, GrowthMetricsReport, GrowthSettings,
+  DailyEntryRequest, DailyLog, EntryTask, EntryTaskKind, FocusScoreRequest, GoalGap, GoalGapRequest, StageHistory, EntryPrivacy, GrowthDashboard, GrowthMetricsReport, GrowthSettings,
   MonthlySummary, PassionCheck,
   ProfileAssessment, RelationshipEntry, RelationshipRequest, SetbackRequest, Setback, SetupChecklist, StepPathRequest,
   TopThree, Verse, VerseRequest, WeeklySummary,
@@ -258,4 +258,23 @@ export function restoreRelationship(token: string, id: number) {
 /** V107 (FR-107-08): who can read the person's private entries now. */
 export function getEntryPrivacy(token: string) {
   return apiClient<EntryPrivacy>('/growth/privacy', { token });
+}
+
+/** V107 (FR-107-14): the tasks the entries of one kind led to. */
+export function listEntryTasks(token: string, kind: EntryTaskKind) {
+  return apiClient<EntryTask[]>(`/growth/entry-tasks/${kind}`, { token });
+}
+
+export function setEntryTask(token: string, kind: EntryTaskKind, entryId: number, taskId: number | null) {
+  return apiClient<void>(`/growth/entry-tasks/${kind}/${entryId}`, { method: 'PUT', token, body: JSON.stringify({ taskId }) });
+}
+
+/** V107 (FR-107-16): the planned change was made, today unless a day is given; false takes the date away. */
+export function setCriticismChangeMade(token: string, id: number, made: boolean, madeOn?: string) {
+  return apiClient<CriticismEntry>(`/growth/criticism-entries/${id}/change-made`, { method: 'PUT', token, body: JSON.stringify({ made, madeOn }) });
+}
+
+/** V107 (FR-107-17). */
+export function setWeekActionDone(token: string, weekActionId: number, done: boolean) {
+  return apiClient<ChainPlan[]>(`/growth/chain-week-actions/${weekActionId}/done`, { method: 'PUT', token, body: JSON.stringify({ done }) });
 }

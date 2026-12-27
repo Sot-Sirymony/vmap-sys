@@ -130,6 +130,7 @@ class AccessControlSweepTests {
             Map.entry("/api/daily-log/{date}", "always the caller's own Daily Log day for that date (V66)"),
             Map.entry("/api/daily-log/top-three/{date}/score", "only scores an item in the caller's own top 3 for that date (V66)"),
             Map.entry("/api/growth/chain-plans/{chainKey}", "always writes the caller's own plan for that chain (V66)"),
+            Map.entry("/api/growth/entry-tasks/{kind}", "always the caller's own entries of that kind (V107)"),
             Map.entry("/api/growth/monthly/{month}/vision", "always the caller's own vision check for that month (V67)"),
             Map.entry("/api/growth/monthly/{month}/focus", "always the caller's own focus for that month (V67)"),
             Map.entry("/api/shared-plans/{token}", "public by design; the 256-bit token is the key (PlanShareFlowTests)"),
@@ -662,6 +663,10 @@ class AccessControlSweepTests {
             if (name.equals("stage")) {
                 return "1";
             }
+            // V107: the kind of entry stands before its ID.
+            if ("kind".equals(name) && pattern.startsWith("/api/growth/entry-tasks/")) {
+                return "SETBACK";
+            }
             Long id = idFor(pattern, name);
             return id == null ? null : String.valueOf(id);
         });
@@ -697,7 +702,7 @@ class AccessControlSweepTests {
             // V51 FR-51-04: a report series is named after its first report.
             case "seriesId" -> ownerIds.get("reports/saved");
             case "callId" -> ownerIds.get("assistant-calls");
-            case "id" -> ownerIds.get(pattern.substring("/api/".length(), pattern.indexOf("/{id}")));
+            case "id" -> pattern.startsWith("/api/growth/entry-tasks/") ? ownerIds.get("growth/setbacks") : ownerIds.get(pattern.substring("/api/".length(), pattern.indexOf("/{id}")));
             default -> null;
         };
     }

@@ -38,6 +38,30 @@ Implements [BRD 107.0.0](BRD%20Sprint%202/BRD_VMS_v107.md), with option A of D-1
   assistant, or connected apps by name. "Make a Clear Ask" says that a coach can read the pitch before it is saved.
   "Connect Claude" says when the Criticism Log is shared.
 
+**Phase 3: from learning to the plan.** Migration `V185`: one optional column on four tables; no existing row changes.
+
+- **Add to my plan** stands at a saved "Next try", "The change I will make", "This week's action" and "First test". The task
+  form opens over the page with your words, a date in 7 days and the steps of the right goal or dream first. Nothing is
+  saved until you save. Above the form stands who can read tasks.
+- **The entry shows its task**, with its state and date, and says when the task is archived. The task says nothing about the
+  entry: not to a coach, not in a shared plan, not in an export.
+- **Criticism Log:** tick **I made this change**; the day stands beside it.
+- **Chain Plans** opens one plan, your focus chain or the first in progress; the others are one line each. This week's action
+  has the week's date and a tick **Done**; last week's can be used again; earlier weeks are folded below.
+- **A goal** has one line, "Setbacks and attempts", that opens the log for that goal. Only you see it.
+
+**Phase 4: kinder checks.** No migration. No statement, point, band or waiting time changed.
+
+- **One reading.** Every check says how strong the barrier is: weak, medium or strong, beside its number. The quick check
+  and the full check count in opposite directions, so the words now say the same thing. The ends of each scale are named.
+- **Answers wait for you.** Close the page in the middle of a check and go on where you were, in the same browser tab.
+  "7 of 18" stays in view, with a way to the first statement that is missing.
+- **Two parts on Chain Assessment:** the quick check and the full check, each with what it is for and how long it takes.
+  With a result, the form is behind **Take it again**.
+- **One way on** after each check: the plan of the focus barrier, the weekly practice, Session Path, or Strengths & gaps.
+- **One word, barrier,** for the six chains in the text of these pages. The names in the menu stay.
+- A low result says that these checks are not a medical test, and where to find help.
+
 ## 126.0.0 — Show or hide the sidebar (built; Khmer review and UAT to do)
 
 Implements [BRD 126.0.0](BRD%20Sprint%202/BRD_VMS_v126.md), with option A of D-126-1 to D-126-5. Migration `V183`.

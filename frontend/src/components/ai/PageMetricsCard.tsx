@@ -24,7 +24,7 @@ const FEATURE_LABELS: Record<string, string> = {
   MODULE_NEXT: 'Which module next',
   MODULE_HELP: 'Module helper',
   ASSESSMENT_EXPLAIN: 'Explain my result',
-  ASSESSMENT_PRACTICE: 'Practise this chain',
+  ASSESSMENT_PRACTICE: 'Practise this barrier',
   OBSTACLE_HELP: 'Obstacle helpers',
   MESSAGE_FIELD_HELP: 'Message field help',
   MESSAGE_CHECK: 'Check my message',

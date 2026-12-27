@@ -145,6 +145,10 @@ public final class GrowthRequests {
     public record WeekActionDoneRequest(@NotNull Boolean done) {
     }
 
+    /** V107 (FR-107-14): the task an entry led to; null forgets it. */
+    public record EntryTaskRequest(@Positive Long taskId) {
+    }
+
     /** GS-FR-28. */
     public record CharacterRequest(
             LocalDate entryDate,

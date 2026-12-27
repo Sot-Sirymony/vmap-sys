@@ -8878,3 +8878,18 @@ tr:has([data-out-of-view]) td,
   margin: 0 0 8px;
   text-align: right;
 }
+
+/* V107 (FR-107-22): the end of a check stays in view while its statements are answered. */
+.check-footer {
+  position: sticky;
+  bottom: var(--bottom-nav-height, 0);
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}

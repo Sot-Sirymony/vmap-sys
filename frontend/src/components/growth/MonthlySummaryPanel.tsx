@@ -103,7 +103,7 @@ export function MonthlySummaryPanel({ token, onStartReview }: { token: string; o
         )}
         {summary.chainRetakeDue && (
           <Alert severity="info" sx={{ mt: 1 }}>
-            {t('Your full chain check is open to take.')} <Link component={RouterLink} to="/assessment">{t('Take it')}</Link>
+            {t('Your full check is open to take.')} <Link component={RouterLink} to="/assessment">{t('Take it')}</Link>
           </Alert>
         )}
         {summary.visionCheck && (

@@ -46,6 +46,14 @@ export type Values = Record<string, string | boolean | null>;
 /** V107 (FR-107-06): one filter of a log, and the value an entry has for it. */
 export type LogFilter<T> = { key: string; label: string; options: { value: string; label: string }[]; valueOf: (entry: T) => string };
 
+/** V107: what the lines of an entry can ask of the page. */
+export type LogEntryPage = {
+  /** Reads the log again. */
+  reload: () => Promise<void>;
+  /** Puts the person back at this entry. */
+  goBack: () => void;
+};
+
 type LogPageProps<T extends Entry> = {
   /** V107 (FR-107-04): names the form for its unsaved text, such as "setback". */
   name: string;
@@ -69,7 +77,7 @@ type LogPageProps<T extends Entry> = {
   /** The card's title line. */
   heading: (entry: T) => string;
   /** Extra lines under the title, such as a checklist or status. */
-  details?: (entry: T) => ReactNode;
+  details?: (entry: T, page: LogEntryPage) => ReactNode;
   /** V67: a card above the list, built from the entries that are not archived (GW-FR-07). */
   summary?: (entries: T[]) => ReactNode;
   /** V67: the form values of an entry, when they are not its fields as they are (GW-FR-06). */
@@ -269,7 +277,7 @@ export function LogPage<T extends Entry>(props: Readonly<LogPageProps<T>>) {
                 onEdit={() => startEdit(entry)}
                 onArchive={() => void archive(entry.id).then((done) => { if (done) goBackTo(null); })}
                 onRestore={() => void restore(entry.id).then((done) => { if (done) goBackTo(entry.id); })}>
-                {props.details?.(entry)}
+                {props.details?.(entry, { reload: load, goBack: () => goBackTo(entry.id) })}
               </LogEntryCard>
             ))}
             {found.length > shown.length && (
