@@ -171,7 +171,7 @@ function SwitchRow({ label, description, checked, disabled, onChange }: Readonly
         <Typography sx={{ fontWeight: 600 }}>{label}</Typography>
         <Typography variant="body2" color="text.secondary">{description}</Typography>
       </Box>
-      <Typography variant="body2" sx={{ minWidth: 40, textAlign: 'right', color: checked ? 'success.main' : 'text.secondary' }}>
+      <Typography variant="body2" sx={{ minWidth: 40, textAlign: 'right', color: checked ? 'var(--done-text)' : 'text.secondary' }}>
         {status}
       </Typography>
     </Stack>

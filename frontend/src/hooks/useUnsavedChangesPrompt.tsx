@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { UNSAFE_LocationContext as LocationContext, UNSAFE_NavigationContext as NavigationContext, type To } from 'react-router';
 import { LeaveQuestion } from '../components/common/LeaveQuestion';
-import { claimUnsaved } from '../utils/unsavedWork';
+import { claimUnsaved, guardBack } from '../utils/unsavedWork';
 
 type Asked = { message: string; proceed: () => void };
 
@@ -111,9 +111,7 @@ export function useUnsavedChangesPrompt(message: string | null) {
         window.history.go(moved);
       });
     };
-    // Captured, so that it runs before the router hears of the move.
-    window.addEventListener('popstate', onPop, true);
-    return () => window.removeEventListener('popstate', onPop, true);
+    return guardBack(onPop);
   }, [askFirst, page]);
 
   const ask = useCallback((proceed: () => void) => askFirst(current.current, proceed), [askFirst]);

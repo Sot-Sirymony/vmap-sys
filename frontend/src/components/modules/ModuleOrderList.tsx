@@ -68,16 +68,15 @@ export function ModuleOrderList({ modules, language, selectedNumber, orderChange
       <CardHeader title={tr('Order')} subheader={tr('Modules unlock from top to bottom. Saved progress is kept.')} />
       <CardContent>
         <SaveKind />
-        <Stack ref={drag.listRef} spacing={0.5} sx={{ mt: 1 }}>
+        <Stack ref={drag.listRef} spacing={0.5} sx={{ mt: 1, '& .reorder-handle': { width: 44, mt: 0 } }}>
           {modules.map((module, index) => (
             <Box key={module.number} data-row-id={module.number} className={drag.cardClassName(module.number, 'table-card')}
               style={drag.cardStyle(module.number)}
-              sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 0.5, bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider', py: 0.5 }}>
+              sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 0.5, borderBottom: 1, borderColor: 'divider', py: 0.5 }}>
               <Box sx={{ flex: '1 1 190px', minWidth: 0 }}>
                 <ButtonBase id={moduleButtonId(module.number)} aria-current={module.number === selectedNumber ? 'true' : undefined}
                   onClick={() => onSelect(module.number)}
-                  sx={{ minHeight: 44, width: '100%', justifyContent: 'flex-start', textAlign: 'left', typography: 'body2', pl: 1.25, fontWeight: module.number === selectedNumber ? 700 : 400,
-                    borderLeft: 3, borderRadius: 0, borderColor: module.number === selectedNumber ? 'primary.main' : 'transparent' }}>
+                  sx={{ minHeight: 44, width: '100%', justifyContent: 'flex-start', textAlign: 'left', typography: 'body2', pl: 1.25, fontWeight: module.number === selectedNumber ? 700 : 400 }}>
                   {index + 1}. {module.title}
                 </ButtonBase>
                 {!module.translated && (

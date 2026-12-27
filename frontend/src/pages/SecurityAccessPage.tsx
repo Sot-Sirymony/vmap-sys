@@ -175,7 +175,9 @@ export function SecurityAccessPage() {
     <PageSection title={tr('Security access')} subtitle={subtitle}
       actions={readOnly && settings ? <Chip label={tr('View only')} /> : undefined}>
       <StepUpMailWarning token={token} />
-      <Stack spacing={2}>
+      {/* FR-119-24: a long count wraps in its chip instead of making the page wider than a phone. */}
+      <Stack spacing={2} sx={{ '& .MuiChip-root': { height: 'auto', minHeight: 24, maxWidth: '100%' }, '& .MuiChip-label': { whiteSpace: 'normal' },
+        '& .MuiChip-colorWarning .MuiChip-label': { color: 'var(--tint-warning-fg)' } }}>
         {error && <ErrorMessage message={tr(error)} />}
         {loading && !settings ? <Loading /> : settings && draft && (
           <>
@@ -314,7 +316,7 @@ function MethodRow({ label, description, checked, disabled, usage, onlyWayText, 
           <Chip size="small" variant="outlined" label={tr('{count} signed in now', { count: usage.openSessions })} />
         </Stack>
       </Box>
-      <Typography variant="body2" sx={{ minWidth: 40, textAlign: 'right', color: checked ? 'success.main' : 'text.secondary' }}>
+      <Typography variant="body2" sx={{ minWidth: 40, textAlign: 'right', color: checked ? 'var(--done-text)' : 'text.secondary' }}>
         {status}
       </Typography>
     </Stack>
@@ -334,7 +336,7 @@ function CatalogueReference() {
     <Card component="section" aria-labelledby="catalogue-heading">
       <CardContent>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <IconButton size="small" onClick={() => setOpen(!open)} aria-expanded={open}
+          <IconButton size="small" sx={{ minWidth: 44, minHeight: 44 }} onClick={() => setOpen(!open)} aria-expanded={open}
             aria-label={open ? tr('Hide the security methods reference') : tr('Show the security methods reference')}>
             {open ? <ChevronDown size={ICON_SIZE.nav} /> : <ChevronRight size={ICON_SIZE.nav} />}
           </IconButton>
