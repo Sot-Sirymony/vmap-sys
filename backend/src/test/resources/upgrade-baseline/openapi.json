@@ -7864,6 +7864,96 @@
         }
       }
     },
+    "/api/v1/growth/entry-tasks/{kind}/{id}" : {
+      "put" : {
+        "tags" : [ "Growth logs" ],
+        "summary" : "Remember or forget the task an entry led to (V107)",
+        "operationId" : "set",
+        "parameters" : [ {
+          "name" : "kind",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "SETBACK", "CRITICISM", "WEEK_ACTION", "FEAR" ]
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EntryTaskRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/growth/criticism-entries/{id}" : {
       "put" : {
         "tags" : [ "Growth logs" ],
@@ -46703,6 +46793,87 @@
         }
       }
     },
+    "/api/v1/growth/entry-tasks/{kind}" : {
+      "get" : {
+        "tags" : [ "Growth logs" ],
+        "summary" : "List the tasks the user's entries of one kind led to (V107)",
+        "operationId" : "list_33",
+        "parameters" : [ {
+          "name" : "kind",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "SETBACK", "CRITICISM", "WEEK_ACTION", "FEAR" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/EntryTaskResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/growth/dashboard" : {
       "get" : {
         "tags" : [ "Growth summaries" ],
@@ -49669,7 +49840,7 @@
       "get" : {
         "tags" : [ "Attitude check-ins" ],
         "summary" : "List attitude check-ins, newest first, one page at a time",
-        "operationId" : "list_33",
+        "operationId" : "list_34",
         "parameters" : [ {
           "name" : "pageable",
           "in" : "query",
@@ -51084,7 +51255,7 @@
       "get" : {
         "tags" : [ "Admin: modules" ],
         "summary" : "List the modules' content",
-        "operationId" : "list_34",
+        "operationId" : "list_35",
         "parameters" : [ {
           "name" : "language",
           "in" : "query",
@@ -59151,6 +59322,16 @@
           }
         },
         "required" : [ "closed" ]
+      },
+      "EntryTaskRequest" : {
+        "type" : "object",
+        "properties" : {
+          "taskId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        }
       },
       "CriticismRequest" : {
         "type" : "object",
@@ -72586,6 +72767,33 @@
             "items" : {
               "type" : "string"
             }
+          }
+        }
+      },
+      "EntryTaskResponse" : {
+        "type" : "object",
+        "properties" : {
+          "entryId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "taskId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ]
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "archived" : {
+            "type" : "boolean"
           }
         }
       },

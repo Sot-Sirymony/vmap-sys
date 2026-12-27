@@ -17,7 +17,6 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-<<<<<<< HEAD
 ## 107.0.0 — Learning and growth pages, one path (being built, phase by phase)
 
 Implements [BRD 107.0.0](BRD%20Sprint%202/BRD_VMS_v107.md), with option A of D-107-1 to D-107-6.
@@ -38,7 +37,19 @@ Implements [BRD 107.0.0](BRD%20Sprint%202/BRD_VMS_v107.md), with option A of D-1
 - **Who can read this** is one line on each private page, made from your own settings: only you, your coach, the
   assistant, or connected apps by name. "Make a Clear Ask" says that a coach can read the pitch before it is saved.
   "Connect Claude" says when the Criticism Log is shared.
-=======
+
+**Phase 3: from learning to the plan.** Migration `V184`: one optional column on four tables; no existing row changes.
+
+- **Add to my plan** stands at a saved "Next try", "The change I will make", "This week's action" and "First test". The task
+  form opens over the page with your words, a date in 7 days and the steps of the right goal or dream first. Nothing is
+  saved until you save. Above the form stands who can read tasks.
+- **The entry shows its task**, with its state and date, and says when the task is archived. The task says nothing about the
+  entry: not to a coach, not in a shared plan, not in an export.
+- **Criticism Log:** tick **I made this change**; the day stands beside it.
+- **Chain Plans** opens one plan, your focus chain or the first in progress; the others are one line each. This week's action
+  has the week's date and a tick **Done**; last week's can be used again; earlier weeks are folded below.
+- **A goal** has one line, "Setbacks and attempts", that opens the log for that goal. Only you see it.
+
 ## 126.0.0 — Show or hide the sidebar (built; Khmer review and UAT to do)
 
 Implements [BRD 126.0.0](BRD%20Sprint%202/BRD_VMS_v126.md), with option A of D-126-1 to D-126-5. Migration `V183`.
@@ -50,7 +61,6 @@ Implements [BRD 126.0.0](BRD%20Sprint%202/BRD_VMS_v126.md), with option A of D-1
   That choice stays on the device, as before.
 - **Keyboard:** `[` shows or hides the sidebar.
 - **Phone:** no change.
->>>>>>> origin/main
 
 ## 125.0.0 — The Management Report as an executive dashboard (built; Khmer review and UAT to do)
 

@@ -1,7 +1,12 @@
 import { createContext, useContext } from 'react';
+import type { FromEntry } from '../common/Modal';
 import type { DrawerKind, InPlaceTarget } from './target';
 
-export type FormTarget = Extract<InPlaceTarget, { type: 'form' }>;
+export type FormTarget = Extract<InPlaceTarget, { type: 'form' }> & {
+  fromEntry?: FromEntry;
+  /** V107: told about the record that was added, in place of the message "Added." */
+  onCreated?: (id: number) => void;
+};
 
 /** What a link or button inside the app needs to act where the person is. */
 export type InPlace = {

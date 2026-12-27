@@ -84,8 +84,11 @@ export function FormWindow({ target, onDone }: Readonly<{ target: FormTarget; on
     // Fixed when the window opens: the page takes its parameters away once it has read them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const layer = useMemo<FormLayer>(() => ({ params, setParams, opened, link, created: (value) => { createdId.current = value; } }),
-    [params, setParams, opened, link]);
+  const layer = useMemo<FormLayer>(() => ({
+    params, setParams, opened, link, fromEntry: target.fromEntry,
+    // An entry leads to the task that was made for it, not to another one added after it.
+    created: (value) => { createdId.current = target.fromEntry ? createdId.current ?? value : value; },
+  }), [params, setParams, opened, link, target.fromEntry]);
 
   const [single] = useState(() => (target.form === 'contact' || (target.form === 'dream' && params.has('id')) ? { form: target.form, id } : null));
   const Page = target.form === 'contact' ? null : PAGES[target.form];
