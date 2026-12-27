@@ -9153,7 +9153,7 @@ export const km: Record<string, string> = {
   'Previous and next': 'មុន និងបន្ទាប់',
   'Show on the map': 'បង្ហាញលើផែនទី',
   'Type my own': 'វាយដោយខ្លួនឯង',
-  'Type my own progress for {title}': 'វាយវឌ្ឍនភាពដោយខ្លួនឯងសម្រាប់ {title}',
+  'Type my own progress for {title}': 'វាយដោយខ្លួនឯង៖ វឌ្ឍនភាពរបស់ {title}',
   '{use}, worked out for {title}': '{use} ដែលបានគណនាសម្រាប់ {title}',
   'How is this worked out?': 'តើវាត្រូវបានគណនាដោយរបៀបណា?',
   'It has one goal, so it shows the same.': 'វាមានគោលដៅមួយ ដូច្នេះវាបង្ហាញដូចគ្នា។',
