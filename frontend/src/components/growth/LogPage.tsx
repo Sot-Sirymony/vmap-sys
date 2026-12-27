@@ -318,8 +318,8 @@ function LogEntryCard({ entry, heading, linked, error, onEdit, onArchive, onRest
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
             <Typography id={titleId} variant="subtitle1" component="h2">{heading}</Typography>
-            {entry.entryDate && <Typography variant="caption" color="text.secondary">{entry.entryDate}</Typography>}
-            {entry.archived && <Chip size="small" variant="outlined" sx={{ ml: 1 }} label={t('Archived')} />}
+            {entry.entryDate && <Typography variant="caption" color="text.secondary" sx={{ mr: 1 }}>{entry.entryDate}</Typography>}
+            {entry.archived && <Chip size="small" variant="outlined" sx={{ mr: 1 }} label={t('Archived')} />}
             {children}
           </Box>
           <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>

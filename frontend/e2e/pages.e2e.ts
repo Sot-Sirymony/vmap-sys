@@ -31,11 +31,21 @@ const ROUTES: ((seed: Seed) => string)[] = [
   () => '/settings/appearance',
   () => '/settings/security',
   () => '/settings/account',
+  // V107 (NFR-107-05).
+  () => '/verses',
+  () => '/profile-assessment',
+  () => '/chain-plans',
+  () => '/passion-check',
+  () => '/setbacks',
+  () => '/criticism-log',
+  () => '/character-log',
+  () => '/relationship-log',
 ];
 
 const NAMES = ['/', '/today', '/journal', '/assessment', '/strengths', '/modules', '/plan', '/vision-areas', '/dreams', '/dreams/:id', '/vision-map', '/vision-map/report',
   '/goals', '/steps', '/steps/undated', '/tasks', '/obstacles', '/partners', '/helpers', '/partners/:id', '/work-style', '/communication', '/reviews',
-  '/insights', '/issue-reports', '/import-export', '/settings/appearance', '/settings/security', '/settings/account'];
+  '/insights', '/issue-reports', '/import-export', '/settings/appearance', '/settings/security', '/settings/account',
+  '/verses', '/profile-assessment', '/chain-plans', '/passion-check', '/setbacks', '/criticism-log', '/character-log', '/relationship-log'];
 
 let seed: Seed;
 
