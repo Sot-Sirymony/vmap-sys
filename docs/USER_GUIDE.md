@@ -2587,3 +2587,11 @@ You do not have to.
 
 VMS says **person** and **resource**. A **partner** in an Excel file is a person in VMS, and keeps that name there and
 in the connector for Claude.
+
+## Your language from the first page (V114)
+
+- Press **English** or **ខ្មែរ** at the top of any page before you sign in. What you typed stays, except passwords and codes.
+- After you sign in, VMS uses the language of your account on every device. To change it, press the switch before you sign in,
+  or choose it in **Account**.
+- Emails about your password and your account come in that language.
+- **Admins:** in **Add user** choose the **Language of the email**. Not sure? Leave **English and Khmer**.

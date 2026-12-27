@@ -3,8 +3,10 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { resetPassword } from '../api/authApi';
 import { AuthField } from '../components/common/AuthField';
 import { ErrorMessage } from '../components/common/ErrorMessage';
+import { ProblemMessage } from '../components/common/ProblemMessage';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { tr } from '../i18n/translate';
+import type { Problem } from '../utils/problem';
 
 /** Matches the backend's @Size(min = 8) on the new password. */
 const MIN_PASSWORD_LENGTH = 8;
@@ -16,16 +18,16 @@ export function ResetPasswordPage() {
   const token = searchParams.get('token') ?? '';
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<Problem | null>(null);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    setError('');
+    setError(null);
 
     if (newPassword !== confirmPassword) {
-      setError(tr('The new passwords do not match.'));
+      setError('The new passwords do not match.');
       return;
     }
 
@@ -37,7 +39,7 @@ export function ResetPasswordPage() {
       // the credential that should get them in.
       navigate('/login', { replace: true, state: { notice: 'Password updated. Sign in with your new password.' } });
     } catch (error) {
-      setError(error instanceof Error ? error.message : tr('Could not reset the password.'));
+      setError({ error: error, fallback: 'Could not reset the password.' });
     } finally {
       setLoading(false);
     }
@@ -84,13 +86,13 @@ export function ResetPasswordPage() {
         <p className="auth-status-note" style={{ margin: 0, maxWidth: 'none' }}>
           {tr('Use at least {count} characters.', { count: MIN_PASSWORD_LENGTH })}
         </p>
-        {error && <ErrorMessage message={error} />}
+        {error && <ProblemMessage problem={error} />}
         <button className="auth-submit" type="submit" disabled={loading}>
           {loading ? tr('Saving...') : tr('Set new password')}
         </button>
       </form>
       <p className="auth-link" style={{ textAlign: 'center' }}>
-        Link expired? <Link to="/forgot-password">{tr('Request a new one')}</Link>
+        {tr('Link expired?')} <Link to="/forgot-password">{tr('Request a new one')}</Link>
       </p>
     </AuthLayout>
   );

@@ -604,7 +604,7 @@ export function TodayPage() {
       </Drawer>
 
       {blocking && token && (
-        <MarkBlockedDialog token={token} title="I'm blocked" types={BLOCKED_KINDS}
+        <MarkBlockedDialog token={token} title={tr("I'm blocked")} types={BLOCKED_KINDS}
           target={{ itemType: blocking.kind, itemId: blocking.id, title: blocking.title }}
           onClose={() => setBlocking(null)}
           onSaved={(result) => {

@@ -1,0 +1,96 @@
+import { expect, test, type Page } from '@playwright/test';
+import { api, createSeedAccount, deleteSeedAccount, expectNoAccessibilityViolations, expectNoSidewaysScroll, type Seed } from './support';
+
+/** BRD 114: signing in, the language of a person and connecting Claude, against the real API. */
+
+const PASSWORD = 'Steady-Harbor-Lamp-42';
+const PHONE = { width: 360, height: 780 };
+
+let seed: Seed;
+
+test.beforeAll(async () => {
+  seed = await createSeedAccount();
+  await api(seed.token, '/account/language', 'PUT', { language: 'km', onlyIfNone: false });
+});
+
+test.afterAll(async () => {
+  await deleteSeedAccount(seed);
+});
+
+const shot = async (page: Page, name: string) => {
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true });
+};
+
+/** The texts on the page without one Khmer letter, apart from names, codes and examples. */
+async function notKhmer(page: Page) {
+  return page.locator('main').evaluate((main) => {
+    const own = /^(English|Google|Vision Map|Claude|VMS|[\d\s:/.,-]+|[\w.+-]+@[\w.-]+)$/;
+    const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+    const found: string[] = [];
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const text = node.textContent?.trim() ?? '';
+      const read = /[A-Za-z]{2}/.test(text) && !/[\u1780-\u17FF]/.test(text) && !own.test(text);
+      if (read && !node.parentElement?.closest('[lang="en"], svg')) found.push(text);
+    }
+    return found;
+  });
+}
+
+const BEFORE_SIGN_IN = [
+  '/login', '/register?code=ABCD2345', '/forgot-password', '/reset-password', '/invitation', '/sign-in/two-factor', '/sign-in/email',
+  '/sign-in/email/link', '/sign-in/email/first', '/oauth/google/error', '/oauth/google/link',
+];
+
+test('every page before sign-in is in Khmer on a phone', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'km-KH', viewport: PHONE });
+  const page = await context.newPage();
+  for (const [index, path] of BEFORE_SIGN_IN.entries()) {
+    await page.goto(path);
+    await expect(page.getByRole('button', { name: 'ខ្មែរ' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'km');
+    expect(await notKhmer(page), path).toEqual([]);
+    await expectNoSidewaysScroll(page);
+    await expectNoAccessibilityViolations(page);
+    await shot(page, `km-${index}-${path.replace(/\W+/g, '-')}`);
+  }
+  // A guess is not a choice.
+  expect(await page.evaluate(() => localStorage.getItem('vms.language'))).toBeNull();
+  await context.close();
+});
+
+test('a press changes the page at once and keeps what is typed, but no password', async ({ page }) => {
+  await page.goto('/register');
+  await page.locator('#register-name').fill('Sok Dara');
+  await page.locator('#register-email').fill('dara@example.invalid');
+  await page.locator('#register-password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'ខ្មែរ' }).click();
+  await expect(page.getByText('មានគណនីរួចហើយ?')).toBeVisible();
+  await expect(page.locator('#register-name')).toHaveValue('Sok Dara');
+  await expect(page.locator('#register-email')).toHaveValue('dara@example.invalid');
+  await expect(page.locator('#register-password')).toHaveValue('');
+  await page.goto('/login');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'km');
+});
+
+test('another device takes the language of the account, and a refused password is said in Khmer', async ({ browser }) => {
+  const english = await browser.newContext({ locale: 'en-US', viewport: PHONE });
+  const page = await english.newPage();
+  await page.goto('/login');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.locator('#login-email').fill(seed.email);
+  await page.locator('#login-password').fill(PASSWORD);
+  await page.locator('button[type=submit]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'km');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(/[\u1780-\u17FF]/);
+  await english.close();
+
+  const khmer = await browser.newContext({ locale: 'km-KH', viewport: PHONE });
+  const other = await khmer.newPage();
+  await other.goto('/login');
+  await other.locator('#login-email').fill(seed.email);
+  await other.locator('#login-password').fill('wrong-password');
+  await other.locator('button[type=submit]').click();
+  await expect(other.getByRole('alert')).toContainText('អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ');
+  await khmer.close();
+});

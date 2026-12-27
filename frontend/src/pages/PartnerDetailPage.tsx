@@ -1,3 +1,4 @@
+import { formatDateTime } from '../i18n/formatDate';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import Chip from '@mui/material/Chip';
@@ -356,7 +357,7 @@ function Vetting({ partner }: Readonly<{ partner: Partner }>) {
     <Disclosure label={tr('Integrity check')} open={open} onToggle={setOpen}>
       <div className="field-full">
         <Rows rows={[
-          { label: tr('Vetted'), value: partner.vettedAt ? new Date(partner.vettedAt).toLocaleString() : tr('Not yet vetted') },
+          { label: tr('Vetted'), value: partner.vettedAt ? formatDateTime(new Date(partner.vettedAt)) : tr('Not yet vetted') },
           { label: tr('Concerns flagged'), value: flagged.length > 0 ? flagged.join('; ') : tr('None') },
           ...(partner.riskOverrideNote ? [{ label: tr('Why proceeded anyway'), value: partner.riskOverrideNote }] : []),
         ]} />

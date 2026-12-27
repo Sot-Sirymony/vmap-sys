@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
+import { useI18n } from '../../i18n/I18nContext';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
 
@@ -49,6 +50,15 @@ export function AuthField({
   maxLength,
 }: AuthFieldProps) {
   const [revealed, setRevealed] = useState(false);
+  // V114 (FR-114-02): another language keeps what is typed, but not a password or a code.
+  const { language } = useI18n();
+  const typedIn = useRef(language);
+  const secret = revealable || type === 'password' || name === 'one-time-code' || name === 'recovery-code';
+  useEffect(() => {
+    if (typedIn.current === language) return;
+    typedIn.current = language;
+    if (secret) onChange('');
+  }, [language, secret, onChange]);
   const inputType = revealable ? (revealed ? 'text' : 'password') : type;
   const classes = [
     'auth-input',

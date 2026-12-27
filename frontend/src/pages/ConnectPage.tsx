@@ -10,14 +10,17 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { approveConsentRequest, denyConsentRequest, getConsentRequest } from '../api/connectorApi';
+import { LanguageSwitch } from '../components/auth/LanguageSwitch';
 import { BrandMark } from '../components/common/BrandMark';
 import { Button } from '../components/common/Button';
 import { Loading } from '../components/common/Loading';
+import { ProblemMessage } from '../components/common/ProblemMessage';
 import { useAuth } from '../context/AuthContext';
 import { tr } from '../i18n/translate';
 import type { ConsentRequest } from '../types/connector';
 import { forgetConnectRequest, pendingConnectRequest } from '../utils/connectRequest';
 import { LOGO_SIZE } from '../design/sizes';
+import type { Problem } from '../utils/problem';
 
 /**
  * V72 (FR-72-03 to FR-72-05): "Allow Claude to use your plan?". Claude sends
@@ -34,7 +37,7 @@ export function ConnectPage() {
   const location = useLocation();
   const [key] = useState(() => pendingConnectRequest(location.search));
   const [request, setRequest] = useState<ConsentRequest | null>(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<Problem | null>(null);
   const [allowWrite, setAllowWrite] = useState(false);
   const [allowArchive, setAllowArchive] = useState(false);
   const [allowReflections, setAllowReflections] = useState(false);
@@ -49,21 +52,21 @@ export function ConnectPage() {
     getConsentRequest(token, key)
       .then((next) => { if (active) setRequest(next); })
       .catch((caught: unknown) => {
-        if (active) setError(caught instanceof Error ? caught.message : tr('This request has expired. Go back to Claude and connect again.'));
+        if (active) setError({ error: caught, fallback: 'This request has expired. Go back to Claude and connect again.' });
       });
     return () => { active = false; };
   }, [token, key]);
 
   const finish = async (answer: () => Promise<{ redirectUrl: string }>) => {
     setBusy(true);
-    setError('');
+    setError(null);
     try {
       const { redirectUrl } = await answer();
       forgetConnectRequest();
       setLeaving(true);
       window.location.assign(redirectUrl);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : tr('Something went wrong. Try again.'));
+      setError({ error: caught, fallback: 'Something went wrong. Try again.' });
       setBusy(false);
     }
   };
@@ -102,7 +105,8 @@ export function ConnectPage() {
           <Stack spacing={2}>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
               <BrandMark size={LOGO_SIZE.connect} />
-              <Typography variant="subtitle2" color="text.secondary">{tr('Vision Mapping')}</Typography>
+              <Typography variant="subtitle2" component="p" color="text.secondary" sx={{ flex: 1 }}>Vision Map</Typography>
+              <LanguageSwitch />
             </Stack>
 
             {!key && (
@@ -120,7 +124,7 @@ export function ConnectPage() {
             {key && error && !request && (
               <>
                 <Typography variant="h5" component="h1">{tr('Connect Claude')}</Typography>
-                <Alert severity="warning">{error}</Alert>
+                <ProblemMessage problem={error} />
               </>
             )}
 
@@ -134,7 +138,7 @@ export function ConnectPage() {
                 </Typography>
 
                 {!request.allowed ? (
-                  <Alert severity="info">{request.notAllowedReason}</Alert>
+                  <Alert severity="info">{tr(request.notAllowedReason ?? '')}</Alert>
                 ) : (
                   <>
                     <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600 }}>{tr('Your plan')}</Typography>
@@ -258,7 +262,7 @@ export function ConnectPage() {
                   </>
                 )}
 
-                {error && <Alert severity="error">{error}</Alert>}
+                {error && <ProblemMessage problem={error} />}
                 {leaving && <Typography variant="body2">{tr('Going back to Claude...')}</Typography>}
 
                 <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>

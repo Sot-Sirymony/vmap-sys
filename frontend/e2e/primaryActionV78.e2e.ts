@@ -127,7 +127,7 @@ for (const language of ['en', 'km'] as const) {
   for (const width of [1366, 390]) {
     test(`each main page has one solid primary button and no status row wash (${language}, ${width} px)`, async ({ page }) => {
       test.setTimeout(420_000);
-      await page.addInitScript((lang) => window.localStorage.setItem('vms.language', lang), language);
+      await page.addInitScript((lang) => { localStorage.setItem('vms.language', lang); localStorage.setItem('vms.languagePending', '1'); }, language);
       await page.setViewportSize({ width, height: width > 400 ? 768 : 844 });
       await signIn(page, seed.email);
       for (const route of MAIN_PAGES) {

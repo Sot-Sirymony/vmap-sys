@@ -102,7 +102,7 @@ class PasswordResetServiceTest {
         service.requestReset(new ForgotPasswordRequest(EMAIL), CLIENT_IP);
 
         ArgumentCaptor<String> link = ArgumentCaptor.forClass(String.class);
-        verify(mailer).sendResetLink(eqEmail(), anyString(), link.capture(), anyLong());
+        verify(mailer).sendResetLink(eqEmail(), anyString(), link.capture(), anyLong(), org.mockito.ArgumentMatchers.any());
         assertThat(link.getValue()).startsWith("https://app.example.com/reset-password?token=");
         verify(tokenRepository).save(any(PasswordResetToken.class));
     }
@@ -167,7 +167,7 @@ class PasswordResetServiceTest {
         service.requestReset(new ForgotPasswordRequest(EMAIL), CLIENT_IP);
 
         ArgumentCaptor<String> link = ArgumentCaptor.forClass(String.class);
-        verify(mailer).sendResetLink(anyString(), anyString(), link.capture(), anyLong());
+        verify(mailer).sendResetLink(anyString(), anyString(), link.capture(), anyLong(), org.mockito.ArgumentMatchers.any());
         String emailedToken = link.getValue().substring(link.getValue().indexOf("token=") + 6);
 
         ArgumentCaptor<PasswordResetToken> saved = ArgumentCaptor.forClass(PasswordResetToken.class);

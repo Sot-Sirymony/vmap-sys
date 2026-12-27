@@ -5,6 +5,7 @@ import com.visionmapping.dto.request.AdminRoleChangeRequest;
 import com.visionmapping.dto.request.AdminUserCreateRequest;
 import com.visionmapping.dto.request.AdminUserDeleteRequest;
 import com.visionmapping.dto.request.AdminUserUpdateRequest;
+import com.visionmapping.dto.request.InvitationEmailRequest;
 import com.visionmapping.dto.response.AdminUserDetailResponse;
 import com.visionmapping.dto.response.AdminUserPageResponse;
 import com.visionmapping.service.admin.AdminUserActionsService;
@@ -117,10 +118,11 @@ public class AdminUserController {
     }
 
     @Operation(summary = "Send the invitation again")
-    @PostMapping("/{id}/invitation")
+    @PostMapping(value = "/{id}/invitation", consumes = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize(MANAGE)
-    public ResponseEntity<Void> resendInvitation(@PathVariable @Positive Long id) {
-        actions.resendInvitation(id);
+    public ResponseEntity<Void> resendInvitation(@PathVariable @Positive Long id,
+                                                 @Valid @RequestBody(required = false) InvitationEmailRequest request) {
+        actions.resendInvitation(id, request == null ? null : request.emailLanguage());
         return ResponseEntity.noContent().build();
     }
 

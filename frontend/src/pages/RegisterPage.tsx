@@ -2,11 +2,12 @@ import { FormEvent, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { register } from '../api/authApi';
 import { AuthField } from '../components/common/AuthField';
-import { ErrorMessage } from '../components/common/ErrorMessage';
+import { ProblemMessage } from '../components/common/ProblemMessage';
 import { GoogleSignInSection } from '../components/common/GoogleSignInButton';
 import { useOfferedSignInMethods } from '../hooks/useOfferedSignInMethods';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { tr } from '../i18n/translate';
+import type { Problem } from '../utils/problem';
 
 export function RegisterPage() {
   const [fullName, setFullName] = useState('');
@@ -16,7 +17,7 @@ export function RegisterPage() {
   // V9 (D-7): a link like /register?code=ABCD2345 fills the cohort join code in.
   const [searchParams] = useSearchParams();
   const [joinCode, setJoinCode] = useState(searchParams.get('code') ?? '');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<Problem | null>(null);
   const [loading, setLoading] = useState(false);
   // V24 (SA-FR-11): with password sign-in off, new accounts come through Google only.
   const methods = useOfferedSignInMethods();
@@ -24,10 +25,10 @@ export function RegisterPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    setError('');
+    setError(null);
 
     if (password !== confirmPassword) {
-      setError(tr('The passwords do not match.'));
+      setError('The passwords do not match.');
       return;
     }
 
@@ -45,7 +46,7 @@ export function RegisterPage() {
       // the account exists, not that whoever filled the form can sign in to it.
       navigate('/login', { replace: true, state: { registeredEmail: email } });
     } catch (error) {
-      setError(error instanceof Error ? tr(error.message) : tr('Registration failed.'));
+      setError({ error: error, fallback: 'Registration failed.' });
     } finally {
       setLoading(false);
     }
@@ -70,7 +71,6 @@ export function RegisterPage() {
           label={tr('Full name')}
           name="fullName"
           autoComplete="name"
-          placeholder="John Doe"
           value={fullName}
           onChange={setFullName}
           required
@@ -81,7 +81,7 @@ export function RegisterPage() {
           type="email"
           name="email"
           autoComplete="username"
-          placeholder="john@example.com"
+          placeholder="name@example.com"
           value={email}
           onChange={setEmail}
           required
@@ -119,7 +119,7 @@ export function RegisterPage() {
           value={joinCode}
           onChange={setJoinCode}
         />
-        {error && <ErrorMessage message={error} />}
+        {error && <ProblemMessage problem={error} />}
         <button className="auth-submit" type="submit" disabled={loading}>
           {loading ? tr('Creating...') : tr('Create account')}
         </button>

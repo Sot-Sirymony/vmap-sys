@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/translate';
 import LinearProgress from '@mui/material/LinearProgress';
 import { progressTone } from '../../utils/progressTone';
 
@@ -12,7 +13,7 @@ export function ProgressBar({ value, colored = false, label }: { value: number; 
     <LinearProgress
       variant="determinate"
       value={percent}
-      aria-label={label ?? `Progress ${percent}%`}
+      aria-label={label ?? tr('Progress {percent}%', { percent })}
       className={colored ? `progress-bar--${progressTone(percent)}` : undefined}
       sx={{ width: '100%', height: 7, borderRadius: 'var(--radius-pill)', '& .MuiLinearProgress-bar': { transition: 'transform var(--motion-slow) var(--motion-ease)' } }}
     />
