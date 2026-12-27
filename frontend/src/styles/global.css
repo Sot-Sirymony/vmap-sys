@@ -3290,6 +3290,54 @@ button:focus-visible,
   box-shadow: var(--shadow-8);
 }
 
+/* V114 (FR-114-01): English and ខ្មែរ on every page before sign-in and on Allow Claude. The present one is
+   underlined and bold, so it is not marked by colour alone. */
+.language-switch {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin: -12px -8px -8px 0;
+}
+
+.language-switch button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--accent-foreground);
+  font: inherit;
+  font-size: var(--font-body-sm);
+  text-underline-offset: 0.35em;
+  cursor: pointer;
+}
+
+.language-switch button[aria-pressed="true"] {
+  color: var(--foreground);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.language-switch button:hover {
+  background: var(--accent);
+}
+
+.language-switch-problem {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: var(--font-body-sm);
+}
+
+/* V114 (FR-114-10): the English of the server, below the Khmer sentence for what failed. */
+.problem-original {
+  display: block;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  font-size: var(--font-caption);
+}
+
 .auth-head {
   display: flex;
   flex-direction: column;

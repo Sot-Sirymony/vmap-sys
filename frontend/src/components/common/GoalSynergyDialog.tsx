@@ -124,7 +124,7 @@ export function GoalSynergyDialog({ goal, goals, token, onClose }: GoalSynergyDi
           <Stack spacing={1}>
             <FormControl size="small" fullWidth>
               <Select
-                SelectDisplayProps={{ 'aria-label': 'Link to another goal' }}
+                SelectDisplayProps={{ 'aria-label': tr('Link to another goal') }}
                 displayEmpty
                 value={relatedGoalId}
                 onChange={(event) => setRelatedGoalId(event.target.value)}

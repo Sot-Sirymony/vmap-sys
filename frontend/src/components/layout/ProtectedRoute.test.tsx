@@ -1,7 +1,10 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { AuthProvider } from '../../context/AuthContext';
+import { resetLanguageView } from '../../i18n/languageChoice';
+import { LANGUAGE_STORAGE_KEY } from '../../i18n/translate';
+import { browser } from '../../utils/release';
 import { ProtectedRoute } from './ProtectedRoute';
 
 const USER = { id: 1, fullName: 'Test User', email: 'test@example.com', role: 'USER' };
@@ -37,6 +40,22 @@ describe('ProtectedRoute', () => {
     // Not sent to the login page while the session is being renewed.
     expect(screen.queryByText('Login Page')).not.toBeInTheDocument();
     expect(await screen.findByText('Protected Page')).toBeInTheDocument();
+  });
+
+  it('V114 (FR-114-04): loads once in the language of the account, before anything of the page shows', async () => {
+    localStorage.setItem('visionMappingAuth', JSON.stringify({ refreshToken: 'refresh-1', user: USER }));
+    resetLanguageView();
+    const reload = vi.spyOn(browser, 'reload').mockImplementation(() => undefined);
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({
+      token: 'access-token', tokenType: 'Bearer', userId: 1, fullName: 'Test User', email: 'test@example.com',
+      role: 'USER', refreshToken: 'refresh-2', expiresIn: 1800, language: 'km',
+    }), { status: 200 }));
+
+    renderRoute();
+
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText('Protected Page')).not.toBeInTheDocument();
+    expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('km');
   });
 });
 

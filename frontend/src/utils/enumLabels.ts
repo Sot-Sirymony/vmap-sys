@@ -267,7 +267,7 @@ export const issueReportStatusLabels: Record<IssueReportStatus, string> = {
   IN_PROGRESS: tr('In progress'),
   RESOLVED: tr('Resolved'),
   CLOSED: tr('Closed'),
-  WONT_FIX: "Won't fix",
+  WONT_FIX: tr("Won't fix"),
 };
 
 // V8.1 NFR-11: a weakness is called a gap to cover, never a failing.

@@ -9,6 +9,7 @@ import { ProtectedRoute } from './components/layout/ProtectedRoute';
 import { useAuth } from './context/AuthContext';
 import { useFailureCare } from './hooks/useFailureCare';
 import { useKhmerMissing } from './hooks/useKhmerMissing';
+import { useI18n } from './i18n/I18nContext';
 import { useLoadAhead } from './hooks/useLoadAhead';
 import { AuthLayout } from './layouts/AuthLayout';
 import { LoginPage } from './pages/LoginPage';
@@ -126,6 +127,8 @@ const OPENED_BY_ADDRESS = [
 export function App() {
   useFailureCare();
   useKhmerMissing();
+  // V114 (FR-114-02): the language switch draws the open page again, wherever its texts come from.
+  useI18n();
   const { isAuthenticated, restoring } = useAuth();
   const { pathname } = useLocation();
   useLoadAhead(isAuthenticated, LOAD_AHEAD);
