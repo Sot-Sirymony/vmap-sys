@@ -46,7 +46,8 @@ export function TickBox({ title, checked, onChange }: Readonly<{ title: string; 
       checked={checked}
       icon={<Circle size={ICON_SIZE.bar} aria-hidden="true" />}
       checkedIcon={<CheckCircle2 size={ICON_SIZE.bar} aria-hidden="true" />}
-      onKeyDown={(event) => event.stopPropagation()}
+      // Space ticks it; every other key stays a shortcut of the page.
+      onKeyDown={(event) => { if (event.key === ' ') event.stopPropagation(); }}
       onChange={(event) => onChange(event.target.checked)}
       slotProps={{ input: { 'aria-label': tr('Mark {title} as done', { title }) } }}
     />
