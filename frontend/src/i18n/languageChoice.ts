@@ -39,7 +39,8 @@ export function markLanguageSaved(userId: number, language: Language) {
   const account = Number.parseInt(String(userId), 10);
   const known: Language = language === 'km' ? 'km' : 'en';
   try {
-    localStorage.removeItem(PENDING_KEY);
+    // A language picked while this one was on its way is not saved yet: it keeps its mark.
+    if (chosenLanguage() === known) localStorage.removeItem(PENDING_KEY);
     if (Number.isSafeInteger(account)) localStorage.setItem(SAVED_KEY, `${account}:${known}`);
   } catch {
     // It is sent again at the next visit, which changes nothing.

@@ -139,4 +139,13 @@ describe('the language after sign-in (V114 D-114-3)', () => {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, 'km');
     expect(needsLoadForLanguage('frame')).toBe(false);
   });
+
+  it('keeps a language picked while the one before it was being saved (V111)', () => {
+    localStorage.setItem('vms.language', 'km');
+    markLanguageChosen();
+    markLanguageSaved(4, 'en');
+    expect(languageToSave(4)).toEqual({ language: 'km', onlyIfNone: false });
+    markLanguageSaved(4, 'km');
+    expect(languageToSave(4)).toBeNull();
+  });
 });
