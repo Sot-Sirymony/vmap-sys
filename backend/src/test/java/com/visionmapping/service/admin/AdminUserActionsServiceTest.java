@@ -150,7 +150,7 @@ class AdminUserActionsServiceTest {
         assertThatThrownBy(() -> service.create(new AdminUserCreateRequest("New Person", "new@example.com", null, null)))
                 .isInstanceOf(StateConflictException.class).hasMessage(AdminUserActionsService.NO_MAIL);
         verify(users, never()).save(any());
-        verify(invitations, never()).issue(any(), any());
+        verify(invitations, never()).issue(any(), any(), any());
     }
 
     @Test
@@ -163,6 +163,6 @@ class AdminUserActionsServiceTest {
         service.create(new AdminUserCreateRequest("New Coach", "coach@example.com", "coach", null));
 
         verify(stepUp).requireFromRequest(StepUpAction.ADMIN_ROLE_CHANGE);
-        verify(invitations).issue(any(), org.mockito.ArgumentMatchers.eq(actor));
+        verify(invitations).issue(any(), org.mockito.ArgumentMatchers.eq(actor), org.mockito.ArgumentMatchers.eq(com.visionmapping.service.mail.EmailLanguage.BOTH));
     }
 }

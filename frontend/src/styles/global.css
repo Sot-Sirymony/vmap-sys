@@ -21,6 +21,16 @@
   unicode-range: U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC;
 }
 
+/* V114 (NFR-114-05): only the word ខ្មែរ of the language switch, cut from the same font (SIL Open Font License 1.1), so
+   that an English page does not fetch all of Khmer for one word. A file, not inline: the page allows fonts from itself. */
+@font-face {
+  font-family: 'Khmer Word';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../assets/khmer-word.woff2?no-inline') format('woff2');
+}
+
 /* Khmer stacks subscript consonants below the line, so it needs about 25% more
    line height than Latin, and it must never be letter-spaced (BRD 25 §4). */
 :root:lang(km) h1,
@@ -3290,6 +3300,58 @@ button:focus-visible,
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-8);
+}
+
+/* V114 (FR-114-01): English and ខ្មែរ on every page before sign-in and on Allow Claude. The present one is
+   underlined and bold, so it is not marked by colour alone. */
+.language-switch {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin: -12px -8px -8px 0;
+}
+
+.language-switch button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--accent-foreground);
+  font: inherit;
+  font-size: var(--font-body-sm);
+  text-underline-offset: 0.35em;
+  cursor: pointer;
+}
+
+.language-switch button[lang="km"] {
+  font-family: 'Khmer Word', sans-serif;
+}
+
+.language-switch button[aria-pressed="true"] {
+  color: var(--foreground);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.language-switch button:hover {
+  background: var(--accent);
+}
+
+.language-switch-problem {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: var(--font-body-sm);
+}
+
+/* V114 (FR-114-10): the English of the server, below the Khmer sentence for what failed. */
+.problem-original {
+  display: block;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  font-size: var(--font-caption);
 }
 
 .auth-head {

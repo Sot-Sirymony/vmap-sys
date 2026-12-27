@@ -23,7 +23,7 @@ export async function nudgeContributionForDream({ token, dreamId, showToast, nav
   if (hasPartner) {
     return;
   }
-  showToast(MESSAGE, {
+  showToast(tr(MESSAGE), {
     duration: 8000,
     action: { label: tr('Add partner'), onClick: () => navigate(`/partners?create=partner&relatedDreamId=${dreamId}`) },
   });
@@ -39,7 +39,7 @@ export async function nudgeContributionForGoal({ token, goalId, showToast, navig
   if (hasPartner) {
     return;
   }
-  showToast(MESSAGE, {
+  showToast(tr(MESSAGE), {
     duration: 8000,
     action: { label: tr('Add partner'), onClick: () => navigate(`/partners?create=partner&relatedGoalId=${goalId}`) },
   });

@@ -2552,6 +2552,14 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
 - Copy a new link before you press **Done**: it is shown only once. **Stop** asks first, and a stopped link never opens again.
 - Someone who opens your report reads it in the language of the report and can change it at the top.
 
+## Your language from the first page (V114)
+
+- Press **English** or **ខ្មែរ** at the top of any page before you sign in. What you typed stays, except passwords and codes.
+- After you sign in, VMS uses the language of your account on every device. To change it, press the switch before you sign in,
+  or choose it in **Account**.
+- Emails about your password and your account come in that language.
+- **Admins:** in **Add user** choose the **Language of the email**. Not sure? Leave **English and Khmer**.
+
 ## Moving and following your plan (V115)
 
 - **Move something to another place:** open ⋮ on a goal, step or task and choose **Move to…**. Type a few letters to find the

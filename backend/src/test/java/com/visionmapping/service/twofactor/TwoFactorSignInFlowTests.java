@@ -221,7 +221,7 @@ class TwoFactorSignInFlowTests {
         }
         JsonNode sixth = read(login(email, null).andExpect(status().isOk()));
         assertThat(sixth.get("emailUnavailable").asBoolean()).as("the sixth within the hour is not sent").isTrue();
-        verify(mailer, times(5)).sendSignInCode(eq(email), anyString(), anyLong());
+        verify(mailer, times(5)).sendSignInCode(eq(email), anyString(), anyLong(), org.mockito.ArgumentMatchers.anyBoolean());
     }
 
     @Test
@@ -300,7 +300,7 @@ class TwoFactorSignInFlowTests {
 
     private String sentCode(int calls) {
         ArgumentCaptor<String> code = ArgumentCaptor.forClass(String.class);
-        verify(mailer, times(calls)).sendSignInCode(anyString(), code.capture(), anyLong());
+        verify(mailer, times(calls)).sendSignInCode(anyString(), code.capture(), anyLong(), org.mockito.ArgumentMatchers.anyBoolean());
         return code.getAllValues().get(calls - 1);
     }
 

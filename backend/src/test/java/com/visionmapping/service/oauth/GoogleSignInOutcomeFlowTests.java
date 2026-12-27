@@ -145,7 +145,7 @@ class GoogleSignInOutcomeFlowTests extends GoogleSignInTestSupport {
                 .passwordHash("$2a$10$x").role(UserRole.ADMIN).status(com.visionmapping.entity.enums.UserStatus.ACTIVE).build());
         AppUser invited = appUserRepository.save(AppUser.builder().fullName("Invited").email(email).passwordHash("$2a$10$x")
                 .passwordSet(false).role(UserRole.USER).status(com.visionmapping.entity.enums.UserStatus.ACTIVE).build());
-        invitationService.issue(invited, inviter);
+        invitationService.issue(invited, inviter, com.visionmapping.service.mail.EmailLanguage.EN);
         String sub = sub();
 
         Map<String, String> result = fragment(googleAnswers(true, "/", sub, email, "Invited"));

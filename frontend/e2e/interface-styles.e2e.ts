@@ -111,7 +111,7 @@ async function start(page: Page, options: { style: StyleWire; mode: ModeWire; la
     reduceMotion: true,
   });
   const language = options.language ?? 'en';
-  await page.addInitScript((lang) => localStorage.setItem('vms.language', lang), language);
+  await page.addInitScript((lang) => { localStorage.setItem('vms.language', lang); localStorage.setItem('vms.languagePending', '1'); }, language);
   if (options.freeze !== false) {
     await freezeClock(page);
   }

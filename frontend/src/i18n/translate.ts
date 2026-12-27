@@ -17,14 +17,27 @@ function sharedPlanLanguage(stored: string | null): Language | null {
   return known === 'km' ? 'km' : 'en';
 }
 
-export function storedLanguage(): Language {
-  let stored: string | null = null;
+/** The language chosen in this browser, or null when nobody chose one here. */
+export function chosenLanguage(): Language | null {
   try {
-    stored = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    return stored === 'km' || stored === 'en' ? stored : null;
   } catch {
     // Without storage the language is not remembered.
+    return null;
   }
-  return sharedPlanLanguage(stored) ?? (stored === 'km' ? 'km' : 'en');
+}
+
+/** V114 (FR-114-03, D-114-2): a first visit opens in Khmer when the browser prefers Khmer to English. A guess, never saved. */
+function browserLanguage(): Language {
+  const first = navigator.languages.map((language) => language.slice(0, 2).toLowerCase())
+    .find((language) => language === 'km' || language === 'en');
+  return first === 'km' ? 'km' : 'en';
+}
+
+export function storedLanguage(): Language {
+  const chosen = chosenLanguage();
+  return sharedPlanLanguage(chosen) ?? chosen ?? browserLanguage();
 }
 
 // Read once at load. Changing language reloads the page (see I18nProvider), so
@@ -38,6 +51,12 @@ export function currentLanguage(): Language {
 
 export function setCurrentLanguage(language: Language) {
   current = language;
+}
+
+/** V114 (FR-114-02): the next language on the open page, without loading the page again. */
+export function changeLanguageHere(language: Language) {
+  current = language;
+  overrides = storedOverrides(language);
 }
 
 let khmerMissing = false;
@@ -84,6 +103,11 @@ const SERVER_PATTERNS: [RegExp, string, string[]][] = [
   [/^(\d+) items overdue\.$/, '{count} items overdue.', ['count']],
   [/^Attitude averaged ([\d.]+) this week, down from ([\d.]+)\.$/, 'Attitude averaged {now} this week, down from {before}.', ['now', 'before']],
   [/^Attitude averaged ([\d.]+) of 5 this week\.$/, 'Attitude averaged {score} of 5 this week.', ['score']],
+  // V114 (FR-114-09): the limits on tries, with the minutes to wait.
+  [/^Too many sign-in attempts for this email\. Try again in (\d+) minutes?, or reset your password\.$/,
+    'Too many sign-in attempts for this email. Try again in {count} minute(s), or reset your password.', ['count']],
+  [/^Too many sign-in attempts from this network\. Try again in (\d+) minutes?\.$/,
+    'Too many sign-in attempts from this network. Try again in {count} minute(s).', ['count']],
   // V31 (BRD 31): plan check rules from PlanRuleService.
   [/^This draft has (\d+) new goals\. Five or fewer keeps the dream focused\.$/,
     'This draft has {count} new goals. Five or fewer keeps the dream focused.', ['count']],
@@ -164,6 +188,11 @@ function lookup(language: Language, text: string, values?: Record<string, string
     }
   }
   return [text, values];
+}
+
+/** V114 (FR-114-10): whether the text, such as a message of the server, has its own words in this language. */
+export function hasTextFor(language: Language, text: string) {
+  return language === 'en' || lookup(language, text)[0] !== text;
 }
 
 export function translate(language: Language, text: string, values?: Record<string, string | number>) {

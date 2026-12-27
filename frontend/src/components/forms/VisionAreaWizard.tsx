@@ -1,3 +1,4 @@
+import { Sentence } from '../common/Sentence';
 import { FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { CheckCircle2 } from 'lucide-react';
@@ -142,9 +143,9 @@ export function VisionAreaWizard({ token, onClose, onSkip, onCreated, existingNa
   const stepTitles = ['New vision area — the what', 'New vision area — the vision', 'Break it into dreams'];
 
   return (
-    <Modal title={stepTitles[step]} onClose={handleClose}>
+    <Modal title={tr(stepTitles[step])} onClose={handleClose}>
       {draft.offered && <DraftRestoreBar onRestore={draft.restore} onDiscard={draft.discard} />}
-      {step < 2 && <p className="wizard-progress">Step {step + 1} of 2</p>}
+      {step < 2 && <p className="wizard-progress">{tr('Step {number} of {total}', { number: step + 1, total: 2 })}</p>}
 
       {step === 0 && (
         <form className="form-grid" onSubmit={handleStepSubmit}>
@@ -177,7 +178,7 @@ export function VisionAreaWizard({ token, onClose, onSkip, onCreated, existingNa
           <label>
             {tr('How important is it right now?')}
             <FormControl fullWidth size="small">
-              <Select SelectDisplayProps={{ 'aria-label': "How important is it right now?" }} value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>
+              <Select SelectDisplayProps={{ 'aria-label': tr('How important is it right now?') }} value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>
                 <MenuItem value="LOW">{tr('Low')}</MenuItem>
                 <MenuItem value="MEDIUM">{tr('Medium')}</MenuItem>
                 <MenuItem value="HIGH">{tr('High')}</MenuItem>
@@ -212,7 +213,7 @@ export function VisionAreaWizard({ token, onClose, onSkip, onCreated, existingNa
       {step === 2 && createdArea && (
         <div className="form-grid">
           <p className="field-full wizard-created">
-            <VisionAreasIcon size={ICON_SIZE.control} /> <strong>{createdArea.name}</strong> is on the map. What dreams belong under it?
+            <VisionAreasIcon size={ICON_SIZE.control} /> <Sentence text="{title} is on the map. What dreams belong under it?" parts={{ title: <strong>{createdArea.name}</strong> }} />
           </p>
           {addedDreams.length > 0 && (
             <ul className="field-full wizard-goal-list">
