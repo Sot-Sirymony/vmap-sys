@@ -25048,11 +25048,101 @@
         }
       }
     },
+    "/api/v1/excel/imports/{id}/undo" : {
+      "post" : {
+        "tags" : [ "Excel" ],
+        "summary" : "Undo an import: archive what it added",
+        "operationId" : "undoImport",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        }, {
+          "name" : "includeNewer",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/excel/import" : {
       "post" : {
         "tags" : [ "Excel" ],
         "summary" : "Import a plan from an Excel workbook",
         "operationId" : "importWorkbook",
+        "parameters" : [ {
+          "name" : "existing",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "ADD",
+            "enum" : [ "LEAVE_OUT", "ADD" ]
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "multipart/form-data" : {
@@ -25076,6 +25166,91 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ExcelImportSummaryResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/excel/import/check" : {
+      "post" : {
+        "tags" : [ "Excel" ],
+        "summary" : "See what an import of this workbook would add, leave out and skip",
+        "operationId" : "checkWorkbook",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExcelImportCheckResponse"
                 }
               }
             }
@@ -47478,6 +47653,78 @@
         }
       }
     },
+    "/api/v1/excel/imports" : {
+      "get" : {
+        "tags" : [ "Excel" ],
+        "summary" : "List my imports of the last 7 days that can be undone",
+        "operationId" : "listImports",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ExcelImportResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/dreams/{id}/restore-impact" : {
       "get" : {
         "tags" : [ "Dreams" ],
@@ -64987,6 +65234,101 @@
           },
           "backupFile" : {
             "type" : "string"
+          },
+          "alreadyThere" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "problems" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImportRemark"
+            }
+          },
+          "remarks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImportRemark"
+            }
+          },
+          "importId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "ImportRemark" : {
+        "type" : "object",
+        "properties" : {
+          "sheet" : {
+            "type" : "string"
+          },
+          "row" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "values" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "ExcelImportCheckResponse" : {
+        "type" : "object",
+        "properties" : {
+          "leaveOut" : {
+            "$ref" : "#/components/schemas/Outcome"
+          },
+          "addAgain" : {
+            "$ref" : "#/components/schemas/Outcome"
+          }
+        }
+      },
+      "Outcome" : {
+        "type" : "object",
+        "properties" : {
+          "toAdd" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skipped" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "alreadyThere" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "toAddBySheet" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "alreadyThereBySheet" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "problems" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImportRemark"
+            }
+          },
+          "remarks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImportRemark"
+            }
           }
         }
       },
@@ -73319,6 +73661,34 @@
             "items" : {
               "$ref" : "#/components/schemas/SortOrder"
             }
+          }
+        }
+      },
+      "ExcelImportResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fileName" : {
+            "type" : "string"
+          },
+          "importedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "undoUntil" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "records" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "addedSince" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },

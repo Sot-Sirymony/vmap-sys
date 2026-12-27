@@ -49,3 +49,15 @@ For [BRD 108.0.0](BRD%20Sprint%202/BRD_VMS_v108.md). Built with the recommended 
 | Open a monthly review | Each decision, and the state of the dream now | ☐ |
 | Press **Print** | No menu, no buttons | ☐ |
 | Press **Looking for something else?** | The way to Reports for "What did I report last time?" | ☐ |
+
+## Import and export
+
+| Do this | Expect | Pass |
+|---|---|---|
+| Export your plan, then choose that file under **Import Excel** | "This file has nothing to add", and how many rows you have already | ☐ |
+| Add one task to the file by hand, under a step you have, and choose it again | One record to add; after **Add 1 record** it stands under that step | ☐ |
+| Choose **Add them again**, then **Cancel** | The numbers change; your plan does not | ☐ |
+| Make the title of a row very long and choose the file, in Khmer | The reason in Khmer, with sheet and row | ☐ |
+| Come back the next day and press **Undo** | Only what the import added goes to the archive | ☐ |
+| Add a goal under something you imported, then press **Undo** | It says that one more item goes along, and asks | ☐ |
+| Open the **Reviews** sheet of the export | What moved, what is stuck, lessons, top 3 and focus in the last columns | ☐ |

@@ -80,7 +80,7 @@ Implements [BRD 126.0.0](BRD%20Sprint%202/BRD_VMS_v126.md), with option A of D-1
 item. A refused change stays with its reason and **Try again**, and if it is then skipped the summary says
 "not changed". The rest of BRD V112 is not built.
 
-## 108.0.0 — Looking back, reporting and sharing (in progress; Khmer review and UAT to do)
+## 108.0.0 — Looking back, reporting and sharing (built; Khmer review and UAT to do)
 
 Implements [BRD 108.0.0](BRD%20Sprint%202/BRD_VMS_v108.md), with option A of D-108-1 to D-108-7. Built in four parts.
 
@@ -129,6 +129,26 @@ Implements [BRD 108.0.0](BRD%20Sprint%202/BRD_VMS_v108.md), with option A of D-1
 - **Print** gives the review without menu and buttons.
 - **"Looking for something else?"** leads from Past reviews to the page that answers the question.
 - A task made from a review now links to that review.
+
+### Phase 5: files that come back in once (FR-108-31 to FR-108-36)
+
+- **Choosing a file only checks it.** The Import page says how many records will be added, how many rows are in your plan
+  already and which rows will be skipped, and why. Nothing happens before **Add 46 records**. The import then gives the
+  same numbers.
+- **Rows that are already in your plan are left out** unless you choose **Add them again**. A row is there when its kind,
+  title and place are the same. New rows below it go under the record you have.
+- **Undo for 7 days.** The Import page lists the imports of the last 7 days. Undo moves what an import added to the archive.
+  When you added something under it since, it says how much goes along and asks first.
+- **Reasons for skipped rows are sentences** in English or Khmer, with sheet and row. A row that breaks a rule of the plan,
+  such as a start date after the target date, is now skipped with its reason; before, it stopped the whole import.
+- **The Reviews sheet of the export** has six new last columns: time reviewed, what moved, what is stuck, lessons, top 3
+  with their state, next week's focus. Older files still import, also those from before steps had an owner.
+- **Streamline dates** (S-3) follow the date style of the other pages since V102; nothing was left to correct.
+- **Migration V185:** `excel_imports` keeps the ids an import added, never plan text, until the 7 days are over.
+- **Taken over from the V110 draft:** the look before an import and its undo (FR-110-06 to FR-110-10). The rest of section
+  6.6 stays with V110.
+- **Contract:** `POST /excel/import/check`, `GET /excel/imports`, `POST /excel/imports/{id}/undo`; `existing` on
+  `POST /excel/import`, which adds everything when it is left out, as before. The sentences in `validationErrors` changed.
 
 ## 125.0.0 — The Management Report as an executive dashboard (built; Khmer review and UAT to do)
 

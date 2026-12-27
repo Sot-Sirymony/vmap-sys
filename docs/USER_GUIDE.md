@@ -1010,20 +1010,25 @@ Export downloads the current system data as an `.xlsx` workbook.
 Import adds the records in a workbook to your account. It works best with a workbook this app exported (you can add
 rows to it by hand).
 
-1. Choose an `.xlsx` file and start the import. Files with macros, files over 10 MB, and very large workbooks
-   (over 30 sheets or 5,000 rows on a sheet) are refused.
-2. First, the app saves a backup of your current data. If it cannot save the backup, nothing is imported.
-3. The app then adds the vision areas, dreams, goals, steps and tasks, then the obstacles and, if the workbook has
-   them, the helpers and the links between obstacles and helpers. Everything is added as new; nothing you already have
-   is changed.
-4. You see a summary: how many records were added from each sheet, how many rows were skipped and why, and any
-   warnings.
+1. Choose an `.xlsx` file. The app only looks at it and shows what it would add, which rows it would skip and why. Files
+   with macros, files over 10 MB, and very large workbooks (over 30 sheets or 5,000 rows on a sheet) are refused.
+2. When rows are already in your plan (same kind, same title, same place), choose **Leave them out** or **Add them again**.
+   New rows below a row that is left out go under the record you have. So you can bring your own export back in without
+   having your plan twice.
+3. Press **Add … records**. First, the app saves a backup of your current data. If it cannot save the backup, nothing is
+   imported.
+4. The app then adds the vision areas, dreams, goals, steps and tasks, then the obstacles and, if the workbook has
+   them, the helpers and the links between obstacles and helpers. Nothing you already have is changed.
+5. You see a summary: how many records were added, how many rows were left out or skipped and why.
+
+**Undo.** For 7 days the page lists your imports under **Imports you can undo**. **Undo** moves what an import added to the
+archive, where you can restore it. If you added something under those records since, the app says how much and asks first.
 
 Good to know:
 
 - To link a new row to its parent, give the parent's **ID** from the workbook or its **Code** (for example `G-002`).
 - A row with a missing required field (for example a task with no owner or due date) is skipped. So are its children.
-- A **Resolved** or **Accepted** obstacle is skipped, because the workbook does not hold its root cause or
+- A new **Resolved** or **Accepted** obstacle is skipped, because the workbook does not hold its root cause or
   alternatives. Add it in the app instead.
 - An obstacle on a dream or goal is imported with a warning. Choose a step for it on the Obstacles page.
 - Partners, messages, reviews and progress logs are not imported yet.
