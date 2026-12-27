@@ -501,7 +501,7 @@ public class ManagementReportService {
         }
         long completed = tasks.stream().filter(task -> period.contains(day(task.getCompletedAt()))).count();
         long becameOverdue = tasks.stream()
-                .filter(task -> period.contains(task.getDueDate()) && task.getDueDate().isBefore(today))
+                .filter(task -> period.contains(task.getDueDate()) && task.getDueDate().isBefore(today) && !task.isResting())
                 .filter(task -> task.getCompletedAt() == null || day(task.getCompletedAt()).isAfter(period.to()))
                 .count();
         long opened = placed.stream().filter(obstacle -> period.contains(day(obstacle.getCreatedAt()))).count();

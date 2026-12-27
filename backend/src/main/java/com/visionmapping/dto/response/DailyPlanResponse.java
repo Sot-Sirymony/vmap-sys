@@ -43,7 +43,9 @@ public record DailyPlanResponse(
         // V81 (FR-81-22, D-81-3): this week's top three, chosen in last week's finished weekly review; empty without one.
         List<ReviewResponse.ReviewTopItemResponse> weekTopItems,
         // V108 (FR-108-07): the focus written in that same review, for this week; null without one.
-        String weekFocus
+        String weekFocus,
+        // V112 (FR-112-30): dreams that are paused, so Today can say so in one quiet line.
+        long pausedDreamCount
 ) {
 
     public DailyPlanResponse {

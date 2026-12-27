@@ -59,7 +59,7 @@ test('the keyboard reaches every page in at most 2 presses (BO-101-2, AC-101-04)
     expect(box!.height, 'the skip link can be seen').toBeGreaterThanOrEqual(44);
     await page.keyboard.press('Enter');
     expect((await focused(page)).tag, route(seed)).toBe('MAIN');
-    // A page may have nothing to press, such as Steps with no date when every step has one.
+    // A page may have nothing to press, such as Items with no date when every item has one.
     if (await page.locator('main').locator('a[href], button, input, select, textarea').count() === 0) continue;
     await page.keyboard.press('Tab');
     expect((await focused(page)).inMain, route(seed)).toBe(true);

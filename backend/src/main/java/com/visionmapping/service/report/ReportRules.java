@@ -74,17 +74,17 @@ public final class ReportRules {
     private ReportRules() {
     }
 
-    /** Core Business Rule 9. */
+    /** Core Business Rule 9. V112 (FR-112-31): nothing under a paused dream is late. */
     public static boolean isOverdue(TaskInfo task, LocalDate today) {
-        return overdue(task.status(), task.dueDate(), today);
+        return task.resting() == null && overdue(task.status(), task.dueDate(), today);
     }
 
     public static boolean isOverdue(StepInfo step, LocalDate today) {
-        return overdue(step.status(), step.targetDate(), today);
+        return step.resting() == null && overdue(step.status(), step.targetDate(), today);
     }
 
     public static boolean isOverdue(GoalInfo goal, LocalDate today) {
-        return overdue(goal.status(), goal.targetDate(), today);
+        return goal.resting() == null && overdue(goal.status(), goal.targetDate(), today);
     }
 
     private static boolean overdue(WorkStatus status, @Nullable LocalDate due, LocalDate today) {

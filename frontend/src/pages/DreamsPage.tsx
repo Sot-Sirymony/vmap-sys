@@ -1,7 +1,8 @@
+import { announceResume } from '../components/move/resumeOffer';
 import { useGo } from '../components/in-place/useGo';
 import { useRecordsChanged } from '../components/in-place/recordsChanged';
 import { usePageParams } from '../components/in-place/formLayer';
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState, useRef } from 'react';
 import { isInView } from '../utils/visibility';
 import { RecordCode } from '../components/common/RecordCode';
 import { Link, useNavigate, } from 'react-router';
@@ -74,16 +75,23 @@ export function DreamsPage() {
   const navigate = useNavigate();
   const go = useGo();
   const { showToast } = useToast();
+  const known = useRef<Dream[]>([]);
   const crud = useCrudEntity<Dream, DreamRequest>({
     token,
     entityLabel: 'dreams',
     list: listDreams,
     create: createDream,
-    update: updateDream,
+    update: async (authToken, id, request) => {
+      const before = known.current.find((dream) => dream.id === id);
+      const after = await updateDream(authToken, id, request);
+      announceResume(before, after);
+      return after;
+    },
     archive: archiveDream,
     permanentlyDelete: permanentlyDeleteDream,
     planKind: 'DREAM',
   });
+  known.current = crud.items;
   const [visionAreas, setVisionAreas] = useState<VisionArea[]>([]);
   const [parents, setParents] = useState<ParentsState>('loading');
   // Count of live goals per dream, for the Goals column.

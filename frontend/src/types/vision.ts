@@ -146,6 +146,7 @@ export type Dream = {
   commitmentStartDate?: string | null;
   /** When the dream was created (ISO instant). The timeline's last-resort start date. */
   createdAt?: string;
+  updatedAt?: string;
   commitmentFirstAction?: string | null;
   committedAt?: string | null;
   // Display order among this vision area's dreams, for drag-and-drop
@@ -1398,6 +1399,8 @@ export type DailyPlan = {
   weeklyReviewDue: boolean;
   lastWeeklyReviewDate?: string | null;
   undatedStepCount: number;
+  /** V112 (FR-112-30): dreams that are paused; their work is not listed here. */
+  pausedDreamCount?: number;
   /** V32 D-32-9: Streamline "Remind me" items due today. */
   streamlineReminders?: { kind: 'STEP' | 'TASK'; id: number; code: string; title: string; cadence: 'DAILY' | 'WEEKLY' | 'MONTHLY' }[];
   /** V52 (FR-52-04): due before the date, oldest first. */

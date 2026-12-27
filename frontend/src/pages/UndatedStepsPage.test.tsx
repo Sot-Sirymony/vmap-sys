@@ -1,40 +1,68 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { setDates } from '../api/dateMoveApi';
+import { listDreams } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
-import { listSteps, updateStep } from '../api/stepApi';
-import type { VisionStep } from '../types/vision';
+import { listSteps } from '../api/stepApi';
+import { listTasks } from '../api/taskApi';
+import type { Dream, Goal, VisionStep } from '../types/vision';
 import { UndatedStepsPage } from './UndatedStepsPage';
 
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ token: 'token' }) }));
+vi.mock('../context/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
+vi.mock('../api/dateMoveApi', () => ({ setDates: vi.fn(), undoDateMove: vi.fn() }));
+vi.mock('../api/dreamApi', () => ({ listDreams: vi.fn() }));
 vi.mock('../api/goalApi', () => ({ listGoals: vi.fn() }));
-vi.mock('../api/stepApi', () => ({ listSteps: vi.fn(), updateStep: vi.fn() }));
+vi.mock('../api/stepApi', () => ({ listSteps: vi.fn() }));
+vi.mock('../api/taskApi', () => ({ listTasks: vi.fn() }));
 
-const undated = { id: 1, code: 'S-001', goalId: 2, title: 'Old step', owner: 'Me', sequenceNumber: 1, complex: false, priority: 'HIGH', status: 'NOT_STARTED', progressPercent: 0, archived: false } as VisionStep;
+const dream = { id: 1, code: 'D-001', title: 'Own a home', status: 'ACTIVE', targetDate: '2099-12-31', archived: false } as Dream;
+const goal = { id: 2, code: 'G-001', dreamId: 1, title: 'Save a deposit', status: 'IN_PROGRESS', targetDate: '2099-06-30', archived: false } as Goal;
+const step = { id: 3, code: 'S-001', goalId: 2, title: 'Old step', sequenceNumber: 1, status: 'NOT_STARTED', archived: false } as VisionStep;
+const saved = { saved: true, days: 0, lastDay: null, items: [], leftOut: [], conflicts: [], commitmentStartDate: null, undoToken: 'u' };
 
-describe('UndatedStepsPage', () => {
+function page() {
+  render(<MemoryRouter><UndatedStepsPage /></MemoryRouter>);
+}
+
+describe('Items with no date (V112, FR-112-22 to 25)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(listGoals).mockResolvedValue([]);
+    localStorage.clear();
+    vi.mocked(listDreams).mockResolvedValue([dream]);
+    vi.mocked(listGoals).mockResolvedValue([goal]);
+    vi.mocked(listSteps).mockResolvedValue([step, { ...step, id: 4, title: 'Done step', status: 'COMPLETED' }]);
+    vi.mocked(listTasks).mockResolvedValue([]);
+    vi.mocked(setDates).mockResolvedValue(saved);
   });
 
-  it('lists only undated steps and saves the chosen date without changing the rest', async () => {
-    vi.mocked(listSteps).mockResolvedValue([undated, { ...undated, id: 2, title: 'Dated step', targetDate: '2026-12-01' }]);
-    render(<UndatedStepsPage />);
+  it('suggests the end of the parent, says why, and saves only on a press', async () => {
+    page();
+    expect(await screen.findByRole('link', { name: 'Old step' })).toHaveAttribute('href', '/steps/3');
+    expect(screen.queryByText('Done step')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Date for Old step')).toHaveValue('2099-06-30');
+    expect(screen.getByText(/Suggested: the end of the goal/)).toBeInTheDocument();
+    expect(setDates).not.toHaveBeenCalled();
 
-    expect(await screen.findByText('Old step')).toBeInTheDocument();
-    expect(screen.queryByText('Dated step')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-
-    await userEvent.type(screen.getByLabelText('Date for Old step'), '2026-12-25');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    await waitFor(() => expect(updateStep).toHaveBeenCalledWith('token', 1, expect.objectContaining({ title: 'Old step', owner: 'Me', targetDate: '2026-12-25' })));
+    await waitFor(() => expect(setDates).toHaveBeenCalledWith('token', [{ kind: 'STEP', id: 3, endDate: '2099-06-30' }]));
   });
 
-  it('says so when nothing is left to date', async () => {
-    vi.mocked(listSteps).mockResolvedValue([]);
-    render(<UndatedStepsPage />);
-    expect(await screen.findByText('Every step has a date.')).toBeInTheDocument();
+  it('saves all lines together and keeps an error at its line', async () => {
+    vi.mocked(listSteps).mockResolvedValue([step, { ...step, id: 5, code: 'S-002', title: 'Next step', sequenceNumber: 2 }]);
+    vi.mocked(setDates).mockResolvedValue({ ...saved, saved: false, conflicts: [{ blocking: true, fixedSchedule: false, canExtend: false, canInclude: false,
+      parent: { kind: 'GOAL', id: 2, title: 'Save a deposit', endDate: '2099-06-30' }, child: { kind: 'STEP', id: 3, title: 'Old step', endDate: '2099-07-30' } }] });
+    page();
+    await userEvent.click(await screen.findByRole('button', { name: 'Save all 2' }));
+    expect(await screen.findByText('Nothing was saved. See the lines marked below.')).toBeInTheDocument();
+    expect(screen.getByText(/“Old step” would end/)).toBeInTheDocument();
+  });
+
+  it('hides a line for now, and says so when nothing is left', async () => {
+    page();
+    await userEvent.click(await screen.findByRole('button', { name: 'Not now' }));
+    expect(screen.getByText('Every item has a date.')).toBeInTheDocument();
   });
 });

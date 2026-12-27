@@ -63,7 +63,7 @@ const NAMES = {
   '/goals': 'Goals',
   '/goals/:recordId': 'Goal',
   '/steps': 'Steps',
-  '/steps/undated': 'Steps with no date',
+  '/steps/undated': 'Items with no date',
   '/steps/:recordId': 'Step',
   '/vision-map': 'Vision Map',
   '/vision-map/timeline': 'Timeline',

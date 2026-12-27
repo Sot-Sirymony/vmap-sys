@@ -224,10 +224,12 @@ class TodayInMotion {
         List<Long> stepIds = rows.stream().filter(row -> "STEP".equals(row.getItemKind())).map(DailyFocus::getItemId).toList();
         List<Long> taskIds = rows.stream().filter(row -> "TASK".equals(row.getItemKind())).map(DailyFocus::getItemId).toList();
         if (!stepIds.isEmpty()) {
-            inView(visionStepRepository.findOwnWithDream(userId, stepIds)).forEach(step -> put(found, entry(step, date, zone)));
+            inView(visionStepRepository.findOwnWithDream(userId, stepIds)).stream().filter(step -> !step.isResting())
+                    .forEach(step -> put(found, entry(step, date, zone)));
         }
         if (!taskIds.isEmpty()) {
-            inView(taskItemRepository.findOwnWithDream(userId, taskIds)).forEach(task -> put(found, entry(task, date, zone)));
+            inView(taskItemRepository.findOwnWithDream(userId, taskIds)).stream().filter(task -> !task.isResting())
+                    .forEach(task -> put(found, entry(task, date, zone)));
         }
         return found;
     }

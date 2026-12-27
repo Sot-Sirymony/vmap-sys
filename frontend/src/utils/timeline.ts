@@ -51,6 +51,10 @@ export type TimelineRow = {
   owner: string | null;
   /** Days past its own stored end date while not completed (business rule 9); 0 when not overdue. */
   overdueDays: number;
+  /** V112 (FR-112-31): under a paused dream: drawn muted, never late. */
+  resting?: boolean;
+  /** V112 (FR-112-26): the row of the step this one starts after. */
+  startsAfterKey?: string;
   blocked: boolean;
   blockerReason: string | null;
   /** Day after the parent's end, when this row runs past it (BR-40 overrun); otherwise null. */
@@ -248,10 +252,11 @@ export function buildDreamTimeline(
       start = span.end;
       startWhy = startWhy ?? 'clamped-to-end';
     }
-    const overdueDays = storedEnd && span.end < today && !isCompleted(row.status) ? today - span.end : 0;
+    const resting = dream.status === 'PAUSED';
+    const overdueDays = !resting && storedEnd && span.end < today && !isCompleted(row.status) ? today - span.end : 0;
     const overrunFrom = parentEnd !== null && span.end > parentEnd ? parentEnd + 1 : null;
     // Rolled-up progress arrives with decimals (e.g. 4.17); a bar shows whole percents.
-    rows.push({ ...row, progress: Math.round(row.progress), start, end: span.end, startWorkedOut: startWhy, endWorkedOut: span.endWhy, overdueDays, overrunFrom });
+    rows.push({ ...row, progress: Math.round(row.progress), start, end: span.end, startWorkedOut: startWhy, endWorkedOut: span.endWhy, overdueDays, overrunFrom, ...(resting ? { resting } : {}) });
     return true;
   }
 
@@ -295,6 +300,7 @@ export function buildDreamTimeline(
         status: step.status, priority: step.priority, progress: step.progressPercent, owner: step.owner,
         blocked: step.status === 'BLOCKED', blockerReason: null, overrunDetail: null, archived: step.archived,
         hasChildren: stepTasks.length > 0,
+        ...(step.startsAfterStepId ? { startsAfterKey: `step-${step.startsAfterStepId}` } : {}),
       }, {
         start: stepStart, end: stepEndInfo.day,
         startWhy: ownStart ? ownStart.why : (stepStart !== null ? 'from-goal' : null), endWhy: stepEndInfo.why,

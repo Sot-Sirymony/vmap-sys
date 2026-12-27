@@ -341,7 +341,7 @@ public class DashboardService {
         if (due == null) {
             return 2;
         }
-        if (due.isBefore(today)) {
+        if (due.isBefore(today) && !task.isResting()) {
             return 0;
         }
         return due.isEqual(today) ? 1 : 2;

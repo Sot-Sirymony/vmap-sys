@@ -43,7 +43,7 @@ public class ReminderLinkService {
         return link == null ? unknown() : look(link).answer();
     }
 
-    public ReminderLinkResponse press(String token, String clientIp) {
+    public ReminderLinkResponse press(String token, String clientIp, boolean nextMonday) {
         ReminderLink link = find(token, clientIp).orElse(null);
         if (link == null) {
             return unknown();
@@ -53,14 +53,15 @@ public class ReminderLinkService {
             return look.answer();
         }
         try {
-            if (!actions.press(link.getId())) {
+            if (!actions.press(link.getId(), nextMonday)) {
                 return ReminderLinkResponse.of(State.USED, language(link));
             }
         } catch (BusinessRuleException refused) {
             return answer(link, look.target(), State.REFUSED, refused.getMessage(), false);
         }
         boolean past = link.getAction() == ReminderAction.MOVE && look.target() != null && look.target().stepDay() != null
-                && LocalDate.now(clock.withZone(ReminderLinkActions.zone(link.getUser()))).plusDays(1).isAfter(look.target().stepDay());
+                && ReminderLinkActions.movedTo(LocalDate.now(clock.withZone(ReminderLinkActions.zone(link.getUser()))), nextMonday)
+                        .isAfter(look.target().stepDay());
         return answer(link, look.target(), State.DONE, null, past);
     }
 
@@ -82,7 +83,7 @@ public class ReminderLinkService {
     /** FR-87-10 and RFC 8058: the mail program's own unsubscribe button. Pressing it twice is fine. */
     public void unsubscribe(String token, String clientIp) {
         find(token, clientIp).filter(link -> link.getAction() == ReminderAction.TURN_OFF && look(link).answer().state() == State.READY)
-                .ifPresent(link -> actions.press(link.getId()));
+                .ifPresent(link -> actions.press(link.getId(), false));
     }
 
     /** Where a person who opens the unsubscribe address in a browser goes: the page with the button. */

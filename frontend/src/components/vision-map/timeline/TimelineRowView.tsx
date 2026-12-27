@@ -179,6 +179,7 @@ function RowLabel({ row, place, calls, actions, readOnly, open, find, ticked }: 
       <RowTitle row={row} find={find} onOpen={readOnly ? undefined : () => calls.open(row)} />
       {row.blocked && <span className="map-marker map-marker--blocked">{t('Blocked')}</span>}
       {row.overdueDays > 0 && <span className="map-marker map-marker--late">{t('Late')}</span>}
+      {row.resting && row.kind !== 'dream' && <span className="map-marker">{t('Paused')}</span>}
       {actions && (
         <span className="vm-row-actions">
           {canAdd && row.kind !== 'task' && (
@@ -252,6 +253,7 @@ function TimelineBar({ row, place, calls, readOnly, statusLabel, movable, shift,
     statusLabel(row),
     percent,
     ...(late ? [t('Late')] : []),
+    ...(row.resting && row.kind !== 'dream' ? [t('Paused')] : []),
   ].join(', ');
   const name = isShifted
     ? `${ariaLabel}, ${t('moving to {start} – {end}, Enter saves', { start: barDay(spanStart), end: barDay(spanEnd) })}`
@@ -275,7 +277,7 @@ function TimelineBar({ row, place, calls, readOnly, statusLabel, movable, shift,
       <Tooltip title={isShifted ? '' : tooltip} placement="top" arrow describeChild enterDelay={100} enterNextDelay={100}>
         <Bar
           {...(readOnly ? { role: 'img', tabIndex: 0 } : { type: 'button' as const })}
-          className={`vm-timeline__bar vm-tone--${tone}${movable ? ' vm-timeline__bar--movable' : ''}${isShifted ? ' vm-timeline__bar--shifted' : ''}`}
+          className={`vm-timeline__bar vm-tone--${tone}${movable ? ' vm-timeline__bar--movable' : ''}${isShifted ? ' vm-timeline__bar--shifted' : ''}${row.resting ? ' vm-timeline__bar--resting' : ''}`}
           aria-label={name}
           aria-describedby={sentences.length ? descriptionId : undefined}
           aria-busy={saving || undefined}

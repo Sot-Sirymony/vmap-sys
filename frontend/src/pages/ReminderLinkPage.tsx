@@ -26,10 +26,11 @@ function confirmLabel(link: ReminderLink, t: Say): string {
   return link.action === 'MOVE' ? t('Move to tomorrow') : t('Mark as done');
 }
 
-function result(link: ReminderLink, t: Say): string {
+function result(link: ReminderLink, t: Say, nextMonday: boolean): string {
   const title = link.title ?? '';
   if (link.action === 'TURN_OFF') return t('Your reminders are off. You can turn them on again in your account.');
-  return link.action === 'MOVE' ? t('Moved to tomorrow: {title}', { title }) : t('Done: {title}', { title });
+  if (link.action !== 'MOVE') return t('Done: {title}', { title });
+  return nextMonday ? t('Moved to next Monday: {title}', { title }) : t('Moved to tomorrow: {title}', { title });
 }
 
 /** FR-87-15: why there is nothing to press, in words. */
@@ -60,6 +61,7 @@ export function ReminderLinkPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [undoOpen, setUndoOpen] = useState(true);
+  const [movedToMonday, setMovedToMonday] = useState(false);
   usePrivatePage();
 
   const language: Language = link?.language ?? currentLanguage();
@@ -97,6 +99,11 @@ export function ReminderLinkPage() {
     }
   }
 
+  const press = (nextMonday: boolean) => {
+    setMovedToMonday(nextMonday);
+    return run((linkToken) => pressReminderLink(linkToken, nextMonday));
+  };
+
   const openToday = <Button onClick={() => navigate('/today')}>{t('Open today')}</Button>;
 
   let body: React.ReactNode;
@@ -107,13 +114,16 @@ export function ReminderLinkPage() {
       <>
         <Typography variant="h3" component="h2">{question(link, t)}</Typography>
         {link.title && <Typography sx={{ overflowWrap: 'anywhere' }}>{link.title}</Typography>}
-        <Button disabled={busy} onClick={() => void run(pressReminderLink)}>{confirmLabel(link, t)}</Button>
+        <Button disabled={busy} onClick={() => void press(false)}>{confirmLabel(link, t)}</Button>
+        {link.action === 'MOVE' && (
+          <Button variant="secondary" disabled={busy} onClick={() => void press(true)}>{t('Next Monday')}</Button>
+        )}
       </>
     );
   } else if (link.state === 'DONE') {
     body = (
       <>
-        <Typography role="status" sx={{ overflowWrap: 'anywhere' }}>{result(link, t)}</Typography>
+        <Typography role="status" sx={{ overflowWrap: 'anywhere' }}>{result(link, t, movedToMonday)}</Typography>
         {link.pastStepDate && <Typography>{t("This is now after its step's date.")}</Typography>}
         {openToday}
         {undoOpen && <Button variant="secondary" disabled={busy} onClick={() => void run(undoReminderLink)}>{t('Undo')}</Button>}

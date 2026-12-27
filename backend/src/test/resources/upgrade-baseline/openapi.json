@@ -18875,6 +18875,14 @@
             "maxLength" : 100,
             "minLength" : 0
           }
+        }, {
+          "name" : "nextMonday",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "200" : {
@@ -74959,6 +74967,10 @@
           },
           "weekFocus" : {
             "type" : "string"
+          },
+          "pausedDreamCount" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },

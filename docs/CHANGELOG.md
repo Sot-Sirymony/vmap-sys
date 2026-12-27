@@ -17,6 +17,18 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## Unreleased — BRD 112, nothing without a date
+
+- "Steps with no date" is now **Items with no date**: dreams, goals and steps, with a suggested date and its reason,
+  Save, Save all, Undo and "Not now". Finished items are left out, also from the count on Today.
+- Date problems also finds starts that are too early. A late item is offered Tomorrow, Next Monday and Other date…;
+  a button says when a fix would leave something else wrong.
+- On a phone, items without a date get one in the Timeline list.
+- A paused dream rests: its work is not on Today, not in reminders and not counted as late. The Timeline shows it muted.
+  When it becomes active again, VMS offers once to move its open dates.
+- The reminder's Move link also offers Next Monday.
+- Left out: "Look at it again on" (FR-112-32), which needs a database column.
+
 ## 126.1.0 — The sidebar shrinks to icons (built; Khmer review and UAT to do)
 
 Implements [BRD 126.1.0](BRD%20Sprint%202/BRD_VMS_v126.1.md). Migration `V188`.

@@ -21,8 +21,9 @@ export function getReminderLink(linkToken: string) {
   return apiClient<ReminderLink>(path(linkToken));
 }
 
-export function pressReminderLink(linkToken: string) {
-  return apiClient<ReminderLink>(path(linkToken), { method: 'POST' });
+/** V112 (FR-112-34): a Move link moves to tomorrow, or to next Monday when `nextMonday` is set. */
+export function pressReminderLink(linkToken: string, nextMonday = false) {
+  return apiClient<ReminderLink>(`${path(linkToken)}${nextMonday ? '?nextMonday=true' : ''}`, { method: 'POST' });
 }
 
 export function undoReminderLink(linkToken: string) {

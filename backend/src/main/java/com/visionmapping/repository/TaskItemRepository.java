@@ -46,7 +46,7 @@ public interface TaskItemRepository extends JpaRepository<TaskItem, Long>, Coded
     /** FR-67: work due on the date or already overdue, with the dream it serves. */
     @Query("""
             select i from TaskItem i join fetch i.step s join fetch s.goal g join fetch g.dream
-            where i.user.id = :userId and i.archived = false
+            where i.user.id = :userId and i.archived = false and g.dream.status <> com.visionmapping.entity.enums.DreamStatus.PAUSED
               and i.dueDate <= :date and i.status not in :excluded
             """)
     List<TaskItem> findDueForDailyPlan(@Param("userId") Long userId, @Param("date") LocalDate date, @Param("excluded") List<WorkStatus> excluded);
@@ -67,7 +67,7 @@ public interface TaskItemRepository extends JpaRepository<TaskItem, Long>, Coded
     /** V52 (FR-52-16): the first open work due after a date, for an empty day's "Next due". */
     @Query("""
             select i from TaskItem i join fetch i.step s join fetch s.goal g join fetch g.dream
-            where i.user.id = :userId and i.archived = false
+            where i.user.id = :userId and i.archived = false and g.dream.status <> com.visionmapping.entity.enums.DreamStatus.PAUSED
               and i.dueDate > :date and i.status not in :excluded and
             """ + InView.OWN_TASK_I + """
 
@@ -82,7 +82,7 @@ public interface TaskItemRepository extends JpaRepository<TaskItem, Long>, Coded
      */
     @Query("""
             select i from TaskItem i join fetch i.step s join fetch s.goal g join fetch g.dream
-            where i.user.id = :userId and i.archived = false and i.status not in :excluded
+            where i.user.id = :userId and i.archived = false and g.dream.status <> com.visionmapping.entity.enums.DreamStatus.PAUSED and i.status not in :excluded
               and (i.dueDate <= :until or i.status = com.visionmapping.entity.enums.WorkStatus.IN_PROGRESS)
             """)
     List<TaskItem> findInMotion(@Param("userId") Long userId, @Param("until") LocalDate until,

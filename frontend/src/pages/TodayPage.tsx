@@ -20,6 +20,7 @@ import { archiveStep, getStep } from '../api/stepApi';
 import { archiveTask, getTask } from '../api/taskApi';
 import { CatchUpDialog } from '../components/today/CatchUpDialog';
 import { MoveDatesDialog } from '../components/move/MoveDatesDialog';
+import { showPausedLine } from '../components/today/pausedLine';
 import { BreakDownDialog } from '../components/coaching/BreakDownDialog';
 import { FirstPlanBlock } from '../components/today/FirstPlanBlock';
 import { useFirstPlan } from '../components/today/firstPlan';
@@ -281,6 +282,10 @@ export function TodayPage() {
         actionLabel: tr('Set dates'),
         onAction: () => navigate('/steps/undated'),
       });
+    }
+    const paused = plan.pausedDreamCount ?? 0;
+    if (paused > 0 && showPausedLine(plan.date)) {
+      all.push({ id: 'paused', text: tr(paused === 1 ? '1 dream is paused.' : '{count} dreams are paused.', { count: paused }), actionLabel: tr('See dreams'), onAction: () => navigate('/dreams') });
     }
     return all.filter((notice) => notice.keep || !hidden.includes(notice.id));
   }, [plan, unreadComments, slipping, hidden, navigate, lateItems, nowhere, firstPlanShown, alerts]);

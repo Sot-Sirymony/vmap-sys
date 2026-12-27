@@ -582,6 +582,12 @@ span.vm-timeline__bar {
   cursor: grabbing;
 }
 
+/* V112 (FR-112-31): the work of a paused dream rests; muted, and never red. */
+.vm-timeline__bar--resting {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
 .vm-timeline__bar--shifted {
   z-index: 3;
   outline: 2px dashed var(--ring);

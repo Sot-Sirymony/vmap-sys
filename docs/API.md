@@ -2427,3 +2427,11 @@ its child) means nothing was saved: answer it with `include` or `extend`, or cho
 blocking is a child ending after its parent, which is allowed. A parent with a fixed schedule is never changed.
 
 Undo answers `{restored, kept}`; `kept` lists records whose date was changed after the move and was therefore left.
+
+## Paused dreams and reminders (V112)
+
+- `GET /api/v1/daily-plan` leaves out work under a paused dream and adds `pausedDreamCount`. `undatedStepCount` leaves
+  out finished steps and paused dreams.
+- Dashboard and management report late counts leave out paused dreams.
+- `POST /api/v1/public/reminder-links/{token}?nextMonday=true` moves a Move link's item to next Monday instead of
+  tomorrow; Undo is unchanged.
