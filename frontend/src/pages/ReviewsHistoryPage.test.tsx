@@ -119,6 +119,19 @@ describe('ReviewsHistoryPage (CLAUDE.md page 10, V81 FR-81-24)', { timeout: 3000
     expect(await screen.findByRole('dialog', { name: 'Monthly review: October 2026' })).toBeInTheDocument();
   });
 
+  it('offers an unsaved daily review back after a reload (V110 AC-110-19)', async () => {
+    const view = renderPage(<ReviewsHistoryPage />);
+    await screen.findByText('A steady week', { selector: 'td, td *' });
+    await userEvent.type(field(await openNewReview(), /^Summary/), 'Finished the outline');
+    window.dispatchEvent(new Event('pagehide'));
+    view.unmount();
+    renderPage(<ReviewsHistoryPage />);
+    await screen.findByText('A steady week', { selector: 'td, td *' });
+    const dialog = await openNewReview();
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Restore what you typed' }));
+    expect(field(dialog, /^Summary/)).toHaveValue('Finished the outline');
+  });
+
   it('saves a daily review without the diligence checkup', async () => {
     renderPage(<ReviewsHistoryPage />);
     await screen.findByText('A steady week', { selector: 'td, td *' });

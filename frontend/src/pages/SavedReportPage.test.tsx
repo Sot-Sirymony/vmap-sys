@@ -368,7 +368,7 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     expect(screen.getByRole('complementary', { name: 'Prepare a report' })).toBeInTheDocument();
   });
 
-  it('gives a draft copy from Share and download, and says what a link needs (V110 AC-110-14, AC-110-15)', async () => {
+  it('gives a draft copy from Share and download, and says what a link needs (V110 AC-110-25)', async () => {
     vi.mocked(savedReportApi.downloadSavedReport).mockResolvedValue({ blob: new Blob(['%PDF']), fileName: 'November_progress.pdf' });
     open();
     const panel = await screen.findByRole('complementary', { name: 'Prepare a report' });
@@ -386,7 +386,7 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     expect(savedReportApi.finalizeSavedReport).not.toHaveBeenCalled();
   });
 
-  it('uses the chosen sections and language for every file, also after another tab, and says when they are not kept (V110 AC-110-14)', async () => {
+  it('uses the chosen sections and language for every file, also after another tab, and says when they are not kept (V110 AC-110-24)', async () => {
     vi.mocked(savedReportApi.getSavedReport).mockResolvedValue(saved({ status: 'FINAL', finalizedAt: '2026-11-17T09:00:00Z',
       verified: true, sections: ['SUMMARY', 'DETAILS'] }));
     vi.mocked(savedReportApi.saveReportSections).mockRejectedValue(new Error('No connection'));

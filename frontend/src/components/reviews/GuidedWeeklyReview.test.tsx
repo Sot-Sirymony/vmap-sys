@@ -218,6 +218,18 @@ describe('GuidedWeeklyReview (V81 phase 3)', { timeout: 30000 }, () => {
     expect(onSaved).not.toHaveBeenCalled();
   });
 
+  it('offers unsaved answers back after a reload (V110 AC-110-19)', async () => {
+    const view = renderPage(<GuidedWeeklyReview token="token" weekStart="2026-12-14" existing={null} onClose={onClose} onSaved={onSaved} />);
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Anything else that moved?' }), 'Met the mentor');
+    // The page goes away as in a reload: nothing is closed or saved.
+    window.dispatchEvent(new Event('pagehide'));
+    view.unmount();
+    const dialog = await open();
+    expect(await within(dialog).findByRole('textbox', { name: 'Anything else that moved?' })).toHaveValue('');
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Restore what you typed' }));
+    expect(within(dialog).getByRole('textbox', { name: 'Anything else that moved?' })).toHaveValue('Met the mentor');
+  });
+
   it('asks before closing with unsaved answers', async () => {
     const dialog = await open();
     await within(dialog).findByRole('heading', { name: 'What moved' });

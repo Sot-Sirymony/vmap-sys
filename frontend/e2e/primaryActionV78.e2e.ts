@@ -66,7 +66,7 @@ const MAIN_PAGES: ((seed: Seed) => string)[] = [
   () => '/settings/account#delete',
   (seed) => `/dreams/${seed.dreamId}/build`,
   (seed) => `/partners/${seed.partnerId}`,
-  // V110 (AC-110-18): every tab of a saved report, in progress and final.
+  // V110 (AC-110-29): every tab of a saved report, in progress and final.
   ...['summary', 'commentary', 'details', 'share'].flatMap((tab) => [
     () => `/vision-map/reports/${reports.draft}?tab=${tab}`,
     () => `/vision-map/reports/${reports.draft}?tab=${tab}&prepare=1`,

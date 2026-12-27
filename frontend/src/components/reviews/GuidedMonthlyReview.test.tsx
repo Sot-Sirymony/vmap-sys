@@ -179,6 +179,19 @@ describe('GuidedMonthlyReview (V81 phase 4)', { timeout: 30000 }, () => {
     expect(onSaved).toHaveBeenCalledWith(expect.anything(), false);
   });
 
+  it('offers unsaved decisions back after a reload (V110 AC-110-19)', async () => {
+    const keep = async (dialog: HTMLElement) => within(decisionGroup(
+      await within(dialog).findByRole('list', { name: 'Your dreams' }), 'D-001 Become a researcher')).getByRole('button', { name: 'Keep' });
+    const view = renderPage(<GuidedMonthlyReview token="token" month="2026-11" existing={null} onClose={onClose} onSaved={onSaved} />);
+    await userEvent.click(await keep(await screen.findByRole('dialog', { name: 'Monthly review: November 2026' })));
+    window.dispatchEvent(new Event('pagehide'));
+    view.unmount();
+    const dialog = await open();
+    expect(await keep(dialog)).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Restore what you typed' }));
+    expect(await keep(dialog)).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('asks before closing with unsaved answers', async () => {
     const dialog = await open();
     await userEvent.click(within(decisionGroup(await within(dialog).findByRole('list', { name: 'Your dreams' }), 'D-001 Become a researcher'))
