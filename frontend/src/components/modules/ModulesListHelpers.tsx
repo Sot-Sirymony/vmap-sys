@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { aiOnFor } from '../ai/aiFocus';
-import { useNavigate } from 'react-router';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -8,7 +7,7 @@ import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
 import { getAiStatus } from '../../api/aiApi';
-import { getModuleJourney, getNextModuleByRule, suggestNextModule } from '../../api/aiModuleApi';
+import { getModuleJourney, suggestNextModule } from '../../api/aiModuleApi';
 import { useI18n } from '../../i18n/I18nContext';
 import { tr } from '../../i18n/translate';
 import type { ModuleJourney, ModuleNext, ModuleStage } from '../../types/vision';
@@ -18,14 +17,11 @@ import { SuggestionRating } from '../ai/SuggestionRating';
 const STAGE_LABELS: Record<ModuleStage, string> = { BREAK_CHAINS: 'Break barriers', BOOST: 'Build momentum', LAUNCH: 'Launch' };
 
 /**
- * V15 (AH-FR-13, AH-FR-14): which module to do next. With AI, Claude picks
- * from the open modules and says why from the participant's own data; the
- * server never shows a pick that is locked or done. Without AI, the program's
- * rule answers and names itself.
+ * V15 (AH-FR-13), V107 (FR-107-29): with AI on, why this lesson is the next one, from the participant's own data. The
+ * server never names a lesson that is locked or done.
  */
-export function ModuleNextCard({ token }: Readonly<{ token: string }>) {
+export function WhyThisOne({ token }: Readonly<{ token: string }>) {
   const { language } = useI18n();
-  const navigate = useNavigate();
   const [aiOn, setAiOn] = useState(false);
   const [next, setNext] = useState<ModuleNext | null>(null);
   const [busy, setBusy] = useState(false);
@@ -35,46 +31,34 @@ export function ModuleNextCard({ token }: Readonly<{ token: string }>) {
     getAiStatus(token).then((status) => setAiOn(aiOnFor(status, 'MODULES'))).catch(() => setAiOn(false));
   }, [token]);
 
+  if (!aiOn) return null;
+
   async function ask() {
     setBusy(true);
     setError('');
     try {
-      if (aiOn) {
-        try {
-          setNext(await suggestNextModule(token, language));
-          return;
-        } catch {
-          // Fall back to the rule below.
-        }
-      }
-      setNext(await getNextModuleByRule(token, language));
+      setNext(await suggestNextModule(token, language));
     } catch (askError) {
-      setError(askError instanceof Error ? tr(askError.message) : tr('Unable to find your next module.'));
+      setError(askError instanceof Error ? tr(askError.message) : tr('AI help is temporarily unavailable.'));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Box component="section" aria-label={tr('Which module next')}>
-      <Button variant="secondary" disabled={busy} onClick={() => void ask()}>
-        {busy ? tr('The Dream Coach is thinking…') : tr('Which module should I do next?')}
-      </Button>
+    <Box component="section" aria-label={tr('Why this one?')} sx={{ flexBasis: next || error ? '100%' : undefined }}>
+      {!next && (
+        <Button variant="text" disabled={busy} onClick={() => void ask()}>
+          {busy ? tr('The Dream Coach is thinking…') : tr('Why this one?')}
+        </Button>
+      )}
       {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}
       {next && (
-        <Card variant="outlined" sx={{ mt: 1 }} aria-live="polite">
-          <CardContent sx={{ display: 'grid', gap: 1 }}>
-            {next.source === 'AI' && <Chip size="small" label={tr('AI suggestion')} sx={{ justifySelf: 'start' }} />}
-            {next.moduleNumber !== null && <Typography sx={{ fontWeight: 600 }}>{next.title}</Typography>}
-            <Typography variant="body2">{next.source === 'AI' ? next.reason : tr(next.reason)}</Typography>
-            {next.moduleNumber !== null && (
-              <Box>
-                <Button onClick={() => navigate(`/modules/${next.moduleNumber}`)}>{tr('Open this module')}</Button>
-              </Box>
-            )}
-            <SuggestionRating token={token} requestId={next.requestId} />
-          </CardContent>
-        </Card>
+        <Box aria-live="polite" sx={{ display: 'grid', gap: 1 }}>
+          <Chip size="small" label={tr('AI suggestion')} sx={{ justifySelf: 'start' }} />
+          <Typography variant="body2">{next.title ? `${next.title}: ${next.reason}` : next.reason}</Typography>
+          <SuggestionRating token={token} requestId={next.requestId} />
+        </Box>
       )}
     </Box>
   );

@@ -1,4 +1,5 @@
 import { Suspense, useEffect } from 'react';
+import { LessonBarSlot } from '../modules/LessonBarSlot';
 import { InPlaceProvider } from '../in-place/InPlaceProvider';
 import { Outlet, useLocation } from 'react-router';
 import Box from '@mui/material/Box';
@@ -64,6 +65,8 @@ export function AppLayout() {
             <Header />
             <Box component="main" className="page-shell" sx={{ flexGrow: 1 }}>
               {/* V100 (BR-100-1): the menu and top bar stay while a page loads, and when it fails. */}
+              {/* V107 (FR-107-32): a lesson being done on this page. */}
+              <LessonBarSlot />
               <PageErrorBoundary>
                 {/* V100 (FR-100-17): no page before the session is renewed; its questions would be refused. */}
                 {restoring ? <Loading /> : <Suspense fallback={<Loading />}><Outlet /></Suspense>}

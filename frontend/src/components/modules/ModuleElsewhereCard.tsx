@@ -4,51 +4,53 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
-import Typography from '@mui/material/Typography';
+import { useAuth } from '../../context/AuthContext';
 import { tr } from '../../i18n/translate';
 import type { LearningModuleDetail } from '../../types/vision';
+import { startLessonVisit } from '../../utils/lessonVisit';
+import { HelpWithThis } from '../ai/page-assistant/PageAssistant';
 import { Button } from '../common/Button';
+import { MODULE_ELSEWHERE } from './moduleElsewhere';
+
+/** A module whose work is done on another page, with program content for it. */
+export const isDoneElsewhere = (module: LearningModuleDetail) =>
+  module.fields.length === 0 && Boolean(MODULE_ELSEWHERE[module.number]) && Boolean(module.linkPath);
 
 /**
- * AH-FR-19: for a module whose work is done on another page, exactly what to
- * do and where. Program content, written once in English and Khmer; no AI.
+ * V15 (AH-FR-19), V107 (FR-107-32): a module done elsewhere says what to do and where, whether the participant's data
+ * already shows it, and has one button: to that page, or to finish the lesson once the plan shows it.
  */
-export const MODULE_ELSEWHERE: Record<number, { todo: string; page: string }> = {
-  2: { todo: 'Log one fear in your Journal and plan the smallest safe test.', page: 'Journal' },
-  4: { todo: 'Add your dreams under their vision areas, then give your most important ones a letter rank (A, B or C).', page: 'Dreams' },
-  5: { todo: 'Give your top dream its goals and dated steps until the plan is ready.', page: 'Plan' },
-  8: { todo: 'Stretch one goal: write a bolder version of it.', page: 'Goals' },
-  9: { todo: 'Add one partner who could supply something your plan is missing.', page: 'Partners' },
-  10: { todo: 'Log one attitude check-in on the Today page.', page: 'Today' },
-  12: { todo: 'Add one habit that would move your plan, on the Today page.', page: 'Today' },
-  13: { todo: 'Give your next step a date, on the Today page.', page: 'Today' },
-  14: { todo: 'Write a passion statement for one dream: why it truly matters to you.', page: 'Dreams' },
-  15: { todo: 'Sign your commitment on your top dream\'s Vision Map, with a start date.', page: 'Vision Map' },
-};
-
-/**
- * V15 (AH-FR-19): a module done elsewhere says what to do and where, whether
- * the participant's data already shows it, and opens that page.
- */
-export function ModuleElsewhereCard({ module }: Readonly<{ module: LearningModuleDetail }>) {
+export function ModuleElsewhereCard({ module, saving = false, error, onFinish }: Readonly<{
+  module: LearningModuleDetail;
+  saving?: boolean;
+  error?: string;
+  onFinish: () => void;
+}>) {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  if (!isDoneElsewhere(module)) return null;
   const content = MODULE_ELSEWHERE[module.number];
-  if (module.fields.length > 0 || !content || !module.linkPath) {
-    return null;
+  const completed = module.status === 'COMPLETED';
+  const shown = !module.requirementMessage;
+
+  function goThere() {
+    if (!completed) startLessonVisit(user?.id, module);
+    navigate(module.linkPath as string);
   }
-  const done = module.status === 'COMPLETED' || !module.requirementMessage;
+
   return (
-    <Card component="section" aria-label={tr('Where to do this module')}>
-      <CardHeader title={tr('Where to do this module')} />
-      <CardContent sx={{ display: 'grid', gap: 1 }}>
-        <Typography variant="body2">{tr(content.todo)}</Typography>
-        {done
-          ? <Alert severity="success">{tr('Your data already shows this. You can mark the module as done.')}</Alert>
-          : <Alert severity="info">{tr('Still to do: {what}', { what: tr(module.requirementMessage ?? '') })}</Alert>}
+    <Card component="section" aria-label={tr('Your exercise')}>
+      <CardHeader title={tr('Your exercise')} subheader={module.exerciseInstructions || tr(content.todo)}
+        action={<HelpWithThis area="exercise" itemId={module.number} title={module.title} />} />
+      <CardContent sx={{ display: 'grid', gap: 1.5 }}>
+        {!completed && (shown
+          ? <Alert severity="success">{tr('Your plan already shows this. Finish the lesson.')}</Alert>
+          : <Alert severity="info">{tr('Still to do: {what}', { what: tr(module.requirementMessage ?? '') })}</Alert>)}
+        {error && <Alert severity="error">{error}</Alert>}
         <Box>
-          <Button variant="secondary" onClick={() => navigate(module.linkPath as string)}>
-            {tr('Open {page}', { page: tr(content.page) })}
-          </Button>
+          {!completed && shown
+            ? <Button disabled={saving} onClick={onFinish}>{saving ? tr('Saving…') : tr('Finish this lesson')}</Button>
+            : <Button variant={completed ? 'secondary' : 'primary'} onClick={goThere}>{tr('Open {page}', { page: tr(content.page) })}</Button>}
         </Box>
       </CardContent>
     </Card>

@@ -9,6 +9,7 @@ import { ModulesPage } from './ModulesPage';
 
 vi.mock('../api/moduleApi');
 vi.mock('../api/chainAssessmentApi');
+vi.mock('../api/growthApi');
 
 const modules: LearningModuleSummary[] = [
   { number: 1, position: 1, stage: 'BREAK_CHAINS', title: 'Rewrite limiting beliefs', summary: 'Name what holds you back', status: 'COMPLETED' },
