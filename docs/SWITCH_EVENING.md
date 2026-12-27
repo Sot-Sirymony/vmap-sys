@@ -78,14 +78,11 @@ Do **not** suspend either database.
 
 ## Go back
 
+**No longer possible this way:** Oregon was removed on the evening of 27 December 2026.
+
 Nothing is lost if users have not returned yet.
 
 1. NEW backend → **Suspend**.
 2. `vision-mapping-frontend` → set `VITE_API_BASE_URL` to `https://vision-mapping-backend.onrender.com/api`, save and deploy.
 3. OLD backend → **Resume**, then turn off **Maintenance mode**. Wait for **Live** and sign in once.
 4. Do not merge the last pull request.
-
-## Afterwards
-
-Keep the OLD backend suspended, and keep the OLD database, until **Sunday 3 January 2027**. Do not delete them earlier: they are
-the way back, and a deleted database cannot be recovered.
