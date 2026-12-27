@@ -105,6 +105,32 @@ export const priorityTones: Record<Mode, Record<PriorityLevel, { bg: string; fg:
   },
 };
 
+/**
+ * V125 (FR-125-36, D-125-8): goal health in the Management Report. Each word has its own colour, so At risk (amber)
+ * is never taken for Off track (red); the icon and the word say the same. `fill` meets 3:1 on the surface, `fg`
+ * 4.5:1 on `bg`. High contrast has its own values in health.css.
+ */
+export type HealthLevel = 'on' | 'risk' | 'off' | 'done' | 'open';
+
+export const HEALTH_LEVELS: readonly HealthLevel[] = ['on', 'risk', 'off', 'done', 'open'];
+
+export const healthTones: Record<Mode, Record<HealthLevel, StatusTone>> = {
+  light: {
+    on: { fill: '#0F7B5A', bg: '#DFF7ED', fg: '#086749' },
+    risk: { fill: '#B8720A', bg: '#FFF4DA', fg: '#885009' },
+    off: { fill: '#C50F1F', bg: '#FDECEC', fg: '#B4262A' },
+    done: { fill: '#2855D9', bg: '#EAF2FF', fg: '#1B55BB' },
+    open: { fill: '#6B7380', bg: '#EEF0F3', fg: '#57606A' },
+  },
+  dark: {
+    on: { fill: '#4CC796', bg: '#17352C', fg: '#6FDCB2' },
+    risk: { fill: '#E5A83B', bg: '#383020', fg: '#F2BE5C' },
+    off: { fill: '#F47A84', bg: '#3A292F', fg: '#F47A84' },
+    done: { fill: '#4FA3F0', bg: '#1C2740', fg: '#9DBBFF' },
+    open: { fill: '#98A1AD', bg: '#2C3036', fg: '#98A1AD' },
+  },
+};
+
 /** Neutral surfaces and text (BRD 25 §5.1), for the default Neutral tone. */
 export type NeutralTokens = {
   canvas: string;

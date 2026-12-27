@@ -53,8 +53,8 @@ export function ReportTabs({
   belowExport?: ReactNode;
   onDownloaded?: () => void;
   /**
-   * V50 FR-50-11: the live report has no Export tab; this line (with a way to Prepare a report) shows in its place,
-   * so every file comes from a stored report.
+   * V50 FR-50-11: the live report has no Export tab; this quiet line below the report (V125 FR-125-01) leads to Prepare a
+   * report, so every file comes from a stored report. Its Summary / Details switch stands in the scope line.
    */
   exportPointer?: ReactNode;
   /** V50 FR-50-03: the compare chooser shown on the Summary when there is no comparison. */
@@ -83,17 +83,16 @@ export function ReportTabs({
 
   return (
     <>
-      <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
+      {exportTab && <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
         <Tabs value={tab} onChange={(_event, value: string) => onTabChange(reportTabFrom(value, exportTab, savedTabs))} aria-label={tr('Report views')}
           variant="scrollable" scrollButtons={false}>
           <Tab value="summary" label={tr('Summary')} id="report-tab-summary" aria-controls="report-panel-summary" />
           {commentaryPanel && <Tab value="commentary" label={tr('Commentary')} id="report-tab-commentary" aria-controls="report-panel-commentary" />}
           <Tab value="details" label={tr('Details')} id="report-tab-details" aria-controls="report-panel-details" />
-          {exportTab && <Tab value="export" label={tr('Export')} id="report-tab-export" aria-controls="report-panel-export" />}
+          <Tab value="export" label={tr('Export')} id="report-tab-export" aria-controls="report-panel-export" />
           {sharingPanel && <Tab value="sharing" label={tr('Sharing')} id="report-tab-sharing" aria-controls="report-panel-sharing" />}
         </Tabs>
-      </Box>
-      {exportPointer}
+      </Box>}
 
       <Box role="tabpanel" id="report-panel-summary" aria-labelledby="report-tab-summary" hidden={tab !== 'summary'}>
         {tab === 'summary' && (
@@ -133,6 +132,7 @@ export function ReportTabs({
           {tab === 'sharing' && sharingPanel}
         </Box>
       )}
+      {exportPointer}
     </>
   );
 }

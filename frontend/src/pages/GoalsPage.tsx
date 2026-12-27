@@ -120,11 +120,11 @@ export function GoalsPage() {
   // empty. Goals without a target date drop out while a bound is set.
   const list = useListAddress({
     visionAreaId: idOf(visionAreas), dreamId: idOf(dreams), status: oneOf(statusOptions.map((option) => option.value)), priority: oneOf(priorityLabels), letterRank: isLetter,
-    targetFrom: isDate, targetTo: isDate, overdue: isFlag, moonshot: isFlag,
+    targetFrom: isDate, targetTo: isDate, overdue: isFlag, moonshot: isFlag, noTarget: isFlag,
   });
   const {
     visionAreaId: filterVisionAreaId, dreamId: filterDreamId, status: filterStatus, priority: filterPriority, letterRank: filterLetterRank,
-    targetFrom: filterTargetFrom, targetTo: filterTargetTo, overdue: filterOverdueOnly, moonshot: filterMoonshotOnly,
+    targetFrom: filterTargetFrom, targetTo: filterTargetTo, overdue: filterOverdueOnly, moonshot: filterMoonshotOnly, noTarget: filterNoTargetOnly,
   } = list.filters;
   const [quickParentId, setQuickParentId] = useState('');
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
@@ -296,6 +296,10 @@ export function GoalsPage() {
       return false;
     }
     if (filterMoonshotOnly && !goal.moonshot) {
+      return false;
+    }
+    // V125 (FR-125-37): goals still open that the report cannot check against time.
+    if (filterNoTargetOnly && (targetLoaded || goal.status === 'COMPLETED')) {
       return false;
     }
     // Target-date range: string compare is safe because targetDate is ISO yyyy-MM-dd.
@@ -656,6 +660,7 @@ export function GoalsPage() {
           { key: 'targetFrom', label: tr('Target from'), kind: 'date' },
           { key: 'targetTo', label: tr('Target to'), kind: 'date' },
           { key: 'overdue', label: tr('Overdue only'), kind: 'flag' },
+          { key: 'noTarget', label: tr('Open, no target date'), kind: 'flag' },
           { key: 'moonshot', label: tr('Moonshots only'), kind: 'flag' },
         ]}
         view={(

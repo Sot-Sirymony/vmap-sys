@@ -17,6 +17,26 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 125.0.0 — The Management Report as an executive dashboard (in build)
+
+Implements [BRD 125.0.0](BRD%20Sprint%202/BRD_VMS_v125.md), with option A of D-125-1 to D-125-8. No migration.
+
+- **Right date.** "Due by" is the report's date plus 14 days in every time zone. East of UTC it was one day early.
+- **At risk and Off track look different.** Goal health has its own colours: green, amber, red, blue for done and grey for
+  done with open work, each with its icon and word, in the list, the table and the bars.
+- **Goals without a target date** are named in the summary, because their progress cannot be checked against time. The
+  owner gets a link; the Goals page has the filter **Open, no target date** for it.
+- **A new Summary.** A summary card with a headline ("1 of 3 goals is off track") and the goals by health, five key
+  numbers, what needs attention beside goal health, one card for the period, then the goals. On a phone what needs
+  attention comes before the numbers. The headline is written once on the server, so the page and the files say the same.
+- **Summary / Details** is a switch on the line that says what the report covers. **Charts** open under the period.
+  **Health definitions** open in a window. Goal details can show one goal.
+- **Prepare a report** is the page's only solid button. It opens **Review before sharing**: the report as a reader sees it,
+  from the figures on the page. Nothing is saved before **Continue**. A report in progress with the same scope, period
+  and filters is offered first.
+- **Clean paper.** Printing the page or the review window gives the report on white, upright, with every goal and nothing
+  to press. A print of the window says on each sheet that the figures are not fixed.
+
 ## 124.0.0 — The Timeline as a planning calendar (being built)
 
 Implements [BRD 124.0.0](BRD%20Sprint%202/BRD_VMS_v124.md), with option A of D-124-1 to D-124-8. No migration, no API
