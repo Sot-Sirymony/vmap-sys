@@ -29,7 +29,10 @@ import { listSteps } from '../../api/stepApi';
 import { listTasks } from '../../api/taskApi';
 import { createFollowUp } from '../../api/followUpApi';
 import { useToast } from '../../context/ToastContext';
-import { tr } from '../../i18n/translate';
+import { tr, translate } from '../../i18n/translate';
+import { useMessageLanguage } from '../../hooks/useMessageLanguage';
+import { MessageLanguageSwitch } from '../common/MessageLanguageSwitch';
+import { SendButtons } from '../support/SendButtons';
 import { obstacleTypeHint } from '../../utils/obstacleTypeHints';
 import type {
   CommunicationStatus, GetHelpAnswer, GetHelpRuleResult, Goal, Helper, HelperKind, HelperMatches, Obstacle, ObstacleHelperLink,
@@ -41,6 +44,11 @@ import { DEFAULT_KIND, HELPER_KINDS, HELPER_KIND_LABELS, kindCanBePartner } from
 import { localDateIso, personNow } from '../../utils/localDate';
 import { helperLinkRequest, obstacleToRequest } from '../../utils/obstacleRequest';
 import { FormError } from '../common/FormError';
+import { DraftRestoreBar } from '../common/DraftRestoreBar';
+import { useFormDraft } from '../../hooks/useFormDraft';
+import { LoadFailed } from '../common/LoadFailed';
+import { Loading } from '../common/Loading';
+import { showDay } from '../support/storyLine';
 import { Button } from '../common/Button';
 import { HelperActionDialog } from './HelperAction';
 import { MAX_HELPERS } from './ObstacleHelperPicker';
@@ -53,8 +61,8 @@ import { PlaceLink } from '../in-place/PlaceLink';
 const OBSTACLE_TYPES = Object.keys(obstacleTypeLabels) as ObstacleType[];
 const SEVERITIES = Object.keys(severityLabels) as Severity[];
 
-/** Q-39-1: the follow-up is three days out unless the participant changes it. */
-const FOLLOW_UP_DAYS = 3;
+/** V106 (D-106-4): the follow-up is a week out unless the participant changes it. */
+const FOLLOW_UP_DAYS = 7;
 
 /** The four steps of D-39-1, then the summary (D-39-7). */
 type Stage = 0 | 1 | 2 | 3 | 4;
@@ -141,6 +149,9 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
   // Step 2: who or what can help.
   const [matches, setMatches] = useState<HelperMatches | null>(null);
   const [allHelpers, setAllHelpers] = useState<Helper[]>([]);
+  // V106 (FR-106-30): "No helpers yet" shows only when the server answered with none.
+  const [peopleState, setPeopleState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [peopleAttempt, setPeopleAttempt] = useState(0);
   const [pickedHelpers, setPickedHelpers] = useState<number[]>([]);
   const [pickedPartners, setPickedPartners] = useState<number[]>([]);
   const [created, setCreated] = useState<Helper[]>([]);
@@ -158,10 +169,31 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
   const [body, setBody] = useState('');
   const [bodyEdited, setBodyEdited] = useState(false);
   const [followUpDate, setFollowUpDate] = useState(followUpDefault());
-  // V42 (D-42-6, Q-42-2): a follow-up date becomes a task unless the participant unticks this.
-  const [addFollowUpTask, setAddFollowUpTask] = useState(true);
+  // V106 (D-106-5): the follow-up task is offered unticked, so one request has one reminder.
+  const [addFollowUpTask, setAddFollowUpTask] = useState(false);
+  // V106 (FR-106-33): the message's own language.
+  const { language, say, choose } = useMessageLanguage();
+  const [left, setLeft] = useState(false);
   const [messageStatus, setMessageStatus] = useState<CommunicationStatus>('DRAFT');
   const [acting, setActing] = useState(false);
+
+  // V106 (FR-106-29): unsaved text is kept for this tab, for this obstacle and person.
+  const where = startObstacle ? `obstacle-${startObstacle.id}` : fromTask ? `task-${fromTask.id}` : fromStep ? `step-${fromStep.id}` : 'new';
+  const [subjectTyped, setSubjectTyped] = useState(false);
+  const blockerDraft = useFormDraft({
+    name: 'get-help-blocker', id: where, open: !startObstacle && stage === 0, values: { title, description },
+    onRestore: (kept) => { setTitle(kept.title); setDescription(kept.description); },
+  });
+  const requestDraft = useFormDraft({
+    name: `get-help-${where}`, id: queue[current]?.helperId ?? null, open: stage === 2 && Boolean(queue[current]),
+    values: { request, subject: subjectTyped ? subject : '', body: bodyEdited ? body : '' },
+    onRestore: (kept) => {
+      setRequest(kept.request);
+      if (kept.subject) { setSubject(kept.subject); setSubjectTyped(true); }
+      if (kept.body) { setBody(kept.body); setBodyEdited(true); }
+    },
+  });
+  const offeredDraft = stage === 0 ? blockerDraft : stage === 2 ? requestDraft : null;
 
   const obstacle = saved.obstacle;
   const obstacleTitle = obstacle?.title ?? title;
@@ -186,9 +218,15 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
     if (stage !== 1) {
       return;
     }
-    getHelperMatches(token, obstacleType, obstacle?.id ?? null).then(setMatches).catch(() => setMatches(null));
-    listHelpers(token, { size: 500 }).then((page) => setAllHelpers(page.content)).catch(() => setAllHelpers([]));
-  }, [token, stage, obstacleType, obstacle?.id]);
+    setPeopleState('loading');
+    Promise.all([getHelperMatches(token, obstacleType, obstacle?.id ?? null), listHelpers(token, { size: 500 })])
+      .then(([found, page]) => {
+        setMatches(found);
+        setAllHelpers(page.content);
+        setPeopleState('ready');
+      })
+      .catch(() => setPeopleState('failed'));
+  }, [token, stage, obstacleType, obstacle?.id, peopleAttempt]);
 
   // Step 3 fills the message for a helper who stands for a partner. It starts
   // afresh only when the helper changes, so Back from step 4 keeps the edits.
@@ -200,7 +238,9 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
       return;
     }
     getPartner(token, linkPartnerId).then(setPartner).catch(() => setPartner(null));
-    setSubject(tr('Could you help with {title}?', { title: obstacleTitle }));
+    setSubject(say('Could you help with {title}?', { title: obstacleTitle }));
+    setLeft(false);
+    setSubjectTyped(false);
     setRequest('');
     setBodyEdited(false);
     setFollowUpDate(followUpDefault());
@@ -238,13 +278,16 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
     }
     setBody(generateMessageBody({
       recipient: partner?.name ?? link.name,
-      purpose: tr('Help with: {title}', { title: obstacleTitle }),
+      // V106 (FR-106-34): a whole sentence, not "I am working on Help with: ...".
+      hook: say('I am stuck on this: {title}.', { title: obstacleTitle }),
+      purpose: '',
       problem: obstacle?.description ?? '',
       request,
       wordPicture: '', objectionsAndAnswers: '', socialProof: '', valueComparison: '',
-      expectedOutcome: '', benefitToPartner: '', callToAction: '', hook: '',
-    }));
-  }, [stage, link, partner, request, bodyEdited, obstacleTitle, obstacle?.description]);
+      expectedOutcome: '', benefitToPartner: '', callToAction: '',
+    }, 'DEFAULT', language));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, link, partner, request, bodyEdited, obstacleTitle, obstacle?.description, language]);
 
   const goalTitle = useMemo(() => new Map(goals.map((goal) => [goal.id, goal.title])), [goals]);
   const stepTasks = tasks.filter((task) => String(task.stepId) === stepId);
@@ -500,6 +543,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
         result = await updateObstacle(token, fresh.id,
           obstacleToRequest(fresh, [...(fresh.helpers ?? []).map(helperLinkRequest), ...newLinks]));
       } else {
+        blockerDraft.saving()();
         result = await createObstacle(token, {
           title: title.trim(), obstacleType, severity, status: 'OPEN',
           relatedStepId: stepId ? Number(stepId) : undefined,
@@ -597,6 +641,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
           }
         }
       }
+      requestDraft.saving()();
       rememberSaved({
         obstacle: latest,
         messages: [...saved.messages, { id: message.id, subject: message.subject || tr('(No subject)'), sent, name: link.name }],
@@ -647,6 +692,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
           </Typography>
         ))}
         {stage < 4 && <Typography variant="h6" component="h2">{stepNames[activeStep]}</Typography>}
+        {offeredDraft?.offered && <DraftRestoreBar onRestore={offeredDraft.restore} onDiscard={offeredDraft.discard} />}
         {linkedNote && <Alert severity="info" role="status">{linkedNote}</Alert>}
         {assistant.crisis && <Alert severity="info" role="alert" sx={{ whiteSpace: 'pre-wrap' }}>{assistant.crisis}</Alert>}
         {assistant.error && <Alert severity="warning">{assistant.error}</Alert>}
@@ -756,7 +802,11 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
             )}
             <Box component="section" aria-label={tr('Your helpers')}>
               <Typography variant="subtitle2" component="h3">{tr('Your helpers')}</Typography>
-              {suggestedHelpers.length === 0 && (
+              {peopleState === 'loading' && <Loading />}
+              {peopleState === 'failed' && (
+                <LoadFailed text={tr('Could not load your helpers.')} onRetry={() => setPeopleAttempt((count) => count + 1)} />
+              )}
+              {peopleState === 'ready' && suggestedHelpers.length === 0 && (
                 <Typography variant="body2" color="text.secondary">{tr('No helpers yet. Add one below.')}</Typography>
               )}
               {suggestedHelpers.map((helper) => (
@@ -841,12 +891,26 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
                   <FormControlLabel label={tr('Keep as is')}
                     control={<Checkbox checked={keepAsIs} onChange={(event) => setKeepAsIs(event.target.checked)} />} />
                 )}
-                <TextField label={tr('Subject')} value={subject} onChange={(event) => setSubject(event.target.value)}
+                <MessageLanguageSwitch value={language} edited={bodyEdited}
+                  onChange={(next, rewrite) => {
+                    void choose(next).then(() => {
+                      if (!rewrite) return;
+                      setSubject(translate(next, 'Could you help with {title}?', { title: obstacleTitle }));
+                      setBodyEdited(false);
+                    });
+                  }} />
+                <TextField label={tr('Subject')} value={subject} onChange={(event) => { setSubject(event.target.value); setSubjectTyped(true); }}
                   slotProps={{ htmlInput: { maxLength: 220 } }} />
                 <TextField label={tr('Message')} value={body} multiline minRows={6} inputRef={bodyRef}
                   onChange={(event) => { setBody(event.target.value); setBodyEdited(true); }}
                   slotProps={{ htmlInput: { maxLength: 6000 } }}
                   helperText={bodyEdited ? '' : tr('Written for you from your request. Edit it as you like.')} />
+                {/* V106 (FR-106-25): the same ways to take the message out; it is marked sent on the next step. */}
+                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                  <SendButtons subject={subject} body={body} email={partner?.email} onError={setError}
+                    onLeft={() => { setError(''); setLeft(true); }} />
+                </Box>
+                {left && <Alert severity="success">{tr('Send it, then say on the next step that you have sent it.')}</Alert>}
               </>
             ) : (
               <>
@@ -880,7 +944,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
               helperText={tr('You will see it on your follow-ups from this day.')} />
             <FormControlLabel
               control={<Checkbox checked={addFollowUpTask} onChange={(event) => setAddFollowUpTask(event.target.checked)} />}
-              label={tr('Add a follow-up task on {date}', { date: followUpDate })}
+              label={tr('Add a follow-up task on {date}', { date: showDay(followUpDate) })}
             />
             <SuggestButton assistant={assistant} mode="FOLLOW_UP" label={tr('Suggest a date')} onClick={() => void suggestFollowUp()} />
             {followAnswer?.followUp && (
@@ -938,7 +1002,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
               )}
               {saved.messages.map((message) => (
                 <li key={message.id}>
-                  <Link component={PlaceLink} to={`/communication/${message.id}`} onClick={onClose}>
+                  <Link component={PlaceLink} to={`/communication?open=${message.id}&openKind=message`} onClick={onClose}>
                     {tr('Message to {name}: {subject}', { name: message.name, subject: message.subject })}
                   </Link>
                   {' · '}{message.sent ? tr('Sent') : tr('Draft')}
@@ -947,7 +1011,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
               {(saved.followUps ?? []).map((followUp) => (
                 <li key={followUp.taskId}>
                   <Link component={PlaceLink} to={`/tasks/${followUp.taskId}`} onClick={onClose}>
-                    {tr('Follow-up task: {title}, due {date}', { title: followUp.title, date: followUp.date })}
+                    {tr('Follow-up task: {title}, due {date}', { title: followUp.title, date: showDay(followUp.date) })}
                   </Link>
                 </li>
               ))}

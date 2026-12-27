@@ -1,17 +1,19 @@
-import { tr } from '../i18n/translate';
+import { currentLanguage, tr, translate } from '../i18n/translate';
+import type { Language } from '../i18n/translate';
 
 /**
  * V15 (AH-FR-50, AH-FR-65): the program's follow-up and thank-you templates,
  * used when AI is off. They only fill a new message; the participant edits and
  * saves it.
  */
-export function followUpTemplate(name: string, subject: string, request: string): string {
+export function followUpTemplate(name: string, subject: string, request: string, language: Language = currentLanguage()): string {
+  const say = (text: string, values?: Record<string, string>) => translate(language, text, values);
   return [
-    tr('Dear {name},', { name: name || tr('there') }),
-    tr('I hope you are well. I am following up on my message about "{subject}".', { subject: subject || tr('my request') }),
-    request ? tr('I had asked whether you could help with: {request}', { request }) : '',
-    tr('I know you are busy, so even a short reply or a 15-minute call would help. Thank you for considering it.'),
-    tr('Best regards'),
+    say('Dear {name},', { name: name || say('there') }),
+    say('I hope you are well. I am following up on my message about "{subject}".', { subject: subject || say('my request') }),
+    request ? say('I had asked whether you could help with: {request}', { request }) : '',
+    say('I know you are busy, so even a short reply or a 15-minute call would help. Thank you for considering it.'),
+    say('Best regards'),
   ].filter(Boolean).join('\n\n');
 }
 

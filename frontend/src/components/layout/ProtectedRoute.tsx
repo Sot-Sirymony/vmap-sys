@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../../context/AuthContext';
 import { Loading } from '../common/Loading';
+import { tr } from '../../i18n/translate';
+import { AuthLayout } from '../../layouts/AuthLayout';
 import { needsLoadForLanguage } from '../../i18n/languageChoice';
 import { rememberConnectRequest } from '../../utils/connectRequest';
 import { browser } from '../../utils/release';
@@ -14,13 +16,23 @@ function LoadInLanguage() {
 
 /** `frameFirst`: the child shows its own frame while the session is renewed, and holds the page back itself. */
 export function ProtectedRoute({ frameFirst = false }: Readonly<{ frameFirst?: boolean }>) {
-  const { isAuthenticated, sessionExpired, restoring } = useAuth();
+  const { isAuthenticated, sessionExpired, restoring, unreachable, tryAgain } = useAuth();
   const location = useLocation();
 
   // V10: the access token is renewed from the stored session as the app
   // opens; wait for it rather than sending a signed-in user to the login page.
   if (restoring) {
     return frameFirst ? <Outlet /> : <Loading />;
+  }
+
+  // V114 (FR-114-25): the session is kept, so the sign-in form would be wrong.
+  if (unreachable) {
+    return (
+      <AuthLayout>
+        <p className="auth-status-text" role="status">{tr('Vision Map cannot be reached. You are still signed in on this device.')}</p>
+        <button className="auth-submit" type="button" onClick={tryAgain}>{tr('Try again')}</button>
+      </AuthLayout>
+    );
   }
 
   if (!isAuthenticated) {

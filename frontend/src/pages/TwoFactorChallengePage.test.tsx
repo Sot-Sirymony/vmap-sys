@@ -1,3 +1,4 @@
+import { Route, Routes, useLocation } from 'react-router';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -69,6 +70,21 @@ describe('TwoFactorChallengePage', () => {
     await userEvent.type(screen.getByLabelText('6-digit code'), '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(currentLocation()).toBe('/login'));
+  });
+
+  it('keeps the wanted page and "Remember me" when the step ended, for the sign-in after it (V114 FR-114-24)', async () => {
+    vi.mocked(twoFactorApi.verifySignIn).mockRejectedValue(new ApiError('This sign-in step has ended.', 410, 'TWO_FACTOR_ENDED'));
+    function WhatCame() {
+      return <p>{JSON.stringify(useLocation().state)}</p>;
+    }
+    renderPage(<Routes>
+      <Route path="/login" element={<WhatCame />} />
+      <Route path="*" element={<TwoFactorChallengePage />} />
+    </Routes>, { route: '/sign-in/two-factor', state: { challenge: totp, from: '/goals/5', remember: false } });
+    await userEvent.type(screen.getByLabelText('6-digit code'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    const came = await screen.findByText(/That sign-in step ended/);
+    expect(JSON.parse(came.textContent ?? '')).toMatchObject({ from: '/goals/5', remember: false });
   });
 
   it('for the email method shows where the code went, and offers a recovery code when email is down', () => {

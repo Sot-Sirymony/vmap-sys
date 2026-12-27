@@ -60,5 +60,7 @@ export function inPlaceTarget(to: string): InPlaceTarget | null {
     return id !== null && keys.length === 0 ? { type: 'record', kind, id } : null;
   }
   const open = asId(url.searchParams.get('open'));
-  return open !== null && keys.length === 1 ? { type: 'record', kind, id: open } : null;
+  // V106 (FR-106-27): `?open=5&openKind=message` names the same record as `?open=5`.
+  const named = keys.length === 1 || (keys.length === 2 && url.searchParams.get('openKind') === kind);
+  return open !== null && named ? { type: 'record', kind, id: open } : null;
 }

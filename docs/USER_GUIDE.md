@@ -2607,6 +2607,12 @@ Coach, Close the day and Plan my day offer back what you had written or picked i
   or choose it in **Account**.
 - Emails about your password and your account come in that language.
 - **Admins:** in **Add user** choose the **Language of the email**. Not sure? Leave **English and Khmer**.
+- **Forgot password?** keeps the address you typed. When a link in an email is too old, the page says so and gives you the way to
+  a new one.
+- When Vision Map cannot be reached, you stay signed in on your device. Wait, or press **Try again**.
+- When you connect Claude and have to sign in or make an account first, VMS brings you back to **Allow Claude?** by itself. Wrong
+  account? Press **Use another account** there. Answer within 10 minutes; after that, choose Connect again in Claude.
+- **Use VMS in Claude** has examples to copy: press **Copy** and paste into Claude.
 
 ## Roadmap (V128)
 
@@ -2637,3 +2643,15 @@ The page is for reading. Add and order goals and steps on the Vision Map.
   same, and one with nothing under it yet counts with its own number, so a new goal pulls the dream down until it has steps.
 - **Type a percentage yourself:** press **Type my own** (the pencil in a row). It is then marked **Typed**; press that to see
   the worked-out number and to go back to it with **Use 45%**.
+
+
+
+## Getting help from other people (V106)
+
+- **Ask:** on a blocked task or step press **Get help**. Say what is blocking you if asked, choose a person (or
+  **Someone new**), then **Copy message**, **Open in email** or **Share**. Send it yourself, then press **Mark as sent**.
+  VMS sends nothing.
+- **Language:** choose **English** or **ខ្មែរ** above the message.
+- **When they answer:** press **They answered**, then **Will help**, **Not now** or **Cannot help**. **Undo** takes it back.
+- **Follow up:** Today shows one line when a follow-up is due. **Write follow-up** saves nothing until you copy it, save it
+  as a draft or mark it as sent.

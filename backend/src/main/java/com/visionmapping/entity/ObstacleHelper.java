@@ -51,6 +51,10 @@ public class ObstacleHelper extends BaseAuditableEntity {
     @Column(name = "asked_on")
     private java.time.LocalDate askedOn;
 
+    /** V106 (FR-106-04): the date chosen with "Not now" for a request that has no message. */
+    @Column(name = "follow_up_date")
+    private java.time.LocalDate followUpDate;
+
     /** V38.9: the task made to act on this help, if any. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "action_task_id")
@@ -92,6 +96,7 @@ public class ObstacleHelper extends BaseAuditableEntity {
     void stampAskedOn() {
         if (helpStatus != HelpStatus.ASKED) {
             askedOn = null;
+            followUpDate = null;
         } else if (askedOn == null) {
             // The base entity has just stamped this change; its day is the day the helper was asked.
             askedOn = java.time.LocalDate.ofInstant(getUpdatedAt(), zoneOfOwner());

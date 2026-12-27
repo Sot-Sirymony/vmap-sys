@@ -15,9 +15,11 @@ import com.visionmapping.entity.Partner;
 import com.visionmapping.entity.enums.CommunicationStatus;
 import com.visionmapping.entity.enums.HelpStatus;
 import com.visionmapping.entity.enums.PartnerStatus;
+import com.visionmapping.entity.enums.SnoozeRecordType;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.mapper.VisionMappingMapper;
 import com.visionmapping.repository.CommunicationMessageRepository;
+import com.visionmapping.repository.FollowUpSnoozeRepository;
 import com.visionmapping.service.support.EntityLookup;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -33,7 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
  * V48: sending a message from the user's own email app, and following it up.
  *
  * <ul>
- *   <li>FR-48-12, "I sent it": a Draft becomes Sent with a follow-up date (3 days from today unless
+ *   <li>FR-48-12, "I sent it": a Draft becomes Sent with a follow-up date (7 days from today unless
  *       given, as Get help step 4); the helper it asks on its obstacle goes from To ask to Asked; a
  *       To contact partner becomes Contacted, the same moves V38.12 makes. Each change is returned so
  *       the app can name it (FR-48-14), with what Undo needs.</li>
@@ -52,13 +54,14 @@ public class MessageSendService {
     static final String ONLY_DRAFTS = "Only a draft can be marked sent.";
     static final String NOT_SENT = "This message is no longer marked sent, so there is nothing to undo.";
     static final String FOLLOW_UP_IN_PAST = "Choose a follow-up date from today on.";
-    /** FR-48-12: the default follow-up, as in Get help step 4. */
-    static final int FOLLOW_UP_DAYS = 3;
+    /** V106 (D-106-4): the default follow-up, the same on every page. */
+    static final int FOLLOW_UP_DAYS = com.visionmapping.service.support.WaitingRequests.FOLLOW_UP_DAYS;
 
     private final EntityLookup lookup;
     private final VisionMappingMapper mapper;
     private final CommunicationMessageRepository messageRepository;
     private final Clock personClock;
+    private final FollowUpSnoozeRepository snoozeRepository;
 
     /** FR-48-12: marks a Draft as Sent and moves its helper and partner on. */
     public MessageSentResponse markSent(Long messageId, @Nullable MessageSentRequest request) {
@@ -67,8 +70,10 @@ public class MessageSendService {
             throw new BusinessRuleException(ONLY_DRAFTS);
         }
         LocalDate today = LocalDate.now(personClock);
-        LocalDate followUp = request == null || request.followUpDate() == null ? today.plusDays(FOLLOW_UP_DAYS) : request.followUpDate();
-        if (followUp.isBefore(today)) {
+        boolean noFollowUp = request != null && Boolean.TRUE.equals(request.noFollowUp());
+        LocalDate chosen = request == null ? null : request.followUpDate();
+        LocalDate followUp = noFollowUp ? null : chosen == null ? today.plusDays(FOLLOW_UP_DAYS) : chosen;
+        if (followUp != null && followUp.isBefore(today)) {
             throw new BusinessRuleException(FOLLOW_UP_IN_PAST);
         }
         List<Change> changes = new ArrayList<>();
@@ -76,17 +81,24 @@ public class MessageSendService {
         message.setStatus(CommunicationStatus.SENT);
         message.setSentOn(today);
         message.setFollowUpDate(followUp);
+        message.setNoFollowUp(noFollowUp);
         changes.add(new Change("MESSAGE", message.getId(), message.getSubject(), CommunicationStatus.DRAFT.name(),
                 CommunicationStatus.SENT.name()));
 
         ObstacleHelper link = helperLinkOf(message);
         HelpStatus previousHelp = null;
-        if (link != null && link.getHelpStatus() == HelpStatus.TO_ASK) {
+        if (link != null && (link.getHelpStatus() == HelpStatus.TO_ASK || link.getHelpStatus() == HelpStatus.CANNOT_HELP)) {
             previousHelp = link.getHelpStatus();
             link.setHelpStatus(HelpStatus.ASKED);
             link.setAskedOn(today);
             changes.add(new Change("HELPER", link.getHelper().getId(), displayName(link.getHelper()), previousHelp.name(),
                     HelpStatus.ASKED.name()));
+        }
+
+        if (link != null && link.getId() != null) {
+            // V106: a new message restarts the wait, so an older snooze of this request no longer counts.
+            snoozeRepository.findByUser_IdAndRecordTypeAndRecordId(lookup.userId(), SnoozeRecordType.HELPER_LINK, link.getId())
+                    .ifPresent(snoozeRepository::delete);
         }
 
         Partner partner = message.getPartner();

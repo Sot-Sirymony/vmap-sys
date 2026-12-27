@@ -1,3 +1,4 @@
+import { listCommunicationMessages } from '../api/communicationApi';
 import { listFollowUps } from '../api/followUpApi';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -40,9 +41,10 @@ vi.mock('../api/cohortApi', () => ({ listMyCoachComments: vi.fn() }));
 vi.mock('../api/blockApi', () => ({ markBlocked: vi.fn() }));
 vi.mock('../api/obstacleApi', () => ({ getObstacle: vi.fn(), archiveObstacle: vi.fn() }));
 vi.mock('../api/reviewApi', () => ({ createReview: vi.fn(), getReview: vi.fn(), updateReview: vi.fn() }));
-vi.mock('../components/obstacles/GetHelpDialog', () => ({
-  GetHelpDialog: ({ obstacle }: { obstacle: { obstacleType: string } }) => <div data-testid="get-help">Get help for {obstacle.obstacleType}</div>,
+vi.mock('../components/obstacles/GetHelpWindow', () => ({
+  GetHelpWindow: ({ obstacle }: { obstacle: { obstacleType: string } }) => <div data-testid="get-help">Get help for {obstacle.obstacleType}</div>,
 }));
+vi.mock('../api/communicationApi', () => ({ listCommunicationMessages: vi.fn() }));
 vi.mock('../components/ai/NextStepCard', () => ({
   NextStepCard: ({ onPick }: { onPick: (kind: string, id: number) => void }) => (
     <button type="button" onClick={() => onPick('TASK', 7)}>Pick Call the bank</button>
@@ -315,9 +317,10 @@ describe('TodayPage (V52)', () => {
   });
 
   /** Marks "Call the bank" as blocked on Today, then presses Undo. */
-  async function blockThenUndo(obstacleCreated: boolean) {
+  async function blockThenUndo(obstacleCreated: boolean, helpers: unknown[] = []) {
+    vi.mocked(listCommunicationMessages).mockResolvedValue({ totalElements: 0 } as never);
     vi.mocked(markBlocked).mockResolvedValue({ itemType: 'TASK', itemId: 7, obstacleId: 55, obstacleCreated });
-    vi.mocked(getObstacle).mockRejectedValue(new Error('not needed here'));
+    vi.mocked(getObstacle).mockResolvedValue({ id: 55, title: 'No guarantor', obstacleType: 'PARTNER', helpers } as never);
     vi.mocked(archiveObstacle).mockResolvedValue(undefined);
     const open = { id: 7, stepId: 2, title: 'Call the bank', status: 'NOT_STARTED', progressPercent: 40 } as TaskItem;
     vi.mocked(getTask).mockResolvedValueOnce(open).mockResolvedValue({ ...open, status: 'BLOCKED', blockerReason: 'No guarantor' });
@@ -340,6 +343,12 @@ describe('TodayPage (V52)', () => {
 
   it("Undo of I'm blocked keeps an obstacle that was there before", async () => {
     await blockThenUndo(false);
+    expect(await screen.findByText('Undone: Call the bank')).toBeInTheDocument();
+    expect(archiveObstacle).not.toHaveBeenCalled();
+  });
+
+  it("Undo of I'm blocked keeps an obstacle that has a request on it by now (V106 FR-106-20)", async () => {
+    await blockThenUndo(true, [{ helperId: 8 }]);
     expect(await screen.findByText('Undone: Call the bank')).toBeInTheDocument();
     expect(archiveObstacle).not.toHaveBeenCalled();
   });

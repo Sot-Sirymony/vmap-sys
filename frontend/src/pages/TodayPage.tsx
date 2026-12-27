@@ -1,3 +1,4 @@
+import { listCommunicationMessages } from '../api/communicationApi';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import Alert from '@mui/material/Alert';
@@ -32,7 +33,8 @@ import { CoachCommentsCard } from '../components/common/CoachCommentsCard';
 import { NextStepCard } from '../components/ai/NextStepCard';
 import { SlippingStepsCard } from '../components/ai/SlippingStepsCard';
 import { MarkBlockedDialog } from '../components/ai/MarkBlockedDialog';
-import { GetHelpDialog } from '../components/obstacles/GetHelpDialog';
+import { GetHelpWindow } from '../components/obstacles/GetHelpWindow';
+import { DueRequestsLine } from '../components/today/DueRequestsLine';
 import { usePlanRecordDrawer } from '../components/record-detail/usePlanRecordDrawer';
 import { AddToTodayDialog } from '../components/today/AddToTodayDialog';
 import { AlsoToday } from '../components/today/AlsoToday';
@@ -146,7 +148,11 @@ export function TodayPage() {
         void day.load();
         return;
       }
-      archiveObstacle(token, obstacleId).catch(() => showToast(tr('Unable to undo this.'), { kind: 'error' })).finally(() => void day.load());
+      // V106 (FR-106-20): an obstacle with a request on it stays, so the request is not lost.
+      Promise.all([getObstacle(token, obstacleId), listCommunicationMessages(token, 0, 1, false, undefined, undefined, { obstacleId })])
+        .then(([made, messages]) => ((made.helpers?.length ?? 0) > 0 || messages.totalElements > 0
+          ? undefined : archiveObstacle(token, obstacleId)))
+        .catch(() => showToast(tr('Unable to undo this.'), { kind: 'error' })).finally(() => void day.load());
     });
   }
   const [helpWith, setHelpWith] = useState<Obstacle | null>(null);
@@ -563,6 +569,9 @@ export function TodayPage() {
             </CardContent>
           </Card>
 
+          {/* V106 (FR-106-17): the requests that are due, as one line. */}
+          {!isNew && token && <DueRequestsLine token={token} />}
+
           {!isNew && shows('ALSO_TODAY') && <AlsoToday
             followUps={followUpsDue}
             reminders={plan.streamlineReminders ?? []}
@@ -641,7 +650,7 @@ export function TodayPage() {
         />
       )}
       {(helpTask || helpStep) && token && (
-        <GetHelpDialog token={token} fromTask={helpTask} fromStep={helpStep} defaultOwner={user?.fullName ?? ''}
+        <GetHelpWindow token={token} fromTask={helpTask} fromStep={helpStep} defaultOwner={user?.fullName ?? ''}
           onClose={() => {
             setHelpTask(null);
             setHelpStep(null);
@@ -656,7 +665,7 @@ export function TodayPage() {
           }} />
       )}
       {helpWith && token && (
-        <GetHelpDialog token={token} obstacle={helpWith} defaultOwner={user?.fullName ?? ''}
+        <GetHelpWindow token={token} obstacle={helpWith} defaultOwner={user?.fullName ?? ''}
           onClose={() => setHelpWith(null)} onChanged={() => void day.load()} />
       )}
       {movingItem && token && (

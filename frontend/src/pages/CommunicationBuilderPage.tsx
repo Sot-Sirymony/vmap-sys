@@ -41,6 +41,9 @@ import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { JourneyActions } from '../components/support/JourneyHeader';
 import { useSupportDrawer } from '../components/support/useSupportDrawer';
 import { showDay } from '../components/support/storyLine';
+import { useAnswerDialog } from '../components/support/useAnswerDialog';
+import { requestFrom } from '../utils/messageRequest';
+import { getObstacle } from '../api/obstacleApi';
 import { useSentUndo } from '../components/support/useSentUndo';
 import { useAuth } from '../context/AuthContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
@@ -91,6 +94,7 @@ export function CommunicationBuilderPage() {
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   // The message in the form was a draft when it was opened, and what marking it as sent changed.
   const editingDraft = useRef(false);
+  const statusOnOpen = useRef<CommunicationStatus | null>(null);
   const justSent = useRef<MessageSentResult | null>(null);
   // A new message that was saved but could not be marked as sent: saving again changes it, and makes no second one.
   const unfinishedId = useRef<number | null>(null);
@@ -124,7 +128,17 @@ export function CommunicationBuilderPage() {
     },
     update: (currentToken, id, request) => {
       const save = (next: CommunicationMessageRequest) => updateCommunicationMessage(currentToken, id, next);
-      return editingDraft.current && request.status === 'SENT' ? saveAsSent(request, save) : save(request);
+      if (editingDraft.current && request.status === 'SENT') {
+        return saveAsSent(request, save);
+      }
+      // FR-106-09: asked only when this save is what changed the status.
+      const changed = statusOnOpen.current !== request.status;
+      return save(request).then((saved) => {
+        if (changed) {
+          void askForTheAnswer(saved);
+        }
+        return saved;
+      });
     },
     archive: archiveCommunicationMessage,
     permanentlyDelete: permanentlyDeleteCommunicationMessage,
@@ -165,6 +179,32 @@ export function CommunicationBuilderPage() {
     void crud.reload();
     setDueReload((count) => count + 1);
   });
+
+  // V106 (FR-106-01): "They answered" from the list, the board and the phone cards.
+  const answering = useAnswerDialog(token, () => {
+    void crud.reload();
+    setDueReload((count) => count + 1);
+  });
+
+  function answerAbout(message: CommunicationMessage, askOnce = false) {
+    answering.answer({
+      target: { messageId: message.id }, who: partnerName(message), about: message.subject, partnerId: message.partnerId,
+      obstacleId: message.relatedObstacleId, askOnce,
+    });
+  }
+
+  /** V106 (FR-106-09): Replied or Closed set by hand while the person is still Asked: ask once what they said. */
+  async function askForTheAnswer(message: CommunicationMessage) {
+    if (!token || !message.relatedObstacleId || (message.status !== 'REPLIED' && message.status !== 'CLOSED')) {
+      return;
+    }
+    const obstacle = await getObstacle(token, message.relatedObstacleId).catch(() => null);
+    const asked = obstacle?.helpers?.some((link) => link.helpStatus === 'ASKED'
+      && (message.relatedHelperId ? link.helperId === message.relatedHelperId : link.partnerId === message.partnerId));
+    if (asked) {
+      answerAbout(message, true);
+    }
+  }
 
   function stripParams(keys: string[]) {
     setSearchParams((current) => {
@@ -311,6 +351,7 @@ export function CommunicationBuilderPage() {
     crud.startEdit(message.id);
     unfinishedId.current = null;
     editingDraft.current = isOpenDraft(message);
+    statusOnOpen.current = message.status;
     form.load(message);
     setReturnToObstacle(null);
   }
@@ -343,7 +384,7 @@ export function CommunicationBuilderPage() {
         offerSentUndo(message.id, await markMessageSent(token, message.id, keptFollowUp(message.followUpDate)));
         setDueReload((count) => count + 1);
       } else {
-        await updateCommunicationMessage(token, message.id, requestFrom(message, nextStatus));
+        await askForTheAnswer(await updateCommunicationMessage(token, message.id, requestFrom(message, nextStatus)));
       }
       await crud.reload();
     } catch (moveError) {
@@ -363,9 +404,13 @@ export function CommunicationBuilderPage() {
         onDeletePermanently={() => crud.permanentlyDelete(message.id)}
         archived={message.archived}
         label={tr('Message actions')}
-        extraActions={actionIsOpen(message.action) ? [] : [
-          { label: tr('Add task'), onClick: () => setActing({ message, kind: 'TASK' }) },
-          { label: tr('Add step'), onClick: () => setActing({ message, kind: 'STEP' }) },
+        extraActions={[
+          ...(!message.archived && (message.status === 'SENT' || message.status === 'FOLLOWED_UP')
+            ? [{ label: tr('They answered'), onClick: () => answerAbout(message) }] : []),
+          ...(actionIsOpen(message.action) ? [] : [
+            { label: tr('Add task'), onClick: () => setActing({ message, kind: 'TASK' }) },
+            { label: tr('Add step'), onClick: () => setActing({ message, kind: 'STEP' }) },
+          ]),
         ]}
       />
       </>
@@ -578,6 +623,7 @@ export function CommunicationBuilderPage() {
       </>
       )}
       {drawer.drawer}
+      {answering.dialog}
       {acting && token && (
         <ActionDialog
           heading={tr('Take action on {subject}', { subject: subjectOf(acting.message) })}
@@ -610,38 +656,6 @@ const isOpenDraft = (message: CommunicationMessage) => message.status === 'DRAFT
 /** A follow-up date chosen earlier stays, unless it has passed; without one the server sets its usual date. */
 function keptFollowUp(date?: string | null): string | undefined {
   return date && date >= localDateIso() ? date : undefined;
-}
-
-/** The full update a board move sends (there is no status PATCH for messages). */
-function requestFrom(message: CommunicationMessage, status: CommunicationStatus): CommunicationMessageRequest {
-  return {
-    partnerId: message.partnerId,
-    relatedDreamId: message.relatedDreamId,
-    relatedGoalId: message.relatedGoalId,
-    relatedTaskId: message.relatedTaskId,
-    // The server clears these two when they are left out.
-    relatedObstacleId: message.relatedObstacleId,
-    relatedHelperId: message.relatedHelperId,
-    audience: message.audience,
-    purpose: message.purpose,
-    subject: message.subject,
-    hook: message.hook,
-    problem: message.problem,
-    request: message.request,
-    benefitToPartner: message.benefitToPartner,
-    wordPicture: message.wordPicture,
-    expectedOutcome: message.expectedOutcome,
-    objectionsAndAnswers: message.objectionsAndAnswers,
-    socialProof: message.socialProof,
-    valueComparison: message.valueComparison,
-    callToAction: message.callToAction,
-    messageBody: message.messageBody,
-    status,
-    followUpDate: message.followUpDate,
-    theirLoss: message.theirLoss ?? undefined,
-    myProof: message.myProof ?? undefined,
-    result: message.result ?? undefined,
-  };
 }
 
 /** V38.10: a first title for a message's action: send a draft, follow up a sent one. */
