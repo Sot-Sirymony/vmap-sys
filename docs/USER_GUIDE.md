@@ -2535,3 +2535,13 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
 - While a report is in progress you can take a **draft copy**. Links and your coach need a final report.
 - Copy a new link before you press **Done**: it is shown only once. **Stop** asks first, and a stopped link never opens again.
 - Someone who opens your report reads it in the language of the report and can change it at the top.
+
+## Getting help from other people (V106)
+
+- **Ask:** on a blocked task or step press **Get help**. Say what is blocking you if asked, choose a person (or
+  **Someone new**), then **Copy message**, **Open in email** or **Share**. Send it yourself, then press **Mark as sent**.
+  VMS sends nothing.
+- **Language:** choose **English** or **ខ្មែរ** above the message.
+- **When they answer:** press **They answered**, then **Will help**, **Not now** or **Cannot help**. **Undo** takes it back.
+- **Follow up:** Today shows one line when a follow-up is due. **Write follow-up** saves nothing until you copy it, save it
+  as a draft or mark it as sent.

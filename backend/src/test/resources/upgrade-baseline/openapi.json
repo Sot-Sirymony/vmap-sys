@@ -59678,6 +59678,10 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "cannotHelp" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "obstacles" : {
             "type" : "array",
             "items" : {
@@ -65281,6 +65285,9 @@
             "format" : "date"
           },
           "markSent" : {
+            "type" : "boolean"
+          },
+          "noFollowUp" : {
             "type" : "boolean"
           }
         }

@@ -2405,3 +2405,17 @@ boolean `solidSurfaces` (default `false`) is saved and returned: the Glass or So
 - `GET /api/public/reports/{token}?language=en|km`: optional. The sentences VMS writes come in that language; without it, in the
   language of the report. `language` in the answer stays the language of the report, and what the sender wrote is not
   translated. Any other value answers 400.
+
+## Getting help from other people (V106)
+
+| Call | What it does |
+|---|---|
+| `POST /api/v1/communication-messages/{id}/answer` | Saves what the person answered to a sent message. Body: `answer` (`WILL_HELP`, `NOT_NOW`, `CANNOT_HELP`), optional `note`, and `followUpDate` (needed for `NOT_NOW`: after today, within a year). Returns what changed and an `undo` object. |
+| `POST /api/v1/communication-messages/{id}/answer/undo` | Takes the `undo` object back. |
+| `POST /api/v1/obstacles/{obstacleId}/helpers/{helperId}/answer` and `/undo` | The same for a person asked on an obstacle without a message. |
+| `GET /api/v1/follow-ups-due` | One line for each request; rows carry `obstacleTitle`, `askedOn`, `dueOn`. |
+| `GET /api/v1/follow-ups-due/waiting` | Every request still waiting, due or not. |
+
+- `help_status` also takes `CANNOT_HELP`. A helper carries `cannotHelp`, the number of obstacles with that status.
+- `POST /api/v1/communication-messages/{id}/sent` and `POST /api/v1/obstacles/{id}/ask-for-help` default to a follow-up
+  in 7 days; `noFollowUp: true` sends without one.
