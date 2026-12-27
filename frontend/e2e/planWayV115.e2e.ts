@@ -65,7 +65,9 @@ test('Next goes through the tasks and keeps what is typed (AC-115-07, AC-115-14)
   await expect(drawer(page).getByRole('button', { name: 'Next', exact: true })).toBeDisabled();
   await expectWayAccessible(page);
   await drawer(page).getByRole('button', { name: /^Previous: / }).click();
+  await expect(drawer(page).getByText('Task 2 of 3')).toBeVisible();
   await drawer(page).getByRole('button', { name: /^Previous: / }).click();
+  await expect(drawer(page).getByText('Task 1 of 3')).toBeVisible();
   await drawer(page).getByRole('button', { name: 'Restore what you typed' }).click();
   await expect(drawer(page).getByRole('textbox', { name: 'Description' })).toHaveValue('Ask about the rate');
 });
