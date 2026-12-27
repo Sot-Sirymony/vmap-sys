@@ -359,6 +359,8 @@ Implements [BRD 120](BRD%20Sprint%202/BRD_VMS_v120.md). No migration, no API cha
 
 - **Render:** an empty PostgreSQL 18 database in Singapore, `vision-mapping-db-sg`, is added to `render.yaml`. Nothing uses
   it yet; the live site still runs in Oregon. Steps, checks and the way back: [MOVE_TO_SINGAPORE.md](MOVE_TO_SINGAPORE.md).
+- **Phase 2:** a second backend in Singapore, `vision-mapping-backend-sg`, on a practice copy of the data, without a cache.
+  The site may talk to both backends (`Content-Security-Policy`), and still uses the one in Oregon.
 
 ## 102.4.0 — Hidden dream cards on the Vision Map (built; UAT to do)
 

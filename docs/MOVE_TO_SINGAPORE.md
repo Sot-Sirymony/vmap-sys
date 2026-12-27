@@ -1,6 +1,7 @@
 # Move VMS on Render to Singapore
 
-Status: **approved 26 Dec 2026**. Phase 1 is in progress; the live site still runs in Oregon.
+Status: **approved 26 Dec 2026**. Phase 1 is done and the practice copy worked (27 Dec 2026, all 137
+tables match). The live site still runs in Oregon.
 
 **Goal:** make every request faster for users in and near Cambodia.
 **Expected result:** a simple request takes about 0.1 s or less instead of about 0.25 s (an estimate; step 2.6 measures it).
@@ -17,10 +18,10 @@ Yes. The backend's region in Render is **Oregon, USA** (confirmed 26 Dec 2026), 
 |---|---|---|---|
 | Database | `vision-mapping-db` | `vision-mapping-db-sg` | New, data copied |
 | Backend | `vision-mapping-backend` | `vision-mapping-backend-sg` | New, same code and secrets |
-| Cache | `vision-mapping-cache` | `vision-mapping-cache-sg` | New and empty; it holds only temporary data |
+| Cache | `vision-mapping-cache` | None at first, `vision-mapping-cache-sg` in Phase 4 | Render allows one free cache per workspace, so the new one waits until the old one is deleted |
 | Frontend | `vision-mapping-frontend` | The same | Stays; Render already serves it worldwide |
 
-Render cannot change the region of something that exists, so three parts are created again. All three must be in
+Render cannot change the region of something that exists, so these three parts are created again. They must all be in
 Singapore, because they talk over a private network that does not cross regions.
 
 **For users:** the site address, passwords, fingerprint or face sign-in and phone notifications stay the same.
@@ -52,9 +53,9 @@ Singapore, because they talk over a private network that does not cross regions.
 
 1. Copy the live data to the new database with the commands in [Copy the database](#copy-the-database).
    Live users are not affected. Note how long it takes.
-2. Pull request B adds the new cache and backend:
-   - both with `region: singapore`; the backend with `plan: starter`, as today;
-   - `DB_*` and `REDIS_URL` point at the new database and cache;
+2. Pull request B adds the new backend:
+   - `region: singapore` and `plan: starter`, as today;
+   - `DB_*` point at the new database; there is no cache yet, and the app runs without one;
    - `GOOGLE_REDIRECT_URI` and `CONNECTOR_ISSUER` use the new backend address;
    - the four secrets use `sync: false`, **not** `generateValue`, so Render does not invent new ones;
    - the frontend's `Content-Security-Policy` allows both backend addresses in `connect-src`.
@@ -108,7 +109,8 @@ Tell users the day before. Merge nothing else that day, so both backends run the
    1. Make a last copy of the old database and keep it somewhere safe.
    2. Pull request D removes the old backend, database and cache from `render.yaml`.
    3. Delete those three in the Render dashboard. Deleting them first would make Render create them again.
-   4. Remove the old redirect address in Google Cloud.
+   4. Pull request E adds the free cache `vision-mapping-cache-sg` in Singapore and connects the backend to it.
+   5. Remove the old redirect address in Google Cloud.
 
    **Deleting the old database cannot be undone.** Render keeps no backup of a deleted database.
 
@@ -152,7 +154,7 @@ downtime. Fix problems in Singapore instead if possible.
 
 | You | Claude |
 |---|---|
-| Confirm the region and database version | Prepare pull requests A to D |
+| Confirm the region and database version | Prepare pull requests A to E |
 | Copy secrets; suspend, resume and delete in Render | Check speed and health after each phase |
 | Add the Google redirect address | Update the README and changelog |
 | Run the copy commands and approve the switch | Help with any error, without needing your passwords |
