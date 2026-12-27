@@ -13,8 +13,8 @@ import {
   ArrowDown, ArrowUp, CircleCheck, CircleDashed, CircleX, ListChecks, Minus, TriangleAlert, type LucideIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import './health.css';
 import { Link } from 'react-router';
-import { statusColors } from '../../theme';
 import type { ManagementReport, Priority, ReportHealth, ReportHealthReason } from '../../types/vision';
 import {
   ATTENTION_LABELS, CHANGE_LABELS, HEALTH_LABELS, REMOVED_REASON_LABELS, attentionLink, changeValue, healthReasonText, periodLabel,
@@ -28,22 +28,25 @@ import { priorityLabels } from '../../utils/enumLabels';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
 
-const HEALTH_ICONS: Record<ReportHealth, { icon: LucideIcon; color: string }> = {
-  RED: { icon: CircleX, color: statusColors.DECLINED },
-  AMBER: { icon: TriangleAlert, color: statusColors.BLOCKED },
-  DONE_OPEN_WORK: { icon: CircleDashed, color: statusColors.WAITING },
-  GREEN: { icon: CircleCheck, color: statusColors.COMPLETED },
-  DONE: { icon: ListChecks, color: statusColors.PAUSED },
+/** V125 FR-125-36: the icon and colours of each health, the same in badges, the table and the bars. */
+const HEALTH_LOOK: Record<ReportHealth, { icon: LucideIcon; bg: string; fg: string; fill: string }> = {
+  RED: { icon: CircleX, bg: 'var(--health-off-bg)', fg: 'var(--health-off-fg)', fill: 'var(--health-off)' },
+  AMBER: { icon: TriangleAlert, bg: 'var(--health-risk-bg)', fg: 'var(--health-risk-fg)', fill: 'var(--health-risk)' },
+  DONE_OPEN_WORK: { icon: CircleDashed, bg: 'var(--health-open-bg)', fg: 'var(--health-open-fg)', fill: 'var(--health-open)' },
+  GREEN: { icon: CircleCheck, bg: 'var(--health-on-bg)', fg: 'var(--health-on-fg)', fill: 'var(--health-on)' },
+  DONE: { icon: ListChecks, bg: 'var(--health-done-bg)', fg: 'var(--health-done-fg)', fill: 'var(--health-done)' },
 };
 
 export const HEALTH_RANK: Record<ReportHealth, number> = { RED: 0, AMBER: 1, DONE_OPEN_WORK: 2, GREEN: 3, DONE: 4 };
 
 /** MR-FR-11, MR-NFR-07: health as an icon and a text label, never colour alone. */
-function HealthBadge({ health }: Readonly<{ health: ReportHealth }>) {
-  const { icon: Icon, color } = HEALTH_ICONS[health];
+export function HealthBadge({ health }: Readonly<{ health: ReportHealth }>) {
+  const { icon: Icon, bg, fg } = HEALTH_LOOK[health];
   return (
-    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, whiteSpace: 'nowrap' }}>
-      <Icon size={ICON_SIZE.control} color={color} aria-hidden="true" />
+    <Box component="span" className="health-badge" data-health={health} sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5,
+      px: 1, py: 0.25, borderRadius: 'var(--radius-pill)', fontSize: 'var(--font-caption)', fontWeight: 600, whiteSpace: 'nowrap',
+      bgcolor: bg, color: fg }}>
+      <Icon size={ICON_SIZE.inline} aria-hidden="true" />
       <span>{tr(HEALTH_LABELS[health])}</span>
     </Box>
   );
@@ -200,30 +203,10 @@ export type GoalRow = ManagementReport['goals'][number] & { id: number };
 type ReportGoal = ManagementReport['goals'][number];
 type AttentionItem = ManagementReport['attention'][number];
 
-/** Tinted pill and bar colours per health, from the status tokens (text colours meet 4.5:1 on their tint). */
-const HEALTH_TONE: Record<ReportHealth, { bg: string; fg: string; fill: string }> = {
-  RED: { bg: 'var(--st-declined-bg)', fg: 'var(--st-declined-fg)', fill: 'var(--st-declined)' },
-  AMBER: { bg: 'var(--st-blocked-bg)', fg: 'var(--st-blocked-fg)', fill: 'var(--st-blocked)' },
-  DONE_OPEN_WORK: { bg: 'var(--st-waiting-bg)', fg: 'var(--st-waiting-fg)', fill: 'var(--st-waiting)' },
-  GREEN: { bg: 'var(--st-done-bg)', fg: 'var(--st-done-fg)', fill: 'var(--st-done)' },
-  DONE: { bg: 'var(--st-moving-bg)', fg: 'var(--st-moving-fg)', fill: 'var(--st-moving)' },
-};
-
 const PRIORITY_ORDER: readonly Priority[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
 const PRIORITY_FILL: Record<Priority, string> = {
   CRITICAL: 'var(--st-declined)', HIGH: 'var(--st-declined)', MEDIUM: 'var(--st-blocked)', LOW: 'var(--primary)',
 };
-
-/** The prototype's status pill: label in words, tinted by health. */
-function HealthPill({ health }: Readonly<{ health: ReportHealth }>) {
-  const tone = HEALTH_TONE[health];
-  return (
-    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', px: 1.25, py: 0.25, borderRadius: 'var(--radius-pill)',
-      fontSize: 'var(--font-caption)', fontWeight: 600, whiteSpace: 'nowrap', bgcolor: tone.bg, color: tone.fg }}>
-      {tr(HEALTH_LABELS[health])}
-    </Box>
-  );
-}
 
 const valueColor = { red: 'var(--st-declined-fg)', amber: 'var(--st-blocked-fg)', green: 'var(--st-done-fg)' } as const;
 
@@ -282,7 +265,7 @@ export function GoalProgressBars({ goals }: Readonly<{ goals: ReportGoal[] }>) {
       rows={sorted.map((goal) => ({ label: goal.goalTitle, values: [`${Math.round(Number(goal.progress))}%`, tr(HEALTH_LABELS[goal.health])] }))}>
       <Box sx={{ display: 'grid', gap: 1.25 }}>
         {sorted.map((goal) => (
-          <BarRow key={goal.goalId} label={goal.goalTitle} percent={Number(goal.progress)} fill={HEALTH_TONE[goal.health].fill}
+          <BarRow key={goal.goalId} label={goal.goalTitle} percent={Number(goal.progress)} fill={HEALTH_LOOK[goal.health].fill}
             value={`${Math.round(Number(goal.progress))}% · ${tr(HEALTH_LABELS[goal.health])}`} />
         ))}
       </Box>
@@ -342,7 +325,7 @@ export function GoalHealthList({ goals, action }: Readonly<{ goals: ReportGoal[]
                 <Typography component="p" sx={{ fontWeight: 600, fontSize: 'var(--font-body)', m: 0 }}>{goal.goalTitle}</Typography>
                 {reasons && <Typography component="p" sx={{ fontSize: 'var(--font-meta)', color: 'var(--text-secondary)', m: 0 }}>{reasons}</Typography>}
               </Box>
-              <HealthPill health={goal.health} />
+              <HealthBadge health={goal.health} />
             </Box>
           );
         })}
