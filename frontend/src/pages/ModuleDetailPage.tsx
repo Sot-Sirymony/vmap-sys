@@ -12,13 +12,15 @@ import Typography from '@mui/material/Typography';
 import { completeModule, getModule } from '../api/moduleApi';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { Button } from '../components/common/Button';
+import { DraftRestoreBar } from '../components/common/DraftRestoreBar';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Input } from '../components/common/Input';
 import { Textarea } from '../components/common/Textarea';
 import { Loading } from '../components/common/Loading';
 import { useAuth } from '../context/AuthContext';
-import { completeModuleActionStep } from '../api/growthApi';
+import { completeModuleActionStep, getEntryPrivacy } from '../api/growthApi';
 import type { LearningModuleDetail, ModuleField, ModuleRow } from '../types/vision';
+import { useFormDraft } from '../hooks/useFormDraft';
 import { useI18n } from '../i18n/I18nContext';
 import { PitchCoachCard } from '../components/ai/PitchCoachCard';
 import { ModuleHelpCard } from '../components/ai/ModuleHelpCard';
@@ -55,6 +57,10 @@ export function ModuleDetailPage() {
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteDraft, setNoteDraft] = useState('');
 
+  // V107 (FR-107-04): the exercise as typed; it counts only for the module whose rows are shown.
+  const unsaved = useFormDraft({ name: 'module', id: number, open: module !== null && module.number === number && module.fields.length > 0,
+    values: { rows }, onRestore: (kept) => { setJustSaved(false); setRows(kept.rows); } });
+
   const load = useCallback(async () => {
     if (!token) {
       return;
@@ -86,9 +92,11 @@ export function ModuleDetailPage() {
     setSaving(true);
     setSaveError('');
     setJustSaved(false);
+    const settled = unsaved.saving();
     try {
       const saved = await completeModule(token, number, module.fields.length > 0 ? rows : [], language);
       setModule(saved);
+      settled();
       setJustSaved(true);
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : t('Unable to save this exercise.'));
@@ -236,6 +244,8 @@ export function ModuleDetailPage() {
               action={<HelpWithThis area="exercise" itemId={module.number} title={module.title} />} />
             <CardContent>
               <Box component="form" onSubmit={(event) => void handleSubmit(event)} sx={{ display: 'grid', gap: 2 }}>
+                {unsaved.offered && <DraftRestoreBar onRestore={unsaved.restore} onDiscard={unsaved.discard} />}
+                {module.number === PITCH_MODULE && <PitchReader />}
                 {module.fields.length > 0 && rows.map((row, index) => (
                   <Box key={index} sx={{ display: 'grid', gap: 1, pb: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
                     {module.fields.map((field) => (
@@ -293,4 +303,28 @@ export function ModuleDetailPage() {
     </PageSection>
     </PageAssistantProvider>
   );
+}
+
+/** V107 (FR-107-09): a coach reads the pitch once it is saved, so this stands there before. */
+function PitchReader() {
+  const { t } = useI18n();
+  const { token } = useAuth();
+  const [coached, setCoached] = useState(false);
+
+  useEffect(() => {
+    if (!token) return undefined;
+    let current = true;
+    void (async () => {
+      try {
+        const privacy = await getEntryPrivacy(token);
+        if (current) setCoached(Boolean(privacy?.coachName));
+      } catch {
+        // Without an answer the safe sentence is the one that warns.
+        if (current) setCoached(true);
+      }
+    })();
+    return () => { current = false; };
+  }, [token]);
+
+  return coached ? <Alert severity="info">{t('Your coach can read this pitch and rate it.')}</Alert> : null;
 }

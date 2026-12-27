@@ -3,6 +3,7 @@ package com.visionmapping.controller;
 import com.visionmapping.dto.request.GrowthRequests.VerseRequest;
 import com.visionmapping.dto.response.GrowthResponses.VerseResponse;
 import com.visionmapping.service.VerseService;
+import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.web.ApiPaths;
 import com.visionmapping.web.ApiResponses;
 import io.swagger.v3.oas.annotations.Operation;
@@ -37,8 +38,9 @@ public class VerseController {
     @Operation(summary = "List saved verses, newest first; search and filter by life area")
     @GetMapping
     public ResponseEntity<List<VerseResponse>> list(@RequestParam(required = false) String q,
-            @RequestParam(required = false) @Positive Long visionAreaId) {
-        return ResponseEntity.ok(service.list(q, visionAreaId));
+            @RequestParam(required = false) @Positive Long visionAreaId,
+            @RequestParam(defaultValue = "false") boolean includeArchived) {
+        return ResponseEntity.ok(service.list(q, visionAreaId, ArchiveFilter.of(includeArchived)));
     }
 
     @Operation(summary = "Save a verse; a second verse of the day goes to the library only")
@@ -58,6 +60,13 @@ public class VerseController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable @Positive Long id) {
         service.archive(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Restore an archived verse (V107)")
+    @PostMapping("/{id}/restore")
+    public ResponseEntity<Void> restore(@PathVariable @Positive Long id) {
+        service.restore(id);
         return ResponseEntity.noContent().build();
     }
 }

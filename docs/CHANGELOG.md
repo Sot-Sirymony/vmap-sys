@@ -17,6 +17,27 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 107.0.0 — Learning and growth pages, one path (being built, phase by phase)
+
+Implements [BRD 107.0.0](BRD%20Sprint%202/BRD_VMS_v107.md), with option A of D-107-1 to D-107-6.
+
+**Phase 2: safe entries and true words about privacy.** No migration.
+
+- **Archive has Undo** in the four logs, the fear log, the Verse Library and Strengths & gaps, without a question first.
+  Strengths still asks when a cover added something. The four logs and the verses have **Show archived** and **Restore**;
+  an entry comes back as it was. The word is Archive on all these pages.
+- **Editing keeps your place.** Edit opens the form with the focus on "Edit this entry"; Save and Cancel go back to the entry.
+- **Unsaved text is kept** for the browser tab and offered again: the Journal, the four logs, Verses, Chain Plans, Passion
+  Check and the exercises of the modules. Signing out removes it.
+- **Errors stand beside the entry** and say what failed; the list stays. Work Style has **Try again**.
+- **Long logs** get search and Filters from 10 entries on, and show the latest 30 with **Show more**. Typed words never
+  stand in the address.
+- **The Journal** shows the list first; **Write down a fear** opens the form. Its Criticism log button, and the weekly
+  practice for "Avoiding criticism", lead to the Criticism Log.
+- **Who can read this** is one line on each private page, made from your own settings: only you, your coach, the
+  assistant, or connected apps by name. "Make a Clear Ask" says that a coach can read the pitch before it is saved.
+  "Connect Claude" says when the Criticism Log is shared.
+
 ## 126.0.0 — Show or hide the sidebar (built; Khmer review and UAT to do)
 
 Implements [BRD 126.0.0](BRD%20Sprint%202/BRD_VMS_v126.md), with option A of D-126-1 to D-126-5. Migration `V183`.

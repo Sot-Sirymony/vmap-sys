@@ -13,6 +13,7 @@ import com.visionmapping.dto.response.GrowthResponses.PassionCheckResponse;
 import com.visionmapping.dto.response.GrowthResponses.RelationshipResponse;
 import com.visionmapping.dto.response.GrowthResponses.SetbackResponse;
 import com.visionmapping.service.GrowthLogService;
+import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.web.ApiPaths;
 import com.visionmapping.web.ApiResponses;
 import io.swagger.v3.oas.annotations.Operation;
@@ -47,6 +48,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class GrowthLogController {
 
     private final GrowthLogService service;
+    private final com.visionmapping.service.EntryPrivacyService privacy;
 
     @Operation(summary = "List the user's gap on a goals")
     @GetMapping("/goal-gaps")
@@ -83,8 +85,8 @@ public class GrowthLogController {
 
     @Operation(summary = "List the user's setback or attempts")
     @GetMapping("/setbacks")
-    public ResponseEntity<List<SetbackResponse>> listSetback() {
-        return ResponseEntity.ok(service.setbacks());
+    public ResponseEntity<List<SetbackResponse>> listSetback(@RequestParam(defaultValue = "false") boolean includeArchived) {
+        return ResponseEntity.ok(service.setbacks(ArchiveFilter.of(includeArchived)));
     }
 
     @Operation(summary = "Add a setback or attempt")
@@ -107,10 +109,17 @@ public class GrowthLogController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Restore an archived setback or attempt (V107)")
+    @PostMapping("/setbacks/{id}/restore")
+    public ResponseEntity<Void> restoreSetback(@PathVariable @Positive Long id) {
+        service.restoreSetback(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "List the user's criticism entrys")
     @GetMapping("/criticism-entries")
-    public ResponseEntity<List<CriticismResponse>> listCriticism() {
-        return ResponseEntity.ok(service.criticism());
+    public ResponseEntity<List<CriticismResponse>> listCriticism(@RequestParam(defaultValue = "false") boolean includeArchived) {
+        return ResponseEntity.ok(service.criticism(ArchiveFilter.of(includeArchived)));
     }
 
     @Operation(summary = "Add a criticism entry")
@@ -140,10 +149,17 @@ public class GrowthLogController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Restore an archived criticism entry (V107)")
+    @PostMapping("/criticism-entries/{id}/restore")
+    public ResponseEntity<Void> restoreCriticism(@PathVariable @Positive Long id) {
+        service.restoreCriticism(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "List the user's character entrys")
     @GetMapping("/character-entries")
-    public ResponseEntity<List<CharacterResponse>> listCharacter() {
-        return ResponseEntity.ok(service.character());
+    public ResponseEntity<List<CharacterResponse>> listCharacter(@RequestParam(defaultValue = "false") boolean includeArchived) {
+        return ResponseEntity.ok(service.character(ArchiveFilter.of(includeArchived)));
     }
 
     @Operation(summary = "Add a character entry")
@@ -166,10 +182,17 @@ public class GrowthLogController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Restore an archived character entry (V107)")
+    @PostMapping("/character-entries/{id}/restore")
+    public ResponseEntity<Void> restoreCharacter(@PathVariable @Positive Long id) {
+        service.restoreCharacter(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "List the user's relationship entrys")
     @GetMapping("/relationship-entries")
-    public ResponseEntity<List<RelationshipResponse>> listRelationship() {
-        return ResponseEntity.ok(service.relationships());
+    public ResponseEntity<List<RelationshipResponse>> listRelationship(@RequestParam(defaultValue = "false") boolean includeArchived) {
+        return ResponseEntity.ok(service.relationships(ArchiveFilter.of(includeArchived)));
     }
 
     @Operation(summary = "Add a relationship entry")
@@ -192,6 +215,13 @@ public class GrowthLogController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Restore an archived relationship entry (V107)")
+    @PostMapping("/relationship-entries/{id}/restore")
+    public ResponseEntity<Void> restoreRelationship(@PathVariable @Positive Long id) {
+        service.restoreRelationship(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "This week's passion check, the history, and whether to revisit why the dream matters")
     @GetMapping("/passion-checks")
     public ResponseEntity<PassionCheckResponse> passion() {
@@ -202,5 +232,11 @@ public class GrowthLogController {
     @PutMapping(value = "/passion-checks", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<PassionCheckResponse> savePassion(@Valid @RequestBody PassionCheckRequest request) {
         return ResponseEntity.ok(service.savePassion(request));
+    }
+
+    @Operation(summary = "Who can read the user's private entries now (V107)")
+    @GetMapping("/privacy")
+    public ResponseEntity<com.visionmapping.dto.response.GrowthResponses.PrivacyResponse> privacy() {
+        return ResponseEntity.ok(privacy.mine());
     }
 }

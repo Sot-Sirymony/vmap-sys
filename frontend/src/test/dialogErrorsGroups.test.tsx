@@ -251,7 +251,7 @@ const CASES: Case[] = [
       await menu(/ctions for Call the bank/, /pick a date/);
       fireEvent.change(within(await screen.findByRole('dialog')).getByLabelText(/date/i), { target: { value: addDaysIso(TODAY, 20) } });
     } },
-  { name: 'B-12 Gap, remove', ...strengths, send: 'Keep it', open: () => click('Remove Bookkeeping') },
+  { name: 'B-12 Gap, archive', ...strengths, send: 'Keep it', open: () => click('Archive Bookkeeping') },
   { name: 'B-13 Stop sharing reflections', ...apps, send: 'Stop sharing', open: () => click(/^Stop sharing reflections/) },
   { name: 'B-13 Stop creating share links', ...apps, send: 'Stop', open: () => click(/^Stop creating share links/) },
   { name: 'B-13 Undo a change', ...apps, send: 'Undo', open: () => click('Undo') },

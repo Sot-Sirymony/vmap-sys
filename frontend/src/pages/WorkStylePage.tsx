@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
@@ -24,25 +24,29 @@ export function WorkStylePage() {
   const [profile, setProfile] = useState<WorkStyleProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [saving, setSaving] = useState(false);
   // FR-49.1: one-time, retakeable — taking the quiz is an explicit choice,
   // not something a returning user with a profile is dropped into.
   const [taking, setTaking] = useState(false);
   const [answers, setAnswers] = useState<('a' | 'b' | null)[]>(() => QUIZ_ITEMS.map(() => null));
 
-  useEffect(() => {
+  const load = useCallback(() => {
     if (!token) {
       return;
     }
     setLoading(true);
+    setLoadError('');
     getWorkStyleProfile(token)
       .then((data) => {
         setProfile(data);
         setTaking(data.dominant === null);
       })
-      .catch((loadError) => setError(loadError instanceof Error ? loadError.message : tr('Unable to load your work-style profile.')))
+      .catch((failure) => setLoadError(failure instanceof Error ? failure.message : tr('Unable to load your work-style profile.')))
       .finally(() => setLoading(false));
   }, [token]);
+
+  useEffect(load, [load]);
 
   function startAssessment() {
     setAnswers(QUIZ_ITEMS.map(() => null));
@@ -86,6 +90,8 @@ export function WorkStylePage() {
       subtitle={tr('A short, retakeable self-assessment — diagnostic only, it never affects any other part of the system.')}
       actions={<PageHelpButton />}
     >
+      {/* V107 (FR-107-05). */}
+      {loadError && <ErrorMessage message={loadError} onRetry={load} tryAgain />}
       {error && <ErrorMessage message={error} />}
       {!taking && profile && profile.dominant && (
         <Card sx={{ maxWidth: 640 }}>

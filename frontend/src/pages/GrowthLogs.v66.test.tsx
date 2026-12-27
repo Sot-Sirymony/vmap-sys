@@ -24,7 +24,6 @@ describe('SetbacksPage (GS-FR-23)', () => {
     vi.mocked(growthApi.createSetback).mockResolvedValue({} as never);
     renderPage(<SetbacksPage />);
     expect(await screen.findByText(/No attempts logged yet/)).toBeInTheDocument();
-    expect(screen.getByText('Only you can see these entries. Your coach and the AI never read them.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Log an attempt' }));
     const save = screen.getByRole('button', { name: 'Save' });
     expect(save).toBeDisabled();
@@ -53,7 +52,7 @@ describe('SetbacksPage (GS-FR-23)', () => {
     expect(screen.getByRole('textbox', { name: 'Causes' })).toHaveValue('');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(growthApi.updateSetback).toHaveBeenCalledWith('token', 3, expect.objectContaining({ goalId: '4', status: 'COMPLETE' }));
-    expect(await screen.findByText('A lesson and next try are needed')).toBeInTheDocument();
+    expect(await screen.findByText('This entry could not be saved. A lesson and next try are needed')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
     expect(growthApi.archiveSetback).toHaveBeenCalledWith('token', 3);
@@ -67,7 +66,7 @@ describe('SetbacksPage (GS-FR-23)', () => {
     renderPage(<SetbacksPage />);
     expect(await screen.findByText('Open')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
-    expect(await screen.findByText('Not yours')).toBeInTheDocument();
+    expect(await screen.findByText('This entry could not be archived. Not yours')).toBeInTheDocument();
   });
 });
 
