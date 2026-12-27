@@ -1442,8 +1442,19 @@ Select a bar to open it in the record details panel, where every field can be ch
 
 ### Items with no date
 
-When something has no date, a line above the chart says how many. Choose **Show**, pick a date beside a goal or
-step, and **Save date**. It joins the chart at once.
+When something has no date, a line above the calendar says how many. Choose **Set dates**, pick a date beside a goal or
+step, and **Save date**. It joins the calendar at once. The line goes away with the last one.
+
+### Completing a task
+
+Press the circle in front of a task to complete it. Its bar turns green and shows 100%. Press the circle again to open it.
+A blocked task first asks what changed. **Undo** is in the message.
+
+### Changing dates and status in the Table
+
+Choose **Table**. Press a start date, a due date or a status to change it in its place. **Saved** shows beside it, or the
+reason under the row when it cannot be saved. **(worked out)** marks a date that was not entered; when you choose one, it
+becomes the item's own. A task always keeps a due date. Completed items show their dates as text; open them first.
 
 ### Date problems
 
@@ -1462,7 +1473,8 @@ Every fix is an ordinary date change: it is checked like a form save, and **Undo
 Press **Move dates** (or the **M** key). A bar explains how it works, and **Done** turns it off.
 
 - Drag a task to move it, or drag either end to change its start or due date.
-- Drag a step's or goal's end to change its target date.
+- Drag the right end of a step or goal to change its target date, or its left end to change its start date.
+- The new dates show beside the bar while you drag.
 - Drag a step or goal by its middle to move it whole. You are asked whether its tasks (and a goal's steps) move too:
   **Move all**, **Move only {title}** or **Cancel**. If any date cannot move, nothing moves, and the message says
   which one and why.

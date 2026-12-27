@@ -8622,6 +8622,12 @@ export const km: Record<string, string> = {
   '{date}: show the bar of {title}': '{date}៖ បង្ហាញរបាររបស់ {title}',
   'Find and filter': 'ស្វែងរក និងតម្រង',
   '2 weeks': '2 សប្តាហ៍',
+  'Moving dates: drag a bar to move it, or one of its ends to change that date. Shift + ← → moves a focused bar a day; Enter saves; Esc cancels.': 'កំពុងផ្លាស់កាលបរិច្ឆេទ៖ អូសរបារដើម្បីផ្លាស់វា ឬអូសចុងណាមួយដើម្បីប្តូរកាលបរិច្ឆេទនោះ។ Shift + ← → ផ្លាស់របារដែលបានជ្រើសមួយថ្ងៃ; Enter រក្សាទុក; Esc បោះបង់។',
+  'Every item has a date now.': 'ធាតុទាំងអស់មានកាលបរិច្ឆេទហើយ។',
+  '{title} now starts on {date}.': '{title} ឥឡូវចាប់ផ្តើមនៅ {date}។',
+  '{title} now has no start date of its own.': '{title} ឥឡូវគ្មានកាលបរិច្ឆេទចាប់ផ្តើមផ្ទាល់ខ្លួនទេ។',
+  'The start date must be on or before the due date.': 'កាលបរិច្ឆេទចាប់ផ្តើមត្រូវនៅត្រឹម ឬមុនថ្ងៃកំណត់។',
+  'The start date must be on or before the target date.': 'កាលបរិច្ឆេទចាប់ផ្តើមត្រូវនៅត្រឹម ឬមុនកាលបរិច្ឆេទគោលដៅ។',
 
   // V125 (BRD 125): the Management Report (drafts for the Khmer reviewer, docs/km-review-v125.csv).
   '1 goal has no target date, so its progress is not checked against time.': 'គោលដៅ 1 គ្មានកាលបរិច្ឆេទគោលដៅ ដូច្នេះវឌ្ឍនភាពរបស់វាមិនត្រូវបានពិនិត្យធៀបនឹងពេលវេលាទេ។',

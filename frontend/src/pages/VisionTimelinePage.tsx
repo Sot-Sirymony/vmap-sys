@@ -17,6 +17,7 @@ import { usePlanRecordDrawer } from '../components/record-detail/usePlanRecordDr
 import { AllDreamsCard } from '../components/vision-map/timeline/AllDreamsCard';
 import { dreamAddress, quickParams } from '../components/vision-map/timeline/planAddress';
 import { DEFAULT_ZOOM, readZoom } from '../components/vision-map/timeline/timelineScale';
+import { useTimelineWork } from '../components/vision-map/timeline/useTimelineWork';
 import { carryView } from '../components/vision-map/timeline/timelineViewStore';
 import { KEEP_FOCUS } from '../components/layout/pageFocus';
 import type { PageTools } from '../components/vision-map/tree/PageTools';
@@ -28,7 +29,7 @@ import { useTimelineReschedule } from '../hooks/useTimelineReschedule';
 import { tr } from '../i18n/translate';
 import type { Dream, Goal, TaskItem, VisionArea, VisionStep } from '../types/vision';
 import { priorityLabels, workStatusLabels } from '../utils/enumLabels';
-import { MARKER_TYPES, buildPlanTimeline, editLinkFor, expandedForDream, fromDay, toDay, type TimelineMarkerType } from '../utils/timeline';
+import { MARKER_TYPES, buildPlanTimeline, editLinkFor, expandedForDream, fromDay, toDay, type TimelineKind, type TimelineMarkerType } from '../utils/timeline';
 import { offered } from '../utils/visibility';
 import { PageSection } from './PageSection';
 import { VisionMapTabs } from '../components/vision-map/VisionMapTabs';
@@ -156,6 +157,11 @@ export function VisionTimelinePage() {
   // FR-49-12: goals, steps and tasks open in the record drawer, here on the Timeline.
   const drawer = usePlanRecordDrawer(() => void load());
   const timelineActions = useTimelineActions({ token, steps, goals, dreams, onChanged: load });
+  function openRow(kind: TimelineKind, id: number) {
+    if (kind === 'dream') navigate(editLinkFor({ kind, id, dreamId: id }));
+    else drawer.open(kind, id);
+  }
+  const work = useTimelineWork({ token, dreams, goals, steps, tasks, onChanged: load, onReschedule: reschedule, openRecord: openRow });
   const hasDreams = dreams.length > 0;
 
   function newDream() {
@@ -258,8 +264,9 @@ export function VisionTimelinePage() {
           hiddenMarkers={hiddenMarkers}
           onHiddenMarkersChange={(next) => setParams({ hide: next.join(',') })}
           printable
-          onOpen={(target) => (target.kind === 'dream' ? navigate(editLinkFor(target)) : drawer.open(target.kind, target.id))}
+          onOpen={(target) => openRow(target.kind, target.id)}
           onReschedule={reschedule}
+          work={work}
           onQuickAdd={timelineActions.addChild}
           onArchive={timelineActions.archive}
           onRestore={timelineActions.restore}

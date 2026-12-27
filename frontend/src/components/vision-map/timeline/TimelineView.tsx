@@ -3,7 +3,7 @@ import '../VisionMapTimeline.css';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import Alert from '@mui/material/Alert';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { TimelineAgenda, TimelineTable } from '../TimelineAlternateViews';
+import { TimelineAgenda } from '../TimelineAlternateViews';
 import { Button } from '../../common/Button';
 import { useThemeSettings } from '../../../context/ThemeModeContext';
 import { useLatestCallbacks } from '../../../hooks/useLatestCallbacks';
@@ -35,12 +35,14 @@ import { TimelineCalendar, headerHeight, type CalendarItem } from './TimelineCal
 import { TimelineFilterRow, type TimelineFilters } from './TimelineFilterRow';
 import { ColourLine, TimelineLegend } from './TimelineLegend';
 import { TimelineRowMenu, TimelineRowView, type RowActions } from './TimelineRowView';
+import { TimelineTable } from './TimelineTable';
 import { DateProblemsButton, MoveDatesBar, TimelineKeys, TimelineToolbar } from './TimelineToolbar';
 import { DEFAULT_ZOOM, ROW_HEIGHTS, weekEndDay, zoomStep, type TimelineZoom } from './timelineScale';
-import { KIND_LABEL, barDay, daysInViewText } from './timelineText';
+import { barDay, daysInViewText } from './timelineText';
 import { UndatedBanner } from './UndatedBanner';
 import { shiftedSpan, useBarShift, type Shift } from './useBarShift';
 import { useCalendar } from './useCalendar';
+import type { TimelineWork } from './useTimelineWork';
 
 /** What a bar or an undated item points at; enough to open it. */
 export type TimelineTarget = { kind: TimelineKind; id: number; dreamId: number };
@@ -90,6 +92,8 @@ export type TimelineViewProps = {
   printable?: boolean;
   /** When given, dates can be changed: Move dates, the undated banner and Date problems fixes. */
   onReschedule?: (change: DateChange) => Promise<void>;
+  /** V124 (FR-124-22, FR-124-23): when given, tasks have a tick circle and the Table is changed in its cells. */
+  work?: TimelineWork;
   /** TL-FR-31: when given, dream, goal and step rows offer to add a child. */
   onQuickAdd?: (target: TimelineRow) => void;
   /** When given, each live row's menu offers Archive. */
@@ -161,11 +165,12 @@ export function TimelineView({
   timeline, label, priorityFilter = '', statusFilter = '', initialExpanded, expanded: expandedProp, onExpandedChange,
   zoom: zoomProp, onZoomChange, find: findProp, onFindChange, quick: quickProp, onQuickChange, density: densityProp, onDensityChange, filters,
   asTable: asTableProp, onAsTableChange, initialCentre, onCentreChange, focusKey, onOpen, markers = NO_MARKERS, hiddenMarkers: hiddenMarkersProp,
-  onHiddenMarkersChange, printable = false, onReschedule, onQuickAdd, onArchive, onRestore, readOnly = false, today: todayOverride,
+  onHiddenMarkersChange, printable = false, onReschedule, work: givenWork, onQuickAdd, onArchive, onRestore, readOnly = false, today: todayOverride,
 }: TimelineViewProps) {
   const { t } = useI18n();
   const { settings: themeSettings } = useThemeSettings();
   const today = todayOverride ?? todayDay();
+  const work = readOnly ? undefined : givenWork;
   const [zoom, setZoom] = useOwn(zoomProp, DEFAULT_ZOOM, onZoomChange);
   const [quick, setQuick] = useOwn<QuickFilter[]>(quickProp, [], onQuickChange);
   const [find, setFind] = useOwn(findProp, '', onFindChange);
@@ -396,7 +401,11 @@ export function TimelineView({
       const keepsNoStart = row.startWorkedOut !== null && mode !== 'start';
       await save({ kind: 'task', id: row.id, startDate: keepsNoStart ? null : fromDay(start), dueDate: fromDay(end) }, row.key);
     } else if (row.kind === 'step' || row.kind === 'goal') {
-      if (mode !== 'move') {
+      if (mode === 'start') {
+        await save({ kind: row.kind, id: row.id, startDate: fromDay(Math.min(row.start + delta, row.end)) }, row.key);
+        return;
+      }
+      if (mode === 'end') {
         await save({ kind: row.kind, id: row.id, targetDate: fromDay(Math.max(row.end + delta, row.start)) }, row.key);
         return;
       }
@@ -457,6 +466,7 @@ export function TimelineView({
   const place = useMemo(() => ({ labelWidth, trackWidth, rangeStart, pxPerDay, rowHeight }), [labelWidth, trackWidth, rangeStart, pxPerDay, rowHeight]);
   const calls = useLatestCallbacks({
     toggle,
+    tick: (row: TimelineRow, done: boolean) => work?.ticks.tick(row.id, done),
     open: (row: TimelineRow) => onOpen(row),
     show: (row: TimelineRow) => { bringIntoView(row.key, true); setPendingFocus(row.key); },
     barClick: (row: TimelineRow) => { if (!shiftApi.consumeClick() && !readOnly) onOpen(row); },
@@ -476,12 +486,18 @@ export function TimelineView({
   const renderActions = actions ? (row: TimelineRow) => <TimelineRowMenu row={row} actions={actions} /> : undefined;
   const canChangeDates = Boolean(onReschedule) && !readOnly;
 
+  /** FR-124-22: the circle shows what is being saved, then what was. */
+  function tickedOf(row: TimelineRow) {
+    if (!work || row.kind !== 'task' || row.archived) return null;
+    return work.ticks.ticking.get(row.id) ?? row.status === 'COMPLETED';
+  }
+
   function renderRow(row: TimelineRow) {
     const span = shiftedSpan(row, shiftApi.shift);
     return (
       <TimelineRowView
         key={row.key} row={row} place={place} calls={calls} actions={actions} readOnly={readOnly} open={expanded.has(row.key)} find={find}
-        current={matchKeys[matchIndex] === row.key}
+        current={matchKeys[matchIndex] === row.key} ticked={tickedOf(row)}
         markers={row.kind === 'dream' ? markersByDream.get(row.dreamId) ?? NO_MARKERS : NO_MARKERS} markerText={markerText} statusLabel={statusLabel}
         side={calendar.sideOf(span)} movable={shiftApi.movable(row)} shift={shiftApi.shift?.key === row.key ? shiftApi.shift : null}
         spanStart={span.start} spanEnd={span.end} saving={savingKey === row.key}
@@ -531,6 +547,10 @@ export function TimelineView({
           onSetDate={canChangeDates ? (item, date) => onReschedule!({ kind: item.kind as 'dream' | 'goal' | 'step', id: item.id, targetDate: date }) : undefined} />
       )}
       {rescheduleError && <Alert severity="error" onClose={() => setRescheduleError('')}>{rescheduleError}</Alert>}
+      {work?.ticks.failed && (
+        <Alert severity="error" onClose={work.ticks.dismiss}
+          action={<Button variant="text" onClick={work.ticks.failed.retry}>{t('Try again')}</Button>}>{work.ticks.failed.message}</Alert>
+      )}
       {nothingMatches && (
         <div className="vm-nothing" role="status">
           <span>{t('Nothing matches these filters.')}</span>
@@ -542,8 +562,8 @@ export function TimelineView({
           renderActions={renderActions} undated={timeline.undated} />
       )}
       {!isPhone && asTable && (
-        <TimelineTable rows={filtered} caption={label} kindLabel={(kind) => t(KIND_LABEL[kind])} statusLabel={statusLabel} formatDay={barDay}
-          onOpen={onOpen} renderActions={renderActions} />
+        <TimelineTable rows={rows} caption={label} expanded={expanded} onToggle={toggle} find={find} currentKey={matchKeys[matchIndex]}
+          readOnly={readOnly} onOpen={onOpen} renderActions={renderActions} work={work} />
       )}
       {showsCalendar && (
         <>
@@ -556,6 +576,7 @@ export function TimelineView({
         </>
       )}
 
+      {work?.dialogs}
       {moveWhole && (
         <MoveWholeDialog
           move={moveWhole}

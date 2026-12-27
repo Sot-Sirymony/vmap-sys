@@ -8,6 +8,7 @@ import { RecordCode } from '../../common/RecordCode';
 import { useI18n } from '../../../i18n/I18nContext';
 import { priorityLabels } from '../../../utils/enumLabels';
 import type { TimelineKind, TimelineMarker, TimelineRow } from '../../../utils/timeline';
+import { TickBox } from '../tree/TreeCells';
 import { Highlight } from '../tree/TreeRowParts';
 import { LevelIcon, TONE_ICON, barTone } from './barLook';
 import { MARKER_INFO } from './TimelineLegend';
@@ -73,6 +74,7 @@ export type RowPlace = { labelWidth: number; trackWidth: number; rangeStart: num
 /** What a row calls. These stay the same functions, so a row is drawn again only when it changes (NFR-124-04). */
 export type RowCalls = {
   toggle: (key: string) => void;
+  tick: (row: TimelineRow, done: boolean) => void;
   open: (row: TimelineRow) => void;
   show: (row: TimelineRow) => void;
   barClick: (row: TimelineRow) => void;
@@ -105,6 +107,8 @@ type RowProps = {
   saving: boolean;
   /** The match that Find stands on. */
   current: boolean;
+  /** FR-124-22: the tick circle of a task, or null where nothing can be completed. */
+  ticked: boolean | null;
 };
 
 /** NFR-124-03: the button of a mark; its sign inside is 16 px. */
@@ -148,12 +152,12 @@ function RowTitle({ row, find, onOpen }: Readonly<{ row: TimelineRow; find: stri
 }
 
 /** The sticky cell with what the row is. Its actions stand at the end, in one column. */
-function RowLabel({ row, place, calls, actions, readOnly, open, find }: Readonly<Pick<RowProps, 'row' | 'place' | 'calls' | 'actions' | 'readOnly' | 'open' | 'find'>>) {
+function RowLabel({ row, place, calls, actions, readOnly, open, find, ticked }: Readonly<Pick<RowProps, 'row' | 'place' | 'calls' | 'actions' | 'readOnly' | 'open' | 'find' | 'ticked'>>) {
   const { t } = useI18n();
   const canAdd = actions?.onAdd && row.kind !== 'task' && !row.archived;
   return (
     <div className="vm-timeline__sticky-label" style={{ width: place.labelWidth, paddingLeft: 6 + row.depth * 16 }}>
-      {row.hasChildren ? (
+      {row.hasChildren && (
         <button
           type="button"
           className="vm-timeline__toggle"
@@ -163,7 +167,10 @@ function RowLabel({ row, place, calls, actions, readOnly, open, find }: Readonly
         >
           {open ? <ChevronDown size={ICON_SIZE.control} aria-hidden="true" /> : <ChevronRight size={ICON_SIZE.control} aria-hidden="true" />}
         </button>
-      ) : <span className="vm-timeline__toggle" aria-hidden="true" />}
+      )}
+      {!row.hasChildren && (ticked === null
+        ? <span className="vm-timeline__toggle" aria-hidden="true" />
+        : <TickBox title={row.title} checked={ticked} onChange={(done) => calls.tick(row, done)} />)}
       <LevelIcon kind={row.kind} />
       {row.code && <span className="vm-row-code"><RecordCode code={row.code} /></span>}
       <RowTitle row={row} find={find} onOpen={readOnly ? undefined : () => calls.open(row)} />
@@ -217,7 +224,7 @@ function barText(width: number, percent: string, hasIcon: boolean) {
   };
 }
 
-function TimelineBar({ row, place, calls, readOnly, statusLabel, movable, shift, spanStart, spanEnd, saving }: Readonly<Omit<RowProps, 'find' | 'open' | 'markers' | 'markerText' | 'side' | 'current'>>) {
+function TimelineBar({ row, place, calls, readOnly, statusLabel, movable, shift, spanStart, spanEnd, saving }: Readonly<Omit<RowProps, 'find' | 'open' | 'markers' | 'markerText' | 'side' | 'current' | 'ticked'>>) {
   const { t } = useI18n();
   const { rangeStart, pxPerDay, rowHeight, labelWidth } = place;
   const left = (spanStart - rangeStart) * pxPerDay;
@@ -262,7 +269,7 @@ function TimelineBar({ row, place, calls, readOnly, statusLabel, movable, shift,
   return (
     <>
       <span id={descriptionId} className="sr-only">{sentences.join('. ')}</span>
-      <Tooltip title={tooltip} placement="top" arrow describeChild enterDelay={100} enterNextDelay={100}>
+      <Tooltip title={isShifted ? '' : tooltip} placement="top" arrow describeChild enterDelay={100} enterNextDelay={100}>
         <Bar
           {...(readOnly ? { role: 'img', tabIndex: 0 } : { type: 'button' as const })}
           className={`vm-timeline__bar vm-tone--${tone}${movable ? ' vm-timeline__bar--movable' : ''}${isShifted ? ' vm-timeline__bar--shifted' : ''}`}
@@ -296,11 +303,17 @@ function TimelineBar({ row, place, calls, readOnly, statusLabel, movable, shift,
               {inside.titleInside && <span className="vm-timeline__label-title">{row.title}</span>}
             </span>
           )}
-          {movable && row.kind === 'task' && <span className="vm-timeline__handle vm-timeline__handle--start" data-handle="start" aria-hidden="true" />}
+          {movable && <span className="vm-timeline__handle vm-timeline__handle--start" data-handle="start" aria-hidden="true" />}
           {movable && <span className="vm-timeline__handle vm-timeline__handle--end" data-handle="end" aria-hidden="true" />}
         </Bar>
       </Tooltip>
-      {!inside.numberInside && (
+      {isShifted && (
+        // FR-124-24: where the bar would go; the name of the bar says the same.
+        <span className="vm-timeline__bar-text vm-timeline__bar-text--dates" aria-hidden="true" style={{ left: beside }}>
+          {spanStart === spanEnd ? shortDay(spanEnd) : `${shortDay(spanStart)} – ${shortDay(spanEnd)}`}
+        </span>
+      )}
+      {!inside.numberInside && !isShifted && (
         <span className="vm-timeline__bar-text" aria-hidden="true" style={{ left: numberLeft }}>{percent}</span>
       )}
     </>
@@ -357,10 +370,10 @@ function RowMarks({ row, place, markers, markerText }: Readonly<Pick<RowProps, '
  * the level or the state, and red still means late only.
  */
 export const TimelineRowView = memo(function TimelineRowView(props: Readonly<RowProps>) {
-  const { row, place, calls, actions, readOnly, open, find, markers, markerText, side, current } = props;
+  const { row, place, calls, actions, readOnly, open, find, markers, markerText, side, current, ticked } = props;
   return (
     <div data-row-key={row.key} className={`vm-timeline__row vm-timeline__row--${row.kind}${row.archived ? ' vm-timeline__row--archived' : ''}${current ? ' vm-timeline__row--current' : ''}`} style={{ height: place.rowHeight }}>
-      <RowLabel row={row} place={place} calls={calls} actions={actions} readOnly={readOnly} open={open} find={find} />
+      <RowLabel row={row} place={place} calls={calls} actions={actions} readOnly={readOnly} open={open} find={find} ticked={ticked} />
       <div className="vm-timeline__track" style={{ minWidth: place.trackWidth }}>
         <TimelineBar {...props} />
         <RowMarks row={row} place={place} markers={markers} markerText={markerText} />

@@ -17,7 +17,8 @@ import { fromDay, toDay } from '../utils/timeline';
  */
 export type DateChange =
   | { kind: 'task'; id: number; startDate: string | null; dueDate: string }
-  | { kind: 'step' | 'goal' | 'dream'; id: number; targetDate: string }
+  /** V124 (FR-124-23, FR-124-25): either date; the one that is not given stays. */
+  | { kind: 'step' | 'goal' | 'dream'; id: number; startDate?: string | null; targetDate?: string }
   | { kind: 'shift'; target: 'step' | 'goal'; id: number; days: number; withChildren: boolean };
 
 /** How long the Undo offer stays (TL-FR-41). */
@@ -38,6 +39,30 @@ type Dates = { startDate: string | null | undefined; targetDate: string | null |
 const plus = (date: string | null | undefined, days: number) => (date ? fromDay(toDay(date) + days) : date);
 const shiftDates = (record: Pick<Goal, 'startDate' | 'targetDate'>, days: number): Dates => (
   { startDate: plus(record.startDate, days), targetDate: plus(record.targetDate, days) });
+
+/** The two dates after a change that names one of them or both. */
+const changed = (record: Pick<Goal, 'startDate' | 'targetDate'>, change: { startDate?: string | null; targetDate?: string }): Dates => ({
+  startDate: change.startDate === undefined ? record.startDate : change.startDate,
+  targetDate: change.targetDate ?? record.targetDate,
+});
+
+/** What the message says: where the end went, or else the start. */
+function changedText(title: string, change: { startDate?: string | null; targetDate?: string }): string {
+  if (change.targetDate) return tr('Moved {title} to {date}.', { title, date: shortIsoDay(change.targetDate) });
+  if (change.startDate) return tr('{title} now starts on {date}.', { title, date: shortIsoDay(change.startDate) });
+  return tr('{title} now has no start date of its own.', { title });
+}
+
+/** FR-124-23: a start after the end is refused before it is sent, because a task is not checked for it by the server. */
+function checkOrder({ startDate, targetDate }: Dates, end: string) {
+  if (startDate && targetDate && toDay(startDate) > toDay(targetDate)) throw new Error(end);
+}
+
+function ordered(record: Pick<Goal, 'startDate' | 'targetDate'>, change: { startDate?: string | null; targetDate?: string }): Dates {
+  const dates = changed(record, change);
+  checkOrder(dates, tr('The start date must be on or before the target date.'));
+  return dates;
+}
 const hasDate = (record: Pick<Goal, 'startDate' | 'targetDate'>) => Boolean(record.startDate || record.targetDate);
 
 /** Puts the saved updates back, newest first. One refusal does not stop the rest; the ones that stay moved are returned. */
@@ -123,29 +148,33 @@ export function useTimelineReschedule(
     } else if (change.kind === 'task') {
       const task = tasks.find((item) => item.id === change.id);
       if (!task) return;
+      checkOrder({ startDate: change.startDate, targetDate: change.dueDate }, tr('The start date must be on or before the due date.'));
       updates = [taskUpdate(task, change.startDate, change.dueDate)];
-      message = tr('Moved {title} to {date}.', { title: task.title, date: shortIsoDay(change.dueDate) });
+      message = change.dueDate === task.dueDate
+        ? changedText(task.title, { startDate: change.startDate })
+        : changedText(task.title, { targetDate: change.dueDate });
     } else if (change.kind === 'step') {
       const step = steps.find((item) => item.id === change.id);
       if (!step) return;
-      updates = [stepUpdate(step, { startDate: step.startDate, targetDate: change.targetDate })];
-      message = tr('Moved {title} to {date}.', { title: step.title, date: shortIsoDay(change.targetDate) });
+      updates = [stepUpdate(step, ordered(step, change))];
+      message = changedText(step.title, change);
     } else if (change.kind === 'goal') {
       const goal = goals.find((item) => item.id === change.id);
       if (!goal) return;
-      updates = [goalUpdate(goal, { startDate: goal.startDate, targetDate: change.targetDate })];
-      message = tr('Moved {title} to {date}.', { title: goal.title, date: shortIsoDay(change.targetDate) });
+      updates = [goalUpdate(goal, ordered(goal, change))];
+      message = changedText(goal.title, change);
     } else {
       const dream = dreams.find((item) => item.id === change.id);
       if (!dream) return;
       const before = dreamRequest(dream);
+      const { startDate, targetDate } = ordered(dream, change);
       updates = [{
         title: dream.title,
-        date: change.targetDate,
-        apply: () => updateDream(token, dream.id, { ...before, targetDate: change.targetDate }),
+        date: targetDate ?? startDate,
+        apply: () => updateDream(token, dream.id, { ...before, startDate: startDate ?? null, targetDate: targetDate ?? undefined }),
         revert: () => updateDream(token, dream.id, before),
       }];
-      message = tr('Moved {title} to {date}.', { title: dream.title, date: shortIsoDay(change.targetDate) });
+      message = changedText(dream.title, change);
     }
 
     const applied: Update[] = [];

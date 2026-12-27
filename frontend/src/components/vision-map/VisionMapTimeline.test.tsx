@@ -76,7 +76,7 @@ describe('VisionMapTimeline (BRD 16.0.0 phase 4)', () => {
 
     const table = within(screen.getByRole('table', { name: 'Timeline of Become a researcher' }));
     const rows = table.getAllByRole('row').slice(1);
-    expect(rows.map((row) => within(row).getAllByRole('cell')[1].textContent)).toEqual(['D-001', 'G-001', 'S-001', 'T-001', 'T-002']);
+    expect(rows.map((row) => /[DGST]-\d+/.exec(within(row).getByRole('rowheader').textContent ?? '')?.[0])).toEqual(['D-001', 'G-001', 'S-001', 'T-001', 'T-002']);
     const summarise = rows[4];
     expect(within(summarise).getByText('10 Dec 2026 (worked out)')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Timeline of Become a researcher' })).not.toBeInTheDocument();
@@ -139,11 +139,14 @@ describe('VisionMapTimeline (BRD 16.0.0 phase 4)', () => {
       expect(onReschedule).toHaveBeenCalledTimes(1);
     });
 
-    it('drags the end of a step to change its target date (TL-FR-39)', async () => {
+    it.each([
+      ['end', 480, { targetDate: '2027-02-10' }, 'Mon, Oct 5 – Wed, Feb 10, 2027'],
+      ['start', 96, { startDate: '2026-10-07' }, 'Wed, Oct 7 – Sun, Jan 31, 2027'],
+    ])('drags the %s of a step to change that date, and shows the new dates (TL-FR-39, FR-124-24, FR-124-25)', async (edge, distance, dates, shown) => {
       const { onReschedule, region } = renderEditable();
       await userEvent.click(screen.getByRole('button', { name: 'Move dates' }));
       const bar = region.getByRole('button', { name: /^Step S-001 Search literature/ });
-      const handle = bar.querySelector('[data-handle="end"]') as HTMLElement;
+      const handle = bar.querySelector(`[data-handle="${edge}"]`) as HTMLElement;
       // jsdom has no PointerEvent; a MouseEvent with a pointer id is enough here.
       vi.stubGlobal('PointerEvent', class extends MouseEvent {
         pointerId: number;
@@ -152,11 +155,12 @@ describe('VisionMapTimeline (BRD 16.0.0 phase 4)', () => {
           this.pointerId = init.pointerId ?? 1;
         }
       });
-      // 2 weeks draws 48 px a day, so 480 px is 10 days later.
+      // 2 weeks draws 48 px a day.
       fireEvent.pointerDown(handle, { button: 0, clientX: 100, pointerId: 1 });
-      fireEvent.pointerMove(bar, { clientX: 580, pointerId: 1 });
-      fireEvent.pointerUp(bar, { clientX: 580, pointerId: 1 });
-      await waitFor(() => expect(onReschedule).toHaveBeenCalledWith({ kind: 'step', id: 20, targetDate: '2027-02-10' }));
+      fireEvent.pointerMove(bar, { clientX: 100 + distance, pointerId: 1 });
+      expect(region.getByText(shown)).toBeInTheDocument();
+      fireEvent.pointerUp(bar, { clientX: 100 + distance, pointerId: 1 });
+      await waitFor(() => expect(onReschedule).toHaveBeenCalledWith({ kind: 'step', id: 20, ...dates }));
     });
 
     it('puts a refused change back and says why (TL-FR-40)', async () => {
