@@ -631,6 +631,7 @@ const HELP_STATUS_COUNT: Record<HelpStatus, (helper: Helper) => number> = {
   TO_ASK: (helper) => helper.toAsk,
   ASKED: (helper) => helper.asked,
   HELPING: (helper) => helper.helping,
+  CANNOT_HELP: (helper) => helper.cannotHelp ?? 0,
   DONE: (helper) => helper.done,
 };
 

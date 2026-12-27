@@ -86,10 +86,10 @@ export function createMessageAction(token: string, id: number, request: PlanActi
   return apiClient<CommunicationMessage>(`/communication-messages/${id}/action`, { method: 'POST', token, body: JSON.stringify(request) });
 }
 
-/** V48 (FR-48-12): "I sent it": Sent, a follow-up date (3 days unless given), the helper Asked, the partner Contacted. */
-export function markMessageSent(token: string, id: number, followUpDate?: string) {
+/** V48 (FR-48-12): "I sent it": Sent, a follow-up date (7 days unless given or none), the helper Asked, the partner Contacted. */
+export function markMessageSent(token: string, id: number, followUpDate?: string, noFollowUp?: boolean) {
   return apiClient<MessageSentResult>(`/communication-messages/${id}/sent`, {
-    method: 'POST', token, body: JSON.stringify(followUpDate ? { followUpDate } : {}),
+    method: 'POST', token, body: JSON.stringify(noFollowUp ? { noFollowUp } : followUpDate ? { followUpDate } : {}),
   });
 }
 

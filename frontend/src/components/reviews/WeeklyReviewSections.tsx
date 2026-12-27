@@ -91,6 +91,8 @@ export function obstacleLinkWords(item: ReviewPeriodItem): string {
       return tr('Find help');
     case 'ASK':
       return name ? tr('Ask {name}', { name }) : tr('Ask for help');
+    case 'WRITE_ANSWER':
+      return tr('Write down the answer');
     case 'FOLLOW_UP':
       return name ? tr('Follow up with {name}', { name }) : tr('Follow up');
     case 'WAITING':

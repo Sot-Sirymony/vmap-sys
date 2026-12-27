@@ -22,5 +22,8 @@ export function personHelpStatus(partnerId: number, helpers: Helper[]): string {
   if (total('done') > 0) {
     return tr('Done');
   }
+  if (theirs.some((helper) => (helper.cannotHelp ?? 0) > 0)) {
+    return tr('Cannot help');
+  }
   return tr('Not linked to an obstacle yet');
 }

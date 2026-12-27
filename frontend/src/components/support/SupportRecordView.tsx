@@ -21,6 +21,7 @@ import { LinkPartnerControl } from './LinkPartnerControl';
 import { MessageSendActions } from './MessageSendActions';
 import { StoryPanel } from './StoryPanel';
 import { showDay } from './storyLine';
+import { useAnswerDialog } from './useAnswerDialog';
 import { ICON_SIZE } from '../../design/sizes';
 
 type Loaded =
@@ -93,6 +94,7 @@ export function SupportRecordView({ token, kind, id, onClose, onOpen, onChanged,
     void load();
     onChanged?.();
   }
+  const answering = useAnswerDialog(token, changed);
 
   function edit() {
     // FR-121-09: the form opens over the drawer.
@@ -116,6 +118,16 @@ export function SupportRecordView({ token, kind, id, onClose, onOpen, onChanged,
           <Facts loaded={loaded} />
           <div className="support-record__actions">
             <Button variant="secondary" onClick={edit}>{tr('Edit')}</Button>
+            {loaded.kind === 'message' && !loaded.record.archived
+              && (loaded.record.status === 'SENT' || loaded.record.status === 'FOLLOWED_UP') && (
+              <Button onClick={() => answering.answer({
+                target: { messageId: loaded.record.id },
+                who: story?.partners.find((partner) => partner.id === loaded.record.partnerId)?.name ?? loaded.record.audience ?? '',
+                about: loaded.record.subject, partnerId: loaded.record.partnerId, obstacleId: loaded.record.relatedObstacleId,
+              })}>
+                {tr('They answered')}
+              </Button>
+            )}
             {loaded.kind === 'message' && (
               <MessageSendActions token={token} message={loaded.record} onChanged={changed}
                 partnerEmail={story?.partners.find((partner) => partner.id === loaded.record.partnerId)?.email} />
@@ -132,6 +144,7 @@ export function SupportRecordView({ token, kind, id, onClose, onOpen, onChanged,
         </>
       )}
       </div>
+      {answering.dialog}
     </article>
   );
 }
@@ -187,6 +200,7 @@ function Facts({ loaded }: Readonly<{ loaded: Loaded }>) {
       rows.push([tr('Status'), <StatusBadge key="s" status={message.status} />]);
       if (message.sentOn) rows.push([tr('Sent'), showDay(message.sentOn)]);
       if (message.followUpDate) rows.push([tr('Follow up'), showDay(message.followUpDate)]);
+      if (message.noFollowUp) rows.push([tr('Follow up'), tr('No follow-up')]);
       if (message.messageBody) rows.push([tr('Message'), <span key="b" className="support-record__body">{message.messageBody}</span>]);
     }
   }

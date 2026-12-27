@@ -1,3 +1,5 @@
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import { useState, type ReactNode } from 'react';
 import { offered } from '../../utils/visibility';
 import Alert from '@mui/material/Alert';
@@ -161,8 +163,12 @@ export function MessageFormFields(props: Readonly<Props>) {
         {textArea('result', 'Result', 'What happened after you sent it.')}
         <Field name="followUpDate">
           {tr('Follow up')}
-          <Input type="date" value={values.followUpDate} onChange={(event) => set('followUpDate')(event.target.value)} />
+          <Input type="date" value={values.followUpDate} disabled={form.noFollowUp}
+            onChange={(event) => set('followUpDate')(event.target.value)} />
         </Field>
+        <FormControlLabel
+          control={<Checkbox size="small" checked={form.noFollowUp} onChange={(event) => form.setNoFollowUp(event.target.checked)} />}
+          label={tr('No follow-up')} />
       </Disclosure>
     </>
   );

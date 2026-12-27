@@ -32,6 +32,7 @@ import { NextStepCard } from '../components/ai/NextStepCard';
 import { SlippingStepsCard } from '../components/ai/SlippingStepsCard';
 import { MarkBlockedDialog } from '../components/ai/MarkBlockedDialog';
 import { GetHelpDialog } from '../components/obstacles/GetHelpDialog';
+import { DueRequestsLine } from '../components/today/DueRequestsLine';
 import { usePlanRecordDrawer } from '../components/record-detail/usePlanRecordDrawer';
 import { AddToTodayDialog } from '../components/today/AddToTodayDialog';
 import { AlsoToday } from '../components/today/AlsoToday';
@@ -535,6 +536,9 @@ export function TodayPage() {
               {isPhone && dayExtras}
             </CardContent>
           </Card>
+
+          {/* V106 (FR-106-17): the requests that are due, as one line. */}
+          {!isNew && token && <DueRequestsLine token={token} />}
 
           {!isNew && shows('ALSO_TODAY') && <AlsoToday
             followUps={followUpsDue}

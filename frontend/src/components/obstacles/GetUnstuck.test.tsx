@@ -64,7 +64,7 @@ describe('quick add (V80 FR-80-06)', () => {
 });
 
 describe('next step on a row (V80 FR-80-03)', () => {
-  const handlers = () => ({ onFindHelp: vi.fn(), onAsk: vi.fn(), onFollowUp: vi.fn(), onClose: vi.fn() });
+  const handlers = () => ({ onFindHelp: vi.fn(), onAsk: vi.fn(), onFollowUp: vi.fn(), onAnswer: vi.fn(), onClose: vi.fn() });
 
   it('shows one action in words for each next step', async () => {
     const calls = handlers();

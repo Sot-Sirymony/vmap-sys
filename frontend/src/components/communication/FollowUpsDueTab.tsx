@@ -20,6 +20,8 @@ import { EmptyState } from '../common/EmptyState';
 import { Input } from '../common/Input';
 import { Loading } from '../common/Loading';
 import { showDay } from '../support/storyLine';
+import { useAnswerDialog } from '../support/useAnswerDialog';
+import { FollowUpDialog, type FollowUpOf } from './FollowUpDialog';
 
 /** What a new follow-up to a helper or partner starts from (no earlier message to answer). */
 export type NewFollowUp = { partnerId?: string; relatedObstacleId?: string; relatedHelperId?: string; subject: string };
@@ -31,14 +33,23 @@ function addDays(days: number): string {
 }
 
 function sinceText(row: FollowUpDueRow): string {
-  if (!row.since) {
-    return '';
+  if (row.type === 'PARTNER') {
+    return row.since ? tr('Waiting since {date}', { date: showDay(row.since) }) : '';
   }
-  const day = showDay(row.since);
-  if (row.type === 'MESSAGE') {
-    return tr('Follow-up was due {date}', { date: day });
+  const asked = row.askedOn ? tr('Asked on {date}', { date: showDay(row.askedOn) }) : '';
+  if (!row.dueOn) {
+    return asked;
   }
-  return row.type === 'HELPER_LINK' ? tr('Asked on {date}', { date: day }) : tr('Waiting since {date}', { date: day });
+  const due = row.dueOn === localDateIso() ? tr('Follow up today') : tr('Follow-up was due {date}', { date: showDay(row.dueOn) });
+  return [asked, due].filter(Boolean).join(' · ');
+}
+
+/** V106 (FR-106-01): where an answer to this row is saved; a Waiting partner has no request. */
+function answerTarget(row: FollowUpDueRow) {
+  if (row.messageId) {
+    return { messageId: row.messageId };
+  }
+  return row.type === 'HELPER_LINK' && row.obstacleId && row.helperId ? { obstacleId: row.obstacleId, helperId: row.helperId } : null;
 }
 
 function recordOf(row: FollowUpDueRow): { kind: SupportKind; id: number } | null {
@@ -101,6 +112,7 @@ export function FollowUpsDueTab({ token, reloadKey, onOpenRecord, onOpenMessage,
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [aiOn, setAiOn] = useState(false);
+  const [following, setFollowing] = useState<FollowUpOf | null>(null);
 
   const load = useCallback(() => {
     listFollowUpsDue(token).then(setRows).catch((caught) => {
@@ -115,6 +127,10 @@ export function FollowUpsDueTab({ token, reloadKey, onOpenRecord, onOpenMessage,
   }, [token]);
 
   const keyOf = (row: FollowUpDueRow) => `${row.type}:${row.recordId}`;
+  const answering = useAnswerDialog(token, () => {
+    load();
+    onChanged();
+  });
 
   async function writeFollowUp(row: FollowUpDueRow) {
     setError('');
@@ -137,11 +153,11 @@ export function FollowUpsDueTab({ token, reloadKey, onOpenRecord, onOpenMessage,
           draft = { subject: answer.message.subject, messageBody: answer.message.messageBody };
         }
       }
-      const created = await createFollowUpDraft(token, row.recordId, draft);
-      onOpenMessage(created);
-      onChanged();
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : tr('Could not write the follow-up.'));
+      // V106 (FR-106-14): the text opens; nothing is saved until it is saved, copied or marked as sent.
+      setFollowing({
+        messageId: row.recordId, who: row.who ?? '', email: row.partnerEmail,
+        subject: draft.subject || tr('Following up on {subject}', { subject: row.about ?? '' }), messageBody: draft.messageBody ?? '',
+      });
     } finally {
       setBusy(null);
     }
@@ -174,7 +190,7 @@ export function FollowUpsDueTab({ token, reloadKey, onOpenRecord, onOpenMessage,
   }
   return (
     <section aria-label={tr('Follow-ups due')} className="follow-ups-due">
-      <p className="muted">{tr('Messages past their follow-up date, helpers you asked a week or more ago, and waiting partners with no next action.')}</p>
+      <p className="muted">{tr('One line for each request that is due, and waiting partners with no next action.')}</p>
       {error && <Alert severity="error" sx={{ mb: 1 }}>{error}</Alert>}
       {rows.length === 0 ? (
         <EmptyState>{tr('Nothing to follow up today.')}</EmptyState>
@@ -191,8 +207,17 @@ export function FollowUpsDueTab({ token, reloadKey, onOpenRecord, onOpenMessage,
                     : <strong>{who}</strong>}
                   <span className="muted">{sinceText(row)}</span>
                 </div>
-                {row.about && <p className="support-card__story">{row.about}</p>}
+                {(row.obstacleTitle || row.about) && <p className="support-card__story">{row.obstacleTitle || row.about}</p>}
                 <div className="support-card__actions">
+                  {answerTarget(row) && (
+                    <Button variant="secondary" aria-label={tr('{name} answered', { name: who })}
+                      onClick={() => answering.answer({
+                        target: answerTarget(row)!, who, about: row.obstacleTitle || row.about,
+                        partnerId: row.partnerId, obstacleId: row.obstacleId,
+                      })}>
+                      {tr('They answered')}
+                    </Button>
+                  )}
                   <Button variant="secondary" disabled={busy !== null} onClick={() => void writeFollowUp(row)}>
                     {busy === keyOf(row) ? tr('Writing…') : tr('Write follow-up')}
                   </Button>
@@ -205,6 +230,11 @@ export function FollowUpsDueTab({ token, reloadKey, onOpenRecord, onOpenMessage,
             );
           })}
         </ul>
+      )}
+      {answering.dialog}
+      {following && (
+        <FollowUpDialog token={token} of={following} onClose={() => setFollowing(null)} onOpenMessage={onOpenMessage}
+          onChanged={() => { load(); onChanged(); }} />
       )}
     </section>
   );

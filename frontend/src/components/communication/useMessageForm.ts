@@ -51,6 +51,8 @@ export function suggestedSubject(request: string): string {
 export function useMessageForm(partners: Partner[]) {
   const [values, setValues] = useState<MessageText>(EMPTY);
   const [status, setStatus] = useState<CommunicationStatus>('DRAFT');
+  // V106 (FR-106-16): a sent message has a follow-up date unless this is chosen.
+  const [noFollowUp, setNoFollowUp] = useState(false);
   // FR-54.3: not stored; chosen before the message is written.
   const [tone, setTone] = useState<MessageTone>('DEFAULT');
   const [subjectByHand, setSubjectByHand] = useState(false);
@@ -115,6 +117,7 @@ export function useMessageForm(partners: Partner[]) {
   }
 
   function load(message: CommunicationMessage) {
+    setNoFollowUp(message.noFollowUp ?? false);
     replace({
       ...EMPTY,
       ...Object.fromEntries(MESSAGE_TEXT_FIELDS.map((field) => [field, text(message[field as keyof CommunicationMessage] as string | number | null)])),
@@ -124,6 +127,7 @@ export function useMessageForm(partners: Partner[]) {
   function reset() {
     replace(EMPTY);
     setTone('DEFAULT');
+    setNoFollowUp(false);
   }
 
   /** Keeps the partner and links for "Save and add another"; clears what was written. */
@@ -180,7 +184,8 @@ export function useMessageForm(partners: Partner[]) {
       callToAction: values.callToAction,
       messageBody: values.messageBody,
       status,
-      followUpDate: values.followUpDate || undefined,
+      followUpDate: noFollowUp ? undefined : values.followUpDate || undefined,
+      noFollowUp,
       relatedObstacleId: optionalNumber(values.relatedObstacleId) ?? null,
       relatedHelperId: optionalNumber(values.relatedHelperId) ?? null,
       theirLoss: values.theirLoss,
@@ -209,7 +214,8 @@ export function useMessageForm(partners: Partner[]) {
   }
 
   /** V98 (FR-98-13): what an unfinished message keeps for this tab. */
-  const kept = useMemo(() => ({ values, status, tone, subjectByHand, bodyByHand }), [values, status, tone, subjectByHand, bodyByHand]);
+  const kept = useMemo(() => ({ values, status, tone, subjectByHand, bodyByHand, noFollowUp }),
+    [values, status, tone, subjectByHand, bodyByHand, noFollowUp]);
 
   function restoreKept(draft: typeof kept) {
     setValues({ ...EMPTY, ...draft.values });
@@ -217,10 +223,11 @@ export function useMessageForm(partners: Partner[]) {
     setTone(draft.tone);
     setSubjectByHand(draft.subjectByHand);
     setBodyByHand(draft.bodyByHand);
+    setNoFollowUp(draft.noFollowUp ?? false);
   }
 
   return {
-    kept, restoreKept, values, set, status, setStatus, tone, chooseTone, regenerate, partner,
+    kept, restoreKept, values, set, status, setStatus, noFollowUp, setNoFollowUp, tone, chooseTone, regenerate, partner,
     load, reset, clearWriting, fillDraft, fillFrom, toRequest, read, apply,
   };
 }
