@@ -161,6 +161,7 @@ public class ExcelService {
                 case PARTNER -> "Partner";
                 case MESSAGE -> "Message";
                 case CONTACT_POINT -> "Agreed point";
+                case REVIEW -> "Review";
             };
             sources.putIfAbsent(row.kind() + ":" + row.recordId(), kind + ": " + row.sourceLabel());
         }

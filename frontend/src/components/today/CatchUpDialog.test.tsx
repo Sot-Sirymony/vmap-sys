@@ -13,7 +13,7 @@ const item = (id: number, title: string, more: Partial<DailyPlanItem> = {}): Dai
 
 function open(items: DailyPlanItem[], focus: DailyPlanItem[] = []) {
   const actions: CatchUpActions = {
-    onDone: vi.fn(), onMove: vi.fn(),
+    onDone: vi.fn().mockResolvedValue(undefined), onMove: vi.fn().mockResolvedValue(undefined),
     onSaveFocus: vi.fn().mockResolvedValue(undefined), onArchive: vi.fn().mockResolvedValue(undefined),
     archiveQuestion: vi.fn().mockResolvedValue('Archiving "Old idea" also archives 2 tasks.'),
   };
@@ -99,5 +99,34 @@ describe('Catch up (V71, FR-71-11, FR-71-12)', () => {
     expect(screen.getByText('1 of 1')).toBeInTheDocument();
     await click('Try again');
     await waitFor(() => expect(screen.getByText('All sorted. Here is what changed:')).toBeInTheDocument());
+  });
+
+  it('counts a move only when it is saved (FR-112-01 to FR-112-03)', async () => {
+    const { actions } = open([item(1, 'A'), item(2, 'B')]);
+    vi.mocked(actions.onMove).mockRejectedValueOnce(new Error('A task is due later'));
+    await click('Move');
+    await click('Tomorrow');
+    expect(await screen.findByText(/Not saved\. A task is due later/)).toBeInTheDocument();
+    expect(screen.getByText('1 of 2')).toBeInTheDocument();
+    await click('Back');
+    await click('Skip');
+    await click('Skip');
+    for (const line of ['0 moved', '1 skipped', '1 not changed']) {
+      expect(screen.getByText(line)).toBeInTheDocument();
+    }
+  });
+
+  it('waits for Done to be saved, and Try again sends it again', async () => {
+    const { actions } = open([item(1, 'A')]);
+    let refuse: (reason: Error) => void = () => {};
+    vi.mocked(actions.onDone).mockReturnValueOnce(new Promise((_, reject) => { refuse = reject; }));
+    await click('Done');
+    expect(screen.getByRole('button', { name: 'Done' })).toBeDisabled();
+    expect(screen.getByText('1 of 1')).toBeInTheDocument();
+    refuse(new Error('Server busy'));
+    await screen.findByText(/Not saved\. Server busy/);
+    await click('Try again');
+    expect(await screen.findByText('1 done')).toBeInTheDocument();
+    expect(actions.onDone).toHaveBeenCalledTimes(2);
   });
 });

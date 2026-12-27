@@ -91,7 +91,7 @@ describe('GuidedWeeklyReview (V81 phase 3)', { timeout: 30000 }, () => {
     expect(within(dialog).getByRole('link', { name: 'Open the obstacle (opens in a new tab)' })).toHaveAttribute('href', '/obstacles?edit=44');
     expect(within(dialog).getByRole('link', { name: 'Open the obstacle (opens in a new tab)' })).toHaveAttribute('target', '_blank');
     expect(within(dialog).getByText(/Blocked: Waiting for the board/)).toBeInTheDocument();
-    expect(within(dialog).getByText(/was due 2026-12-18/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/was due Dec 18/)).toBeInTheDocument();
     expect(within(dialog).getByRole('link', { name: 'Follow up with Dr Lim (opens in a new tab)' })).toHaveAttribute('href', '/communication');
     expect(within(dialog).getByText(/Waiting for Ms Dara until 2027-01-05/)).toBeInTheDocument();
     await userEvent.type(within(dialog).getByRole('textbox', { name: 'What is in the way?' }), 'No time on Tuesdays');
@@ -112,6 +112,10 @@ describe('GuidedWeeklyReview (V81 phase 3)', { timeout: 30000 }, () => {
       lessonsLearned: 'Start earlier',
       topItems: [{ kind: 'TASK', id: 11 }],
     })));
+    // V108 (FR-108-08): the review ends on what it did; the page is told once the person leaves.
+    expect(await within(dialog).findByRole('heading', { name: 'Review finished' })).toBeInTheDocument();
+    expect(onSaved).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
     expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }), true);
   });
 

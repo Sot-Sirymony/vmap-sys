@@ -13,7 +13,9 @@ import { Textarea } from '../common/Textarea';
 import {
   DECISION_LABELS, type DecisionAnswer, type MonthlyAnswers, type ReviewDream, type StreamlineCandidate,
 } from './monthlyReviewModel';
+import { NextActionsEditor } from './NextActionsEditor';
 import { ReviewLink } from './ReviewLink';
+import type { ReviewTasks } from './useReviewTasks';
 
 type Update = (patch: Partial<MonthlyAnswers>) => void;
 
@@ -98,8 +100,8 @@ export function YourDreamsSection({ dreams, answers, update, onPause, onAddDream
 }
 
 /** FR-81-19: what the plan shows is needed and has no source yet, each with a link to add one. */
-export function WhatIsMissingSection({ period, answers, update, live }: Readonly<{
-  period: ReviewPeriod; answers: MonthlyAnswers; update: Update; live: boolean;
+export function WhatIsMissingSection({ period, answers, update, live, tasks }: Readonly<{
+  period: ReviewPeriod; answers: MonthlyAnswers; update: Update; live: boolean; tasks: ReviewTasks;
 }>) {
   const missing = live ? period.missing ?? [] : [];
   return (
@@ -129,6 +131,8 @@ export function WhatIsMissingSection({ period, answers, update, live }: Readonly
           onChange={(event) => update({ elseMissing: event.target.value })} />
         <span className="field-hint" id="monthly-else-missing-hint">{tr('A partner, a skill, a tool or money this month showed you need.')}</span>
       </div>
+      <NextActionsEditor label={tr('Next actions (optional)')} value={answers.nextActions} onChange={(nextActions) => update({ nextActions })}
+        made={tasks.made} onMake={(line) => void tasks.start(line)} undoOf={tasks.undoOf} />
     </Stack>
   );
 }

@@ -2,6 +2,7 @@ package com.visionmapping.service;
 
 import static com.visionmapping.entity.HideableEntity.inView;
 import com.visionmapping.dto.response.ReviewPeriodResponse;
+import com.visionmapping.dto.response.ReviewResponse;
 import com.visionmapping.dto.response.ReviewPeriodResponse.ReviewMissingItem;
 import com.visionmapping.dto.response.ReviewPeriodResponse.ReviewPeriodItem;
 import com.visionmapping.dto.response.ReviewPeriodResponse.ReviewWaitingRequest;
@@ -59,6 +60,9 @@ public class ReviewPeriodService {
     private final ObstacleRepository obstacles;
     private final CommunicationMessageRepository messages;
     private final SelfAssessmentItemRepository selfAssessment;
+    private final com.visionmapping.repository.ReviewRepository reviews;
+    private final ReviewLinks links;
+    private final com.visionmapping.mapper.VisionMappingMapper mapper;
 
     /** The period of a weekly or monthly review that holds {@code date} (today when left out). */
     public ReviewPeriodResponse period(ReviewType type, @Nullable LocalDate date) {
@@ -79,8 +83,15 @@ public class ReviewPeriodService {
         }
         Long userId = user.getId();
         return new ReviewPeriodResponse(type.name(), start, end, completed(userId, zone, start, end), stuck(userId, today),
-                List.of(), waiting(userId, today), type == ReviewType.MONTHLY ? missing(userId) : List.of())
+                List.of(), waiting(userId, today), type == ReviewType.MONTHLY ? missing(userId) : List.of(),
+                type == ReviewType.WEEKLY ? previous(userId, start) : null)
                 .withOverdue(overdue(userId, today));
+    }
+
+    /** V108 (FR-108-09): the finished review of the week before, which this one starts from. */
+    private @Nullable ReviewResponse previous(Long userId, LocalDate weekStart) {
+        return reviews.findFirstByUser_IdAndReviewTypeAndWeekStartAndArchivedFalseAndDraftFalseOrderByReviewDateDescIdDesc(
+                userId, ReviewType.WEEKLY, weekStart.minusWeeks(1)).map(review -> links.withLinks(review, mapper::toResponse)).orElse(null);
     }
 
     private List<ReviewPeriodItem> completed(Long userId, ZoneId zone, LocalDate start, LocalDate end) {

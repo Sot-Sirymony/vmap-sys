@@ -172,6 +172,7 @@ public class ReviewService {
     public void permanentlyDeleteReview(Long id) {
         Review review = lookup.review(id);
         requireArchived(review.isArchived(), "Review");
+        links.forgetFollowUps(review);
         reviewRepository.delete(review);
     }
 

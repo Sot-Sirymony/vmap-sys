@@ -8,6 +8,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { useMemo, useState } from 'react';
+import { shortDate } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
 import type { ReviewPeriod, ReviewPeriodItem } from '../../types/vision';
 import type { Verse } from '../../types/growth';
@@ -15,10 +16,14 @@ import { workStatusLabels } from '../../utils/enumLabels';
 import { Button } from '../common/Button';
 import { Disclosure } from '../common/Disclosure';
 import { Input } from '../common/Input';
+import { DateButton, RowNoteLine } from '../common/RowValue';
 import { Textarea } from '../common/Textarea';
 import { WeeklyInnerBlockerCheckins, type CheckinAnswers } from '../inner-blockers/WeeklyInnerBlockerCheckins';
 import { DILIGENCE_QUESTIONS } from './diligence';
+import { NextActionsEditor, recordPath } from './NextActionsEditor';
 import { ReviewLink } from './ReviewLink';
+import type { LateWork } from './useLateWork';
+import type { ReviewTasks } from './useReviewTasks';
 import { diligenceAnswered, itemKey, TOP_LIMIT, type TopCandidate, type WeeklyAnswers } from './weeklyReviewModel';
 
 type Update = (patch: Partial<WeeklyAnswers>) => void;
@@ -97,9 +102,55 @@ export function obstacleLinkWords(item: ReviewPeriodItem): string {
   }
 }
 
+/** V108 (FR-108-06): the form of a new obstacle, on this task or step, with the reason it is blocked as its title. */
+export function nameObstaclePath(item: ReviewPeriodItem, stepOf: (taskId: number) => number | undefined) {
+  const params = new URLSearchParams({ create: 'obstacle' });
+  const step = item.kind === 'STEP' ? item.id : stepOf(item.id);
+  if (item.kind === 'TASK') params.set('taskId', String(item.id));
+  if (step) params.set('stepId', String(step));
+  if (item.reason) params.set('title', item.reason);
+  return `/obstacles?${params.toString()}`;
+}
+
+/** V108 (FR-108-05): one late task: a link, New date and Done. Both act at once, with Undo. */
+function LateRow({ item, late }: Readonly<{ item: ReviewPeriodItem; late: LateWork }>) {
+  const { change } = late;
+  const state = late.stateOf(item);
+  const done = state.status === 'COMPLETED';
+  const moved = state.dueDate !== (item.dueDate ?? null);
+  const undo = change.undoOf(item.id);
+  return (
+    <Box component="li" sx={{ py: 0.5 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 1 }}>
+        <Typography variant="body2" component="span" role="status" sx={{ flex: '1 1 220px', minWidth: 0, overflowWrap: 'anywhere' }}>
+          <ReviewLink to={recordPath(item.kind, item.id)}>{item.line}</ReviewLink>
+          {': '}{done ? tr('Done') : moved ? tr('now due {date}', { date: state.dueDate ? shortDate(state.dueDate) : tr('No date') })
+            : tr('was due {date}', { date: item.dueDate ? shortDate(item.dueDate) : '' })}
+        </Typography>
+        {!done && (
+          <>
+            <DateButton field={tr('Due date')} title={item.title} date={state.dueDate} completed={false} optional={false} words={tr('New date')}
+              onChoose={(date) => void change.change(item.id, 'DATE', date)} phase={change.phase(item.id, 'DATE')} />
+            <Button variant="text" onClick={() => void change.change(item.id, 'STATUS', 'COMPLETED')} aria-label={tr('Done: {title}', { title: item.title })}>
+              {tr('Done')}
+            </Button>
+          </>
+        )}
+        {(done || moved) && undo && (
+          <Button variant="text" onClick={undo} aria-label={tr('Undo: {title}', { title: item.title })}>{tr('Undo')}</Button>
+        )}
+      </Box>
+      <RowNoteLine note={change.note(item.id)} onClose={() => change.dismiss(item.id)} />
+    </Box>
+  );
+}
+
 /** FR-81-10: work stuck and late today, and requests still waiting, each with its next step in words. */
-export function WhatIsStuckSection({ period, answers, update, live }: Readonly<{
+export function WhatIsStuckSection({ period, answers, update, live, late, stepOf }: Readonly<{
   period: ReviewPeriod; answers: WeeklyAnswers; update: Update; live: boolean;
+  late: LateWork;
+  /** The step a task is under, to name an obstacle on it. */
+  stepOf: (taskId: number) => number | undefined;
 }>) {
   const nothing = period.stuck.length === 0 && period.overdue.length === 0 && period.waitingRequests.length === 0;
   return (
@@ -117,9 +168,10 @@ export function WhatIsStuckSection({ period, answers, update, live }: Readonly<{
             {period.stuck.map((item) => (
               <li key={itemKey(item)}>
                 {item.line}: {stuckWords(item)}
-                {item.obstacleId && (
-                  <> <ReviewLink to={`/obstacles?edit=${item.obstacleId}`}>{obstacleLinkWords(item)}</ReviewLink></>
-                )}
+                {' '}
+                {item.obstacleId
+                  ? <ReviewLink to={`/obstacles?edit=${item.obstacleId}`}>{obstacleLinkWords(item)}</ReviewLink>
+                  : <ReviewLink to={nameObstaclePath(item, stepOf)}>{tr('Name the obstacle')}</ReviewLink>}
               </li>
             ))}
           </Box>
@@ -128,11 +180,10 @@ export function WhatIsStuckSection({ period, answers, update, live }: Readonly<{
       {live && period.overdue.length > 0 && (
         <section aria-label={tr('Late')}>
           <Typography variant="subtitle2" component="h4">{tr('Late')}</Typography>
-          <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
-            {period.overdue.map((item) => (
-              <li key={itemKey(item)}>{item.line}: {tr('was due {date}', { date: item.dueDate ?? '' })}</li>
-            ))}
+          <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+            {period.overdue.map((item) => <LateRow key={itemKey(item)} item={item} late={late} />)}
           </Box>
+          {late.change.dialogs}
         </section>
       )}
       {live && period.waitingRequests.length > 0 && (
@@ -169,8 +220,10 @@ export function WhatILearnedSection({ answers, update }: Readonly<{ answers: Wee
 }
 
 /** FR-81-12: next week's top three, chosen from open work; Next actions and, on Sunday, next week's focus. */
-export function TopThreeSection({ answers, update, candidates, sundayOpen }: Readonly<{
+export function TopThreeSection({ answers, update, candidates, sundayOpen, tasks }: Readonly<{
   answers: WeeklyAnswers; update: Update; candidates: TopCandidate[] | null; sundayOpen: boolean;
+  /** V108: the tasks made from the next actions, and the way to make one. */
+  tasks: ReviewTasks;
 }>) {
   const [search, setSearch] = useState('');
   const chosen = new Set(answers.top.map(itemKey));
@@ -222,7 +275,13 @@ export function TopThreeSection({ answers, update, candidates, sundayOpen }: Rea
         </>
       )}
       {full && <Typography variant="body2" color="text.secondary">{tr('Remove one to choose another.')}</Typography>}
-      <Answer label={tr('Next actions (optional)')} value={answers.nextActions} onChange={(nextActions) => update({ nextActions })} />
+      <NextActionsEditor label={tr('Next actions (optional)')} value={answers.nextActions} onChange={(nextActions) => update({ nextActions })}
+        made={tasks.made} onMake={(line) => void tasks.start(line)} undoOf={tasks.undoOf}
+        top={{
+          full,
+          chosen: (item) => chosen.has(`${item.kind}:${item.recordId}`),
+          choose: (item) => update({ top: [...answers.top, { kind: item.kind, id: item.recordId, code: item.code, title: item.title }] }),
+        }} />
       {sundayOpen && (
         <Answer label={tr('Next week\'s focus')} value={answers.nextWeekFocus} onChange={(nextWeekFocus) => update({ nextWeekFocus })}
           hint={tr('One sentence to carry into the week.')} />

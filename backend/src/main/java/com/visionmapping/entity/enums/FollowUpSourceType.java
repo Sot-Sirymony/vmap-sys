@@ -8,5 +8,7 @@ public enum FollowUpSourceType {
     PARTNER,
     MESSAGE,
     /** V44 (FR-21): an agreed point of a contact log; parent id is the contact log. */
-    CONTACT_POINT
+    CONTACT_POINT,
+    /** V108 (FR-108-02): a next action of a weekly or monthly review; the line is kept with the action. */
+    REVIEW
 }

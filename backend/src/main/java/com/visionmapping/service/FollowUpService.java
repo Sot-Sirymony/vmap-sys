@@ -9,10 +9,12 @@ import com.visionmapping.entity.FollowUpAction;
 import com.visionmapping.entity.Helper;
 import com.visionmapping.entity.Obstacle;
 import com.visionmapping.entity.Partner;
+import com.visionmapping.entity.Review;
 import com.visionmapping.entity.TaskItem;
 import com.visionmapping.entity.VisionStep;
 import com.visionmapping.entity.enums.FollowUpEventType;
 import com.visionmapping.entity.enums.FollowUpSourceType;
+import com.visionmapping.entity.enums.ReviewType;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.repository.CommunicationMessageRepository;
@@ -21,6 +23,8 @@ import com.visionmapping.repository.HelperRepository;
 import com.visionmapping.repository.ObstacleRepository;
 import com.visionmapping.repository.PartnerRepository;
 import com.visionmapping.service.support.EntityLookup;
+import com.visionmapping.service.support.ReviewSpan;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -61,6 +65,7 @@ public class FollowUpService {
     private final PartnerRepository partnerRepository;
     private final CommunicationMessageRepository messageRepository;
     private final com.visionmapping.repository.ContactPointRepository contactPointRepository;
+    private final com.visionmapping.repository.ReviewRepository reviewRepository;
     private final TaskChecklistService checklistService;
     private final com.visionmapping.service.support.FollowUpAudit audit;
 
@@ -90,6 +95,7 @@ public class FollowUpService {
                 helperActionService.createAction(parentId, request.sourceId(), new HelperActionRequest(request.kind(),
                         request.title(), request.owner(), request.priority(), request.date()));
             }
+            case REVIEW -> planActionService.createForReview(request.sourceId(), plan, request.sourceText());
             case CONTACT_POINT -> throw new BusinessRuleException(FROM_CONTACT);
         }
         List<FollowUpResponse> actions = forSource(request.sourceType(), request.sourceId(), parentId);
@@ -124,10 +130,10 @@ public class FollowUpService {
         audit.record(action, answer);
     }
 
-    /** V44 (FR-34): a coach's read-only view of a participant's follow-ups, newest first. */
+    /** V44 (FR-34): a coach's read-only view of a participant's follow-ups, newest first. What a review says stays private (V108). */
     @Transactional(readOnly = true)
     public List<FollowUpResponse> allFor(Long userId) {
-        return describe(repository.findAllForUser(userId));
+        return describe(repository.findAllForUser(userId)).stream().map(FollowUpResponse::withoutSourceText).toList();
     }
 
     /** D-42-7: every follow-up action of the caller, newest first, so lists can show "Created from" in one call. */
@@ -142,6 +148,7 @@ public class FollowUpService {
             case OBSTACLE -> lookup.obstacle(sourceId);
             case PARTNER -> lookup.partner(sourceId);
             case MESSAGE -> lookup.communicationMessage(sourceId);
+            case REVIEW -> lookup.review(sourceId);
             case OBSTACLE_HELPER -> {
                 if (parentId == null) {
                     throw new BusinessRuleException(NEEDS_OBSTACLE);
@@ -166,10 +173,11 @@ public class FollowUpService {
                 CommunicationMessage::getId);
         Map<Long, com.visionmapping.entity.ContactPoint> points = byId(contactPointRepository.findAllById(ids(rows, FollowUpSourceType.CONTACT_POINT, false)),
                 com.visionmapping.entity.ContactPoint::getId);
+        Map<Long, Review> reviews = byId(reviewRepository.findAllById(ids(rows, FollowUpSourceType.REVIEW, false)), Review::getId);
         return rows.stream()
                 .filter(row -> row.getTask() != null || row.getStep() != null)
                 .sorted(Comparator.comparing(FollowUpAction::getCreatedAt).thenComparing(FollowUpAction::getId).reversed())
-                .map(row -> toResponse(row, new Sources(obstacles, helpers, partners, messages, points)))
+                .map(row -> toResponse(row, new Sources(obstacles, helpers, partners, messages, points, reviews)))
                 .toList();
     }
 
@@ -190,7 +198,7 @@ public class FollowUpService {
 
     /** The sources of a list of follow-ups, loaded once per type. */
     private record Sources(Map<Long, Obstacle> obstacles, Map<Long, Helper> helpers, Map<Long, Partner> partners,
-            Map<Long, CommunicationMessage> messages, Map<Long, com.visionmapping.entity.ContactPoint> points) {
+            Map<Long, CommunicationMessage> messages, Map<Long, com.visionmapping.entity.ContactPoint> points, Map<Long, Review> reviews) {
 
         Sources {
             obstacles = com.visionmapping.util.Copies.map(obstacles);
@@ -198,6 +206,7 @@ public class FollowUpService {
             partners = com.visionmapping.util.Copies.map(partners);
             messages = com.visionmapping.util.Copies.map(messages);
             points = com.visionmapping.util.Copies.map(points);
+            reviews = com.visionmapping.util.Copies.map(reviews);
         }
     }
 
@@ -209,6 +218,7 @@ public class FollowUpService {
         String label;
         boolean sourceArchived;
         Long partnerId = null;
+        ReviewSpan span = null;
         switch (row.getSourceType()) {
             case OBSTACLE -> {
                 Obstacle obstacle = obstacles.get(row.getSourceId());
@@ -233,6 +243,12 @@ public class FollowUpService {
                 sourceArchived = point == null || point.getContactLog().isArchived();
                 partnerId = point == null ? null : point.getContactLog().getPartner().getId();
             }
+            case REVIEW -> {
+                Review review = sources.reviews().get(row.getSourceId());
+                span = review == null ? null : ReviewSpan.of(review);
+                label = span == null ? "" : span.words();
+                sourceArchived = review == null || review.isArchived();
+            }
             default -> {
                 CommunicationMessage message = messages.get(row.getSourceId());
                 String subject = message == null ? null : message.getSubject();
@@ -242,13 +258,18 @@ public class FollowUpService {
         }
         TaskItem task = row.getTask();
         VisionStep step = row.getStep();
+        ReviewType reviewType = span == null ? null : span.type();
+        LocalDate start = span == null ? null : span.start();
+        LocalDate end = span == null ? null : span.end();
         if (task != null) {
             return new FollowUpResponse(row.getId(), row.getSourceType(), row.getSourceId(), row.getParentId(), label, sourceArchived,
                     "TASK", task.getId(), task.getCode(), task.getTitle(), task.getStatus(), task.getDueDate(), task.isArchived(),
-                    !task.isArchived() && task.getStatus() != WorkStatus.COMPLETED, row.getCreatedAt(), partnerId);
+                    !task.isArchived() && task.getStatus() != WorkStatus.COMPLETED, row.getCreatedAt(), partnerId,
+                    row.getSourceText(), reviewType, start, end);
         }
         return new FollowUpResponse(row.getId(), row.getSourceType(), row.getSourceId(), row.getParentId(), label, sourceArchived,
                 "STEP", step.getId(), step.getCode(), step.getTitle(), step.getStatus(), step.getTargetDate(), step.isArchived(),
-                !step.isArchived() && step.getStatus() != WorkStatus.COMPLETED, row.getCreatedAt(), partnerId);
+                !step.isArchived() && step.getStatus() != WorkStatus.COMPLETED, row.getCreatedAt(), partnerId,
+                row.getSourceText(), reviewType, start, end);
     }
 }

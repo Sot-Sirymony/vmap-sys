@@ -10,6 +10,7 @@ import com.visionmapping.entity.CommunicationMessage;
 import com.visionmapping.entity.Goal;
 import com.visionmapping.entity.Obstacle;
 import com.visionmapping.entity.Partner;
+import com.visionmapping.entity.Review;
 import com.visionmapping.entity.TaskItem;
 import com.visionmapping.entity.VisionStep;
 import com.visionmapping.entity.enums.FollowUpSourceType;
@@ -108,10 +109,23 @@ public class PlanActionService {
         return mapper.toResponse(obstacleRepository.save(obstacle));
     }
 
+    /**
+     * V108 (FR-108-02, BR-108-1): a task or step from one line of a review's next
+     * actions. The review itself never changes; the line is kept with the action.
+     */
+    public void createForReview(Long reviewId, PlanActionRequest request, @Nullable String line) {
+        Review review = lookup.review(reviewId);
+        requireOpen(review.isArchived(), false, null, null);
+        followUps.requireRoom(FollowUpSourceType.REVIEW, review.getId(), null);
+        Created created = create(request, null, null);
+        followUps.record(FollowUpSourceType.REVIEW, review.getId(), null, created.task(), created.step(), null,
+                line == null || line.isBlank() ? request.title().strip() : line.strip());
+    }
+
     private record Created(@Nullable TaskItem task, @Nullable VisionStep step) {
     }
 
-    private Created create(PlanActionRequest request, @Nullable VisionStep about, String description) {
+    private Created create(PlanActionRequest request, @Nullable VisionStep about, @Nullable String description) {
         if (request.kind() == HelperActionRequest.Kind.TASK) {
             if (request.stepId() == null) {
                 throw new BusinessRuleException(CHOOSE_STEP);

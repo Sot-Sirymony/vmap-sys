@@ -2345,3 +2345,18 @@ boolean `solidSurfaces` (default `false`) is saved and returned: the Glass or So
   task, a coach's view, an export or a connected app.
 - `PUT /api/growth/entry-tasks/{kind}/{entryId}` with `{"taskId": 40}` remembers a task, and with `{"taskId": null}`
   forgets it. `204`; `404` when the entry or the task is another person's; an archived task is refused.
+
+## Looking back, reporting and sharing (V108)
+
+**A review leads to the plan**
+
+- `POST /api/v1/follow-ups` also takes `sourceType: REVIEW` with `sourceId` (the review) and `sourceText` (the line of its
+  next actions, 1 to 500 characters). `stepId` or `goalId` is required. A review takes up to 50, and several may be open.
+- `DELETE /api/v1/follow-ups/{id}` takes back any task of a review within 2 minutes while it is untouched, not only the
+  newest.
+- `GET /api/v1/follow-ups`: for a review each row also has `sourceText`, `reviewType`, `reviewStart` and `reviewEnd`. In
+  the coach's view `sourceText` is always null.
+- `GET /reviews…`: each review has `followUps`: `id`, `line`, `kind`, `recordId`, `code`, `title`, `status`, `date`, `done`,
+  `archived`. Each of its `dreamDecisions` also has `dreamStatus` and `dreamArchived`, as they are now.
+- `GET /reviews/period?type=WEEKLY`: also `previous`, the finished review of the week before, or null.
+- `GET /api/daily-plan`: also `weekFocus`, the focus written in the finished weekly review of the week before, or null.
