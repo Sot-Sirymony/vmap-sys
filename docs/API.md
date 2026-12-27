@@ -993,6 +993,8 @@ the account already holds does not count as a choice, because the app sends the
 whole appearance on every save. Accounts that held `CLASSIC` before V93 keep it
 with source `DEFAULT` (Q-26-1).
 
+A new account starts with `themeMode` `LIGHT` and `themePreset` `FLUENT_LIGHT` (V127).
+
 A value outside these sets is rejected with **400** rather than stored, so the
 database can only ever hold something the UI can render (BR-33). `CUSTOM` is
 computed from a mode/accent pair that matches no preset — it is a result, not
@@ -1935,7 +1937,7 @@ Migration `V158` adds `app_users.sidebar_preferences` (text, JSON).
 | PUT | `/api/v1/nav/visibility` | `{ "hidden": true }` | Saves whether the caller's sidebar shows as icons only on computer screens, and answers with the stored value. Only `true` or `false` is accepted |
 
 Every session answer (sign-in of any kind, and renewal) carries `sidebarHidden`, left out while the person never chose.
-Migration `V183` adds `app_users.sidebar_hidden`; `V187` lets it be empty. Saving the Customise sidebar choices does not change it.
+Migration `V183` adds `app_users.sidebar_hidden`; `V188` lets it be empty. Saving the Customise sidebar choices does not change it.
 
 ## Get unstuck (V80)
 

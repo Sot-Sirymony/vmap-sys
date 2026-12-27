@@ -4,7 +4,7 @@ For [BRD 126.1.0](BRD%20Sprint%202/BRD_VMS_v126.1.md), which corrects V126.
 
 ## Before you start
 
-1. Deploy the backend first, then the frontend. Migrations `V183` and `V187` run with the backend.
+1. Deploy the backend first, then the frontend. Migrations `V183` and `V188` run with the backend.
 2. Use two computers (or two browsers) and a phone, with one account.
 3. Ask the Khmer editor to check the six new texts under `// V126` in `frontend/src/i18n/km.ts`.
 

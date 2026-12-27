@@ -52,7 +52,8 @@ function forgetLegacyRebaseline(): void {
 }
 
 const DEFAULT_SETTINGS: ThemeSettings = {
-  mode: 'system',
+  // V127 (FR-127-01), DESIGN.md: Light by default; Dark and System are choices.
+  mode: 'light',
   accent: 'blue',
   density: 'comfortable',
   fontSize: 'medium',
@@ -166,7 +167,7 @@ type ThemeSettingsContextValue = {
 const ThemeSettingsContext = createContext<ThemeSettingsContextValue>({
   settings: DEFAULT_SETTINGS,
   resolvedMode: 'light',
-  preset: 'FLUENT_SYSTEM',
+  preset: 'FLUENT_LIGHT',
   update: () => undefined,
   applyPreset: () => undefined,
   reset: () => undefined,
