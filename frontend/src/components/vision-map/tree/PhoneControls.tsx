@@ -160,32 +160,6 @@ export function PhoneStatusSheet({ target, onClose, onStatus, onBlock, onProgres
   );
 }
 
-export type MoveTarget = { id: number; label: string };
-
-/** V85 (FR-85-15): Move to… lists the other goals (for a step) or steps (for a task) of this dream. */
-export function MoveToSheet({ open, title, targets, onPick, onClose }: {
-  open: boolean;
-  title: string;
-  targets: MoveTarget[];
-  onPick: (target: MoveTarget) => void;
-  onClose: () => void;
-}) {
-  return (
-    <BottomSheet open={open} title={tr('Move to…')} onClose={onClose}>
-      <p className="phone-sheet-subject">{title}</p>
-      {targets.length === 0 ? (
-        <p className="map-meta">{tr('There is nowhere else to move it in this dream.')}</p>
-      ) : (
-        <div className="phone-sheet-choices phone-sheet-choices--list">
-          {targets.map((target) => (
-            <button key={target.id} type="button" className="phone-sheet-choice" onClick={() => onPick(target)}>{target.label}</button>
-          ))}
-        </div>
-      )}
-    </BottomSheet>
-  );
-}
-
 type StatusSheetHandlers = {
   onStatus: (status: string) => void;
   onBlock?: (reason: string) => void;

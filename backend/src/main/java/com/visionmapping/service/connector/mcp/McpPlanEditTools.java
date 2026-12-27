@@ -435,7 +435,7 @@ public class McpPlanEditTools implements McpToolProvider {
         Map<String, Object> changes = new LinkedHashMap<>();
         changes.put(McpPlanOps.parentField(item.kind()), toId);
         if (item.kind() == McpKind.STEP) {
-            changes.put("sequenceNumber", ops.children(McpKind.GOAL, toId).size() + 1);
+            changes.put("sequenceNumber", ops.lastSequence(toId) + 1);
             changes.put("startsAfterStepId", 0L);
         }
         McpSupport.Edit edit = support.edit("move_item", item.kind(), item.record(), changes, null);

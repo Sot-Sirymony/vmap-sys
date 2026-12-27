@@ -17,6 +17,14 @@ public interface VisionStepRepository extends JpaRepository<VisionStep, Long>, C
     @EntityGraph(attributePaths = "goal.dream.visionArea")
     List<VisionStep> findByGoal_IdAndUser_IdAndArchivedFalse(Long goalId, Long userId);
 
+    /** V115 (FR-115-04): the last place used under this parent, archived records included; 0 when it has none. */
+    @org.springframework.data.jpa.repository.Query("select coalesce(max(r.sequenceNumber), 0) from VisionStep r where r.goal.id = :parentId and r.user.id = :userId")
+    int lastSequenceNumber(@org.springframework.data.repository.query.Param("parentId") Long parentId,
+                      @org.springframework.data.repository.query.Param("userId") Long userId);
+
+    /** V115: the steps that start after this one. */
+    List<VisionStep> findByStartsAfter_IdAndUser_Id(Long stepId, Long userId);
+
     /** V38.6: whether a goal's progress comes from its steps. */
     long countByGoal_IdAndUser_IdAndArchivedFalse(Long goalId, Long userId);
 
