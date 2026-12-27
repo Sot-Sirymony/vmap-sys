@@ -92,6 +92,15 @@ Every pull request to `main` also runs them (`.github/workflows/e2e.yml`), in ei
 comparisons of `interface-styles`. Make those comparisons on your own machine, and after an intended change of look
 renew the pictures with `npx playwright test interface-styles --update-snapshots` and look at them before committing.
 A pull request that changes only documents (`docs/` and the `.md` files in the top folder) skips them.
+For another small, safe change, the label `skip-browser-tests` on the pull request skips them; removing it runs them again.
+
+The parts are shared out by the seconds in `frontend/e2e/times.json`; a new test file needs no entry. When one part becomes much
+slower than the others, renew the times:
+
+```bash
+PLAYWRIGHT_JSON_OUTPUT_NAME=/tmp/e2e.json npx playwright test --ignore-snapshots --reporter=json
+node scripts/e2e-parts.mjs --update /tmp/e2e.json
+```
 
 The fingerprint or face test (`e2e/biometricSignInV91.e2e.ts`, Chromium only) also needs:
 
