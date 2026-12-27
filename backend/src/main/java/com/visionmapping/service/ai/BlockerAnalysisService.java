@@ -96,11 +96,11 @@ public class BlockerAnalysisService {
     private final AiStructuredRequests requests;
     private final PlanSessionGuard sessionGuard;
     private final TransactionTemplate transactions;
-    private final Clock clock;
+    private final Clock personClock;
 
     public BlockerAnalysis analyse(Long dreamId, String language) {
         AppUser user = lookup.currentUser();
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         Snapshot snapshot = transactions.execute(status -> collect(user, lookup.dream(dreamId), today));
         List<BlockerItem> ranked = snapshot.items().stream()
                 .sorted(Comparator.comparingInt(BlockerItem::score).reversed().thenComparing(BlockerItem::itemId))
@@ -174,7 +174,7 @@ public class BlockerAnalysisService {
         List<BlockerCandidate> candidates = new ArrayList<>();
         // Every open, unmarked item, as a candidate shell AI may pick (BR-28-5: no other keys are accepted).
         Map<String, BlockerCandidate> openItems = new java.util.LinkedHashMap<>();
-        Instant now = Instant.now(clock);
+        Instant now = Instant.now(personClock);
         for (Goal goal : inView(goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), user.getId()))) {
             if (goal.getStatus() == WorkStatus.COMPLETED) {
                 continue;

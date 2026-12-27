@@ -39,7 +39,7 @@ public class DreamCoachIntakeService {
     private final EntityLookup lookup;
     private final AiAccessService accessService;
     private final AiStructuredRequests requests;
-    private final Clock clock;
+    private final Clock personClock;
 
     /** DC-FR-12: the participant's sentence as a vision statement; their meaning, no new details. */
     public VisionStatementDraft visionStatement(VisionStatementRequest request, String language) {
@@ -98,7 +98,7 @@ public class DreamCoachIntakeService {
     /** The participant's own answer to the "by when" question, when it is a date after today. */
     @Nullable
     private LocalDate answeredDate(List<DreamIntakeRequest.Answer> answers) {
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         for (DreamIntakeRequest.Answer item : answers) {
             if ("TARGET_DATE".equals(item.field())) {
                 try {

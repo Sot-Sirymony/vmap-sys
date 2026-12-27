@@ -94,6 +94,7 @@ export function getWeekPlan(token: string, weekStart?: string) {
 }
 
 /** V68 GM-FR-03: plans tasks for a week; '' clears the planned week. */
-export function planTasksWeek(token: string, taskIds: number[], plannedWeek: string) {
-  return apiClient<void>('/tasks/planned-week', { method: 'PATCH', token, body: JSON.stringify({ taskIds, plannedWeek }) });
+/** V111 (FR-111-18): steps can be planned for a week too. A blank week takes them out of any week. */
+export function planTasksWeek(token: string, taskIds: number[], plannedWeek: string, stepIds: number[] = []) {
+  return apiClient<void>('/tasks/planned-week', { method: 'PATCH', token, body: JSON.stringify({ taskIds, plannedWeek, ...(stepIds.length ? { stepIds } : {}) }) });
 }

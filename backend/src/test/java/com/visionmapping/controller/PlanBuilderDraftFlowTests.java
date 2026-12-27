@@ -367,6 +367,10 @@ class PlanBuilderDraftFlowTests {
                 java.sql.Timestamp.from(java.time.Instant.now().minusSeconds(3600)), first);
         jdbcTemplate.update("update dreams set archived = true where id = ?", archived);
         expireIn(gone, -1);
+        // A person's first dream is their current one, whose plan stands first (FR-111-24).
+        mockMvc.perform(get("/api/ai/plan/drafts").header("Authorization", "Bearer " + user))
+                .andExpect(jsonPath("$[0].dreamId").value(first)).andExpect(jsonPath("$[0].currentDream").value(true));
+        jdbcTemplate.update("update dreams set is_current = false where id = ?", first);
 
         String body = mockMvc.perform(get("/api/ai/plan/drafts").header("Authorization", "Bearer " + user))
                 .andExpect(status().isOk())

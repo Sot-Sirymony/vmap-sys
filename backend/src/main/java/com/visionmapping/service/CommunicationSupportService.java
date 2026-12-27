@@ -33,12 +33,12 @@ public class CommunicationSupportService {
 
     private final EntityLookup lookup;
     private final CommunicationMessageRepository messageRepository;
-    private final Clock clock;
+    private final Clock personClock;
 
     /** AH-FR-48: Sent or Followed Up messages whose follow-up date has passed, the longest overdue first. */
     @Transactional(readOnly = true)
     public List<FollowUpDue> followUpDue() {
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         return messageRepository.findByUser_Id(lookup.userId()).stream()
                 .filter(message -> !message.isArchived() && AWAITING_REPLY.contains(message.getStatus()))
                 .filter(message -> message.getFollowUpDate() != null && message.getFollowUpDate().isBefore(today))
@@ -57,7 +57,7 @@ public class CommunicationSupportService {
      */
     @Transactional(readOnly = true)
     public List<RankedMessage> draftPriority() {
-        Instant now = Instant.now(clock);
+        Instant now = Instant.now(personClock);
         return messageRepository.findByUser_Id(lookup.userId()).stream()
                 .filter(message -> !message.isArchived() && message.getStatus() == CommunicationStatus.DRAFT)
                 .map(message -> {

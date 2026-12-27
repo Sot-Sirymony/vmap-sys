@@ -89,7 +89,7 @@ public class StreamlineReviewService {
     private final ProgressCalculator progress;
     private final ObstacleAnchorSync obstacleAnchorSync;
     private final CycleTimeCalculator cycleTime;
-    private final Clock clock;
+    private final Clock personClock;
     private final com.visionmapping.repository.StreamlineSuggestionSetRepository suggestionSets;
     private final com.visionmapping.repository.StreamlineCandidateDismissalRepository dismissals;
     private final com.visionmapping.repository.StreamlineReviewResultRepository results;
@@ -127,7 +127,7 @@ public class StreamlineReviewService {
         if (steps.isEmpty() && tasks.isEmpty()) {
             throw new BusinessRuleException(nothingToReview(goal));
         }
-        Instant now = Instant.now(clock);
+        Instant now = Instant.now(personClock);
         StreamlineReview review = reviews.save(StreamlineReview.builder()
                 .code(nextCode("SR", lookup.codesForNewRecord(user.getId(), reviews::findCodesByUserId)))
                 .user(user)
@@ -440,7 +440,7 @@ public class StreamlineReviewService {
         if (item.getArchivedAt() == null || item.isArchivedWithParent()) {
             throw new BusinessRuleException("Only an item you deleted or merged in this review can be restored here.");
         }
-        Instant now = Instant.now(clock);
+        Instant now = Instant.now(personClock);
         if (item.isStep()) {
             if (item.getStep().isArchived()) {
                 stepService.restoreStep(item.getStep().getId());
@@ -509,7 +509,7 @@ public class StreamlineReviewService {
     }
 
     private void archive(StreamlineReview review, StreamlineItem item, List<StreamlineItem> all) {
-        Instant now = Instant.now(clock);
+        Instant now = Instant.now(personClock);
         if (item.isStep()) {
             Long stepId = item.getStep().getId();
             for (StreamlineItem child : all) {
@@ -767,7 +767,7 @@ public class StreamlineReviewService {
         }
         if (stage == StreamlineReview.STAGES) {
             review.setStatus(StreamlineStatus.COMPLETED);
-            review.setCompletedAt(Instant.now(clock));
+            review.setCompletedAt(Instant.now(personClock));
             suggestionSets.deleteByReviewId(review.getId());
             Counts counts = counts(all);
             review.setResultSteps(counts.steps());
@@ -807,7 +807,7 @@ public class StreamlineReviewService {
      */
     @Transactional(readOnly = true)
     public List<StreamlineResponses.Candidate> candidatesFor(Long userId) {
-        java.time.LocalDate today = java.time.LocalDate.now(clock);
+        java.time.LocalDate today = java.time.LocalDate.now(personClock);
         List<VisionStep> steps = stepRepository.findByUser_IdAndArchivedFalse(userId);
         List<TaskItem> tasks = taskRepository.findByUser_IdAndArchivedFalse(userId);
         Map<Long, List<VisionStep>> stepsByGoal = steps.stream().collect(Collectors.groupingBy(step -> step.getGoal().getId()));
@@ -842,7 +842,7 @@ public class StreamlineReviewService {
         // V32 D-32-10: a step whose median cycle time doubled: the last 90 days against the 90 before.
         addCycleTimeDoubled(out, seen, steps, allTasks, userId);
         // A task done by hand with the same title at least 4 times in 60 days: an automation candidate.
-        Instant since = Instant.now(clock).minus(Duration.ofDays(60));
+        Instant since = Instant.now(personClock).minus(Duration.ofDays(60));
         Map<String, List<TaskItem>> done = allTasks.stream()
                 .filter(task -> task.getCompletedAt() != null && !task.getCompletedAt().isBefore(since) && task.getRepeatRuleId() == null)
                 .collect(Collectors.groupingBy(task -> normalise(task.getTitle())));
@@ -866,7 +866,7 @@ public class StreamlineReviewService {
 
     /** V32 D-32-10, BR-32-9: only tasks with a start and a completed time count; at least 3 in each window. */
     private void addCycleTimeDoubled(List<Ranked> out, Set<String> seen, List<VisionStep> steps, List<TaskItem> tasks, Long userId) {
-        Instant now = Instant.now(clock);
+        Instant now = Instant.now(personClock);
         Instant recentFrom = now.minus(Duration.ofDays(CycleTimeCalculator.WINDOW_DAYS));
         Instant earlierFrom = recentFrom.minus(Duration.ofDays(CycleTimeCalculator.WINDOW_DAYS));
         Map<Long, List<TaskItem>> doneByStep = tasks.stream()
@@ -894,7 +894,7 @@ public class StreamlineReviewService {
     static final Duration DISMISSAL = Duration.ofDays(90);
 
     private Set<String> dismissedKeys(Long userId) {
-        return dismissals.findByUser_IdAndDismissedAtAfter(userId, Instant.now(clock).minus(DISMISSAL)).stream()
+        return dismissals.findByUser_IdAndDismissedAtAfter(userId, Instant.now(personClock).minus(DISMISSAL)).stream()
                 .map(dismissal -> dismissalKey(dismissal.getAnchorType(), dismissal.getAnchorId(), dismissal.getRule()))
                 .collect(Collectors.toSet());
     }
@@ -906,7 +906,7 @@ public class StreamlineReviewService {
     /** V32 D-32-12: goal and step keys ("GOAL-12") the user dismissed as AI picks in the last 90 days. */
     @Transactional(readOnly = true)
     public Set<String> dismissedPicks() {
-        return dismissals.findByUser_IdAndDismissedAtAfter(lookup.userId(), Instant.now(clock).minus(DISMISSAL)).stream()
+        return dismissals.findByUser_IdAndDismissedAtAfter(lookup.userId(), Instant.now(personClock).minus(DISMISSAL)).stream()
                 .filter(dismissal -> AI_PICK.equals(dismissal.getRule()))
                 .map(dismissal -> dismissal.getAnchorType() + "-" + dismissal.getAnchorId())
                 .collect(Collectors.toSet());
@@ -918,7 +918,7 @@ public class StreamlineReviewService {
      */
     public List<StreamlineResponses.DismissalView> dismiss(StreamlineRequests.Dismissals request) {
         AppUser user = lookup.currentUser();
-        Instant now = Instant.now(clock);
+        Instant now = Instant.now(personClock);
         List<StreamlineResponses.DismissalView> out = new ArrayList<>();
         for (StreamlineRequests.Dismissal entry : request.dismissals()) {
             if ("GOAL".equals(entry.anchorType())) {
@@ -949,7 +949,7 @@ public class StreamlineReviewService {
     /** V32 D-32-12: the user's dismissals still in force. */
     @Transactional(readOnly = true)
     public List<StreamlineResponses.DismissalView> dismissals() {
-        return dismissals.findByUser_IdAndDismissedAtAfter(lookup.userId(), Instant.now(clock).minus(DISMISSAL)).stream()
+        return dismissals.findByUser_IdAndDismissedAtAfter(lookup.userId(), Instant.now(personClock).minus(DISMISSAL)).stream()
                 .map(dismissal -> new StreamlineResponses.DismissalView(dismissal.getAnchorType(), dismissal.getAnchorId(),
                         dismissal.getRule(), dismissal.getDismissedAt()))
                 .toList();
@@ -976,7 +976,7 @@ public class StreamlineReviewService {
     @Transactional(readOnly = true)
     public PickContext pickContext() {
         Long userId = lookup.userId();
-        java.time.LocalDate today = java.time.LocalDate.now(clock);
+        java.time.LocalDate today = java.time.LocalDate.now(personClock);
         List<VisionStep> steps = stepRepository.findByUser_IdAndArchivedFalse(userId).stream()
                 .filter(step -> step.getStatus() != WorkStatus.COMPLETED && !step.getGoal().isArchived()).toList();
         Map<Long, List<TaskItem>> tasksByStep = taskRepository.findByUser_IdAndArchivedFalse(userId).stream()
@@ -1034,7 +1034,7 @@ public class StreamlineReviewService {
 
     /** D-27-4: an item cut in the review and restored elsewhere within 90 days counts as added back. */
     void noteRestores(List<StreamlineItem> all) {
-        Instant now = Instant.now(clock);
+        Instant now = Instant.now(personClock);
         for (StreamlineItem item : all) {
             if (item.getArchivedAt() != null && item.getRestoredAt() == null && !item.isArchivedWithParent()
                     && !item.targetArchived() && Duration.between(item.getArchivedAt(), now).compareTo(ADD_BACK_WINDOW) <= 0) {

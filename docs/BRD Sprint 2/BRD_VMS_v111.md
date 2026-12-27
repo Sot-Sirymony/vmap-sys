@@ -17,10 +17,10 @@
 >
 > **Checked against** `main` at `656531a8`, by **reading the code only**. The running app was **not** used, nothing was
 > measured, and no person was asked. Lines are those of that commit. Every "today" below is what the code does; every
-> "after" is what the requirements ask for. Nothing is built yet.
+> "after" is what the requirements ask for.
 >
-> **Document ID:** BRD_VMS_v111 · **Status:** Decisions D-111-1 to D-111-5
-> **answered: option A for each** (25 Dec 2026); building is not approved; **not built** · **Date:** 25 Dec 2026
+> **Document ID:** BRD_VMS_v111 · **Status:** **Built; Khmer review and UAT to do.** Decisions D-111-1 to D-111-5
+> **answered: option A for each** (25 Dec 2026); the product owner asked for all phases on 27 Dec 2026 · **Date:** 25 Dec 2026
 
 ---
 
@@ -421,10 +421,11 @@ Each phase is one pull request and ends with a stop for the product owner.
 
 ## 12. Project Sign Off Sheet
 
-The decisions are answered. Building is not approved.
+The decisions are answered. All phases are built; the Khmer review, the UAT and the check with five people (FR-111-29) are to do.
 
 ### Signatories
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
 | | Product owner | D-111-1 to D-111-5: option A; building not approved | 25 Dec 2026 |
+| | Product owner | All phases to be built | 27 Dec 2026 |

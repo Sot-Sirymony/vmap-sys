@@ -4,7 +4,7 @@ For the acceptance criteria in [BRD 113.0.0](BRD%20Sprint%202/BRD_VMS_v113.md) (
 
 ## Before you start
 
-1. Deploy the backend first, then the frontend. The migration `V189` gives every draft that is still there 90 days from its last change.
+1. Deploy the backend first, then the frontend. The migration `V190` gives every draft that is still there 90 days from its last change.
 2. People: one person with two dreams and a plan, and a second person, each on a laptop and on a phone (390 px).
 3. AI switched on with a key, and an admin who can switch it off. Use a test account, because real requests are counted.
 4. For AC-113-02, on a test database only: `update plan_builder_drafts set expires_at = now() + interval '10 days' where dream_id = …`.

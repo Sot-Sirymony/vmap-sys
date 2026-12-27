@@ -50,6 +50,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -91,7 +92,7 @@ public class PlanBuilderDraftService {
     private final PlanGapService gapService;
     private final ObjectMapper objectMapper;
     private final Validator validator;
-    private final Clock clock;
+    private final Clock personClock;
 
     /** V17 BL-FR-37: a risk's linkKey "newstep:{goalKey}" asks for a new step under that draft goal. */
     static final String NEW_STEP_FOR_RISK = "newstep:";
@@ -107,8 +108,20 @@ public class PlanBuilderDraftService {
     public Optional<PlanDraftResponse> get(Long dreamId) {
         Dream dream = lookup.dream(dreamId);
         return repository.findByUser_IdAndDream_Id(lookup.userId(), dream.getId())
-                .filter(draft -> draft.getExpiresAt().isAfter(clock.instant()))
+                .filter(draft -> draft.getExpiresAt().isAfter(personClock.instant()))
                 .map(this::toResponse);
+    }
+
+    /** V111 (FR-111-24, FR-111-25): the person's drafts, the current dream's first; none of an archived or hidden dream. */
+    @Transactional(readOnly = true)
+    public List<PlanDraftSummary> inProgress() {
+        return repository.findLive(lookup.userId(), personClock.instant()).stream()
+                .filter(draft -> !draft.getDream().isArchived() && draft.getDream().isInView())
+                .map(draft -> new PlanDraftSummary(draft.getDream().getId(), draft.getDream().getTitle(), draft.getDream().isCurrent(),
+                        PlanStages.current(draft.getStage()), countNew(read(draft.getContent())), draft.getUpdatedAt(),
+                        draft.getExpiresAt()))
+                .sorted(Comparator.comparing(PlanDraftSummary::currentDream).reversed())
+                .toList();
     }
 
     /** V11 Phase 6: the caller's saved draft for a dream, for the draft check; 404 when there is none. */
@@ -116,7 +129,7 @@ public class PlanBuilderDraftService {
     public PlanDraftContent stored(Long dreamId) {
         Dream dream = lookup.dream(dreamId);
         return repository.findByUser_IdAndDream_Id(lookup.userId(), dream.getId())
-                .filter(draft -> draft.getExpiresAt().isAfter(clock.instant()))
+                .filter(draft -> draft.getExpiresAt().isAfter(personClock.instant()))
                 .map(draft -> read(draft.getContent()))
                 .orElseThrow(() -> new ResourceNotFoundException("There is no plan draft for this dream."));
     }
@@ -138,21 +151,15 @@ public class PlanBuilderDraftService {
         }
         draft.setStage(PlanStages.current(request.stage()));
         draft.setContent(write(request.content()));
-        draft.setExpiresAt(clock.instant().plus(KEEP_FOR));
+        draft.setExpiresAt(personClock.instant().plus(KEEP_FOR));
         return toResponse(repository.save(draft));
-    }
-
-    /** V113 (FR-113-02): the caller's plans in progress, newest first. Archived dreams are left out. */
-    @Transactional(readOnly = true)
-    public List<PlanDraftSummary> list() {
-        return repository.findSummaries(lookup.userId(), clock.instant());
     }
 
     /** V113 (FR-113-03): Keep it starts the 90 days again, without a change to the draft. */
     @Transactional
     public PlanDraftResponse keep(Long dreamId) {
         Dream dream = lookup.dream(dreamId);
-        Instant now = clock.instant();
+        Instant now = personClock.instant();
         repository.keepUntil(lookup.userId(), dream.getId(), now, now.plus(KEEP_FOR));
         return get(dreamId).orElseThrow(() -> new ResourceNotFoundException("There is no plan draft for this dream."));
     }
@@ -194,14 +201,14 @@ public class PlanBuilderDraftService {
     public PlanAddResult add(Long dreamId, PlanSaveRequest.Consent consent) {
         Dream dream = openDream(dreamId);
         PlanBuilderDraft draft = repository.findByUser_IdAndDream_Id(lookup.userId(), dream.getId())
-                .filter(found -> found.getExpiresAt().isAfter(clock.instant()))
+                .filter(found -> found.getExpiresAt().isAfter(personClock.instant()))
                 .orElseThrow(() -> new ResourceNotFoundException("There is no plan draft for this dream."));
         PlanDraftContent content = read(draft.getContent());
         List<DraftGoal> goals = Optional.ofNullable(content.goals()).orElse(List.of());
         if (countNew(content) == 0) {
             throw new BusinessRuleException("Your draft has nothing new to add yet.");
         }
-        PlanRuleService.Report report = ruleService.evaluate(lookup.currentUser(), dream, content, java.time.LocalDate.now(clock));
+        PlanRuleService.Report report = ruleService.evaluate(lookup.currentUser(), dream, content, java.time.LocalDate.now(personClock));
         requireNoMustFails(report);
         requireConsent(report, consent);
 
@@ -374,7 +381,7 @@ public class PlanBuilderDraftService {
                 .sessionKey(key)
                 .aiRequests(((Number) totals[0]).intValue())
                 .aiCostUsd(totals[1] instanceof BigDecimal cost ? cost : BigDecimal.valueOf(((Number) totals[1]).doubleValue()))
-                .finishedAt(clock.instant())
+                .finishedAt(personClock.instant())
                 .build());
     }
 
@@ -422,7 +429,7 @@ public class PlanBuilderDraftService {
     private Long newStepForRisk(DraftRisk risk, Long goalId, Dream dream, List<Long> stepIds) {
         Goal goal = lookup.goal(goalId);
         java.time.LocalDate date = goal.getTargetDate() != null ? goal.getTargetDate()
-                : dream.getTargetDate() != null ? dream.getTargetDate() : java.time.LocalDate.now(clock).plusWeeks(2);
+                : dream.getTargetDate() != null ? dream.getTargetDate() : java.time.LocalDate.now(personClock).plusWeeks(2);
         int sequence = stepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goalId, lookup.userId()).size() + 1;
         String title = "Deal with: " + trim(risk.title());
         VisionStepRequest request = new VisionStepRequest(goalId, title.length() > 220 ? title.substring(0, 220) : title,
@@ -443,7 +450,7 @@ public class PlanBuilderDraftService {
     @Scheduled(cron = "${app.plan-builder.draft-cleanup-cron:0 15 4 * * *}")
     @Transactional
     public void deleteExpired() {
-        int deleted = repository.deleteExpired(clock.instant());
+        int deleted = repository.deleteExpired(personClock.instant());
         if (deleted > 0) {
             log.info("Deleted {} expired plan builder drafts", deleted);
         }
@@ -510,7 +517,7 @@ public class PlanBuilderDraftService {
     private PlanDraftResponse toResponse(PlanBuilderDraft draft) {
         // V53 (FR-53-01): a draft saved before V53 opens at the stage that now holds its content.
         return new PlanDraftResponse(draft.getDream().getId(), PlanStages.current(draft.getStage()), read(draft.getContent()),
-                draft.getUpdatedAt() == null ? clock.instant() : draft.getUpdatedAt(), draft.getExpiresAt(),
+                draft.getUpdatedAt() == null ? personClock.instant() : draft.getUpdatedAt(), draft.getExpiresAt(),
                 draft.getAiRequests(), sessionGuard.limit());
     }
 

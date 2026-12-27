@@ -47,7 +47,7 @@ public class ReviewRhythmService {
     private final DreamReviewRhythmRepository rhythms;
     private final ReviewRepository reviews;
     private final EntityLookup lookup;
-    private final Clock clock;
+    private final Clock personClock;
 
     /** The dream's rhythm, or empty when it has none. */
     @Transactional(readOnly = true)
@@ -74,7 +74,7 @@ public class ReviewRhythmService {
     /** DC-FR-50: the caller's reviews due today, by dream. */
     @Transactional(readOnly = true)
     public List<DueReview> due() {
-        return dueFor(lookup.userId(), LocalDate.now(clock));
+        return dueFor(lookup.userId(), LocalDate.now(personClock));
     }
 
     /** DC-FR-50: the reviews due on a day for one user; also used by the daily reminder. */

@@ -13,6 +13,7 @@ import { resetNavAttention } from '../../hooks/useNavAttention';
 import { emptyPage, pageOf } from '../../test/apiMocks';
 import { aPartner } from '../../test/builders';
 import { currentLocation, renderPage, type TestRole } from '../../test/render';
+import { browserZone, setPersonZone } from '../../utils/localDate';
 import { AppLayout } from './AppLayout';
 
 vi.mock('../../api/aiApi');
@@ -42,6 +43,8 @@ const openGroup = (name: string) => userEvent.click(within(sidebar()).getByRole(
 describe('AppLayout: sidebar, header and shortcuts', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // V111: a zone is saved, so the page is not held for it.
+    setPersonZone(browserZone());
     vi.mocked(getAiStatus).mockResolvedValue({ available: false, reason: 'OFF', consentGiven: false, dailyLimit: 0, messagesLeftToday: 0 });
     vi.mocked(listPartners).mockResolvedValue(emptyPage());
     vi.mocked(listDreams).mockResolvedValue([]);

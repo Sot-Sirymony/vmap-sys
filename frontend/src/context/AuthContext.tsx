@@ -6,6 +6,7 @@ import { receiveSidebarHidden, resetSidebarVisibility } from '../hooks/sidebarVi
 import { forgetOtherPersonsDevice, forgetThisDevice } from '../utils/deviceNotifications';
 import type { AuthResponse, AuthState, AuthUser } from '../types/auth';
 import type { AppearancePreferences } from '../types/preferences';
+import { setPersonZone } from '../utils/localDate';
 import { adoptAccountLanguage, forgetLanguageChoice } from '../i18n/languageChoice';
 import { clearAllDrafts } from '../utils/sessionDrafts';
 
@@ -187,6 +188,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // V71 (FR-71-19): unsaved form text goes with the session.
     clearAllDrafts();
     resetSidebarVisibility();
+    setPersonZone(null);
     forgetLanguageChoice(!expired);
     tokenRef.current = null;
     signIn.current = null;
@@ -213,6 +215,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             return null;
           }
           receiveSidebarHidden(response.userId, response.sidebarHidden);
+          setPersonZone(response.timeZone);
           if (opening.current) adoptAccountLanguage(response.userId, response.language);
           opening.current = false;
           applyToken(response.token, userOf(response), true);
@@ -305,6 +308,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const user = userOf(response);
       forgetOtherPersonsDevice(user.id);
       receiveSidebarHidden(user.id, response.sidebarHidden, true);
+      setPersonZone(response.timeZone);
       opening.current = false;
       adoptAccountLanguage(user.id, response.language);
       if (response.refreshToken) {

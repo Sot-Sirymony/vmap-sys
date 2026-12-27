@@ -17,7 +17,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { formatDate } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
 import type { SlippingStep, StepRescue } from '../../types/vision';
-import { localDateIso } from '../../utils/localDate';
+import { localDateIso, personNow } from '../../utils/localDate';
 import { stepRequest } from '../../utils/entityRequests';
 import { Button } from '../common/Button';
 
@@ -97,7 +97,7 @@ export function SlippingStepsCard({ token }: { token: string | null }) {
   });
 
   const addSmallerStep = (step: SlippingStep, title: string, date: string | null | undefined) => act(step.stepId, async () => {
-    const soon = new Date();
+    const soon = personNow();
     soon.setDate(soon.getDate() + 3);
     await createStep(token, {
       goalId: step.goalId,

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -26,7 +26,7 @@ import { Loading } from '../components/common/Loading';
 import { STARTER_AREA_SUGGESTIONS } from '../components/forms/VisionAreaWizard';
 import { DateField, PrioritySelect, Prompts, twoColumns } from '../components/plan-builder/parts';
 import { useAuth } from '../context/AuthContext';
-import { useFormDraft } from '../hooks/useFormDraft';
+import { useSessionDraft } from '../hooks/useSessionDraft';
 import { useI18n } from '../i18n/I18nContext';
 import { tr } from '../i18n/translate';
 import type { DreamIntake, DreamIntakeAnswer, DreamType, Priority, VisionArea } from '../types/vision';
@@ -49,16 +49,19 @@ type DreamFields = {
   dreamType: DreamType;
 };
 
+/** V111 (FR-111-26): everything written here before it is saved, with the place it was written in. */
+type Kept = {
+  stage: Stage; areaChoice: string; newAreaName: string; statement: string; sentence: string;
+  words: string; answers: DreamIntakeAnswer[]; question: DreamIntake | null; answer: string; fields: DreamFields | null;
+  /** The area an earlier attempt made, so going on never makes a second one. */
+  createdAreaId: number | null;
+  /** V113: the person fills in the fields, so nothing is said as if the assistant had written them. */
+  byHand: boolean;
+};
+
 const EMPTY_FIELDS: DreamFields = { title: '', whyImportant: '', successDefinition: '', targetDate: null, priority: 'MEDIUM', dreamType: 'LONG_TERM' };
 
 const isEmpty = (fields: DreamFields | null) => fields === null || JSON.stringify(fields) === JSON.stringify(EMPTY_FIELDS);
-
-/** V113 (FR-113-08): what the guide keeps for the tab. */
-type KeptGuide = {
-  stage: Stage; areaChoice: string; newAreaName: string; statement: string; sentence: string; words: string;
-  answers: DreamIntakeAnswer[]; question: DreamIntake | null; answer: string; fields: DreamFields | null; byHand: boolean;
-  createdAreaId: number | null;
-};
 
 const errorText = (error: unknown, fallback: string) => (error instanceof Error ? tr(error.message) : tr(fallback));
 
@@ -116,31 +119,6 @@ export function DreamCoachStartPage() {
     setRetry(() => again);
   }
 
-  // V113 (FR-113-08): everything typed here stays for this browser tab, by the rules of V98.
-  const kept: KeptGuide = {
-    stage, areaChoice, newAreaName, statement, sentence, words, answers, question, answer, fields, byHand, createdAreaId,
-  };
-  const draft = useFormDraft<KeptGuide>({
-    name: 'start-dream', id: null, open: areas !== null, values: kept,
-    onRestore: (found) => {
-      const known = found.areaChoice === NEW_AREA || (areas ?? []).some((item) => String(item.id) === found.areaChoice);
-      setAreaChoice(known ? found.areaChoice : '');
-      setNewAreaName(found.newAreaName);
-      setStatement(found.statement);
-      setSentence(found.sentence);
-      setWords(found.words);
-      setAnswers(found.answers);
-      setQuestion(found.question);
-      setAnswer(found.answer);
-      setFields(found.fields);
-      setByHand(found.byHand);
-      setCreatedAreaId(found.createdAreaId);
-      setStage(known ? found.stage : 'AREA');
-    },
-    // Going to the next step is not typing.
-    counts: ({ stage: _stage, byHand: _byHand, createdAreaId: _created, fields: given, ...typed }) => ({ ...typed, fields: isEmpty(given) ? null : given }),
-  });
-
   useEffect(() => {
     if (!token) {
       return undefined;
@@ -164,6 +142,36 @@ export function DreamCoachStartPage() {
       cancelled = true;
     };
   }, [token, initialArea, loads]);
+
+  // V111 (FR-111-26): kept like the text of every form (V98); null while the page loads, so nothing is kept or cleared then.
+  const kept = useMemo<Kept | null>(() => (areas
+    ? { stage, areaChoice, newAreaName, statement, sentence, words, answers, question, answer, fields, createdAreaId, byHand } : null),
+  [areas, stage, areaChoice, newAreaName, statement, sentence, words, answers, question, answer, fields, createdAreaId, byHand]);
+  const savedStatement = (choice: string) => areas?.find((item) => String(item.id) === choice)?.visionStatement ?? '';
+  const draft = useSessionDraft<Kept | null>(areas ? 'dream-coach:new' : null, kept, (value) => !value
+    || ![value.newAreaName, value.sentence, value.words, value.answer, value.fields?.title, value.fields?.whyImportant,
+      value.fields?.successDefinition, value.fields?.targetDate].some((text) => text?.trim())
+    && value.answers.length === 0 && value.statement.trim() === savedStatement(value.areaChoice).trim());
+
+  function restore() {
+    const found = draft.restore();
+    if (!found) return;
+    const known = found.areaChoice === NEW_AREA || areas?.some((item) => String(item.id) === found.areaChoice);
+    const plainNow = aiState.known && !aiReady && found.stage === 'DREAM' && !found.fields;
+    setStage(known ? found.stage : 'AREA');
+    setAreaChoice(known ? found.areaChoice : '');
+    setNewAreaName(found.newAreaName);
+    setStatement(found.statement);
+    setSentence(found.sentence);
+    setWords(found.words);
+    setAnswers(found.answers);
+    setQuestion(plainNow ? null : found.question);
+    setAnswer(found.answer);
+    // With AI off since then, the words become the title of the plain fields.
+    setFields(plainNow ? { ...EMPTY_FIELDS, title: found.words.trim().slice(0, 220) } : found.fields);
+    setCreatedAreaId(found.createdAreaId);
+    setByHand(plainNow || found.byHand);
+  }
 
   const area = areas?.find((item) => String(item.id) === areaChoice) ?? null;
   const areaName = areaChoice === NEW_AREA ? newAreaName.trim() : area?.name ?? '';
@@ -278,7 +286,7 @@ export function DreamCoachStartPage() {
         moonshot: false,
         scheduleMode: 'BOTTOM_UP',
       });
-      draft.saving()();
+      draft.clear();
       // V99 (FR-99-22): a person who wanted another form comes back to it.
       if (then.length > 0) {
         navigate(formPath(then[0], then.slice(1)));
@@ -328,7 +336,7 @@ export function DreamCoachStartPage() {
   return (
     <PageSection title={tr('Start a dream')} subtitle={tr('From a dream in your own words to a plan you can follow.')}>
       <Stack spacing={2}>
-        {draft.offered && <DraftRestoreBar onRestore={draft.restore} onDiscard={draft.discard} />}
+        {draft.offer && <DraftRestoreBar onRestore={restore} onDiscard={draft.discard} />}
         {/* V99 (NFR-99-02, NFR-99-05): on a phone the names stand below the numbers, so nothing scrolls sideways. */}
         <Stepper activeStep={stage === 'AREA' ? 0 : 1} alternativeLabel={isPhone} sx={{ pb: 1 }}>
           <Step><StepLabel>{tr('Vision area')}</StepLabel></Step>

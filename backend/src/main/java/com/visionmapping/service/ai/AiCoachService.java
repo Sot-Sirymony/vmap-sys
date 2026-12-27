@@ -36,6 +36,7 @@ import com.visionmapping.service.CoachRiskSignals;
 import com.visionmapping.service.CoachService;
 import com.visionmapping.service.ProgressMetricsService;
 import com.visionmapping.service.support.EntityLookup;
+import com.visionmapping.service.support.GrowthClock;
 import com.visionmapping.util.Copies;
 import java.time.Clock;
 import java.time.DayOfWeek;
@@ -88,7 +89,7 @@ public class AiCoachService {
     private final ProgressMetricsService progressMetricsService;
     private final CoachRiskSignals coachRiskSignals;
     private final TransactionTemplate transactions;
-    private final Clock clock;
+    private final Clock personClock;
 
     /** This week's saved summary, or null when none has been made yet. Never calls Claude. */
     public ParticipantSummary participantSummary(Long participantId) {
@@ -216,14 +217,14 @@ public class AiCoachService {
             }
             summary.setAccurate(request.accurate());
             summary.setRatingNote(request.note() == null || request.note().isBlank() ? null : request.note().trim());
-            summary.setRatedAt(Instant.now(clock));
+            summary.setRatedAt(Instant.now(personClock));
         });
     }
 
     /** What the coach may see of one participant (D-6, D-8), as plain records. */
     private String describe(AppUser participant, List<String> signals, boolean withWeek) {
-        LocalDate today = LocalDate.now(clock);
-        Instant now = Instant.now(clock);
+        LocalDate today = GrowthClock.today(personClock, participant);
+        Instant now = Instant.now(personClock);
         Long id = participant.getId();
         StringBuilder out = new StringBuilder("Today is " + today + ". Participant: " + clip(firstName(participant.getFullName())) + ".\n");
         long quietDays = Math.max(0, Duration.between(activityService.lastActivity(participant), now).toDays());
@@ -269,7 +270,7 @@ public class AiCoachService {
 
     /** Patterns across the cohort, without names: blockers, where people are in the modules, overdue work. */
     private String describeCohort(List<AppUser> consented, int total) {
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         StringBuilder out = new StringBuilder("Today is " + today + ". " + consented.size() + " of " + total
                 + " participants gave AI consent; only they are included.\n");
         Map<Integer, Integer> completedPerModule = new TreeMap<>();
@@ -277,13 +278,14 @@ public class AiCoachService {
         int atRisk = 0;
         int overdue = 0;
         for (AppUser member : consented) {
+            LocalDate memberToday = GrowthClock.today(personClock, member);
             moduleCompletionRepository.findByUser_Id(member.getId())
                     .forEach(completion -> completedPerModule.merge(completion.getModuleNumber(), 1, Integer::sum));
             for (TaskItem task : inView(taskItemRepository.findByUser_IdAndArchivedFalse(member.getId()))) {
                 if (task.getStatus() == WorkStatus.BLOCKED && task.getBlockerReason() != null) {
                     blockers.add(clip(task.getBlockerReason()));
                 }
-                if (task.getStatus() != WorkStatus.COMPLETED && task.getDueDate() != null && task.getDueDate().isBefore(today)) {
+                if (task.getStatus() != WorkStatus.COMPLETED && task.getDueDate() != null && task.getDueDate().isBefore(memberToday)) {
                     overdue++;
                 }
             }
@@ -325,7 +327,7 @@ public class AiCoachService {
     }
 
     private LocalDate weekStart() {
-        return LocalDate.now(clock).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        return LocalDate.now(personClock).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }
 
     private static ParticipantSummary toParticipantSummary(AiCoachSummary summary, List<String> signals) {

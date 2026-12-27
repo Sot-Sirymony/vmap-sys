@@ -55,7 +55,7 @@ public class WorkStyleHelpService {
     private final WorkStyleSupportService support;
     private final VisionStepRepository stepRepository;
     private final TransactionTemplate transactions;
-    private final Clock clock;
+    private final Clock personClock;
 
     public WorkStyleHelpAnswer help(WorkStyleHelpRequest request, String language) {
         AppUser user = lookup.currentUser();
@@ -116,7 +116,7 @@ public class WorkStyleHelpService {
     // ---------- AH-FR-71 ----------
 
     private WorkStyleHelpAnswer tips(AppUser user, String apiKey, String language, PageAssistantService.View view, String answerIn) {
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         String counts = Objects.requireNonNull(transactions.execute(status -> {
             List<VisionStep> steps = inView(stepRepository.findByUser_IdAndArchivedFalse(user.getId()));
             long waiting = steps.stream().filter(step -> step.getStatus() == WorkStatus.WAITING).count();

@@ -66,7 +66,7 @@ public class AiDailyService {
     private final AttitudeCheckInRepository attitudeCheckInRepository;
     private final AiResourceIdeas resourceIdeas;
     private final TransactionTemplate transactions;
-    private final Clock clock;
+    private final Clock personClock;
 
     private record Candidate(String type, Long id, String title, LocalDate dueDate, String line) {
     }
@@ -74,7 +74,7 @@ public class AiDailyService {
     /** AI-FR-12: picks from the participant's own open steps and tasks only. */
     public NextStep nextStep(int minutes, String language) {
         AppUser user = lookup.currentUser();
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         List<Candidate> candidates = transactions.execute(status -> openWork(user.getId(), today));
         if (candidates.isEmpty()) {
             return new NextStep(List.of(), "Nothing open in your plan yet. Add a step to a goal, or ask the assistant where to start.");
@@ -108,8 +108,8 @@ public class AiDailyService {
     public WeeklyReviewDraft weeklyReview(String language) {
         AppUser user = lookup.currentUser();
         String apiKey = accessService.requireAvailable(user);
-        LocalDate today = LocalDate.now(clock);
-        Instant weekAgo = Instant.now(clock).minus(7, ChronoUnit.DAYS);
+        LocalDate today = LocalDate.now(personClock);
+        Instant weekAgo = Instant.now(personClock).minus(7, ChronoUnit.DAYS);
         String records = transactions.execute(status -> {
             StringBuilder out = new StringBuilder("Today is " + today + ". The last seven days:\n");
             List<TaskItem> tasks = inView(taskItemRepository.findByUser_IdAndArchivedFalse(user.getId()));

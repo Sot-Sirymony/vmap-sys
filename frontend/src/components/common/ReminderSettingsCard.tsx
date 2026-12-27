@@ -19,6 +19,7 @@ import { DEVICE_TEST, EMAIL_TEST } from '../reminders/reminderTexts';
 import { Button } from './Button';
 import { Input } from './Input';
 import { Select } from './Select';
+import { TimeZonePicker } from './TimeZonePicker';
 import { useTopicDirty } from '../settings/topicDirty';
 import { isStepUpCancelled, useStepUp } from '../step-up/useStepUp';
 
@@ -27,8 +28,6 @@ const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satur
 
 /** V67 (GW-FR-13): 00:00 to 23:00. */
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
-
-const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -88,7 +87,7 @@ export function ReminderSettingsCard({ token }: { token: string | null }) {
       const address = reminderEmail.trim();
       // V20 SV-FR-04: a new address needs the account check, then a code sent to that address. Other changes need none.
       show(await stepUp.protect('CHANGE_REMINDER_EMAIL', (account) => stepUp.protect('CONFIRM_REMINDER_EMAIL',
-        (confirm) => updateReminderSettings(token, enabled, browserTimeZone(), address, options, { account, confirm }), address)));
+        (confirm) => updateReminderSettings(token, enabled, address, options, { account, confirm }), address)));
       setNotice(savedNotice);
     } catch (saveError) {
       if (isStepUpCancelled(saveError)) return;
@@ -210,17 +209,8 @@ export function ReminderSettingsCard({ token }: { token: string | null }) {
               <Group title={t('When')}>
                 {hourSelect(t('Morning time'), 'morningHour', reminders.morningHour ?? reminders.defaultMorningHour ?? reminders.sendHour)}
                 {hourSelect(t('Evening time'), 'eveningHour', reminders.eveningHour ?? reminders.defaultEveningHour ?? 19)}
-                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-                  <Typography variant="body2" color="text.secondary">
-                    {t('Times are in your time zone: {zone}.', { zone: reminders.timeZone ?? browserTimeZone() })}
-                  </Typography>
-                  {reminders.timeZone && reminders.timeZone !== browserTimeZone() && (
-                    <Button variant="text" disabled={busy}
-                      onClick={() => void save(reminders.enabled, reminders.reminderEmail ?? '', t('Time zone saved.'))}>
-                      {t('Change to {zone}', { zone: browserTimeZone() })}
-                    </Button>
-                  )}
-                </Stack>
+                {/* V111 (FR-111-04, FR-111-05): its own setting; no other one here changes it. */}
+                <TimeZonePicker token={token} />
               </Group>
 
               <Group title={t('Where')}>

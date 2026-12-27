@@ -1120,6 +1120,8 @@ export type CoachParticipantDetail = {
   innerBlockers?: InnerBlocker[] | null;
   // V38 (D-38-9): the participant's active helpers with counts, read-only.
   helpers?: Helper[] | null;
+  // V111 (FR-111-08): which day it is for the participant.
+  today?: string;
 };
 
 // V9 (v0.1 FR-11): a participant's saved pitch (module 11) and the coach's rating.
@@ -1343,6 +1345,9 @@ export type DailyPlanItem = {
   progressPercent?: number;
   /** V55: the row's extra facts; null on a done item. */
   details?: DailyPlanItemDetails | null;
+  /** V111 (FR-111-09): the Monday it was planned for, and whether that is this week. */
+  plannedWeek?: string | null;
+  plannedThisWeek?: boolean;
   /** V112 (FR-112-17): the goal, so Catch up can group late items. */
   goalId?: number;
   goalTitle?: string;
@@ -1381,7 +1386,10 @@ export type DailyPlanGroups = {
 export type DailyPlanLoad = { plannedHours: number; unestimated: number; dailyHours?: number | null };
 
 /** V55 (FR-55-11): one day of the week strip. */
-export type DailyPlanWeekDay = { date: string; done: number; closed: boolean; items: DailyPlanItemRef[] };
+export type DailyPlanWeekDay = { date: string; done: number; closed: boolean; items: DailyPlanItemRef[]; due?: number };
+
+/** V111 (FR-111-14 to FR-111-17): the open work due on one day. */
+export type DayHours = { date: string; due: number; plannedHours: number; unestimated: number; workDay: boolean };
 
 /** V55 (FR-55-12): the Today blocks that can be hidden. */
 // V71 (FR-71-03): DAILY_LOG is the Daily Log card.
@@ -1392,6 +1400,9 @@ export type TodayPreferences = { hiddenBlocks: TodayBlock[]; startOnToday: boole
 
 export type DailyPlan = {
   date: string;
+  /** V111: the open work due on the date itself, and on each of the seven days after it. */
+  dayHours?: DayHours | null;
+  comingDays?: DayHours[];
   items: DailyPlanItem[];
   attitude?: AttitudeCheckIn | null;
   habits: Habit[];
@@ -2499,15 +2510,6 @@ export type PlanDraft = {
   aiRequestLimit?: number;
 };
 
-/** V113 (FR-113-02): one plan in progress, as Build my plan lists it. */
-export type PlanDraftSummary = {
-  dreamId: number;
-  dreamTitle: string;
-  stage: PlanStage;
-  updatedAt: string;
-  expiresAt: string;
-};
-
 export type PlanFeatureMetrics = {
   feature: string;
   requests: number;
@@ -3413,7 +3415,38 @@ export type WeekPlan = {
   thisWeek: string;
   tasksDone: { planned: number; done: number; percent?: number | null };
   tasks: WeekPlanTask[];
-  steps: { id: number; code: string; title: string; goalTitle: string; status: WorkStatus }[];
+  steps: WeekPlanStep[];
+  /** V111 (FR-111-21): the estimated hours of the week, and the person's hours a week. */
+  hours?: { planned: number; unestimated: number; perWeek?: number | null } | null;
+  /** V111 (FR-111-22): planned for the week before and still open; only for the present week. */
+  lastWeekOpen?: { kind: 'STEP' | 'TASK'; id: number; title: string; dreamTitle?: string | null }[];
+};
+
+/** V111 (FR-111-20): a step planned for the week. */
+export type WeekPlanStep = {
+  id: number;
+  code: string;
+  title: string;
+  goalTitle: string;
+  status: WorkStatus;
+  dueDate?: string | null;
+  progressPercent?: number | null;
+  taskCount: number;
+  goalId: number;
+  dreamId: number;
+  dreamTitle: string;
+};
+
+/** V111 (FR-111-24): an unfinished plan of the plan builder, without its content. */
+export type PlanDraftSummary = {
+  dreamId: number;
+  dreamTitle: string;
+  currentDream: boolean;
+  stage: string;
+  newItems: number;
+  updatedAt: string;
+  /** V113 (FR-113-02): the day the draft goes. */
+  expiresAt: string;
 };
 
 /** V102.1: the highest hidden record above, or the record itself. */

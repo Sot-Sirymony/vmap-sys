@@ -2,6 +2,7 @@ package com.visionmapping.dto.response;
 
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.util.Copies;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -17,7 +18,17 @@ public final class WeekPlanResponses {
             Long stepId, String stepTitle, Long goalId, String goalTitle, Long dreamId, String dreamTitle) {
     }
 
-    public record PlannedStep(Long id, String code, String title, String goalTitle, String status) {
+    /** V111 (FR-111-20): a row like a task's. With tasks its progress stands there; without them it can be ticked. */
+    public record PlannedStep(Long id, String code, String title, String goalTitle, String status, LocalDate dueDate,
+            BigDecimal progressPercent, int taskCount, Long goalId, Long dreamId, String dreamTitle) {
+    }
+
+    /** V111 (FR-111-21): the estimated hours of the week, how many open items have none, and the person's hours a week or null. */
+    public record WeekHours(BigDecimal planned, int unestimated, BigDecimal perWeek) {
+    }
+
+    /** V111 (FR-111-22): an open task or step that was planned for the week before. */
+    public record OpenItem(String kind, Long id, String title, String dreamTitle) {
     }
 
     /** D-68-2, BR-68-2: the percent is null, never 0, when nothing is planned. */
@@ -25,10 +36,11 @@ public final class WeekPlanResponses {
     }
 
     public record WeekPlanResponse(LocalDate weekStart, LocalDate weekEnd, LocalDate thisWeek, TasksDone tasksDone,
-            List<WeekPlanTask> tasks, List<PlannedStep> steps) {
+            List<WeekPlanTask> tasks, List<PlannedStep> steps, WeekHours hours, List<OpenItem> lastWeekOpen) {
         public WeekPlanResponse {
             tasks = Copies.list(tasks);
             steps = Copies.list(steps);
+            lastWeekOpen = Copies.list(lastWeekOpen);
         }
     }
 

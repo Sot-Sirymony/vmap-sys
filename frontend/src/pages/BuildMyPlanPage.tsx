@@ -8,7 +8,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { Link as RouterLink, useNavigate } from 'react-router';
-import { keepPlanDraft, listPlanDrafts } from '../api/aiPlanApi';
+import { listPlanDrafts } from '../api/aiPlanApi';
 import { listDreams } from '../api/dreamApi';
 import { getSetupChecklist } from '../api/growthApi';
 import { QuickCheckCard } from '../components/coaching/QuickCheckCard';
@@ -17,15 +17,14 @@ import { DreamsIcon } from '../components/common/concept-icons';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
-import { STAGES, currentStage } from '../components/plan-builder/draftModel';
 import { Disclosure } from '../components/plan-builder/parts';
+import { PlansInProgress } from '../components/plan-builder/PlansInProgress';
 import { useAuth } from '../context/AuthContext';
-import { shortDate } from '../i18n/formatDate';
 import { useI18n } from '../i18n/I18nContext';
 import type { SetupChecklist } from '../types/growth';
 import type { Dream, PlanDraftSummary } from '../types/vision';
 import { guidePath } from '../utils/planChain';
-import { isInView, offered } from '../utils/visibility';
+import { offered } from '../utils/visibility';
 import { PageSection } from './PageSection';
 
 const SETUP_LABELS: Record<string, string> = {
@@ -36,20 +35,6 @@ const SETUP_LABELS: Record<string, string> = {
   steps: 'Add steps to those goals',
   focusChainPlan: 'Write a plan for your focus barrier',
 };
-
-/** FR-113-03: from this many days before the end, the row says that the draft will go, and offers Keep it. */
-const LAST_DAYS = 14;
-const DAY = 24 * 3600 * 1000;
-
-const isEnding = (draft: PlanDraftSummary) => new Date(draft.expiresAt).getTime() - Date.now() <= LAST_DAYS * DAY;
-
-/** FR-113-02: drafts of dreams in view, the current dream's first, then the newest. */
-export function draftsInOrder(drafts: PlanDraftSummary[], dreams: Dream[]): PlanDraftSummary[] {
-  const shown = new Map(dreams.filter((dream) => !dream.archived && isInView(dream)).map((dream) => [dream.id, dream]));
-  return drafts.filter((draft) => shown.has(draft.dreamId)).sort((a, b) =>
-    Number(shown.get(b.dreamId)?.current ?? false) - Number(shown.get(a.dreamId)?.current ?? false)
-    || b.updatedAt.localeCompare(a.updatedAt));
-}
 
 /**
  * V66 (GS-FR-02, D-66-9): the sidebar's Build my plan. V113: the plans in
@@ -62,7 +47,7 @@ export function BuildMyPlanPage() {
   const navigate = useNavigate();
   const [setup, setSetup] = useState<SetupChecklist | null>(null);
   const [dreams, setDreams] = useState<Dream[]>([]);
-  const [chosen, setChosen] = useState('');
+  const [picked, setPicked] = useState('');
   const [drafts, setDrafts] = useState<PlanDraftSummary[]>([]);
   const [draftsFailed, setDraftsFailed] = useState(false);
   const [error, setError] = useState('');
@@ -83,9 +68,7 @@ export function BuildMyPlanPage() {
     try {
       const [checklist, found] = await Promise.all([getSetupChecklist(token), listDreams(token), loadDrafts()]);
       const active = found.filter((dream) => !dream.archived);
-      const current = active.find((dream) => dream.current) ?? (active.length === 1 ? active[0] : null);
       setDreams(active);
-      setChosen((before) => before || (current ? String(current.id) : ''));
       setSetup(checklist);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : t('Unable to load the setup.'));
@@ -96,7 +79,11 @@ export function BuildMyPlanPage() {
     void load();
   }, [load]);
 
-  const inProgress = draftsInOrder(drafts, dreams);
+  // V111: a plan in progress has its own Continue, so the choice is for the other dreams (V113, FR-113-05).
+  const started = new Set(drafts.map((draft) => draft.dreamId));
+  const startable = offered(dreams).filter((dream) => !started.has(dream.id));
+  const first = startable.find((dream) => dream.current) ?? (startable.length === 1 ? startable[0] : null);
+  const chosen = startable.some((dream) => String(dream.id) === picked) ? picked : String(first?.id ?? '');
   const setupDone = setup !== null && setup.done >= setup.items.length;
   const setupTitle = setup ? t('Guided setup: {done} of {count} done', { done: setup.done, count: setup.items.length }) : '';
   const setupItems = setup && (
@@ -131,8 +118,8 @@ export function BuildMyPlanPage() {
           {draftsFailed && (
             <ErrorMessage message={t('Your plans in progress could not be loaded.')} tryAgain onRetry={() => void loadDrafts()} />
           )}
-          {inProgress.length > 0 && token && (
-            <PlansInProgress token={token} drafts={inProgress} onKept={(dreamId, expiresAt) => setDrafts((current) =>
+          {drafts.length > 0 && token && (
+            <PlansInProgress token={token} drafts={drafts} onKept={(dreamId, expiresAt) => setDrafts((current) =>
               current.map((draft) => (draft.dreamId === dreamId ? { ...draft, expiresAt } : draft)))} />
           )}
           {!setupDone && (
@@ -143,103 +130,30 @@ export function BuildMyPlanPage() {
               </CardContent>
             </Card>
           )}
-          <Card variant="outlined">
-            <CardContent>
-              {/* V113 (FR-113-05): any dream can be planned; the choice does not change the current dream. */}
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
-                <TextField select size="small" label={t('Dream to plan')} value={chosen} sx={{ flex: 1, minWidth: 0 }}
-                  onChange={(event) => setChosen(event.target.value)}>
-                  {offered(dreams, chosen).map((dream) => (
-                    <MenuItem key={dream.id} value={String(dream.id)} sx={{ whiteSpace: 'normal' }}>
-                      {dream.current ? t('{title} (current dream)', { title: dream.title }) : dream.title}
-                    </MenuItem>
-                  ))}
-                </TextField>
-                <Button variant={inProgress.length > 0 ? 'secondary' : 'primary'} disabled={!chosen} onClick={() => navigate(`/dreams/${chosen}/build`)}>
-                  {t('Open the plan builder')}
-                </Button>
-              </Stack>
-            </CardContent>
-          </Card>
+          {startable.length > 0 && (
+            <Card variant="outlined">
+              <CardContent>
+                {/* V113 (FR-113-05): any dream can be planned; the choice does not change the current dream. */}
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
+                  <TextField select size="small" label={t('Dream to plan')} value={chosen} sx={{ flex: 1, minWidth: 0 }}
+                    onChange={(event) => setPicked(event.target.value)}>
+                    {startable.map((dream) => (
+                      <MenuItem key={dream.id} value={String(dream.id)} sx={{ whiteSpace: 'normal' }}>
+                        {dream.current ? t('{title} (current dream)', { title: dream.title }) : dream.title}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                  <Button variant={drafts.length > 0 ? 'secondary' : 'primary'} disabled={!chosen} onClick={() => navigate(`/dreams/${chosen}/build`)}>
+                    {t('Open the plan builder')}
+                  </Button>
+                </Stack>
+              </CardContent>
+            </Card>
+          )}
           {token && <QuickCheckCard token={token} />}
           {setupDone && <Disclosure label={setupTitle}>{setupItems}</Disclosure>}
         </Stack>
       )}
     </PageSection>
-  );
-}
-
-function PlansInProgress({ token, drafts, onKept }: Readonly<{
-  token: string;
-  drafts: PlanDraftSummary[];
-  onKept: (dreamId: number, expiresAt: string) => void;
-}>) {
-  const { t } = useI18n();
-  const navigate = useNavigate();
-  const [busy, setBusy] = useState<number | null>(null);
-  const [failed, setFailed] = useState<{ dreamId: number; message: string } | null>(null);
-  const [kept, setKept] = useState('');
-
-  async function keep(draft: PlanDraftSummary) {
-    setBusy(draft.dreamId);
-    setFailed(null);
-    setKept('');
-    try {
-      const saved = await keepPlanDraft(token, draft.dreamId);
-      onKept(draft.dreamId, saved.expiresAt);
-      setKept(t('"{dream}" is kept until {date}.', { dream: draft.dreamTitle, date: shortDate(saved.expiresAt) }));
-      // The button is gone, so the focus goes to the one beside it.
-      document.getElementById(`continue-plan-${draft.dreamId}`)?.focus();
-    } catch (failure) {
-      setFailed({ dreamId: draft.dreamId, message: failure instanceof Error ? t(failure.message) : t('This plan could not be kept. Try again.') });
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  return (
-    <Card component="section" aria-labelledby="plans-in-progress">
-      <CardContent>
-        <Typography id="plans-in-progress" variant="subtitle1" component="h2">{t('Plans in progress')}</Typography>
-        <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
-          {drafts.map((draft, index) => {
-            const ending = isEnding(draft);
-            const stage = STAGES.find((item) => item.id === currentStage(draft.stage));
-            return (
-              <Box component="li" key={draft.dreamId} data-testid="plan-in-progress"
-                sx={{ py: 1.5, borderTop: index > 0 ? '1px solid var(--divider)' : 'none', display: 'grid', gap: 1 }}>
-                <Box sx={{ display: 'flex', gap: 1.5, alignItems: { sm: 'center' }, justifyContent: 'space-between', flexDirection: { xs: 'column', sm: 'row' } }}>
-                  <Box sx={{ minWidth: 0 }}>
-                    <Typography variant="body1" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{draft.dreamTitle}</Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      {t('Stage: {stage}', { stage: t(stage?.label ?? 'Your dream') })} · {t('Last changed {date}', { date: shortDate(draft.updatedAt) })}
-                    </Typography>
-                    <Typography variant="body2" sx={{ color: ending ? 'var(--tint-warning-fg)' : 'text.secondary' }}>
-                      {t(ending ? 'Will be deleted on {date}' : 'Kept until {date}', { date: shortDate(draft.expiresAt) })}
-                    </Typography>
-                  </Box>
-                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                    {/* DESIGN.md: one solid button; the plan at the top is the one to carry on with. */}
-                    <Button id={`continue-plan-${draft.dreamId}`} variant={index === 0 ? 'primary' : 'secondary'}
-                      aria-label={t('Continue the plan for {dream}', { dream: draft.dreamTitle })}
-                      onClick={() => navigate(`/dreams/${draft.dreamId}/build`)}>
-                      {t('Continue')}
-                    </Button>
-                    {ending && (
-                      <Button variant="secondary" busy={busy === draft.dreamId} aria-label={t('Keep it: {dream}', { dream: draft.dreamTitle })}
-                        onClick={() => void keep(draft)}>
-                        {t('Keep it')}
-                      </Button>
-                    )}
-                  </Box>
-                </Box>
-                {failed?.dreamId === draft.dreamId && <ErrorMessage message={failed.message} />}
-              </Box>
-            );
-          })}
-        </Box>
-        <Typography role="status" variant="body2" color="text.secondary">{kept}</Typography>
-      </CardContent>
-    </Card>
   );
 }

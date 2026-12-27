@@ -6706,6 +6706,39 @@ td :is(.link-button, .record-open, .blocker-rollup, .MuiLink-button) {
   gap: 4px;
 }
 
+/* V111 (FR-111-19): a row's two actions stay together, at the end of the row. */
+.week-plan-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  margin-inline-start: auto;
+}
+
+/* V111: a row's name with its facts under it, so nothing breaks in the middle on a phone. */
+.week-plan-item {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.week-plan-facts {
+  color: var(--muted-foreground);
+  display: block;
+  font-size: var(--font-caption);
+}
+
+.week-plan h3 {
+  font-weight: 600;
+  margin-top: 12px;
+}
+
+.week-plan h4 {
+  color: var(--muted-foreground);
+}
+
+.week-plan-top:focus {
+  outline: none;
+}
+
 /* FR-70-12: a record's name with its code in small text underneath. */
 .name-with-code {
   display: inline-flex;

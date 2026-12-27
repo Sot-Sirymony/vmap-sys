@@ -281,6 +281,13 @@ public class AiPlanController {
         return ResponseEntity.ok(service.suggestDraftGoalSteps(dreamId, request, language));
     }
 
+    /** V111 (FR-111-24): Plans in progress, without their content; works without AI. */
+    @Operation(summary = "List my unfinished plan drafts")
+    @GetMapping("/drafts")
+    public ResponseEntity<List<PlanDraftSummary>> drafts() {
+        return ResponseEntity.ok(drafts.inProgress());
+    }
+
     /** V11 (PB-FR-30): the participant's unfinished Build my plan draft; 204 when there is none. */
     @Operation(summary = "Get a dream's saved plan draft (204 when there is none)")
     @GetMapping("/drafts/{dreamId}")
@@ -292,13 +299,6 @@ public class AiPlanController {
     @PutMapping(value = "/drafts/{dreamId}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<PlanDraftResponse> saveDraft(@PathVariable @Positive Long dreamId, @Valid @RequestBody PlanDraftRequest request) {
         return ResponseEntity.ok(drafts.save(dreamId, request));
-    }
-
-    /** V113 (FR-113-02): the participant's plans in progress, newest first, without their content. */
-    @Operation(summary = "List my unfinished plan drafts")
-    @GetMapping("/drafts")
-    public ResponseEntity<List<PlanDraftSummary>> listDrafts() {
-        return ResponseEntity.ok(drafts.list());
     }
 
     /** V113 (FR-113-03): starts the 90 days again. */

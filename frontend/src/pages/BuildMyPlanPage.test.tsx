@@ -4,11 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { keepPlanDraft, listPlanDrafts } from '../api/aiPlanApi';
 import { listDreams } from '../api/dreamApi';
 import { getSetupChecklist } from '../api/growthApi';
-import { shortDate } from '../i18n/formatDate';
+import { formatDate, shortDate } from '../i18n/formatDate';
 import { aDream } from '../test/builders';
 import { currentLocation, renderPage } from '../test/render';
 import type { PlanDraftSummary } from '../types/vision';
-import { BuildMyPlanPage, draftsInOrder } from './BuildMyPlanPage';
+import { BuildMyPlanPage } from './BuildMyPlanPage';
 
 vi.mock('../api/growthApi');
 vi.mock('../api/dreamApi');
@@ -17,7 +17,7 @@ vi.mock('../api/chainAssessmentApi', () => ({ getChainAssessments: vi.fn().mockR
 
 const inDays = (days: number) => new Date(Date.now() + days * 24 * 3600 * 1000).toISOString();
 const aDraft = (dreamId: number, changed = -1, ends = 89): PlanDraftSummary =>
-  ({ dreamId, dreamTitle: `Dream ${dreamId}`, stage: 'STEPS', updatedAt: inDays(changed), expiresAt: inDays(ends) });
+  ({ dreamId, dreamTitle: `Dream ${dreamId}`, currentDream: false, stage: 'STEPS', newItems: 2, updatedAt: inDays(changed), expiresAt: inDays(ends) });
 const setup = (done: number) => ({ done, items: [
   { key: 'dream', done: done > 0, link: '/dreams' },
   { key: 'steps', done: done > 1, link: '/plan/start?stage=STEPS' },
@@ -43,32 +43,39 @@ describe('V113: plans in progress on Build my plan (FR-113-02 to FR-113-06)', ()
     vi.mocked(listPlanDrafts).mockResolvedValue([draft]);
     renderPage(<BuildMyPlanPage />);
     const row = await screen.findByTestId('plan-in-progress');
-    expect(row).toHaveTextContent(`Stage: Steps · Last changed ${shortDate(draft.updatedAt)}`);
+    expect(row).toHaveTextContent(`Steps · 2 new items · Last changed ${formatDate(new Date(draft.updatedAt))}`);
     expect(row).toHaveTextContent(`Kept until ${shortDate(draft.expiresAt)}`);
     expect(within(row).queryByRole('button', { name: /Keep it/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open the plan builder' })).toHaveClass('MuiButton-outlined');
-    await userEvent.click(within(row).getByRole('button', { name: 'Continue the plan for Dream 1' }));
+    await userEvent.click(within(row).getByRole('button', { name: 'Continue: Dream 1' }));
     expect(currentLocation()).toBe('/dreams/1/build');
   });
 
-  it('shows five drafts, the current dream first and then the newest, with one solid button', async () => {
+  it('shows five drafts in the order of the server, with one solid button and no second way to them', async () => {
     vi.mocked(listPlanDrafts).mockResolvedValue([aDraft(1, -5), aDraft(2, -1), aDraft(3, -9), aDraft(4, -2), aDraft(5, -7)]);
     renderPage(<BuildMyPlanPage />);
     const rows = await screen.findAllByTestId('plan-in-progress');
-    expect(rows.map((row) => row.textContent?.slice(0, 7))).toEqual(['Dream 3', 'Dream 2', 'Dream 4', 'Dream 1', 'Dream 5']);
+    expect(rows.map((row) => row.textContent?.slice(0, 7))).toEqual(['Dream 1', 'Dream 2', 'Dream 3', 'Dream 4', 'Dream 5']);
     expect(document.querySelectorAll('.MuiButton-contained')).toHaveLength(1);
+    expect(screen.queryByRole('combobox', { name: 'Dream to plan' })).not.toBeInTheDocument();
   });
 
-  it('leaves out drafts of dreams that are archived or gone', () => {
-    const order = draftsInOrder([aDraft(1), aDraft(2), aDraft(9)], [aDream({ id: 1 }), aDream({ id: 2, archived: true })]);
-    expect(order.map((draft) => draft.dreamId)).toEqual([1]);
+  it('offers the other dreams when the current one is in progress', async () => {
+    vi.mocked(listPlanDrafts).mockResolvedValue([aDraft(3)]);
+    renderPage(<BuildMyPlanPage />);
+    expect(await screen.findByRole('button', { name: 'Open the plan builder' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('combobox', { name: 'Dream to plan' }));
+    expect(screen.queryByRole('option', { name: /Dream 3/ })).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('option', { name: 'Dream 2' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open the plan builder' }));
+    expect(currentLocation()).toBe('/dreams/2/build');
   });
 
   it('says in the last 14 days when a draft goes, and Keep it gives it a new day', async () => {
     const draft = aDraft(1, -80, 10);
     vi.mocked(listPlanDrafts).mockResolvedValue([draft]);
     const later = inDays(90);
-    vi.mocked(keepPlanDraft).mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce({ ...draft, expiresAt: later, content: { goals: [] } });
+    vi.mocked(keepPlanDraft).mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce({ ...draft, stage: 'STEPS', expiresAt: later, content: { goals: [] } });
     renderPage(<BuildMyPlanPage />);
     const row = await screen.findByTestId('plan-in-progress');
     expect(row).toHaveTextContent(`Will be deleted on ${shortDate(draft.expiresAt)}`);
@@ -79,7 +86,7 @@ describe('V113: plans in progress on Build my plan (FR-113-02 to FR-113-06)', ()
     expect(await screen.findByText(`"Dream 1" is kept until ${shortDate(later)}.`)).toBeInTheDocument();
     expect(row).toHaveTextContent(`Kept until ${shortDate(later)}`);
     expect(within(row).queryByRole('button', { name: /Keep it/ })).not.toBeInTheDocument();
-    expect(within(row).getByRole('button', { name: 'Continue the plan for Dream 1' })).toHaveFocus();
+    expect(within(row).getByRole('button', { name: 'Continue: Dream 1' })).toHaveFocus();
   });
 
   it('says when the drafts could not be read, keeps the page, and reads them again', async () => {

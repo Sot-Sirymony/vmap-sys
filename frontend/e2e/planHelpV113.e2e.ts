@@ -95,7 +95,7 @@ test('a draft goes on from the list, and comes back after Discard draft', async 
   await page.setViewportSize(PHONE);
   await signIn(page, seed.email);
   await page.goto('/build-my-plan');
-  await page.getByRole('button', { name: 'Continue the plan for Own a home' }).click();
+  await page.getByRole('button', { name: 'Continue: Own a home' }).click();
   await expect(page.getByRole('heading', { name: '3. Goals' })).toBeVisible();
   await expect(page.getByText(/^Picked up where you left off on .+ Kept until .+/)).toBeVisible();
 
@@ -128,7 +128,7 @@ test('a draft in its last 14 days says so, and Keep it gives it 90 more', async 
   await page.getByRole('button', { name: 'Keep it: Own a home' }).click();
   await expect(page.getByText(/^"Own a home" is kept until /)).toBeVisible();
   await expect(page.getByText(/^Will be deleted on /)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Continue the plan for Own a home' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Continue: Own a home' })).toBeFocused();
 });
 
 test('Allow AI on the spot, then steps for all goals: progress, a failure that says so, and Try again', async ({ page }) => {

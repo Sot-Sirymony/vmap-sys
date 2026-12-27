@@ -24,7 +24,9 @@ public record CoachParticipantDetailResponse(
         // V34 (D-34-11): the participant's inner blockers, null unless journals are shared.
         List<InnerBlockerResponse> innerBlockers,
         // V38 (D-38-9): the participant's active helpers with counts, read-only; no obstacle titles.
-        List<HelperResponse> helpers) {
+        List<HelperResponse> helpers,
+        // V111 (FR-111-08): which day it is for the participant; late work is counted from it, not from the coach's day.
+        java.time.LocalDate today) {
 
     /** A dream whose plan was saved from Build my plan, with the latest time. */
     public record GuidePlan(Long dreamId, java.time.Instant finishedAt) {
