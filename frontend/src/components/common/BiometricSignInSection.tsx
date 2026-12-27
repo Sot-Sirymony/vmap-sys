@@ -7,8 +7,9 @@ import { ICON_SIZE } from '../../design/sizes';
 import { useOfferedSignInMethods } from '../../hooks/useOfferedSignInMethods';
 import { tr } from '../../i18n/translate';
 import { continueSignIn } from '../../utils/continueSignIn';
+import type { Problem } from '../../utils/problem';
 import { getPasskey, isPasskeyCancelled, passkeysSupported } from '../../utils/webauthn';
-import { ErrorMessage } from './ErrorMessage';
+import { ProblemMessage } from './ProblemMessage';
 
 /**
  * V91 (FR-91-25, FR-91-26, FR-91-30): "Sign in with fingerprint or face" on
@@ -21,12 +22,12 @@ export function BiometricSignInSection({ remember, from, divider }: { remember: 
   const { setSession } = useAuth();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<Problem | null>(null);
 
   if (!biometric || !passkeysSupported()) return null;
 
   async function signIn() {
-    setError('');
+    setError(null);
     setBusy(true);
     try {
       const options = await getBiometricSignInOptions();
@@ -35,8 +36,8 @@ export function BiometricSignInSection({ remember, from, divider }: { remember: 
       continueSignIn(answer, { remember, from, navigate, setSession });
     } catch (caught) {
       setError(isPasskeyCancelled(caught)
-        ? tr('Sign-in cancelled. Try again or use your password.')
-        : caught instanceof Error ? tr(caught.message) : tr('Something went wrong. Please try again.'));
+        ? 'Sign-in cancelled. Try again or use your password.'
+        : { error: caught, fallback: 'Something went wrong. Please try again.' });
     } finally {
       setBusy(false);
     }
@@ -50,7 +51,7 @@ export function BiometricSignInSection({ remember, from, divider }: { remember: 
             {tr('Admin: sign in with fingerprint or face')}
           </button>
         </p>
-        {error && <ErrorMessage message={error} />}
+        {error && <ProblemMessage problem={error} />}
       </>
     );
   }
@@ -62,7 +63,7 @@ export function BiometricSignInSection({ remember, from, divider }: { remember: 
         <Fingerprint size={ICON_SIZE.nav} aria-hidden="true" />
         {busy ? tr('Waiting for your device...') : tr('Sign in with fingerprint or face')}
       </button>
-      {error && <ErrorMessage message={error} />}
+      {error && <ProblemMessage problem={error} />}
       {divider && (
         <div className="auth-divider" aria-hidden="true">
           <span>{divider}</span>

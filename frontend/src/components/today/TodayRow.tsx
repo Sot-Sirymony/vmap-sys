@@ -38,6 +38,8 @@ export type RowActions = {
   onMoveInDialog?: (item: DailyPlanItem, date: string) => Promise<void>;
   onBlocked: (item: DailyPlanItem) => void;
   onOpen: (item: DailyPlanItem) => void;
+  /** V112 (FR-112-12): the window "Move dates"; without it the date is picked in a small dialog. */
+  onMoveWindow?: (item: DailyPlanItem) => void;
 };
 
 type Props = RowActions & {
@@ -73,7 +75,7 @@ type Choice = { key: string; label: string; run: () => void };
  */
 export function TodayRow({
   item, today, userName, done = false, busy = false, error, moveOnly = false, group, showWhy = true,
-  onDone, onStart, onMove, onMoveInDialog, onBlocked, onOpen, onUnblock, onGetHelp, onFollowUp, onBreakDown, highlighted = false,
+  onDone, onStart, onMove, onMoveInDialog, onMoveWindow, onBlocked, onOpen, onUnblock, onGetHelp, onFollowUp, onBreakDown, highlighted = false,
 }: Readonly<Props>) {
   const phone = useMediaQuery('(max-width:599.95px)');
   const rowRef = useRef<HTMLLIElement>(null);
@@ -124,7 +126,7 @@ export function TodayRow({
       ? [{ key: 'start', label: early ? tr('Start early') : tr('Start'), run: () => onStart(item) }] : []),
     { key: 'tomorrow', label: tr('Move to tomorrow'), run: () => onMove(item, addDaysIso(today, 1)) },
     { key: 'week', label: tr('Move to next week'), run: () => onMove(item, nextMondayIso(today)) },
-    { key: 'pick', label: tr('Move to… pick a date'), run: () => setPicking(true) },
+    { key: 'pick', label: tr('Move to… pick a date'), run: () => (onMoveWindow ? onMoveWindow(item) : setPicking(true)) },
     ...(!moveOnly && item.status !== 'BLOCKED' ? [{ key: 'blocked', label: tr("I'm blocked"), run: () => onBlocked(item) }] : []),
     // V86 (FR-86-15): on a phone the row's buttons are in ⋮, so the row stays one line.
     ...(phone && blockedRow ? [

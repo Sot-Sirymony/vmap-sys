@@ -1350,6 +1350,9 @@ export type DailyPlanItem = {
   progressPercent?: number;
   /** V55: the row's extra facts; null on a done item. */
   details?: DailyPlanItemDetails | null;
+  /** V112 (FR-112-17): the goal, so Catch up can group late items. */
+  goalId?: number;
+  goalTitle?: string;
 };
 
 /** V55: hours and the dream's why for every row; started date, blocker and follow-up where they apply. */

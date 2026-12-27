@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.visionmapping.security.PermissionService;
+import com.visionmapping.service.mail.EmailLanguage;
 import com.visionmapping.service.mail.InvitationMailer;
 import com.visionmapping.service.mail.PasswordResetMailer;
 import java.util.HashMap;
@@ -191,6 +192,30 @@ class AdminUserLifecycleFlowTests {
         send(post("/api/admin/users/" + id + "/invitation"), admin.token(), Map.of()).andExpect(status().isConflict());
     }
 
+    /** V114 (FR-114-16, D-114-4): the admin chooses the language of the email; both without a choice. */
+    @Test
+    void theInvitationComesInTheChosenLanguage() throws Exception {
+        Person admin = person("ADMIN");
+        String email = unique("language");
+        long id = read(send(post("/api/admin/users"), admin.token(), Map.of("fullName", "Bopha", "email", email, "emailLanguage", "km"))
+                .andExpect(status().isCreated())).get("account").get("id").asLong();
+        assertThat(invitationLanguage(email)).isEqualTo(EmailLanguage.KM);
+
+        String again = "/api/admin/users/" + id + "/invitation";
+        send(post(again), admin.token(), Map.of("emailLanguage", "en")).andExpect(status().isNoContent());
+        assertThat(invitationLanguage(email)).isEqualTo(EmailLanguage.EN);
+        send(post(again), admin.token(), Map.of("emailLanguage", "fr")).andExpect(status().isBadRequest());
+        mockMvc.perform(post(again).header("Authorization", "Bearer " + admin.token())).andExpect(status().isNoContent());
+        assertThat(invitationLanguage(email)).isEqualTo(EmailLanguage.BOTH);
+    }
+
+    private EmailLanguage invitationLanguage(String email) {
+        ArgumentCaptor<EmailLanguage> language = ArgumentCaptor.forClass(EmailLanguage.class);
+        verify(invitationMailer, org.mockito.Mockito.atLeastOnce())
+                .sendInvitation(eq(email), anyString(), anyString(), anyString(), anyLong(), language.capture());
+        return language.getAllValues().get(language.getAllValues().size() - 1);
+    }
+
     @Test
     void anExpiredOrUnknownLinkIsGone() throws Exception {
         Person admin = person("ADMIN");
@@ -248,7 +273,7 @@ class AdminUserLifecycleFlowTests {
                 .andExpect(status().isNoContent())
                 .andExpect(result -> assertThat(result.getResponse().getContentAsString()).isEmpty());
 
-        verify(passwordResetMailer).sendResetLink(eq(dara.email()), anyString(), anyString(), anyLong());
+        verify(passwordResetMailer).sendResetLink(eq(dara.email()), anyString(), anyString(), anyLong(), any());
         assertThat(lastEventDetail("PASSWORD_RESET_REQUESTED", dara.id())).isEqualTo("sent by a program admin");
     }
 
@@ -293,7 +318,7 @@ class AdminUserLifecycleFlowTests {
 
         send(delete("/api/admin/users/" + dara.id()), manager.token(), Map.of("confirmEmail", dara.email(), "reason", REASON))
                 .andExpect(status().isForbidden());
-        verify(passwordResetMailer, never()).sendResetLink(any(), any(), any(), anyLong());
+        verify(passwordResetMailer, never()).sendResetLink(any(), any(), any(), anyLong(), any());
     }
 
     // ---------- helpers ----------
@@ -319,7 +344,7 @@ class AdminUserLifecycleFlowTests {
     private String invitationToken(String email) {
         ArgumentCaptor<String> link = ArgumentCaptor.forClass(String.class);
         verify(invitationMailer, org.mockito.Mockito.atLeastOnce())
-                .sendInvitation(eq(email), anyString(), anyString(), link.capture(), anyLong());
+                .sendInvitation(eq(email), anyString(), anyString(), link.capture(), anyLong(), org.mockito.ArgumentMatchers.any());
         String latest = link.getAllValues().get(link.getAllValues().size() - 1);
         return latest.substring(latest.indexOf("token=") + "token=".length());
     }

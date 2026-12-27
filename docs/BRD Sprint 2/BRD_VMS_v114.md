@@ -21,8 +21,9 @@
 > **Other documents:** V105 and V108 are on `main` as documents; their decisions are open. V103, V104, V106, V107, V109 to
 > V113, V115 and V116 are open drafts (25 Dec 2026), named here without links. Section 4 says what belongs to them.
 >
-> **Document ID:** BRD_VMS_v114 · **Status:** Nothing built; decisions D-114-1 to
-> D-114-6 are **answered: option A for each** (25 Dec 2026); building is not approved · **Date:** 25 Dec 2026
+> **Document ID:** BRD_VMS_v114 · **Status:** decisions D-114-1 to D-114-6 are
+> **answered: option A for each** (25 Dec 2026); the product owner asked for all phases (27 Dec 2026); what is built stands in
+> [CHANGELOG.md](../CHANGELOG.md) under 114.0.0 · **Date:** 25 Dec 2026
 
 ---
 
@@ -494,3 +495,4 @@ phase 2 if connecting Claude is urgent.
 |---|---|---|---|
 | | Product owner | D-114-1 to D-114-6: option A | 25 Dec 2026 |
 | | Product owner | Scope: not confirmed separately; building not approved | |
+| | Product owner | Asked for all phases to be built | 27 Dec 2026 |

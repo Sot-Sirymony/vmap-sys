@@ -60,7 +60,7 @@ export function ReportIssueModal({ onClose, onSubmitted }: ReportIssueModalProps
         contextRoute: `${location.pathname}${location.search}`,
         appVersion: APP_VERSION,
       });
-      showToast('Thanks — your report was received.');
+      showToast(tr('Thanks — your report was received.'));
       onSubmitted?.();
       onClose();
     } catch (submitError) {
@@ -77,7 +77,7 @@ export function ReportIssueModal({ onClose, onSubmitted }: ReportIssueModalProps
           {tr('Type')}
           <FormControl fullWidth size="small">
             <Select
-              SelectDisplayProps={{ 'aria-label': 'Type' }}
+              SelectDisplayProps={{ 'aria-label': tr('Type') }}
               value={reportType}
               onChange={(event) => setReportType(event.target.value as ReportType)}
             >
@@ -92,7 +92,7 @@ export function ReportIssueModal({ onClose, onSubmitted }: ReportIssueModalProps
             {tr('Severity')}
             <FormControl fullWidth size="small">
               <Select
-                SelectDisplayProps={{ 'aria-label': 'Severity' }}
+                SelectDisplayProps={{ 'aria-label': tr('Severity') }}
                 value={severity}
                 onChange={(event) => setSeverity(event.target.value as Severity)}
               >
@@ -115,7 +115,7 @@ export function ReportIssueModal({ onClose, onSubmitted }: ReportIssueModalProps
             placeholder={tr('Steps you took, what you expected, and what happened instead.')}
           />
           <span className="field-hint">
-            The page you're on ({location.pathname}) and app version ({APP_VERSION}) are attached automatically.
+            {tr("The page you're on ({page}) and app version ({version}) are attached automatically.", { page: location.pathname, version: APP_VERSION })}
           </span>
         </label>
         <FormError failure={error} />

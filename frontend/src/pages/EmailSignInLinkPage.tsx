@@ -4,7 +4,7 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import { LogIn } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import { checkEmailSignInLink, signInWithEmailLink } from '../api/emailSignInApi';
-import { ErrorMessage } from '../components/common/ErrorMessage';
+import { ProblemMessage } from '../components/common/ProblemMessage';
 import { useAuth } from '../context/AuthContext';
 import { ICON_SIZE } from '../design/sizes';
 import { tr } from '../i18n/translate';
@@ -13,6 +13,7 @@ import type { EmailSignInLinkCheck } from '../types/emailSignIn';
 import { continueEmailSignIn } from '../utils/continueEmailSignIn';
 import { readDeviceToken } from '../utils/deviceToken';
 import { emailBrowserId } from '../utils/emailBrowserId';
+import { isNotReached, type Problem } from '../utils/problem';
 
 const GONE = 'This link no longer works. Ask for a new one.';
 
@@ -36,8 +37,9 @@ export function EmailSignInLinkPage() {
   const [check, setCheck] = useState<EmailSignInLinkCheck | null>(null);
   const [gone, setGone] = useState(!secret.current);
   const [remember, setRemember] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<Problem | null>(null);
   const [loading, setLoading] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!secret.current) return undefined;
@@ -48,17 +50,25 @@ export function EmailSignInLinkPage() {
         setCheck(answer);
         setRemember(answer.rememberMe);
       })
-      .catch(() => {
-        if (active) setGone(true);
+      .catch((caught: unknown) => {
+        if (!active) return;
+        // V114 (FR-114-10): without a connection the link may still be good.
+        if (isNotReached(caught)) setError({ error: caught, fallback: GONE });
+        else setGone(true);
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [attempt]);
+
+  function checkAgain() {
+    setError(null);
+    setAttempt((count) => count + 1);
+  }
 
   async function signIn() {
     if (!secret.current || !check) return;
-    setError('');
+    setError(null);
     setLoading(true);
     try {
       const answer = await signInWithEmailLink({
@@ -66,8 +76,8 @@ export function EmailSignInLinkPage() {
       });
       continueEmailSignIn(answer, { remember, from: check.returnPath || '/', navigate, setSession });
     } catch (caught) {
-      setError(caught instanceof Error ? tr(caught.message) : tr(GONE));
-      setGone(true);
+      setError({ error: caught, fallback: GONE });
+      setGone(!isNotReached(caught));
     } finally {
       setLoading(false);
     }
@@ -95,9 +105,16 @@ export function EmailSignInLinkPage() {
         </span>
         <h1 className="auth-status-title">{tr('Sign in by email')}</h1>
         <p className="auth-status-text" aria-live="polite">
-          {check ? tr('Sign in as {email}.', { email: check.email }) : tr('Checking the link...')}
+          {check && tr('Sign in as {email}.', { email: check.email })}
+          {!check && !error && tr('Checking the link...')}
         </p>
       </div>
+      {!check && error && (
+        <div className="auth-actions">
+          <ProblemMessage problem={error} />
+          <button className="auth-submit" type="button" onClick={checkAgain}>{tr('Try again')}</button>
+        </div>
+      )}
       {check && (
         <div className="auth-actions">
           {!check.sameBrowser && (
@@ -106,7 +123,7 @@ export function EmailSignInLinkPage() {
               label={tr('Remember me on this device')}
             />
           )}
-          {error && <ErrorMessage message={error} />}
+          {error && <ProblemMessage problem={error} />}
           <button className="auth-submit" type="button" disabled={loading} onClick={() => void signIn()}>
             {loading ? tr('Signing in...') : tr('Sign in')}
           </button>

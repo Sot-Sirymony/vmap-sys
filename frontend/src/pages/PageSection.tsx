@@ -1,3 +1,4 @@
+import { tr } from '../i18n/translate';
 import { useFormLayer } from '../components/common/Modal';
 import type { ReactNode } from 'react';
 import IconButton from '@mui/material/IconButton';
@@ -67,7 +68,7 @@ export function PageSection({ title, subtitle, summary, actions, createAction, t
           )}
         </div>
       )}
-      {children ?? <EmptyState>Records will appear here when connected to the API.</EmptyState>}
+      {children ?? <EmptyState>{tr('Nothing here yet.')}</EmptyState>}
     </section>
   );
 }

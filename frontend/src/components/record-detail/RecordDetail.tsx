@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { isInView } from '../../utils/visibility';
 import { VisibilityControl } from '../common/VisibilityControl';
+import { useMoveWindow } from '../move/useMoveWindow';
 import { RecordDateInput } from './RecordDateInput';
 import { HiddenBanner } from '../common/HiddenBanner';
 import { Link } from 'react-router';
@@ -30,7 +31,7 @@ import { useNextActionPrompts } from '../../context/NextActionPromptContext';
 import { useArchive } from '../../context/ArchiveContext';
 import { useToast } from '../../context/ToastContext';
 import { useThemeSettings } from '../../context/ThemeModeContext';
-import { formatDate } from '../../i18n/formatDate';
+import { formatDate, formatDateTime } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
 import { statusFamily } from '../../theme';
 import { styleTokens } from '../../design/tokens';
@@ -119,7 +120,7 @@ function relativeInstant(iso?: string): string {
 }
 
 function exactTime(iso: string): string {
-  return new Date(iso).toLocaleString();
+  return formatDateTime(new Date(iso));
 }
 
 const PLAN_RECORD_KIND = { goal: 'GOAL', step: 'STEP', task: 'TASK' } as const;
@@ -160,6 +161,7 @@ export function RecordDetail({
   const archives = useArchive();
   const [archiveAsk, setArchiveAsk] = useState<string | null>(null);
   const { showToast } = useToast();
+  const mover = useMoveWindow(token, () => afterSave());
   const offerUndo = useStatusUndo(token);
   const nextActionPrompts = useNextActionPrompts();
   const { settings, resolvedMode } = useThemeSettings();
@@ -709,6 +711,11 @@ export function RecordDetail({
                 {task && canBreakDown(task) && (
                   <MenuItem onClick={() => { setMoreMenu(null); setBreakingDown(true); }}>{tr(STUCK_ACTIONS.breakDown)}</MenuItem>
                 )}
+                {!record.archived && (
+                  <MenuItem onClick={() => { setMoreMenu(null); mover.open({ kind: kind.toUpperCase() as 'GOAL' | 'STEP' | 'TASK', id, title: record.title }); }}>
+                    {tr('Move dates…')}
+                  </MenuItem>
+                )}
                 <MenuItem onClick={() => void archiveOrRestore()}>{record.archived ? tr('Restore') : tr('Archive')}</MenuItem>
               </Menu>
             </>
@@ -1011,6 +1018,7 @@ export function RecordDetail({
           onClose={() => setConfirmGoalComplete(false)}
         />
       )}
+      {mover.window}
     </article>
   );
 }

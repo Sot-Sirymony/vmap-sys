@@ -6,7 +6,7 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import { Lock, Mail } from 'lucide-react';
 import { login } from '../api/authApi';
 import { AuthField } from '../components/common/AuthField';
-import { ErrorMessage } from '../components/common/ErrorMessage';
+import { ProblemMessage } from '../components/common/ProblemMessage';
 import { GoogleSignInSection } from '../components/common/GoogleSignInButton';
 import { EmailSignInEntry } from '../components/auth/EmailSignInEntry';
 import { BiometricSignInSection } from '../components/common/BiometricSignInSection';
@@ -18,6 +18,7 @@ import { markBiometricOfferDue } from '../utils/biometricOfferDue';
 import { continueSignIn } from '../utils/continueSignIn';
 import { readDeviceToken } from '../utils/deviceToken';
 import { ICON_SIZE } from '../design/sizes';
+import type { Problem } from '../utils/problem';
 
 // Only the email is stored. The password is never written to disk by this app —
 // the autoComplete attributes below hand that job to the browser's own password
@@ -42,11 +43,11 @@ export function LoginPage() {
   const registeredEmail = state?.registeredEmail;
   const notice = registeredEmail
     ? tr('Account created for {email}. Sign in to continue.', { email: registeredEmail })
-    : state?.notice;
+    : state?.notice && tr(state.notice);
   const [email, setEmail] = useState(registeredEmail ?? rememberedEmail);
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<Problem | null>(null);
   // Dismissed on the first submit, so a later failure is never shown underneath
   // a stale success notice.
   const [showNotice, setShowNotice] = useState(Boolean(notice));
@@ -62,7 +63,7 @@ export function LoginPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    setError('');
+    setError(null);
     setShowNotice(false);
     setLoading(true);
     // Start fetching the screen this sign-in is about to land on, in parallel
@@ -74,7 +75,7 @@ export function LoginPage() {
     // will request the same module again on navigation and get the cached one.
     void import('./DashboardPage').catch(() => undefined);
     // V100: the menu is a file of its own too.
-    void import('../components/layout/AppLayout').catch(() => undefined);
+    void import('../components/layout/AppFrame').catch(() => undefined);
     try {
       const response = await login({ email, password, rememberMe: remember, deviceToken: readDeviceToken() });
 
@@ -89,14 +90,14 @@ export function LoginPage() {
       // V21 (TF-FR-10): the session, or the second step when two-factor sign-in is on.
       continueSignIn(response, { remember, from, navigate, setSession });
     } catch (error) {
-      setError(error instanceof Error ? error.message : tr('Login failed. Check your email and password.'));
+      setError({ error: error, fallback: 'Login failed. Check your email and password.' });
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <AuthLayout subtitle={tr('Sign in to continue to your dashboard')}>
+    <AuthLayout subtitle={tr('Sign in to continue')}>
       {showNotice && notice && <MuiAlert severity={state?.sessionExpired ? 'info' : 'success'}>{notice}</MuiAlert>}
       {/* V91 (FR-91-25): above the other ways in when everyone may use it. */}
       {methods.biometric === 'EVERYONE' && <BiometricSignInSection remember={remember} from={from} divider={tr('or')} />}
@@ -124,7 +125,7 @@ export function LoginPage() {
           type="email"
           name="email"
           autoComplete="username"
-          placeholder="you@company.com"
+          placeholder="name@example.com"
           icon={<Mail size={ICON_SIZE.nav} />}
           value={email}
           onChange={setEmail}
@@ -151,7 +152,7 @@ export function LoginPage() {
           control={<Checkbox checked={remember} onChange={(event) => setRemember(event.target.checked)} />}
           label={tr('Remember me on this device')}
         />
-        {error && <ErrorMessage message={error} />}
+        {error && <ProblemMessage problem={error} />}
         <button className="auth-submit" type="submit" disabled={loading}>
           {loading ? tr('Signing in...') : tr('Sign in')}
         </button>
@@ -162,7 +163,7 @@ export function LoginPage() {
       {/* V91 (FR-91-26): Admins only: a small link. */}
       {methods.biometric === 'ADMINS' && <BiometricSignInSection remember={remember} from={from} />}
       <p className="auth-link" style={{ textAlign: 'center' }}>
-        No account yet? <Link to="/register">{tr('Create one')}</Link>
+        {tr('No account yet?')} <Link to="/register">{tr('Create one')}</Link>
       </p>
     </AuthLayout>
   );

@@ -38,9 +38,14 @@ export function shortDate(iso: string) {
   return formatDate(new Date(iso.length === 10 ? `${iso}T00:00:00` : iso));
 }
 
+/** V114 (FR-114-12): "10:15", the same in both languages. */
+export function formatTime(date: Date) {
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
 /** V108 (FR-108-25): "Dec 24, 2026, 10:15", always with the year. */
 export function formatDateTime(date: Date) {
-  return `${formatDate(date, { year: true })}, ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  return `${formatDate(date, { year: true })}, ${formatTime(date)}`;
 }
 
 /**
