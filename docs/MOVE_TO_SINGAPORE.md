@@ -18,7 +18,7 @@ Yes. The backend's region in Render is **Oregon, USA** (confirmed 26 Dec 2026), 
 |---|---|---|---|
 | Database | `vision-mapping-db` | `vision-mapping-db-sg` | New, data copied |
 | Backend | `vision-mapping-backend` | `vision-mapping-backend-sg` | New, same code and secrets |
-| Cache | `vision-mapping-cache` | None at first, `vision-mapping-cache-sg` in Phase 4 | Render allows one free cache per workspace, so the new one waits until the old one is deleted |
+| Cache | `vision-mapping-cache` | `vision-mapping-cache-sg` | Render allows one free cache per workspace, so the old one is deleted first. It holds only temporary data |
 | Frontend | `vision-mapping-frontend` | The same | Stays; Render already serves it worldwide |
 
 Render cannot change the region of something that exists, so these three parts are created again. They must all be in
@@ -110,10 +110,9 @@ Tell users the day before. Merge nothing else that day, so both backends run the
 3. **For 7 days:** watch errors and memory on the new backend. Keep the old one suspended and the old database running.
 4. **After 7 days,** in this order:
    1. Make a last copy of the old database and keep it somewhere safe.
-   2. Pull request D removes the old backend, database and cache from `render.yaml`.
-   3. Delete those three in the Render dashboard. Deleting them first would make Render create them again.
-   4. Pull request E adds the free cache `vision-mapping-cache-sg` in Singapore and connects the backend to it.
-   5. Remove the old redirect address in Google Cloud.
+   2. Pull request D removes the old backend and database from `render.yaml`.
+   3. Delete those two in the Render dashboard. Deleting them first would make Render create them again.
+   4. Remove the old redirect address in Google Cloud.
 
    **Deleting the old database cannot be undone.** Render keeps no backup of a deleted database.
 
@@ -157,7 +156,7 @@ downtime. Fix problems in Singapore instead if possible.
 
 | You | Claude |
 |---|---|
-| Confirm the region and database version | Prepare pull requests A to E |
+| Confirm the region and database version | Prepare the pull requests |
 | Copy secrets; suspend, resume and delete in Render | Check speed and health after each phase |
 | Add the Google redirect address | Update the README and changelog |
 | Run the copy commands and approve the switch | Help with any error, without needing your passwords |

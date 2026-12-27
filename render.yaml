@@ -25,7 +25,8 @@ services:
   # TTL, rebuilt from Postgres on a miss), so the free ephemeral tier is
   # enough; losing it entirely only slows requests down (BR-21).
   - type: keyvalue
-    name: vision-mapping-cache
+    name: vision-mapping-cache-sg
+    region: singapore
     plan: free
     maxmemoryPolicy: allkeys-lru
     ipAllowList: [] # internal connections only
@@ -91,15 +92,10 @@ services:
         fromDatabase:
           name: vision-mapping-db
           property: password
-      # FR-30: both vars together switch the cache on; removing them reverts
-      # the backend to its uncached behavior without a code change.
+      # The one free cache moved to Singapore; this suspended service is the way
+      # back and runs without one.
       - key: CACHE_TYPE
-        value: redis
-      - key: REDIS_URL
-        fromService:
-          type: keyvalue
-          name: vision-mapping-cache
-          property: connectionString
+        value: none
       # Update this if the frontend service ends up on a different
       # Render subdomain than the one predicted below.
       - key: CORS_ALLOWED_ORIGINS
@@ -211,8 +207,15 @@ services:
         fromDatabase:
           name: vision-mapping-db-sg
           property: password
-      # No cache yet (CACHE_TYPE, REDIS_URL): Render allows one free Key Value per
-      # workspace and Oregon uses it. The API runs without one, only less cached.
+      # FR-30: both vars together switch the cache on; removing them reverts
+      # the backend to its uncached behavior without a code change.
+      - key: CACHE_TYPE
+        value: redis
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: vision-mapping-cache-sg
+          property: connectionString
       - key: CORS_ALLOWED_ORIGINS
         value: https://vision-mapping-frontend.onrender.com
       - key: PASSWORD_RESET_URL
