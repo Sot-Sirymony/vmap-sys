@@ -10,13 +10,15 @@ export function nextStepName(obstacle: Obstacle): string {
 
 /**
  * V80 (FR-80-03, BO-80-5, NFR-80-02): the one next step of an open obstacle, in words. Find help, Ask for help,
- * Follow up and Close are buttons; Waiting is a line. Nothing shows once it is closed.
+ * Follow up, Write down the answer and Close are buttons; Waiting is a line. Nothing shows once it is closed.
  */
-export function ObstacleNextStepAction({ obstacle, onFindHelp, onAsk, onFollowUp, onClose }: Readonly<{
+export function ObstacleNextStepAction({ obstacle, onFindHelp, onAsk, onFollowUp, onAnswer, onClose }: Readonly<{
   obstacle: Obstacle;
   onFindHelp: () => void;
   onAsk: () => void;
   onFollowUp: () => void;
+  /** V106 (FR-106-18): write down the answer the person named by the next step gave. */
+  onAnswer: () => void;
   onClose: () => void;
 }>) {
   if (obstacle.archived || !obstacle.nextStep) {
@@ -36,6 +38,12 @@ export function ObstacleNextStepAction({ obstacle, onFindHelp, onAsk, onFollowUp
       return (
         <Button variant="secondary" onClick={onFollowUp} aria-label={tr('Follow up on {title}', { title: obstacle.title })}>
           {name ? tr('Follow up with {name}', { name }) : tr('Follow up')}
+        </Button>
+      );
+    case 'WRITE_ANSWER':
+      return (
+        <Button variant="secondary" onClick={onAnswer} aria-label={tr('Write down the answer about {title}', { title: obstacle.title })}>
+          {tr('Write down the answer')}
         </Button>
       );
     case 'CLOSE':

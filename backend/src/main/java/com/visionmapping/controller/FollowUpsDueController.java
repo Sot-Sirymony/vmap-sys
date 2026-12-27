@@ -32,6 +32,12 @@ public class FollowUpsDueController {
 
     private final FollowUpsDueService service;
 
+    @io.swagger.v3.oas.annotations.Operation(summary = "List every request that waits for an answer")
+    @org.springframework.web.bind.annotation.GetMapping("/waiting")
+    public org.springframework.http.ResponseEntity<java.util.List<com.visionmapping.dto.response.FollowUpDueRow>> waiting() {
+        return org.springframework.http.ResponseEntity.ok(service.waiting());
+    }
+
     @Operation(summary = "List what is due a follow-up, the longest waiting first")
     @GetMapping
     public ResponseEntity<List<FollowUpDueRow>> due() {

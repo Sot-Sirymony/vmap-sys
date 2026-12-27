@@ -16,6 +16,8 @@ const SHARED = 'components/common/dialogErrors.test.tsx';
 
 /** Groups A, B and C: the action's error used to show behind the dialog. File → the test that refuses its request. */
 const TESTED: Record<string, string> = {
+  'components/communication/FollowUpDialog.tsx': 'components/support/answering.test.tsx',
+  'components/support/useAnswerDialog.tsx': 'components/support/answering.test.tsx',
   'components/common/BulkArchiveAction.tsx': 'components/common/BulkArchiveAction.test.tsx',
   'components/cohorts/CohortRow.tsx': 'pages/CohortsPage.test.tsx',
   'components/common/ConfirmDialog.tsx': SHARED,

@@ -23,7 +23,7 @@ import { computeBlockerRollup, rollupFor } from '../../utils/blockerRollup';
 import { canBreakDown, isRepeatedlyBlocked, leavesBlocked } from '../../utils/taskBreakdown';
 import { BlockerRollupLink } from '../coaching/BlockerRollupLink';
 import { BreakDownDialog } from '../coaching/BreakDownDialog';
-import { GetHelpDialog } from '../obstacles/GetHelpDialog';
+import { GetHelpWindow } from '../obstacles/GetHelpWindow';
 import { STUCK_ACTIONS } from '../../utils/terms';
 import { GapStepDialog } from '../coaching/GapStepDialog';
 import { WhatChangedDialog } from '../coaching/WhatChangedDialog';
@@ -1160,7 +1160,7 @@ export function VisionMapTree({
           onSaved={() => { setBreakTask(null); void onDataChange(); }} />
       )}
       {(helpTask || helpStep) && (
-        <GetHelpDialog token={token} fromTask={helpTask} fromStep={helpStep} defaultOwner={user?.fullName ?? ''}
+        <GetHelpWindow token={token} fromTask={helpTask} fromStep={helpStep} defaultOwner={user?.fullName ?? ''}
           onClose={() => { setHelpTask(null); setHelpStep(null); }}
           onChanged={() => void onDataChange()} />
       )}

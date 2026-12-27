@@ -302,6 +302,8 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
   function writeMessage(helper: Helper) {
     go(`/communication?${new URLSearchParams({
       create: 'message', partnerId: String(helper.partnerId), audience: helper.name,
+      // V106 (FR-106-26): on one obstacle's helpers, the message is about that obstacle.
+      ...(obstacleId ? { obstacleId: String(obstacleId), helperId: String(helper.id) } : {}),
     }).toString()}`);
   }
 
@@ -631,6 +633,7 @@ const HELP_STATUS_COUNT: Record<HelpStatus, (helper: Helper) => number> = {
   TO_ASK: (helper) => helper.toAsk,
   ASKED: (helper) => helper.asked,
   HELPING: (helper) => helper.helping,
+  CANNOT_HELP: (helper) => helper.cannotHelp ?? 0,
   DONE: (helper) => helper.done,
 };
 

@@ -1,3 +1,4 @@
+import { showDay } from '../components/support/storyLine';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -17,6 +18,7 @@ import type { CommunicationMessage, Partner } from '../types/vision';
 import { PartnerDetailPage } from './PartnerDetailPage';
 import { ApiError } from '../api/apiClient';
 
+vi.mock('../api/followUpsDueApi');
 vi.mock('../api/communicationApi');
 vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
@@ -135,13 +137,24 @@ describe('PartnerDetailPage (FR-15.4, FR-50.3)', () => {
     open(aPartner());
     const table = await screen.findByRole('region', { name: 'Messages to this partner' });
     const [, first, second] = within(table).getAllByRole('row');
-    expect(within(first).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Request for guidance', 'Mentor', 'Sent', '2026-11-20']);
+    expect(within(first).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Request for guidance', 'Mentor', 'Sent', showDay('2026-11-20')]);
     expect(within(second).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['(No subject)', '-', 'Draft', '-']);
   });
 
-  it('points to the Communication Builder when there are no messages', async () => {
-    open(aPartner());
-    expect(await screen.findByRole('link', { name: 'Draft one in the Communication Builder.' })).toHaveAttribute('href', '/communication');
+  it('offers to write a message to them when there are none', async () => {
+    const partner = aPartner();
+    open(partner);
+    expect(await screen.findByRole('link', { name: 'Write a message' })).toHaveAttribute('href', `/communication?create=message&partnerId=${partner.id}`);
+  });
+
+  it('says which part did not load, and shows the rest (V106 FR-106-31)', async () => {
+    vi.mocked(communicationApi.listCommunicationMessages).mockRejectedValueOnce(new Error('offline')).mockResolvedValue(pageOf([]) as never);
+    open(aPartner({ phone: '012 345 678' }));
+    expect(await screen.findByText('Could not load the messages.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '012 345 678' })).toHaveAttribute('href', 'tel:012345678');
+    expect(screen.queryByText('No messages yet.')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('No messages yet.')).toBeInTheDocument();
   });
 
   it('offers a way back when the partner cannot be loaded', async () => {

@@ -7,6 +7,11 @@ export function listFollowUpsDue(token: string) {
 }
 
 /** V48 (FR-48-13): put one row off until a later date. */
+/** V106 (FR-106-01): every request that waits for an answer, due or not. */
+export function listWaitingRequests(token: string) {
+  return apiClient<FollowUpDueRow[]>('/follow-ups-due/waiting', { token });
+}
+
 export function snoozeFollowUp(token: string, type: FollowUpDueType, recordId: number, until: string) {
   return apiClient<void>('/follow-ups-due/snoozes', { method: 'POST', token, body: JSON.stringify({ type, recordId, until }) });
 }

@@ -2514,3 +2514,17 @@ archived since, or its old parent was archived or deleted, nothing is changed an
 
 **Change of behaviour:** `PUT /api/tasks/{id}` with another `stepId` and `PUT /api/goals/{id}` with another `dreamId` now put
 the item at the end of the new parent instead of keeping its old `sortOrder`. `PATCH …/reorder` sets any order.
+
+## Getting help from other people (V106)
+
+| Call | What it does |
+|---|---|
+| `POST /api/v1/communication-messages/{id}/answer` | Saves what the person answered to a sent message. Body: `answer` (`WILL_HELP`, `NOT_NOW`, `CANNOT_HELP`), optional `note`, and `followUpDate` (needed for `NOT_NOW`: after today, within a year). Returns what changed and an `undo` object. |
+| `POST /api/v1/communication-messages/{id}/answer/undo` | Takes the `undo` object back. |
+| `POST /api/v1/obstacles/{obstacleId}/helpers/{helperId}/answer` and `/undo` | The same for a person asked on an obstacle without a message. |
+| `GET /api/v1/follow-ups-due` | One line for each request; rows carry `obstacleTitle`, `askedOn`, `dueOn`. |
+| `GET /api/v1/follow-ups-due/waiting` | Every request still waiting, due or not. |
+
+- `help_status` also takes `CANNOT_HELP`. A helper carries `cannotHelp`, the number of obstacles with that status.
+- `POST /api/v1/communication-messages/{id}/sent` and `POST /api/v1/obstacles/{id}/ask-for-help` default to a follow-up
+  in 7 days; `noFollowUp: true` sends without one.
