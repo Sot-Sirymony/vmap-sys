@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ReactNode } from 'react';
 import { ApiError, clearApiCache, onSessionEnded, setTokenRefresher, setTokenResolver } from '../api/apiClient';
 import { logoutSession, refreshSession } from '../api/authApi';
+import { receiveSidebarHidden, resetSidebarVisibility } from '../hooks/sidebarVisibilityStore';
 import { forgetOtherPersonsDevice, forgetThisDevice } from '../utils/deviceNotifications';
 import type { AuthResponse, AuthState, AuthUser } from '../types/auth';
 import type { AppearancePreferences } from '../types/preferences';
@@ -182,6 +183,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearStored();
     // V71 (FR-71-19): unsaved form text goes with the session.
     clearAllDrafts();
+    resetSidebarVisibility();
     tokenRef.current = null;
     signIn.current = null;
     setHeldToken(null);
@@ -206,6 +208,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (!response) {
             return null;
           }
+          receiveSidebarHidden(response.userId, response.sidebarHidden);
           applyToken(response.token, userOf(response), true);
           return response.token;
         })
@@ -295,6 +298,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAppearance(response.appearance ?? null);
       const user = userOf(response);
       forgetOtherPersonsDevice(user.id);
+      receiveSidebarHidden(user.id, response.sidebarHidden, true);
       if (response.refreshToken) {
         const stored: StoredSession = { refreshToken: response.refreshToken, user };
         (remember ? localStorage : sessionStorage).setItem(STORAGE_KEY, JSON.stringify(stored));

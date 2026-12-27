@@ -1,9 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getNavAttention } from '../../api/navApi';
 import { resetNavAttention, useNavAttentionLoader } from '../../hooks/useNavAttention';
 import { resetSidebarChoices } from '../../hooks/useSidebarChoices';
+import { renderPage } from '../../test/render';
 import { BottomNav } from './BottomNav';
 import { SidebarStateProvider } from './sidebar-context';
 
@@ -19,13 +19,12 @@ function Loader() {
 }
 
 function renderNav() {
-  return render(
-    <MemoryRouter initialEntries={['/today']}>
-      <SidebarStateProvider>
-        <Loader />
-        <BottomNav />
-      </SidebarStateProvider>
-    </MemoryRouter>,
+  return renderPage(
+    <SidebarStateProvider>
+      <Loader />
+      <BottomNav />
+    </SidebarStateProvider>,
+    { route: '/today' },
   );
 }
 

@@ -10,7 +10,7 @@
 > help article *Getting started with custom connectors using remote MCP* and the MCP authorization specification
 > (2025-06-18). Statements not found in any source are marked **Assumption**; missing facts are marked `[TBC]`.
 >
-> **Document ID:** BRD_VMS_v72 · **Status:** Draft for product owner review ·
+> **Document ID:** BRD_VMS_v72 · **Status:** Built; awaiting UAT, the Khmer review and sign-off ·
 > **Date:** 19 Dec 2026
 
 ---

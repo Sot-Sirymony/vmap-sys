@@ -13,7 +13,7 @@
 > (commit `44b43fb`). Section 2 lists what the code already does, so the requirements only ask for what is missing.
 > Statements not found in any source are marked **Assumption**; missing facts are marked `[TBC]`.
 >
-> **Document ID:** BRD_VMS_v71 · **Status:** Draft for product owner review ·
+> **Document ID:** BRD_VMS_v71 · **Status:** Built; awaiting UAT, the Khmer review and sign-off ·
 > **Date:** 19 Dec 2026
 
 ---
