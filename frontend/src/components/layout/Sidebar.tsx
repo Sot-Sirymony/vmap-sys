@@ -1,5 +1,6 @@
 import { useRef, useState, type MouseEvent } from 'react';
 import { ChevronsUpDown, LogOut } from 'lucide-react';
+import { flushSync } from 'react-dom';
 import { NavLink, useLocation, useNavigate } from 'react-router';
 import Drawer from '@mui/material/Drawer';
 import Toolbar from '@mui/material/Toolbar';
@@ -69,10 +70,19 @@ function shortcutModifier() {
  */
 function SidebarSearch() {
   const { openPalette } = useCommandPalette();
+  const { mobileOpen, closeMobile } = useSidebarState();
+
+  // V117 (FR-117-03): the phone's menu closes first, and its focus goes back to the page, so that
+  // closing Search leads there too. In one step, so a phone still opens its keyboard.
+  function search() {
+    if (mobileOpen) flushSync(closeMobile);
+    openPalette();
+  }
+
   return (
     <Box sx={{ px: 1.5, pb: 1 }}>
       <ButtonBase
-        onClick={openPalette}
+        onClick={search}
         // WCAG 2.5.3: the accessible name is the visible word, so speech users
         // can say what they see. The shortcut is announced through
         // aria-keyshortcuts and the kbd is hidden from assistive tech.
