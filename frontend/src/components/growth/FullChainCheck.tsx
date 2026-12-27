@@ -107,7 +107,7 @@ export function FullChainCheck({ token }: { token: string }) {
         )}
         {resume && (
           <Box sx={{ mt: 2 }}>
-            <ResumeCheck count={COUNT} kept={{
+            <ResumeCheck check="full-check" count={COUNT} kept={{
               ...kept,
               goOn: () => { kept.goOn(); setTaking(true); },
               forget: () => { kept.forget(); setTaking(true); },

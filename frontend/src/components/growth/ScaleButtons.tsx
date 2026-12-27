@@ -33,7 +33,7 @@ export function ScaleButtons({ label, min, max, value, onChange, disabled, low, 
       sx={{ flexWrap: 'wrap' }}
     >
       {values.map((option) => (
-        <ToggleButton key={option} value={option} aria-label={`${option}`} sx={{ minWidth: 36 }}>
+        <ToggleButton key={option} value={option} aria-label={`${option}`} sx={{ minWidth: 36, minHeight: { xs: 44, sm: 0 } }}>
           {option}
         </ToggleButton>
       ))}

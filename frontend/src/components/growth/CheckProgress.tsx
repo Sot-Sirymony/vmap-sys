@@ -13,13 +13,27 @@ const NAMED = 5;
 /** V107: a statement's place on the page, so that the line of what is missing can lead there. */
 export const questionId = (check: string, index: number) => `${check}-question-${index + 1}`;
 
+/** Puts the person at a statement: in the middle of the screen, on its first answer. */
+function goToQuestion(check: string, index: number) {
+  const question = document.getElementById(questionId(check, index));
+  question?.scrollIntoView?.({ block: 'center' });
+  question?.querySelector<HTMLButtonElement>('[role="group"] button')?.focus({ preventScroll: true });
+}
+
 /** FR-107-21: the way back into a check that was not finished. */
-export function ResumeCheck({ kept, count }: Readonly<{ kept: KeptAnswers; count: number }>) {
+export function ResumeCheck({ check, kept, count }: Readonly<{ check: string; kept: KeptAnswers; count: number }>) {
   const { t } = useI18n();
+
+  function goOn() {
+    kept.goOn();
+    // The statements are on the page after this change.
+    if (kept.missing.length > 0) setTimeout(() => goToQuestion(check, kept.missing[0]));
+  }
+
   return (
     <Alert severity="info" role="status" data-testid="check-resume" action={(
       <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-        <Button variant="text" onClick={kept.goOn}>{t('Go on')}</Button>
+        <Button variant="text" onClick={goOn}>{t('Go on')}</Button>
         <Button variant="text" onClick={kept.forget}>{t('Start again')}</Button>
       </Box>
     )}>
@@ -47,12 +61,6 @@ export function CheckFooter({ check, kept, count, names, status, children }: Rea
   const { missing, answered } = kept;
   const list = missing.slice(0, NAMED).map((index) => names?.[index] ?? index + 1).join(', ');
 
-  function goToFirst() {
-    const question = document.getElementById(questionId(check, missing[0]));
-    question?.scrollIntoView?.({ block: 'center' });
-    question?.querySelector<HTMLButtonElement>('[role="group"] button')?.focus({ preventScroll: true });
-  }
-
   return (
     <Box className="check-footer" data-testid="check-footer">
       {children}
@@ -60,7 +68,7 @@ export function CheckFooter({ check, kept, count, names, status, children }: Rea
         {status ?? t('{answered} of {count} answered', { answered, count })}
       </Typography>
       {answered > 0 && missing.length > 0 && (
-        <Button variant="text" onClick={goToFirst}>
+        <Button variant="text" onClick={() => goToQuestion(check, missing[0])}>
           {missing.length > NAMED
             ? t('Still missing: {list} and {count} more', { list, count: missing.length - NAMED })
             : t('Still missing: {list}', { list })}

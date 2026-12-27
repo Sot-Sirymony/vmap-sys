@@ -100,7 +100,7 @@ export function ProfileAssessmentPage() {
             </Card>
           )}
 
-          {data.canTake && kept.paused && <ResumeCheck kept={kept} count={COUNT} />}
+          {data.canTake && kept.paused && <ResumeCheck check="profile" kept={kept} count={COUNT} />}
           {data.canTake && !kept.paused ? (
             <Card>
               <CardContent>

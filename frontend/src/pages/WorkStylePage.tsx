@@ -136,7 +136,7 @@ export function WorkStylePage() {
         // V15 (AH-FR-73 to AH-FR-75): partners by style, estimates and working-with tips.
         <Box sx={{ mt: 2 }}><PartnerBalanceCard token={token} /></Box>
       )}
-      {taking && kept.paused && <Box sx={{ maxWidth: 640 }}><ResumeCheck kept={kept} count={COUNT} /></Box>}
+      {taking && kept.paused && <Box sx={{ maxWidth: 640 }}><ResumeCheck check="work-style" kept={kept} count={COUNT} /></Box>}
       {taking && !kept.paused && (
         <Card sx={{ maxWidth: 640 }}>
           <CardHeader

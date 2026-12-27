@@ -225,7 +225,7 @@ export function AssessmentPage() {
           {latest && token && <PracticeCard token={token} latest={latest} />}
           {assessments.length > 1 && token && <WhatChangedCard token={token} />}
           {!showForm && <Box><Button variant="secondary" onClick={() => setAgain(true)}>{t('Take it again')}</Button></Box>}
-          {showForm && kept.paused && <ResumeCheck kept={{ ...kept, forget: () => { kept.forget(); setAgain(true); } }} count={CHAINS.length} />}
+          {showForm && kept.paused && <ResumeCheck check="quick-check" kept={{ ...kept, forget: () => { kept.forget(); setAgain(true); } }} count={CHAINS.length} />}
           {showForm && !kept.paused && <Card>
             <CardHeader
               title={baseline ? t('Take it again') : t('Take your baseline')}
