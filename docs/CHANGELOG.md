@@ -29,6 +29,12 @@ Implements [BRD 126.0.0](BRD%20Sprint%202/BRD_VMS_v126.md), with option A of D-1
 - **Keyboard:** `[` shows or hides the sidebar.
 - **Phone:** no change.
 
+## Unreleased — BRD 112, dates
+
+- **A typed date is saved as typed** (FR-112-06, FR-112-07): the record window saves when the field is left or Enter is
+  pressed, a calendar choice at once. Escape brings back the old date. A year before 2000 or after 2100 is not sent.
+- **Undo after a move brings back all dates** (FR-112-05), also when a task was already due after its step.
+
 ## Unreleased — BRD 112, Catch up only
 
 **Catch up counts only what was saved** (FR-112-01 to FR-112-03): Done and Move now wait for the server before the next

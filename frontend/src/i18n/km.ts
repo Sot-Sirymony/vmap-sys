@@ -8701,4 +8701,6 @@ export const km: Record<string, string> = {
   'now due {date}': 'ឥឡូវផុតកំណត់ {date}',
   'The line stays in your review and shows the state of the task.': 'បន្ទាត់នេះនៅក្នុងការពិនិត្យរបស់អ្នក ហើយបង្ហាញស្ថានភាពនៃកិច្ចការ។',
   'Undo: {title}': 'មិនធ្វើវិញ៖ {title}',
+  // V112 (FR-112-07): a typed year that is a slip (draft for the Khmer reviewer).
+  'Check the year.': 'សូមពិនិត្យឆ្នាំ។',
 };

@@ -196,4 +196,27 @@ describe('useTimelineReschedule (TL-FR-39 to TL-FR-41)', () => {
       });
     });
   });
+
+  it('puts a step back when one of its tasks was already due after it (V112, FR-112-05)', async () => {
+    const due = aStep({ id: 20, goalId: 10, title: 'Search literature', targetDate: '2027-01-31' });
+    const after = aTask({ id: 33, stepId: 20, title: 'Late one', startDate: undefined, dueDate: '2027-02-05' });
+    // The server's rule: a step may not end before a task of it.
+    let taskDue = after.dueDate;
+    vi.mocked(taskApi.updateTask).mockImplementation(async (_token, _id, request) => { taskDue = request.dueDate; return after; });
+    let saved = due.targetDate;
+    vi.mocked(stepApi.updateStep).mockImplementation(async (_token, _id, request) => {
+      if (request.targetDate! < taskDue) throw new Error('Earlier than a task.');
+      saved = request.targetDate;
+      return due;
+    });
+    const { result } = renderHook(() => useTimelineReschedule('token', [due], [after], vi.fn()), { wrapper });
+
+    await act(() => result.current({ kind: 'shift', target: 'step', id: 20, days: 14, withChildren: true }));
+    expect(saved).toBe('2027-02-14');
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+    expect(saved).toBe('2027-01-31');
+    expect(taskDue).toBe('2027-02-05');
+    expect(screen.queryByText(/could not be put back/i)).not.toBeInTheDocument();
+  });
 });
