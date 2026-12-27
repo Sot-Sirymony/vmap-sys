@@ -66,8 +66,8 @@ function ordered(record: Pick<Goal, 'startDate' | 'targetDate'>, change: { start
 const hasDate = (record: Pick<Goal, 'startDate' | 'targetDate'>) => Boolean(record.startDate || record.targetDate);
 
 /** Puts the saved updates back, newest first. One refusal does not stop the rest; the ones that stay moved are returned. */
-async function putBack(applied: Update[]): Promise<Update[]> {
-  const kept: Update[] = [];
+async function putBack(applied: Update[], lost: Lost[]): Promise<Lost[]> {
+  const kept: Lost[] = [];
   for (const update of [...applied].reverse()) {
     try {
       await update.revert();
@@ -75,11 +75,67 @@ async function putBack(applied: Update[]): Promise<Update[]> {
       kept.push(update);
     }
   }
-  return kept;
+  return [...kept, ...lost];
+}
+
+type Lost = Pick<Update, 'title' | 'date'>;
+type Plan = { steps: VisionStep[]; tasks: TaskItem[] };
+
+/** A date that is not after `end`. */
+const notAfter = (date: string | null | undefined, end: string) => (date && date > end ? end : date);
+
+/**
+ * V112 (FR-112-05): puts a step back. The server refuses a step date before a
+ * task's due date, but a task may already have been due later before the move.
+ * Then those tasks step aside, the step is saved, and they get their dates back.
+ */
+async function restoreStep(token: string, step: VisionStep, plan: Plan, lost: Lost[]) {
+  const before = stepRequest(step);
+  try {
+    await updateStep(token, step.id, before);
+    return;
+  } catch (error) {
+    const end = step.targetDate;
+    const later = plan.tasks.filter((task) => task.stepId === step.id && !task.archived && end && task.dueDate > end);
+    if (!end || later.length === 0) throw error;
+    try {
+      for (const task of later) {
+        await updateTask(token, task.id, { ...taskRequest(task), startDate: notAfter(task.startDate, end) ?? undefined, dueDate: end });
+      }
+      await updateStep(token, step.id, before);
+    } finally {
+      for (const task of later) {
+        await updateTask(token, task.id, taskRequest(task)).catch(() => lost.push({ title: task.title, date: end }));
+      }
+    }
+  }
+}
+
+/** The same for a goal with a step that already ended after it. */
+async function restoreGoal(token: string, goal: Goal, plan: Plan, lost: Lost[]) {
+  const before = goalRequest(goal);
+  try {
+    await updateGoal(token, goal.id, before);
+    return;
+  } catch (error) {
+    const end = goal.targetDate;
+    const later = plan.steps.filter((step) => step.goalId === goal.id && !step.archived && end && step.targetDate && step.targetDate > end);
+    if (!end || later.length === 0) throw error;
+    try {
+      for (const step of later) {
+        await restoreStep(token, { ...step, startDate: notAfter(step.startDate, end), targetDate: end }, plan, lost);
+      }
+      await updateGoal(token, goal.id, before);
+    } finally {
+      for (const step of later) {
+        await restoreStep(token, step, plan, lost).catch(() => lost.push({ title: step.title, date: end }));
+      }
+    }
+  }
 }
 
 /** FR-124-27: what could not be put back, each with the date it has now. */
-function keptText(kept: Update[]): string {
+function keptText(kept: Lost[]): string {
   const items = kept.map(({ title, date }) => (date ? tr('{title} (now {date})', { title, date: shortIsoDay(date) }) : title)).join(', ');
   return tr('These could not be put back: {items}.', { items });
 }
@@ -110,6 +166,8 @@ export function useTimelineReschedule(
 
   return useCallback(async (change: DateChange) => {
     if (!token) return;
+    // What a restore had to move aside and could not give its date back.
+    const lost: Lost[] = [];
     const taskUpdate = (task: TaskItem, startDate: string | null | undefined, dueDate: string): Update => {
       const before = taskRequest(task);
       return {
@@ -125,7 +183,7 @@ export function useTimelineReschedule(
         title: step.title,
         date: targetDate ?? startDate,
         apply: () => updateStep(token, step.id, { ...before, startDate: startDate ?? null, targetDate: targetDate ?? undefined }),
-        revert: () => updateStep(token, step.id, before),
+        revert: () => restoreStep(token, step, { steps, tasks }, lost),
       };
     };
     const goalUpdate = (goal: Goal, { startDate, targetDate }: Dates): Update => {
@@ -134,7 +192,7 @@ export function useTimelineReschedule(
         title: goal.title,
         date: targetDate ?? startDate,
         apply: () => updateGoal(token, goal.id, { ...before, startDate: startDate ?? null, targetDate: targetDate ?? undefined }),
-        revert: () => updateGoal(token, goal.id, before),
+        revert: () => restoreGoal(token, goal, { steps, tasks }, lost),
       };
     };
 
@@ -184,7 +242,7 @@ export function useTimelineReschedule(
         applied.push(update);
       } catch (error) {
         // R-01: nothing half done. Put back what was saved, newest first, then say which one and why.
-        const kept = await putBack(applied);
+        const kept = await putBack(applied, lost);
         if (applied.length) await reload();
         const reason = error instanceof Error ? error.message : tr('That date could not be saved.');
         if (kept.length) throw new Error(`${tr('{title} could not move: {reason}', { title: update.title, reason })} ${keptText(kept)}`);
@@ -200,9 +258,9 @@ export function useTimelineReschedule(
         label: tr('Undo'),
         onClick: () => {
           void (async () => {
-            const kept = await putBack(applied);
+            const kept = await putBack(applied, lost);
             await reload();
-            if (kept.length) showToast(applied.length > 1 ? keptText(kept) : tr('Could not undo the change.'));
+            if (kept.length) showToast(applied.length > 1 || lost.length ? keptText(kept) : tr('Could not undo the change.'));
           })().catch(() => showToast(tr('Could not undo the change.')));
         },
       },
