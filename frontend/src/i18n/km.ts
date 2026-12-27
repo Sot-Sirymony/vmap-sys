@@ -8999,4 +8999,6 @@ export const km: Record<string, string> = {
   'Your review is saved, not finished. Continue it on Monthly Review or in Past reviews.': 'ការពិនិត្យរបស់អ្នកត្រូវបានរក្សាទុក ប៉ុន្តែមិនទាន់ចប់ទេ។ បន្តវានៅលើ ការពិនិត្យប្រចាំខែ ឬក្នុង ការពិនិត្យមុនៗ។',
   'Your review is saved, not finished. Continue it on Weekly Review or in Past reviews.': 'ការពិនិត្យរបស់អ្នកត្រូវបានរក្សាទុក ប៉ុន្តែមិនទាន់ចប់ទេ។ បន្តវានៅលើ ការពិនិត្យប្រចាំសប្តាហ៍ ឬក្នុង ការពិនិត្យមុនៗ។',
   '{type} review questions': 'សំណួរសម្រាប់ការពិនិត្យ{type}',
+  // V112 (FR-112-07): a typed year that is a slip (draft for the Khmer reviewer).
+  'Check the year.': 'សូមពិនិត្យឆ្នាំ។',
 };

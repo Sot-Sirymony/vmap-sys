@@ -1,0 +1,101 @@
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { tr } from '../../i18n/translate';
+
+/** V112 (FR-112-07): a year outside these is a typing slip, and is not sent. */
+const FIRST_YEAR = 2000;
+const LAST_YEAR = 2100;
+
+/** Keys that change a part of the date while it is typed. */
+const editsDate = (key: string) => /^\d$/.test(key) || ['ArrowUp', 'ArrowDown', 'Backspace', 'Delete'].includes(key);
+
+/**
+ * V112 (FR-112-06, FR-112-07): a date of the record window. A typed date is
+ * saved when the field is left or Enter is pressed, never while it is being
+ * typed; a day chosen in the browser's calendar is saved at once. Escape brings
+ * back the old date.
+ */
+export function RecordDateInput({ label, value, disabled, required = false, onSave }: Readonly<{
+  label: string;
+  value: string | null | undefined;
+  disabled: boolean;
+  required?: boolean;
+  /** Rejects when the date is not saved; the field then shows the old one. */
+  onSave: (next: string) => Promise<unknown>;
+}>) {
+  const input = useRef<HTMLInputElement>(null);
+  const typing = useRef(false);
+  const saved = value ?? '';
+  /** What was last sent, so that Enter and then leaving the field send one change. */
+  const sent = useRef(saved);
+  const [error, setError] = useState('');
+
+  const reset = () => {
+    typing.current = false;
+    sent.current = saved;
+    if (input.current) input.current.value = saved;
+  };
+
+  useEffect(() => {
+    sent.current = saved;
+    if (input.current && !typing.current) input.current.value = saved;
+  }, [saved]);
+
+  const commit = () => {
+    const field = input.current;
+    if (!field) return;
+    typing.current = false;
+    const next = field.value;
+    // A half-typed date, or a required one left empty, keeps the old date.
+    if (field.validity.badInput || (required && !next)) {
+      setError('');
+      reset();
+      return;
+    }
+    const year = Number(next.split('-')[0]);
+    if (next && (year < FIRST_YEAR || year > LAST_YEAR)) {
+      setError(tr('Check the year.'));
+      return;
+    }
+    setError('');
+    if (next === sent.current) return;
+    sent.current = next;
+    onSave(next).catch(reset);
+  };
+
+  const keyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      commit();
+    } else if (event.key === 'Escape') {
+      // Only an unsaved date keeps Escape; otherwise it closes the window as before.
+      if (input.current && (input.current.value !== sent.current || input.current.validity.badInput)) {
+        event.preventDefault();
+        event.stopPropagation();
+        setError('');
+        reset();
+      }
+    } else if (editsDate(event.key)) {
+      typing.current = true;
+    }
+  };
+
+  return (
+    <>
+      <input
+        ref={input}
+        type="date"
+        className="record-field-input"
+        aria-label={label}
+        aria-invalid={error ? true : undefined}
+        defaultValue={saved}
+        disabled={disabled}
+        required={required}
+        onKeyDown={keyDown}
+        onPointerDown={() => { typing.current = false; }}
+        onChange={() => { if (!typing.current) commit(); }}
+        onBlur={commit}
+      />
+      {error && <span className="record-hint" role="alert">{error}</span>}
+    </>
+  );
+}

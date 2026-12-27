@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { isInView } from '../../utils/visibility';
 import { VisibilityControl } from '../common/VisibilityControl';
+import { RecordDateInput } from './RecordDateInput';
 import { HiddenBanner } from '../common/HiddenBanner';
 import { Link } from 'react-router';
 import { PlaceLink } from '../in-place/PlaceLink';
@@ -514,19 +515,12 @@ export function RecordDetail({
       </Select>
     </FormControl>
   );
-  const dateInput = (label: string, value: string | undefined, onChange: (next: string) => void, required = false) => (
-    <input
-      type="date"
-      className="record-field-input"
-      aria-label={label}
-      value={value ?? ''}
-      disabled={locked}
-      required={required}
-      onChange={(event) => {
-        if (required && !event.target.value) return;
-        onChange(event.target.value);
-      }}
-    />
+  const dateInput = (label: string, value: string | undefined, onSave: (next: string) => Promise<void>, required = false) => (
+    <RecordDateInput key={`${kind}-${(task ?? step ?? goal)?.id}-${label}`} label={label} value={value} disabled={locked}
+      required={required} onSave={(next) => onSave(next).catch((caught: unknown) => {
+        showToast(caught instanceof Error ? caught.message : tr('Could not save. Please try again.'), { kind: 'error' });
+        throw caught;
+      })} />
   );
   const save = (fn: () => Promise<void>) => () => {
     fn().catch((caught) => showToast(caught instanceof Error ? caught.message : tr('Could not save. Please try again.'), { kind: 'error' }));
@@ -557,12 +551,12 @@ export function RecordDetail({
         ),
       },
       { label: tr('Priority'), value: prioritySelect(task.priority, (next) => save(() => saveTask({ priority: next }))()) },
-      { label: tr('Start date'), value: dateInput(tr('Start date'), task.startDate, (next) => save(() => saveTask({ startDate: next || undefined }))()) },
+      { label: tr('Start date'), value: dateInput(tr('Start date'), task.startDate, (next) => saveTask({ startDate: next || undefined })) },
       {
         label: tr('Due date'),
         value: (
           <span className="record-due">
-            {dateInput(tr('Due date'), task.dueDate, (next) => save(() => saveTask({ dueDate: next }))(), true)}
+            {dateInput(tr('Due date'), task.dueDate, (next) => saveTask({ dueDate: next }), true)}
             <RelativeDate date={task.dueDate} completed={task.status === 'COMPLETED'} />
           </span>
         ),
@@ -645,8 +639,8 @@ export function RecordDetail({
       },
       { label: tr('Priority'), value: prioritySelect(step.priority, (next) => save(() => saveStep({ priority: next }))()) },
       // V72.1 (FR-72.1-35): the start date, beside the target date.
-      { label: tr('Start date'), value: dateInput(tr('Start date'), step.startDate ?? undefined, (next) => save(() => saveStep({ startDate: next || null }))()) },
-      { label: tr('Target date'), value: dateInput(tr('Target date'), step.targetDate, (next) => save(() => saveStep({ targetDate: next || undefined }))()) },
+      { label: tr('Start date'), value: dateInput(tr('Start date'), step.startDate ?? undefined, (next) => saveStep({ startDate: next || null })) },
+      { label: tr('Target date'), value: dateInput(tr('Target date'), step.targetDate, (next) => saveStep({ targetDate: next || undefined })) },
       {
         label: tr('Progress'),
         value: (
@@ -663,8 +657,8 @@ export function RecordDetail({
       { label: tr('Dream'), value: dream ? <PlaceLink to={`/dreams/${dream.id}?edit=dream`}>{dream.title}</PlaceLink> : <span>—</span> },
       { label: tr('Priority'), value: prioritySelect(goal.priority, (next) => save(() => saveGoal({ priority: next }))()) },
       // V72.1 (FR-72.1-35): the start date, beside the target date.
-      { label: tr('Start date'), value: dateInput(tr('Start date'), goal.startDate ?? undefined, (next) => save(() => saveGoal({ startDate: next || null }))()) },
-      { label: tr('Target date'), value: dateInput(tr('Target date'), goal.targetDate, (next) => save(() => saveGoal({ targetDate: next || undefined }))()) },
+      { label: tr('Start date'), value: dateInput(tr('Start date'), goal.startDate ?? undefined, (next) => saveGoal({ startDate: next || null })) },
+      { label: tr('Target date'), value: dateInput(tr('Target date'), goal.targetDate, (next) => saveGoal({ targetDate: next || undefined })) },
       {
         label: tr('Progress'),
         value: (
