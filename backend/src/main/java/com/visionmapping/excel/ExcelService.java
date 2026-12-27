@@ -21,8 +21,10 @@ import static com.visionmapping.excel.WorkbookSchema.VISION_AREAS;
 import com.visionmapping.dto.response.CommunicationMessageResponse;
 import com.visionmapping.dto.response.DashboardSummaryResponse;
 import com.visionmapping.dto.response.DreamResponse;
+import com.visionmapping.dto.response.ExcelImportCheckResponse;
 import com.visionmapping.dto.response.ExcelImportSummaryResponse;
 import com.visionmapping.dto.response.GoalResponse;
+import com.visionmapping.dto.response.ImportRemark;
 import com.visionmapping.dto.response.ObstacleResponse;
 import com.visionmapping.dto.response.PartnerResponse;
 import com.visionmapping.dto.response.ProgressLogResponse;
@@ -51,14 +53,18 @@ import com.visionmapping.util.UserScope;
 import jakarta.validation.Validator;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.security.SecureRandom;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -150,6 +156,8 @@ public class ExcelService {
     private final com.visionmapping.service.FollowUpService followUpService;
     private final com.visionmapping.service.GrowthExportService growthExportService;
     private final Validator validator;
+    private final ImportServices importServices;
+    private final ImportUndoService importUndoService;
 
     /** V42 (D-42-11): "TASK:12" or "STEP:7" → "Message: Ask Dr Lim for the dataset". The newest action wins. */
     private java.util.Map<String, String> followUpSources() {
@@ -166,6 +174,31 @@ public class ExcelService {
             sources.putIfAbsent(row.kind() + ":" + row.recordId(), kind + ": " + row.sourceLabel());
         }
         return sources;
+    }
+
+    /** V108 (FR-108-35): the days a review is about, "2026-12-21 to 2026-12-27", as the app shows them. */
+    static String timeReviewed(ReviewResponse review) {
+        LocalDate day = review.reviewDate().toLocalDate();
+        LocalDate start = switch (review.reviewType()) {
+            case DAILY -> day;
+            case WEEKLY -> review.weekStart() == null ? day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)) : review.weekStart();
+            case MONTHLY -> day.withDayOfMonth(1);
+            case QUARTERLY -> day.with(day.getMonth().firstMonthOfQuarter()).withDayOfMonth(1);
+        };
+        LocalDate end = switch (review.reviewType()) {
+            case DAILY -> start;
+            case WEEKLY -> start.plusDays(6);
+            case MONTHLY -> start.plusMonths(1).minusDays(1);
+            case QUARTERLY -> start.plusMonths(3).minusDays(1);
+        };
+        return start.equals(end) ? start.toString() : start + " to " + end;
+    }
+
+    /** One line for each of the three things, with its state today: "T-004 Search PubMed (COMPLETED)". */
+    private static String topThree(ReviewResponse review) {
+        return review.topItems().stream()
+                .map(item -> item.code() + " " + item.title() + " (" + (item.archived() ? "ARCHIVED" : item.status()) + ")")
+                .collect(java.util.stream.Collectors.joining("\n"));
     }
 
     @SecurityAudit(value = SecurityEventType.EXCEL_EXPORTED)
@@ -233,11 +266,14 @@ public class ExcelService {
                             .map(item -> List.of(item.id(), value(item.partnerId()), value(item.audience()), value(item.purpose()), value(item.subject()), value(item.request()), value(item.messageBody()), item.status(), value(item.followUpDate())))
                             .toList(), headerStyle);
 
-            writeRows(workbook, "Reviews", List.of("ID", TYPE, "Date", "Vision Area ID", "Dream ID", "Summary", "Next Actions"),
+            writeRows(workbook, "Reviews", List.of("ID", TYPE, "Date", "Vision Area ID", "Dream ID", "Summary", "Next Actions",
+                            // V108 (FR-108-35): added last, so older workbooks keep their column positions.
+                            "Time Reviewed", "What Moved", "What Is Stuck", "Lessons", "Top 3", "Next Week's Focus"),
                     reviewService.listReviews(ArchiveFilter.ACTIVE_ONLY).stream()
                             // V81 (NFR-81-06): an unfinished review is not exported until it is finished.
                             .filter(item -> !item.draft())
-                            .map(item -> List.of(item.id(), item.reviewType(), item.reviewDate(), value(item.relatedVisionAreaId()), value(item.relatedDreamId()), value(item.summary()), value(item.nextActions())))
+                            .map(item -> List.of(item.id(), item.reviewType(), item.reviewDate(), value(item.relatedVisionAreaId()), value(item.relatedDreamId()), value(item.summary()), value(item.nextActions()),
+                                    timeReviewed(item), value(item.completedTasks()), value(item.blockedTasks()), value(item.lessonsLearned()), topThree(item), value(item.nextWeekFocus())))
                             .toList(), headerStyle);
 
             // V17 BL-FR-40: "Placed on" is added last, so older workbooks keep their
@@ -304,6 +340,25 @@ public class ExcelService {
     }
 
     /**
+     * V108 (FR-110-06, FR-108-31): what an import of this file would do. Reads
+     * the file and the plan, changes nothing and makes no copy.
+     */
+    @Transactional(readOnly = true)
+    public ExcelImportCheckResponse checkWorkbook(MultipartFile file) {
+        rateLimiter.check(RequestRateLimiter.Action.EXCEL_CHECK, "user:" + userScope.currentUser().getId());
+        ImportRemark refusal = refusal(file);
+        if (refusal != null) {
+            ExcelImportCheckResponse.Outcome nothing = new ExcelImportCheckResponse.Outcome(0, 0, 0, Map.of(), Map.of(), List.of(refusal), List.of());
+            return new ExcelImportCheckResponse(nothing, nothing);
+        }
+        try (Workbook workbook = open(file)) {
+            return new ExcelImportCheckResponse(read(workbook, ExistingRows.LEAVE_OUT).outcome(), read(workbook, ExistingRows.ADD).outcome());
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+    }
+
+    /**
      * Reads a Vision Mapping export workbook and recreates its Vision Area →
      * Dream → Goal → Step → Task hierarchy for the current user. Runs in one
      * transaction so a broken hierarchy is never half-imported: any row whose
@@ -311,40 +366,18 @@ public class ExcelService {
      * skipped with a reported reason rather than aborting the whole import.
      * V17 BL-FR-41 also imports the Obstacles sheet. The other sheets
      * (Partners, Reviews, and so on) are not imported yet.
+     *
+     * <p>V10 (SEC-06-02): each import parses a whole workbook, so it is limited
+     * per account. V33 (D-33-11) moved this check here from the controller.
      */
     @Transactional
     @SecurityAudit(value = SecurityEventType.EXCEL_IMPORTED)
-    /**
-     * V10 (SEC-06-02): each import parses a whole workbook, so it is limited per
-     * account. V33 (D-33-11) moved this check here from the controller.
-     */
-    public ExcelImportSummaryResponse importWorkbookLimited(MultipartFile file) {
+    public ExcelImportSummaryResponse importWorkbookLimited(MultipartFile file, ExistingRows existingRows) {
         rateLimiter.check(RequestRateLimiter.Action.EXCEL_IMPORT, "user:" + userScope.currentUser().getId());
-        return importWorkbook(file);
-    }
-
-    public ExcelImportSummaryResponse importWorkbook(MultipartFile file) {
-        List<String> errors = new ArrayList<>();
-
-        // V10 (SEC-05-05, SEC-08-02): refuse files that are not plain .xlsx
-        // workbooks, or are too big, before anything else happens.
-        String name = file.getOriginalFilename() == null ? "" : file.getOriginalFilename().toLowerCase(Locale.ROOT);
-        if (!name.endsWith(".xlsx")) {
-            errors.add("Only .xlsx workbooks can be imported.");
-            return new ExcelImportSummaryResponse(0, 0, new LinkedHashMap<>(), errors);
+        ImportRemark refusal = refusal(file);
+        if (refusal != null) {
+            return ExcelImportSummaryResponse.refused(refusal);
         }
-        try (Workbook check = open(file)) {
-            String problem = refusalReason(check);
-            if (problem != null) {
-                errors.add(problem);
-                return new ExcelImportSummaryResponse(0, 0, new LinkedHashMap<>(), errors);
-            }
-        } catch (IOException | RuntimeException exception) {
-            log.info("Refused an unreadable workbook upload: {}", exception.toString());
-            errors.add("This file is not a readable .xlsx workbook.");
-            return new ExcelImportSummaryResponse(0, 0, new LinkedHashMap<>(), errors);
-        }
-
         // BRD C-7: snapshot the current data before anything is imported, so a
         // bad import can always be recovered from. A failed snapshot aborts the
         // import — proceeding without the safety copy would defeat its purpose.
@@ -353,21 +386,44 @@ public class ExcelService {
             backupFile = saveBackupSnapshot();
         } catch (IOException exception) {
             log.error("Could not save the pre-import backup snapshot", exception);
-            errors.add("Import aborted: unable to save the automatic backup snapshot.");
-            return new ExcelImportSummaryResponse(0, 0, new LinkedHashMap<>(), errors);
+            return ExcelImportSummaryResponse.refused(aboutTheFile(ImportReasons.NO_BACKUP, Map.of()));
         }
-
         try (Workbook workbook = open(file)) {
-            validateStructure(workbook, errors);
-            return new HierarchyImport(visionAreaService, dreamService, goalService, visionStepService, taskItemService,
-                    obstacleService, helperService, validator)
-                    .run(workbook, errors)
-                    .withBackupFile(backupFile);
+            HierarchyImport plan = read(workbook, existingRows);
+            ExcelImportCheckResponse.Outcome outcome = plan.outcome();
+            Long importId = importUndoService.remember(file.getOriginalFilename(), outcome.toAdd(), plan.write());
+            return ExcelImportSummaryResponse.of(outcome, backupFile, importId);
         } catch (IOException exception) {
-            log.info("Could not read an uploaded workbook: {}", exception.toString());
-            errors.add("This file is not a readable .xlsx workbook.");
-            return new ExcelImportSummaryResponse(0, 0, new LinkedHashMap<>(), errors).withBackupFile(backupFile);
+            throw new UncheckedIOException(exception);
         }
+    }
+
+    private HierarchyImport read(Workbook workbook, ExistingRows existingRows) {
+        ExistingItems existing = existingRows == ExistingRows.LEAVE_OUT ? ExistingItems.of(importServices) : ExistingItems.none();
+        return new HierarchyImport(workbook, structureProblems(workbook), existing, importServices, validator, userScope.currentUser().getFullName());
+    }
+
+    /**
+     * V10 (SEC-05-05, SEC-08-02): refuse files that are not plain .xlsx
+     * workbooks, or are too big, before anything else happens. Null when the
+     * file may be imported.
+     */
+    @Nullable
+    private static ImportRemark refusal(MultipartFile file) {
+        String name = file.getOriginalFilename() == null ? "" : file.getOriginalFilename().toLowerCase(Locale.ROOT);
+        if (!name.endsWith(".xlsx")) {
+            return aboutTheFile(ImportReasons.ONLY_XLSX, Map.of());
+        }
+        try (Workbook check = open(file)) {
+            return refusalReason(check);
+        } catch (IOException | RuntimeException exception) {
+            log.info("Refused an unreadable workbook upload: {}", exception.toString());
+            return aboutTheFile(ImportReasons.NOT_READABLE, Map.of());
+        }
+    }
+
+    private static ImportRemark aboutTheFile(String message, Map<String, String> values) {
+        return new ImportRemark(null, null, message, values);
     }
 
     private static XSSFWorkbook open(MultipartFile file) throws IOException {
@@ -376,16 +432,16 @@ public class ExcelService {
 
     /** Null when the workbook may be imported. */
     @Nullable
-    static String refusalReason(Workbook workbook) {
+    static ImportRemark refusalReason(Workbook workbook) {
         if (workbook instanceof XSSFWorkbook xssf && xssf.isMacroEnabled()) {
-            return "Workbooks with macros cannot be imported. Save it as a plain .xlsx workbook and try again.";
+            return aboutTheFile(ImportReasons.HAS_MACROS, Map.of());
         }
         if (workbook.getNumberOfSheets() > MAX_SHEETS) {
-            return "This workbook has more than " + MAX_SHEETS + " sheets.";
+            return aboutTheFile(ImportReasons.TOO_MANY_SHEETS, Map.of("max", String.valueOf(MAX_SHEETS)));
         }
         for (Sheet sheet : workbook) {
             if (sheet.getLastRowNum() > MAX_ROWS_PER_SHEET) {
-                return "The sheet \"" + sheet.getSheetName() + "\" has more than " + MAX_ROWS_PER_SHEET + " rows.";
+                return aboutTheFile(ImportReasons.TOO_MANY_ROWS, Map.of("sheet", sheet.getSheetName(), "max", String.valueOf(MAX_ROWS_PER_SHEET)));
             }
         }
         return null;
@@ -423,15 +479,17 @@ public class ExcelService {
         }
     }
 
-    private void validateStructure(Workbook workbook, List<String> errors) {
+    private static List<ImportRemark> structureProblems(Workbook workbook) {
+        List<ImportRemark> problems = new ArrayList<>();
         for (String sheetName : REQUIRED_SHEETS) {
             Sheet sheet = workbook.getSheet(sheetName);
             if (sheet == null) {
-                errors.add("Missing sheet: " + sheetName);
+                problems.add(new ImportRemark(sheetName, null, ImportReasons.MISSING_SHEET, Map.of()));
             } else if (sheet.getRow(0) == null) {
-                errors.add("Missing header row: " + sheetName);
+                problems.add(new ImportRemark(sheetName, null, ImportReasons.MISSING_HEADER, Map.of()));
             }
         }
+        return problems;
     }
 
     /** V66 (GS-FR-33): the personal growth records, one read-only sheet per kind. */

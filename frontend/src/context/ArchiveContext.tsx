@@ -5,9 +5,10 @@ import { FormError } from '../components/common/FormError';
 import { Modal } from '../components/common/Modal';
 import { useDialogAction } from '../hooks/useDialogAction';
 import { tr } from '../i18n/translate';
-import { ONLY_THIS, olderQuestion, restoredMessage, type PlanKind } from '../utils/archiveTexts';
+import type { PlanKind } from '../utils/archiveTexts';
 import { askServer } from '../utils/formErrors';
 import { addCounts, totalOf, type Counts } from '../utils/plural';
+import { ONLY_THIS, olderQuestion, restoredMessage } from '../utils/restoreTexts';
 import { useToast } from './ToastContext';
 
 export type RestoreItem = { kind: PlanKind; id: number };

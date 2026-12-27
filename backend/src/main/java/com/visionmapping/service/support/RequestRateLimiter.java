@@ -31,6 +31,8 @@ public class RequestRateLimiter {
         JOIN_CODE("Too many join code attempts. Try again later."),
         SHARED_PLAN("Too many requests for shared plans from this network. Try again in a minute."),
         EXCEL_IMPORT("Too many imports in a short time. Try again later."),
+        // V108 (FR-110-06): a check reads a whole workbook too; people may try a few files for each import.
+        EXCEL_CHECK("Too many files checked in a short time. Try again later."),
         // V18 MR-NFR-05: each report download builds a whole workbook or deck.
         REPORT_EXPORT("Too many report downloads in a short time. Try again in a few minutes."),
         // V19 RM-NFR-07: share links made per account per day, and views of one shared report per minute.
@@ -70,6 +72,7 @@ public class RequestRateLimiter {
         }
     }
 
+    private static final int CHECKS_PER_IMPORT = 3;
     static final int MAX_TRACKED_KEYS = 20_000;
 
     private final Map<String, Window> windows = new ConcurrentHashMap<>();
@@ -158,6 +161,7 @@ public class RequestRateLimiter {
                 Map.entry(Action.JOIN_CODE, new Limit(joinCodeLimit, Duration.ofMinutes(joinCodeWindow))),
                 Map.entry(Action.SHARED_PLAN, new Limit(sharedPlanLimit, Duration.ofMinutes(sharedPlanWindow))),
                 Map.entry(Action.EXCEL_IMPORT, new Limit(importLimit, Duration.ofMinutes(importWindow))),
+                Map.entry(Action.EXCEL_CHECK, new Limit(CHECKS_PER_IMPORT * importLimit, Duration.ofMinutes(importWindow))),
                 Map.entry(Action.REPORT_EXPORT, new Limit(reportLimit, Duration.ofMinutes(reportWindow))),
                 Map.entry(Action.REPORT_SHARE, new Limit(shareLimit, Duration.ofMinutes(shareWindow))),
                 Map.entry(Action.SHARED_REPORT, new Limit(sharedReportLimit, Duration.ofMinutes(sharedReportWindow))),

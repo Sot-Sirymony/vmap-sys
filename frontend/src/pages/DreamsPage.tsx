@@ -52,6 +52,7 @@ import { useStoredState } from '../hooks/useStoredState';
 import type { Dream, DreamRequest, DreamStatus, VisionArea } from '../types/vision';
 import { useListAddress } from '../hooks/useListAddress';
 import { moonshotViolet } from '../theme';
+import { linksStopWords } from '../utils/sharedItems';
 import { archiveQuestion, deleteManyDetail, deleteQuestion } from '../utils/archiveTexts';
 import { nudgeContributionForDream } from '../utils/contributionNudge';
 import { dreamRequest } from '../utils/entityRequests';
@@ -669,6 +670,7 @@ export function DreamsPage() {
                     onRestore={crud.restoreMany}
                     restoreDirectly
                     deleteDetail={(ids) => deleteManyDetail(token ?? '', ids.map((id) => ({ kind: 'DREAM', id })))}
+                    archiveDetail={(ids) => linksStopWords(token ?? '', ids)}
                     onDeletePermanently={crud.permanentlyDeleteMany}
                   />
                 </>

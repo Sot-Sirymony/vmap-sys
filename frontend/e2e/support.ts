@@ -82,6 +82,11 @@ export async function deleteSeedAccount(seed: Seed | undefined) {
 
 export async function signIn(page: Page, email: string) {
   await page.goto('/login');
+  await fillSignIn(page, email);
+}
+
+/** On the sign-in page a protected address led to, which then opens that address. */
+export async function fillSignIn(page: Page, email: string) {
   await page.locator('input[type=email], input[name=email]').first().fill(email);
   await page.locator('input[type=password]').first().fill(PASSWORD);
   await page.locator('button[type=submit]').first().click();

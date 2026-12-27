@@ -6,6 +6,7 @@ import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
 import FormControl from '@mui/material/FormControl';
+import MuiLink from '@mui/material/Link';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
@@ -209,6 +210,7 @@ export function SavedReportsPage() {
       {/* V37 (D-37-3): the Vision Map pages share one tab bar. */}
       <VisionMapTabs />
       <ReportReminderNotice token={token} />
+      <Box><MuiLink component={Link} to="/shared-by-me">{tr('Everything I share')}</MuiLink></Box>
       {error && <ErrorMessage message={error} />}
       {reports === null && !error && <Loading />}
       {reports !== null && reports.length === 0 && !showArchived ? (

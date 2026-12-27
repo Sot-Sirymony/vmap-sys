@@ -12,8 +12,8 @@ const ROOT = resolve(__dirname, '..');
 const files = readdirSync(ROOT, { recursive: true, encoding: 'utf8' })
   .filter((file) => file.endsWith('.tsx') && !file.includes('.test.'));
 
-/** Their form stands on the page itself; the dialog in the same file only asks to confirm. */
-const FORM_ON_THE_PAGE = ['components/today/HabitsBlock.tsx', 'pages/StrengthsPage.tsx'];
+/** Their form stands on the page itself; the dialogs in the same file only ask to confirm or show a preview. */
+const FORM_ON_THE_PAGE = ['components/today/HabitsBlock.tsx', 'components/vision-map/PlanShareCard.tsx', 'pages/StrengthsPage.tsx'];
 
 const keepsButtonsInView = (source: string) => /dialog-actions|\bfooter=|<DialogActions\b/.test(source);
 

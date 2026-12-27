@@ -1760,6 +1760,28 @@ Form field:
 file
 ```
 
+V108: optional parameter `existing`: `LEAVE_OUT` leaves out rows that are in the plan already (same kind, title and place)
+and puts new rows below them under the existing records; `ADD`, the default, adds everything as new. The answer also has
+`alreadyThere`, `importId` (for the undo; null when nothing was added), `problems` and `remarks`: each with `sheet`, `row`,
+`message` (an English sentence with names in braces) and `values`. `validationErrors` and `warnings` hold the same as text.
+
+```text
+POST /excel/import/check
+```
+
+V108: takes the same `file` and answers what an import would do, without changing anything: `leaveOut` and `addAgain`, each
+with `toAdd`, `skipped`, `alreadyThere`, `toAddBySheet`, `alreadyThereBySheet`, `problems` and `remarks`. Limited to three
+checks for each allowed import.
+
+```text
+GET  /excel/imports
+POST /excel/imports/{id}/undo?includeNewer=false
+```
+
+V108: the imports of the last 7 days that can be undone (`id`, `fileName`, `importedAt`, `undoUntil`, `records`,
+`addedSince`), and the undo, which archives what the import added (`204`). When `addedSince` is above 0 it answers `409`
+unless `includeNewer=true`. After 7 days, when undone, or for another person's import: `404`.
+
 The import checks the workbook, saves a snapshot of the person's current data, then creates the valid rows for the
 signed-in person and reports created and skipped rows, errors and warnings. `backupFile` is the snapshot's file name
 only (for example `vision-mapping-backup-20261122-101010-0a1b2c3d.xlsx`), never a server path; snapshots are deleted
@@ -2365,3 +2387,13 @@ boolean `solidSurfaces` (default `false`) is saved and returned: the Glass or So
   `archived`. Each of its `dreamDecisions` also has `dreamStatus` and `dreamArchived`, as they are now.
 - `GET /reviews/period?type=WEEKLY`: also `previous`, the finished review of the week before, or null.
 - `GET /api/daily-plan`: also `weekFocus`, the focus written in the finished weekly review of the week before, or null.
+
+**Sharing**
+
+- `GET /api/v1/shared-by-me`: everything the caller shares, newest first: `kind` (`PLAN`, `REPORT`, `COACH`), `id`,
+  `recordId` (the dream or the report), `title`, `sharedFor`, `createdAt`, `expiresAt`, `revokedAt`, `open`, `paused` (open,
+  but its dream or report is archived or hidden), `viewCount`, `lastViewedAt`. Never the address of a link. Each kind is
+  stopped where it was before.
+- `POST /api/v1/plan-shares/preview` takes the body of `POST /plan-shares` and answers what the reader would get. It makes
+  no link and counts no opening.
+- `GET /api/shared-plans/{token}`: also `asOf`, when the server read the plan.

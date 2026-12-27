@@ -183,6 +183,9 @@ class AccessControlSweepTests {
     private com.visionmapping.repository.TrustedDeviceRepository trustedDeviceRepository;
 
     @Autowired
+    private com.visionmapping.repository.ExcelImportRepository excelImportRepository;
+
+    @Autowired
     private com.visionmapping.repository.UserPasskeyRepository userPasskeyRepository;
 
     @Autowired
@@ -322,6 +325,10 @@ class AccessControlSweepTests {
         ownerIds.put("streamline-batches", objectMapper.readTree(batch.getContentAsString()).get("batchId").asLong());
         // V45 (BR-45-06): a repeat rule is made only in stage 5 of a review, here a second review on the step.
         ownerIds.put("task-repeat-rules", repeatThroughReview(ownerToken, stepId, taskId));
+
+        // V108: an import that can be undone, written directly instead of through a workbook.
+        ownerIds.put("excel/imports", excelImportRepository.save(com.visionmapping.entity.ExcelImport.builder().userId(owner.getId())
+                .fileName("plan.xlsx").importedAt(java.time.Instant.now()).recordCount(1).addedItems("{}").build()).getId());
 
         // No plain-user API creates these, so they are written directly.
         AiConversation conversation = aiConversationRepository.save(

@@ -22,7 +22,9 @@ public record SharedPlanResponse(
         LocalDate targetDate,
         BigDecimal progressPercent,
         Instant expiresAt,
-        List<SharedGoal> goals) {
+        List<SharedGoal> goals,
+        // V108 (FR-108-25): when the plan was read, by the clock of the server.
+        Instant asOf) {
 
     public SharedPlanResponse {
         goals = Copies.list(goals);

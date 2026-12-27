@@ -58,6 +58,17 @@ describe('VisionMapTree in columns (BRD 122)', () => {
     ));
   });
 
+  it('opens Find with / from a tick circle, and leaves / to a field that is typed in (NFR-124-01)', async () => {
+    renderTree();
+    const find = screen.getByRole('searchbox', { name: /^Find in plan/ });
+    tick('Search PubMed').focus();
+    await userEvent.keyboard('/');
+    expect(find).toHaveFocus();
+    expect(find).toHaveValue('');
+    await userEvent.keyboard('a/b');
+    expect(find).toHaveValue('a/b');
+  });
+
   it('completes a task with a tick, shows it at once, and keeps the focus on the box (FR-122-20)', async () => {
     let answer: (value: Awaited<ReturnType<typeof taskApi.updateTaskStatus>>) => void = () => undefined;
     vi.mocked(taskApi.updateTaskStatus).mockReturnValue(new Promise((resolve) => { answer = resolve; }));

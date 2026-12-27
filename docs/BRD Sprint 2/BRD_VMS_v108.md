@@ -28,8 +28,10 @@
 > pull request (88) when this was written. The decisions of V102.1 (Show and Hide) are answered; building waits for
 > the go-ahead.
 >
-> **Document ID:** BRD_VMS_v108 · **Status:** **Draft for product owner review**.
-> D-108-2 is answered (option A, 25 Dec 2026); D-108-1 and D-108-3 to D-108-7 are open; building is not approved · **Date:** 24 Dec 2026, updated 25 Dec 2026
+> **Document ID:** BRD_VMS_v108 · **Status:** **Built; Khmer review and UAT to do**. The product
+> owner ordered the build of all phases on 27 Dec 2026, without answering D-108-1 and D-108-3 to D-108-7 one by one; the
+> recommended options (A) are built. V110 is not built, so the parts of section 6.6 that V108 needs were built here: the
+> closing screen of a review, the look before an import and its undo · **Date:** 24 Dec 2026, updated 27 Dec 2026
 
 ---
 
@@ -235,13 +237,13 @@ The requirements in section 6 are written for the recommended options. Another a
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-108-1 | How much of this to build? | **A.** All, in four building phases. **B.** Only phase 2 (reviews lead to the plan) and phase 3 (sharing). **C.** Nothing until people have used V100 to V102 for some weeks. | **A**, one phase at a time. With little time, **B** | Open |
+| D-108-1 | How much of this to build? | **A.** All, in four building phases. **B.** Only phase 2 (reviews lead to the plan) and phase 3 (sharing). **C.** Nothing until people have used V100 to V102 for some weeks. | **A**, one phase at a time. With little time, **B** | Built as A (27 Dec 2026) |
 | D-108-2 | V108 and V110 overlap. Which one holds the shared requirements in section 6.6? | **A.** V110 holds them; V108 adds the rest. **B.** V108 holds them; V110 drops them. **C.** One new document replaces both. | **A**: V110 describes them in more detail. If V110 is not accepted, V108 takes them over as written in 6.6 | **A** (recommended; chosen by the product owner) |
-| D-108-3 | How does a next action become a task? | **A.** Each line has **Make a task**; nothing is made unasked. **B.** All lines become tasks on Finish. | **A**: some lines are only thoughts, and B fills the plan with them | Open |
-| D-108-4 | What does "Then and now" compare? | **A.** The review with the plan of today: its top 3, late work and next actions. **B.** Two reviews side by side. | **A**: it answers "Did I do it?". B can follow when asked for | Open |
-| D-108-5 | Where does Shared by me stand? | **A.** In the account menu, beside Import / Export, with links from the dream and from Reports. **B.** As a new entry under Look back. **C.** In Settings → Security. | **A**: it is about all of the person's data, and the main menu is long already | Open |
-| D-108-6 | What does the reader of a shared plan see? | **A.** As today, the plan of today; the form and the page say so. **B.** The owner also chooses whether description, success definition and dates show. | **A** first: it is honest and small. B needs new fields | Open |
-| D-108-7 | Import of rows that are already in the plan? | **A.** VMS finds them and offers **Leave them out** (chosen at first) or **Add them again**. **B.** Only a warning, as in V110. | **A**: only this makes an export a useful safety copy | Open |
+| D-108-3 | How does a next action become a task? | **A.** Each line has **Make a task**; nothing is made unasked. **B.** All lines become tasks on Finish. | **A**: some lines are only thoughts, and B fills the plan with them | Built as A (27 Dec 2026) |
+| D-108-4 | What does "Then and now" compare? | **A.** The review with the plan of today: its top 3, late work and next actions. **B.** Two reviews side by side. | **A**: it answers "Did I do it?". B can follow when asked for | Built as A (27 Dec 2026) |
+| D-108-5 | Where does Shared by me stand? | **A.** In the account menu, beside Import / Export, with links from the dream and from Reports. **B.** As a new entry under Look back. **C.** In Settings → Security. | **A**: it is about all of the person's data, and the main menu is long already | Built as A (27 Dec 2026) |
+| D-108-6 | What does the reader of a shared plan see? | **A.** As today, the plan of today; the form and the page say so. **B.** The owner also chooses whether description, success definition and dates show. | **A** first: it is honest and small. B needs new fields | Built as A (27 Dec 2026) |
+| D-108-7 | Import of rows that are already in the plan? | **A.** VMS finds them and offers **Leave them out** (chosen at first) or **Add them again**. **B.** Only a warning, as in V110. | **A**: only this makes an export a useful safety copy | Built as A (27 Dec 2026) |
 
 ## 6. Functional Requirements
 
@@ -310,6 +312,9 @@ The requirements in section 6 are written for the recommended options. Another a
 
 These are needed for V108, and V110 (draft) already describes them. They are **built once**, by V110 (D-108-2, option A). If V110 is not
 accepted, V108 takes them over in this short form.
+
+**27 Dec 2026:** V110 was not built when V108 was. Built with V108: the look before an import, the undo of an import and
+the closing screen of a review. The other four rows stay with V110.
 
 | Needed | In V110 | Short form |
 |---|---|---|
@@ -463,9 +468,9 @@ Each phase is one pull request and ends with a stop for the product owner.
 
 ### Signatories
 
-Only D-108-2 has been answered.
+D-108-2 was answered on its own. For the others the product owner ordered the build of all phases.
 
 | Name | Role | Decision | Date |
 |---|---|---|---|
 | | Product owner | D-108-2: option A | 25 Dec 2026 |
-| | Product owner | D-108-1, D-108-3 to D-108-7: open; building not approved | |
+| | Product owner | Build of all phases ordered; option A of D-108-1 and D-108-3 to D-108-7 is built | 27 Dec 2026 |
