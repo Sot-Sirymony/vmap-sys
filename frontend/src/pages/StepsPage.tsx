@@ -637,7 +637,7 @@ export function StepsPage() {
           chips={[
             { key: 'total', label: crud.items.length === 1 ? 'step' : 'steps', count: crud.items.length },
             { key: 'needs-tasks', label: tr('complex without tasks'), count: crud.items.filter((step) => step.complex && taskCountFor(step) === 0 && step.status !== 'COMPLETED').length, tone: 'warning', active: Boolean(filterComplexOnly), onClick: () => list.toggleFilter('complex') },
-            { key: 'blocked', label: 'blocked', count: crud.items.filter((step) => step.status === 'BLOCKED').length, tone: 'warning', active: filterStatus === 'BLOCKED', onClick: () => list.toggleFilter('status', 'BLOCKED') },
+            { key: 'blocked', label: 'blocked', count: crud.items.filter((step) => step.status === 'BLOCKED').length, tone: 'blocked', active: filterStatus === 'BLOCKED', onClick: () => list.toggleFilter('status', 'BLOCKED') },
             { key: 'completed', label: 'completed', count: crud.items.filter((step) => step.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => list.toggleFilter('status', 'COMPLETED') },
           ]}
         />

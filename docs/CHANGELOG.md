@@ -17,6 +17,11 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## Unreleased — The Blocked label is rose
+
+The small **Blocked** label on the Vision Map tree and Timeline is rose, like a blocked bar and the Blocked status chip.
+It was amber, the colour of Waiting. The **blocked** count above the Goals, Steps and Tasks lists is rose too.
+
 ## Unreleased — A completed step or goal opens again
 
 **Unfinished work no longer hides under a completed step** (rule 11, the other way round). When an unfinished task is added
