@@ -37,7 +37,7 @@ import { ColourLine, TimelineLegend } from './TimelineLegend';
 import { TimelineRowMenu, TimelineRowView, type RowActions } from './TimelineRowView';
 import { TimelineTable } from './TimelineTable';
 import { DateProblemsButton, MoveDatesBar, TimelineKeys, TimelineToolbar } from './TimelineToolbar';
-import { DEFAULT_ZOOM, ROW_HEIGHTS, weekEndDay, zoomStep, type TimelineZoom } from './timelineScale';
+import { DEFAULT_ZOOM, ROW_HEIGHTS, TOUCH_ROW, weekEndDay, zoomStep, type TimelineZoom } from './timelineScale';
 import { barDay, daysInViewText } from './timelineText';
 import { UndatedBanner } from './UndatedBanner';
 import { shiftedSpan, useBarShift, type Shift } from './useBarShift';
@@ -263,7 +263,8 @@ export function TimelineView({
 
   // --- The calendar ---
   const showsCalendar = timeline.rows.length > 0 && !isPhone && !asTable;
-  const rowHeight = ROW_HEIGHTS[density];
+  // NFR-124-03: a row on a touch screen has room for a 44 px control, in both densities.
+  const rowHeight = coarsePointer ? Math.max(TOUCH_ROW, ROW_HEIGHTS[density]) : ROW_HEIGHTS[density];
   const calendar = useCalendar({ rows: timeline.rows, zoom, today, shown: showsCalendar, initialCentre, onCentreChange, reduceMotion });
   const { scrollRef, labelWidth, trackWidth, rangeStart, pxPerDay, view } = calendar;
   // TL-FR-35: in the long zooms, a band under the dates counts unfinished work per period.
@@ -514,6 +515,7 @@ export function TimelineView({
     >
       <p className="vm-timeline__print-only">{t('Printed on {date}', { date: barDay(todayDay()) })}</p>
       <TimelineFilterRow
+        extra={isPhone && <DateProblemsButton count={problems.length} open={problemsOpen} onToggle={() => setProblemsOpen(!problemsOpen)} />}
         isPhone={isPhone} find={find} onFindChange={setFind} findRef={findRef} matchCount={matchKeys.length} matchIndex={matchIndex} onJump={jump}
         quick={quick} onToggleQuick={toggleQuick} quickRef={quickRef} filters={filters}
         view={{
@@ -527,9 +529,7 @@ export function TimelineView({
       <span role="status" className="sr-only" data-paged>{paged}</span>
       {keysOpen && <TimelineKeys onClose={() => setKeysOpen(false)} />}
       {(legendOpen || printing) && <TimelineLegend showBusy={showBusy} />}
-      {isPhone ? (
-        <span><DateProblemsButton count={problems.length} open={problemsOpen} onToggle={() => setProblemsOpen(!problemsOpen)} /></span>
-      ) : (
+      {!isPhone && (
         <TimelineToolbar
           calendar={showsCalendar} zoom={zoom} onZoom={changeZoom} onStep={page} onToday={calendar.goToToday}
           daysInView={view ? daysInViewText(view.first, view.last) : ''} asTable={asTable} onAsTableChange={setAsTable}
@@ -558,8 +558,8 @@ export function TimelineView({
         </div>
       )}
       {isPhone && (
-        <TimelineAgenda rows={filtered} markers={shownMarkers} markerText={markerText} today={today} statusLabel={statusLabel} onOpen={onOpen}
-          renderActions={renderActions} undated={timeline.undated} />
+        <TimelineAgenda rows={filtered} markers={shownMarkers} markerText={markerText} today={today} onOpen={onOpen}
+          renderActions={renderActions} undated={timeline.undated} work={work} />
       )}
       {!isPhone && asTable && (
         <TimelineTable rows={rows} caption={label} expanded={expanded} onToggle={toggle} find={find} currentKey={matchKeys[matchIndex]}

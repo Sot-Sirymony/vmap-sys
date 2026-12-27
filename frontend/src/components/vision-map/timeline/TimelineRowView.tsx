@@ -299,7 +299,8 @@ function TimelineBar({ row, place, calls, readOnly, statusLabel, movable, shift,
           {(inside.iconInside || inside.numberInside) && (
             <span className="vm-timeline__label" aria-hidden="true" style={{ left: labelWidth + 6 }}>
               {inside.iconInside && Icon && <Icon size={ICON_SIZE.inline} strokeWidth={2.5} />}
-              {inside.numberInside && <span>{percent}</span>}
+              {/* Drawn by CSS beside a title: the text of the button is then the title, which its name holds word for word (WCAG 2.5.3). */}
+              {inside.numberInside && (inside.titleInside ? <span data-percent={percent} /> : <span>{percent}</span>)}
               {inside.titleInside && <span className="vm-timeline__label-title">{row.title}</span>}
             </span>
           )}

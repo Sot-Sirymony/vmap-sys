@@ -43,6 +43,8 @@ export function readZoom(value: string | null | undefined): TimelineZoom | null 
 
 /** Row heights of the two densities, and the bar in both (FR-124-15). */
 export const ROW_HEIGHTS = { standard: 42, compact: 34 } as const;
+/** The least height of a row on a touch screen (NFR-124-03). */
+export const TOUCH_ROW = 46;
 export const BAR_HEIGHT = 25;
 
 const DAY_MS = 86_400_000;

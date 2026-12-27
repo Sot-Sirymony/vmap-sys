@@ -435,6 +435,10 @@ span.vm-timeline__bar {
   cursor: default;
 }
 
+[data-percent]::before {
+  content: attr(data-percent);
+}
+
 .vm-timeline__fill {
   position: absolute;
   inset: 0 auto 0 0;
@@ -704,6 +708,183 @@ span.vm-timeline__bar {
 
 .vm-table .row-value-button {
   min-height: 28px;
+}
+
+/* ---------- The list of a phone (FR-124-31) ---------- */
+.vm-list {
+  display: grid;
+  gap: 12px;
+}
+
+.vm-list__group {
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.vm-list__group h3 {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: var(--font-body-sm);
+  font-weight: 600;
+  background: var(--surface);
+}
+
+.vm-list__group--late h3 {
+  color: color-mix(in srgb, var(--destructive) 80%, var(--foreground));
+  background: var(--danger-bg);
+}
+
+.vm-list__group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vm-list__group li {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 4px 4px 8px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.vm-list__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+}
+
+.vm-list .map-tick.MuiCheckbox-root {
+  width: 44px;
+  height: 44px;
+}
+
+.vm-list__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.vm-list__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  font: inherit;
+  font-size: var(--font-body-sm);
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.vm-list__title:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* A long title stops after three lines, so a card stays under 200 px; the record has it whole. */
+.vm-list__name {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.vm-list__name--dream,
+.vm-list__name--goal {
+  font-weight: 700;
+}
+
+.vm-list__name--step {
+  font-weight: 600;
+}
+
+.vm-list__facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: var(--font-meta);
+  color: var(--text-soft);
+}
+
+.vm-list__late {
+  font-weight: 600;
+  color: color-mix(in srgb, var(--destructive) 80%, var(--foreground));
+}
+
+.vm-list__actions {
+  flex: none;
+}
+
+.vm-list__marker {
+  padding: 8px;
+  font-size: var(--font-body-sm);
+  overflow-wrap: anywhere;
+}
+
+/* NFR-124-03: 44 px on a touch screen. Calendar rows keep their height; the controls fill it. */
+@media (pointer: coarse) {
+  .vm-timeline .map-quick-filter,
+  .vm-timeline .map-tool,
+  .vm-timeline .vm-calendar-tools button,
+  .vm-timeline button.vm-row-title,
+  .vm-timeline .vm-timeline__toggle,
+  .vm-timeline .map-tick.MuiCheckbox-root,
+  .vm-timeline .vm-timeline__menu,
+  .vm-table .row-value-button,
+  .vm-table .record-status-button,
+  .vm-undated .map-link-button {
+    min-height: 44px;
+  }
+
+  .vm-timeline .vm-calendar-tools button,
+  .vm-timeline .vm-timeline__menu {
+    min-width: 44px;
+  }
+
+  .vm-timeline .vm-timeline__toggle,
+  .vm-timeline .map-tick.MuiCheckbox-root {
+    width: 44px;
+  }
+
+  /* Add is in the menu of the row too; the place goes to the title. */
+  .vm-timeline__scroll .vm-timeline__add {
+    display: none;
+  }
+
+  /* A bar keeps its height; the place a finger can press fills the row. */
+  .vm-timeline__bar {
+    overflow: visible;
+  }
+
+  .vm-timeline__bar .vm-timeline__fill,
+  .vm-timeline__bar .vm-timeline__overrun {
+    border-radius: inherit;
+  }
+
+  .vm-timeline__bar::after,
+  .vm-timeline__marker::after {
+    position: absolute;
+    inset: -10px 0;
+    content: '';
+  }
+}
+
+@media (max-width: 600px) {
+  .vm-list .vm-timeline__menu {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 /* ---------- The line of colours and the legend (FR-124-20, TL-FR-22) ---------- */

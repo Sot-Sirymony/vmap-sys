@@ -1423,6 +1423,12 @@ step, and **Save date**. It joins the calendar at once. The line goes away with 
 Press the circle in front of a task to complete it. Its bar turns green and shows 100%. Press the circle again to open it.
 A blocked task first asks what changed. **Undo** is in the message.
 
+### The Timeline on a phone or tablet
+
+A phone shows a list in place of the calendar: **Late** first, then **This week**, **Next week** and **Later**. Press the
+circle to complete a task, or the title to open it and change its dates. A tablet shows the calendar; scroll it with a
+finger, and change dates in the **Table** or in the record.
+
 ### Changing dates and status in the Table
 
 Choose **Table**. Press a start date, a due date or a status to change it in its place. **Saved** shows beside it, or the
