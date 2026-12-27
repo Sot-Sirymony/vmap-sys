@@ -46951,7 +46951,7 @@
       "get" : {
         "tags" : [ "Growth logs" ],
         "summary" : "List the tasks the user's entries of one kind led to (V107)",
-        "operationId" : "list_33",
+        "operationId" : "list_34",
         "parameters" : [ {
           "name" : "kind",
           "in" : "path",
@@ -49994,7 +49994,7 @@
       "get" : {
         "tags" : [ "Attitude check-ins" ],
         "summary" : "List attitude check-ins, newest first, one page at a time",
-        "operationId" : "list_34",
+        "operationId" : "list_35",
         "parameters" : [ {
           "name" : "pageable",
           "in" : "query",
@@ -51409,7 +51409,7 @@
       "get" : {
         "tags" : [ "Admin: modules" ],
         "summary" : "List the modules' content",
-        "operationId" : "list_35",
+        "operationId" : "list_36",
         "parameters" : [ {
           "name" : "language",
           "in" : "query",
