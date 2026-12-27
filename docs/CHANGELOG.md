@@ -48,6 +48,36 @@ Implements WP1 of [BRD 109.0.0](BRD%20Sprint%202/BRD_VMS_v109.md), FR-109-01 to 
 - Filter choices that could never match (the kinds Person and Organization, and Partner) are gone from Resources.
 - **People** can be filtered by **Helps with**.
 
+## 115.0.0 — The plan as one map (being built)
+
+Implements [BRD 115.0.0](BRD%20Sprint%202/BRD_VMS_v115.md) with option A of D-115-1 to D-115-6. No migration, no new library.
+
+**Phase 2, moving:**
+
+- **Move to…** stands in ⋮ of every goal, step and task, on every screen, on the map and on the record. A goal goes to
+  another dream. The list has a search field and shows this dream first; archived and completed places are not offered.
+- The moved item goes to the **end** of its new parent. The message names the place, says what changed with it (a "starts
+  after" link, a later date, a percentage that moved by 10 points or more), and has **Undo** and **Show**.
+- **Dragging** changes the order only. A row that cannot take the item does not say it can, and letting go there says how to
+  move it. A new order has **Undo**. While a filter or Find is on, a drag says why it is off.
+- **Corrected:** dragging a row over one of another kind with the same number could move a third row nobody touched.
+- The steps on the page of a goal stand in the order of the plan, with number and target date; tasks show their due date.
+- **Change of behaviour in the API:** `PUT /api/tasks/{id}` with another `stepId`, and `PUT /api/goals/{id}` with another
+  `dreamId`, put the item at the end of the new parent. Before, it kept its old place number. New calls:
+  `POST /api/v1/plan-moves` and `/undo`. `move_item` of the Claude connector places at the end too.
+
+**Phase 3, going through the plan:**
+
+- A goal, step or task has **Previous** and **Next** among its brothers, with its place: "Task 2 of 4". In the drawer the next
+  record takes the place of this one without reading the plan again; the focus goes to its title.
+- **Show on the map** on every goal, step and task opens the map of its dream at that row and marks it. The address can be shared.
+- Text typed in a field of a record and not saved is kept in the tab, and offered when the record is open again.
+- The drawer of an obstacle links to the task or step it stands on, its goal and its dream.
+- The obstacles of a task show once on its page, not twice.
+- FR-115-14 is not built as written: a dream in the path opens its edit window, as decided later in V121 (D-121-4).
+
+---
+
 ## 128.0.0 — A Roadmap tab on the Vision Map (built; Khmer review and UAT to do)
 
 Implements [BRD 128.0.0](BRD%20Sprint%202/BRD_VMS_v128.md). No migration, API or new library.
