@@ -21,6 +21,8 @@ export type MonthlyAnswers = {
   decisions: Record<number, DecisionAnswer>;
   /** What else is missing; also holds a saved review's lines that are not in the plan's list. */
   elseMissing: string;
+  /** V108 (FR-108-01): the next actions, one line each, without the line for Streamline. */
+  nextActions: string;
   /** The goal or step to streamline, as its line ("G-002 Publish the paper"); empty for none. */
   streamline: string;
   diligence: Record<DiligenceKey, boolean | null>;
@@ -69,7 +71,7 @@ export function streamlineLine(line: string) {
  */
 export function initialMonthlyAnswers(existing: Review | null, period: ReviewPeriod | null): MonthlyAnswers {
   const empty: MonthlyAnswers = {
-    decisions: {}, elseMissing: '', streamline: '', diligence: { ...EMPTY_DILIGENCE }, diligenceNote: '', gratitude: '', summaryRest: '',
+    decisions: {}, elseMissing: '', nextActions: '', streamline: '', diligence: { ...EMPTY_DILIGENCE }, diligenceNote: '', gratitude: '', summaryRest: '',
   };
   if (!existing) return empty;
   const decisions: MonthlyAnswers['decisions'] = {};
@@ -86,6 +88,7 @@ export function initialMonthlyAnswers(existing: Review | null, period: ReviewPer
     ...empty,
     decisions,
     elseMissing: lines(existing.blockedTasks).filter((line) => !missingLines.has(line)).join('\n'),
+    nextActions: next.filter((line) => !line.startsWith(prefix)).join('\n'),
     streamline: streamline ? streamline.slice(prefix.length) : '',
     diligence: Object.fromEntries(DILIGENCE_QUESTIONS.map((question) => [question.key, existing[question.key] ?? null])) as MonthlyAnswers['diligence'],
     diligenceNote: existing.diligenceNote ?? '',
@@ -113,7 +116,6 @@ export function monthlyRequestFrom(answers: MonthlyAnswers, period: ReviewPeriod
   const missing = options.live ? (period?.missing ?? []).map(missingLine) : [];
   const includeChecklist = diligenceAnswered(answers) === DILIGENCE_QUESTIONS.length;
   const existing = options.existing;
-  const otherNext = lines(existing?.nextActions).filter((line) => !line.startsWith(`${tr('Streamline')}: `));
   const request: ReviewRequest = {
     reviewType: 'MONTHLY',
     draft: options.draft,
@@ -121,7 +123,7 @@ export function monthlyRequestFrom(answers: MonthlyAnswers, period: ReviewPeriod
     relatedVisionAreaId: options.relatedVisionAreaId,
     summary: joined(...chosen.map(({ dream, decision, note }) => decisionLine(dream.code, dream.title, decision, note)), answers.summaryRest),
     blockedTasks: joined(...missing, answers.elseMissing),
-    nextActions: joined(answers.streamline ? streamlineLine(answers.streamline) : '', ...otherNext),
+    nextActions: joined(answers.streamline ? streamlineLine(answers.streamline) : '', answers.nextActions),
     completedTasks: existing?.completedTasks ?? '',
     delayedTasks: existing?.delayedTasks ?? '',
     lessonsLearned: existing?.lessonsLearned ?? '',

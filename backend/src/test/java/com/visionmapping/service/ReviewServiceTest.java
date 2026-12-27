@@ -73,7 +73,8 @@ class ReviewServiceTest {
                 mock(com.visionmapping.repository.AppUserRepository.class));
         service = new ReviewService(lookup, new VisionMappingMapper(), reviewRepository, gratitudeEntryRepository,
                 new com.visionmapping.service.support.GrowthClock(java.time.Clock.systemUTC()), verseRepository,
-                new ReviewLinks(lookup, reviewTopItemRepository, reviewDreamDecisionRepository, dreamService),
+                new ReviewLinks(lookup, reviewTopItemRepository, reviewDreamDecisionRepository, dreamService,
+                        mock(com.visionmapping.repository.FollowUpActionRepository.class)),
                 java.time.Clock.systemUTC());
         AppUser user = AppUser.builder().id(1L).fullName("Test User").email("test@example.com")
                 .passwordHash("hash").role(UserRole.USER).status(UserStatus.ACTIVE).build();

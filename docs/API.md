@@ -2340,3 +2340,18 @@ boolean `solidSurfaces` (default `false`) is saved and returned: the Glass or So
 - `GET /api/growth/privacy`: who can read the caller's private entries now: `coachName`, `coachReadsJournals`,
   `dreamCoachReadsJournals`, `assistantReadsPlan`, `assistantReadsReflections`, `assistantReadsCriticism`, and the names of
   connected apps in `planApps`, `reflectionApps` and `criticismApps`.
+
+## Looking back, reporting and sharing (V108)
+
+**A review leads to the plan**
+
+- `POST /api/v1/follow-ups` also takes `sourceType: REVIEW` with `sourceId` (the review) and `sourceText` (the line of its
+  next actions, 1 to 500 characters). `stepId` or `goalId` is required. A review takes up to 50, and several may be open.
+- `DELETE /api/v1/follow-ups/{id}` takes back any task of a review within 2 minutes while it is untouched, not only the
+  newest.
+- `GET /api/v1/follow-ups`: for a review each row also has `sourceText`, `reviewType`, `reviewStart` and `reviewEnd`. In
+  the coach's view `sourceText` is always null.
+- `GET /reviews…`: each review has `followUps`: `id`, `line`, `kind`, `recordId`, `code`, `title`, `status`, `date`, `done`,
+  `archived`. Each of its `dreamDecisions` also has `dreamStatus` and `dreamArchived`, as they are now.
+- `GET /reviews/period?type=WEEKLY`: also `previous`, the finished review of the week before, or null.
+- `GET /api/daily-plan`: also `weekFocus`, the focus written in the finished weekly review of the week before, or null.

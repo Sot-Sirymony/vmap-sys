@@ -28,10 +28,10 @@ import java.time.Clock;
 import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Optional;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
-import com.visionmapping.dto.response.ReviewResponse;
 import com.visionmapping.service.support.GrowthClock;
 import java.util.List;
 import java.util.stream.Stream;
@@ -87,6 +87,7 @@ public class DailyPlanService {
                 .map(mapper::toResponse)
                 .orElse(null);
         LocalDate lastWeeklyReview = lastWeeklyReview(userId);
+        Optional<Review> planned = reviewOfWeekBefore(userId, date);
         ZoneId zone = zoneFor(timeZone);
         // V55 (FR-55-03): Late and Due today leave out what is in Focus, Stuck or Waiting.
         TodayInMotion.Day day = inMotion.build(lookup.currentUser(), date, zone);
@@ -96,20 +97,19 @@ public class DailyPlanService {
                 streamlineReminders.dueFor(userId, date),
                 day.late(), day.dueToday(), doneOn(userId, date, zone), nextDue(userId, date),
                 dailyReviewId(userId, date), day.groups(), day.load(), day.week(), day.focusPlanned(), day.yesterdayFocus(),
-                daysSinceActivity(zone, date), weekTopItems(userId, date));
+                daysSinceActivity(zone, date), planned.map(reviewLinks::topItemsOf).orElse(List.of()),
+                planned.map(Review::getNextWeekFocus).orElse(null));
     }
 
     /**
-     * V81 (FR-81-22, D-81-3): the top three chosen in the finished weekly review of
-     * the week before the date's week, so they show for the week they were chosen
-     * for and no longer after it.
+     * V81 (FR-81-22, D-81-3), V108 (FR-108-07): the finished weekly review of the
+     * week before the date's week. Its top three and its focus show for the week
+     * they were chosen for and no longer after it.
      */
-    private List<ReviewResponse.ReviewTopItemResponse> weekTopItems(Long userId, LocalDate date) {
+    private Optional<Review> reviewOfWeekBefore(Long userId, LocalDate date) {
         LocalDate lastWeek = GrowthClock.weekStart(date).minusWeeks(1);
         return reviewRepository
-                .findFirstByUser_IdAndReviewTypeAndWeekStartAndArchivedFalseAndDraftFalseOrderByReviewDateDescIdDesc(userId, ReviewType.WEEKLY, lastWeek)
-                .map(reviewLinks::topItemsOf)
-                .orElse(List.of());
+                .findFirstByUser_IdAndReviewTypeAndWeekStartAndArchivedFalseAndDraftFalseOrderByReviewDateDescIdDesc(userId, ReviewType.WEEKLY, lastWeek);
     }
 
     /**
