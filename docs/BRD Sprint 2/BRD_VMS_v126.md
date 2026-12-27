@@ -13,7 +13,7 @@
 > **Checked against** `main` at `e7dd4fa`, by reading the source. The app was not run for this draft, so nothing here
 > is measured.
 >
-> **Document ID:** BRD_VMS_v126 · **Status:** Draft. D-126-1 to D-126-5 are open; nothing is built ·
+> **Document ID:** BRD_VMS_v126 · **Status:** Draft. D-126-1 to D-126-5 are answered (A, 27 Dec 2026); nothing is built ·
 > **Date:** 27 Dec 2026
 
 ---
@@ -30,7 +30,7 @@ to a 64 px icon rail. V126 adds a real show and hide, and remembers it in the da
 - **Key Stakeholders:** Product owner, all signed-in users, developer.
 - **Timeline:** Three phases (section 9). No time estimate is given.
 
-**The decisions to look at first are D-126-1 and D-126-2**: what "hidden" means, and what happens to the icon rail.
+**All five decisions follow the recommendation**: hidden means off the screen, and the icon rail stays.
 
 ## 2. Project Background
 
@@ -103,15 +103,15 @@ to a 64 px icon rail. V126 adds a real show and hide, and remembers it in the da
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-126-1 | What does "hidden" mean? | **A.** The sidebar leaves the screen and the page takes its width. **B.** "Hidden" is today's icon rail, now saved to the account. | **A**: it is what the request says | |
-| D-126-2 | What happens to the icon rail? | **A.** It stays. The header button shows and hides; a small button at the foot of the sidebar switches between full and rail, kept on the device as today. **B.** The rail is removed: the sidebar is full or hidden (amends FR-77-24 to 26). **C.** The header button goes round: full, rail, hidden. | **A**: nothing is lost, and each button does one thing | |
-| D-126-3 | One choice for all computers? | **A.** Yes, on the account. **B.** One for each device, stored in the database. | **A**: B needs a record of devices | |
-| D-126-4 | Does the phone drawer save its state? | **A.** No. **B.** Yes. | **A**: a drawer that opens by itself covers the page | |
-| D-126-5 | Is there a keyboard key? | **A.** `[` shows or hides, under the same rules as the other single-letter keys, and is listed in the `?` help. **B.** No. | **A** | |
+| D-126-1 | What does "hidden" mean? | **A.** The sidebar leaves the screen and the page takes its width. **B.** "Hidden" is today's icon rail, now saved to the account. | **A**: it is what the request says | **A** (27 Dec 2026) |
+| D-126-2 | What happens to the icon rail? | **A.** It stays. The header button shows and hides; a small button at the foot of the sidebar switches between full and rail, kept on the device as today. **B.** The rail is removed: the sidebar is full or hidden (amends FR-77-24 to 26). **C.** The header button goes round: full, rail, hidden. | **A**: nothing is lost, and each button does one thing | **A** (27 Dec 2026) |
+| D-126-3 | One choice for all computers? | **A.** Yes, on the account. **B.** One for each device, stored in the database. | **A**: B needs a record of devices | **A** (27 Dec 2026) |
+| D-126-4 | Does the phone drawer save its state? | **A.** No. **B.** Yes. | **A**: a drawer that opens by itself covers the page | **A** (27 Dec 2026) |
+| D-126-5 | Is there a keyboard key? | **A.** `[` shows or hides, under the same rules as the other single-letter keys, and is listed in the `?` help. **B.** No. | **A** | **A** (27 Dec 2026) |
 
 ## 6. Functional Requirements
 
-Written for the recommended option of every decision.
+Written for the chosen option of every decision.
 
 ### 6.1 Show and hide
 
@@ -195,7 +195,7 @@ Written for the recommended option of every decision.
 
 | Phase | Work | Requirements | Size |
 |---|---|---|---|
-| 1 Decide | D-126-1 to D-126-5 | – | Small |
+| 1 Decide (done) | D-126-1 to D-126-5 | – | Small |
 | 2 Save it | Column, save API, session field, tests | FR-126-10 to 12, 17; NFR-126-04 | Small |
 | 3 Show it | Header button, full hide, rail control, key, Khmer, documents | The rest | Medium |
 

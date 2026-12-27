@@ -30,7 +30,7 @@ export function reportTabFrom(value: string | null, exportTab = true, savedTabs 
  * summary (FR-50-03), and the live report has no Export tab (FR-50-11).
  */
 export function ReportTabs({
-  report, filter, tab, onTabChange, loadRows, reloadKey, token, download, exportNote, aboveSummary, comparisonHint, sections,
+  report, filter, tab, onTabChange, loadRows, reloadKey, token, download, webPage, exportNote, aboveSummary, comparisonHint, sections,
   onSectionsChange, defaultLanguage, belowExport, onDownloaded, exportPointer, compareChooser, onOpenRecord, commentaryPanel, sharingPanel,
 }: Readonly<{
   report: ManagementReport | null;
@@ -41,6 +41,8 @@ export function ReportTabs({
   reloadKey: string;
   token: string;
   download?: (format: ReportFormat, language: string, deck: DeckOptions) => Promise<{ blob: Blob; fileName: string }>;
+  /** V125 FR-125-30: the Export tab offers HTML too. */
+  webPage?: boolean;
   exportNote?: string;
   aboveSummary?: ReactNode;
   /** V19 RM-FR-36: shown on the Summary when there is no comparison. */
@@ -120,7 +122,7 @@ export function ReportTabs({
       {exportTab && (
         <Box role="tabpanel" id="report-panel-export" aria-labelledby="report-tab-export" hidden={tab !== 'export'}>
           {tab === 'export' && (
-            <ReportExportTab token={token} filter={filter} download={download} note={exportNote} sections={sections}
+            <ReportExportTab token={token} filter={filter} download={download} webPage={webPage} note={exportNote} sections={sections}
               onSectionsChange={onSectionsChange} defaultLanguage={defaultLanguage} onDownloaded={onDownloaded}
               disabledReason={empty ? tr('Add goals to a dream first; there is nothing to export yet.') : ''} />
           )}

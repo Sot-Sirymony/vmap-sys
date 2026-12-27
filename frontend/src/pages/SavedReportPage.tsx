@@ -679,7 +679,7 @@ export function SavedReportPage() {
             loadRows={(rowsLanguage) => getSavedReportRows(token, id, rowsLanguage)}
             reloadKey={`${saved.id}|${saved.updatedAt}|${saved.status}`}
             token={token}
-            download={(format, fileLanguage, deck) => downloadSavedReport(token, id, format, fileLanguage, deck)}
+            webPage={!isDraft} download={(format, fileLanguage, deck) => downloadSavedReport(token, id, format, fileLanguage, deck)}
             onDownloaded={() => {
               setDownloads((count) => count + 1);
               markStep({ sent: true });

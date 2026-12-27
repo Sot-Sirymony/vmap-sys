@@ -44,6 +44,7 @@ import com.visionmapping.service.report.ManagementReport.TaskNode;
 import com.visionmapping.service.report.ManagementReport;
 import com.visionmapping.service.report.ManagementReportDeckWriter;
 import com.visionmapping.service.report.ManagementReportExcelWriter;
+import com.visionmapping.service.report.ManagementReportHtmlWriter;
 import com.visionmapping.service.report.ManagementReportPdfWriter;
 import com.visionmapping.service.report.ReportComparison;
 import com.visionmapping.service.report.ReportExtras;
@@ -250,6 +251,12 @@ public class ManagementReportService {
     public ReportFile pdf(ManagementReport report, ManagementReportResponse summary, @Nullable String language, String fileName,
                           ReportExtras extras, ManagementReportPdfWriter.Cover cover) {
         return new ReportFile(fileName, ManagementReportPdfWriter.write(report, summary, ReportText.of(language), extras, pdfFonts, cover));
+    }
+
+    /** V125 (FR-125-30): one web page without scripts, for a given model and Summary. */
+    public ReportFile html(ManagementReport report, ManagementReportResponse summary, @Nullable String language, String fileName,
+                           ReportExtras extras, ManagementReportPdfWriter.Cover cover) {
+        return new ReportFile(fileName, ManagementReportHtmlWriter.write(report, summary, ReportText.of(language), extras, cover));
     }
 
     /**
