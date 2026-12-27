@@ -37,7 +37,7 @@ public class CommunicationMessageService {
     private final VisionMappingMapper mapper;
     private final CommunicationMessageRepository communicationMessageRepository;
     private final com.visionmapping.repository.HelperRepository helperRepository;
-    private final java.time.Clock clock;
+    private final java.time.Clock personClock;
 
     /** V33 (D-33-10): the message table's sortable columns, and dates. */
     static final Set<String> MESSAGE_SORTS = Set.of("subject", "audience", "purpose", "status", "followUpDate", "createdAt", "updatedAt");
@@ -131,7 +131,7 @@ public class CommunicationMessageService {
     private void datedWhenSent(CommunicationMessage entity) {
         if (entity.getSentOn() == null && entity.getFollowUpDate() == null && !entity.isNoFollowUp()
                 && (entity.getStatus() == CommunicationStatus.SENT || entity.getStatus() == CommunicationStatus.FOLLOWED_UP)) {
-            entity.setFollowUpDate(java.time.LocalDate.now(clock)
+            entity.setFollowUpDate(java.time.LocalDate.now(personClock)
                     .plusDays(com.visionmapping.service.support.WaitingRequests.FOLLOW_UP_DAYS));
         }
     }

@@ -260,7 +260,7 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     await waitFor(() => expect(taskApi.planTasksWeek).toHaveBeenLastCalledWith('token', [10], ''));
 
     await userEvent.click(screen.getByRole('button', { name: "This week's plan" }));
-    expect(await screen.findByText('No tasks planned for this week. Select tasks on Tasks and choose Plan for this week.')).toBeInTheDocument();
+    expect(await screen.findByText(/^(Nothing is planned for that week|Nothing is planned for this week yet)\./)).toBeInTheDocument();
     expect(currentLocation()).toContain('view=week');
   });
 

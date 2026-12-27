@@ -20,7 +20,7 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 ## 106.0.0 — Getting help from other people (built; Khmer review and UAT to do)
 
 Implements [BRD 106](BRD%20Sprint%202/BRD_VMS_v106.md) phases 2 to 4, with the recommended choice for each of
-D-106-1 to D-106-6. Migration `V189`. The patch (FR-106-15) shipped earlier.
+D-106-1 to D-106-6. Migration `V190`. The patch (FR-106-15) shipped earlier.
 
 - **They answered.** On a sent message, a person asked, a follow-up and the partner page: **Will help**, **Not now** (with a
   date) or **Cannot help** (a new help status), with Undo. Logging a contact asks whether it answered a request.
@@ -107,6 +107,30 @@ Implements [BRD 114.0.0](BRD%20Sprint%202/BRD_VMS_v114.md) with option A of D-11
   account. An admin chooses English, Khmer or both for an invitation; both at first.
 - **Two checks in CI.** `oneLanguage.test.ts` reads every page for people who are not admins; `serverMessages.test.ts` compares
   the messages of the server with the Khmer texts.
+
+---
+
+## 111.0.0 — Your day and your week (built; Khmer review and UAT to do)
+
+Implements [BRD 111.0.0](BRD%20Sprint%202/BRD_VMS_v111.md), all phases, with option A of D-111-1 to D-111-5. Migration
+`V189` (one time zone for each person). No new table, no new library.
+
+- **One day for each person.** The saved time zone decides which day it is on every page, in reminders, for repeating tasks,
+  in the connector and in the coach's view. **Some numbers on the Dashboard, Goals, Steps and Tasks change with this
+  release:** they counted late and due items by the server's day, and now count them by yours, as Today did. No date in a
+  plan changes.
+- **The zone is saved from the browser** at the first visit, and only then. On a trip Today says "Your device is on Tokyo
+  time. Your days follow Phnom Penh." with **Use Tokyo time** and **Keep**. The zone is in the **When** part of Reminders,
+  with the time there and a list with search. Saving another reminder setting no longer changes it.
+- **Today shows the week.** What is planned for this week stands first in **Coming up**, marked **Planned this week**, and
+  comes after late and due work in Plan my day. **Plan for this week** and **Take out of this week** are in each row's menu.
+- **Coming days.** The week strip shows how much is due on each coming day; a press opens that day with its hours. **Move
+  some** says how full Tomorrow and Next week are and has **Pick a day**. A day off is named, and too full is said in words.
+- **This week's plan is planned on the page.** **Add to this week** takes several tasks and steps at once; a row has **Take
+  out of this week** and **Next week**. Steps are rows. The top line compares the planned hours with your hours a week. What
+  was planned last week and is not done is offered once. Every change has Undo.
+- **Nothing half done is lost.** Build my plan lists **Plans in progress**. The Dream Coach's first page, every answer of Close
+  the day and the picks of Plan my day are kept in the tab and offered again.
 
 ---
 

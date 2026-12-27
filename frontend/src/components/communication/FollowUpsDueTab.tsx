@@ -12,7 +12,7 @@ import { useToast } from '../../context/ToastContext';
 import { useI18n } from '../../i18n/I18nContext';
 import { tr } from '../../i18n/translate';
 import type { CommunicationMessage, FollowUpDueRow, SupportKind } from '../../types/vision';
-import { localDateIso } from '../../utils/localDate';
+import { localDateIso, personNow } from '../../utils/localDate';
 import { followUpTemplate } from '../../utils/messageTemplates';
 import { aiOnFor } from '../ai/aiFocus';
 import { Button } from '../common/Button';
@@ -28,7 +28,7 @@ import { FollowUpDialog, type FollowUpOf } from './FollowUpDialog';
 export type NewFollowUp = { partnerId?: string; relatedObstacleId?: string; relatedHelperId?: string; subject: string };
 
 function addDays(days: number): string {
-  const date = new Date();
+  const date = personNow();
   date.setDate(date.getDate() + days);
   return localDateIso(date);
 }

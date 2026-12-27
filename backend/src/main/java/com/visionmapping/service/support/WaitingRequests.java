@@ -14,7 +14,6 @@ import com.visionmapping.repository.CommunicationMessageRepository;
 import com.visionmapping.repository.FollowUpSnoozeRepository;
 import com.visionmapping.repository.ObstacleHelperRepository;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -177,7 +176,7 @@ public class WaitingRequests {
         if (message.getSentOn() != null) {
             return message.getSentOn();
         }
-        return message.getCreatedAt() == null ? null : LocalDate.ofInstant(message.getCreatedAt(), ZoneId.systemDefault());
+        return message.createdDay();
     }
 
     private static String key(CommunicationMessage message) {

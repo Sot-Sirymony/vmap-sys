@@ -32,6 +32,7 @@ import com.visionmapping.service.DreamService;
 import com.visionmapping.dto.request.PlanDraftRequest;
 import com.visionmapping.dto.response.PlanAddResponses.LastAdd;
 import com.visionmapping.dto.response.PlanDraftResponse;
+import com.visionmapping.dto.response.PlanDraftSummary;
 import com.visionmapping.service.ai.PlanBuilderDraftService;
 import com.visionmapping.service.ai.SuggestionScope;
 import org.springframework.http.ResponseEntity;
@@ -277,6 +278,13 @@ public class AiPlanController {
     public ResponseEntity<StepSuggestions> draftGoalSteps(@PathVariable @Positive Long dreamId, @Valid @RequestBody DraftGoalStepsRequest request,
                                           @RequestParam(defaultValue = "en") @Pattern(regexp = "en|km") String language) {
         return ResponseEntity.ok(service.suggestDraftGoalSteps(dreamId, request, language));
+    }
+
+    /** V111 (FR-111-24): Plans in progress, without their content; works without AI. */
+    @Operation(summary = "List my unfinished plan drafts")
+    @GetMapping("/drafts")
+    public ResponseEntity<List<PlanDraftSummary>> drafts() {
+        return ResponseEntity.ok(drafts.inProgress());
     }
 
     /** V11 (PB-FR-30): the participant's unfinished Build my plan draft; 204 when there is none. */

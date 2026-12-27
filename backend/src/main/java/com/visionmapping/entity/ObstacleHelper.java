@@ -99,7 +99,14 @@ public class ObstacleHelper extends BaseAuditableEntity {
             followUpDate = null;
         } else if (askedOn == null) {
             // The base entity has just stamped this change; its day is the day the helper was asked.
-            askedOn = java.time.LocalDate.ofInstant(getUpdatedAt(), java.time.ZoneId.systemDefault());
+            askedOn = java.time.LocalDate.ofInstant(getUpdatedAt(), zoneOfOwner());
         }
+    }
+
+    /** V111 (FR-111-01): the day is the person's, not the server's. */
+    private java.time.ZoneId zoneOfOwner() {
+        java.time.ZoneId server = java.time.ZoneId.systemDefault();
+        AppUser owner = obstacle == null ? null : obstacle.getUser();
+        return owner == null ? server : owner.zoneOr(server);
     }
 }

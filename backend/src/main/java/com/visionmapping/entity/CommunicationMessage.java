@@ -13,6 +13,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
+import org.jspecify.annotations.Nullable;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -190,6 +191,16 @@ public class CommunicationMessage extends BaseAuditableEntity implements PlanLin
                 && actionStep.getStatus() != com.visionmapping.entity.enums.WorkStatus.COMPLETED;
     }
 
+    /** V106: the day it was written, in the person's own time zone; null before it is saved. */
+    @Nullable
+    public LocalDate createdDay() {
+        if (getCreatedAt() == null) {
+            return null;
+        }
+        java.time.ZoneId server = java.time.ZoneId.systemDefault();
+        return LocalDate.ofInstant(getCreatedAt(), user == null ? server : user.zoneOr(server));
+    }
+
     /**
      * V48 (FR-48-03): keeps {@code sentOn} in step with the status, however the status was changed. Runs after
      * the base entity's own callback (JPA calls a superclass's callbacks first), so {@code updatedAt} is set.
@@ -201,7 +212,9 @@ public class CommunicationMessage extends BaseAuditableEntity implements PlanLin
             sentOn = null;
         } else if (sentOn == null) {
             // The base entity has just stamped this change; its day is the day the message was sent.
-            sentOn = LocalDate.ofInstant(getUpdatedAt(), java.time.ZoneId.systemDefault());
+            // V111 (FR-111-01): in the person's own time zone.
+            java.time.ZoneId server = java.time.ZoneId.systemDefault();
+            sentOn = LocalDate.ofInstant(getUpdatedAt(), user == null ? server : user.zoneOr(server));
             // V106 (FR-106-16): a message newly marked sent always has a follow-up date, unless none was wanted.
             if (followUpDate == null && !noFollowUp
                     && (status == CommunicationStatus.SENT || status == CommunicationStatus.FOLLOWED_UP)) {

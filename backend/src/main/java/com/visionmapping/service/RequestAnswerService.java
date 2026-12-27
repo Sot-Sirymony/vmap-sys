@@ -50,7 +50,7 @@ public class RequestAnswerService {
     private final EntityLookup lookup;
     private final WaitingRequests waitingRequests;
     private final FollowUpSnoozeRepository snoozeRepository;
-    private final Clock clock;
+    private final Clock personClock;
 
     /** An answer to a sent message. */
     public AnswerResponse answerMessage(Long messageId, AnswerRequest request) {
@@ -74,7 +74,7 @@ public class RequestAnswerService {
 
     private AnswerResponse apply(@Nullable CommunicationMessage message, @Nullable ObstacleHelper link, AnswerRequest request) {
         RequestAnswer answer = request.answer();
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         LocalDate newDate = request.followUpDate();
         if (answer == RequestAnswer.NOT_NOW
                 && (newDate == null || !newDate.isAfter(today) || newDate.isAfter(today.plusDays(MAX_DAYS_AHEAD)))) {

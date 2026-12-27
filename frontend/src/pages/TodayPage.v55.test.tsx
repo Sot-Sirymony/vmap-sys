@@ -246,6 +246,7 @@ describe('TodayPage (V55)', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Move some' });
     const rows = within(dialog).getAllByRole('listitem');
     expect(rows[0]).toHaveTextContent('Sort receipts');
+    vi.mocked(getDailyPlan).mockResolvedValue(plan({ late: [] }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Move Sort receipts to tomorrow' }));
     await waitFor(() => expect(updateTask).toHaveBeenCalledWith('token', 8, expect.objectContaining({ dueDate: addDaysIso(TODAY, 1) })));
     await waitFor(() => expect(load).toHaveTextContent('About 4 h planned today'));

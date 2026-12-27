@@ -14,7 +14,7 @@ import { tr } from '../i18n/translate';
 import { formatDay } from '../utils/formatDay';
 import { toFailure, type FormFailure } from '../utils/formErrors';
 import { addDays } from '../utils/growthContent';
-import { localDateIso } from '../utils/localDate';
+import { localDateIso, personNow } from '../utils/localDate';
 import { leftOutText, planChanges, refusalText, type BulkRecord, type Choice, type Planned, type ValueOption } from '../utils/recordChanges';
 
 /** FR-103-19 (D-103-6): from this many records on, one question names the change and the number. */
@@ -256,11 +256,11 @@ export function useBulkChange(config: BulkChangeConfig) {
     if (value === 'ALL') setDateDialog('all');
     else if (value === 'MOVE') setDateDialog('move');
     else {
-      const today = localDateIso(new Date());
+      const today = localDateIso(personNow());
       const date = value === 'NONE' ? null
         : value === 'TODAY' ? today
         : value === 'TOMORROW' ? addDays(today, 1)
-        : addDays(today, ((8 - new Date().getDay()) % 7) || 7);
+        : addDays(today, ((8 - personNow().getDay()) % 7) || 7);
       start({ field: 'DATE', value: date, label: valueLabel('DATE', date ?? '') });
     }
   }

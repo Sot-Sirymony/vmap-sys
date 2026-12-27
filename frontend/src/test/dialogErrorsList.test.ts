@@ -40,6 +40,7 @@ const TESTED: Record<string, string> = {
   'components/security/BehaviourCheckCard.tsx': GROUPS,
   'components/streamline/StreamlineGround.tsx': GROUPS,
   'components/today/HabitsBlock.tsx': GROUPS,
+  'components/tasks/AddToWeekDialog.tsx': 'components/tasks/WeekPlanView.v111.test.tsx',
   'components/today/TodayRow.tsx': 'components/today/TodayRow.v71.test.tsx',
   'components/vision-map/PlanShareCard.tsx': 'pages/sharingV108.test.tsx',
   'components/vision-map/timeline/MoveWholeDialog.tsx': 'components/vision-map/VisionMapTimeline.v49.test.tsx',

@@ -41,7 +41,7 @@ import type {
 import { obstacleTypeLabels, severityLabels } from '../../utils/enumLabels';
 import { generateMessageBody } from '../../utils/communicationMessageGenerator';
 import { DEFAULT_KIND, HELPER_KINDS, HELPER_KIND_LABELS, kindCanBePartner } from '../../utils/helperCategories';
-import { localDateIso } from '../../utils/localDate';
+import { localDateIso, personNow } from '../../utils/localDate';
 import { helperLinkRequest, obstacleToRequest } from '../../utils/obstacleRequest';
 import { FormError } from '../common/FormError';
 import { DraftRestoreBar } from '../common/DraftRestoreBar';
@@ -94,7 +94,7 @@ type Props = {
 };
 
 function followUpDefault() {
-  const date = new Date();
+  const date = personNow();
   date.setDate(date.getDate() + FOLLOW_UP_DAYS);
   return localDateIso(date);
 }

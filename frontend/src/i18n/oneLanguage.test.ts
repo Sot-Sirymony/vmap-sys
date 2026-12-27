@@ -20,7 +20,9 @@ const NOT_READ = [
 
 /** The one list of exceptions: what stays as it is, where, and why. A line that is not needed any more fails too. */
 const EXCEPTIONS: [file: string, text: string, why: string][] = [
-  ['components/common/ReminderSettingsCard.tsx', 'Intl.DateTimeFormat()', 'reads the time zone, shows no date'],
+  ['utils/localDate.ts', 'Intl.DateTimeFormat()', 'reads the time zone, shows no date'],
+  ['utils/localDate.ts', "new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', "
+    + "hour: 'numeric', minute: 'numeric', second: 'numeric', })", "works out the person's day, shows no date"],
   ['components/common/SharedPageFrame.tsx', 'Vision Map', 'the name of the app'],
   ['components/daily-log/steps.ts', "new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone })", 'reads the hour in a time zone, shows no date'],
   ['components/forms/DreamFormFields.tsx', 'https://...', 'the shape of an address'],

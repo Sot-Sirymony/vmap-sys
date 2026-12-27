@@ -31,7 +31,7 @@ public class CommunicationSupportService {
 
     private final EntityLookup lookup;
     private final CommunicationMessageRepository messageRepository;
-    private final Clock clock;
+    private final Clock personClock;
     private final WaitingRequests waitingRequests;
 
     /**
@@ -40,7 +40,7 @@ public class CommunicationSupportService {
      */
     @Transactional(readOnly = true)
     public List<FollowUpDue> followUpDue() {
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         return waitingRequests.all(lookup.userId()).stream()
                 .filter(request -> request.message() != null && request.isDue(today))
                 .sorted(Comparator.comparing(WaitingRequests.Request::dueOn).thenComparing(request -> request.message().getId()))
@@ -61,7 +61,7 @@ public class CommunicationSupportService {
      */
     @Transactional(readOnly = true)
     public List<RankedMessage> draftPriority() {
-        Instant now = Instant.now(clock);
+        Instant now = Instant.now(personClock);
         return messageRepository.findByUser_Id(lookup.userId()).stream()
                 .filter(message -> !message.isArchived() && message.getStatus() == CommunicationStatus.DRAFT)
                 .map(message -> {

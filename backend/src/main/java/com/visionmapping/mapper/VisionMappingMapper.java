@@ -49,7 +49,7 @@ import org.springframework.stereotype.Component;
 public class VisionMappingMapper {
 
     /** V80 (FR-80-03): today, for an obstacle's next step. */
-    private final java.time.Clock clock;
+    private final java.time.Clock personClock;
 
     /** V106: absent in unit tests that make the mapper by hand; then only the helper links count. */
     private final com.visionmapping.service.support.@org.jspecify.annotations.Nullable WaitingRequests waitingRequests;
@@ -60,14 +60,14 @@ public class VisionMappingMapper {
     }
 
     /** For unit tests that need their own clock. */
-    public VisionMappingMapper(java.time.Clock clock) {
-        this.clock = clock;
+    public VisionMappingMapper(java.time.Clock personClock) {
+        this.personClock = personClock;
         this.waitingRequests = null;
     }
 
     @org.springframework.beans.factory.annotation.Autowired
-    public VisionMappingMapper(java.time.Clock clock, com.visionmapping.service.support.WaitingRequests waitingRequests) {
-        this.clock = clock;
+    public VisionMappingMapper(java.time.Clock personClock, com.visionmapping.service.support.WaitingRequests waitingRequests) {
+        this.personClock = personClock;
         this.waitingRequests = waitingRequests;
     }
 
@@ -407,7 +407,7 @@ public class VisionMappingMapper {
 
     public ObstacleResponse toResponse(Obstacle entity) {
         // V80 (FR-80-03): worked out from the obstacle itself, so every caller gets it.
-        ObstacleNextStep.Step nextStep = ObstacleNextStep.of(entity, java.time.LocalDate.now(clock), requestsOn(entity));
+        ObstacleNextStep.Step nextStep = ObstacleNextStep.of(entity, java.time.LocalDate.now(personClock), requestsOn(entity));
         return ObstacleResponse.builder()
                 .id(entity.getId())
                 .relatedDreamId(id(entity.getRelatedDream()))

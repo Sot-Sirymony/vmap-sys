@@ -41,7 +41,7 @@ public class StreamlineSizeCheck {
     static final int NEW_DAYS = 30;
     static final int OVERDUE_DAYS = 14;
 
-    private final Clock clock;
+    private final Clock personClock;
     private final com.visionmapping.repository.VisionStepRepository stepRepository;
     private final com.visionmapping.repository.TaskItemRepository taskRepository;
 
@@ -96,7 +96,7 @@ public class StreamlineSizeCheck {
         }
 
         BaseAuditableEntity anchor = goal != null ? goal : step;
-        Instant now = Instant.now(clock);
+        Instant now = Instant.now(personClock);
         boolean recent = anchor != null && anchor.getCreatedAt() != null
                 && anchor.getCreatedAt().isAfter(now.minus(Duration.ofDays(NEW_DAYS)));
         boolean anyDone = steps.stream().anyMatch(item -> item.getStatus() == WorkStatus.COMPLETED)
@@ -124,7 +124,7 @@ public class StreamlineSizeCheck {
         if (blocked > 0) {
             return blocked == 1 ? "1 item is blocked" : blocked + " items are blocked";
         }
-        LocalDate late = LocalDate.now(clock).minusDays(OVERDUE_DAYS);
+        LocalDate late = LocalDate.now(personClock).minusDays(OVERDUE_DAYS);
         long overdue = openSteps.stream().filter(item -> item.getTargetDate() != null && item.getTargetDate().isBefore(late)).count()
                 + openTasks.stream().filter(item -> item.getDueDate() != null && item.getDueDate().isBefore(late)).count();
         if (overdue > 0) {
