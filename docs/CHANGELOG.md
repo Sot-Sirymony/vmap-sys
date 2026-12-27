@@ -17,6 +17,18 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 126.0.0 — Show or hide the sidebar (built; Khmer review and UAT to do)
+
+Implements [BRD 126.0.0](BRD%20Sprint%202/BRD_VMS_v126.md), with option A of D-126-1 to D-126-5. Migration `V183`.
+
+- **Hide the whole sidebar.** On a computer the button at the left of the header now hides the sidebar, or shows it
+  again, and the page takes the full width. Its name says which: **Hide sidebar** or **Show sidebar**.
+- **Saved to your account**, so it holds after a reload, a new sign-in and on your other computers.
+- **The icon rail has moved** to its own button at the foot of the sidebar: **Collapse to icons** or **Expand sidebar**.
+  That choice stays on the device, as before.
+- **Keyboard:** `[` shows or hides the sidebar.
+- **Phone:** no change.
+
 ## 125.0.0 — The Management Report as an executive dashboard (built; Khmer review and UAT to do)
 
 Implements [BRD 125.0.0](BRD%20Sprint%202/BRD_VMS_v125.md), with option A of D-125-1 to D-125-8. No migration.

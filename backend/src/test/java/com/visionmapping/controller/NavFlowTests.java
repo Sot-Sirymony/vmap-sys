@@ -31,6 +31,8 @@ import tools.jackson.databind.ObjectMapper;
 @ActiveProfiles("test")
 class NavFlowTests {
 
+    private static final String PASSWORD = "Steady-Harbor-Lamp-42";
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -136,6 +138,55 @@ class NavFlowTests {
                 .andExpect(jsonPath("$.blockingObstacles").value(0));
     }
 
+    /** V126 (FR-126-10 to 12, FR-126-17): the show or hide choice, saved and sent with every session. */
+    @Test
+    void showOrHideIsSavedToTheAccountAndTravelsWithTheSession() throws Exception {
+        String email = "v126-hide-" + System.nanoTime() + "@example.com";
+        String token = registerAs(email);
+        assertThat(hiddenAfterSignIn(email)).isFalse();
+
+        send(put("/api/v1/nav/visibility"), token, Map.of("hidden", true)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.hidden").value(true));
+        assertThat(hiddenAfterSignIn(email)).isTrue();
+        // Another account is not touched.
+        String other = "v126-other-" + System.nanoTime() + "@example.com";
+        registerAs(other);
+        assertThat(hiddenAfterSignIn(other)).isFalse();
+
+        // Saving Customise sidebar choices leaves it alone.
+        send(put("/api/v1/nav/preferences"), token, Map.of()).andExpect(status().isOk());
+        JsonNode session = signIn(email);
+        assertThat(session.get("sidebarHidden").asBoolean()).isTrue();
+        JsonNode renewed = read(mockMvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("refreshToken", session.get("refreshToken").asString()))))
+                .andExpect(status().isOk()));
+        assertThat(renewed.get("sidebarHidden").asBoolean()).isTrue();
+
+        send(put("/api/v1/nav/visibility"), token, Map.of("hidden", false)).andExpect(status().isOk());
+        assertThat(hiddenAfterSignIn(email)).isFalse();
+    }
+
+    @Test
+    void showOrHideAcceptsOnlyTrueOrFalse() throws Exception {
+        String token = register("v126-strict");
+        for (Object wrong : List.of("true", 1, "yes")) {
+            send(put("/api/v1/nav/visibility"), token, Map.of("hidden", wrong)).andExpect(status().isBadRequest());
+        }
+        send(put("/api/v1/nav/visibility"), token, Map.of()).andExpect(status().isBadRequest());
+        mockMvc.perform(put("/api/v1/nav/visibility").contentType(MediaType.APPLICATION_JSON).content("{\"hidden\":true}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    private JsonNode signIn(String email) throws Exception {
+        return read(mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("email", email, "password", PASSWORD))))
+                .andExpect(status().isOk()));
+    }
+
+    private boolean hiddenAfterSignIn(String email) throws Exception {
+        return signIn(email).get("sidebarHidden").asBoolean();
+    }
+
     @Test
     void theSidebarEndpointsNeedASignedInUser() throws Exception {
         mockMvc.perform(get("/api/v1/nav/attention")).andExpect(status().isUnauthorized());
@@ -157,7 +208,7 @@ class NavFlowTests {
         return objectMapper.readTree(mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "V77 User", "email", email,
-                                "password", "Steady-Harbor-Lamp-42"))))
+                                "password", PASSWORD))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("token").asString();
     }
 

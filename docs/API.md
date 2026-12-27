@@ -1906,6 +1906,15 @@ additive (BR-66-1).
 
 Migration `V158` adds `app_users.sidebar_preferences` (text, JSON).
 
+## Show or hide the sidebar (V126)
+
+| Method | Path | Body | What it does |
+| --- | --- | --- | --- |
+| PUT | `/api/v1/nav/visibility` | `{ "hidden": true }` | Saves whether the caller's sidebar is hidden on computer screens, and answers with the stored value. Only `true` or `false` is accepted |
+
+Every session answer (sign-in of any kind, and renewal) carries `sidebarHidden`. Migration `V183` adds
+`app_users.sidebar_hidden` (false for every account at first). Saving the Customise sidebar choices does not change it.
+
 ## Get unstuck (V80)
 
 | Method | Path | Body | What it does |

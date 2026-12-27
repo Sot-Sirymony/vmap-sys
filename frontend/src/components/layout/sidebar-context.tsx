@@ -1,15 +1,20 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
+import { useSidebarVisibility } from '../../hooks/useSidebarVisibility';
 
 type SidebarContextValue = {
-  /** Whether the desktop rail is expanded (icon-only when false). */
+  /** Whether the desktop sidebar is at full width (icon-only rail when false). Kept on this device. */
   open: boolean;
+  /** V126: whether the person hid the desktop sidebar. Kept on their account. */
+  hidden: boolean;
   /** Whether the mobile overlay drawer is open. */
   mobileOpen: boolean;
   isMobile: boolean;
-  /** Expands/collapses the desktop rail, or opens/closes the mobile drawer, whichever applies. */
+  /** The header button: shows or hides the desktop sidebar, or opens or closes the mobile drawer. */
   toggle: () => void;
+  /** V126 (FR-126-06): switches the desktop sidebar between full width and the icon rail. */
+  toggleRail: () => void;
   closeMobile: () => void;
 };
 
@@ -45,23 +50,34 @@ export function SidebarStateProvider({ children }: { children: ReactNode }) {
   const [userOpen, setUserOpen] = useState<boolean | null>(readStoredOpen);
   const open = userOpen ?? !isNarrowDesktop;
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { hidden, setHidden } = useSidebarVisibility();
 
   const value = useMemo<SidebarContextValue>(() => ({
     open,
+    hidden,
     mobileOpen,
     isMobile,
     toggle: () => {
+      // V126 (FR-126-18): a phone opens and closes its drawer, and saves nothing.
       if (isMobile) {
         setMobileOpen((current) => !current);
       } else {
-        setUserOpen(!open);
-        storeOpen(!open);
+        setHidden(!hidden);
       }
     },
+    toggleRail: () => {
+      setUserOpen(!open);
+      storeOpen(!open);
+    },
     closeMobile: () => setMobileOpen(false),
-  }), [open, mobileOpen, isMobile]);
+  }), [open, hidden, setHidden, mobileOpen, isMobile]);
 
   return <SidebarContext.Provider value={value}>{children}</SidebarContext.Provider>;
+}
+
+/** For parts that also work outside the app's frame, where there is no sidebar to act on. */
+export function useOptionalSidebarState() {
+  return useContext(SidebarContext);
 }
 
 export function useSidebarState() {
