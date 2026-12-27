@@ -2535,3 +2535,18 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
 - While a report is in progress you can take a **draft copy**. Links and your coach need a final report.
 - Copy a new link before you press **Done**: it is shown only once. **Stop** asks first, and a stopped link never opens again.
 - Someone who opens your report reads it in the language of the report and can change it at the top.
+
+## Roadmap (V128)
+
+**Vision Map → Roadmap** shows the path of one dream, from top to bottom. It draws the goals and steps you already
+entered; nothing new has to be typed.
+
+- **Dream** chooses which dream. On a dream's own page, the Roadmap tab opens that dream.
+- Goals run down the middle in your order. The steps of each goal stand beside it. On a phone they are under it.
+- Each box shows its status and progress. Press a box to open the record and change it.
+- **Next** marks the first step you can do now: not finished, Blocked or Paused, and not waiting for another step.
+- **Starts after** names the step another one waits for. A step on its backup path says so.
+- Press **1 task** (or the number of tasks) to see a step's tasks. Press the number of steps to close a goal.
+- Archived records are not shown. Tick **Show hidden** to see hidden ones.
+
+The page is for reading. Add and order goals and steps on the Vision Map.

@@ -17,6 +17,17 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 128.0.0 — A Roadmap tab on the Vision Map (built; Khmer review and UAT to do)
+
+Implements [BRD 128.0.0](BRD%20Sprint%202/BRD_VMS_v128.md). No migration, API or new library.
+
+- **Vision Map → Roadmap** draws one dream from top to bottom: its goals down the middle, the steps of each beside it.
+- Each box shows its status and progress and opens its record. A step shows its tasks when opened.
+- One step is marked **Next**: the first that is not finished, Blocked or Paused and is not waiting for another step.
+- On a phone it is one column. New Khmer texts are in [km-review-v128.csv](km-review-v128.csv).
+
+---
+
 ## 126.1.0 — The sidebar shrinks to icons (built; Khmer review and UAT to do)
 
 Implements [BRD 126.1.0](BRD%20Sprint%202/BRD_VMS_v126.1.md). Migration `V188`.
