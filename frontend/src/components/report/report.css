@@ -272,3 +272,171 @@
     min-height: 44px;
   }
 }
+
+/* The review window (FR-125-26). */
+.report-paper__mark,
+.report-paper__line {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-meta);
+}
+
+.report-paper__title {
+  margin: 4px 0 0;
+  font-size: var(--font-title-panel);
+}
+
+.report-paper__line {
+  margin-bottom: 16px;
+}
+
+/*
+ * V125 (FR-125-28, FR-125-31): on paper the report is black on white, upright, without anything to press, every goal in it.
+ * With the review window open only its content prints, and the line that says the figures are not fixed repeats on each sheet.
+ */
+@page report {
+  size: A4 portrait;
+  margin: 11mm;
+}
+
+@media print {
+  body:has(.report-briefing) {
+    page: report;
+    background: #ffffff !important;
+  }
+
+  html:has(.report-briefing),
+  body:has(.report-briefing) :is(#root, #root > *, main) {
+    background: #ffffff !important;
+  }
+
+  body:has(.report-briefing) *,
+  body:has(.report-briefing) *::before {
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  body:has(.report-review) #root,
+  .report-review .MuiBackdrop-root {
+    display: none !important;
+  }
+
+  .report-review.MuiDialog-root,
+  .report-review .MuiDialog-container,
+  .report-review .MuiDialog-paper,
+  .report-review .MuiDialogContent-root {
+    display: block !important;
+    position: static !important;
+    overflow: visible !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+  }
+
+  /* A table head is the one thing every browser repeats on each sheet. */
+  .report-paper {
+    display: table;
+    width: 100%;
+  }
+
+  .report-paper__mark {
+    display: table-header-group;
+    break-inside: avoid;
+  }
+
+  .report-paper__body {
+    display: table-row-group;
+  }
+
+  .page-section:has(.report-briefing) > .page-heading p,
+  .report-scope-bar button,
+  .report-switch {
+    display: none !important;
+  }
+
+  .vision-map-tabs + .report-scope-line {
+    margin: 0;
+  }
+
+  .report-briefing__stack,
+  .report-pair,
+  .report-tiles {
+    gap: 8px;
+  }
+
+  .report-briefing .report-block {
+    padding: 10px 12px !important;
+    break-inside: avoid;
+  }
+
+  .report-briefing li,
+  .report-print-table tr {
+    break-inside: avoid;
+  }
+
+  .report-briefing li {
+    padding-block: 4px;
+  }
+
+  /* Name and reason on one line. */
+  .report-pair li > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 8px;
+  }
+
+  .report-exec.report-block {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .report-counts {
+    grid-auto-flow: column;
+    grid-auto-columns: auto;
+    grid-template-columns: none;
+    gap: 8px 14px;
+  }
+
+  .report-tile__icon {
+    display: none;
+  }
+
+  .report-tiles {
+    grid-template-columns: 1.5fr repeat(4, minmax(0, 1fr));
+  }
+
+  .report-tiles > :first-child {
+    grid-column: auto;
+  }
+
+  .report-tiles svg[data-testid='report-ring'] {
+    width: 44px;
+    height: 44px;
+  }
+
+  .report-more-item[hidden] {
+    display: flex !important;
+  }
+
+  .report-print-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--font-caption);
+    line-height: 1.3;
+  }
+
+  .report-print-table th,
+  .report-print-table td {
+    padding: 4px 6px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+}

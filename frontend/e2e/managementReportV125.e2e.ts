@@ -23,6 +23,9 @@ async function open(page: Page, width: number, height: number) {
   await settle(page);
 }
 
+/** How many sheets of paper a PDF has. */
+const sheets = (pdf: Buffer) => (pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
+
 const top = async (page: Page, name: string) => (await page.getByRole('region', { name }).boundingBox())!.y;
 
 test('the answer is on the first screen of a laptop and of a phone (AC-125-01)', async ({ page }) => {
@@ -90,3 +93,42 @@ for (const interfaceStyle of ['MODERN', 'CLASSIC', 'LIQUID_GLASS', 'LIQUID_GLASS
     await api(seed.token, '/preferences/appearance', 'PUT', { interfaceStyle: 'MODERN', themeMode: 'LIGHT' });
   });
 }
+
+test('the review window saves nothing, prints on one sheet, and offers the report in progress (AC-125-06, -07)', async ({ page }) => {
+  const reports = async () => (await api<{ totalElements: number }>(seed.token, '/reports/saved?includeArchived=true')).totalElements;
+  const before = await reports();
+  await signIn(page, seed.email);
+  await open(page, 1280, 800);
+  const prepare = page.getByRole('main').getByRole('button', { name: 'Prepare a report' }).first();
+  await prepare.click();
+  const review = page.getByRole('dialog', { name: 'Review before sharing' });
+  await expect(review.getByRole('button', { name: 'Continue' })).toBeFocused();
+  await expectNoAccessibilityViolations(page);
+  expect(sheets(await page.pdf({ preferCSSPageSize: true }))).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect(prepare).toBeFocused();
+  expect(await reports()).toBe(before);
+
+  await prepare.click();
+  await review.getByRole('button', { name: 'Continue' }).click();
+  await expect(page).toHaveURL(/reports\/\d+\?prepare=1/);
+  expect(await reports()).toBe(before + 1);
+
+  await open(page, 1280, 800);
+  await prepare.click();
+  await review.getByRole('button', { name: /^Continue the one from/ }).click();
+  await expect(page).toHaveURL(/reports\/\d+\?prepare=1/);
+  expect(await reports()).toBe(before + 1);
+});
+
+test('paper shows the report on white, without anything to press (AC-125-07)', async ({ page }) => {
+  await signIn(page, seed.email);
+  await open(page, 1280, 800);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByRole('region', { name: 'Goal details' })).toBeVisible();
+  for (const name of ['Prepare a report', 'Change', 'Charts', 'Health definitions']) {
+    await expect(page.getByRole('main').getByRole('button', { name, exact: true })).toHaveCount(0);
+  }
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  await expect(page.getByRole('navigation')).toHaveCount(0);
+});

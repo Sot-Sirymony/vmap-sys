@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { HEALTH_LEVELS, healthTones, type Mode } from '../design/tokens';
+import type { ReportFilter } from '../api/reportApi';
+import type { SavedReport } from '../types/vision';
 import { dueSoonUntil, reportDate } from './managementReport';
+import { reportInProgress } from './prepareReport';
 
 const zone = process.env.TZ;
 
@@ -56,5 +59,32 @@ describe('V125 health colours (FR-125-36, NFR-125-02)', () => {
   it('has its own values in High contrast', () => {
     expect(block(':root[data-contrast="high"]')).toContain('--health-risk-fg:');
     expect(block(':root[data-theme="dark"][data-contrast="high"]')).toContain('--health-risk-fg:');
+  });
+});
+
+describe('reportInProgress (FR-125-29)', () => {
+  const draft = {
+    id: 1, status: 'DRAFT', archived: false, scopeKind: 'DREAM', dreamId: 7, areaId: null, periodKind: 'CUSTOM', periodFrom: '2026-11-01',
+    periodTo: '2026-11-30', filters: { priorities: ['HIGH', 'LOW'], owner: 'Ana', healths: ['RED'], includeCompleted: false }, createdAt: '2026-12-01T09:00:00',
+  } as unknown as SavedReport;
+  const filter: ReportFilter = {
+    dreamId: 7, period: 'CUSTOM', from: '2026-11-01', to: '2026-11-30', priorities: ['LOW', 'HIGH'], owner: 'Ana', healths: ['RED'], includeCompleted: false,
+  };
+
+  it('finds the newest with the same scope, period and filters, whatever it is compared with', () => {
+    const newer = { ...draft, id: 2, createdAt: '2026-12-05T09:00:00' };
+    expect(reportInProgress([draft, newer], { ...filter, compareTo: 4 })?.id).toBe(2);
+  });
+
+  it.each<[string, Partial<ReportFilter>]>([
+    ['scope', { dreamId: 8 }], ['no scope', { dreamId: undefined }], ['area', { dreamId: undefined, areaId: 7 }], ['period', { period: 'THIS_WEEK' }],
+    ['dates', { to: '2026-11-29' }], ['priorities', { priorities: ['HIGH'] }], ['owner', { owner: undefined }], ['health', { healths: [] }],
+    ['completed goals', { includeCompleted: undefined }],
+  ])('not with another %s', (_name, change) => {
+    expect(reportInProgress([draft], { ...filter, ...change })).toBeNull();
+  });
+
+  it('never a final or an archived one', () => {
+    expect(reportInProgress([{ ...draft, status: 'FINAL' }, { ...draft, archived: true }], filter)).toBeNull();
   });
 });

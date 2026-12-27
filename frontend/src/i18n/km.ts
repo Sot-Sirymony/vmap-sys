@@ -8639,4 +8639,11 @@ export const km: Record<string, string> = {
   'Compare': 'ប្រៀបធៀប',
   'Finalise a report to see next time what changed.': 'បញ្ចប់របាយការណ៍មួយ ដើម្បីឃើញអ្វីដែលបានផ្លាស់ប្តូរនៅពេលក្រោយ។',
   'Check the report before you share a file or link.': 'ពិនិត្យរបាយការណ៍ មុនពេលអ្នកចែករំលែកឯកសារ ឬតំណ។',
+  'Review before sharing': 'ពិនិត្យមុនពេលចែករំលែក',
+  'This is what a reader sees. Nothing is saved, and no link is made, until you continue.': 'នេះជាអ្វីដែលអ្នកអានឃើញ។ គ្មានអ្វីត្រូវបានរក្សាទុក ហើយគ្មានតំណត្រូវបានបង្កើតទេ រហូតដល់អ្នកបន្ត។',
+  'You already have a report in progress with this scope, period and filters: {name} ({code}).': 'អ្នកមានរបាយការណ៍កំពុងរៀបចំរួចហើយ ដែលមានវិសាលភាព រយៈពេល និងតម្រងដូចគ្នា៖ {name} ({code})។',
+  'In progress · figures as of {date}': 'កំពុងរៀបចំ · តួលេខគិតត្រឹម {date}',
+  'Print or save as PDF': 'បោះពុម្ព ឬរក្សាទុកជា PDF',
+  'Start a new one': 'ចាប់ផ្តើមថ្មី',
+  'Continue the one from {date}': 'បន្តរបាយការណ៍ថ្ងៃ {date}',
 };
