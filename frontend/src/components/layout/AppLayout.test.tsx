@@ -329,82 +329,76 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
     await waitFor(() => expect(screen.queryByRole('list', { name: 'Look back' })).not.toBeInTheDocument());
   });
 
-  it('remembers the collapsed rail on this device (V77 FR-77-26)', async () => {
-    const first = renderLayout('/today');
-    await userEvent.click(screen.getByRole('button', { name: 'Collapse to icons' }));
-    expect(localStorage.getItem('vms.sidebar.collapsed')).toBe('true');
-    first.unmount();
-    renderLayout('/today');
-    expect(within(sidebar()).queryByText('Vision Areas')).not.toBeInTheDocument();
-  });
+  const collapsed = () => expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBeInTheDocument();
+  const press = (name: 'Collapse to icons' | 'Expand sidebar') => userEvent.click(screen.getByRole('button', { name }));
 
-  const press = (name: 'Hide sidebar' | 'Show sidebar') => userEvent.click(screen.getByRole('button', { name }));
-  const noSidebar = () => expect(screen.queryByRole('navigation', { name: 'Sidebar' })).not.toBeInTheDocument();
-
-  it('hides the whole sidebar, saves that, and shows it again (V126 FR-126-01 to 05, 10)', async () => {
+  it('shrinks to icons, never away, and saves that to the account (V126.1)', async () => {
     renderLayout();
-    expect(screen.getByRole('button', { name: 'Hide sidebar' })).toHaveAttribute('aria-expanded', 'true');
-    await press('Hide sidebar');
-    noSidebar();
-    const button = screen.getByRole('button', { name: 'Show sidebar' });
+    expect(screen.getByRole('button', { name: 'Collapse to icons' })).toHaveAttribute('aria-expanded', 'true');
+    await press('Collapse to icons');
+    expect(within(sidebar()).getByRole('link', { name: 'Today' })).toBeInTheDocument();
+    expect(within(sidebar()).queryByText('Goals')).not.toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'Expand sidebar' });
     expect(button).toHaveAttribute('aria-expanded', 'false');
     expect(button).toHaveFocus();
     await waitFor(() => expect(saveSidebarVisibility).toHaveBeenLastCalledWith('token', true));
-    await press('Show sidebar');
-    expect(sidebar()).toBeInTheDocument();
+    await press('Expand sidebar');
+    expect(within(sidebar()).getByText('Goals')).toBeInTheDocument();
     await waitFor(() => expect(saveSidebarVisibility).toHaveBeenLastCalledWith('token', false));
   });
 
-  it('brings back the rail when the rail was chosen (V126 FR-126-07)', async () => {
+  it('uses the device choice of before until the account has one (V126.1)', () => {
+    localStorage.setItem('vms.sidebar.collapsed', 'true');
+    const first = renderLayout();
+    collapsed();
+    first.unmount();
+    receiveSidebarHidden(1, false, true);
     renderLayout();
-    await userEvent.click(screen.getByRole('button', { name: 'Collapse to icons' }));
-    await press('Hide sidebar');
-    await press('Show sidebar');
-    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Collapse to icons' })).toBeInTheDocument();
   });
 
   it('uses what the session said, for that account only (V126 FR-126-12, FR-126-13)', () => {
     receiveSidebarHidden(1, true, true);
     const first = renderLayout();
-    noSidebar();
+    collapsed();
     first.unmount();
     resetSidebarVisibility();
     // The copy kept in the browser serves before the server answers.
     const again = renderLayout();
-    noSidebar();
+    collapsed();
     again.unmount();
     renderPage(
       <Routes><Route element={<AppLayout />}><Route path="*" element={<p>Page body</p>} /></Route></Routes>,
       { route: '/goals', auth: { user: { id: 2, fullName: 'Someone Else', email: 'else@example.com', role: 'USER' } } },
     );
-    expect(sidebar()).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Collapse to icons' })).toBeInTheDocument();
   });
 
   it('keeps a press over a later renewal, but not over a new sign-in (V126 FR-126-14)', async () => {
     renderLayout();
-    await press('Hide sidebar');
+    await press('Collapse to icons');
     act(() => receiveSidebarHidden(1, false));
-    noSidebar();
+    collapsed();
     act(() => receiveSidebarHidden(1, false, true));
-    expect(sidebar()).toBeInTheDocument();
-    // An older server says nothing, which changes nothing.
-    act(() => receiveSidebarHidden(1, undefined));
-    expect(sidebar()).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Collapse to icons' })).toBeInTheDocument();
+    // Nothing chosen yet on the server changes nothing.
+    act(() => receiveSidebarHidden(1, null));
+    expect(screen.getByRole('button', { name: 'Collapse to icons' })).toBeInTheDocument();
   });
 
   it('keeps the view and says so when saving fails (V126 FR-126-15)', async () => {
     vi.mocked(saveSidebarVisibility).mockRejectedValue(new Error('down'));
     renderLayout();
-    await press('Hide sidebar');
+    await press('Collapse to icons');
     expect(await screen.findByText("Couldn't save your sidebar choice. It may come back next time.")).toBeInTheDocument();
-    noSidebar();
+    collapsed();
   });
 
   it('saves several quick presses in order, ending with the last (V126 FR-126-16)', async () => {
     renderLayout();
-    await press('Hide sidebar');
-    await press('Show sidebar');
-    await press('Hide sidebar');
+    await press('Collapse to icons');
+    await press('Expand sidebar');
+    await press('Collapse to icons');
     await waitFor(() => expect(saveSidebarVisibility).toHaveBeenCalledTimes(3));
     expect(vi.mocked(saveSidebarVisibility).mock.calls.map((call) => call[1])).toEqual([true, false, true]);
   });
@@ -412,25 +406,25 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
   it('saves a press made during the session renewal once there is a token (V126 FR-126-10)', async () => {
     const tree = <Routes><Route element={<AppLayout />}><Route path="*" element={<p>Page body</p>} /></Route></Routes>;
     const first = renderPage(tree, { route: '/goals', auth: { token: null, isAuthenticated: false, restoring: true } });
-    await press('Hide sidebar');
+    await press('Collapse to icons');
     expect(saveSidebarVisibility).not.toHaveBeenCalled();
     first.unmount();
     renderPage(tree, { route: '/goals' });
     await waitFor(() => expect(saveSidebarVisibility).toHaveBeenCalledWith('token', true));
   });
 
-  it('shows and hides with [ but not while typing (V126 FR-126-08)', async () => {
+  it('collapses and expands with [ but not while typing (V126 FR-126-08)', async () => {
     renderPage(
       <Routes><Route element={<AppLayout />}><Route path="*" element={<input aria-label="Note" />} /></Route></Routes>,
       { route: '/goals' },
     );
     await userEvent.type(screen.getByRole('textbox', { name: 'Note' }), '[[');
-    expect(sidebar()).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Collapse to icons' })).toBeInTheDocument();
     act(() => screen.getByRole('textbox', { name: 'Note' }).blur());
     await userEvent.keyboard('[[');
-    noSidebar();
+    collapsed();
     await userEvent.keyboard('[[');
-    expect(sidebar()).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Collapse to icons' })).toBeInTheDocument();
   });
 
   it('shows the participant’s partners in the header and opens a new partner form', async () => {

@@ -11,7 +11,7 @@ const SHORTCUTS: { keys: string; action: string }[] = [
   { keys: 'g then a', action: tr('Go to Vision Areas') },
   { keys: 'g then p', action: tr('Go to Partners') },
   { keys: 'g then r', action: tr('Go to Reviews') },
-  { keys: '[', action: tr('Show or hide the sidebar') },
+  { keys: '[', action: tr('Collapse or expand the sidebar') },
   { keys: 'n', action: tr('New record on the current page') },
   { keys: '/', action: tr('Focus the page search') },
   { keys: '?', action: tr('Show this list') },

@@ -63,7 +63,7 @@ export type AuthResponse = {
    * backend that predates FR-39.
    */
   appearance?: AppearancePreferences;
-  /** V126 (FR-126-12): the sidebar is hidden. Optional for a server that predates V126. */
+  /** V126 (FR-126-12): the sidebar shows as icons only. Left out while never chosen. */
   sidebarHidden?: boolean;
   /**
    * V10 (SEC-07-04): `token` above is a short-lived access token, kept in

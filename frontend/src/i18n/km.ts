@@ -8665,7 +8665,7 @@ export const km: Record<string, string> = {
   'Show sidebar': 'បង្ហាញរបារចំហៀង',
   'Expand sidebar': 'ពង្រីករបារចំហៀង',
   'Collapse to icons': 'បង្រួមជារូបតំណាង',
-  'Show or hide the sidebar': 'បង្ហាញ ឬលាក់របារចំហៀង',
+  'Collapse or expand the sidebar': 'បង្រួម ឬពង្រីករបារចំហៀង',
   "Couldn't save your sidebar choice. It may come back next time.": 'មិនអាចរក្សាទុកជម្រើសរបារចំហៀងរបស់អ្នកបានទេ។ វាអាចត្រឡប់មកវិញនៅពេលក្រោយ។',
   // V107 (BRD V107.0.0): learning and growth pages, one path (docs/km-review-v107.csv).
   'This entry could not be saved.': 'មិនអាចរក្សាទុកកំណត់ត្រានេះបានទេ។',
