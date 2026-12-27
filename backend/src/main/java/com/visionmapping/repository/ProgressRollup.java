@@ -18,6 +18,11 @@ public record ProgressRollup(long childCount, BigDecimal progressSum, long compl
         return childCount == 0;
     }
 
+    /** How many of them are not complete. */
+    public long openCount() {
+        return childCount - completedCount;
+    }
+
     public boolean allComplete() {
         return childCount > 0 && completedCount == childCount;
     }

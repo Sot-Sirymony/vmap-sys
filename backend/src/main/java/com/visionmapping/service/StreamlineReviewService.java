@@ -484,15 +484,17 @@ public class StreamlineReviewService {
             VisionStep to = target.getStep();
             AppUser user = review.getUser();
             int next = taskRepository.lastSortOrder(to.getId(), user.getId()) + 1;
+            int moved = 0;
             for (TaskItem task : taskRepository.findByStep_IdAndUser_IdAndArchivedFalse(from.getId(), user.getId())) {
                 if (task.getStatus() != WorkStatus.COMPLETED) {
                     task.setStep(to);
                     task.setSortOrder(next++);
+                    moved++;
                     obstacleAnchorSync.afterTaskMoved(task);
                 }
             }
             to.setDescription(appendLine(to.getDescription(), "Merged from " + from.getCode() + ": " + from.getTitle()));
-            progress.recalculateStep(to);
+            progress.recalculateStepAfterOpening(to, moved);
         } else {
             TaskItem from = source.getTask();
             TaskItem to = target.getTask();
