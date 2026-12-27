@@ -93,6 +93,7 @@ public class SavedReportService {
     static final String AT_LIMIT = "You have 200 saved reports. Delete drafts you no longer need first.";
     static final String FINAL_READ_ONLY = "A final report cannot be changed. Make a new report from it instead.";
     static final String FINAL_NOT_DELETED = "A final report cannot be deleted. You can archive it.";
+    static final String HTML_NEEDS_FINAL = "Finalise the report first. A web page is made from final figures only.";
     static final String ALREADY_FINAL = "This report is already final.";
     static final String SCOPE_GONE = "The vision area or dream this report covers no longer exists.";
     static final String BAD_COMPARISON = "Choose a final report on the same scope to compare with.";
@@ -213,6 +214,20 @@ public class SavedReportService {
         ReportFile file = reports.pdf(content.report(), content.summary(), fileLanguage, fileName(saved, content.report(), "pdf"),
                 extras(saved, sections), cover(saved, content.report(), ReportText.of(fileLanguage)));
         recordExport(saved, "pdf", language);
+        return file;
+    }
+
+    /** V125 (FR-125-30, BR-125-4): the web page of a final report, from its snapshot; a report in progress has none. */
+    public ReportFile html(Long id, @Nullable String language, @Nullable List<ReportSection> sections) {
+        SavedReport saved = owned(id);
+        if (!saved.isFinal()) {
+            throw new StateConflictException(HTML_NEEDS_FINAL);
+        }
+        Built content = content(saved);
+        String fileLanguage = languageOf(saved, language);
+        ReportFile file = reports.html(content.report(), content.summary(), fileLanguage, fileName(saved, content.report(), "html"),
+                extras(saved, sections), cover(saved, content.report(), ReportText.of(fileLanguage)));
+        recordExport(saved, "html", language);
         return file;
     }
 

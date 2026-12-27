@@ -1,4 +1,4 @@
-import { apiClient, authorizedFetch, problemMessage, reportSessionEnded } from './apiClient';
+import { apiClient, authorizedFetch, clearApiCache, problemMessage, reportSessionEnded } from './apiClient';
 import type { ManagementReport, Priority, ReportHealth, ReportPeriodKind, ReportRow, ReportSection } from '../types/vision';
 
 /**
@@ -68,7 +68,8 @@ export function fileOptions(format: ReportFormat, options: DeckOptions) {
 }
 
 /** V18 MR-FR-15, MR-FR-23, V19 RM-FR-42: the report's files. */
-export type ReportFormat = 'xlsx' | 'pptx' | 'pdf';
+/** V125 FR-125-30: html is one web page, for a final report only. */
+export type ReportFormat = 'xlsx' | 'pptx' | 'pdf' | 'html';
 
 /**
  * Downloads the report as a file for the same scope as the Summary. The name
@@ -121,6 +122,8 @@ export async function fetchReportFile(path: string, token: string, format: Repor
     }
     throw new Error(message);
   }
+  // V125: the server has added this file to the download history, so a kept answer is out of date.
+  clearApiCache();
   const disposition = response.headers.get('Content-Disposition') ?? '';
   const fileName = fileNameFrom(disposition) ?? `Management_Report.${format}`;
   return { blob: await response.blob(), fileName };

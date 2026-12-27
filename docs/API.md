@@ -2311,3 +2311,12 @@ change.
 
 `/api/preferences/appearance`: `themePreset` and `interfaceStyle` also accept `LIQUID_GLASS_PREMIUM`. A new optional
 boolean `solidSurfaces` (default `false`) is saved and returned: the Glass or Solid choice of that style.
+
+## Management Report as a web page (V125)
+
+- `GET /api/reports/saved/{id}.html?language=en|km&sections=`: a **final** report as one HTML file (`text/html`, always an
+  attachment). It has the sections, sentences and figures of the PDF, no script, and loads nothing. `409` while the report
+  is in progress, `404` for another person's report. The download limit applies, and the download history lists it with
+  `format` `html`.
+- `executiveSummary[0]` in every report answer is now a headline: "1 of 3 goals is off track, 1 is at risk." A final report
+  gets it too, because the sentences are made from its fixed figures when it is read.
