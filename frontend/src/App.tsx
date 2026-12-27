@@ -51,6 +51,8 @@ const PlanBuilderPage = lazyPart(() => import('./pages/PlanBuilderPage').then((m
 const DreamCoachStartPage = lazyPart(() => import('./pages/DreamCoachStartPage').then((m) => ({ default: m.DreamCoachStartPage })));
 const DreamDetailPage = lazyPart(() => import('./pages/DreamDetailPage').then((m) => ({ default: m.DreamDetailPage })));
 const VisionTimelinePage = lazyPart(() => import('./pages/VisionTimelinePage').then((m) => ({ default: m.VisionTimelinePage })));
+// V128 (BRD 128.0.0): the Roadmap under the Vision Map.
+const VisionRoadmapPage = lazyPart(() => import('./pages/VisionRoadmapPage').then((m) => ({ default: m.VisionRoadmapPage })));
 // V18 (BRD 18.0.0): the Management Report under the Vision Map.
 const ManagementReportPage = lazyPart(() => import('./pages/ManagementReportPage').then((m) => ({ default: m.ManagementReportPage })));
 const SavedReportsPage = lazyPart(() => import('./pages/SavedReportsPage').then((m) => ({ default: m.SavedReportsPage })));
@@ -204,6 +206,7 @@ export function App() {
             <Route path="/plan/new" element={<DreamCoachStartPage />} />
             <Route path="/vision-map" element={<DreamDetailPage />} />
             <Route path="/vision-map/timeline" element={<VisionTimelinePage />} />
+            <Route path="/vision-map/roadmap" element={<VisionRoadmapPage />} />
             <Route path="/vision-map/report" element={<ManagementReportPage />} />
             <Route path="/vision-map/reports" element={<SavedReportsPage />} />
             <Route path="/vision-map/reports/:id" element={<SavedReportPage />} />
