@@ -118,6 +118,7 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "authApi.acceptInvitation(invitationToken, password, rememberMe) -> POST /auth/invitation/accept {"token":"invitationToken-value","password":"text","rememberMe":"text"}",
   "authApi.changePassword(request, token, stepUp) -> POST /auth/change-password [auth] {"sample":"value"}",
   "authApi.checkInvitation(invitationToken) -> POST /auth/invitation/check {"token":"invitationToken-value"}",
+  "authApi.checkResetLink(resetToken) -> POST /auth/reset-password/check {"token":"resetToken-value"}",
   "authApi.forgotPassword(request) -> POST /auth/forgot-password {"sample":"value"}",
   "authApi.login(request) -> POST /auth/login {"sample":"value"}",
   "authApi.logoutSession(refreshToken) -> POST /auth/logout {"refreshToken":"refreshToken-value"}",
