@@ -92,16 +92,12 @@ export function TimelineToolbar({
           <MoveHorizontal size={ICON_SIZE.control} aria-hidden="true" /> {t('Move dates')}
         </button>
       )}
-      {calendar && (
-        <>
-          <ToolButton label={t('Fold')} icon={<ChevronDown size={ICON_SIZE.control} />} onClick={setFoldMenu} />
-          <Menu anchorEl={foldMenu} open={Boolean(foldMenu)} onClose={() => setFoldMenu(null)}>
-            {(Object.keys(FOLD_LABELS) as TimelineFold[]).map((choice) => (
-              <MenuItem key={choice} onClick={() => { setFoldMenu(null); onFold(choice); }}>{t(FOLD_LABELS[choice])}</MenuItem>
-            ))}
-          </Menu>
-        </>
-      )}
+      <ToolButton label={t('Fold')} icon={<ChevronDown size={ICON_SIZE.control} />} onClick={setFoldMenu} />
+      <Menu anchorEl={foldMenu} open={Boolean(foldMenu)} onClose={() => setFoldMenu(null)}>
+        {(Object.keys(FOLD_LABELS) as TimelineFold[]).map((choice) => (
+          <MenuItem key={choice} onClick={() => { setFoldMenu(null); onFold(choice); }}>{t(FOLD_LABELS[choice])}</MenuItem>
+        ))}
+      </Menu>
     </div>
   );
 }
@@ -123,7 +119,7 @@ export function MoveDatesBar({ onDone }: { onDone: () => void }) {
   return (
     <div className="vm-move-bar" role="status">
       <MoveHorizontal size={ICON_SIZE.control} aria-hidden="true" />
-      <span>{t('Moving dates: drag a bar to move it, or its end to change the date. Shift + ← → moves a focused bar a day; Enter saves; Esc cancels.')}</span>
+      <span>{t('Moving dates: drag a bar to move it, or one of its ends to change that date. Shift + ← → moves a focused bar a day; Enter saves; Esc cancels.')}</span>
       <button type="button" className="map-tool" onClick={onDone}>{t('Done')}</button>
     </div>
   );

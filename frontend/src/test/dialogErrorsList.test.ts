@@ -85,6 +85,8 @@ const OWN_LOOK: Record<string, string> = {
   'components/security/TwoFactorRequirementGate.tsx': 'Later closes it; there is nothing to refuse',
   'components/step-up/StepUpDialog.tsx': 'the code form shows its own error',
   'components/streamline/StreamlineStart.tsx': 'the start panel shows its own error',
+  'components/vision-map/timeline/UndatedBanner.tsx': 'each item shows its own error beside its date',
+  'components/vision-map/timeline/useTimelineWork.tsx': 'the question closes first; a refusal stands under the row (V103)',
   'components/today/CatchUpDialog.tsx': 'Not saved with Try again on the item (V71)',
   'components/today/CloseDayDialog.tsx': 'Not saved with Try again by the part (V71)',
   'components/today/CustomiseTodayDialog.tsx': 'the choices show their own error',

@@ -144,15 +144,18 @@ describe('Timeline UX (BRD 49.0.0)', () => {
     renderTimeline({ onReschedule });
     const banner = within(screen.getByRole('region', { name: 'Items with no date' }));
     expect(banner.getByText('1 item has no date, so it is not on the timeline.')).toBeInTheDocument();
-    await userEvent.click(banner.getByRole('button', { name: 'Show' }));
+    await userEvent.click(banner.getByRole('button', { name: 'Set dates' }));
 
-    const field = banner.getByLabelText('Target date for Second goal');
-    fireEvent.change(field, { target: { value: '2027-02-01' } });
-    await userEvent.click(banner.getByRole('button', { name: 'Save date' }));
-    expect(await banner.findByRole('alert')).toHaveTextContent('The goal must end by its dream.');
-    await userEvent.click(banner.getByRole('button', { name: 'Save date' }));
+    // FR-124-28: in a window over the page, each item saved on its own.
+    const list = within(screen.getByRole('dialog', { name: 'Items with no date' }));
+    fireEvent.change(list.getByLabelText('Target date for Second goal'), { target: { value: '2027-02-01' } });
+    await userEvent.click(list.getByRole('button', { name: 'Save date' }));
+    expect(await list.findByRole('alert')).toHaveTextContent('The goal must end by its dream.');
+    await userEvent.click(list.getByRole('button', { name: 'Save date' }));
     await waitFor(() => expect(onReschedule).toHaveBeenLastCalledWith({ kind: 'goal', id: 11, targetDate: '2027-02-01' }));
-    expect(banner.queryByRole('alert')).not.toBeInTheDocument();
+    expect(list.queryByRole('alert')).not.toBeInTheDocument();
+    await userEvent.click(list.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
   it('lists date problems by rule with one-click fixes (FR-49-08)', async () => {

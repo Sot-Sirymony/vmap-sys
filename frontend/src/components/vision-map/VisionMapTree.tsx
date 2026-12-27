@@ -136,8 +136,9 @@ export function VisionMapTree({
   const today = localIsoDate();
   const [density, setDensity] = useMapDensity();
   const visibility = useVisibilityChange(onDataChange);
+  const dreamOnly = useMemo(() => [dream], [dream]);
   const inline = useInlineValues({
-    token, dream, goals, steps, tasks, onDataChange,
+    token, dreams: dreamOnly, goals, steps, tasks, onDataChange,
     openRecord: (kind, id) => (kind === 'dream' ? openDreamEdit() : openEdit(kind, id)),
   });
 

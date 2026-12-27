@@ -70,6 +70,7 @@ import { DreamEditDialog } from '../components/vision-map/DreamEditDialog';
 import { parseEditTarget, type TimelineKind } from '../utils/timeline';
 import { VisionMapTabs } from '../components/vision-map/VisionMapTabs';
 import { ChoiceChips, pageChoices, PageFilters, ViewMenu, type PageTools } from '../components/vision-map/tree/PageTools';
+import { useTimelineWork } from '../components/vision-map/timeline/useTimelineWork';
 import { carryView, storedView as storedTimelineView } from '../components/vision-map/timeline/timelineViewStore';
 import { planAddress } from '../components/vision-map/timeline/planAddress';
 import { KEEP_FOCUS } from '../components/layout/pageFocus';
@@ -282,6 +283,8 @@ export function DreamDetailPage() {
   const dreamMarkers = useTimelineMarkers(token, singleDreamList, goals, steps, tasks, Boolean(selectedDream) && dreamView === 'timeline');
   // TL-FR-39 to TL-FR-41: dragged dates save like a form, then reload the map.
   const reschedule = useTimelineReschedule(token, steps, tasks, load, { goals, dreams });
+  const openOnMap = (kind: TimelineKind, id: number) => setEditRequest((current) => ({ kind, id, nonce: (current?.nonce ?? 0) + 1 }));
+  const work = useTimelineWork({ token, dreams, goals, steps, tasks, onChanged: load, onReschedule: reschedule, openRecord: openOnMap });
   // Add, archive and restore right on the timeline; Edit opens the tree's forms.
   const timelineActions = useTimelineActions({
     token,
@@ -711,12 +714,13 @@ export function DreamDetailPage() {
                 shared={shared}
                 filters={{ page: pageTools, withArea: false, onClearAll: clearPageFilters }}
                 onReschedule={reschedule}
+                work={work}
                 onQuickAdd={timelineActions.addChild}
                 onArchive={timelineActions.archive}
                 onRestore={timelineActions.restore}
                 priorityFilter={filterPriority}
                 statusFilter={filterStatus}
-                onOpen={(kind, id) => setEditRequest((current) => ({ kind, id, nonce: (current?.nonce ?? 0) + 1 }))}
+                onOpen={openOnMap}
               />
             ),
           } : undefined}

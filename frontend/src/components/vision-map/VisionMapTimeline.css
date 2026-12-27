@@ -601,6 +601,111 @@ span.vm-timeline__bar {
   right: 0;
 }
 
+/* FR-124-24: the new dates of a bar while it is moved. */
+.vm-timeline__bar-text--dates {
+  z-index: 4;
+  padding: 0 6px;
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+/* FR-124-22: the tick circle takes the place of the arrow. */
+.vm-timeline .map-tick.MuiCheckbox-root {
+  width: 24px;
+  height: 24px;
+}
+
+/* ---------- The Table (FR-124-23) ---------- */
+.vm-table {
+  max-height: 75vh;
+  overflow: auto;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.vm-table table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--font-body-sm);
+}
+
+.vm-table caption {
+  padding: 8px 12px;
+  font-size: var(--font-meta);
+  color: var(--text-soft);
+  text-align: left;
+}
+
+.vm-table th,
+.vm-table td {
+  height: 42px;
+  padding: 4px 8px;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.vm-timeline--compact .vm-table th,
+.vm-timeline--compact .vm-table td {
+  height: 34px;
+  padding-block: 0;
+}
+
+.vm-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 36px;
+  font-size: var(--font-meta);
+  font-weight: 600;
+  color: var(--text-soft);
+  background: var(--card);
+  border-bottom-color: var(--border);
+}
+
+.vm-table tbody th {
+  max-width: 340px;
+  padding-left: 6px;
+  font-weight: 400;
+}
+
+.vm-table__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.vm-table .vm-table__number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.vm-table .vm-table__actions {
+  padding-inline: 4px;
+}
+
+.vm-table__row--dream > * {
+  background: color-mix(in srgb, var(--level-dream-bg) 55%, var(--card));
+}
+
+.vm-table__row--goal > * {
+  background: color-mix(in srgb, var(--primary) 8%, var(--card));
+}
+
+.vm-table__row--current > th {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.vm-table .row-value-button {
+  min-height: 28px;
+}
+
 /* ---------- The line of colours and the legend (FR-124-20, TL-FR-22) ---------- */
 .vm-colours,
 .vm-timeline__legend {
@@ -688,24 +793,22 @@ span.vm-timeline__bar {
 
 /* FR-49-07: the undated banner. */
 .vm-undated {
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--style-radius-control);
-  background: var(--card);
-}
-
-.vm-undated__head {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+  min-height: 32px;
+  padding: 2px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--style-radius-control);
+  background: var(--card);
   font-size: var(--font-meta);
 }
 
 .vm-undated__list {
   display: grid;
-  gap: 8px;
-  margin: 8px 0 0;
+  gap: 12px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -713,9 +816,15 @@ span.vm-timeline__bar {
 .vm-undated__item {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
   min-width: 0;
+}
+
+.vm-undated__item > :first-child {
+  flex: 1 1 200px;
+  text-align: left;
 }
 
 .vm-undated__date,

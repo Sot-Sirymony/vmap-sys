@@ -14,8 +14,8 @@ export function shiftedSpan(row: Pick<TimelineRow, 'key' | 'start' | 'end'>, shi
 
 /**
  * Dragging and keyboard-moving bars while Move dates is on (TL-FR-39 to
- * TL-FR-43, FR-49-09, FR-49-10). A task moves whole or by either end; a step
- * or goal moves whole by its body, or by its end. `onCommit` saves (or asks
+ * TL-FR-43, FR-49-09, FR-49-10). A task, step or goal moves whole by its body,
+ * or by either end (V124, FR-124-25). `onCommit` saves (or asks
  * first); the bar shows the new dates until it returns.
  */
 export function useBarShift({ enabled, pxPerDay, onCommit }: {

@@ -1,4 +1,8 @@
 import { useState } from 'react';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
 import { CalendarX } from 'lucide-react';
 import Link from '@mui/material/Link';
 import { Button } from '../../common/Button';
@@ -17,30 +21,48 @@ type Props = {
 
 /**
  * V49 (FR-49-07): records with no date are named above the chart, not below
- * it. Show lists them, each with a date field saved in place through the
- * same update as the form, so it joins the chart at once.
+ * it. V124 (FR-124-28): Set dates lists them in a window over the page,
+ * each with a date field saved on its own through the same update as the form,
+ * so it joins the calendar at once. The line goes away with the last item.
  */
 export function UndatedBanner({ undated, readOnly, onOpen, onSetDate }: Props) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
-  if (undated.length === 0) return null;
+  if (undated.length === 0 && !open) return null;
+  const canSet = !readOnly && Boolean(onSetDate);
+  const close = () => {
+    setOpen(false);
+    // The button this window came from is gone with the last item.
+    if (undated.length === 0) document.querySelector<HTMLElement>('.vm-calendar-tools button')?.focus();
+  };
   return (
-    <section className="vm-undated" aria-label={t('Items with no date')}>
-      <div className="vm-undated__head">
-        <CalendarX size={ICON_SIZE.control} aria-hidden="true" />
-        <span>{t('{count} item(s) have no date, so they are not on the timeline.', { count: undated.length })}</span>
-        <button type="button" className="map-link-button" aria-expanded={open} aria-controls="vm-undated-list" onClick={() => setOpen((value) => !value)}>
-          {open ? t('Hide') : t('Show')}
-        </button>
-      </div>
-      {open && (
-        <ul id="vm-undated-list" className="vm-undated__list">
-          {undated.map((item) => (
-            <UndatedItem key={item.key} item={item} readOnly={readOnly} onOpen={onOpen} onSetDate={onSetDate} />
-          ))}
-        </ul>
+    <>
+      {undated.length > 0 && (
+        <section className="vm-undated" aria-label={t('Items with no date')}>
+          <CalendarX size={ICON_SIZE.control} aria-hidden="true" />
+          <span>{t('{count} item(s) have no date, so they are not on the timeline.', { count: undated.length })}</span>
+          <button type="button" className="map-link-button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+            {canSet ? t('Set dates') : t('Show')}
+          </button>
+        </section>
       )}
-    </section>
+      <Dialog open={open} onClose={close} fullWidth maxWidth="sm" aria-labelledby="vm-undated-title">
+        <DialogTitle id="vm-undated-title">{t('Items with no date')}</DialogTitle>
+        <DialogContent>
+          {undated.length === 0
+            ? <p role="status">{t('Every item has a date now.')}</p>
+            : (
+              <ul className="vm-undated__list">
+                {undated.map((item) => (
+                  <UndatedItem key={item.key} item={item} readOnly={readOnly} onSetDate={onSetDate}
+                    onOpen={(target) => { setOpen(false); onOpen(target); }} />
+                ))}
+              </ul>
+            )}
+        </DialogContent>
+        <DialogActions><Button variant="secondary" onClick={close}>{t('Close')}</Button></DialogActions>
+      </Dialog>
+    </>
   );
 }
 
