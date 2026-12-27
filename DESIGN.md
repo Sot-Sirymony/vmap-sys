@@ -245,6 +245,24 @@ same card, filter row, density and level icons as the tree.
 - **Today** is a tinted column, a highlighted date and a line behind the bars, so no text is crossed out.
 - **The header** has two levels. A label that does not fit is left out or shortened, never cut.
 
+## Management Report (BRD 125)
+
+An executive dashboard: `components/report/report.css`, `health.css`. The same Summary is the page, a saved report, the
+reader's preview, a shared link and the coach's view, so its layout follows its own width (container `report`).
+
+- **Order:** summary card, the person's own words, what changed (when compared), five key numbers, what needs attention
+  beside goal health, the period, the goals. With something urgent, Needs attention stands left of Goal health, and on a
+  phone before the numbers.
+- **Summary card:** the one tinted card (accent 6% on the card). Its edge is red with a goal off track, amber with one at
+  risk; the headline says the same in words.
+- **Health has its own colours** (`--health-*`): green, amber, red, blue for done, grey for done with open work. A badge
+  always has an icon and a word; a count has a dot and a word.
+- **Key numbers:** icon and label, the number, one line. Red is for overdue and blocked work above zero only. The ring is a
+  picture; the number beside it is the text.
+- **At most five rows** in Goal health and Needs attention; the rest is one press away.
+- **Summary / Details** is a two-part switch on the scope line (full width on a phone). It is a tab list.
+- **One solid button:** Prepare a report.
+
 ## Decisions Log
 | Date | Decision | Rationale |
 |------|----------|-----------|
@@ -274,3 +292,4 @@ same card, filter row, density and level icons as the tree.
 | 2026-12-26 | V122: the Vision Map tree has columns, a light blue goal row and a lavender step icon as a named exception, and blue progress that turns green when done | BRD V122.0.0, option A of all eight questions, accepted by the product owner; checked by `e2e/visionTreeV122.e2e.ts`. |
 | 2026-12-26 | V123: one button and chip design (10px / 8px corners, 41px, Inter, royal blue default, status icons, priority bars), supplied by the product owner; replaces the pill buttons of D-105-2 | BRD V123.0.0, recommended answers; `theme.ts`, `StatusChip.tsx`, `PriorityBadge.tsx`. |
 | 2026-12-27 | V124: level colours as tokens for the Timeline; the step icon of the tree changes from lavender to teal, because lavender now means a dream | BRD V124.0.0, option A of all eight questions; checked by `design/levelColours.v124.test.ts`. |
+| 2026-12-27 | V125: the Management Report is an executive dashboard: a tinted summary card with a headline, five key numbers, own health colours, a Summary / Details switch | BRD V125.0.0, option A of all eight questions, accepted by the product owner; checked by `e2e/managementReportV125.e2e.ts`. |

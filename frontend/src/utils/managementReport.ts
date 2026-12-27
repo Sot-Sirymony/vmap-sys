@@ -57,6 +57,28 @@ export function reportDate(isoDate: string) {
   return formatDate(new Date(`${isoDate}T00:00:00`), { year: true });
 }
 
+/** The report counts tasks due from its own date to this many days later (ReportRules.DUE_SOON_DAYS). */
+const DUE_SOON_DAYS = 14;
+
+/**
+ * V125 FR-125-35: the last day of "Due in next 14 days", as yyyy-MM-dd. Counted on the calendar date itself, so it is the
+ * same in every time zone and over a change to summer time.
+ */
+export function dueSoonUntil(asOf: string): string {
+  const [year, month, day] = asOf.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + DUE_SOON_DAYS)).toISOString().slice(0, 10);
+}
+
+/** V125 FR-125-37: goals still open without a target date, so nothing can say whether they are behind schedule. */
+export function goalsWithoutTarget(report: ManagementReport): number {
+  return report.goals.filter((goal) => !goal.targetDate && goal.health !== 'DONE' && goal.health !== 'DONE_OPEN_WORK').length;
+}
+
+/** V125 FR-125-37: the Goals page with exactly the goals in scope that still need a target date. */
+export function noTargetLink(filter: ReportFilter) {
+  return `/goals?noTarget=true${scopeParams(filter)}`;
+}
+
 /** "This month", or "Nov 1, 2026 to Nov 10, 2026" for a custom period. */
 export function periodLabel(period: ManagementReport['period']) {
   return period.kind === 'CUSTOM'
