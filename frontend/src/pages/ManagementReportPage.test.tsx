@@ -136,6 +136,23 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13, V50)', () => {
     expect(screen.queryByText(/Generated/)).not.toBeInTheDocument();
   });
 
+  it('fr125_37: names open goals without a target date, with a link; a dated or finished goal is not counted', async () => {
+    const goals = report().goals;
+    vi.mocked(reportApi.getManagementReport).mockResolvedValue(report({
+      executiveSummary: ['1 goal is off track.'],
+      goals: [{ ...goals[0], targetDate: null }, { ...goals[1], targetDate: null }, { ...goals[2], targetDate: null }],
+    }));
+    const { unmount } = open('/vision-map/report?dreamId=7');
+    expect(await screen.findByText(/2 goals have no target date, so their progress is not checked against time\./)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Show these goals' })).toHaveAttribute('href', '/goals?noTarget=true&dreamId=7');
+    unmount();
+
+    vi.mocked(reportApi.getManagementReport).mockResolvedValue(report({ executiveSummary: ['1 goal is off track.'] }));
+    open();
+    await screen.findByTestId('executive-summary');
+    expect(screen.queryByText(/not checked against time/)).not.toBeInTheDocument();
+  });
+
   it('fr50_04: health in words, with what the words mean', async () => {
     open();
     const tiles = await screen.findByRole('region', { name: 'Key metrics' });

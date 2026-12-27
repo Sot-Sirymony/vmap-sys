@@ -8616,4 +8616,11 @@ export const km: Record<string, string> = {
   'These could not be put back: {items}.': 'មិនអាចដាក់ទាំងនេះទៅដូចដើមវិញបានទេ៖ {items}។',
   '{title} could not move: {reason}': 'មិនអាចផ្លាស់ទី {title} បានទេ៖ {reason}',
   '{title} has no date of its own to move.': '{title} មិនមានកាលបរិច្ឆេទផ្ទាល់ខ្លួនសម្រាប់ផ្លាស់ទីទេ។',
+
+  // V125 (BRD 125): the Management Report (drafts for the Khmer reviewer, docs/km-review-v125.csv).
+  '1 goal has no target date, so its progress is not checked against time.': 'គោលដៅ 1 គ្មានកាលបរិច្ឆេទគោលដៅ ដូច្នេះវឌ្ឍនភាពរបស់វាមិនត្រូវបានពិនិត្យធៀបនឹងពេលវេលាទេ។',
+  '{count} goals have no target date, so their progress is not checked against time.': 'គោលដៅ {count} គ្មានកាលបរិច្ឆេទគោលដៅ ដូច្នេះវឌ្ឍនភាពរបស់វាមិនត្រូវបានពិនិត្យធៀបនឹងពេលវេលាទេ។',
+  'Show this goal': 'បង្ហាញគោលដៅនេះ',
+  'Show these goals': 'បង្ហាញគោលដៅទាំងនេះ',
+  'Open, no target date': 'នៅបើក គ្មានកាលបរិច្ឆេទគោលដៅ',
 };

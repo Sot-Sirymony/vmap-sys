@@ -13,7 +13,7 @@ import { tr } from '../../i18n/translate';
 import type { ManagementReport, ObstacleType } from '../../types/vision';
 import { obstacleTypeLabels } from '../../utils/enumLabels';
 import {
-  blockedTasksLink, changeWords, goalChangeText, obstaclesLink, overdueTasksLink, reportDate, unplacedLink,
+  blockedTasksLink, changeWords, dueSoonUntil, goalChangeText, goalsWithoutTarget, noTargetLink, obstaclesLink, overdueTasksLink, reportDate, unplacedLink,
 } from '../../utils/managementReport';
 import { surface } from '../../design/surface';
 import { Button } from '../common/Button';
@@ -67,13 +67,26 @@ function HealthMeaning() {
 }
 
 /** V50 FR-50-02: the same opening sentences the files start with. */
-function ExecutiveSummaryCard({ sentences }: Readonly<{ sentences: string[] }>) {
+function ExecutiveSummaryCard({ sentences, noTarget, noTargetTo }: Readonly<{
+  sentences: string[];
+  /** V125 FR-125-37: open goals without a target date. */
+  noTarget: number;
+  /** Where the owner finds them; left out for a reader. */
+  noTargetTo?: string;
+}>) {
   return (
     <Box component="section" aria-label={tr('In short')} sx={surface('card')}>
       <Typography component="h3" sx={{ fontSize: 'var(--font-body)', fontWeight: 600, mb: 0.5 }}>{tr('In short')}</Typography>
       <Typography component="p" sx={{ m: 0, fontSize: 'var(--font-body)' }} data-testid="executive-summary">
         {sentences.join(' ')}
       </Typography>
+      {noTarget > 0 && (
+        <Typography component="p" sx={{ m: 0, mt: 0.75, fontSize: 'var(--font-meta)', color: 'var(--text-secondary)' }}>
+          {noTarget === 1 ? tr('1 goal has no target date, so its progress is not checked against time.')
+            : tr('{count} goals have no target date, so their progress is not checked against time.', { count: noTarget })}
+          {noTargetTo && <> <Link to={noTargetTo}>{noTarget === 1 ? tr('Show this goal') : tr('Show these goals')}</Link></>}
+        </Typography>
+      )}
     </Box>
   );
 }
@@ -114,8 +127,7 @@ export function ReportSummary({
   const goalRows: GoalRow[] = report.goals.map((goal) => ({ ...goal, id: goal.goalId }));
   const change = (value: number, words: string) => (comparison ? <ChangeLine value={value} words={words} /> : undefined);
   const activeGoals = report.goals.filter((goal) => goal.health !== 'DONE').length;
-  const dueBy = new Date(`${report.asOf}T00:00:00`);
-  dueBy.setDate(dueBy.getDate() + 14);
+  const noTarget = goalsWithoutTarget(report);
   const blockerKinds = Object.entries(report.blockersByKind)
     .filter(([, count]) => (count ?? 0) > 0)
     .sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))
@@ -167,7 +179,9 @@ export function ReportSummary({
     <Stack spacing={3} className="report-briefing">
       <Typography component="h2" sx={{ fontSize: 'var(--font-title-panel)', fontWeight: 600, m: 0 }}>{tr('Summary')}</Typography>
 
-      {report.executiveSummary && report.executiveSummary.length > 0 && <ExecutiveSummaryCard sentences={report.executiveSummary} />}
+      {report.executiveSummary && report.executiveSummary.length > 0 && (
+        <ExecutiveSummaryCard sentences={report.executiveSummary} noTarget={noTarget} noTargetTo={shared ? undefined : noTargetLink(filter)} />
+      )}
 
       {yourWords}
 
@@ -207,7 +221,7 @@ export function ReportSummary({
         <SummaryTile label={tr('Open blockers')} value={headline.openBlockers} sub={blockerKinds || tr('None open')}
           extra={comparison && change(comparison.headline.openBlockers, changeWords('count', comparison.headline.openBlockers, tr('open blockers')))} />
         <SummaryTile label={tr('Due in next 14 days')} value={headline.dueSoonTasks} tone={headline.dueSoonTasks > 0 ? 'green' : undefined}
-          sub={tr('Due by {date}', { date: reportDate(dueBy.toISOString().slice(0, 10)) })}
+          sub={tr('Due by {date}', { date: reportDate(dueSoonUntil(report.asOf)) })}
           extra={comparison && change(comparison.headline.dueSoonTasks, changeWords('count', comparison.headline.dueSoonTasks, tr('tasks due soon')))} />
       </Box>
 
