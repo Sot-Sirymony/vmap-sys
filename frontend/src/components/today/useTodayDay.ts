@@ -345,6 +345,19 @@ export function useTodayDay(token: string | null | undefined, date: string, onCh
   }, [token, load, showToast]);
 
   /**
+   * V112 (FR-112-12): a move saved in the window "Move dates". A Focus item
+   * moved to a later day leaves Focus (FR-55-07), and Undo puts it back.
+   */
+  const movedInWindow = useCallback(async (item: DailyPlanItem, to: string | null) => {
+    if (!token || !to) return undefined;
+    setMovedOrStarted((current) => [...current, tr('Moved: {title} to {date}', { title: item.title, date: dayText(to) })]);
+    const focusBefore = groupsRef.current.focus;
+    if (to <= date || !focusBefore.some((row) => itemKey(row) === itemKey(item))) return undefined;
+    await saveFocusWithout(itemKey(item));
+    return () => saveDailyFocus(token, date, focusBefore);
+  }, [token, date, saveFocusWithout]);
+
+  /**
    * FR-52-08: after I'm blocked saved, the row shows Blocked at once.
    * FR-55-04: the day is then read again, so it moves to Stuck with its helpers.
    */
@@ -389,6 +402,6 @@ export function useTodayDay(token: string | null | undefined, date: string, onCh
 
   return {
     plan, setPlan, startEarly, groups, focusDone, loadError, rowErrors, busy, movedOrStarted,
-    load, complete, completeInDialog, start, unblock, move, moveInDialog, planForWeek, markedBlocked, completeRecord, saveFocus,
+    load, complete, completeInDialog, start, unblock, move, moveInDialog, planForWeek, movedInWindow, markedBlocked, completeRecord, saveFocus,
   };
 }

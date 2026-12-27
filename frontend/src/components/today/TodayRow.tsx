@@ -40,6 +40,8 @@ export type RowActions = {
   onMoveInDialog?: (item: DailyPlanItem, date: string) => Promise<void>;
   onBlocked: (item: DailyPlanItem) => void;
   onOpen: (item: DailyPlanItem) => void;
+  /** V112 (FR-112-12): the window "Move dates"; without it the date is picked in a small dialog. */
+  onMoveWindow?: (item: DailyPlanItem) => void;
 };
 
 type Props = RowActions & {
@@ -79,7 +81,8 @@ type Choice = { key: string; label: string; run: () => void };
  */
 export function TodayRow({
   item, today, userName, done = false, busy = false, error, moveOnly = false, group, showWhy = true,
-  onDone, onStart, onMove, onMoveInDialog, onBlocked, onOpen, onUnblock, onGetHelp, onFollowUp, onBreakDown, highlighted = false, earliest = today, onPlanWeek,
+  onDone, onStart, onMove, onMoveInDialog, onMoveWindow, onBlocked, onOpen, onUnblock, onGetHelp, onFollowUp, onBreakDown, highlighted = false,
+  earliest = today, onPlanWeek,
 }: Readonly<Props>) {
   const phone = useMediaQuery('(max-width:599.95px)');
   const rowRef = useRef<HTMLLIElement>(null);
@@ -133,7 +136,7 @@ export function TodayRow({
       ? [{ key: 'start', label: early ? tr('Start early') : tr('Start'), run: () => onStart(item) }] : []),
     { key: 'tomorrow', label: moveOnly ? tr('Move to the next day') : tr('Move to tomorrow'), run: () => onMove(item, addDaysIso(today, 1)) },
     { key: 'week', label: tr('Move to next week'), run: () => onMove(item, nextMondayIso(today)) },
-    { key: 'pick', label: tr('Move to… pick a date'), run: () => setPicking(true) },
+    { key: 'pick', label: tr('Move to… pick a date'), run: () => (onMoveWindow ? onMoveWindow(item) : setPicking(true)) },
     ...(onPlanWeek ? [item.plannedThisWeek
       ? { key: 'plan', label: tr('Take out of this week'), run: () => onPlanWeek(item, '') }
       : { key: 'plan', label: tr('Plan for this week'), run: () => onPlanWeek(item, mondayOf(today)) }] : []),

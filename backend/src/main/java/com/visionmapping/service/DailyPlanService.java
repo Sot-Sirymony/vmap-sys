@@ -245,14 +245,16 @@ public class DailyPlanService {
         Dream dream = step.getGoal().getDream();
         return new Item(Kind.STEP, step.getId(), step.getCode(), step.getTitle(), step.getOwner(), step.getPriority(),
                 step.getTargetDate(), step.getStatus(), isBefore(step.getTargetDate(), date), dream.getId(), dream.getTitle(),
-                step.getProgressPercent(), null, step.getPlannedWeek(), TodayInMotion.isPlanned(step.getPlannedWeek(), date));
+                step.getProgressPercent(), null, step.getPlannedWeek(), TodayInMotion.isPlanned(step.getPlannedWeek(), date),
+                step.getGoal().getId(), step.getGoal().getTitle());
     }
 
     private Item toItem(TaskItem task, LocalDate date) {
         Dream dream = task.getStep().getGoal().getDream();
         return new Item(Kind.TASK, task.getId(), task.getCode(), task.getTitle(), task.getOwner(), task.getPriority(),
                 task.getDueDate(), task.getStatus(), isBefore(task.getDueDate(), date), dream.getId(), dream.getTitle(),
-                task.getProgressPercent(), null, task.getPlannedWeek(), TodayInMotion.isPlanned(task.getPlannedWeek(), date));
+                task.getProgressPercent(), null, task.getPlannedWeek(), TodayInMotion.isPlanned(task.getPlannedWeek(), date),
+                task.getStep().getGoal().getId(), task.getStep().getGoal().getTitle());
     }
 
     /** A done step may have no date (V52 Done today); it is never late. */

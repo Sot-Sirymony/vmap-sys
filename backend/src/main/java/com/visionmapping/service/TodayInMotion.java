@@ -432,7 +432,8 @@ class TodayInMotion {
                 why(dream), step.getId());
         Item item = new Item(Kind.STEP, step.getId(), step.getCode(), step.getTitle(), step.getOwner(), step.getPriority(),
                 step.getTargetDate(), step.getStatus(), isBefore(step.getTargetDate(), date), dream.getId(), dream.getTitle(),
-                step.getProgressPercent(), details, step.getPlannedWeek(), isPlanned(step.getPlannedWeek(), date));
+                step.getProgressPercent(), details, step.getPlannedWeek(), isPlanned(step.getPlannedWeek(), date),
+                step.getGoal().getId(), step.getGoal().getTitle());
         return new Entry(item, step, null);
     }
 
@@ -443,7 +444,8 @@ class TodayInMotion {
                 why(dream), task.getStep().getId());
         Item item = new Item(Kind.TASK, task.getId(), task.getCode(), task.getTitle(), task.getOwner(), task.getPriority(),
                 task.getDueDate(), task.getStatus(), isBefore(task.getDueDate(), date), dream.getId(), dream.getTitle(),
-                task.getProgressPercent(), details, task.getPlannedWeek(), isPlanned(task.getPlannedWeek(), date));
+                task.getProgressPercent(), details, task.getPlannedWeek(), isPlanned(task.getPlannedWeek(), date),
+                task.getStep().getGoal().getId(), task.getStep().getGoal().getTitle());
         return new Entry(item, null, task);
     }
 

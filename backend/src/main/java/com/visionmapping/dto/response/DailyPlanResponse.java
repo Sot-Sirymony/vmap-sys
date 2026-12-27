@@ -145,12 +145,15 @@ public record DailyPlanResponse(
             Details details,
             // V111 (FR-111-09): the week the person planned it for, or null, and whether that is the week of the date.
             LocalDate plannedWeek,
-            boolean plannedThisWeek
+            boolean plannedThisWeek,
+            // V112 (FR-112-17): the goal, so Catch up can group late items.
+            Long goalId,
+            String goalTitle
     ) {
 
         public Item withDetails(Details next) {
             return new Item(kind, id, code, title, owner, priority, dueDate, status, overdue, dreamId, dreamTitle, progressPercent, next,
-                    plannedWeek, plannedThisWeek);
+                    plannedWeek, plannedThisWeek, goalId, goalTitle);
         }
     }
 }

@@ -71,6 +71,11 @@ class OneDayV111FlowTests {
         long late = planWithTasks(token);
 
         agrees(token, WEDNESDAY, 1, 1);
+        // Move dates (V112) takes the same item as late.
+        long step = read(send(get("/api/tasks/" + late), token, null)).get("stepId").asLong();
+        send(post("/api/date-moves/preview"), token, Map.of("kind", "STEP", "itemId", step, "withChildren", true, "onlyLate", true, "days", 1,
+                "anchorItem", false)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[?(@.kind == 'TASK')].id").value((int) late));
         // What is finished now is finished on the person's day.
         send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/tasks/" + late + "/status"), token,
                 Map.of("status", "COMPLETED")).andExpect(status().isOk());

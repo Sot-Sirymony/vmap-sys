@@ -1348,6 +1348,9 @@ export type DailyPlanItem = {
   /** V111 (FR-111-09): the Monday it was planned for, and whether that is this week. */
   plannedWeek?: string | null;
   plannedThisWeek?: boolean;
+  /** V112 (FR-112-17): the goal, so Catch up can group late items. */
+  goalId?: number;
+  goalTitle?: string;
 };
 
 /** V55: hours and the dream's why for every row; started date, blocker and follow-up where they apply. */
