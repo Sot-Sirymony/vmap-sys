@@ -8,9 +8,9 @@
 > **Source:** the product owner's request of 27 Dec 2026 to find a way to develop a road map like the attached image
 > (a "Frontend Developer" roadmap), shown as one more tab under the Vision Map page.
 >
-> **Checked against** `main` at `23d5a87`, by reading the source. Nothing was run.
+> **Checked against** `main` at `23d5a87`, by reading the source, before building.
 >
-> **Document ID:** BRD_VMS_v128 · **Status:** Draft for review; not built · **Date:** 27 Dec 2026
+> **Document ID:** BRD_VMS_v128 · **Status:** Built; UAT to do · **Date:** 27 Dec 2026
 
 ---
 
@@ -69,8 +69,8 @@ one diagram; export to image or PDF; sharing; AI-made roadmaps; showing roadmaps
 
 ### 5.1 Decisions
 
-The product owner agreed D-128-1 on 27 Dec 2026. D-128-2 to D-128-4 are **proposed, not yet agreed**. The requirements
-below follow the choice in the last column.
+The product owner agreed D-128-1 on 27 Dec 2026, then asked for all phases to be built. D-128-2 to D-128-4 were taken
+as proposed; the product owner can change them.
 
 | ID | Question | Options | Choice |
 |---|---|---|---|
@@ -87,13 +87,13 @@ below follow the choice in the last column.
 | FR-128-02 | The page shows one dream. A dream picker changes it, and the address holds it (`?dreamId=`). |
 | FR-128-03 | On a dream's page (`/dreams/{id}`), the tab opens that dream's roadmap. |
 | FR-128-04 | The dream is at the top. Its goals follow downward on a centre line, ordered by `sortOrder`. |
-| FR-128-05 | Each goal's steps branch from it, ordered by `sequenceNumber`, on alternate sides of the line. |
+| FR-128-05 | Each goal's steps branch from it, ordered by `sequenceNumber`. The first goal's steps are on the right, the next goal's on the left, and so on. |
 | FR-128-06 | A step with `startsAfter` shows the name of the step it waits for. |
 | FR-128-07 | Opening a step shows its tasks. |
 | FR-128-08 | Each box shows title, status and progress. Status is shown by an icon or word as well as colour. |
-| FR-128-09 | One step is marked **Next**: the first unfinished step in order whose `startsAfter` is finished and which is not Blocked. |
+| FR-128-09 | One step is marked **Next**: the first unfinished step in order whose `startsAfter` is finished and which is not Blocked or Paused, in a goal that is not finished or Paused. |
 | FR-128-10 | A step that uses its backup path says so. |
-| FR-128-11 | Pressing a box opens the record drawer. The diagram reads again when a record is saved. |
+| FR-128-11 | Pressing a goal, step or task opens the record drawer; the dream's box leads to the dream's page. The diagram reads again when a record is saved. |
 | FR-128-12 | Archived records are not shown. Hidden records follow the rule of the Vision Map. |
 | FR-128-13 | A dream with no goal shows an empty state that leads to the Vision Map to add one. |
 | FR-128-14 | On a phone, the page is one column: goals, each with its steps under it. |

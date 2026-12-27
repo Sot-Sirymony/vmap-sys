@@ -15,7 +15,8 @@ type DreamTabs = {
 
 /** Where a tab leads from the page of a dream, and the view it shows there. */
 function dreamTab(to: string, dream: DreamTabs): { to: string; view?: 'tree' | 'timeline' } {
-  if (to === '/vision-map/report') return { to: `${to}?dreamId=${dream.id}` };
+  // V128 (FR-128-03): the Roadmap and the report open on this dream.
+  if (to === '/vision-map/report' || to === '/vision-map/roadmap') return { to: `${to}?dreamId=${dream.id}` };
   if (to === '/vision-map/timeline' && dream.view) return { to: `/dreams/${dream.id}?view=timeline`, view: 'timeline' };
   // From the tree, Map leads to all dreams, as on the other pages.
   if (to === '/vision-map' && dream.view === 'timeline') return { to: `/dreams/${dream.id}?view=tree`, view: 'tree' };
@@ -24,7 +25,7 @@ function dreamTab(to: string, dream: DreamTabs): { to: string; view?: 'tree' | '
 
 /**
  * V37 (D-37-3): one tab bar for the Vision Map pages: Map, Timeline,
- * Management Report and Reports (named Saved reports before V50, FR-50-07). Each tab is a link to its own page,
+ * Roadmap (V128), Management Report and Reports (named Saved reports before V50, FR-50-07). Each tab is a link to its own page,
  * so routes and bookmarks are unchanged. A dream tree (/dreams/{id}) and a
  * saved report (/vision-map/reports/{id}) mark the tab they belong to.
  */
