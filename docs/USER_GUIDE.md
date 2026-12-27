@@ -2581,3 +2581,14 @@ entered; nothing new has to be typed.
 - Archived records are not shown. Tick **Show hidden** to see hidden ones.
 
 The page is for reading. Add and order goals and steps on the Vision Map.
+
+## Moving and following your plan (V115)
+
+- **Move something to another place:** open ⋮ on a goal, step or task and choose **Move to…**. Type a few letters to find the
+  place, and tap it. It goes to the end there. The same is in ⋮ on the page of the record.
+- The message says where it stands now and what changed with it. **Undo** puts it back, **Show** takes you to its row.
+- **Change the order:** drag the dots at the left edge of a row, or choose **Move up** and **Move down** in ⋮. Dragging never
+  moves an item to another goal or step.
+- **Go through a step or goal:** open a task and press **Next** or **Previous** at the top. "Task 2 of 4" says where you are.
+- **Find it on the map:** **Show on the map** at the top of a goal, step or task takes you to its row. You can share that address.
+- Text you typed in a field and did not save is still there when you come back: press **Restore what you typed**.
