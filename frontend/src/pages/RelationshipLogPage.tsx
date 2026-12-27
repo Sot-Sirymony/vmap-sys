@@ -1,8 +1,9 @@
+import { useMemo } from 'react';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { archiveRelationship, createRelationship, listRelationships, updateRelationship } from '../api/growthApi';
-import { LogPage, type LogField } from '../components/growth/LogPage';
+import { archiveRelationship, createRelationship, listRelationships, restoreRelationship, updateRelationship } from '../api/growthApi';
+import { LogPage, type LogField, type LogFilter } from '../components/growth/LogPage';
 import { useI18n } from '../i18n/I18nContext';
 import type { RelationshipEntry, RelationshipRequest } from '../types/growth';
 
@@ -30,8 +31,15 @@ const STEPS: { key: keyof RelationshipEntry; label: string }[] = [
 /** V66 (GS-FR-29): a conflict or moment with someone, and the four-step checklist. */
 export function RelationshipLogPage() {
   const { t } = useI18n();
+  const filters = useMemo<LogFilter<RelationshipEntry>[]>(() => [
+    { key: 'status', label: t('Status'), options: [{ value: 'OPEN', label: t('Open') }, { value: 'RESOLVED', label: t('Resolved') }],
+      valueOf: (entry) => entry.status },
+  ], [t]);
   return (
     <LogPage<RelationshipEntry>
+      name="relationship"
+      privacy="log"
+      filters={filters}
       title={t('Relationship Log')}
       subtitle={t('Handle conflict in four steps and keep relationships strong')}
       addLabel={t('Log a moment')}
@@ -43,6 +51,7 @@ export function RelationshipLogPage() {
       create={(token, values) => createRelationship(token, values as unknown as RelationshipRequest)}
       update={(token, id, values) => updateRelationship(token, id, values as unknown as RelationshipRequest)}
       archive={archiveRelationship}
+      restore={restoreRelationship}
       heading={(entry) => `${entry.person}: ${entry.whatHappened}`}
       details={(entry) => (
         <>
