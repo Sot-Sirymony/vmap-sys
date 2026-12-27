@@ -100,14 +100,14 @@ public class AppearancePreferenceService {
      * FR-39.6: also used to embed the preferences in the login/register
      * response, so the first paint after signing in is already correct.
      *
-     * <p>The defaults applied here are the same ones the migration wrote as
+     * <p>The defaults applied here are the same ones the migrations wrote as
      * column defaults; they exist as a second line of defence for a user object
      * built in code (a test fixture, say) rather than loaded from the database.
      */
     public static AppearancePreferencesResponse toResponse(AppUser user) {
         return new AppearancePreferencesResponse(
-                user.getThemePreset() == null ? ThemePreset.FLUENT_SYSTEM : user.getThemePreset(),
-                user.getThemeMode() == null ? ThemeMode.SYSTEM : user.getThemeMode(),
+                user.getThemePreset() == null ? ThemePreset.FLUENT_LIGHT : user.getThemePreset(),
+                user.getThemeMode() == null ? ThemeMode.LIGHT : user.getThemeMode(),
                 user.getThemeAccent() == null ? AccentColor.BLUE : user.getThemeAccent(),
                 user.getUiDensity() == null ? UiDensity.COMFORTABLE : user.getUiDensity(),
                 user.getFontSize() == null ? FontSize.MEDIUM : user.getFontSize(),

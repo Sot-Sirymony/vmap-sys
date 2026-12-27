@@ -43,8 +43,8 @@ class AppearancePreferenceFlowTests {
     private ObjectMapper objectMapper;
 
     /**
-     * AC-8: an account created without touching Appearance reads back today's
-     * defaults, so existing users are unaffected by this feature.
+     * AC-8: an account created without touching Appearance reads back the
+     * defaults. V127 (AC-127-01): the colour mode is Light.
      */
     @Test
     void aNewAccountReadsBackTheDocumentedDefaults() throws Exception {
@@ -52,8 +52,8 @@ class AppearancePreferenceFlowTests {
 
         readAppearance(token)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.themePreset").value("FLUENT_SYSTEM"))
-                .andExpect(jsonPath(MODE).value("SYSTEM"))
+                .andExpect(jsonPath("$.themePreset").value("FLUENT_LIGHT"))
+                .andExpect(jsonPath(MODE).value("LIGHT"))
                 .andExpect(jsonPath(ACCENT).value("BLUE"))
                 .andExpect(jsonPath("$.uiDensity").value("COMFORTABLE"))
                 .andExpect(jsonPath(FONT_SIZE).value("MEDIUM"))
