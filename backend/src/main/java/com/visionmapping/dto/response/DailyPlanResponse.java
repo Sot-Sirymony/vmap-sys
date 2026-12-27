@@ -127,11 +127,14 @@ public record DailyPlanResponse(
             // V52 (FR-52-06): what Undo puts back after a tick.
             java.math.BigDecimal progressPercent,
             // V55: the row's extra facts; null on a done item.
-            Details details
+            Details details,
+            // V112 (FR-112-17): the goal, so Catch up can group late items.
+            Long goalId,
+            String goalTitle
     ) {
 
         public Item withDetails(Details next) {
-            return new Item(kind, id, code, title, owner, priority, dueDate, status, overdue, dreamId, dreamTitle, progressPercent, next);
+            return new Item(kind, id, code, title, owner, priority, dueDate, status, overdue, dreamId, dreamTitle, progressPercent, next, goalId, goalTitle);
         }
     }
 }

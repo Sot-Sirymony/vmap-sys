@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useRef } from 'react';
+import { useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import { DreamsIcon } from '../components/common/concept-icons';
 import { useNavigate, useSearchParams } from 'react-router';
 import { listDreams } from '../api/dreamApi';
@@ -25,6 +25,8 @@ import type { QuickFilter } from '../components/vision-map/tree/treeModel';
 import { useAuth } from '../context/AuthContext';
 import { useTimelineMarkers } from '../hooks/useTimelineMarkers';
 import { useTimelineActions } from '../hooks/useTimelineActions';
+import { rowTarget, useMoveWindow } from '../components/move/useMoveWindow';
+import type { TimelineRow } from '../utils/timeline';
 import { useTimelineReschedule } from '../hooks/useTimelineReschedule';
 import { tr } from '../i18n/translate';
 import type { Dream, Goal, TaskItem, VisionArea, VisionStep } from '../types/vision';
@@ -154,6 +156,8 @@ export function VisionTimelinePage() {
 
   const markers = useTimelineMarkers(token, shownDreams, goals, steps, tasks);
   const reschedule = useTimelineReschedule(token, steps, tasks, load, { goals, dreams });
+  const mover = useMoveWindow(token, load);
+  const moveRow = useCallback((row: TimelineRow) => mover.open(rowTarget(row)), [mover.open]);
   // FR-49-12: goals, steps and tasks open in the record drawer, here on the Timeline.
   const drawer = usePlanRecordDrawer(() => void load());
   const timelineActions = useTimelineActions({ token, steps, goals, dreams, onChanged: load });
@@ -266,6 +270,7 @@ export function VisionTimelinePage() {
           printable
           onOpen={(target) => openRow(target.kind, target.id)}
           onReschedule={reschedule}
+          onMoveDates={moveRow}
           work={work}
           onQuickAdd={timelineActions.addChild}
           onArchive={timelineActions.archive}
@@ -274,6 +279,7 @@ export function VisionTimelinePage() {
       )}
       {timelineActions.dialogs}
       {drawer.drawer}
+      {mover.window}
     </PageSection>
   );
 }
