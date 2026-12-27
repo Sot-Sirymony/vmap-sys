@@ -31,8 +31,6 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
----
-
 ## 106.0.0 — Getting help from other people (built; Khmer review and UAT to do)
 
 Implements [BRD 106](BRD%20Sprint%202/BRD_VMS_v106.md) phases 2 to 4, with the recommended choice for each of
