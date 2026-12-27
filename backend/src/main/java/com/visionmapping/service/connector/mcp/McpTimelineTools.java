@@ -29,7 +29,11 @@ import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.exception.ResourceNotFoundException;
 import com.visionmapping.exception.StateConflictException;
 import com.visionmapping.repository.ConnectorPreviewRepository;
+import com.visionmapping.dto.request.DateMoveRequests;
+import com.visionmapping.dto.response.DateMoveResponse;
+import com.visionmapping.entity.enums.MoveKind;
 import com.visionmapping.service.DreamService;
+import com.visionmapping.service.MoveDatesService;
 import com.visionmapping.service.GoalService;
 import com.visionmapping.service.TaskItemService;
 import com.visionmapping.service.VisionStepService;
@@ -101,13 +105,15 @@ public class McpTimelineTools implements McpToolProvider {
     private final McpCatalog catalog;
     private final DreamService dreams;
     private final ObjectProvider<McpBatches> batches;
+    private final ObjectProvider<MoveDatesService> moveDates;
 
     @SuppressWarnings("java:S107")
     public McpTimelineTools(McpSupport support, McpPlanOps ops, GoalService goals, VisionStepService steps,
                             TaskItemService tasks, ConnectorPreviewRepository previews, EntityLookup lookup,
                             PlatformTransactionManager transactionManager, McpCatalog catalog, DreamService dreams,
-                            ObjectProvider<McpBatches> batches) {
+                            ObjectProvider<McpBatches> batches, ObjectProvider<MoveDatesService> moveDates) {
         this.batches = batches;
+        this.moveDates = moveDates;
         this.catalog = catalog;
         this.dreams = dreams;
         this.support = support;
@@ -212,8 +218,14 @@ public class McpTimelineTools implements McpToolProvider {
         if (root.kind() != McpKind.DREAM && root.kind() != McpKind.GOAL && root.kind() != McpKind.STEP) {
             throw new McpToolException("Give a dream, goal or step code.");
         }
-        List<ObjectNode> planned = new ArrayList<>();
-        collectShift(root.kind(), root.record(), days, planned);
+        // V112 (FR-112-08): the same rules as the app, so finished items keep their dates.
+        List<ObjectNode> planned = moveDates.getObject().preview(new DateMoveRequests.Move(MoveKind.valueOf(root.kind().name()),
+                        support.records().id(root.record()), true, days, null, false, false, List.of(), List.of()))
+                .items().stream().map(this::shifted).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+        // Earlier moves save children first, so no parent is ever saved before its child.
+        if (days < 0) {
+            java.util.Collections.reverse(planned);
+        }
         if (planned.isEmpty()) {
             throw new McpToolException("Nothing under " + support.records().code(root.record()) + " has a date to move.");
         }
@@ -224,30 +236,17 @@ public class McpTimelineTools implements McpToolProvider {
         return planned;
     }
 
-    private void collectShift(McpKind kind, Object record, int days, List<ObjectNode> planned) {
-        JsonNode node = support.merge().tree(record);
-        String endField = kind == McpKind.TASK ? "dueDate" : "targetDate";
+    private ObjectNode shifted(DateMoveResponse.MovedItem item) {
+        McpKind kind = McpKind.valueOf(item.kind().name());
         ObjectNode change = JsonNodeFactory.instance.objectNode();
-        change.put(ITEM, support.records().code(record));
-        shifted(node, "startDate", days).ifPresent(date -> change.put(START, date));
-        shifted(node, endField, days).ifPresent(date -> change.put(kind == McpKind.TASK ? DUE : TARGET, date));
-        if (change.size() > 1) {
-            planned.add(normalize(change));
+        change.put(ITEM, support.records().code(support.records().get(kind, item.id())));
+        if (item.toStart() != null) {
+            change.put(START, item.toStart().toString());
         }
-        McpKind child = McpPlanOps.childKind(kind);
-        if (child != null) {
-            for (Object each : ops.children(kind, support.records().id(record))) {
-                collectShift(child, each, days, planned);
-            }
+        if (item.toEnd() != null) {
+            change.put(kind == McpKind.TASK ? DUE : TARGET, item.toEnd().toString());
         }
-    }
-
-    private static java.util.Optional<String> shifted(JsonNode node, String field, int days) {
-        JsonNode value = node.get(field);
-        if (value == null || value.isNull()) {
-            return java.util.Optional.empty();
-        }
-        return java.util.Optional.of(LocalDate.parse(value.asString("")).plusDays(days).toString());
+        return normalize(change);
     }
 
     private ObjectNode normalize(JsonNode change) {

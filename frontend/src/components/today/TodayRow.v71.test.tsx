@@ -1,7 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
+import { expectErrorInDialog } from '../../test/dialogErrors';
 import type { DailyPlanItem } from '../../types/vision';
 import { TodayRow } from './TodayRow';
 
@@ -40,5 +41,19 @@ describe('stuck actions on Today (V71, FR-71-14)', () => {
   it('shows no stuck actions on a task that is not blocked', () => {
     renderRow({ ...blocked, status: 'IN_PROGRESS' }, { group: 'focus' });
     expect(screen.queryByTestId('stuck-actions')).not.toBeInTheDocument();
+  });
+});
+
+describe('the date box kept where the Move dates window is not (V94, FR-94-40)', () => {
+  it('shows a refused date in the box and keeps what was typed', async () => {
+    renderRow(blocked, { moveOnly: true, onMoveInDialog: () => Promise.reject(new Error('The server said no.')) });
+    await userEvent.click(screen.getByRole('button', { name: /actions for Book the venue/i }));
+    await userEvent.click(screen.getByRole('menuitem', { name: /pick a date/ }));
+    fireEvent.change(screen.getByLabelText('New date'), { target: { value: '2027-01-08' } });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Move' }));
+
+    await expectErrorInDialog('The server said no.');
+    expect(screen.getByLabelText('New date')).toHaveValue('2027-01-08');
   });
 });

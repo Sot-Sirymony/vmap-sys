@@ -2406,6 +2406,28 @@ boolean `solidSurfaces` (default `false`) is saved and returned: the Glass or So
   language of the report. `language` in the answer stays the language of the report, and what the sender wrote is not
   translated. Any other value answers 400.
 
+## Moving dates (V112)
+
+All dates are `yyyy-MM-dd`. Kinds are `DREAM`, `GOAL`, `STEP` and `TASK`. Only the signed-in person's own active records
+can be named; anything else answers 404.
+
+| Call | Does |
+|---|---|
+| `POST /api/v1/date-moves/preview` | Shows what a move would change; saves nothing |
+| `POST /api/v1/date-moves` | Saves the same move in one transaction |
+| `POST /api/v1/date-moves/dates` | Sets several dates (`items: [{kind, id, startDate?, endDate}]`), all or none |
+| `POST /api/v1/date-moves/undo` | Takes back a save with its `undoToken` |
+
+A move: `{kind, itemId, withChildren, days | toDate, anchorItem, onlyLate, include: [{kind, id}], extend: [{kind, id}]}`.
+With `toDate`, the item's own end date lands there when `anchorItem`, else the first open date of what moves does.
+
+The answer has `saved`, `days`, `lastDay`, `items` (old and new dates), `leftOut` (`FINISHED`, `NO_DATE`, `NOT_LATE`),
+`conflicts`, `commitmentStartDate` and, once saved, `undoToken`. A `blocking` conflict (the moved parent would end before
+its child) means nothing was saved: answer it with `include` or `extend`, or choose other days. A conflict that is not
+blocking is a child ending after its parent, which is allowed. A parent with a fixed schedule is never changed.
+
+Undo answers `{restored, kept}`; `kept` lists records whose date was changed after the move and was therefore left.
+
 ## Getting help from other people (V106)
 
 | Call | What it does |

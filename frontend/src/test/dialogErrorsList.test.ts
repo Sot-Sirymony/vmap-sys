@@ -28,6 +28,7 @@ const TESTED: Record<string, string> = {
   'components/excel/UndoImport.tsx': 'pages/ImportExportPage.test.tsx',
   'components/growth/LifeAreaSelect.tsx': GROUPS,
   'components/inner-blockers/InnerBlockerList.tsx': GROUPS,
+  'components/move/MoveDatesDialog.tsx': GROUPS,
   'components/plan-builder/DatePreview.tsx': 'components/plan-builder/PlanBuilderV76When.test.tsx',
   'components/plan-builder/UndoLastAdd.tsx': GROUPS,
   'components/record-detail/BlockerReasonDialog.tsx': 'components/record-detail/RecordDetail.test.tsx',
@@ -38,7 +39,7 @@ const TESTED: Record<string, string> = {
   'components/security/BehaviourCheckCard.tsx': GROUPS,
   'components/streamline/StreamlineGround.tsx': GROUPS,
   'components/today/HabitsBlock.tsx': GROUPS,
-  'components/today/TodayRow.tsx': GROUPS,
+  'components/today/TodayRow.tsx': 'components/today/TodayRow.v71.test.tsx',
   'components/vision-map/PlanShareCard.tsx': 'pages/sharingV108.test.tsx',
   'components/vision-map/timeline/MoveWholeDialog.tsx': 'components/vision-map/VisionMapTimeline.v49.test.tsx',
   'components/vision-map/tree/TreeSelectionBar.tsx': 'components/vision-map/VisionMapTree.flows.test.tsx',
@@ -134,7 +135,7 @@ describe('every dialog says where its errors go (V94, FR-94-40)', () => {
     expect(read(test)).toMatch(/expectErrorInDialog\(|refusedFields\(/);
     if (test === PAGES || test === GROUPS) {
       const name = file.split('/').at(-1)!.replace('.tsx', '');
-      const opened = { FinaliseCheckDialog: 'SavedReportPage', MoveToSeriesDialog: 'SavedReportPage', UndoLastAdd: 'useLastPlanNotice', HabitsBlock: 'TodayPage', TodayRow: 'TodayPage', CohortRow: 'CohortsPage' }[name] ?? name;
+      const opened = { FinaliseCheckDialog: 'SavedReportPage', MoveToSeriesDialog: 'SavedReportPage', UndoLastAdd: 'useLastPlanNotice', HabitsBlock: 'TodayPage', MoveDatesDialog: 'TodayPage', CohortRow: 'CohortsPage' }[name] ?? name;
       expect(read(test)).toContain(opened);
     }
   });
