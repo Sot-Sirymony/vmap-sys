@@ -2405,3 +2405,14 @@ boolean `solidSurfaces` (default `false`) is saved and returned: the Glass or So
 - `GET /api/public/reports/{token}?language=en|km`: optional. The sentences VMS writes come in that language; without it, in the
   language of the report. `language` in the answer stays the language of the report, and what the sender wrote is not
   translated. Any other value answers 400.
+
+## People and resources who can help (V109)
+
+All additions are optional; without them the answers are as before.
+
+| Request | Choice | Meaning |
+|---|---|---|
+| `GET /api/v1/helpers` | `resourcesOnly=true` | Leaves people and organizations out |
+| `GET /api/v1/helpers/summary` | `resourcesOnly=true` | Counts no people or organizations |
+| `GET /api/v1/helpers/summary` | `includeArchived=true` | Counts archived helpers too |
+| `GET /api/v1/partners` | `helpsWith=MONEY` | Only people whose helper is for this kind of obstacle |

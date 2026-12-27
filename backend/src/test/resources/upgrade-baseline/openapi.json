@@ -19680,6 +19680,14 @@
             "type" : "integer",
             "format" : "int64"
           }
+        }, {
+          "name" : "helpsWith",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ]
+          }
         } ],
         "responses" : {
           "200" : {
@@ -21763,6 +21771,14 @@
           "required" : false,
           "schema" : {
             "type" : "string"
+          }
+        }, {
+          "name" : "resourcesOnly",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
           }
         } ],
         "responses" : {
@@ -46679,8 +46695,25 @@
     "/api/v1/helpers/summary" : {
       "get" : {
         "tags" : [ "Helpers" ],
-        "summary" : "Count active helpers in each category",
+        "summary" : "Count helpers in each category, optionally resources only",
         "operationId" : "summary_3",
+        "parameters" : [ {
+          "name" : "includeArchived",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "name" : "resourcesOnly",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
         "responses" : {
           "200" : {
             "description" : "OK",

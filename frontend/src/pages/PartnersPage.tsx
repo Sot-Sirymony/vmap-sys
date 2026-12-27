@@ -50,11 +50,12 @@ import { keepPageInList, serverSort, useListAddress } from '../hooks/useListAddr
 import { } from 'react-router';
 import type { Dream, Goal, Helper, IdealPartnerProfile, Partner, PartnerRequest, PartnerStatus, PartnerSupportType, TaskItem, VisionArea, VisionStep, WorkStyleArchetype } from '../types/vision';
 import { idOf, oneOf } from '../utils/listFilters';
-import { partnerStatusLabels, partnerSupportTypeLabels } from '../utils/enumLabels';
+import { obstacleTypeLabels, partnerStatusLabels, partnerSupportTypeLabels } from '../utils/enumLabels';
 import { personHelpStatus } from '../components/who-can-help/personHelpStatus';
 import { tr } from '../i18n/translate';
 import { fieldFailure } from '../utils/formErrors';
 import { SectionShell } from '../components/who-can-help/SectionShell';
+import { BOARD_SIZE, BoardCapNote } from '../components/common/BoardCapNote';
 
 /** The columns the server can sort partners by. */
 const SORTABLE = ['name', 'supportType'];
@@ -79,8 +80,8 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
   // straight into a status-filtered view, and a filtered list stays shareable
   // and bookmarkable. Search and the filters both run on the server, so they
   // span every page, not just the loaded one.
-  const list = useListAddress({ dreamId: idOf(dreams), supportType: oneOf(partnerSupportTypeLabels), status: oneOf(partnerStatusLabels) });
-  const { dreamId: filterDreamId, supportType: filterSupportType, status: filterStatus } = list.filters;
+  const list = useListAddress({ dreamId: idOf(dreams), supportType: oneOf(partnerSupportTypeLabels), status: oneOf(partnerStatusLabels), helpsWith: oneOf(obstacleTypeLabels) });
+  const { dreamId: filterDreamId, supportType: filterSupportType, status: filterStatus, helpsWith: filterHelpsWith } = list.filters;
   const { page } = list.table;
   const sort = serverSort(list.table, SORTABLE);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
@@ -89,13 +90,12 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
     token,
     entityLabel: 'partners',
     list: async (currentToken, includeArchived) => {
-      const result = await listPartners(currentToken, page, rowsPerPage, includeArchived, sort, list.settledSearch, {
-        supportType: filterSupportType,
-        status: filterStatus,
-        dreamId: filterDreamId,
-      });
+      // V109 (FR-109-01): the board holds every match, whatever page of the table was open.
+      const board = viewMode === 'board';
+      const result = await listPartners(currentToken, board ? 0 : page, board ? BOARD_SIZE : rowsPerPage, includeArchived, sort,
+        list.settledSearch, { supportType: filterSupportType, status: filterStatus, dreamId: filterDreamId, helpsWith: filterHelpsWith || undefined });
       setTotalRows(result.totalElements);
-      keepPageInList(list.table, result.totalElements, rowsPerPage);
+      if (!board) keepPageInList(list.table, result.totalElements, rowsPerPage);
       return result.content;
     },
     create: createPartner,
@@ -230,7 +230,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
     );
     void listIdealPartnerProfiles(token).then(setProfiles);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, page, rowsPerPage, sort, list.settledSearch, filterSupportType, filterStatus, filterDreamId]);
+  }, [token, page, rowsPerPage, sort, list.settledSearch, filterSupportType, filterStatus, filterDreamId, filterHelpsWith, viewMode]);
 
   // V120 (FR-120-05): a person added from "Who can help".
   useEffect(() => {
@@ -440,6 +440,8 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
           { key: 'dreamId', label: tr('Dream'), kind: 'choice', options: optionsFromEntities(dreams, (dream) => dream.title) },
           { key: 'status', label: tr('Status'), kind: 'choice', options: optionsFromLabels(partnerStatusLabels) },
           { key: 'supportType', label: tr('Support Type'), kind: 'choice', options: optionsFromLabels(partnerSupportTypeLabels) },
+          // V109 (FR-109-04): the kind of obstacle a person helps with, through their helper.
+          { key: 'helpsWith', label: tr('Helps with'), kind: 'choice', options: optionsFromLabels(obstacleTypeLabels) },
         ]}
         view={<ViewToggle value={viewMode} onChange={setViewMode} label={tr('Partner view')} />}
       />
@@ -454,7 +456,8 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
       )}
       {showFirstRun && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       {!showFirstRun && viewMode === 'board' && (
-        // Partners are server-paged, so the board shows the currently loaded page.
+        <>
+        <BoardCapNote shown={crud.items.length} total={totalRows} />
         <StatusBoard
           boardKey="partners"
           items={crud.items}
@@ -475,6 +478,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
           )}
           cardActions={(partner) => renderPartnerActions(partner)}
         />
+        </>
       )}
       {!showFirstRun && viewMode === 'list' && (
       <Card>

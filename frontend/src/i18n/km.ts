@@ -9001,4 +9001,12 @@ export const km: Record<string, string> = {
   '{type} review questions': 'សំណួរសម្រាប់ការពិនិត្យ{type}',
   // V112 (FR-112-07): a typed year that is a slip (draft for the Khmer reviewer).
   'Check the year.': 'សូមពិនិត្យឆ្នាំ។',
+  // V109 (BRD V109): people and resources who can help (docs/km-review-v109.csv).
+  'Showing {shown} of {total}. Filter to see the rest.': 'កំពុងបង្ហាញ {shown} ក្នុងចំណោម {total}។ សូមប្រើតម្រងដើម្បីមើលអ្វីដែលនៅសល់។',
+  'No resources yet': 'មិនទាន់មានធនធានទេ',
+  'Add your first resource': 'បន្ថែមធនធានដំបូងរបស់អ្នក',
+  'No resources here yet. Add one, or add them from an obstacle.': 'មិនទាន់មានធនធាននៅទីនេះទេ។ បន្ថែមមួយ ឬបន្ថែមពីឧបសគ្គ។',
+  'No resources for {kind} yet.': 'មិនទាន់មានធនធានសម្រាប់ {kind} ទេ។',
+  '1 person helps with this': 'មនុស្ស ១ នាក់ជួយរឿងនេះ',
+  '{count} people help with this': 'មនុស្ស {count} នាក់ជួយរឿងនេះ',
 };

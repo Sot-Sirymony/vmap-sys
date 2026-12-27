@@ -2535,3 +2535,10 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
 - While a report is in progress you can take a **draft copy**. Links and your coach need a final report.
 - Copy a new link before you press **Done**: it is shown only once. **Stop** asks first, and a stopped link never opens again.
 - Someone who opens your report reads it in the language of the report and can change it at the top.
+
+## Who can help: finding the right one (V109)
+
+- The **board** of People and of Requests shows everything that matches, not one page of the list. With more than 200
+  records it says so; use the filters to see the rest.
+- The numbers under **Helps with** on **Resources** count resources only. When only people help with a category, the
+  page says so and links to them.
