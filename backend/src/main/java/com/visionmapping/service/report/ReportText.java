@@ -39,7 +39,7 @@ public final class ReportText {
         ISSUE_BLOCKED, ISSUE_OVERDUE_BY, ISSUE_NO_OWNER, ISSUE_NO_DUE_DATE, NEXT_TASK_MARK, NO_BLOCKERS,
         HEALTH_RED, HEALTH_AMBER, HEALTH_GREEN, HEALTH_DONE, PAGE_OF,
         DECK_DEFAULT_TITLE, DECK_PREPARED_BY, SLIDE_SUMMARY, SLIDE_PROGRESS, SLIDE_PRIORITIES, SLIDE_BLOCKERS, SLIDE_OVERDUE,
-        SLIDE_NEXT, SLIDE_SUPPORT, SENTENCE_HEALTH, SENTENCE_OVERDUE, SENTENCE_NOTHING_OVERDUE, SENTENCE_SUPPORT,
+        SLIDE_NEXT, SLIDE_SUPPORT, SENTENCE_OVERDUE, SENTENCE_NOTHING_OVERDUE, SENTENCE_SUPPORT,
         SENTENCE_NO_SUPPORT, TASKS_COMPLETED_OF, MORE_IN_EXCEL, NO_GOALS, NO_OVERDUE, NO_NEXT_ACTIONS, DUE_SOON_ITEMS,
         NONE_DUE_SOON, OWNER, DAYS_OVERDUE, DUE, WHY, GAP_NEEDS_HELP, NOTES_SUMMARY, NOTES_PROGRESS, NOTES_PRIORITIES,
         NOTES_BLOCKERS, NOTES_OVERDUE, NOTES_NEXT, NOTES_SUPPORT, NOTES_TITLE,
@@ -60,6 +60,8 @@ public final class ReportText {
         CHANGE_GOAL_WORSE, CHANGE_DUE_LATER, CHANGE_NEW_BLOCKER, CHANGE_BLOCKER_CLOSED, CHANGE_GOAL_BETTER, CHANGE_TASK_COMPLETED,
         GOAL_CHANGES, WHAT_CHANGED, NOTES_HIGHLIGHTS, NOTES_CHANGES, NOTES_GOAL_NOTES, YOUR_WORDS, POINTS,
         // V19 phase 4
+        // V125
+        HEADLINE_SOME, HEADLINE_AND, HEADLINE_ALL, HEADLINE_ONE, HEADLINE_END, WORD_GOAL, WORD_GOALS, WORD_OPEN_GOAL, WORD_OPEN_GOALS,
         PDF_STATUS_FINAL, PDF_STATUS_DRAFT, PDF_STATUS_LIVE, PDF_PAGE, PDF_NO_LONGER_SHARED,
         // V38.5: the helpers on each blocker
         HELPERS, NO_HELPER_YET, BLOCKERS_WITHOUT_HELPER
@@ -132,8 +134,16 @@ public final class ReportText {
         put(Key.SLIDE_OVERDUE, "Overdue items", "ធាតុហួសកំណត់");
         put(Key.SLIDE_NEXT, "Next actions", "សកម្មភាពបន្ទាប់");
         put(Key.SLIDE_SUPPORT, "Decisions and support needed", "ការសម្រេចចិត្ត និងជំនួយដែលត្រូវការ");
-        put(Key.SENTENCE_HEALTH, "%d goal(s) on track, %d at risk, %d off track, %d done.",
-                "គោលដៅ %d តាមផែនការ %d មានហានិភ័យ %d ខុសផ្លូវ %d រួចរាល់។");
+        // V125 (FR-125-06): the headline. The order of the words differs, so the values have numbers.
+        put(Key.HEADLINE_SOME, "%1$d of %2$d %3$s %4$s %5$s", "%3$s %1$d ក្នុងចំណោម %2$d %5$s");
+        put(Key.HEADLINE_AND, ", %1$d %2$s %3$s", " និង %1$d %3$s");
+        put(Key.HEADLINE_ALL, "All %1$d %2$s are %3$s", "%2$sទាំង %1$d %3$s");
+        put(Key.HEADLINE_ONE, "The %1$s is %2$s", "%1$s%2$s");
+        put(Key.HEADLINE_END, "%s.", "%s។");
+        put(Key.WORD_GOAL, "goal", "គោលដៅ");
+        put(Key.WORD_GOALS, "goals", "គោលដៅ");
+        put(Key.WORD_OPEN_GOAL, "open goal", "គោលដៅនៅបើក");
+        put(Key.WORD_OPEN_GOALS, "open goals", "គោលដៅនៅបើក");
         put(Key.SENTENCE_OVERDUE, "%d task(s) overdue.", "កិច្ចការ %d ហួសកំណត់។");
         put(Key.SENTENCE_NOTHING_OVERDUE, "Nothing is overdue.", "គ្មានអ្វីហួសកំណត់ទេ។");
         put(Key.SENTENCE_SUPPORT, "%d item(s) need a decision or support.", "ធាតុ %d ត្រូវការការសម្រេចចិត្ត ឬជំនួយ។");

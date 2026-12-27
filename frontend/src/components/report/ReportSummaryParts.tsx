@@ -4,16 +4,14 @@
  */
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import CardHeader from '@mui/material/CardHeader';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import {
-  ArrowDown, ArrowUp, CircleCheck, CircleDashed, CircleX, ListChecks, Minus, TriangleAlert, type LucideIcon,
+  ArrowDown, ArrowUp, ChartColumn, CircleCheck, CircleDashed, CircleX, ListChecks, Minus, TriangleAlert, type LucideIcon,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import './health.css';
+import './report.css';
 import { Link } from 'react-router';
 import type { ManagementReport, Priority, ReportHealth, ReportHealthReason } from '../../types/vision';
 import {
@@ -25,11 +23,12 @@ import { Button } from '../common/Button';
 import { ReportChartCard } from './ReportCharts';
 import { surface } from '../../design/surface';
 import { priorityLabels } from '../../utils/enumLabels';
+import { formatDateRange } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
 
 /** V125 FR-125-36: the icon and colours of each health, the same in badges, the table and the bars. */
-const HEALTH_LOOK: Record<ReportHealth, { icon: LucideIcon; bg: string; fg: string; fill: string }> = {
+export const HEALTH_LOOK: Record<ReportHealth, { icon: LucideIcon; bg: string; fg: string; fill: string }> = {
   RED: { icon: CircleX, bg: 'var(--health-off-bg)', fg: 'var(--health-off-fg)', fill: 'var(--health-off)' },
   AMBER: { icon: TriangleAlert, bg: 'var(--health-risk-bg)', fg: 'var(--health-risk-fg)', fill: 'var(--health-risk)' },
   DONE_OPEN_WORK: { icon: CircleDashed, bg: 'var(--health-open-bg)', fg: 'var(--health-open-fg)', fill: 'var(--health-open)' },
@@ -70,47 +69,66 @@ export function HealthWithReasons({ health, reasons }: Readonly<{ health: Report
   );
 }
 
+/** V125: the title of a report card, with what belongs to it at the right end. */
+export function ReportCardHead({ title, line, children }: Readonly<{ title: string; line?: string; children?: ReactNode }>) {
+  return (
+    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 1 }}>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography component="h3" sx={{ fontSize: 'var(--font-body)', fontWeight: 600, m: 0 }}>{title}</Typography>
+        {line && <Typography component="p" sx={{ fontSize: 'var(--font-meta)', color: 'var(--text-secondary)', m: 0 }}>{line}</Typography>}
+      </Box>
+      {children}
+    </Box>
+  );
+}
+
 /**
- * V19 RM-FR-07 to RM-FR-09: what happened in the period, next to the as-of
- * figures, with a note when a figure cannot cover a past period.
+ * V19 RM-FR-07 to RM-FR-09, V125 FR-125-21, FR-125-22: what happened in the period, named after it, with a note when a
+ * figure cannot cover a past period, and the button that opens the charts below.
  */
-export function PeriodCard({ report }: Readonly<{ report: ManagementReport }>) {
+export function PeriodCard({ report, chartsOpen, onCharts }: Readonly<{ report: ManagementReport; chartsOpen: boolean; onCharts: () => void }>) {
   const { period, periodFigures: figures } = report;
+  const gained = Number(figures.progressGained);
   const items = [
     { label: tr('Tasks completed'), value: figures.tasksCompleted },
-    { label: tr('Progress gained'), value: tr('+{points} points', { points: figures.progressGained }) },
+    { label: tr('Progress gained'), value: tr('+{points} points', { points: figures.progressGained }), good: gained > 0 },
     { label: tr('Blockers opened'), value: figures.blockersOpened },
     { label: tr('Blockers closed'), value: figures.blockersClosed },
     { label: tr('Tasks that became overdue'), value: figures.tasksBecameOverdue },
   ];
+  const dates = formatDateRange(period.from, period.to);
   return (
-    <Card component="section" aria-label={tr('This period')}>
-      <CardHeader
-        title={tr('This period: {period}', { period: periodLabel(period) })}
-        titleTypographyProps={{ variant: 'subtitle1', component: 'h3', fontWeight: 600 }}
-        subheader={tr('{from} to {to}', { from: reportDate(period.from), to: reportDate(period.to) })}
-      />
-      <CardContent sx={{ pt: 0, display: 'grid', gap: 1.5 }}>
-        <Box component="dl" sx={{ m: 0, display: 'grid', gap: 2, gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(5, 1fr)' } }}>
-          {items.map((item) => (
-            <Box key={item.label}>
-              <Typography component="dt" variant="caption" color="text.secondary">{item.label}</Typography>
-              <Typography component="dd" variant="h6" sx={{ m: 0 }}>{item.value}</Typography>
-            </Box>
-          ))}
+    <Box component="section" aria-label={tr('This period')} className="report-block" sx={surface('card')}>
+      <ReportCardHead title={period.kind === 'CUSTOM' ? dates : `${periodLabel(period)} · ${dates}`}>
+        <Box className="no-print">
+          <Button variant="secondary" aria-expanded={chartsOpen} aria-controls={chartsOpen ? 'report-charts' : undefined} onClick={onCharts}
+            startIcon={<ChartColumn size={ICON_SIZE.control} aria-hidden="true" />}>
+            {chartsOpen ? tr('Hide charts') : tr('Charts')}
+          </Button>
         </Box>
-        {period.statusAsOfToday && (
-          <Alert severity="info">
-            {tr('Status figures are as of today; period figures cover {from} to {to}.', { from: reportDate(period.from), to: reportDate(period.to) })}
-          </Alert>
-        )}
-        {period.closedBeforeRecording && (
-          <Typography variant="caption" color="text.secondary">
-            {tr('This period starts before the app recorded when blockers were closed, so older ones count on the day they were last changed.')}
-          </Typography>
-        )}
-      </CardContent>
-    </Card>
+      </ReportCardHead>
+      <dl className="report-period">
+        {items.map((item) => (
+          <div key={item.label}>
+            <Typography component="dt" sx={{ fontSize: 'var(--font-meta)', color: 'var(--text-secondary)' }}>{item.label}</Typography>
+            <Typography component="dd" sx={{ m: 0, fontSize: 'var(--font-title-panel)', fontWeight: 700, fontVariantNumeric: 'tabular-nums',
+              color: item.good ? 'var(--health-on-fg)' : 'inherit' }}>
+              {item.value}
+            </Typography>
+          </div>
+        ))}
+      </dl>
+      {period.statusAsOfToday && (
+        <Alert severity="info" sx={{ mt: 1.5 }}>
+          {tr('Status figures are as of today; period figures cover {from} to {to}.', { from: reportDate(period.from), to: reportDate(period.to) })}
+        </Alert>
+      )}
+      {period.closedBeforeRecording && (
+        <Typography component="p" sx={{ m: 0, mt: 1, fontSize: 'var(--font-meta)', color: 'var(--text-secondary)' }}>
+          {tr('This period starts before the app recorded when blockers were closed, so older ones count on the day they were last changed.')}
+        </Typography>
+      )}
+    </Box>
   );
 }
 
@@ -142,14 +160,21 @@ export const visuallyHidden = {
  * first, up to 15 lines and "and N more" opening the Details tab. Goals no
  * longer in the report are listed with why, when known (RM-FR-34).
  */
-export function WhatChangedCard({ comparison, onShowDetails }: Readonly<{ comparison: ReportComparison; onShowDetails?: () => void }>) {
+export function WhatChangedCard({ comparison, onShowDetails, chooser }: Readonly<{
+  comparison: ReportComparison;
+  onShowDetails?: () => void;
+  /** V125 FR-125-20: Compare with, in the card's head while a comparison is on. */
+  chooser?: ReactNode;
+}>) {
   const shown = comparison.changes.slice(0, MAX_CHANGES_SHOWN);
   const more = comparison.totalChanges - shown.length;
   return (
-    <Card component="section" aria-label={tr('What changed')}>
-      <CardHeader title={tr('What changed')} titleTypographyProps={{ variant: 'subtitle1', component: 'h3', fontWeight: 600 }}
-        subheader={tr('Since {name} ({code}), figures fixed on {date}', { name: comparison.name, code: comparison.code, date: reportDate(comparison.asOf) })} />
-      <CardContent sx={{ pt: 0, display: 'grid', gap: 1.5 }}>
+    <Box component="section" aria-label={tr('What changed')} className="report-block" sx={surface('card')}>
+      <ReportCardHead title={tr('What changed')}
+        line={tr('Since {name} ({code}), figures fixed on {date}', { name: comparison.name, code: comparison.code, date: reportDate(comparison.asOf) })}>
+        {chooser && <div className="no-print">{chooser}</div>}
+      </ReportCardHead>
+      <Box sx={{ display: 'grid', gap: 1.5 }}>
         {shown.length === 0 ? (
           <Typography variant="body2">{tr('Nothing changed since the compared report.')}</Typography>
         ) : (
@@ -194,8 +219,8 @@ export function WhatChangedCard({ comparison, onShowDetails }: Readonly<{ compar
             </Box>
           </Box>
         )}
-      </CardContent>
-    </Card>
+      </Box>
+    </Box>
   );
 }
 
@@ -207,34 +232,6 @@ const PRIORITY_ORDER: readonly Priority[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'
 const PRIORITY_FILL: Record<Priority, string> = {
   CRITICAL: 'var(--st-declined)', HIGH: 'var(--st-declined)', MEDIUM: 'var(--st-blocked)', LOW: 'var(--primary)',
 };
-
-const valueColor = { red: 'var(--st-declined-fg)', amber: 'var(--st-blocked-fg)', green: 'var(--st-done-fg)' } as const;
-
-/**
- * One KPI tile (prototype "tile"): label, big value, a sub line, and for tiles
- * that open a filtered list, a "View … →" hint; the whole tile is the link.
- */
-export function SummaryTile({ label, value, valueLabel, sub, tone, to, hint, extra }: Readonly<{
-  label: string; value: ReactNode; valueLabel?: string; sub?: ReactNode; tone?: keyof typeof valueColor; to?: string; hint?: string; extra?: ReactNode;
-}>) {
-  const body = (
-    <>
-      <Typography component="span" sx={{ fontSize: 'var(--font-meta)', color: 'var(--text-secondary)', fontWeight: 500 }}>{label}</Typography>
-      <Typography component="span" sx={{ fontSize: 'var(--font-title-page)', fontWeight: 700, lineHeight: 1.2, fontVariantNumeric: 'tabular-nums', color: tone ? valueColor[tone] : 'inherit' }}>
-        {valueLabel ? <><span aria-hidden="true">{value}</span><Box component="span" sx={visuallyHidden}>{valueLabel}</Box></> : value}
-      </Typography>
-      {sub && <Typography component="span" sx={{ fontSize: 'var(--font-caption)', color: 'var(--text-secondary)' }}>{sub}</Typography>}
-      {extra}
-      {to && hint && (
-        <Typography component="span" sx={{ fontSize: 'var(--font-caption)', color: 'var(--primary)', fontWeight: 600, mt: 'auto' }}>
-          {hint} <span aria-hidden="true">→</span>
-        </Typography>
-      )}
-    </>
-  );
-  const tileSx = { ...surface('card', { interactive: Boolean(to) }), display: 'flex', flexDirection: 'column', gap: 0.75, color: 'inherit', textDecoration: 'none' };
-  return to ? <Box component={Link} to={to} sx={tileSx}>{body}</Box> : <Box sx={tileSx}>{body}</Box>;
-}
 
 /** A labelled bar row (prototype "bar-row"); the colour repeats what the text already says. */
 function BarRow({ label, value, percent, fill }: Readonly<{ label: ReactNode; value: ReactNode; percent: number; fill: string }>) {
@@ -302,26 +299,42 @@ export function PriorityBars({ report }: Readonly<{ report: ManagementReport }>)
 }
 
 const listItemSx = {
-  display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5, py: 1.5,
+  display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5, py: 1,
   borderBottom: '1px solid var(--divider)', '&:last-of-type': { borderBottom: 'none', pb: 0 },
 } as const;
 
-/** Prototype "Goal health": each goal with why, and its health as a pill (MR-FR-11, RM-FR-01). */
-export function GoalHealthList({ goals, action }: Readonly<{ goals: ReportGoal[]; action?: ReactNode }>) {
+/** V125 FR-125-14, FR-125-17: this many rows show; the rest is one press away. */
+const SHOWN_AT_FIRST = 5;
+
+const cardLinkSx = {
+  font: 'inherit', fontSize: 'var(--font-meta)', fontWeight: 600, color: 'var(--primary)', background: 'none', border: 0, px: 0, py: 0.5,
+  cursor: 'pointer', textAlign: 'left', '&:hover': { textDecoration: 'underline' },
+} as const;
+
+/**
+ * V125 FR-125-13 to FR-125-16: each goal with why, and its health as a badge, worst first. At most five; every goal is in
+ * Goal details.
+ */
+export function GoalHealthList({ goals, showDream, onShowAll, onDefinitions }: Readonly<{
+  goals: ReportGoal[];
+  /** The dream's name stands with the reason when the report covers more than one dream. */
+  showDream: boolean;
+  onShowAll: () => void;
+  onDefinitions: () => void;
+}>) {
   const sorted = [...goals].sort((a, b) => HEALTH_RANK[a.health] - HEALTH_RANK[b.health]);
   return (
-    <Box component="section" aria-label={tr('Goal health')} sx={surface('card')}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 1, flexWrap: 'wrap', mb: 1 }}>
-        <Typography component="h3" sx={{ fontSize: 'var(--font-body)', fontWeight: 600 }}>{tr('Goal health')}</Typography>
-        {action}
-      </Box>
+    <Box component="section" aria-label={tr('Goal health')} className="report-block" sx={surface('card')}>
+      <ReportCardHead title={tr('Goal health')}>
+        <Box component="button" type="button" className="report-link no-print" sx={cardLinkSx} onClick={onDefinitions}>{tr('Health definitions')}</Box>
+      </ReportCardHead>
       {sorted.length === 0 && <Typography variant="body2">{tr('No goals in this scope.')}</Typography>}
       <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
-        {sorted.map((goal) => {
-          const reasons = (goal.reasons ?? []).map(healthReasonText).join(' · ');
+        {sorted.slice(0, SHOWN_AT_FIRST).map((goal) => {
+          const reasons = [...(showDream ? [goal.dreamTitle] : []), ...(goal.reasons ?? []).map(healthReasonText)].join(' · ');
           return (
             <Box component="li" key={goal.goalId} sx={listItemSx} data-testid={`goal-health-${goal.goalId}`}>
-              <Box sx={{ minWidth: 0 }}>
+              <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                 <Typography component="p" sx={{ fontWeight: 600, fontSize: 'var(--font-body)', m: 0 }}>{goal.goalTitle}</Typography>
                 {reasons && <Typography component="p" sx={{ fontSize: 'var(--font-meta)', color: 'var(--text-secondary)', m: 0 }}>{reasons}</Typography>}
               </Box>
@@ -330,6 +343,11 @@ export function GoalHealthList({ goals, action }: Readonly<{ goals: ReportGoal[]
           );
         })}
       </Box>
+      {sorted.length > SHOWN_AT_FIRST && (
+        <Box component="button" type="button" className="report-link no-print" sx={cardLinkSx} onClick={onShowAll}>
+          {tr('Show all {count} goals', { count: sorted.length })}
+        </Box>
+      )}
     </Box>
   );
 }
@@ -353,43 +371,60 @@ export function attentionRecord(item: AttentionItem): { kind: 'task' | 'step' | 
 }
 
 const fixLinkSx = {
-  fontSize: 'var(--font-meta)', fontWeight: 600, color: 'var(--primary)', textDecoration: 'none', whiteSpace: 'nowrap',
-  background: 'none', border: 0, p: 0, cursor: 'pointer', font: 'inherit', '&:hover': { textDecoration: 'underline' },
+  font: 'inherit', fontSize: 'var(--font-meta)', fontWeight: 600, color: 'var(--primary)', textDecoration: 'none', whiteSpace: 'nowrap',
+  display: 'inline-flex', alignItems: 'center', gap: 0.5, minHeight: 24, background: 'none', border: 0, p: 0, cursor: 'pointer',
+  '&:hover': { textDecoration: 'underline' },
 } as const;
 
+/** The server sends the most urgent items up to this many (ReportRules). */
+const MOST_URGENT = 10;
+
 /**
- * Prototype "Needs attention (up to 10)": what, why, and a way to fix it (MR-FR-12).
+ * V125 FR-125-17, FR-125-18: what needs a person now, most urgent first: what is wrong, where, and a way to fix it. When
+ * there is nothing, a green line says so.
  * V50 FR-50-14: a task, step or goal opens in the record drawer, so the report stays open.
  */
 export function NeedsAttentionList({ items, onOpenRecord }: Readonly<{
   items: AttentionItem[];
   onOpenRecord?: (kind: 'task' | 'step' | 'goal', id: number) => void;
 }>) {
+  const [all, setAll] = useState(false);
   return (
-    <Box component="section" aria-label={tr('Needs attention')} sx={surface('card')}>
-      <Typography component="h3" sx={{ fontSize: 'var(--font-body)', fontWeight: 600, mb: 1 }}>{tr('Needs attention (up to 10)')}</Typography>
-      {items.length === 0 && <Typography variant="body2">{tr('Nothing needs attention right now.')}</Typography>}
+    <Box component="section" aria-label={tr('Needs attention')} className="report-block" sx={surface('card')}>
+      <ReportCardHead title={tr('Needs attention')} line={items.length >= MOST_URGENT ? tr('The 10 most urgent items') : undefined} />
+      {items.length === 0 && (
+        <Typography component="p" sx={{ m: 0, display: 'flex', alignItems: 'center', gap: 1, fontSize: 'var(--font-body-sm)', fontWeight: 600,
+          color: 'var(--health-on-fg)' }}>
+          <CircleCheck size={ICON_SIZE.nav} aria-hidden="true" />{tr('Nothing needs attention right now.')}
+        </Typography>
+      )}
       <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
-        {items.map((item) => {
+        {items.map((item, index) => {
           const record = onOpenRecord ? attentionRecord(item) : null;
           const label = <>{fixWord(item)}<Box component="span" sx={visuallyHidden}>: {item.title}</Box> <span aria-hidden="true">→</span></>;
           return (
-            <Box component="li" key={`${item.itemType}-${item.itemId}-${item.kind}`} sx={listItemSx}>
-              <Box sx={{ minWidth: 0 }}>
+            <Box component="li" key={`${item.itemType}-${item.itemId}-${item.kind}`} className="report-more-item"
+              hidden={!all && index >= SHOWN_AT_FIRST} sx={listItemSx}>
+              <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                 <Typography component="p" sx={{ fontWeight: 600, fontSize: 'var(--font-body)', m: 0 }}>{item.title}</Typography>
                 <Typography component="p" sx={{ fontSize: 'var(--font-meta)', color: 'var(--text-secondary)', m: 0 }}>
                   {tr(ATTENTION_LABELS[item.kind])}{item.context ? ` · ${item.context}` : ''}
                 </Typography>
               </Box>
               {record && onOpenRecord ? (
-                <Box component="button" type="button" sx={fixLinkSx} onClick={() => onOpenRecord(record.kind, record.id)}>{label}</Box>
+                <Box component="button" type="button" className="report-link no-print" sx={fixLinkSx} onClick={() => onOpenRecord(record.kind, record.id)}>{label}</Box>
               ) : (
-                <Box component={Link} to={attentionLink(item)} sx={fixLinkSx}>{label}</Box>
+                <Box component={Link} to={attentionLink(item)} className="report-link no-print" sx={fixLinkSx}>{label}</Box>
               )}
             </Box>
           );
         })}
       </Box>
+      {items.length > SHOWN_AT_FIRST && (
+        <Box component="button" type="button" className="report-link no-print" aria-expanded={all} sx={cardLinkSx} onClick={() => setAll(!all)}>
+          {all ? tr('Show fewer') : tr('Show all {count} items', { count: items.length })}
+        </Box>
+      )}
     </Box>
   );
 }

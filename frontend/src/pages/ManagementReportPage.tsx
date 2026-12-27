@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import Alert from '@mui/material/Alert';
+import Typography from '@mui/material/Typography';
 import { useNavigate, useSearchParams } from 'react-router';
 import { listDreams } from '../api/dreamApi';
 import { getManagementReport, getReportRows, type ReportFilter } from '../api/reportApi';
@@ -12,6 +12,7 @@ import { usePlanRecordDrawer } from '../components/record-detail/usePlanRecordDr
 import { ReportComparePicker, comparableReports } from '../components/report/ReportComparePicker';
 import { ReportControls } from '../components/report/ReportControls';
 import { ReportScopeLine } from '../components/report/ReportScopeLine';
+import { ReportViewSwitch } from '../components/report/ReportViewSwitch';
 import { ReportTabs, reportTabFrom, type ReportTab } from '../components/report/ReportTabs';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
@@ -90,6 +91,10 @@ export function ManagementReportPage() {
     setSearchParams(next, { replace: true });
   }
 
+  function changeTab(next: ReportTab) {
+    update({ tab: next === 'summary' ? '' : next });
+  }
+
   /** A comparison only holds within one scope (RM-FR-32), so changing the scope drops it. */
   function changeFilter(next: ReportFilter) {
     const sameScope = next.dreamId === filter.dreamId && next.areaId === filter.areaId;
@@ -119,7 +124,7 @@ export function ManagementReportPage() {
   return (
     <PageSection
       title={tr('Management Report')}
-      subtitle={tr('How your plan is doing, as a short briefing. Prepare a report to send it to a manager, sponsor or mentor.')}
+      subtitle={tr('See how your plan is doing, and prepare a report for a manager, sponsor or mentor.')}
       actions={(
         <Button onClick={() => void prepare()} disabled={preparing || !report}>{preparing ? tr('Preparing…') : tr('Prepare a report')}</Button>
       )}
@@ -137,6 +142,7 @@ export function ManagementReportPage() {
             {picker}
           </ReportControls>
         )}
+        end={<ReportViewSwitch tab={tab} onTabChange={changeTab} />}
       />
 
       {error && <ErrorMessage message={error} />}
@@ -147,18 +153,18 @@ export function ManagementReportPage() {
           report={report}
           filter={filter}
           tab={tab}
-          onTabChange={(next: ReportTab) => update({ tab: next === 'summary' ? '' : next })}
+          onTabChange={changeTab}
           loadRows={(rowsLanguage) => getReportRows(token, filter, rowsLanguage)}
           reloadKey={`${filterKey}|${reloads}`}
           token={token}
-          compareChooser={picker}
+          compareChooser={comparable.length > 0 ? picker : undefined}
+          comparisonHint={tr('Finalise a report to see next time what changed.')}
           onOpenRecord={(kind, id) => recordDrawer.open(kind, id)}
           exportPointer={(
-            <Alert severity="info" sx={{ mt: 1.5 }} action={(
-              <Button variant="secondary" onClick={() => void prepare()} disabled={preparing || !report}>{tr('Prepare a report')}</Button>
-            )}>
-              {tr('To send this, use Prepare a report. Files and links come from a report you can check first.')}
-            </Alert>
+            <Typography component="p" className="no-print" sx={{ m: 0, mt: 2, fontSize: 'var(--font-body-sm)', color: 'var(--text-secondary)' }}>
+              {tr('Check the report before you share a file or link.')}{' '}
+              <Button variant="text" onClick={() => void prepare()} disabled={preparing || !report}>{tr('Prepare a report')}</Button>
+            </Typography>
           )}
         />
       )}

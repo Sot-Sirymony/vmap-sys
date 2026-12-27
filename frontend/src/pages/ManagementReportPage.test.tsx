@@ -6,6 +6,7 @@ import * as reportApi from '../api/reportApi';
 import * as savedReportApi from '../api/savedReportApi';
 import * as visionAreaApi from '../api/visionAreaApi';
 import { currentLocation, renderPage } from '../test/render';
+import { stubScreen } from '../test/screenSize';
 import type { Dream, ManagementReport, VisionArea } from '../types/vision';
 import { ManagementReportPage } from './ManagementReportPage';
 
@@ -89,7 +90,7 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13, V50)', () => {
 
   it('opens on the Summary tab for all dreams, with one scope line (MRC-01, FR-50-01)', async () => {
     open();
-    expect(await scopeLine()).toHaveTextContent(/Reporting on All dreams · This month · as of Nov 16, 2026/);
+    expect(await scopeLine()).toHaveTextContent(/All dreams · This month · As of Nov 16, 2026/);
     await waitFor(() => expect(reportApi.getManagementReport).toHaveBeenCalledWith('token', {}, 'en'));
     expect(screen.getByRole('tab', { name: 'Summary' })).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByText('41.5%')).toBeInTheDocument();
@@ -115,23 +116,26 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13, V50)', () => {
     expect(screen.queryByText(/have no helper yet/)).not.toBeInTheDocument();
   });
 
-  it('fr50_02_03: reads as a briefing: the executive summary, then attention, health, numbers; charts wait under Charts', async () => {
+  it('fr125_03_05: the summary card with headline and counts, then numbers, attention before health, period, goals; charts wait', async () => {
     vi.mocked(reportApi.getManagementReport).mockResolvedValue(report({
-      executiveSummary: ['0 goals on track, 1 at risk, 1 off track, 1 done.', '5 tasks overdue.', 'Nothing needs a decision right now.'],
+      executiveSummary: ['1 of 2 open goals is off track, 1 is at risk.', '5 tasks overdue.', 'Nothing needs a decision right now.'],
     }));
     open();
     const summary = await screen.findByTestId('executive-summary');
-    expect(summary).toHaveTextContent('0 goals on track, 1 at risk, 1 off track, 1 done. 5 tasks overdue. Nothing needs a decision right now.');
-    const order = ['In short', 'Needs attention', 'Goal health', 'Key metrics', 'This period']
+    expect(within(summary).getByRole('heading', { level: 2, name: '1 of 2 open goals is off track, 1 is at risk' })).toBeInTheDocument();
+    expect(summary).toHaveTextContent('5 tasks overdue. Nothing needs a decision right now.');
+    expect(screen.getByRole('region', { name: 'Executive summary' })).toHaveAttribute('data-worst', 'RED');
+    const counts = screen.getByRole('list', { name: 'Goals by health' });
+    expect(within(counts).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['0On track', '1At risk', '1Off track', '1Done']);
+    const order = ['Executive summary', 'Key metrics', 'Needs attention', 'Goal health', 'This period', 'Goal details']
       .map((name) => screen.getByRole('region', { name }));
     order.slice(1).forEach((region, index) => {
       // eslint-disable-next-line no-bitwise
       expect(order[index].compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
-    // AC-50-03: no comparison yet, so a line offers one, with a chooser that says why it is empty.
-    expect(screen.getByText('Compare with your last final report to see what changed.')).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Compare with' })).toBeDisabled();
-    expect(screen.getByRole('option', { name: 'No final report on this scope yet' })).toBeInTheDocument();
+    // FR-125-19: nothing to compare with yet, so there is no box that is off, only what makes it possible.
+    expect(within(screen.getByRole('region', { name: 'Compare' })).getByText('Finalise a report to see next time what changed.')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Compare with' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Progress by goal' })).not.toBeInTheDocument();
     expect(screen.queryByText(/Generated/)).not.toBeInTheDocument();
   });
@@ -156,18 +160,18 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13, V50)', () => {
   it('fr50_04: health in words, with what the words mean', async () => {
     open();
     const tiles = await screen.findByRole('region', { name: 'Key metrics' });
-    expect(within(tiles).getByText('1 at risk · 1 off track')).toBeInTheDocument();
     expect(within(tiles).getByText('Across 2 active goals')).toBeInTheDocument();
     expect(within(tiles).getByText('2 money, 1 knowledge')).toBeInTheDocument();
     expect(within(tiles).getByText(/^Due by /)).toBeInTheDocument();
-    const meaning = screen.getByRole('button', { name: 'What do these mean?' });
-    expect(meaning).toHaveAttribute('aria-expanded', 'false');
+    // FR-125-16: the meanings open in a window, and focus comes back.
+    const meaning = screen.getByRole('button', { name: 'Health definitions' });
     await userEvent.click(meaning);
-    const words = screen.getByRole('region', { name: 'What the health words mean' });
+    const words = screen.getByRole('dialog', { name: 'Health definitions' });
     expect(within(words).getByText('Overdue, or a blocked task or a critical blocker.')).toBeInTheDocument();
     expect(within(words).getByText('Overdue work, an open blocker, or more than 20 points behind schedule.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Hide the meanings' }));
-    expect(screen.queryByRole('region', { name: 'What the health words mean' })).not.toBeInTheDocument();
+    await userEvent.click(within(words).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(meaning).toHaveFocus();
   });
 
   it('fr50_05: each chart once under Charts, in words and as a table, and Charts stays open next time (MRC-03, Q-50-6)', async () => {
@@ -237,7 +241,7 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13, V50)', () => {
 
     // FR-50-06: the goal table, with dates in the user's format.
     const details = screen.getByRole('region', { name: 'Goal details' });
-    const redRow = within(details).getByText('Collect the data').closest('tr') as HTMLElement;
+    const redRow = within(details).getByRole('cell', { name: 'Collect the data' }).closest('tr') as HTMLElement;
     expect(within(redRow).getByText('Call the hall manager')).toBeInTheDocument();
     expect(within(redRow).getByText('Nov 1, 2026')).toBeInTheDocument();
     expect(within(details).queryByText('2026-11-01')).not.toBeInTheDocument();
@@ -252,7 +256,7 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13, V50)', () => {
       scope: { kind: 'DREAM', dreamId: 7, label: 'Publish a study' },
     }));
     open('/vision-map/report?dreamId=7');
-    expect(await scopeLine()).toHaveTextContent(/Reporting on Publish a study · This month · as of/);
+    expect(await scopeLine()).toHaveTextContent(/Publish a study · This month · As of/);
     expect(reportApi.getManagementReport).toHaveBeenCalledWith('token', { dreamId: 7 }, 'en');
     // One dream: the goal table has no Dream column, and tiles link within the dream.
     const details = await screen.findByRole('region', { name: 'Goal details' });
@@ -274,14 +278,14 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13, V50)', () => {
     expect(await screen.findByText('Nothing to report yet')).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Export' })).not.toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Summary' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText(/To send this, use Prepare a report\./)).toBeInTheDocument();
+    expect(screen.getByText(/Check the report before you share a file or link\./)).toBeInTheDocument();
   });
 
   it('rmFr01: says why each goal has its health, in words under the label', async () => {
     open();
     await screen.findByRole('region', { name: 'Goal health' });
-    expect(within(screen.getByTestId('goal-health-1')).getByText('Target date passed 15 days ago · Critical blocker: No budget')).toBeInTheDocument();
-    expect(within(screen.getByTestId('goal-health-2')).getByText('Progress 45% with 70% of the time gone')).toBeInTheDocument();
+    expect(within(screen.getByTestId('goal-health-1')).getByText('Publish a study · Target date passed 15 days ago · Critical blocker: No budget')).toBeInTheDocument();
+    expect(within(screen.getByTestId('goal-health-2')).getByText('Publish a study · Progress 45% with 70% of the time gone')).toBeInTheDocument();
   });
 
   it('rmFr02: a completed goal with open tasks is "Done – open work" and opens in the drawer', async () => {
@@ -295,7 +299,7 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13, V50)', () => {
     open();
     const health = await screen.findByRole('region', { name: 'Goal health' });
     expect(within(health).getByText('Done – open work')).toBeInTheDocument();
-    expect(within(health).getByText('Completed, but 2 tasks are still open')).toBeInTheDocument();
+    expect(within(health).getByText('Publish a study · Completed, but 2 tasks are still open')).toBeInTheDocument();
     const attention = screen.getByRole('region', { name: 'Needs attention' });
     expect(within(attention).getByText(/Reopen or finish/)).toBeInTheDocument();
     await userEvent.click(within(attention).getByRole('button', { name: /Open goal\s*: Build the team/ }));
@@ -305,7 +309,7 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13, V50)', () => {
   it('rmFr08: shows what happened in the period, and notes when status figures are today\'s', async () => {
     const { unmount } = open();
     const period = await screen.findByRole('region', { name: 'This period' });
-    expect(within(period).getByText('This period: This month')).toBeInTheDocument();
+    expect(within(period).getByText('This month · Nov 1 – 16, 2026')).toBeInTheDocument();
     expect(within(period).getByText('Tasks completed').nextSibling).toHaveTextContent('9');
     expect(within(period).getByText('+12.4 points')).toBeInTheDocument();
     expect(within(period).getByText('Blockers closed').nextSibling).toHaveTextContent('2');
@@ -320,7 +324,7 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13, V50)', () => {
     expect(within(past).getByText(/Status figures are as of today/)).toBeInTheDocument();
     expect(within(past).getByText(/before the app recorded when blockers were closed/)).toBeInTheDocument();
     expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', { period: 'LAST_MONTH' }, 'en');
-    expect(await scopeLine()).toHaveTextContent(/Reporting on All dreams · Last month · as of/);
+    expect(await scopeLine()).toHaveTextContent(/All dreams · Last month · As of/);
   });
 
   it('rmFr06: picks a preset at once, and a custom period only when its dates are valid', async () => {
@@ -462,7 +466,9 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13, V50)', () => {
     open('/vision-map/report?dreamId=7');
     await openControls();
 
-    const picker = await screen.findByRole('combobox', { name: 'Compare with' });
+    // Offered in Change, and with a final report on this scope in the Summary too (FR-125-19).
+    await screen.findByRole('region', { name: 'What changed' });
+    const [picker] = screen.getAllByRole('combobox', { name: 'Compare with' });
     expect(within(picker).getAllByRole('option').map((option) => option.textContent)).toEqual([
       "Don't compare", 'October (R-004, Oct 31, 2026)']);
     await userEvent.selectOptions(picker, '4');
@@ -491,7 +497,9 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13, V50)', () => {
     // eslint-disable-next-line no-bitwise
     expect(changed.compareDocumentPosition(screen.getByRole('region', { name: 'Needs attention' })) & Node.DOCUMENT_POSITION_FOLLOWING)
       .toBeTruthy();
-    expect(screen.queryByText('Compare with your last final report to see what changed.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Compare' })).not.toBeInTheDocument();
+    // FR-125-20: the choice stands in the card's head now.
+    expect(within(changed).getByRole('combobox', { name: 'Compare with' })).toHaveValue('4');
     await userEvent.click(within(changed).getByRole('button', { name: 'and 10 more: see the Details tab' }));
     await waitFor(() => expect(currentLocation()).toContain('tab=details'));
 
@@ -510,6 +518,84 @@ describe('ManagementReportPage (V18 MR-FR-01 to MR-FR-13, V50)', () => {
     await userEvent.click(screen.getByRole('combobox', { name: 'Report on' }));
     await userEvent.click(screen.getByRole('option', { name: 'All dreams' }));
     await waitFor(() => expect(reportApi.getManagementReport).toHaveBeenLastCalledWith('token', {}, 'en'));
+  });
+
+  it('fr125_14_15_17: five goals and five items at first; the rest is one press away', async () => {
+    const [goal] = report().goals;
+    const [item] = report().attention;
+    vi.mocked(reportApi.getManagementReport).mockResolvedValue(report({
+      goals: Array.from({ length: 12 }, (_, index) => ({ ...goal, goalId: index + 1, goalTitle: `Goal ${index + 1}` })),
+      attention: Array.from({ length: 10 }, (_, index) => ({ ...item, itemId: index + 1, title: `Item ${index + 1}` })),
+    }));
+    open();
+    const health = await screen.findByRole('region', { name: 'Goal health' });
+    expect(within(health).getAllByRole('listitem')).toHaveLength(5);
+    await userEvent.click(within(health).getByRole('button', { name: 'Show all 12 goals' }));
+    expect(screen.getByRole('region', { name: 'Goal details' })).toHaveFocus();
+
+    const attention = screen.getByRole('region', { name: 'Needs attention' });
+    expect(within(attention).getAllByRole('listitem')).toHaveLength(5);
+    await userEvent.click(within(attention).getByRole('button', { name: 'Show all 10 items' }));
+    expect(within(attention).getAllByRole('listitem')).toHaveLength(10);
+    await userEvent.click(within(attention).getByRole('button', { name: 'Show fewer' }));
+    expect(within(attention).getAllByRole('listitem')).toHaveLength(5);
+  });
+
+  it('fr125_24: a goal chosen in Goal details narrows that table only (AC-125-10)', async () => {
+    open();
+    const details = await screen.findByRole('region', { name: 'Goal details' });
+    expect(within(details).getByText('3 of 3 goals')).toBeInTheDocument();
+    await userEvent.selectOptions(within(details).getByRole('combobox', { name: 'Goal' }), 'Write the paper');
+    expect(within(details).getByText('1 of 3 goals')).toBeInTheDocument();
+    expect(within(details).queryByRole('cell', { name: 'Collect the data' })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Goal health' })).getAllByRole('listitem')).toHaveLength(3);
+    expect(reportApi.getManagementReport).toHaveBeenCalledTimes(1);
+  });
+
+  it('fr125_10_18: when all is well nothing is red, and a line says that nothing needs attention (AC-125-02)', async () => {
+    const [goal] = report().goals;
+    vi.mocked(reportApi.getManagementReport).mockResolvedValue(report({
+      executiveSummary: ['The goal is on track.', 'Nothing is overdue.', 'Nothing needs a decision right now.'],
+      headline: { ...report().headline, overallProgress: 100, overdueTasks: 0, blockedTasks: 0, openBlockers: 0,
+        goalsByHealth: { RED: 0, AMBER: 0, DONE_OPEN_WORK: 1, GREEN: 1, DONE: 0 } },
+      blockersByKind: {}, attention: [], goals: [{ ...goal, health: 'GREEN', reasons: [{ code: 'ON_TRACK' }] }],
+    }));
+    const { container } = open();
+    const tiles = await screen.findByRole('region', { name: 'Key metrics' });
+    expect(container.querySelector('[data-alarm]')).toBeNull();
+    expect(within(tiles).getByText('Nothing is late')).toBeInTheDocument();
+    expect(within(tiles).getByText('Nothing is blocked')).toBeInTheDocument();
+    expect(within(tiles).queryAllByRole('link')).toHaveLength(0);
+    expect(within(screen.getByRole('region', { name: 'Needs attention' })).getByText('Nothing needs attention right now.')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Executive summary' })).not.toHaveAttribute('data-worst');
+    // FR-125-07: a fifth count only when a finished goal still has open work.
+    expect(within(screen.getByRole('list', { name: 'Goals by health' })).getAllByRole('listitem')).toHaveLength(5);
+    // FR-125-24: one goal needs no choice.
+    expect(within(screen.getByRole('region', { name: 'Goal details' })).queryByRole('combobox', { name: 'Goal' })).not.toBeInTheDocument();
+  });
+
+  it('fr125_34: on a phone what needs attention comes before the numbers', async () => {
+    stubScreen(390);
+    try {
+      open();
+      const attention = await screen.findByRole('region', { name: 'Needs attention' });
+      // eslint-disable-next-line no-bitwise
+      expect(attention.compareDocumentPosition(screen.getByRole('region', { name: 'Key metrics' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('fr125_04: Summary and Details are a tab list that works with the arrow keys and keeps focus', async () => {
+    vi.mocked(reportApi.getReportRows).mockResolvedValue([]);
+    open();
+    const summary = await screen.findByRole('tab', { name: 'Summary' });
+    summary.focus();
+    await userEvent.keyboard('{ArrowRight}{Enter}');
+    const details = screen.getByRole('tab', { name: 'Details' });
+    await waitFor(() => expect(details).toHaveAttribute('aria-selected', 'true'));
+    expect(details).toHaveFocus();
+    expect(currentLocation()).toBe('/vision-map/report?tab=details');
   });
 
   it('shows why the report could not load', async () => {
