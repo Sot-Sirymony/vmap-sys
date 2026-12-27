@@ -46,14 +46,15 @@ async function undoTask(token: string, before: TaskBefore, after: TaskItem) {
   });
 }
 
-const reopened = (before: WorkStatus | undefined, now: WorkStatus) => before !== undefined && before !== 'COMPLETED' && now === 'COMPLETED';
+/** Completed by the change, or already In progress again because Undo reopened what is under it. */
+const mustGoBack = (before: WorkStatus, now: WorkStatus) => before !== 'COMPLETED' && before !== now && (now === 'COMPLETED' || now === 'IN_PROGRESS');
 
 /** Finishing the last task completes its step, and the last step its goal (rule 11). Undo opens them again. */
 async function undoParents(token: string, { step, goal }: ParentsBefore) {
-  if (step && reopened(step.status, (await getStep(token, step.id)).status)) {
+  if (step && mustGoBack(step.status, (await getStep(token, step.id)).status)) {
     await updateStepStatus(token, step.id, step.status);
   }
-  if (goal && reopened(goal.status, (await getGoal(token, goal.id)).status)) {
+  if (goal && mustGoBack(goal.status, (await getGoal(token, goal.id)).status)) {
     await updateGoalStatus(token, goal.id, goal.status);
   }
 }

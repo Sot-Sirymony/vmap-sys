@@ -161,7 +161,7 @@ public class TaskRepeatRuleService {
         created.copyVisibilityFrom(template);
         TaskItem saved = taskItemRepository.save(created);
         statusHistory.record(saved, null);
-        progress.recalculateStep(rule.getStep());
+        progress.recalculateStepAfterOpening(rule.getStep(), 1);
         rule.setLastTask(saved);
         rule.setNextDue(rule.after(dueDate));
         // The job runs with no signed-in user, so the usual after-write eviction does not see this user.
