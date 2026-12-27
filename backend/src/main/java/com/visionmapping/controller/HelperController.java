@@ -56,14 +56,18 @@ public class HelperController {
             @RequestParam(defaultValue = "false") boolean includeArchived,
             @RequestParam(required = false) ObstacleType category,
             @RequestParam(required = false) @Positive Long obstacleId,
-            @RequestParam(required = false) String search) {
-        return ResponseEntity.ok(service.pageHelpers(pageable, ArchiveFilter.of(includeArchived), category, obstacleId, search));
+            @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "false") boolean resourcesOnly) {
+        return ResponseEntity.ok(service.pageHelpers(pageable, ArchiveFilter.of(includeArchived), category, obstacleId, search,
+                resourcesOnly));
     }
 
-    @Operation(summary = "Count active helpers in each category")
+    @Operation(summary = "Count helpers in each category, optionally resources only")
     @GetMapping("/summary")
-    public ResponseEntity<Map<ObstacleType, Long>> summary() {
-        return ResponseEntity.ok(service.summary());
+    public ResponseEntity<Map<ObstacleType, Long>> summary(
+            @RequestParam(defaultValue = "false") boolean includeArchived,
+            @RequestParam(defaultValue = "false") boolean resourcesOnly) {
+        return ResponseEntity.ok(service.summary(ArchiveFilter.of(includeArchived), resourcesOnly));
     }
 
     @Operation(summary = "Suggest a reference code for a helper, such as U01")
