@@ -11,7 +11,7 @@ import { DreamsIcon } from '../components/common/concept-icons';
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router';
 import Link from '@mui/material/Link';
 import Alert from '@mui/material/Alert';
-import { archiveDream, listDreams, permanentlyDeleteDream } from '../api/dreamApi';
+import { clearDreamCustomProgress, archiveDream, listDreams, permanentlyDeleteDream } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
 import { listSteps } from '../api/stepApi';
 import { listTasks } from '../api/taskApi';
@@ -41,6 +41,8 @@ import { PriorityBadge } from '../components/common/PriorityBadge';
 import Chip from '@mui/material/Chip';
 import { DreamWizard } from '../components/forms/DreamWizard';
 import { ProgressBar } from '../components/common/ProgressBar';
+import { explainProgress } from '../components/progress/progressParts';
+import { WorkedOutButton } from '../components/progress/WorkedOut';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { VisionMapTimeline } from '../components/vision-map/VisionMapTimeline';
@@ -250,9 +252,9 @@ export function DreamDetailPage() {
       const stepIds = new Set(dreamSteps.map((step) => step.id));
       const taskCount = tasks.filter((task) => stepIds.has(task.stepId)).length;
       // V38.6 / V38.13: with no goals, or with a custom progress, the dream's own typed value.
-      const progress = dreamGoals.length && !dream.progressCustom
-        ? Math.round(dreamGoals.reduce((sum, goal) => sum + goal.progressPercent, 0) / dreamGoals.length)
-        : Math.round(Number(dream.progressPercent ?? 0));
+      // V115 (FR-115-30): the same number as the one that is explained, so archived goals do not count here either.
+      const explained = explainProgress('dream', dream, { goals, steps, tasks });
+      const progress = Math.round(explained?.value ?? Number(dream.progressPercent ?? 0));
       stats.set(dream.id, { goals: dreamGoals.length, steps: dreamSteps.length, tasks: taskCount, progress });
     }
     return stats;
@@ -350,6 +352,21 @@ export function DreamDetailPage() {
     );
   }
 
+  /** V115 (FR-115-25): the percentage of a dream in the overview, which says where it comes from. */
+  function dreamPercent(dream: Dream, progress: number) {
+    const explain = () => explainProgress('dream', dream, { goals, steps, tasks });
+    const tone = `progress-text--${progressTone(progress)}`;
+    return (
+      <Typography variant="caption" className={tone} sx={{ flexShrink: 0, fontWeight: 600 }}>
+        {explain() ? (
+          <WorkedOutButton token={token ?? ''} explain={explain}
+            onUse={dream.archived ? undefined : async () => { await clearDreamCustomProgress(token ?? '', dream.id); await load(); }}
+            text={`${progress}%`} />
+        ) : `${progress}%`}
+      </Typography>
+    );
+  }
+
   /** V38.16: the overview's Table view, in the same style as the Helpers page table. */
   const dreamColumns: DataTableColumn<Dream>[] = [
     { key: 'code', label: tr('Code'), sortValue: (dream) => dream.code, render: (dream) => <RecordCode code={dream.code} /> },
@@ -389,7 +406,7 @@ export function DreamDetailPage() {
         return (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 120 }}>
             <ProgressBar value={progress} colored />
-            <Typography variant="caption" className={`progress-text--${progressTone(progress)}`} sx={{ flexShrink: 0, fontWeight: 600 }}>{progress}%</Typography>
+            {dreamPercent(dream, progress)}
           </Box>
         );
       },
@@ -697,10 +714,6 @@ export function DreamDetailPage() {
                         <Typography variant="caption" color="text.secondary">{tr('Target date: {date}', { date: shortDate(dream.targetDate) })}</Typography>
                       )}
                     </Box>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <ProgressBar value={stats.progress} colored />
-                      <Typography variant="caption" className={`progress-text--${progressTone(stats.progress)}`} sx={{ flexShrink: 0, fontWeight: 600 }}>{stats.progress}%</Typography>
-                    </Box>
                     <Typography variant="caption" color="text.secondary">
                       {stats.goals === 0
                         ? tr('No goals yet — open to add the first')
@@ -708,6 +721,11 @@ export function DreamDetailPage() {
                     </Typography>
                   </CardContent>
                 </CardActionArea>
+                {/* V115 (FR-115-25): under the part that opens the dream, as a button cannot stand in another one. */}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, pb: 2 }}>
+                  <ProgressBar value={stats.progress} colored />
+                  {dreamPercent(dream, stats.progress)}
+                </Box>
                 {!isInView(dream) && (
                   <Box className="map-overview-card__hidden">
                     {hiddenByParent(dream) && !dream.archived

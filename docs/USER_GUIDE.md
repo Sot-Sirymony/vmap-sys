@@ -2594,3 +2594,7 @@ The page is for reading. Add and order goals and steps on the Vision Map.
 - **Go through a step or goal:** open a task and press **Next** or **Previous** at the top. "Task 2 of 4" says where you are.
 - **Find it on the map:** **Show on the map** at the top of a goal, step or task takes you to its row. You can share that address.
 - Text you typed in a field and did not save is still there when you come back: press **Restore what you typed**.
+- **See where a percentage comes from:** press it. A window lists what it is the average of. Each goal, step or task counts the
+  same, and one with nothing under it yet counts with its own number, so a new goal pulls the dream down until it has steps.
+- **Type a percentage yourself:** press **Type my own** (the pencil in a row). It is then marked **Typed**; press that to see
+  the worked-out number and to go back to it with **Use 45%**.
