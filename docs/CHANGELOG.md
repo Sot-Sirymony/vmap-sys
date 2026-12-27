@@ -19,7 +19,7 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ## 127.0.0 — Light theme for new accounts (built; UAT to do)
 
-Implements [BRD 127.0.0](BRD%20Sprint%202/BRD_VMS_v127.md). Migration `V186`.
+Implements [BRD 127.0.0](BRD%20Sprint%202/BRD_VMS_v127.md). Migration `V187`.
 
 - A new account starts in **Light**, also on a device set to dark. Before, it followed the device.
 - The sign-in and register pages are Light in a browser with no saved choice.

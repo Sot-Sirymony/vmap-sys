@@ -4,7 +4,7 @@ For [BRD 127.0.0](BRD%20Sprint%202/BRD_VMS_v127.md).
 
 ## Before you start
 
-1. Deploy the backend first, then the frontend. Migration `V186` runs with the backend.
+1. Deploy the backend first, then the frontend. Migration `V187` runs with the backend.
 2. Set the computer or phone to **dark mode**.
 3. Use a private window, so the browser has no saved choice.
 

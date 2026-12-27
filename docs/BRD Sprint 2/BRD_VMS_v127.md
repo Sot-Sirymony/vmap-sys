@@ -51,7 +51,7 @@ saved, and Appearance → Reset.
 
 | ID | Deliverable |
 |---|---|
-| DL-127-1 | Migration `V186`: new column defaults |
+| DL-127-1 | Migration `V187`: new column defaults |
 | DL-127-2 | Server and browser defaults |
 | DL-127-3 | Tests, CHANGELOG, API, User Guide, DESIGN.md decision row, `docs/UAT_V127.md` |
 
