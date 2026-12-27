@@ -28789,6 +28789,86 @@
         "security" : [ ]
       }
     },
+    "/api/v1/auth/reset-password/check" : {
+      "post" : {
+        "tags" : [ "Sign-in" ],
+        "summary" : "Check a password reset link",
+        "operationId" : "checkResetLink",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResetLinkCheckRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResetLinkCheckResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
     "/api/v1/auth/register" : {
       "post" : {
         "tags" : [ "Sign-in" ],
@@ -67485,6 +67565,25 @@
         },
         "required" : [ "newPassword", "token" ]
       },
+      "ResetLinkCheckRequest" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "token" ]
+      },
+      "ResetLinkCheckResponse" : {
+        "type" : "object",
+        "properties" : {
+          "works" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "RegisterRequest" : {
         "type" : "object",
         "properties" : {
@@ -76583,6 +76682,10 @@
           },
           "email" : {
             "type" : "string"
+          },
+          "passwordResetMinutes" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },

@@ -5,17 +5,22 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 
 const forgotPasswordMock = vi.fn();
 const resetPasswordMock = vi.fn();
+const checkResetLinkMock = vi.fn();
+const methodsMock = vi.fn();
 
 vi.mock('../api/authApi', () => ({
   forgotPassword: (...args: unknown[]) => forgotPasswordMock(...args),
   resetPassword: (...args: unknown[]) => resetPasswordMock(...args),
+  checkResetLink: (...args: unknown[]) => checkResetLinkMock(...args),
   login: vi.fn(),
 }));
+vi.mock('../api/securityAccessApi', () => ({ getOfferedSignInMethods: () => methodsMock() }));
 
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ token: null, user: null, setSession: vi.fn() }),
 }));
 
+const { resetOfferedSignInMethods } = await import('../hooks/useOfferedSignInMethods');
 const { ForgotPasswordPage } = await import('./ForgotPasswordPage');
 const { ResetPasswordPage } = await import('./ResetPasswordPage');
 const { LoginPage } = await import('./LoginPage');
@@ -37,6 +42,31 @@ describe('requesting a reset link', () => {
     vi.clearAllMocks();
     localStorage.clear();
     forgotPasswordMock.mockResolvedValue(undefined);
+    methodsMock.mockResolvedValue({ password: true, google: false, passwordResetMinutes: 45 });
+    resetOfferedSignInMethods();
+  });
+
+  it('takes the typed address along, says the real time the link works, and brings the address back (V114 FR-114-21)', async () => {
+    const user = userEvent.setup();
+    renderAt('/login');
+    await user.type(screen.getByLabelText('Email address'), 'pat@example.com');
+    await user.click(screen.getByRole('link', { name: 'Forgot password?' }));
+    expect(screen.getByLabelText('Email address')).toHaveValue('pat@example.com');
+
+    await user.click(screen.getByRole('button', { name: 'Send reset link' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The link works once and expires in 45 minutes.');
+
+    await user.click(screen.getByRole('link', { name: 'Sign in' }));
+    expect(screen.getByLabelText('Email address')).toHaveValue('pat@example.com');
+  });
+
+  it('names no time when the server could not be asked', async () => {
+    methodsMock.mockRejectedValue(new Error('down'));
+    const user = userEvent.setup();
+    renderAt('/forgot-password');
+    await user.type(screen.getByLabelText(/email/i), 'pat@example.com');
+    await user.click(screen.getByRole('button', { name: 'Send reset link' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The email says how long.');
   });
 
   it('sends the address to the API', async () => {
@@ -84,6 +114,28 @@ describe('redeeming a reset link', () => {
     vi.clearAllMocks();
     localStorage.clear();
     resetPasswordMock.mockResolvedValue(undefined);
+    checkResetLinkMock.mockResolvedValue({ works: true });
+  });
+
+  it('shows one message and the way to a new link, without a form, when the link no longer works (V114 FR-114-20)', async () => {
+    checkResetLinkMock.mockResolvedValue({ works: false });
+    renderAt('/reset-password?token=old-link');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('This reset link no longer works.');
+    expect(screen.getByRole('link', { name: 'Send a new link' })).toHaveAttribute('href', '/forgot-password');
+    expect(screen.queryByLabelText(/new password/i)).not.toBeInTheDocument();
+    expect(checkResetLinkMock).toHaveBeenCalledWith('old-link');
+    expect(resetPasswordMock).not.toHaveBeenCalled();
+  });
+
+  it('does not call a link bad when Vision Map cannot be reached, and checks it again (V114 FR-114-10)', async () => {
+    checkResetLinkMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const user = userEvent.setup();
+    renderAt('/reset-password?token=abc123');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Vision Map cannot be reached.');
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByLabelText('New password')).toBeInTheDocument();
   });
 
   async function submitNewPassword(
@@ -91,7 +143,7 @@ describe('redeeming a reset link', () => {
     next = 'ReplacementPass456',
     confirm = next,
   ) {
-    await user.type(screen.getByLabelText(/^new password/i), next);
+    await user.type(await screen.findByLabelText(/^new password/i), next);
     await user.type(screen.getByLabelText(/confirm new password/i), confirm);
     await user.click(screen.getByRole('button', { name: /set new password/i }));
   }

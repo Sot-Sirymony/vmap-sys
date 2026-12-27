@@ -99,7 +99,11 @@ describe('AuthContext session storage (V10, SEC-07-05)', () => {
     const fetchMock = mockServer();
     renderHarness(true);
     await userEvent.click(screen.getByText('sign in'));
+    sessionStorage.setItem('vms.connectRequest', 'abcdefghijklmnopqrstuvwxyz');
     await userEvent.click(screen.getByText('sign out'));
+
+    // V114 (FR-114-30): a question from Claude is not left for the next person.
+    expect(sessionStorage.getItem('vms.connectRequest')).toBeNull();
 
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();

@@ -123,8 +123,43 @@ describe('session renewal (V10, SEC-07-04)', () => {
 
     renderApp();
 
-    expect(await screen.findByText(/Login Page/)).not.toHaveTextContent('expired');
+    // V114 (FR-114-25): not the sign-in form, which would say that the session is gone.
+    expect(await screen.findByText('Vision Map cannot be reached. You are still signed in on this device.')).toBeInTheDocument();
+    expect(screen.queryByText(/Login Page/)).not.toBeInTheDocument();
     expect(localStorage.getItem(STORAGE_KEY)).toContain('refresh-1');
+  });
+
+  it.each([
+    ['the person presses Try again', () => screen.getByRole('button', { name: 'Try again' }).click()],
+    ['the connection is back', () => window.dispatchEvent(new Event('online'))],
+  ])('V114 (FR-114-25): opens the wanted page without a password once %s', async (_, retry) => {
+    const access = tokenExpiringAt(Date.now() + 1_800_000);
+    const server = mockServer({ refresh: [{ status: 503 }, { status: 200, body: authResponse(access, 'refresh-2') }] });
+    storeSession();
+    renderApp();
+    await screen.findByText(/You are still signed in/);
+
+    act(() => retry());
+
+    expect(await screen.findByText('Tasks Page')).toBeInTheDocument();
+    expect(server.refreshCalls()).toBe(2);
+  });
+
+  it('V114 (FR-114-25): tries again by itself, and asks to sign in when the session has ended meanwhile', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const server = mockServer({ refresh: [{ status: 502 }, { status: 502 }, { status: 401, body: { message: 'Your session has ended.' } }] });
+      storeSession();
+      renderApp();
+      await screen.findByText(/You are still signed in/);
+      await act(() => vi.advanceTimersByTimeAsync(5_000));
+      expect(screen.getByText(/You are still signed in/)).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      expect(await screen.findByText(/Login Page/)).toHaveTextContent('Your session has expired. Please sign in again.');
+      expect(server.refreshCalls()).toBe(3);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('renews the access token shortly before it runs out', async () => {

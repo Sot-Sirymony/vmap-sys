@@ -7,9 +7,11 @@ import com.visionmapping.dto.request.InvitationCheckRequest;
 import com.visionmapping.dto.request.LoginRequest;
 import com.visionmapping.dto.request.RefreshTokenRequest;
 import com.visionmapping.dto.request.RegisterRequest;
+import com.visionmapping.dto.request.ResetLinkCheckRequest;
 import com.visionmapping.dto.request.ResetPasswordRequest;
 import com.visionmapping.dto.response.AuthResponse;
 import com.visionmapping.dto.response.InvitationInfoResponse;
+import com.visionmapping.dto.response.ResetLinkCheckResponse;
 import com.visionmapping.dto.response.SignInAnswer;
 import com.visionmapping.service.AuthService;
 import com.visionmapping.service.PasswordResetService;
@@ -108,6 +110,13 @@ public class AuthController {
     public ResponseEntity<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request, HttpServletRequest http) {
         passwordResetService.requestReset(request, ClientIp.of(http));
         return ResponseEntity.noContent().build();
+    }
+
+    /** V114 (FR-114-20): public. Says only whether the link still works, before a password is typed; the link stays as it is. */
+    @Operation(summary = "Check a password reset link")
+    @PostMapping(value = "/reset-password/check", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<ResetLinkCheckResponse> checkResetLink(@Valid @RequestBody ResetLinkCheckRequest request, HttpServletRequest http) {
+        return ResponseEntity.ok(signIn.checkResetLink(request, ClientIp.of(http)));
     }
 
     /** Public, and authorised by the token in the body rather than by a session. */

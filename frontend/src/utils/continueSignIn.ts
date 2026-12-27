@@ -1,9 +1,11 @@
 import type { NavigateFunction } from 'react-router';
 import { isTwoFactorChallenge, type AuthResponse, type SignInAnswer } from '../types/auth';
+import { waitingConnectPath } from './connectRequest';
 
 /**
  * V21 (TF-FR-10, TF-FR-18): what every sign-in page does with the server's
  * answer: open the session, or go to the second step and come back to `from`.
+ * V114 (FR-114-28): a question from Claude that waits in this tab comes first.
  */
 export function continueSignIn(
   answer: SignInAnswer,
@@ -22,5 +24,5 @@ export function continueSignIn(
     return;
   }
   options.setSession(answer, options.remember);
-  options.navigate(options.from, { replace: true });
+  options.navigate(waitingConnectPath() ?? options.from, { replace: true });
 }

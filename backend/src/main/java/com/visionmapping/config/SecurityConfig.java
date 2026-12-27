@@ -79,6 +79,8 @@ public class SecurityConfig {
             // and single-use.
             "/auth/forgot-password",
             "/auth/reset-password",
+            // V114 (FR-114-20): says only whether the link still works.
+            "/auth/reset-password/check",
             // V23 (UM-FR-24): the invitation link is the only credential the person has yet.
             "/auth/invitation/check",
             "/auth/invitation/accept",
