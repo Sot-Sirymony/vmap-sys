@@ -1,6 +1,6 @@
 # Switch evening: Oregon to Singapore
 
-**Monday 28 December 2026, 21:00 to 22:00 (Phnom Penh time).** Reasons and background: [MOVE_TO_SINGAPORE.md](MOVE_TO_SINGAPORE.md).
+**Done on Sunday 27 December 2026, one day earlier than the plan below.** Reasons and background: [MOVE_TO_SINGAPORE.md](MOVE_TO_SINGAPORE.md).
 
 - **OLD** means `vision-mapping-backend` and `vision-mapping-db` (Oregon).
 - **NEW** means `vision-mapping-backend-sg` and `vision-mapping-db-sg` (Singapore).
@@ -87,5 +87,5 @@ Nothing is lost if users have not returned yet.
 
 ## Afterwards
 
-Keep the OLD backend suspended, and keep the OLD database, until **Monday 4 January 2027**. Do not delete them earlier: they are
+Keep the OLD backend suspended, and keep the OLD database, until **Sunday 3 January 2027**. Do not delete them earlier: they are
 the way back, and a deleted database cannot be recovered.

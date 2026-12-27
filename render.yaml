@@ -8,7 +8,8 @@ databases:
     plan: basic-256mb
 
   # The same database in Singapore, close to the users (docs/MOVE_TO_SINGAPORE.md).
-  # Empty and unused until the switch; the live backend still uses the one above.
+  # The live database since 27 December 2026. The one above is the way back until
+  # 3 January 2027, and is then removed.
   # Render cannot change region, name or version after creation. The version must
   # match the database above, or the copy can fail.
   - name: vision-mapping-db-sg
@@ -17,6 +18,7 @@ databases:
     plan: basic-256mb
     region: singapore
     postgresMajorVersion: "18"
+    ipAllowList: [] # only services in this region; nobody from the internet
 
 services:
   # Redis-compatible cache for FR-30. Cache entries are disposable (10-minute
@@ -152,7 +154,8 @@ services:
         value: https://vision-mapping-backend.onrender.com
 
   # The same API in Singapore, close to the users (docs/MOVE_TO_SINGAPORE.md).
-  # Until the switch it works on a practice copy of the data and no user reaches it.
+  # The live backend since 27 December 2026. The Oregon one stays suspended: if both
+  # ran, users would get every reminder twice.
   # What each variable does is explained at the Oregon service above.
   - type: web
     name: vision-mapping-backend-sg
@@ -176,8 +179,8 @@ services:
         sync: false
       - key: TWO_FACTOR_SECRET
         sync: false
-      # Leave this, MAIL_* and VAPID_* empty until the switch. The reminder jobs run
-      # here too, on a copy of real users' data, and would send everything twice.
+      # Set in the Render dashboard, like MAIL_HOST, MAIL_PORT, MAIL_USERNAME and
+      # MAIL_PASSWORD. Without MAIL_HOST no email is sent and Google sign-in is off.
       - key: SECURITY_ALERT_EMAIL
         sync: false
       - key: VAPID_PUBLIC_KEY

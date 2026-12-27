@@ -361,7 +361,7 @@ Implements [BRD 120](BRD%20Sprint%202/BRD_VMS_v120.md). No migration, no API cha
   it yet; the live site still runs in Oregon. Steps, checks and the way back: [MOVE_TO_SINGAPORE.md](MOVE_TO_SINGAPORE.md).
 - **Phase 2:** a second backend in Singapore, `vision-mapping-backend-sg`, on a practice copy of the data, without a cache.
   The site may talk to both backends (`Content-Security-Policy`), and still uses the one in Oregon.
-- **Phase 3 (28 Dec 2026):** the site uses the backend in Singapore. A simple request took 0.11 to 0.13 s there, against 0.26 to
+- **Phase 3 (27 Dec 2026):** the site uses the backend in Singapore. A simple request took 0.11 to 0.13 s there, against 0.26 to
   0.29 s in Oregon. The Claude connector must be connected again, at `https://vision-mapping-backend-sg.onrender.com/mcp`.
 
 ## 102.4.0 — Hidden dream cards on the Vision Map (built; UAT to do)
