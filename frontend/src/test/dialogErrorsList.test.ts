@@ -109,7 +109,7 @@ const NO_REQUEST = [
   'components/layout/Sidebar.tsx', 'components/plan-builder/BuilderNav.tsx',
   'components/plan-builder/GapSheet.tsx', 'components/plan-builder/Sheet.tsx', 'components/plan-builder/StepNeeds.tsx',
   'components/plan-builder/parts.tsx', 'components/plan-checklist/NothingNeededDialog.tsx', 'components/in-place/RecordDrawer.tsx',
-  'components/vision-map/tree/PhoneControls.tsx', 'pages/DreamDetailPage.tsx', 'pages/TodayPage.tsx',
+  'components/move/MoveToDialog.tsx', 'components/vision-map/tree/PhoneControls.tsx', 'pages/DreamDetailPage.tsx', 'pages/TodayPage.tsx',
 ];
 
 const OPENS_DIALOG = /<(Modal|Dialog|Drawer|SwipeableDrawer|Sheet|BottomSheet|ConfirmDialog|CrudModalForm)\b/;
