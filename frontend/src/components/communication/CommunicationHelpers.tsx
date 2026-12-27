@@ -294,7 +294,7 @@ export function CommunicationHelpers({
         </Box>
       )}
 
-      {busy && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{tr('The Dream Coach is thinking…')}</Typography>}
+      {busy && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{tr('The assistant is thinking…')}</Typography>}
       {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}
 
       <Box aria-live="polite" sx={{ '&:not(:empty)': { mt: 1 } }}>

@@ -18,6 +18,19 @@ public interface PlanBuilderDraftRepository extends JpaRepository<PlanBuilderDra
             + " order by draft.updatedAt desc, draft.id desc")
     List<PlanBuilderDraft> findLive(@Param("userId") Long userId, @Param("now") Instant now);
 
+    /** V113 (FR-113-03): only the day it goes moves; the time of the last change stays as it is. 0 rows without a live draft. */
+    @Modifying(clearAutomatically = true)
+    @Query("""
+            update PlanBuilderDraft draft set draft.expiresAt = :until
+            where draft.user.id = :userId and draft.dream.id = :dreamId and draft.expiresAt > :now
+            """)
+    int keepUntil(@Param("userId") Long userId, @Param("dreamId") Long dreamId, @Param("now") Instant now, @Param("until") Instant until);
+
+    /** V113 (FR-113-07): gives a restored draft the AI requests it had used. A draft save never changes the count. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update PlanBuilderDraft draft set draft.aiRequests = draft.aiRequests + :used where draft.id = :id")
+    void addUsedRequests(@Param("id") Long id, @Param("used") int used);
+
     @Modifying
     @Query("delete from PlanBuilderDraft draft where draft.expiresAt < :now")
     int deleteExpired(@Param("now") Instant now);

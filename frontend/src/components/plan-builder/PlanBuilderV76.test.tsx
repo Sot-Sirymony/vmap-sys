@@ -205,8 +205,12 @@ describe('Build my plan, V76 gaps and helpers', () => {
     render(<Harness initial={draft([{ gaps: [gap] }])} aiReady />);
     await userEvent.click(screen.getByRole('button', { name: 'Edit A deposit' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Suggest helpers' }));
-    expect(await screen.findByText('AI is busy')).toBeInTheDocument();
+    // V113 (FR-113-15): what happened to the plan, and Try again.
+    expect(await screen.findByText('AI could not answer. Nothing in your plan changed.')).toBeInTheDocument();
     expect(firstStep().gaps).toHaveLength(1);
+    vi.mocked(suggestHelpersAndRisks).mockClear();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(suggestHelpersAndRisks).toHaveBeenCalledTimes(1);
   });
 
   it('finds gaps in new and saved steps, each to approve, with fears only when ticked (FR-76-09)', async () => {

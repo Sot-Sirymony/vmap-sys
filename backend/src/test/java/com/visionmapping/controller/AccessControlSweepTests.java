@@ -825,6 +825,10 @@ class AccessControlSweepTests {
         if (pattern.equals("/api/ai/plan/drafts/{dreamId}") && route.method() == HttpMethod.PUT) {
             return json(Map.of("stage", "GOALS", "content", Map.of("goals", List.of())));
         }
+        // V113 (FR-113-07): Undo after Discard draft.
+        if (pattern.equals("/api/ai/plan/drafts/{dreamId}/restore")) {
+            return json(Map.of("draft", Map.of("stage", "GOALS", "content", Map.of("goals", List.of())), "aiRequestsUsed", 3));
+        }
         if (pattern.endsWith("/clarified-field")) {
             return json(Map.of("field", "WHY_IMPORTANT", "value", "Someone else's answer"));
         }

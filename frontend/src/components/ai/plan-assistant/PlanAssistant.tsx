@@ -23,11 +23,13 @@ import {
 import { useI18n } from '../../../i18n/I18nContext';
 import { tr } from '../../../i18n/translate';
 import type {
-  AiStatus, AssistantChange, AssistantProposals, AssistantSection, AssistantSurface, ClarifyField, Dream, SectionCheck,
+  AssistantChange, AssistantProposals, AssistantSection, AssistantSurface, ClarifyField, Dream, SectionCheck,
 } from '../../../types/vision';
-import { AiConsentCard } from '../../common/AiConsentCard';
 import { Button } from '../../common/Button';
+import { ErrorMessage } from '../../common/ErrorMessage';
+import { AiFailed } from '../AiStateLine';
 import { AiStatusNotice } from '../AiStatusNotice';
+import { aiFailureText, useAfterAiRequest, useAiState } from '../aiState';
 import { DreamCoachChat } from '../DreamCoachChat';
 import { SuggestionRating } from '../SuggestionRating';
 import { ChangeCard } from './ChangeCard';
@@ -58,6 +60,10 @@ type Props = {
   onDreamSaved?: (dream: Dream) => void;
   /** Plan page: a card was saved to the plan. */
   onPlanChanged?: () => void;
+  /** V113 (FR-113-19): the AI requests the draft has used, and its limit. */
+  draft?: { used: number; limit: number } | null;
+  /** V113 (FR-113-10): whether an item of the draft is still there; a card for one that is gone is left out. */
+  hasItem?: (ref: string) => boolean;
   children: ReactNode;
 };
 
@@ -70,13 +76,15 @@ type Props = {
  * On these pages it takes the place of the Dream Coach button.
  */
 export function PlanAssistantProvider({
-  token, surface, dreamId, current, version = 0, onDraftChange, onDreamSaved, onPlanChanged, children,
+  token, surface, dreamId, current, version = 0, onDraftChange, onDreamSaved, onPlanChanged, draft, hasItem, children,
 }: Props) {
   const theme = useTheme();
   const wide = useMediaQuery(theme.breakpoints.up('lg'));
   const [open, setOpen] = useState(false);
   const [topic, setTopic] = useState<AssistantTopic>(current);
   const [keepTopic, setKeepTopic] = useState(false);
+  // V113 (FR-113-10): the cards of each section, kept while the page is open. The panel itself goes when it is closed.
+  const [kept, setKept] = useState<Record<string, KeptCards | null>>({});
   const returnFocus = useRef<HTMLElement | null>(null);
   const keepTopicRef = useRef(keepTopic);
   keepTopicRef.current = keepTopic;
@@ -135,6 +143,8 @@ export function PlanAssistantProvider({
       token={token} surface={surface} dreamId={dreamId} topic={topic} version={version}
       keepTopic={keepTopic} onKeepTopic={setKeepTopic} onClose={close}
       onDraftChange={onDraftChange} onDreamSaved={onDreamSaved} onPlanChanged={onPlanChanged}
+      draft={draft} hasItem={hasItem} proposals={kept[topicKey(topic)] ?? null}
+      onProposals={(key, change) => setKept((current) => ({ ...current, [key]: change(current[key] ?? null) }))}
     />
   );
 
@@ -143,7 +153,7 @@ export function PlanAssistantProvider({
       <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>{children}</Box>
         {open && wide && !handedOver && (
-          <Box component="aside" aria-label={tr('Plan assistant')}
+          <Box component="aside" aria-label={tr('Assistant')}
             sx={{ width: 400, flexShrink: 0, position: 'sticky', top: 80, maxHeight: 'calc(100vh - 96px)', overflowY: 'auto' }}>
             <Card><CardContent>{panel}</CardContent></Card>
           </Box>
@@ -151,12 +161,12 @@ export function PlanAssistantProvider({
       </Box>
       {!wide && !handedOver && (
         <Drawer anchor="right" open={open} onClose={close}
-          slotProps={{ paper: { sx: { width: '100%', maxWidth: 560, p: 2 }, 'aria-label': tr('Plan assistant') } }}>
+          slotProps={{ paper: { sx: { width: '100%', maxWidth: 560, p: 2 }, 'aria-label': tr('Assistant') } }}>
           {panel}
         </Drawer>
       )}
       {!open && !handedOver && (
-        <Fab className="dream-coach-fab" color="primary" aria-label={tr('Open the plan assistant')} onClick={() => openFor(current)}
+        <Fab className="dream-coach-fab" color="primary" aria-label={tr('Open the assistant')} onClick={() => openFor(current)}
           sx={{ zIndex: (muiTheme) => muiTheme.zIndex.modal + 1 }}>
           <CoachIcon size={ICON_SIZE.bar} />
         </Fab>
@@ -195,20 +205,33 @@ type PanelProps = {
   onDraftChange?: (change: AssistantChange) => void;
   onDreamSaved?: (dream: Dream) => void;
   onPlanChanged?: () => void;
+  draft?: { used: number; limit: number } | null;
+  hasItem?: (ref: string) => boolean;
+  proposals: KeptCards | null;
+  onProposals: (key: string, change: (current: KeptCards | null) => KeptCards | null) => void;
 };
 
-type ProposedCard = AssistantChange & { id: number };
+/** `there`: the item was in the draft when the card came. */
+type ProposedCard = AssistantChange & { id: number; there: boolean };
+type KeptCards = AssistantProposals & { cards: ProposedCard[] };
+
+const topicKey = (topic: AssistantTopic) => `${topic.section}:${topic.itemRef ?? ''}`;
+const refOf = (change: AssistantChange) => change.itemRef || change.parentRef || '';
 
 function AssistantPanel({
   token, surface, dreamId, topic, version, keepTopic, onKeepTopic, onClose, onDraftChange, onDreamSaved, onPlanChanged,
+  draft, hasItem, proposals, onProposals,
 }: PanelProps) {
   const { language } = useI18n();
   const { pathname } = useLocation();
   const help = SECTION_HELP[topic.section];
-  const [status, setStatus] = useState<AiStatus | null>(null);
+  const aiState = useAiState(token);
+  const { status, setStatus } = aiState;
+  const afterRequest = useAfterAiRequest();
   const [check, setCheck] = useState<SectionCheck | null>(null);
+  const [checkFailed, setCheckFailed] = useState(false);
+  const [checkAgain, setCheckAgain] = useState(0);
   const [conversationId, setConversationId] = useState<number | null>(null);
-  const [proposals, setProposals] = useState<(AssistantProposals & { cards: ProposedCard[] }) | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [applied, setApplied] = useState('');
@@ -217,23 +240,26 @@ function AssistantPanel({
 
   useEffect(() => {
     headingRef.current?.focus();
-    getAiStatus(token).then(setStatus).catch(() => setStatus(null));
-  }, [token]);
+  }, []);
 
   // PB-FR-49: the section's own problems, read again when the topic or the saved plan changes.
   useEffect(() => {
     let cancelled = false;
+    setCheckFailed(false);
     checkAssistantSection(token, dreamId, { surface, section: topic.section, itemRef: topic.itemRef ?? null })
       .then((value) => !cancelled && setCheck(value))
-      .catch(() => !cancelled && setCheck(null));
+      .catch(() => {
+        if (cancelled) return;
+        setCheck(null);
+        setCheckFailed(true);
+      });
     return () => {
       cancelled = true;
     };
-  }, [token, dreamId, surface, topic.section, topic.itemRef, version]);
+  }, [token, dreamId, surface, topic.section, topic.itemRef, version, checkAgain]);
 
-  // A new topic starts with no cards, and picks up its own conversation (PB-FR-50).
+  // A new topic shows its own cards (V113, FR-113-10), and picks up its own conversation (PB-FR-50).
   useEffect(() => {
-    setProposals(null);
     setError('');
     setApplied('');
     setConversationId(null);
@@ -250,20 +276,22 @@ function AssistantPanel({
   }, [token, dreamId, topic.section, topic.itemRef, status?.available]);
 
   async function suggest() {
+    // The answer goes to the section that asked, wherever the person is by then.
+    const key = topicKey(topic);
     setBusy(true);
     setError('');
     setApplied('');
     try {
       const answer = await proposeAssistantChanges(token, dreamId, language, { surface, section: topic.section, itemRef: topic.itemRef ?? null });
-      setProposals({ ...answer, cards: answer.changes.map((change, index) => ({ ...change, id: index })) });
-      if (status) {
-        setStatus({ ...status, messagesLeftToday: Math.max(0, status.messagesLeftToday - 1) });
-      }
+      onProposals(key, () => ({
+        ...answer, cards: answer.changes.map((change, index) => ({ ...change, id: index, there: Boolean(refOf(change)) && hasItem?.(refOf(change)) === true })),
+      }));
     } catch (suggestError) {
-      setError(suggestError instanceof Error ? tr(suggestError.message) : tr('AI help is temporarily unavailable.'));
-      getAiStatus(token).then(setStatus).catch(() => undefined);
+      setError(aiFailureText(suggestError));
     } finally {
       setBusy(false);
+      void aiState.refresh();
+      afterRequest();
     }
   }
 
@@ -290,16 +318,18 @@ function AssistantPanel({
   }
 
   function dismiss(id: number) {
-    setProposals((current) => (current ? { ...current, cards: current.cards.filter((card) => card.id !== id) } : current));
+    onProposals(topicKey(topic), (current) => (current ? { ...current, cards: current.cards.filter((card) => card.id !== id) } : current));
   }
 
-  const aiOn = Boolean(status?.available);
+  const cards = (proposals?.cards ?? []).filter((card) => !card.there || hasItem?.(refOf(card)) !== false);
+  const usedUp = draft && draft.used >= draft.limit ? draft.limit : null;
+  const aiOn = aiState.ready && usedUp === null;
   const topicLabel = topic.itemTitle ? `${label}: ${topic.itemTitle}` : label;
 
   return (
     <Stack spacing={2}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-        <Typography variant="h6" component="h2" tabIndex={-1} ref={headingRef} sx={{ outline: 'none' }}>{tr('Plan assistant')}</Typography>
+        <Typography variant="h6" component="h2" tabIndex={-1} ref={headingRef} sx={{ outline: 'none' }}>{tr('Assistant')}</Typography>
         <IconButton aria-label={tr('Close')} onClick={onClose}><X size={ICON_SIZE.nav} /></IconButton>
       </Box>
       <Box>
@@ -322,7 +352,10 @@ function AssistantPanel({
 
       <Box component="section" aria-label={tr('Plan check for this section')}>
         <Typography variant="subtitle2" component="h3">{tr('Plan check for this section')}</Typography>
-        {check === null && <Typography variant="body2" color="text.secondary">{tr('Checking…')}</Typography>}
+        {checkFailed && (
+          <ErrorMessage message={tr('The plan check could not be loaded.')} tryAgain onRetry={() => setCheckAgain((current) => current + 1)} />
+        )}
+        {check === null && !checkFailed && <Typography variant="body2" color="text.secondary">{tr('Checking…')}</Typography>}
         {check && check.issues.length === 0 && (
           <Typography variant="body2" color="text.secondary">{tr('No problems found in this section.')}</Typography>
         )}
@@ -340,18 +373,16 @@ function AssistantPanel({
         )}
       </Box>
 
-      {status?.reason === 'NO_CONSENT' && <AiConsentCard token={token} onChange={setStatus} />}
-      {status && <AiStatusNotice status={status} />}
-      {status && !aiOn && status.reason !== 'NO_CONSENT' && (
-        <Alert severity="info">{tr('AI help is not available right now. The help and plan check above still work.')}</Alert>
-      )}
+      <AiStatusNotice token={token} state={aiState} draftLimit={usedUp} />
 
-      {aiOn && check?.canPropose && (
+      {(cards.length > 0 || applied || (aiOn && check?.canPropose)) && (
         <Box component="section" aria-label={tr('Suggested changes')}>
-          <Button variant="secondary" disabled={busy} onClick={() => void suggest()}>
-            {busy ? tr('The Dream Coach is thinking…') : tr('Suggest changes')}
-          </Button>
-          {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}
+          {aiOn && check?.canPropose && (
+            <Button variant="secondary" disabled={busy} onClick={() => void suggest()}>
+              {busy ? tr('The assistant is thinking…') : tr('Suggest changes')}
+            </Button>
+          )}
+          {error && aiOn && <Box sx={{ mt: 1 }}><AiFailed message={error} onRetry={() => void suggest()} busy={busy} /></Box>}
           <Box aria-live="polite">
             {applied && <Alert severity="success" sx={{ mt: 1 }}>{applied}</Alert>}
             {proposals && (
@@ -360,7 +391,7 @@ function AssistantPanel({
                 {proposals.changes.length === 0 && !proposals.note && (
                   <Typography variant="body2" color="text.secondary">{tr('No changes to suggest for this section.')}</Typography>
                 )}
-                {proposals.cards.map((card) => (
+                {cards.map((card) => (
                   <ChangeCard key={card.id} change={card}
                     applyLabel={surface === 'BUILDER' ? tr('Apply to draft') : tr('Save to my plan')}
                     onApply={(change, edited) => apply(card, change, edited)}
@@ -385,6 +416,7 @@ function AssistantPanel({
             toolsSwitch={false}
             token={token}
             status={status}
+            draft={draft}
             onStatusChange={setStatus}
             conversationId={conversationId}
             onConversationChange={setConversationId}

@@ -50,6 +50,7 @@ const TESTED: Record<string, string> = {
   'hooks/useTimelineActions.tsx': 'hooks/useTimelineActions.test.tsx',
   'pages/CohortsPage.tsx': 'pages/CohortsPage.test.tsx',
   'pages/CommunicationBuilderPage.tsx': PAGES,
+  'pages/DreamCoachPage.tsx': 'pages/DreamCoachPage.test.tsx',
   'pages/DreamsPage.tsx': PAGES,
   'pages/GoalsPage.tsx': PAGES,
   'pages/HelpersPage.tsx': GROUPS,

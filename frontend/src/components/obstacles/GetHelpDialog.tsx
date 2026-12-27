@@ -703,7 +703,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
               <Box sx={{ display: 'grid', gap: 1 }}>
                 <TextField label={tr('Describe what is stopping you, in your own words')} value={description} multiline minRows={2}
                   onChange={(event) => setDescription(event.target.value)} slotProps={{ htmlInput: { maxLength: 2000 } }}
-                  helperText={tr('The Dream Coach can fill in the fields below from this.')} />
+                  helperText={tr('The assistant can fill in the fields below from this.')} />
                 <SuggestButton assistant={assistant} mode="DESCRIBE" label={tr('Suggest')} disabled={!description.trim()}
                   onClick={() => void suggestDescribe()} />
               </Box>
@@ -713,7 +713,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
                 onAsk={(answers) => void suggestDescribe(answers)} onDismiss={() => dismiss('DESCRIBE', () => setDescribeAnswer(null))} />
             )}
             {describeAnswer?.describe && (
-              <SuggestionCard title={tr('Suggested by the Dream Coach')} useLabel={tr('Use all')}
+              <SuggestionCard title={tr('Suggested by the assistant')} useLabel={tr('Use all')}
                 onUse={() => useDescribe(false)} onEdit={() => useDescribe(true)}
                 onDismiss={() => dismiss('DESCRIBE', () => setDescribeAnswer(null))}>
                 {describeAnswer.describe.title && <Suggested label={tr('Title')} value={describeAnswer.describe.title} />}
@@ -775,7 +775,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
             <SuggestButton assistant={assistant} mode="MATCH" label={matchAnswer ? tr('Rank again') : tr('Rank with AI')}
               onClick={() => void suggestMatch()} />
             {matchAnswer?.match && !matchKept && (
-              <SuggestionCard title={tr('Ranked by the Dream Coach')} useLabel={tr('Keep this order')}
+              <SuggestionCard title={tr('Ranked by the assistant')} useLabel={tr('Keep this order')}
                 onUse={() => { setMatchKept(true); assistant.outcome('MATCH', 'USED'); }}
                 onDismiss={() => dismiss('MATCH', () => setMatchAnswer(null))}>
                 <Typography variant="body2">
@@ -874,7 +874,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
                     onDismiss={() => dismiss('REQUEST_MESSAGE', () => setMessageAnswer(null))} />
                 )}
                 {messageAnswer?.message && (
-                  <SuggestionCard title={tr('A message from the Dream Coach')} onUse={() => useMessage(false)} onEdit={() => useMessage(true)}
+                  <SuggestionCard title={tr('A message from the assistant')} onUse={() => useMessage(false)} onEdit={() => useMessage(true)}
                     onDismiss={() => dismiss('REQUEST_MESSAGE', () => setMessageAnswer(null))}>
                     <Suggested label={tr('Purpose')} value={messageAnswer.message.purpose} />
                     <Suggested label={tr('The request')} value={messageAnswer.message.request} />
@@ -919,7 +919,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
                 </Typography>
                 <SuggestButton assistant={assistant} mode="REQUEST_TASK" label={tr('Suggest a task')} onClick={() => void suggestTask()} />
                 {taskAnswer?.task && (
-                  <SuggestionCard title={tr('A task from the Dream Coach')} onUse={() => useTask(false)} onEdit={() => useTask(true)}
+                  <SuggestionCard title={tr('A task from the assistant')} onUse={() => useTask(false)} onEdit={() => useTask(true)}
                     onDismiss={() => dismiss('REQUEST_TASK', () => setTaskAnswer(null))}>
                     <Suggested label={tr('Task')} value={taskAnswer.task.title} />
                     {taskAnswer.task.dueDate && <Suggested label={tr('Due')} value={taskAnswer.task.dueDate} reason={taskAnswer.task.dateReason} />}

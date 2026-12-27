@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAiStatus } from '../api/aiApi';
-import { addPlanDraft, checkPlanDraft, discardPlanDraft, getPlanDraft, savePlanDraft, suggestGoals, undoLastPlanAdd, proposePlanDates } from '../api/aiPlanApi';
+import { addPlanDraft, checkPlanDraft, discardPlanDraft, getPlanDraft, savePlanDraft, suggestGoals, undoLastPlanAdd, proposePlanDates, restorePlanDraft } from '../api/aiPlanApi';
 import { listDreams } from '../api/dreamApi';
 import { listGoals } from '../api/goalApi';
 import { listPartners } from '../api/partnerApi';
@@ -19,7 +19,7 @@ vi.mock('../api/aiPlanApi', () => ({
   getPlanDraft: vi.fn(), savePlanDraft: vi.fn(), discardPlanDraft: vi.fn(), addPlanDraft: vi.fn(), undoLastPlanAdd: vi.fn(), getLastPlanAdd: vi.fn(),
   suggestGoals: vi.fn(), suggestSteps: vi.fn(), suggestDraftGoalSteps: vi.fn(), ratePlanAnswer: vi.fn(),
   getPlanCapacity: vi.fn().mockResolvedValue({ hoursPerWeek: null, planned: [] }), savePlanCapacity: vi.fn(),
-  checkPlanDraft: vi.fn(), fixPlanDraft: vi.fn(), proposePlanDates: vi.fn(),
+  checkPlanDraft: vi.fn(), fixPlanDraft: vi.fn(), proposePlanDates: vi.fn(), restorePlanDraft: vi.fn(),
   getPlanLoad: vi.fn().mockResolvedValue({ hoursPerWeek: null, weeks: [], later: 0, noHours: 1, noDate: 1 }),
 }));
 vi.mock('../api/accountApi', () => ({ getReminderSettings: vi.fn().mockResolvedValue({ enabled: true }) }));
@@ -92,15 +92,15 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     // V56 (FR-56-01): the dream card's five parts, When among them.
     expect(await screen.findByRole('heading', { name: 'When' })).toBeInTheDocument();
     // V99 (FR-99-18): once, small, and only where AI would help.
-    expect(await screen.findAllByText(/AI suggestions are off/)).toHaveLength(1);
+    expect(await screen.findAllByText('AI can suggest here if you allow it.')).toHaveLength(1);
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
     // V57 (D-57-1): Inner blockers is its own step 2, with the check in place and no AI button.
     expect(await screen.findByRole('heading', { name: 'What might hold you back inside?' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'See my result' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: /Ask AI|Suggest/ })).not.toBeInTheDocument();
-    expect(screen.queryByText(/AI suggestions are off/)).not.toBeInTheDocument();
+    expect(screen.queryByText('AI can suggest here if you allow it.')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Continue to goals' }));
-    expect(await screen.findAllByText(/AI suggestions are off/)).toHaveLength(1);
+    expect(await screen.findAllByText('AI can suggest here if you allow it.')).toHaveLength(1);
     await vi.waitFor(() => expect(vi.mocked(savePlanDraft).mock.lastCall?.[3].innerBlockers).toBe('READY'), { timeout: 2000 });
 
     expect(screen.queryByRole('button', { name: 'Suggest goals' })).not.toBeInTheDocument();
@@ -211,9 +211,9 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     });
     renderPage();
 
-    expect(await screen.findByText('Picked up where you left off.')).toBeInTheDocument();
+    expect(await screen.findByText(/^Picked up where you left off on .+ Kept until .+/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
-    expect(screen.queryByText('Picked up where you left off.')).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Picked up where you left off/)).not.toBeInTheDocument();
     expect(screen.getByDisplayValue('Save a deposit')).toBeInTheDocument();
     // PB-FR-03: the existing goal is shown, not editable, folded away.
     expect(screen.queryByText('Check my credit')).not.toBeInTheDocument();
@@ -228,7 +228,7 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     vi.mocked(suggestGoals).mockResolvedValue({ requestId: 9, goals: [{ title: 'Save $5,000', priority: 'HIGH', moonshot: false }] });
     renderPage();
 
-    expect(await screen.findByText('AI suggestions left in this draft: 9 of 15')).toBeInTheDocument();
+    expect(await screen.findByText('AI requests left: 9')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ask the assistant about Goals' })).toBeInTheDocument();
     await userEvent.click(await screen.findByRole('button', { name: 'Suggest goals' }));
     expect(await screen.findByText('Save $5,000')).toBeInTheDocument();
@@ -359,10 +359,48 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
     expect(await screen.findByText('Draft discarded.')).toBeInTheDocument();
   });
 
+  it('brings a discarded draft back with Undo, with what was typed since, and says until when it is kept (V113 FR-113-04, FR-113-07)', async () => {
+    vi.mocked(getAiStatus).mockResolvedValue({ ...ready, available: false, reason: 'NO_CONSENT' });
+    vi.mocked(checkPlanDraft).mockResolvedValue({ issues: [], aiChecked: false });
+    vi.mocked(getPlanDraft).mockResolvedValue({
+      dreamId: 5, stage: 'GOALS', updatedAt: '2027-01-10T08:00:00Z', expiresAt: '2027-04-10T08:00:00Z', aiRequestsUsed: 4, aiRequestLimit: 15,
+      content: { goals: [{ key: 'g1', title: 'Save', priority: 'HIGH', moonshot: false, edited: false, steps: [] }] },
+    } as never);
+    vi.mocked(discardPlanDraft).mockResolvedValue(undefined as never);
+    vi.mocked(restorePlanDraft).mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce({ aiRequestsUsed: 4, aiRequestLimit: 15 } as never);
+    renderPage();
+    expect(await screen.findByDisplayValue('Save')).toBeInTheDocument();
+    expect(screen.getByText(/Picked up where you left off on .+ Kept until .+/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Discard draft' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Discard draft' }));
+    const undo = await screen.findByRole('button', { name: 'Undo' });
+    await userEvent.click(undo);
+    expect(await screen.findByText('Offline')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText('Your draft is back.')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Save')).toBeInTheDocument();
+    // The AI requests used before count again (BR-113-2).
+    expect(restorePlanDraft).toHaveBeenLastCalledWith('token', 5, 'GOALS',
+      expect.objectContaining({ goals: [expect.objectContaining({ title: 'Save' })] }), 4);
+  });
+
+  it('says what could not load, and loads it again without reloading the app (V113 FR-113-24)', async () => {
+    vi.mocked(getAiStatus).mockResolvedValue(ready);
+    vi.mocked(getPlanDraft).mockResolvedValue(null);
+    vi.mocked(checkPlanDraft).mockResolvedValue({ issues: [], aiChecked: false });
+    vi.mocked(listGoals).mockRejectedValueOnce(new Error('Offline'));
+    renderPage();
+    expect(await screen.findByText('Offline')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: /^3\. Goals/ })).toBeInTheDocument();
+  });
+
   it('opens an old draft with its risks as gaps, names the new contacts, and undoes helpers too (V76 FR-76-14, NFR-76-03)', async () => {
     vi.mocked(getAiStatus).mockResolvedValue({ ...ready, available: true });
     const today = '2027-01-10';
-    vi.mocked(getPlanDraft).mockResolvedValue({ stage: 'STEPS', content: {
+    vi.mocked(getPlanDraft).mockResolvedValue({ stage: 'STEPS', updatedAt: '2027-01-10T08:00:00Z', expiresAt: '2027-04-10T08:00:00Z', content: {
       goals: [{ key: 'g1', title: 'Save', successCriteria: 'Saved', targetDate: today, priority: 'HIGH', moonshot: false, edited: false, steps: [
         { key: 's1', title: 'Compare loans', owner: 'Me', targetDate: today, priority: 'MEDIUM', complex: false, edited: false, tasks: [] }] }],
       risks: [{ key: 'r1', title: 'Rates go up', obstacleType: 'MONEY', severity: 'HIGH', linkKey: 's1' }],
@@ -459,7 +497,7 @@ describe('PlanBuilderPage (V11 Phase 2)', () => {
 
     it('folds the breadcrumb to one line back, with the AI-off note in one small line (V99 FR-99-18)', async () => {
       renderPage();
-      expect(await screen.findByText('AI suggestions are off.')).toBeInTheDocument();
+      expect(await screen.findByText('AI can suggest here if you allow it.')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'All dreams' })).toHaveAttribute('href', '/vision-map');
       expect(screen.queryByRole('button', { name: 'Why?' })).not.toBeInTheDocument();
     });

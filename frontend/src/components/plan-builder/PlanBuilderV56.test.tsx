@@ -37,7 +37,6 @@ type HarnessProps = {
   dream?: Dream;
   clarity?: DreamClarity | null;
   aiReady?: boolean;
-  aiUsedUp?: boolean;
   initial?: PlanDraftContent;
   onDone?: () => void;
   onPlanAnyway?: () => void;
@@ -45,14 +44,14 @@ type HarnessProps = {
   registerFlush?: (flush: (() => Promise<boolean> | null) | null) => void;
 };
 
-function Harness({ dream = base, clarity = vague, aiReady = false, aiUsedUp = false, initial = { goals: [] }, onDone = vi.fn(),
+function Harness({ dream = base, clarity = vague, aiReady = false, initial = { goals: [] }, onDone = vi.fn(),
   onPlanAnyway = vi.fn(), onDreamChange = vi.fn(), registerFlush }: HarnessProps) {
   const [content, setContent] = useState(initial);
   const [current, setCurrent] = useState(dream);
   const change = (update: DraftUpdate) => setContent((value) => (typeof update === 'function' ? update(value) : update));
   return (
     <MemoryRouter>
-      <ClarifyStage dream={current} content={content} onChange={change} token="t" language="en" aiReady={aiReady} aiUsedUp={aiUsedUp}
+      <ClarifyStage dream={current} content={content} onChange={change} token="t" language="en" aiReady={aiReady}
         clarity={clarity} onDone={onDone} onPlanAnyway={onPlanAnyway} registerFlush={registerFlush}
         onDreamChange={(next) => {
           setCurrent(next);
@@ -137,13 +136,6 @@ describe('Build my plan, V56: a dream clear enough to plan', () => {
     await userEvent.click(within(part('SUCCESS_DEFINITION')).getByRole('button', { name: 'Use as What success looks like' }));
     expect(updateDream).toHaveBeenCalledWith('t', 5, expect.objectContaining({ successDefinition: 'Run 5 km without stopping' }));
     expect(await within(part('SUCCESS_DEFINITION')).findByRole('button', { name: 'Undo' })).toBeInTheDocument();
-  });
-
-  it('says when AI questions are used up and still offers the method questions (AC-56-10)', () => {
-    render(<Harness aiUsedUp />);
-    expect(screen.getByText(/AI questions are used up for this draft/)).toBeInTheDocument();
-    expect(within(part('WHY_IMPORTANT')).getByRole('button', { name: 'Answer a question' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Help me make it clearer' })).not.toBeInTheDocument();
   });
 
   it('asks about the most unclear part first, ticks Use as only for unclear parts, and stops honestly (AC-56-04, AC-56-05, AC-56-07)', async () => {

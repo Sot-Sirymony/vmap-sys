@@ -325,9 +325,9 @@ describe('Boil it down states (FR-82-07, FR-82-08, FR-82-13)', () => {
   it('offers AI help on beliefs and parts only while it is open and editable', async () => {
     renderGround(review(), { ai: true });
     const user = await goTo(1);
-    expect(await screen.findByTestId('ground-ai-off')).toBeInTheDocument();
+    expect(await screen.findByTestId('ai-state')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    expect(await screen.findByTestId('ground-ai-off')).toBeInTheDocument();
+    expect(await screen.findByTestId('ai-state')).toBeInTheDocument();
   });
 
   it('adds a suggested belief as Not sure and a suggested part without a cost', async () => {

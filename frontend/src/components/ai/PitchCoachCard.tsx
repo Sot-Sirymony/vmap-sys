@@ -73,7 +73,7 @@ export function PitchCoachCard({ token, initialPitch = '' }: { token: string; in
           </Select>
           <TextField multiline minRows={3} size="small" label={tr('Your pitch')} value={pitch}
             onChange={(event) => setPitch(event.target.value)} slotProps={{ htmlInput: { maxLength: 3000 } }} />
-          <Box><Button disabled={busy || !pitch.trim()} onClick={() => void practise()}>{busy ? tr('The Dream Coach is thinking…') : tr('Practise')}</Button></Box>
+          <Box><Button disabled={busy || !pitch.trim()} onClick={() => void practise()}>{busy ? tr('The assistant is thinking…') : tr('Practise')}</Button></Box>
           {error && <Alert severity="error">{error}</Alert>}
           {feedback && (
             <Stack spacing={1}>
