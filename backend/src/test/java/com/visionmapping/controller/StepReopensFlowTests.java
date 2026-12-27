@@ -103,6 +103,43 @@ class StepReopensFlowTests {
     }
 
     @Test
+    void anUnfinishedStepOpensTheGoalAgain() throws Exception {
+        String token = register("reopen-goal");
+        PlanFixture.Branch plan = PlanFixture.branch(mockMvc, objectMapper, token);
+        changeStatus(token, "steps", plan.stepId(), "COMPLETED");
+        assertThat(statusOf(token, "goals", plan.goalId())).isEqualTo("COMPLETED");
+        step(token, plan.goalId(), "COMPLETED");
+        assertThat(statusOf(token, "goals", plan.goalId())).isEqualTo("COMPLETED");
+
+        // Added.
+        long added = step(token, plan.goalId(), "NOT_STARTED");
+        assertThat(statusOf(token, "goals", plan.goalId())).isEqualTo("IN_PROGRESS");
+
+        // Reopened by hand.
+        changeStatus(token, "steps", added, "COMPLETED");
+        assertThat(statusOf(token, "goals", plan.goalId())).isEqualTo("COMPLETED");
+        changeStatus(token, "steps", added, "WAITING");
+        assertThat(statusOf(token, "goals", plan.goalId())).isEqualTo("IN_PROGRESS");
+
+        // Moved in from another goal.
+        changeStatus(token, "steps", added, "COMPLETED");
+        long otherGoal = PlanFixture.createdId(mockMvc, objectMapper, token, "/api/goals", Map.of("dreamId", plan.dreamId(), "title", "Other goal",
+                "priority", "HIGH", "status", "IN_PROGRESS", "scheduleMode", "BOTTOM_UP"));
+        long moved = step(token, otherGoal, "NOT_STARTED");
+        send(put("/api/steps/" + moved), token, stepBody(plan.goalId(), "NOT_STARTED"));
+        assertThat(statusOf(token, "goals", plan.goalId())).isEqualTo("IN_PROGRESS");
+    }
+
+    @Test
+    void aGoalCompletedOnPurposeStaysWhenAStepIsAdded() throws Exception {
+        String token = register("reopen-goal-purpose");
+        PlanFixture.Branch plan = PlanFixture.branch(mockMvc, objectMapper, token);
+        changeStatus(token, "goals", plan.goalId(), "COMPLETED");
+        step(token, plan.goalId(), "NOT_STARTED");
+        assertThat(statusOf(token, "goals", plan.goalId())).isEqualTo("COMPLETED");
+    }
+
+    @Test
     void whatWasCompletedOnPurposeStaysCompleted() throws Exception {
         String token = register("reopen-purpose");
         PlanFixture.Branch plan = PlanFixture.branch(mockMvc, objectMapper, token);
@@ -124,7 +161,7 @@ class StepReopensFlowTests {
     }
 
     @Test
-    void aWorkbookKeepsTheStepsItSaysAreCompleted() throws Exception {
+    void aWorkbookKeepsWhatItSaysIsCompleted() throws Exception {
         String author = register("reopen-export");
         PlanFixture.Branch plan = PlanFixture.branch(mockMvc, objectMapper, author);
         task(author, plan.stepId(), "NOT_STARTED");
@@ -132,6 +169,7 @@ class StepReopensFlowTests {
         long underway = step(author, plan.goalId(), "WAITING");
         task(author, underway, "COMPLETED");
         task(author, underway, "NOT_STARTED");
+        changeStatus(author, "goals", plan.goalId(), "COMPLETED");
         byte[] workbook = mockMvc.perform(post("/api/excel/export").header("Authorization", "Bearer " + author))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
 
@@ -140,6 +178,7 @@ class StepReopensFlowTests {
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", workbook))
                 .header("Authorization", "Bearer " + importer)).andExpect(status().isOk());
 
+        assertThat(json(get("/api/goals"), importer).get(0).get("status").asString()).isEqualTo("COMPLETED");
         JsonNode steps = json(get("/api/steps"), importer);
         assertThat(steps).hasSize(2);
         for (JsonNode step : steps) {
@@ -149,8 +188,12 @@ class StepReopensFlowTests {
     }
 
     private long step(String token, long goal, String status) throws Exception {
-        return PlanFixture.createdId(mockMvc, objectMapper, token, "/api/steps", Map.of("owner", "Me", "goalId", goal, "title", "Another step",
-                "sequenceNumber", 2, "complex", false, "priority", "HIGH", "targetDate", DUE, "status", status));
+        return PlanFixture.createdId(mockMvc, objectMapper, token, "/api/steps", stepBody(goal, status));
+    }
+
+    private static Map<String, Object> stepBody(long goal, String status) {
+        return Map.of("owner", "Me", "goalId", goal, "title", "Another step", "sequenceNumber", 2, "complex", false,
+                "priority", "HIGH", "targetDate", DUE, "status", status);
     }
 
     private long task(String token, long step, String status) throws Exception {

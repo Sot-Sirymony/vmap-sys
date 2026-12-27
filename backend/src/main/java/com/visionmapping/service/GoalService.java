@@ -163,6 +163,11 @@ public class GoalService {
         return toResponse(entity);
     }
 
+    /** For an import: the workbook says that the goal is Completed, whatever is still open under it. */
+    public void keepCompleted(Long id) {
+        lookup.goal(id).changeStatus(WorkStatus.COMPLETED);
+    }
+
     public GoalResponse updateGoalStatus(Long id, WorkStatus status, ProgressOverride override) {
         Goal entity = lookup.goal(id);
         entity.changeStatus(status);
