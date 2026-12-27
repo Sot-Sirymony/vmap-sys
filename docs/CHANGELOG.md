@@ -30,10 +30,15 @@ Implements [BRD 126.1.0](BRD%20Sprint%202/BRD_VMS_v126.1.md). Migration `V188`.
 
 ## Unreleased — A completed step opens again
 
+---
+
+## Unreleased — A completed step or goal opens again
+
 **Unfinished work no longer hides under a completed step** (rule 11, the other way round). When an unfinished task is added
 to a Completed step, moved into it, made by a repeat, or a done task under it is opened again, the step goes back to In
 progress. Its goal does too when it had no other open step. A step or goal that was completed on purpose while other work
-was open stays Completed, and so does a step that an imported workbook says is Completed. Undo puts the earlier status back.
+was open stays Completed, and so does what an imported workbook says is Completed. Undo puts the earlier status back.
+**The same for goals:** an unfinished step that is added, moved in or opened again puts a Completed goal back to In progress.
 No migration.
 
 ## 127.0.0 — Light theme for new accounts (built; UAT to do)
