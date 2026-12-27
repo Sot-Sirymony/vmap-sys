@@ -1,15 +1,17 @@
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import Drawer from '@mui/material/Drawer';
 import { useAuth } from '../../context/AuthContext';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
 import { PartErrorBoundary } from '../common/PartErrorBoundary';
-import { RecordDetail } from '../record-detail/RecordDetail';
+import { RecordDetail, type RecordPlan } from '../record-detail/RecordDetail';
+import { RECORD_PLACE_ID } from '../record-detail/RecordWay';
 import { SupportRecordView } from '../support/SupportRecordView';
 import type { SupportKind } from '../../types/vision';
 import { useFormLayer } from '../common/Modal';
 import { InPlaceContext, useInPlace, type InPlace } from './InPlaceContext';
+import { useRecordsChanged } from './recordsChanged';
 import type { RecordStack } from './useRecordStack';
 
 export type DrawerOptions = {
@@ -17,12 +19,46 @@ export type DrawerOptions = {
   extraActions?: (kind: SupportKind, id: number) => ReactNode;
 };
 
+/** V115: another record took the place of this one, so its title gets the focus and is read out with its place. */
+function useTitleFocus(shown: string | null) {
+  const paper = useRef<HTMLDivElement>(null);
+  const before = useRef<string | null>(null);
+
+  useEffect(() => {
+    const first = before.current === null || before.current === shown;
+    before.current = shown;
+    if (shown === null || first) return undefined;
+    const focusTitle = () => {
+      const title = paper.current?.querySelector('h1');
+      if (!title) return false;
+      title.tabIndex = -1;
+      if (paper.current?.querySelector(`#${RECORD_PLACE_ID}`)) title.setAttribute('aria-describedby', RECORD_PLACE_ID);
+      title.focus();
+      return true;
+    };
+    if (focusTitle() || !paper.current) return undefined;
+    const waiting = new MutationObserver(() => focusTitle() && waiting.disconnect());
+    waiting.observe(paper.current, { childList: true, subtree: true });
+    return () => waiting.disconnect();
+  }, [shown]);
+
+  return paper;
+}
+
 /** FR-121-01: the one drawer, for a goal, step, task, blocker, helper, partner or message. */
 export function RecordDrawer({ stack, options = {} }: Readonly<{ stack: RecordStack; options?: DrawerOptions }>) {
   const { token, user } = useAuth();
   const outer = useInPlace();
   const formWindow = useFormLayer();
   const { openId, openKind, trail, open, back, close } = stack;
+  const paper = useTitleFocus(openId === null ? null : `${openKind}-${openId}`);
+  // V115 (NFR-115-03): the plan is read once while the drawer is open, and again after a change.
+  const plan = useRef<RecordPlan | null>(null);
+  const forgetPlan = () => { plan.current = null; };
+  useRecordsChanged(forgetPlan);
+  useEffect(() => {
+    if (openId === null) forgetPlan();
+  }, [openId]);
   // Inside the drawer, another record takes the place of this one.
   const inPlace = useMemo(() => ({ ...outer, show: (kind: Parameters<typeof open>[0], id: number, from?: string) => open(kind, id, { from }) }) as InPlace,
     [outer, open]);
@@ -34,7 +70,7 @@ export function RecordDrawer({ stack, options = {} }: Readonly<{ stack: RecordSt
       <Drawer anchor="right" open onClose={close}
         // Level with the windows, so that the one opened last is on top.
         sx={{ zIndex: (theme) => theme.zIndex.modal }}
-        slotProps={{ paper: { className: 'record-drawer', role: 'dialog', 'aria-modal': true,
+        slotProps={{ paper: { ref: paper, className: 'record-drawer', role: 'dialog', 'aria-modal': true,
           ...(!planKind && { 'aria-labelledby': 'support-record-title' }) } as object }}>
         {trail.length > 0 && (
           <button type="button" className="record-drawer__back" onClick={back}>
@@ -44,11 +80,11 @@ export function RecordDrawer({ stack, options = {} }: Readonly<{ stack: RecordSt
         <PartErrorBoundary>
           {openKind === 'goal' || openKind === 'step' || openKind === 'task' ? (
             <RecordDetail key={`${openKind}-${openId}`} kind={openKind} id={openId} token={token} userName={user?.fullName}
-              variant="drawer" onClose={close} onChanged={options.onChanged} />
+              variant="drawer" onClose={close} onChanged={options.onChanged} kept={plan} />
           ) : (
             <SupportRecordView key={`${openKind}-${openId}`} token={token} kind={openKind} id={openId} onClose={close}
               onOpen={(kind, id) => open(kind, id)}
-              onChanged={options.onChanged} extraActions={options.extraActions} />
+              onChanged={() => { forgetPlan(); options.onChanged?.(); }} extraActions={options.extraActions} />
           )}
         </PartErrorBoundary>
       </Drawer>
