@@ -273,6 +273,8 @@ public class VisionMappingMapper {
                 .brings(entity.getBrings())
                 .iOffer(entity.getIOffer())
                 .stage(PartnerStage.of(entity.getStatus()))
+                // V109: the list fills this in.
+                .openObstacles(null)
                 .build();
     }
 
@@ -437,7 +439,7 @@ public class VisionMappingMapper {
         // V48 (FR-48-08): a helper that stands for a partner shows the partner's current name.
         return new ObstacleHelperLinkResponse(helper.getId(), helper.getCode(), partner == null ? helper.getName() : partner.getName(), helper.getKind(),
                 helper.getCategory(), partner == null ? null : partner.getId(), link.getHelpStatus(), link.getNote(),
-                helper.isArchived(), actionOf(link));
+                helper.isArchived(), actionOf(link), link.getAskedOn());
     }
 
     /** V38.9: the task or step acting on a helper link, or null. */

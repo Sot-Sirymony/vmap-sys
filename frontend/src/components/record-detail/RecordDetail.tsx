@@ -64,6 +64,7 @@ import type { StatusChange } from '../../utils/statusChange';
 import { WhatChangedDialog } from '../coaching/WhatChangedDialog';
 import { BreakDownDialog } from '../coaching/BreakDownDialog';
 import { GetHelpDialog } from '../obstacles/GetHelpDialog';
+import { obstacleHelpLine } from '../who-can-help/personHelpStatus';
 import { STUCK_ACTIONS } from '../../utils/terms';
 import { canBreakDown, leavesBlocked } from '../../utils/taskBreakdown';
 import { useEnergyOvercommitNudge } from '../../hooks/useEnergyOvercommitNudge';
@@ -832,7 +833,7 @@ export function RecordDetail({
                       <td>—</td>
                       <td><PlaceLink from={record.code} to={`/obstacles/${child.id}`}>{child.title}</PlaceLink></td>
                       <td><StatusBadge status={child.status} /></td>
-                      <td>{severityLabels[child.severity] ?? child.severity}</td>
+                      <td>{severityLabels[child.severity] ?? child.severity} · {obstacleHelpLine(child.helpers ?? [])}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -935,7 +936,7 @@ export function RecordDetail({
                     <li key={obstacle.id}>
                       <PlaceLink from={record.code} to={`/obstacles/${obstacle.id}`}>{obstacle.title}</PlaceLink>
                       <span className="record-panel-meta">
-                        {severityLabels[obstacle.severity] ?? obstacle.severity} · {tr('{count} helper(s)', { count: obstacle.helpers?.length ?? 0 })}
+                        {severityLabels[obstacle.severity] ?? obstacle.severity} · {obstacleHelpLine(obstacle.helpers ?? [])}
                       </span>
                     </li>
                   ))}

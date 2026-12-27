@@ -411,6 +411,9 @@ export type TaskSplitRequest = { rows: TaskSplitRow[]; originalOutcome: TaskSpli
 
 export type TaskSplitResult = { created: TaskItem[]; original: TaskItem };
 
+/** V109: one open obstacle a person is on, and how far the help is. */
+export type OpenObstacle = { obstacleId: number; title: string; helpStatus: HelpStatus; askedOn?: string | null };
+
 export type Partner = {
   /** V66 (GS-FR-21, D-66-5): what they bring, what I offer, and the stage shown over the status. */
   brings?: string | null;
@@ -418,6 +421,8 @@ export type Partner = {
   stage?: PartnerStage | null;
   /** V38.10: the task or step made to act on it; its status follows that action. */
   action?: HelperAction | null;
+  /** V109 (FR-109-18): the open obstacles this person helps with; the list sends them. */
+  openObstacles?: OpenObstacle[] | null;
   /** V44 (FR-22): the last time the user was in touch, from the contact log. */
   lastContactOn?: string | null;
   id: number;
@@ -807,6 +812,8 @@ export type ObstacleHelperLink = {
   archived: boolean;
   /** V38.9: the task or step made to act on this help. */
   action?: HelperAction | null;
+  /** V109: the day this help was asked for. */
+  askedOn?: string | null;
 };
 
 /** V38.9: a task or step that acts on one helper of an obstacle; the help status follows its status. */

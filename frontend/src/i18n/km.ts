@@ -9029,4 +9029,15 @@ export const km: Record<string, string> = {
   'About {name}': 'អំពី {name}',
   'Integrity check': 'ការពិនិត្យសុចរិតភាព',
   'Unable to load the linked work.': 'មិនអាចផ្ទុកការងារដែលភ្ជាប់បានទេ។',
+  // V109 (BRD V109): finding who can help (docs/km-review-v109.csv).
+  '{name} is in your archive.': '{name} ស្ថិតនៅក្នុងប័ណ្ណសាររបស់អ្នក។',
+  'No one asked yet': 'មិនទាន់បានសុំនរណាទេ',
+  'To ask {name}': 'ត្រូវសុំ {name}',
+  'Asked {name} on {date}': 'បានសុំ {name} នៅថ្ងៃ {date}',
+  'Asked {name}': 'បានសុំ {name}',
+  '{name} is helping': '{name} កំពុងជួយ',
+  '{name} helped': '{name} បានជួយ',
+  '+{count} more': '+{count} ទៀត',
+  'Not linked yet': 'មិនទាន់ភ្ជាប់',
+  'Add a person': 'បន្ថែមមនុស្ស',
 };

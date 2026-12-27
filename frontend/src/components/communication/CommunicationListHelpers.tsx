@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PlaceLink } from '../in-place/PlaceLink';
 import { aiOnFor } from '../ai/aiFocus';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -72,7 +73,8 @@ export function DraftPriorityCard({ token }: Readonly<{ token: string }>) {
               {ranking.slice(0, SHOWN).map((item) => (
                 <li key={item.id}>
                   <Typography variant="body2">
-                    <strong>{item.subject || tr('(no subject)')}</strong>
+                    {/* V109 (FR-109-24): each draft opens its message. */}
+                    <PlaceLink to={`/communication?open=${item.id}`}><strong>{item.subject || tr('(no subject)')}</strong></PlaceLink>
                     {item.partnerName ? ` – ${item.partnerName}` : ''}
                     {item.taskBlocked ? `, ${tr('its task is blocked')}` : ''}
                     {item.taskDueDate ? `, ${tr('task due {date}', { date: item.taskDueDate })}` : ''}

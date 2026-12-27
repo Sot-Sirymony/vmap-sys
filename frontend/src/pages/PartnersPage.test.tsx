@@ -135,16 +135,16 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
     })));
   });
 
-  it('says where each person\'s help stands, from the helpers that stand for them (V80 FR-80-14)', async () => {
-    vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([
-      { id: 1, code: 'H-001', category: 'KNOWLEDGE', kind: 'PERSON', name: mentor.name, partnerId: mentor.id, partnerArchived: false,
-        archived: false, openObstacles: 1, toAsk: 0, asked: 1, helping: 0, done: 0, lastAskedOn: '2026-12-14' },
-      { id: 2, code: 'H-002', category: 'KNOWLEDGE', kind: 'BOOK', name: 'A book', partnerId: null, partnerArchived: false,
-        archived: false, openObstacles: 1, toAsk: 1, asked: 0, helping: 0, done: 0 },
-    ]));
+  it('says what each person helps with: the first open obstacle, its state, then how many more (V109 FR-109-18)', async () => {
+    vi.mocked(partnerApi.listPartners).mockResolvedValue(pageOf([{ ...mentor, openObstacles: [
+      { obstacleId: 10, title: 'No access to the survey data', helpStatus: 'ASKED', askedOn: '2026-12-14' },
+      { obstacleId: 11, title: 'No time', helpStatus: 'HELPING' },
+      { obstacleId: 12, title: 'No money', helpStatus: 'DONE' },
+    ] }, funder]));
     renderPage(<PartnersPage />);
     await screen.findByText(mentor.name, { selector: 'td, td *' });
-    expect(await within(row(mentor.name)).findByText('Asked on 14 Dec 2026')).toBeInTheDocument();
+    expect(within(row(mentor.name)).getByRole('button', { name: 'No access to the survey data' })).toBeInTheDocument();
+    expect(row(mentor.name)).toHaveTextContent('No access to the survey data · Asked on 14 Dec 2026 +2 more');
     expect(within(row(funder.name)).getByText('Not linked to an obstacle yet')).toBeInTheDocument();
   });
 

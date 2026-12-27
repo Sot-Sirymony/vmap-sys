@@ -2554,3 +2554,11 @@ Open a person from the list to see where you stand with them.
   **Contacts** to see one kind. Drafts stand above the list until you send them.
 - **About** shows the details you filled in. **Integrity check** and **Linked work** open when you press them.
 - An archived contact can be brought back with **Undo**. An archived person's page offers **Restore** only.
+
+## Finding who can help (V109)
+
+- **Helps with** in the list of People shows the first open obstacle a person is on and how far the help is. Press
+  the obstacle to open it.
+- **Filters** has **Helps with** (the kind of obstacle) and **Help** (where it stands).
+- Adding someone you have already entered offers **Open** (or **Restore**) instead of a second person.
+- Under **Ideal partner profiles**, **Add a person** starts with that step chosen.

@@ -2423,3 +2423,11 @@ The page of a person (109.1.0):
 |---|---|
 | `POST /api/v1/contact-logs/{id}/restore` | Brings an archived contact back, with its points and tasks. `204`; `404` for another user's contact |
 | `GET /api/v1/partners/{id}/story` | Each action now has `obstacleId`: the obstacle an action on an obstacle, or on a helper of one, belongs to |
+
+Finding who can help (109.2.0):
+
+| Request | Meaning |
+|---|---|
+| `GET /api/v1/partners?help=ASKED` | Only people with an open obstacle where the help is in this state: `TO_ASK`, `ASKED`, `HELPING`, `DONE`; `NOT_LINKED` gives those on no open obstacle |
+| `GET /api/v1/partners` | Each person has `openObstacles`: `obstacleId`, `title`, `helpStatus`, `askedOn`; what needs your move comes first |
+| Obstacle answers | Each entry of `helpers` has `askedOn` |

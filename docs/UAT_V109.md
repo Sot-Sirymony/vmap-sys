@@ -29,3 +29,14 @@ For [BRD 109.0.0](BRD%20Sprint%202/BRD_VMS_v109.md). Built with option A of D-10
 | Press **Edit**, save | The same page, with the new values | ☐ |
 | Open an archived person | **Restore** only | ☐ |
 | Read the page on a phone in Khmer | Nothing is cut off or scrolls sideways | ☐ |
+
+## Finding who can help
+
+| Do this | Expect | Pass |
+|---|---|---|
+| Open People with a person on three obstacles | The first obstacle, its state, "+2 more"; the same on a phone | ☐ |
+| Filter **Help** by Asked, copy the address, open it again | The same people | ☐ |
+| Press **Add** and type the name of someone you have | **Open {name}**; for an archived person **Restore {name}** | ☐ |
+| Under Ideal partner profiles press **Add a person**, save | The new person is linked to that step | ☐ |
+| Open a task with an obstacle | Its line names who was asked; pressing it opens the obstacle | ☐ |
+| In Requests press "Which message should I send first?", press a draft | That message opens | ☐ |

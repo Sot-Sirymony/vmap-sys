@@ -19688,6 +19688,14 @@
             "type" : "string",
             "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ]
           }
+        }, {
+          "name" : "help",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE", "NOT_LINKED" ]
+          }
         } ],
         "responses" : {
           "200" : {
@@ -58389,6 +58397,26 @@
           }
         }
       },
+      "OpenObstacle" : {
+        "type" : "object",
+        "properties" : {
+          "obstacleId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "helpStatus" : {
+            "type" : "string",
+            "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE" ]
+          },
+          "askedOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
       "PartnerResponse" : {
         "type" : "object",
         "properties" : {
@@ -58514,6 +58542,12 @@
           },
           "stage" : {
             "type" : "string"
+          },
+          "openObstacles" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OpenObstacle"
+            }
           }
         }
       },
@@ -58711,6 +58745,10 @@
           },
           "action" : {
             "$ref" : "#/components/schemas/Action"
+          },
+          "askedOn" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       },
