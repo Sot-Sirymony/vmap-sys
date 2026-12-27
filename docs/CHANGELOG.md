@@ -178,6 +178,20 @@ Implements [BRD 126.0.0](BRD%20Sprint%202/BRD_VMS_v126.md), with option A of D-1
 - **Keyboard:** `[` shows or hides the sidebar.
 - **Phone:** no change.
 
+## Unreleased — BRD 112, move together
+
+Phase 3 of [BRD V112](BRD%20Sprint%202/BRD_VMS_v112.md). No migration.
+
+- **One window "Move dates"** (FR-112-08 to FR-112-15), from a row on Today, Catch up, Date problems, the record window,
+  the dream page and the Timeline row menu. It says what moves before anything is saved, names a date that does not fit
+  with ways on, saves all or nothing, and offers one Undo that never overwrites a newer date. Finished items stay.
+- **A whole dream can be moved**, also on a phone and a tablet.
+- **Catch up starts with your goals** (FR-112-17 to FR-112-21): move a goal's late items together, sort them one by
+  one, or skip. "Lots of late items?" on Today opens it (FR-112-16).
+- **Claude's `shift_dates` follows the same rules**: finished items now keep their dates, and an earlier move saves
+  children first.
+- **A move of a late step counts as one delay**, and Undo takes it back (BR-112-6).
+
 ## Unreleased — BRD 112, Undo after a date
 
 **A new date can be taken back** (FR-112-07): after a date is saved in the record window, or for a slipping step,
