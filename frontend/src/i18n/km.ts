@@ -8644,6 +8644,9 @@ export const km: Record<string, string> = {
   'You already have a report in progress with this scope, period and filters: {name} ({code}).': 'អ្នកមានរបាយការណ៍កំពុងរៀបចំរួចហើយ ដែលមានវិសាលភាព រយៈពេល និងតម្រងដូចគ្នា៖ {name} ({code})។',
   'In progress · figures as of {date}': 'កំពុងរៀបចំ · តួលេខគិតត្រឹម {date}',
   'Print or save as PDF': 'បោះពុម្ព ឬរក្សាទុកជា PDF',
+  'Web page': 'ទំព័រគេហទំព័រ',
+  'One HTML file with everything in it. It opens in any browser, also without a connection.': 'ឯកសារ HTML តែមួយដែលមានអ្វីៗទាំងអស់។ វាបើកបានក្នុងកម្មវិធីរុករកណាមួយ ទោះគ្មានអ៊ីនធឺណិតក៏ដោយ។',
+  'Export to HTML': 'នាំចេញជា HTML',
   'Start a new one': 'ចាប់ផ្តើមថ្មី',
   'Continue the one from {date}': 'បន្តរបាយការណ៍ថ្ងៃ {date}',
 };

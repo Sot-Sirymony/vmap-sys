@@ -219,6 +219,15 @@ public class SavedReportController {
         return FileDownloads.attachment(actions.savedPdf(id, language, sections), FileDownloads.PDF);
     }
 
+    /** V125 (FR-125-30): one web page that opens without a connection; 409 while the report is in progress. */
+    @Operation(summary = "Download a final report as a web page")
+    @GetMapping(value = "/{id}.html", produces = FileDownloads.HTML)
+    public ResponseEntity<ByteArrayResource> html(@PathVariable @Positive Long id,
+                                                  @RequestParam(required = false) @Pattern(regexp = "en|km") String language,
+                                                  @RequestParam(required = false) List<ReportSection> sections) {
+        return FileDownloads.attachment(actions.savedHtml(id, language, sections), FileDownloads.HTML);
+    }
+
     /** RM-FR-25: the report's downloads, newest first. */
     @Operation(summary = "List a report's downloads")
     @GetMapping("/{id}/exports")

@@ -185,6 +185,8 @@ class ReportShareFlowTests {
         long id = created(send(post("/api/reports/saved"), token, Map.of("dreamId", plan.dreamId(), "name", "Q4"))).get("id").asLong();
         String draft = pdfText(download(token, "/api/reports/saved/" + id + ".pdf"));
         assertThat(draft).contains("DRAFT ·", "Q4");
+        // V125 (BR-125-4): a report in progress has no web page.
+        mockMvc.perform(get("/api/reports/saved/" + id + ".html").header("Authorization", "Bearer " + token)).andExpect(status().isConflict());
         send(post("/api/reports/saved/" + id + "/finalize"), token, Map.of()).andExpect(status().isOk());
         byte[] finalPdf = download(token, "/api/reports/saved/" + id + ".pdf");
         String text = pdfText(finalPdf);
@@ -205,11 +207,20 @@ class ReportShareFlowTests {
         assertThat(new PdfReader(khmer).getNumberOfPages()).isPositive();
         download(token, "/api/reports/saved/" + id + ".xlsx");
 
+        // V125 (FR-125-30): the web page has the figures of the PDF, no script, and nothing private.
+        MvcResult web = mockMvc.perform(get("/api/reports/saved/" + id + ".html?language=km").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(header().string("Content-Type", "text/html;charset=UTF-8"))
+                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.startsWith("attachment"))).andReturn();
+        assertThat(web.getResponse().getContentAsString(StandardCharsets.UTF_8)).contains("<html lang=\"km\">", "No budget", "Run the model")
+                .doesNotContain("<script", "Private feelings", "chan@example.com", "+855 12 345 678");
+        mockMvc.perform(get("/api/reports/saved/" + id + ".html").header("Authorization", "Bearer " + register("html-other")))
+                .andExpect(status().isNotFound());
+
         // RM-FR-25: the saved report's downloads, newest first; the live report keeps none.
         List<String> formats = new ArrayList<>();
         read(mockMvc.perform(get("/api/reports/saved/" + id + "/exports").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())).forEach(export -> formats.add(export.get("format").asString() + ":" + export.get("language").asString()));
-        assertThat(formats).containsExactly("xlsx:en", "pdf:km", "pdf:en", "pdf:en");
+        assertThat(formats).containsExactly("html:km", "xlsx:en", "pdf:km", "pdf:en", "pdf:en");
     }
 
     // ---------- helpers ----------
