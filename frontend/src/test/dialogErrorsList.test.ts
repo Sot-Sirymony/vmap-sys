@@ -31,6 +31,7 @@ const TESTED: Record<string, string> = {
   'components/record-detail/RecordDetail.tsx': GROUPS,
   'components/report/FinaliseCheckDialog.tsx': GROUPS,
   'components/report/MoveToSeriesDialog.tsx': GROUPS,
+  'components/report/ReportReviewDialog.tsx': 'pages/ManagementReportPage.test.tsx',
   'components/security/BehaviourCheckCard.tsx': GROUPS,
   'components/streamline/StreamlineGround.tsx': GROUPS,
   'components/today/HabitsBlock.tsx': GROUPS,

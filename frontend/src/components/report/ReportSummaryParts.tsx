@@ -86,7 +86,12 @@ export function ReportCardHead({ title, line, children }: Readonly<{ title: stri
  * V19 RM-FR-07 to RM-FR-09, V125 FR-125-21, FR-125-22: what happened in the period, named after it, with a note when a
  * figure cannot cover a past period, and the button that opens the charts below.
  */
-export function PeriodCard({ report, chartsOpen, onCharts }: Readonly<{ report: ManagementReport; chartsOpen: boolean; onCharts: () => void }>) {
+export function PeriodCard({ report, chartsId, chartsOpen, onCharts }: Readonly<{
+  report: ManagementReport;
+  chartsId: string;
+  chartsOpen: boolean;
+  onCharts: () => void;
+}>) {
   const { period, periodFigures: figures } = report;
   const gained = Number(figures.progressGained);
   const items = [
@@ -101,7 +106,7 @@ export function PeriodCard({ report, chartsOpen, onCharts }: Readonly<{ report: 
     <Box component="section" aria-label={tr('This period')} className="report-block" sx={surface('card')}>
       <ReportCardHead title={period.kind === 'CUSTOM' ? dates : `${periodLabel(period)} · ${dates}`}>
         <Box className="no-print">
-          <Button variant="secondary" aria-expanded={chartsOpen} aria-controls={chartsOpen ? 'report-charts' : undefined} onClick={onCharts}
+          <Button variant="secondary" aria-expanded={chartsOpen} aria-controls={chartsOpen ? chartsId : undefined} onClick={onCharts}
             startIcon={<ChartColumn size={ICON_SIZE.control} aria-hidden="true" />}>
             {chartsOpen ? tr('Hide charts') : tr('Charts')}
           </Button>
