@@ -1,7 +1,7 @@
 # Move VMS on Render to Singapore
 
-Status: **approved 26 Dec 2026**. Phase 1 is done and the practice copy worked (27 Dec 2026, all 137
-tables match). The live site still runs in Oregon.
+Status: **live in Singapore since 27 December 2026, about 20:33** (Phnom Penh time), one day earlier than planned. The final copy
+matched in all 137 tables. A simple request takes about 0.12 s instead of 0.26 to 0.29 s. Still to do: Phase 4, after 3 January 2027.
 
 **Goal:** make every request faster for users in and near Cambodia.
 **Expected result:** a simple request takes about 0.1 s or less instead of about 0.25 s (an estimate; step 2.6 measures it).
@@ -80,7 +80,7 @@ Singapore, because they talk over a private network that does not cross regions.
 
 ## Phase 3: Switch (about 30 minutes of downtime)
 
-Planned for **Monday 28 December 2026, 21:00** (Phnom Penh time). Every click and command is in
+Done on Sunday 27 December 2026. Every click and command is in
 [SWITCH_EVENING.md](SWITCH_EVENING.md).
 
 Tell users the day before. Merge nothing else that day, so both backends run the same version.
