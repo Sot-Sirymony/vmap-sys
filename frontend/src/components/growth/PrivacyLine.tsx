@@ -21,7 +21,7 @@ type Translate = (text: string, values?: Record<string, string | number>) => str
 export function readersOf(kind: PrivateKind, privacy: EntryPrivacy, t: Translate): string[] {
   const readers: string[] = [];
   if (kind === 'journal' && privacy.coachReadsJournals) readers.push(t('your coach {name}', { name: privacy.coachName ?? '' }));
-  if (kind === 'journal' && privacy.dreamCoachReadsJournals) readers.push(t('the AI Dream Coach'));
+  if (kind === 'journal' && privacy.dreamCoachReadsJournals) readers.push(t('the AI assistant'));
   const [assistant, apps] = {
     journal: [privacy.assistantReadsReflections, privacy.reflectionApps] as const,
     log: [privacy.assistantReadsReflections, privacy.reflectionApps] as const,

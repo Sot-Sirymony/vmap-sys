@@ -46,6 +46,7 @@ export function StreamlinePreviewPanel({ token, anchor, origin, originRule, onOp
   const [error, setError] = useState('');
   const [starting, setStarting] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const { goalId, stepId } = anchor;
 
   useEffect(() => {
@@ -62,7 +63,7 @@ export function StreamlinePreviewPanel({ token, anchor, origin, originRule, onOp
     return () => {
       cancelled = true;
     };
-  }, [token, goalId, stepId]);
+  }, [token, goalId, stepId, attempt]);
 
   /** V82 (FR-82-11): Start review opens Boil it down for a big, new or stuck problem, else stage 1. */
   async function start(boilItDown: boolean) {
@@ -83,7 +84,7 @@ export function StreamlinePreviewPanel({ token, anchor, origin, originRule, onOp
     }
   }
 
-  if (error && !preview) return <ErrorMessage message={error} />;
+  if (error && !preview) return <ErrorMessage message={error} tryAgain onRetry={() => setAttempt((current) => current + 1)} />;
   if (!preview) return <Loading />;
   const kind = preview.anchorType === 'GOAL' ? tr('Goal') : tr('Step');
   const worth = worthBoilingDown(preview.size);
@@ -162,9 +163,11 @@ export function StreamlineAnchorPicker({ token, onChoose, onClose }: {
   const [choices, setChoices] = useState<Choice[] | null>(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    setError('');
     Promise.all([listGoals(token), listSteps(token)])
       .then(([allGoals, allSteps]) => {
         if (cancelled) return;
@@ -182,7 +185,7 @@ export function StreamlineAnchorPicker({ token, onChoose, onClose }: {
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, attempt]);
 
   const shown = useMemo(() => {
     const words = query.trim().toLowerCase();
@@ -193,7 +196,7 @@ export function StreamlineAnchorPicker({ token, onChoose, onClose }: {
     <Modal title={tr('Choose a goal or step')} onClose={onClose}>
       <Box sx={{ display: 'grid', gap: 1.5 }}>
         <TextField size="small" label={tr('Search by title or code')} value={query} onChange={(event) => setQuery(event.target.value)} autoFocus />
-        {error && <ErrorMessage message={error} />}
+        {error && <ErrorMessage message={error} tryAgain onRetry={() => setAttempt((current) => current + 1)} />}
         {!choices && !error && <Loading />}
         {choices && shown.length === 0 && <Typography variant="body2">{tr('No open goals or steps match.')}</Typography>}
         {shown.length > 0 && (

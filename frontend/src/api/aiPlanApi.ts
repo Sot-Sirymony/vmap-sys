@@ -1,7 +1,7 @@
 import { apiClient } from './apiClient';
 import type {
   AssistantApplied, AssistantChange, BlockerAnalysis, AssistantProposals, AssistantSection, AssistantSurface, SectionCheck,
-  ClarifyField, ClarifyQuestion, Dream, DreamRestatement, DreamSuggestions, GoalRequest, PlanAsk, PlanClarification, GoalSuggestions, PlanAddResult, PlanCheck, PlanDraft, PlanDraftContent, PlanMetrics, PlanAccuracyMetrics, DreamIntake, DreamIntakeAnswer, VisionStatementDraft,
+  ClarifyField, ClarifyQuestion, Dream, DreamRestatement, DreamSuggestions, GoalRequest, PlanAsk, PlanClarification, GoalSuggestions, PlanAddResult, PlanCheck, PlanDraft, PlanDraftContent, PlanDraftSummary, PlanMetrics, PlanAccuracyMetrics, DreamIntake, DreamIntakeAnswer, VisionStatementDraft,
   PlanStage, SlippingStep, StepRescue, DateProposal, DraftCheck, DraftFix, FillDatesMode, HelpersAndRisks, PlanCapacity, PlanLoad, Weekday, StepSuggestions, TaskItemRequest, TaskSuggestions, VisionAreaSuggestions, VisionStepRequest, AcceptedItem, LastPlanAdd,
 } from '../types/vision';
 
@@ -97,9 +97,29 @@ export async function getPlanDraft(token: string, dreamId: number) {
 }
 
 export function savePlanDraft(token: string, dreamId: number, stage: PlanStage, content: PlanDraftContent) {
-  // Matched partners are shown for this session only; they are not part of the saved draft.
-  const stored = { ...content, helpers: content.helpers?.map(({ matches: _matches, ...helper }) => helper) };
-  return apiClient<PlanDraft>(`/ai/plan/drafts/${dreamId}`, { method: 'PUT', token, body: JSON.stringify({ stage, content: stored }) });
+  return apiClient<PlanDraft>(`/ai/plan/drafts/${dreamId}`, { method: 'PUT', token, body: JSON.stringify({ stage, content: storedDraft(content) }) });
+}
+
+/** Matched partners are shown for this session only; they are not part of the saved draft. */
+function storedDraft(content: PlanDraftContent) {
+  return { ...content, helpers: content.helpers?.map(({ matches: _matches, ...helper }) => helper) };
+}
+
+/** V113 (FR-113-02): the plans in progress, newest first, without what is in them. */
+export function listPlanDrafts(token: string) {
+  return apiClient<PlanDraftSummary[]>('/ai/plan/drafts', { token });
+}
+
+/** V113 (FR-113-03): Keep it starts the 90 days again. */
+export function keepPlanDraft(token: string, dreamId: number) {
+  return apiClient<PlanDraft>(`/ai/plan/drafts/${dreamId}/keep`, { method: 'POST', token });
+}
+
+/** V113 (FR-113-07): Undo after Discard draft: the content comes back, and the AI requests it had used count again. */
+export function restorePlanDraft(token: string, dreamId: number, stage: PlanStage, content: PlanDraftContent, aiRequestsUsed: number) {
+  return apiClient<PlanDraft>(`/ai/plan/drafts/${dreamId}/restore`, {
+    method: 'POST', token, body: JSON.stringify({ draft: { stage, content: storedDraft(content) }, aiRequestsUsed }),
+  });
 }
 
 export function discardPlanDraft(token: string, dreamId: number) {

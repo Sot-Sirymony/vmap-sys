@@ -49,7 +49,7 @@ export function AssessmentExplainCard({ token }: { token: string }) {
       <CardHeader title={tr('What does my result mean?')} subheader={tr('A plain explanation of your latest scores, and where to focus next.')} />
       <CardContent>
         <Stack spacing={1.5}>
-          <Box><Button variant="secondary" disabled={busy} onClick={() => void ask()}>{busy ? tr('The Dream Coach is thinking…') : tr('Explain my result')}</Button></Box>
+          <Box><Button variant="secondary" disabled={busy} onClick={() => void ask()}>{busy ? tr('The assistant is thinking…') : tr('Explain my result')}</Button></Box>
           {error && <Alert severity="error">{error}</Alert>}
           {answer && (
             <Stack spacing={1}>

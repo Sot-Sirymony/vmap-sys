@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
@@ -51,7 +51,7 @@ describe('Build my plan, phase 4', () => {
       .mockResolvedValueOnce({ requestId: 2, steps: [{ title: 'Get credit report', owner: 'Me' }] });
     render(<Harness stage="steps" initial={{ goals: [{ ...emptyGoal(), title: 'Save' }, { ...emptyGoal(), title: 'Fix credit' }] }} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Suggest steps for all 2 goals without steps' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Suggest steps for all 2 goals · uses up to 2 requests' }));
     await vi.waitFor(() => expect(suggestDraftGoalSteps).toHaveBeenCalledTimes(2));
     await vi.waitFor(() => expect(draft().goals[1].steps.map((step) => step.title)).toEqual(['Get credit report']));
 
@@ -65,6 +65,37 @@ describe('Build my plan, phase 4', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Next goal' }));
     expect(screen.getByText('Get credit report')).toBeInTheDocument();
     expect(screen.getByText('Goal 2 of 2 · 1 step')).toBeInTheDocument();
+  });
+
+  it('stops at the first error, keeps the steps that came, and Try again goes on from there (V113 FR-113-22)', async () => {
+    vi.mocked(suggestDraftGoalSteps)
+      .mockResolvedValueOnce({ requestId: 1, steps: [{ title: 'Gather papers', owner: 'Me' }] })
+      .mockRejectedValueOnce(new Error('Busy'))
+      .mockResolvedValueOnce({ requestId: 2, steps: [{ title: 'Get credit report', owner: 'Me' }] })
+      .mockResolvedValueOnce({ requestId: 3, steps: [{ title: 'Visit two streets', owner: 'Me' }] });
+    render(<Harness stage="steps" initial={{ goals: ['Save', 'Fix credit', 'Pick an area'].map((title) => ({ ...emptyGoal(), title })) }} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Suggest steps for all 3 goals · uses up to 3 requests' }));
+    expect(await screen.findByText('AI could not answer. Nothing in your plan changed.')).toBeInTheDocument();
+    expect(suggestDraftGoalSteps).toHaveBeenCalledTimes(2);
+    expect(draft().goals.map((goal) => goal.steps.length)).toEqual([1, 0, 0]);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await vi.waitFor(() => expect(draft().goals.map((goal) => goal.steps.length)).toEqual([1, 1, 1]));
+    expect(suggestDraftGoalSteps).toHaveBeenCalledTimes(4);
+  });
+
+  it('shows which goal it is at, and Cancel leaves the later goals alone (V113 FR-113-22)', async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    vi.mocked(suggestDraftGoalSteps).mockImplementation(() => new Promise((resolve) => { answer = resolve as never; }));
+    render(<Harness stage="steps" initial={{ goals: [{ ...emptyGoal(), title: 'Save' }, { ...emptyGoal(), title: 'Fix credit' }] }} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Suggest steps for all 2 goals · uses up to 2 requests' }));
+    expect(screen.getByText('1 of 2 goals')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await act(async () => answer({ requestId: 1, steps: [{ title: 'Late', owner: 'Me' }] }));
+    expect(draft().goals.flatMap((goal) => goal.steps)).toEqual([]);
+    expect(suggestDraftGoalSteps).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('1 of 2 goals')).not.toBeInTheDocument();
   });
 
   it('breaks an existing complex step into suggested tasks through a container (PB-FR-14)', async () => {

@@ -131,7 +131,8 @@ for (const language of ['en', 'km'] as const) {
     await page.keyboard.press('Space');
     await expect(toggle).not.toBeChecked();
     await expect(page.getByText(en ? 'Off: just talking; your plan is not used.' : 'បិទ៖ គ្រាន់តែជជែក មិនប្រើផែនការរបស់អ្នកទេ។')).toBeVisible();
-    await expect(page.getByRole('heading', { name: en ? 'Dream Coach' : 'គ្រូបង្វឹកក្តីស្រមៃ', exact: true })).toBeVisible();
+    // V113 (FR-113-16): one name, with the tools on or off.
+    await expect(page.getByRole('heading', { name: en ? 'Assistant' : 'ជំនួយការ', exact: true })).toBeVisible();
     await expectNoAccessibilityViolations(page);
 
     const box = page.getByRole('textbox').last();

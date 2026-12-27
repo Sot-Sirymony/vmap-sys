@@ -2496,6 +2496,15 @@ export type PlanDraft = {
   aiRequestLimit?: number;
 };
 
+/** V113 (FR-113-02): one plan in progress, as Build my plan lists it. */
+export type PlanDraftSummary = {
+  dreamId: number;
+  dreamTitle: string;
+  stage: PlanStage;
+  updatedAt: string;
+  expiresAt: string;
+};
+
 export type PlanFeatureMetrics = {
   feature: string;
   requests: number;

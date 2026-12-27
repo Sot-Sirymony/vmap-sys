@@ -228,9 +228,9 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
     expect(within(sidebar()).queryByRole('link', { name: 'Timeline' })).not.toBeInTheDocument();
   });
 
-  it('opens the Dream Coach from Ask the coach (V37 D-37-5)', async () => {
+  it('opens the Assistant from the menu (V37 D-37-5, V113 FR-113-16)', async () => {
     renderLayout('/goals');
-    await userEvent.click(within(sidebar()).getByRole('link', { name: 'Ask the coach' }));
+    await userEvent.click(within(sidebar()).getByRole('link', { name: 'Assistant' }));
     expect(currentLocation()).toBe('/dream-coach');
   });
 

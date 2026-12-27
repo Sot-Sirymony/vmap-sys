@@ -74,7 +74,7 @@ export function SafetyAlertsCard({ token }: { token: string | null }) {
         <CardHeader
           title={tr('Wellbeing alerts')}
           subheader={open.length > 0
-            ? tr('Someone wrote something in the Dream Coach that may mean they are in crisis. They were shown help lines. Please check in with them soon. The message itself stays private.')
+            ? tr('Someone wrote something to the assistant that may mean they are in crisis. They were shown help lines. Please check in with them soon. The message itself stays private.')
             : tr('No open alerts.')}
         />
         <CardContent>

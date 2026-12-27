@@ -238,7 +238,7 @@ export function ObstacleHelpers({
             <Button variant="secondary" disabled={busy !== null} onClick={() => void run('SOLUTIONS')}>{tr('What could I try?')}</Button>
             <Button variant="secondary" disabled={busy !== null} onClick={() => void run('NEXT_TASK')}>{tr('Turn this into a task')}</Button>
           </Box>
-          {busy && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{tr('The Dream Coach is thinking…')}</Typography>}
+          {busy && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{tr('The assistant is thinking…')}</Typography>}
           {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}
           <Box aria-live="polite" sx={{ mt: 1 }}>
             {applied && <Alert severity="success" sx={{ mb: 1 }}>{applied}</Alert>}

@@ -91,7 +91,7 @@ export function PracticeCard({ token, latest }: Readonly<{ token: string; latest
       <CardContent>
         {!practices && (
           <Button variant="secondary" disabled={busy} onClick={() => void load()}>
-            {busy ? tr('The Dream Coach is thinking…') : tr('What should I practise this week?')}
+            {busy ? tr('The assistant is thinking…') : tr('What should I practise this week?')}
           </Button>
         )}
         {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}
@@ -158,7 +158,7 @@ export function WhatChangedCard({ token }: Readonly<{ token: string }>) {
   return (
     <Box component="section" aria-label={tr('What changed?')}>
       <Button variant="secondary" disabled={busy} onClick={() => void ask()}>
-        {busy ? tr('The Dream Coach is thinking…') : tr('What changed since last time?')}
+        {busy ? tr('The assistant is thinking…') : tr('What changed since last time?')}
       </Button>
       {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}
       {answer && (

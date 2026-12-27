@@ -231,8 +231,8 @@ export const accountMenuItems: NavItem[] = [
   { to: '/issue-reports', label: tr('Issue Reports'), icon: Bug },
 ];
 
-/** V37 (D-37-5): the Dream Coach, opened by "Ask the coach" at the top of the sidebar. */
-export const coachItem: NavItem = { to: '/dream-coach', label: tr('Dream Coach'), icon: CoachIcon };
+/** V37 (D-37-5), V113 (FR-113-16): the Assistant, a quiet row at the end of Home in the sidebar. */
+export const coachItem: NavItem = { to: '/dream-coach', label: tr('Assistant'), icon: CoachIcon };
 
 /** The group a path belongs to, so the sidebar can keep it unfolded (BR-37-3). */
 export function groupIdFor(pathname: string, groups: NavGroup[], search = ''): string | null {

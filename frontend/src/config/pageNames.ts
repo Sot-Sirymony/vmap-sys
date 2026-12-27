@@ -72,7 +72,7 @@ const NAMES = {
   '/vision-map/reports/:id': 'Report',
   '/build-my-plan': 'Build my plan',
   '/plan': 'Plan checklist',
-  '/plan/new': 'New dream with the coach',
+  '/plan/new': 'Start a dream',
   // Get unstuck.
   '/obstacles': 'Obstacles',
   '/who-can-help': 'Who can help',
@@ -110,7 +110,7 @@ const NAMES = {
   '/coach/participants/:userId': 'Participant',
   '/coach/participants/:userId/reports/:reportId': 'Report of a participant',
   '/coach/participants/:userId/streamline/:reviewId': 'Streamline review of a participant',
-  '/dream-coach': 'Dream Coach',
+  '/dream-coach': 'Assistant',
   // Settings and admin.
   '/import-export': 'Import / Export',
   '/shared-by-me': 'Shared by me',

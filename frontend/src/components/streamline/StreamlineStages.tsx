@@ -313,7 +313,8 @@ function DeleteRow({ item, review, readOnly, actions, verdictLabel, failure }: {
         </Box>
         {!readOnly && (
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
-            <Button variant="danger" onClick={() => void actions.deleteItem(item)}>{tr('Delete')}</Button>
+            {/* V113 (FR-113-27): an outline button; the item can be brought back. */}
+            <Button variant="secondary" onClick={() => void actions.deleteItem(item)}>{tr('Delete')}</Button>
             <Button variant="secondary" onClick={() => void actions.updateItem(item.id, { keep: true })}>{tr('Keep')}</Button>
             {targets.length > 0 && (
               <>
@@ -390,7 +391,7 @@ function SimplifyRow({ item, readOnly, actions, failure }: { item: StreamlineIte
           {item.kind === 'STEP' && (
             <FormControlLabel control={<Checkbox checked={markSimple} onChange={(event) => setMarkSimple(event.target.checked)} />} label={tr('Now a simple step')} />
           )}
-          <Box sx={{ gridColumn: '1 / -1' }}><Button type="submit">{tr('Save')}</Button></Box>
+          <Box sx={{ gridColumn: '1 / -1' }}><Button type="submit" variant="secondary">{tr('Save')}</Button></Box>
         </Box>
       )}
       <RowError failure={failure} />

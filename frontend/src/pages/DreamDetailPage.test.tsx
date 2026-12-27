@@ -246,20 +246,20 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
   it('keeps the plan assistant hidden until the user turns it on, and remembers the choice', async () => {
     renderMap('/dreams/1');
     await screen.findByRole('tree', { name: 'Vision map for Become a researcher' });
-    expect(screen.queryByText('Plan assistant')).not.toBeInTheDocument();
+    expect(screen.queryByText('AI suggestions')).not.toBeInTheDocument();
     // The rest of the dream's tools stay.
     expect(screen.getByText('Commit to this dream')).toBeInTheDocument();
 
     const toggle = await inView('Show assistant');
     expect(toggle).toHaveAttribute('aria-checked', 'false');
     await userEvent.click(toggle);
-    expect(await screen.findByText('Plan assistant')).toBeInTheDocument();
+    expect(await screen.findByText('AI suggestions')).toBeInTheDocument();
     expect(await inView('Show assistant')).toHaveAttribute('aria-checked', 'true');
     await userEvent.keyboard('{Escape}');
     expect(localStorage.getItem('vision-map:assistant-on')).toBe('true');
 
     await userEvent.click(await screen.findByRole('button', { name: 'Turn off: Show assistant' }));
-    expect(screen.queryByText('Plan assistant')).not.toBeInTheDocument();
+    expect(screen.queryByText('AI suggestions')).not.toBeInTheDocument();
     expect(localStorage.getItem('vision-map:assistant-on')).toBe('false');
   });
 
@@ -280,7 +280,7 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
       await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Show assistant' }));
       const panel = await screen.findByRole('complementary', { name: 'Dream panel' });
       expect(within(panel).getByText('Commit to this dream')).toBeInTheDocument();
-      expect(await within(panel).findByText('Plan assistant')).toBeInTheDocument();
+      expect(await within(panel).findByText('AI suggestions')).toBeInTheDocument();
       first.unmount();
 
       renderMap('/dreams/1');
