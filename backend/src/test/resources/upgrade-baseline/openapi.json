@@ -273,6 +273,9 @@
     "name" : "Admin: users",
     "description" : "Accounts: list, detail, invite, role, block, delete"
   }, {
+    "name" : "Shared by me",
+    "description" : "Every plan and report the signed-in person shares"
+  }, {
     "name" : "Steps",
     "description" : "Steps under a goal"
   }, {
@@ -19320,6 +19323,85 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PlanShareResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan-shares/preview" : {
+      "post" : {
+        "tags" : [ "Plan shares" ],
+        "summary" : "See a plan as the reader of a link would; makes no link",
+        "operationId" : "preview",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanShareRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SharedPlanResponse"
                 }
               }
             }
@@ -41777,7 +41859,7 @@
       "get" : {
         "tags" : [ "Streamline reviews" ],
         "summary" : "Preview a review of a goal or step before starting it",
-        "operationId" : "preview",
+        "operationId" : "preview_1",
         "parameters" : [ {
           "name" : "goalId",
           "in" : "query",
@@ -42240,6 +42322,78 @@
         "security" : [ ]
       }
     },
+    "/api/v1/shared-by-me" : {
+      "get" : {
+        "tags" : [ "Shared by me" ],
+        "summary" : "List everything I share",
+        "operationId" : "list_32",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SharedItemResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/search" : {
       "get" : {
         "tags" : [ "Search" ],
@@ -42581,7 +42735,7 @@
       "get" : {
         "tags" : [ "Saved reports" ],
         "summary" : "Preview a report as its reader sees it",
-        "operationId" : "preview_1",
+        "operationId" : "preview_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -45120,7 +45274,7 @@
       "get" : {
         "tags" : [ "Learning modules" ],
         "summary" : "List modules",
-        "operationId" : "list_32",
+        "operationId" : "list_33",
         "parameters" : [ {
           "name" : "language",
           "in" : "query",
@@ -49196,7 +49350,7 @@
       "get" : {
         "tags" : [ "Attitude check-ins" ],
         "summary" : "List attitude check-ins, newest first, one page at a time",
-        "operationId" : "list_33",
+        "operationId" : "list_34",
         "parameters" : [ {
           "name" : "pageable",
           "in" : "query",
@@ -50611,7 +50765,7 @@
       "get" : {
         "tags" : [ "Admin: modules" ],
         "summary" : "List the modules' content",
-        "operationId" : "list_34",
+        "operationId" : "list_35",
         "parameters" : [ {
           "name" : "language",
           "in" : "query",
@@ -63410,6 +63564,91 @@
           }
         }
       },
+      "SharedGoal" : {
+        "type" : "object",
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ]
+          },
+          "targetDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "progressPercent" : {
+            "type" : "number"
+          },
+          "steps" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SharedStep"
+            }
+          }
+        }
+      },
+      "SharedPlanResponse" : {
+        "type" : "object",
+        "properties" : {
+          "ownerFirstName" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "dreamTitle" : {
+            "type" : "string"
+          },
+          "dreamDescription" : {
+            "type" : "string"
+          },
+          "successDefinition" : {
+            "type" : "string"
+          },
+          "targetDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "progressPercent" : {
+            "type" : "number"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "goals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SharedGoal"
+            }
+          },
+          "asOf" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "SharedStep" : {
+        "type" : "object",
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ]
+          },
+          "targetDate" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
       "PlanActionRequest" : {
         "type" : "object",
         "properties" : {
@@ -70556,84 +70795,52 @@
           }
         }
       },
-      "SharedGoal" : {
+      "SharedItemResponse" : {
         "type" : "object",
         "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "PLAN", "REPORT", "COACH" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "recordId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "title" : {
             "type" : "string"
           },
-          "status" : {
+          "sharedFor" : {
+            "type" : "string"
+          },
+          "createdAt" : {
             "type" : "string",
-            "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ]
-          },
-          "targetDate" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "progressPercent" : {
-            "type" : "number"
-          },
-          "steps" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/SharedStep"
-            }
-          }
-        }
-      },
-      "SharedPlanResponse" : {
-        "type" : "object",
-        "properties" : {
-          "ownerFirstName" : {
-            "type" : "string"
-          },
-          "partnerName" : {
-            "type" : "string"
-          },
-          "message" : {
-            "type" : "string"
-          },
-          "dreamTitle" : {
-            "type" : "string"
-          },
-          "dreamDescription" : {
-            "type" : "string"
-          },
-          "successDefinition" : {
-            "type" : "string"
-          },
-          "targetDate" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "progressPercent" : {
-            "type" : "number"
+            "format" : "date-time"
           },
           "expiresAt" : {
             "type" : "string",
             "format" : "date-time"
           },
-          "goals" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/SharedGoal"
-            }
-          }
-        }
-      },
-      "SharedStep" : {
-        "type" : "object",
-        "properties" : {
-          "title" : {
-            "type" : "string"
-          },
-          "status" : {
+          "revokedAt" : {
             "type" : "string",
-            "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ]
+            "format" : "date-time"
           },
-          "targetDate" : {
+          "open" : {
+            "type" : "boolean"
+          },
+          "paused" : {
+            "type" : "boolean"
+          },
+          "viewCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lastViewedAt" : {
             "type" : "string",
-            "format" : "date"
+            "format" : "date-time"
           }
         }
       },

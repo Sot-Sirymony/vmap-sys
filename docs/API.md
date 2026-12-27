@@ -2344,3 +2344,13 @@ boolean `solidSurfaces` (default `false`) is saved and returned: the Glass or So
   `archived`. Each of its `dreamDecisions` also has `dreamStatus` and `dreamArchived`, as they are now.
 - `GET /reviews/period?type=WEEKLY`: also `previous`, the finished review of the week before, or null.
 - `GET /api/daily-plan`: also `weekFocus`, the focus written in the finished weekly review of the week before, or null.
+
+**Sharing**
+
+- `GET /api/v1/shared-by-me`: everything the caller shares, newest first: `kind` (`PLAN`, `REPORT`, `COACH`), `id`,
+  `recordId` (the dream or the report), `title`, `sharedFor`, `createdAt`, `expiresAt`, `revokedAt`, `open`, `paused` (open,
+  but its dream or report is archived or hidden), `viewCount`, `lastViewedAt`. Never the address of a link. Each kind is
+  stopped where it was before.
+- `POST /api/v1/plan-shares/preview` takes the body of `POST /plan-shares` and answers what the reader would get. It makes
+  no link and counts no opening.
+- `GET /api/shared-plans/{token}`: also `asOf`, when the server read the plan.

@@ -561,7 +561,7 @@ export function TimelineView({
       )}
       {isPhone && (
         <TimelineAgenda rows={filtered} markers={shownMarkers} markerText={markerText} today={today} onOpen={onOpen}
-          renderActions={renderActions} undated={timeline.undated} work={work} />
+          renderActions={renderActions} undated={timeline.undated} work={work} readOnly={readOnly} />
       )}
       {!isPhone && asTable && (
         <TimelineTable rows={rows} caption={label} expanded={expanded} onToggle={toggle} find={find} currentKey={matchKeys[matchIndex]}

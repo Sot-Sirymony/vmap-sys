@@ -57,6 +57,22 @@ Implements [BRD 108.0.0](BRD%20Sprint%202/BRD_VMS_v108.md), with option A of D-1
 - **Contract:** only additions (`openapi.json`): `followUps` on a review, `previous` on a review period, `weekFocus` on
   the daily plan, `sourceText` and the time reviewed on a follow-up.
 
+### Phase 3: sharing you can see and trust (FR-108-16 to FR-108-30, S-1, S-2)
+
+- **Shared by me**, a new page in the account menu, lists every link to a plan or a report and every report your coach can
+  open: for whom, since when, until when and how often it was opened. Each can be stopped there, after a question.
+- **What they will see** shows the page of the reader before a link is made. It shares nothing and counts nothing.
+- **The share form says what is visible**, and that readers always see the plan of the day. **Stop** asks first.
+  Archiving a dream says how many of its links stop working. A link that was not copied says so.
+- **The shared plan** has English and ខ្មែរ at the top and opens in the language of the reader's browser; a language picked
+  in the app on that browser goes first. It says "Read only · as of … · this link works until …", has the year in every
+  date, says how to answer, and has **Print or save as PDF**, which always prints the list.
+- **"This link has ended or was stopped."** shows only when the server says so. No connection, too many openings and a
+  server error each have their own words and **Try again**.
+- **On a phone** names in the Timeline of a shared plan are no buttons any more, and the tasks of a shared report wait
+  behind "Show all 18 tasks".
+- **Contract:** only additions: `GET /shared-by-me`, `POST /plan-shares/preview`, `asOf` on a shared plan.
+
 ## 125.0.0 — The Management Report as an executive dashboard (built; Khmer review and UAT to do)
 
 Implements [BRD 125.0.0](BRD%20Sprint%202/BRD_VMS_v125.md), with option A of D-125-1 to D-125-8. No migration.

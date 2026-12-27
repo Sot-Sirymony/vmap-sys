@@ -2,6 +2,7 @@ package com.visionmapping.controller;
 
 import com.visionmapping.dto.request.PlanShareRequest;
 import com.visionmapping.dto.response.PlanShareResponse;
+import com.visionmapping.dto.response.SharedPlanResponse;
 import com.visionmapping.service.PlanShareService;
 import com.visionmapping.web.ApiResponses;
 import jakarta.validation.Valid;
@@ -46,6 +47,13 @@ public class PlanShareController {
     public ResponseEntity<PlanShareResponse> create(@Valid @RequestBody PlanShareRequest request) {
         PlanShareResponse created = service.create(request);
         return ApiResponses.created(created.id(), created);
+    }
+
+    /** V108 (FR-108-19). */
+    @Operation(summary = "See a plan as the reader of a link would; makes no link")
+    @PostMapping(value = "/preview", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<SharedPlanResponse> preview(@Valid @RequestBody PlanShareRequest request) {
+        return ResponseEntity.ok(service.preview(request));
     }
 
     @Operation(summary = "Revoke a share link")

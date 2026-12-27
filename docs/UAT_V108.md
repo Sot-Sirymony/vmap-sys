@@ -23,3 +23,17 @@ For [BRD 108.0.0](BRD%20Sprint%202/BRD_VMS_v108.md). Built with the recommended 
 | Open Today the week after | The focus above "This week's top 3" | ☐ |
 | Start the next weekly review | What you planned last week, done or not | ☐ |
 | Look as a coach at the participant | The task "From a review", without the line | ☐ |
+
+## Sharing
+
+| Do this | Expect | Pass |
+|---|---|---|
+| On a dream press **Create a share link**, then **What they will see** | The page of the reader, "Preview: nothing is shared yet" | ☐ |
+| Make links to two dreams and one report, open **Shared by me** in the account menu | All three with their end; the links to plans "Not opened yet" | ☐ |
+| Open one link in a private window on a phone set to Khmer | In Khmer: whose plan, of what day, until when, what is asked | ☐ |
+| Press **English** there | The same page in English | ☐ |
+| Turn the connection off and open the link again | "No connection…" with **Try again**, not "ended" | ☐ |
+| Press **Print or save as PDF**, also from the Timeline | The list with all goals, no buttons | ☐ |
+| Press **Stop** on Shared by me | It asks; after it the link says it has ended | ☐ |
+| Archive the other dream | The question says that its link stops working | ☐ |
+| Open a shared report on a phone | Summary and goal health first, "Show all … tasks" at the end | ☐ |

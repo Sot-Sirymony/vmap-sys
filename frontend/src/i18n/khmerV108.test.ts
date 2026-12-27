@@ -18,6 +18,12 @@ const CHANGED = [
   'components/reviews/useLateWork.ts',
   'components/reviews/useReviewTasks.tsx',
   'components/today/WeekTopThree.tsx',
+  'components/report/SharedReportView.tsx',
+  'components/vision-map/PlanShareCard.tsx',
+  'components/vision-map/SharedPlanView.tsx',
+  'pages/SharedByMePage.tsx',
+  'pages/SharedPlanPage.tsx',
+  'utils/sharedItems.ts',
 ];
 
 describe('V108 Khmer entries (NFR-108-08)', () => {

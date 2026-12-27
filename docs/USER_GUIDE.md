@@ -587,6 +587,12 @@ sections, with its text in the boxes.
 - The next weekly review starts with **What you planned last week**. **Take into next week** moves what is still open.
 - **Next week's focus** stands above **This week's top 3** on Today for the whole week.
 
+**What you share (V108).** The account menu has **Shared by me**: every link to a plan or a report, and every report your
+coach can open, with its end and how often it was opened. Every opening counts, also your own. **Stop** ends one at once;
+a new link has another address. You still make a link on the dream or the report. **What they will see** on the share form
+shows the page before there is a link. People who open your plan always see it as it is on that day, in English or Khmer,
+and can print it.
+
 ## Reports: write, finalise, share and look back (V51)
 
 V51 makes your reports easier to write and share, and turns the Reports tab into a history. Nothing about the

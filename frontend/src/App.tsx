@@ -71,6 +71,7 @@ const StreamlineStartPage = lazyPart(() => import('./pages/StreamlineListPage').
 const StreamlineReviewPage = lazyPart(() => import('./pages/StreamlineReviewPage').then((m) => ({ default: m.StreamlineReviewPage })));
 const InsightsPage = lazyPart(() => import('./pages/InsightsPage').then((m) => ({ default: m.InsightsPage })));
 const IssueReportsPage = lazyPart(() => import('./pages/IssueReportsPage').then((m) => ({ default: m.IssueReportsPage })));
+const SharedByMePage = lazyPart(() => import('./pages/SharedByMePage').then((m) => ({ default: m.SharedByMePage })));
 const ImportExportPage = lazyPart(() => import('./pages/ImportExportPage').then((m) => ({ default: m.ImportExportPage })));
 const AppearanceSettingsPage = lazyPart(() => import('./pages/AppearanceSettingsPage').then((m) => ({ default: m.AppearanceSettingsPage })));
 const ForgotPasswordPage = lazyPart(() => import('./pages/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })));
@@ -228,6 +229,7 @@ export function App() {
             <Route path="/insights" element={<InsightsPage />} />
             <Route path="/issue-reports" element={<IssueReportsPage />} />
             <Route path="/import-export" element={<ImportExportPage />} />
+            <Route path="/shared-by-me" element={<SharedByMePage />} />
             {/* FR-39.5 */}
             <Route path="/settings/appearance" element={<AppearanceSettingsPage />} />
             <Route path="/settings/module-content" element={<ModuleContentPage />} />

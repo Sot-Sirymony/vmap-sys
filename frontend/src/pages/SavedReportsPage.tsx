@@ -209,6 +209,7 @@ export function SavedReportsPage() {
       {/* V37 (D-37-3): the Vision Map pages share one tab bar. */}
       <VisionMapTabs />
       <ReportReminderNotice token={token} />
+      <Box><Link to="/shared-by-me">{tr('Everything I share')}</Link></Box>
       {error && <ErrorMessage message={error} />}
       {reports === null && !error && <Loading />}
       {reports !== null && reports.length === 0 && !showArchived ? (

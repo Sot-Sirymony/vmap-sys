@@ -1147,6 +1147,24 @@ export type PlanShare = {
   token?: string | null;
 };
 
+/** V108 (FR-108-16): one thing the person shares. */
+export type SharedItem = {
+  kind: 'PLAN' | 'REPORT' | 'COACH';
+  id: number;
+  /** The dream or the report. */
+  recordId: number;
+  title: string;
+  sharedFor?: string | null;
+  createdAt: string;
+  expiresAt?: string | null;
+  revokedAt?: string | null;
+  open: boolean;
+  /** Open, but opens nothing while its dream or report is archived or hidden. */
+  paused: boolean;
+  viewCount?: number | null;
+  lastViewedAt?: string | null;
+};
+
 // V9 (v0.1 FR-10): what a partner sees through a share link.
 export type SharedPlan = {
   ownerFirstName: string;
@@ -1158,6 +1176,8 @@ export type SharedPlan = {
   targetDate?: string | null;
   progressPercent: number;
   expiresAt?: string | null;
+  /** V108: when the server read the plan. */
+  asOf?: string | null;
   goals: {
     title: string;
     status: WorkStatus;

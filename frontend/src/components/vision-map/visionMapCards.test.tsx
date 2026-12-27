@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commitToDream } from '../../api/dreamApi';
@@ -80,6 +80,8 @@ describe('PlanShareCard (V9 share with a partner)', () => {
     expect(screen.getByText('Open')).toBeInTheDocument();
     expect(screen.getByText('Stopped')).toBeInTheDocument();
     await userEvent.click(screen.getAllByRole('button', { name: /Stop/ })[0]);
+    // V108 (FR-108-21): it asks first.
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Stop sharing' }));
     expect(revokePlanShare).toHaveBeenCalledWith('token', 1);
   });
 

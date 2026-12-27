@@ -414,6 +414,8 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "planShareApi.createPlanShare(token, input) -> POST /plan-shares [auth] {"sample":"value"}",
   "planShareApi.getSharedPlan(shareToken) -> GET /shared-plans/shareToken-value",
   "planShareApi.listPlanShares(token, dreamId) -> GET /plan-shares?dreamId=11 [auth]",
+  "planShareApi.listSharedByMe(token) -> GET /shared-by-me [auth]",
+  "planShareApi.previewPlanShare(token, input) -> POST /plan-shares/preview [auth] {"sample":"value"}",
   "planShareApi.revokePlanShare(token, id) -> POST /plan-shares/11/revoke [auth]",
   "planShareApi.shareLink(shareToken) -> no request",
   "preferencesApi.getAppearancePreferences(token) -> GET /preferences/appearance [auth]",

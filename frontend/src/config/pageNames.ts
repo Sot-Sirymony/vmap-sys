@@ -112,6 +112,7 @@ const NAMES = {
   '/dream-coach': 'Dream Coach',
   // Settings and admin.
   '/import-export': 'Import / Export',
+  '/shared-by-me': 'Shared by me',
   '/issue-reports': 'Issue Reports',
   '/settings/account': 'Account',
   '/settings/security': 'Security',

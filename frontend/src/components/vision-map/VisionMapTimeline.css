@@ -785,6 +785,10 @@ span.vm-timeline__bar {
   border: 0;
 }
 
+.vm-list__title--plain {
+  cursor: default;
+}
+
 .vm-list__title:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;

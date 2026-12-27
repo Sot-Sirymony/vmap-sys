@@ -4,6 +4,7 @@ import { getGoalArchiveImpact } from '../api/goalApi';
 import { getStepArchiveImpact } from '../api/stepApi';
 import { getVisionAreaArchiveImpact } from '../api/visionAreaApi';
 import { tr } from '../i18n/translate';
+import { linksStopWords } from './sharedItems';
 import { addCounts, listCounts, sentenceCounts, totalOf, type Counts } from './plural';
 
 /** V102 (FR-102-28): the texts about archiving, restoring and deleting, one copy for every page. */
@@ -26,14 +27,16 @@ export async function archiveQuestion(token: string, kind: PlanKind, record: { i
   if (kind === 'TASK') {
     return plain;
   }
+  const links = kind === 'DREAM' ? linksStopWords(token, [record.id]) : Promise.resolve('');
+  const withLinks = async (question: string) => [question, await links].filter(Boolean).join(' ');
   try {
     const { dreams, goals, steps, tasks } = await IMPACT[kind](token, record.id);
     const counts = { dreams, goals, steps, tasks };
-    return totalOf(counts) === 0 ? plain
+    return withLinks(totalOf(counts) === 0 ? plain
       : tr('Archiving "{title}" also archives {records}. Everything can be restored later with "Show archived".',
-        { title: record.title, records: sentenceCounts(counts) });
+        { title: record.title, records: sentenceCounts(counts) }));
   } catch {
-    return plain;
+    return withLinks(plain);
   }
 }
 

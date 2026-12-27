@@ -65,6 +65,7 @@ class PlanShareFlowTests {
                 .andExpect(jsonPath("$.partnerName").value("Dara Mentor"))
                 .andExpect(jsonPath("$.message").value("Could you check my first steps?"))
                 .andExpect(jsonPath("$.dreamTitle").value("Open a bakery"))
+                .andExpect(jsonPath("$.asOf").isNotEmpty())
                 .andExpect(jsonPath("$.goals.length()").value(1))
                 .andExpect(jsonPath("$.goals[0].steps[0].title").value("Write the menu"))
                 // Data minimisation: no owner, no email, nothing from other dreams.
@@ -77,6 +78,29 @@ class PlanShareFlowTests {
                 .andExpect(jsonPath("$[0].token").doesNotExist())
                 .andExpect(jsonPath("$[0].viewCount").value(1))
                 .andExpect(jsonPath("$[0].partnerName").value("Dara Mentor"));
+    }
+
+    /** V108 (FR-108-19, NFR-108-04, AC-108-11): what the reader will see, before there is a link. */
+    @Test
+    void thePreviewShowsTheReadersPageAndMakesNoLink() throws Exception {
+        String owner = register(email("owner"), "Sokha Chan");
+        long dreamId = dream(owner, "Open a bakery");
+        step(owner, goal(owner, dreamId));
+
+        send(post("/api/v1/plan-shares/preview"), owner, Map.of("dreamId", dreamId, "message", " Could you help? ", "expiresInDays", 30))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ownerFirstName").value("Sokha"))
+                .andExpect(jsonPath("$.message").value("Could you help?"))
+                .andExpect(jsonPath("$.asOf").isNotEmpty())
+                .andExpect(jsonPath("$.expiresAt").isNotEmpty())
+                .andExpect(jsonPath("$.goals[0].steps[0].title").value("Write the menu"))
+                .andExpect(jsonPath("$.token").doesNotExist());
+        mockMvc.perform(get("/api/plan-shares?dreamId=" + dreamId).header("Authorization", "Bearer " + owner))
+                .andExpect(jsonPath("$.length()").value(0));
+
+        send(post("/api/v1/plan-shares/preview"), register(email("other"), "Other"), Map.of("dreamId", dreamId)).andExpect(status().isNotFound());
+        mockMvc.perform(delete("/api/dreams/" + dreamId).header("Authorization", "Bearer " + owner)).andExpect(status().isNoContent());
+        send(post("/api/v1/plan-shares/preview"), owner, Map.of("dreamId", dreamId)).andExpect(status().isBadRequest());
     }
 
     @Test
