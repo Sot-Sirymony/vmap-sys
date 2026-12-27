@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createSeedAccount, deleteSeedAccount, expectNoAccessibilityViolations, expectNoSidewaysScroll, settle, signIn, type Seed } from './support';
 
-/** V126: the sidebar hides completely, and the account remembers it (AC-126-01 to 04, 07 and 10). */
+/** V126.1: the sidebar shrinks to icons, never away, and the account remembers it. */
 let seed: Seed;
 
 test.beforeAll(async () => {
@@ -19,7 +19,7 @@ async function contentLeft(page: Page) {
   return (await page.locator('main').boundingBox())!.x;
 }
 
-test('hides the whole sidebar, keeps it hidden after a reload and on another browser, and shows it again', async ({ page, browser }) => {
+test('shrinks the sidebar to icons, keeps it so after a reload and on another browser, and expands it again', async ({ page, browser }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, seed.email);
   await settle(page);
@@ -27,25 +27,25 @@ test('hides the whole sidebar, keeps it hidden after a reload and on another bro
   expect(await contentLeft(page)).toBeGreaterThan(200);
 
   let save = saved(page);
-  await page.getByRole('button', { name: 'Hide sidebar' }).click();
+  await page.getByRole('button', { name: 'Collapse to icons' }).click();
   await save;
-  await expect(sidebar(page)).toHaveCount(0);
-  expect(await contentLeft(page)).toBe(0);
+  await expect(sidebar(page)).toBeVisible();
+  await expect.poll(() => contentLeft(page)).toBe(64);
   await expectNoSidewaysScroll(page);
   await expectNoAccessibilityViolations(page);
 
   await page.reload();
   await settle(page);
-  await expect(page.getByRole('button', { name: 'Show sidebar' })).toBeVisible();
-  await expect(sidebar(page)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
+  await expect.poll(() => contentLeft(page)).toBe(64);
 
   // A browser with no copy of its own learns it from the sign-in answer.
   const other = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const second = await other.newPage();
   await signIn(second, seed.email);
   await settle(second);
-  await expect(second.getByRole('button', { name: 'Show sidebar' })).toBeVisible();
-  await expect(sidebar(second)).toHaveCount(0);
+  await expect(second.getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
+  await expect.poll(() => contentLeft(second)).toBe(64);
   await other.close();
 
   // With the keyboard: [ brings it back.

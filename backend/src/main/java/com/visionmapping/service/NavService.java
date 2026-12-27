@@ -92,7 +92,7 @@ public class NavService {
         AppUser user = lookup.currentUser();
         user.setSidebarHidden(hidden);
         appUserRepository.save(user);
-        return new SidebarVisibilityResponse(user.isSidebarHidden());
+        return new SidebarVisibilityResponse(user.getSidebarHidden());
     }
 
     /**

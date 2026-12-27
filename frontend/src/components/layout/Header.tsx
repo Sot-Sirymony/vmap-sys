@@ -138,10 +138,11 @@ export function Header() {
   const { t } = useI18n();
   const location = useLocation();
   const navigate = useNavigate();
-  const { toggle, hidden, mobileOpen, isMobile } = useSidebarState();
+  const { toggle, open, mobileOpen, isMobile } = useSidebarState();
   // V126 (FR-126-03): the button says what a press does.
-  const sidebarShown = isMobile ? mobileOpen : !hidden;
-  const sidebarAction = sidebarShown ? tr('Hide sidebar') : tr('Show sidebar');
+  const sidebarShown = isMobile ? mobileOpen : open;
+  let sidebarAction = open ? tr('Collapse to icons') : tr('Expand sidebar');
+  if (isMobile) sidebarAction = mobileOpen ? tr('Hide sidebar') : tr('Show sidebar');
   // IS-FR-05: the header anatomy comes from the style's --style-header token
   // (greeting for Modern and Liquid Glass, breadcrumbs for Classic).
   const { header } = useInterfaceStyle();
