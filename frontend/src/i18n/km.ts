@@ -8616,4 +8616,10 @@ export const km: Record<string, string> = {
   'These could not be put back: {items}.': 'មិនអាចដាក់ទាំងនេះទៅដូចដើមវិញបានទេ៖ {items}។',
   '{title} could not move: {reason}': 'មិនអាចផ្លាស់ទី {title} បានទេ៖ {reason}',
   '{title} has no date of its own to move.': '{title} មិនមានកាលបរិច្ឆេទផ្ទាល់ខ្លួនសម្រាប់ផ្លាស់ទីទេ។',
+  'What the colours mean': 'អត្ថន័យនៃពណ៌',
+  'Darker part: how much is done': 'ផ្នែកពណ៌ចាស់៖ ចំនួនដែលបានធ្វើ',
+  'Line through all rows: today': 'បន្ទាត់កាត់គ្រប់ជួរ៖ ថ្ងៃនេះ',
+  '{date}: show the bar of {title}': '{date}៖ បង្ហាញរបាររបស់ {title}',
+  'Find and filter': 'ស្វែងរក និងតម្រង',
+  '2 weeks': '2 សប្តាហ៍',
 };

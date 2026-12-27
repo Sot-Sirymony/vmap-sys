@@ -218,8 +218,8 @@ every interface style; colours, corners and fonts come from the style.
 - **Columns:** Plan item, Priority, Due date, Status, Progress, actions. Every level has the same column edges. Widths are
   measured on the tree (container `map`), not on the screen: narrower and without codes under 1040 px, priority and date
   under the title under 840 px, the phone form under 600 px.
-- **Two colours mark a level, and only here:** the light blue goal row (accent 8% on the card) and the lavender step icon
-  (`--map-level-step`, made from `--moonshot-fg`). They are not states and are never used for one. The level is also
+- **Two colours mark a level:** the light blue goal row (accent 8% on the card) and the teal step icon
+  (`--level-step-edge`, one colour with the Timeline since V124). They are not states and are never used for one. The level is also
   shown by its icon, its indent of 26 px and a thin line, so colour is never the only sign.
 - **Progress** is the accent, and green at 100%. Lateness has its own word and never colours the bar.
 - **Priority** is a flag with its word. The flag is the priority colour mixed with the text colour, so each has 3:1.
@@ -228,6 +228,22 @@ every interface style; colours, corners and fonts come from the style.
   nothing waits for hover.
 - **Density:** Standard and Compact, chosen in View for the tree only; the default follows Appearance.
 - **Dream card:** the one solid button of the page is **Add goal**.
+
+## Timeline (BRD 124)
+
+The Timeline is a planning calendar beside the tree of BRD 122: `components/vision-map/VisionMapTimeline.css`. It uses the
+same card, filter row, density and level icons as the tree.
+
+- **Colours of a bar** are the tokens `--level-*` (`bg`, `part`, `edge`, `text`), with values for light, dark and High
+  contrast. The first that fits: Completed green, Blocked rose, Waiting amber, else the level: dream lavender, goal blue,
+  step teal, task slate. `design/levelColours.v124.test.ts` checks 4.5:1 for text and 3:1 for the edge.
+- **Never by colour alone.** Completed, Blocked and Waiting have an icon in the bar, each level its icon in the row, and a
+  late bar a red end and the word Late.
+- **Rows** are 42 px and bars 25 px (Compact 34 px). The darker part of a bar is its progress; the number always shows, in
+  the bar or beside it.
+- **Row tints** (dream lavender, goal blue) are no stronger than the goal row of the tree.
+- **Today** is a tinted column, a highlighted date and a line behind the bars, so no text is crossed out.
+- **The header** has two levels. A label that does not fit is left out or shortened, never cut.
 
 ## Decisions Log
 | Date | Decision | Rationale |
@@ -257,3 +273,4 @@ every interface style; colours, corners and fonts come from the style.
 | 2026-12-26 | Liquid Glass — Premium added as an opt-in style with frosted content cards and a gradient backdrop, beside the existing Liquid Glass | BRD V102.3.0, all eight recommended answers; `tokens.ts`, `global.css`, checked by `e2e/glassPremiumV102_3.e2e.ts`. |
 | 2026-12-26 | V122: the Vision Map tree has columns, a light blue goal row and a lavender step icon as a named exception, and blue progress that turns green when done | BRD V122.0.0, option A of all eight questions, accepted by the product owner; checked by `e2e/visionTreeV122.e2e.ts`. |
 | 2026-12-26 | V123: one button and chip design (10px / 8px corners, 41px, Inter, royal blue default, status icons, priority bars), supplied by the product owner; replaces the pill buttons of D-105-2 | BRD V123.0.0, recommended answers; `theme.ts`, `StatusChip.tsx`, `PriorityBadge.tsx`. |
+| 2026-12-27 | V124: level colours as tokens for the Timeline; the step icon of the tree changes from lavender to teal, because lavender now means a dream | BRD V124.0.0, option A of all eight questions; checked by `design/levelColours.v124.test.ts`. |

@@ -1,3 +1,4 @@
+import { TASKS_ALL_OPEN } from '../../../utils/timeline';
 import { isInView, type Hideable } from '../../../utils/visibility';
 import type { Dream, Goal, TaskItem, VisionStep } from '../../../types/vision';
 
@@ -267,9 +268,6 @@ export function foldKeys(choice: FoldChoice, index: PlanIndex): string[] {
   if (choice === 'goalsOnly') return index.dreamGoals.map((goal) => goalKey(goal.id));
   return index.dreamGoals.flatMap((goal) => index.stepsOf(goal.id).map((step) => stepKey(step.id)));
 }
-
-/** D-101-5: a plan with more tasks than this opens at its steps. */
-const TASKS_ALL_OPEN = 15;
 
 /** V101 (FR-101-21): what is folded on the first visit to a dream. */
 export function firstFold(index: PlanIndex): string[] {

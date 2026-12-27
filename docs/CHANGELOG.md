@@ -26,6 +26,14 @@ change.
   moved. An empty date stays empty. **Shift + ← →** moves a goal or step whole, and asks about what is under it, as a
   drag does.
 - **Undo tells the truth.** Everything that can be put back is put back; what cannot is named with the date it has now.
+- **A new look.** The Timeline has the dream card of the Map, one row to find and filter, one row of calendar tools, a
+  header with two levels, taller rows, and bars coloured by level with their progress as a darker part and a number.
+- **Zooms show what they say:** Week, 2 weeks (new, and the first view), Month, Quarter, Year and Fit plan. The dates in
+  view stand beside **Today** and follow the scrolling. Old links open on the nearest zoom.
+- **Find, density, Fold levels** and the choices in Filters work as on the Map, and stay when changing between the two.
+- **A bar out of view** has a button with its date that brings it into view.
+- **All dreams** has a card with the totals; its title opens the list of dreams.
+- **The step icon on the Map** is teal instead of lavender, as on the Timeline.
 
 ## 123.0.0 — One button and chip design (built; Khmer review and UAT to do)
 

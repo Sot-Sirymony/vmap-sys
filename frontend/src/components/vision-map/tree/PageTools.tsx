@@ -41,7 +41,7 @@ export type PageTools = {
 /** One choice that is on: its words, and how to turn it off. */
 export type Choice = { label: string; off: () => void };
 
-function filterChoices(page: PageTools): Choice[] {
+export function filterChoices(page: PageTools): Choice[] {
   const one = (name: string, value: string, options: FilterOption[], pick: (value: string) => void): Choice[] => (
     value ? [{ label: `${name}: ${options.find((option) => option.value === value)?.label ?? value}`, off: () => pick('') }] : []
   );
@@ -64,7 +64,7 @@ export function pageChoices(page: PageTools): Choice[] {
 }
 
 /** FR-101-18: area, priority, status and archived behind one button, with the number that is on. */
-export function PageFilters({ page }: Readonly<{ page: PageTools }>) {
+export function PageFilters({ page, withArea = true }: Readonly<{ page: PageTools; withArea?: boolean }>) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const count = filterChoices(page).length;
   return (
@@ -76,7 +76,7 @@ export function PageFilters({ page }: Readonly<{ page: PageTools }>) {
       <Popover open={Boolean(anchor)} anchorEl={anchor} onClose={() => setAnchor(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
         slotProps={{ paper: { role: 'dialog', 'aria-label': tr('Filters'), className: 'map-page-filters' } }}>
-        <FilterSelect label={tr('Vision Area')} value={page.area} onChange={page.onArea} options={page.areaOptions} allLabel={tr('All areas')} />
+        {withArea && <FilterSelect label={tr('Vision Area')} value={page.area} onChange={page.onArea} options={page.areaOptions} allLabel={tr('All areas')} />}
         <FilterSelect label={tr('Priority')} value={page.priority} onChange={page.onPriority} options={page.priorityOptions} />
         <FilterSelect label={tr('Status')} value={page.status} onChange={page.onStatus} options={page.statusOptions} />
         <ShowArchivedToggle checked={page.showArchived} onToggle={page.onToggleArchived} />
@@ -87,7 +87,7 @@ export function PageFilters({ page }: Readonly<{ page: PageTools }>) {
 }
 
 /** One thing in the View menu that is on or off. */
-function toggleItem(key: string, label: string, on: boolean, toggle: () => void) {
+export function toggleItem(key: string, label: string, on: boolean, toggle: () => void) {
   return (
     <MenuItem key={key} role="menuitemcheckbox" aria-checked={on} onClick={toggle}>
       <span className="map-menu-check" aria-hidden="true">{on ? '✓' : ''}</span>
@@ -118,14 +118,17 @@ export function densityItems(density: 'standard' | 'compact', pick: (density: 's
   ));
 }
 
-/** FR-101-19: how the plan is shown, in one menu. Without `tree` (on the timeline) only the page's part. */
-export function ViewMenu({ tree, page }: Readonly<{ tree?: TreeViewTools; page?: PageTools }>) {
+/** Closes the menu, then does what was chosen. */
+export type Then = (action: () => void) => () => void;
+
+/** FR-101-19: how the plan is shown, in one menu. `own` are the entries of the Timeline (V124, FR-124-07), before the page's part. */
+export function ViewMenu({ tree, page, own }: Readonly<{ tree?: TreeViewTools; page?: PageTools; own?: (then: Then) => ReactNode[] }>) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const then = (action: () => void) => () => {
+  const then: Then = (action) => () => {
     setAnchor(null);
     action();
   };
-  const items: ReactNode[] = [];
+  const items: ReactNode[] = own ? own(then) : [];
   if (tree) {
     items.push(
       toggleItem('completed', tr('Hide completed'), tree.hideCompleted, then(tree.onToggleHideCompleted)),
@@ -159,8 +162,8 @@ export function focusViewMenu() {
   document.querySelector<HTMLElement>('[data-view-menu]')?.focus();
 }
 
-/** FR-101-19: a choice that is on shows as a chip; a press turns it off. */
-export function ChoiceChips({ choices }: Readonly<{ choices: Choice[] }>) {
+/** FR-101-19: a choice that is on shows as a chip; a press turns it off. V124 (FR-124-06): with `onClearAll`, all of them at once. */
+export function ChoiceChips({ choices, onClearAll }: Readonly<{ choices: Choice[]; onClearAll?: () => void }>) {
   if (choices.length === 0) return null;
   return (
     <fieldset className="map-chips" aria-label={tr('Choices that are on')}>
@@ -173,6 +176,9 @@ export function ChoiceChips({ choices }: Readonly<{ choices: Choice[] }>) {
           {label} <X size={ICON_SIZE.inline} aria-hidden="true" />
         </button>
       ))}
+      {onClearAll && (
+        <button type="button" className="map-link-button" onClick={() => { focusViewMenu(); onClearAll(); }}>{tr('Clear all')}</button>
+      )}
     </fieldset>
   );
 }
