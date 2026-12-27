@@ -10,8 +10,7 @@ import { getNavAttention, getSidebarChoices, saveSidebarChoices, saveSidebarVisi
 import { receiveSidebarHidden, resetSidebarVisibility } from '../../hooks/sidebarVisibilityStore';
 import { resetSidebarChoices } from '../../hooks/useSidebarChoices';
 import { resetNavAttention } from '../../hooks/useNavAttention';
-import { emptyPage, pageOf } from '../../test/apiMocks';
-import { aPartner } from '../../test/builders';
+import { emptyPage } from '../../test/apiMocks';
 import { currentLocation, renderPage, type TestRole } from '../../test/render';
 import { browserZone, setPersonZone } from '../../utils/localDate';
 import { AppLayout } from './AppLayout';
@@ -21,6 +20,8 @@ vi.mock('../../api/dreamApi');
 vi.mock('../../api/issueReportApi');
 vi.mock('../../api/partnerApi');
 vi.mock('../../api/navApi');
+// The window has its own tests; here only which one opens.
+vi.mock('../in-place/FormWindow', () => ({ FormWindow: ({ target }: { target: { form: string } }) => <p>Window: {target.form}</p> }));
 
 const NO_ATTENTION = { today: 0, blockingObstacles: 0, followUpsDue: 0, weeklyReviewDue: false, monthlyReviewDue: false };
 const NOTHING_HIDDEN = { hiddenGroups: [], hiddenLinks: [], pinned: [], signalsOff: [] };
@@ -127,12 +128,61 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
     renderLayout('/today');
     const nav = within(sidebar());
     expect(await nav.findByRole('link', { name: /^Today ?, 12 due$/ })).toHaveTextContent('9+');
-    await openGroup('Get unstuck');
+    await openGroup('Get unstuck, folded, 2 blocking');
     expect(nav.getByRole('link', { name: /^Obstacles ?, 2 blocking$/ })).toHaveTextContent('2');
     // Zero shows nothing.
     expect(nav.getByRole('link', { name: 'Requests' })).toBeInTheDocument();
-    await openGroup('Look back');
+    await openGroup('Look back, folded, Weekly Review due');
     expect(nav.getByRole('link', { name: /^Weekly Review ?, due$/ })).toHaveTextContent('Due');
+  });
+
+  describe('what waits in a folded group (V117, FR-117-15 to FR-117-17)', () => {
+    const WAITING = { today: 0, blockingObstacles: 1, followUpsDue: 2, weeklyReviewDue: false, monthlyReviewDue: true };
+    const nav = () => within(sidebar());
+
+    it('keeps the links with a number under the heading, which says so', async () => {
+      vi.mocked(getNavAttention).mockResolvedValue(WAITING);
+      renderLayout('/today');
+      expect(await nav().findByRole('link', { name: /^Obstacles ?, 1 blocking$/ })).toBeInTheDocument();
+      expect(nav().getByRole('link', { name: /^Requests ?, 2 follow-ups due$/ })).toBeInTheDocument();
+      expect(nav().queryByRole('link', { name: 'Who can help' })).not.toBeInTheDocument();
+      const heading = nav().getByRole('button', { name: 'Get unstuck, folded, 1 blocking, 2 follow-ups due' });
+      expect(heading).toHaveAttribute('aria-expanded', 'false');
+      expect(nav().getByRole('button', { name: 'Look back, folded, Monthly Review due' })).toBeInTheDocument();
+      expect(nav().getByRole('button', { name: 'Wisdom' })).toBeInTheDocument();
+      await userEvent.click(heading);
+      expect(nav().getByRole('button', { name: 'Get unstuck' })).toHaveAttribute('aria-expanded', 'true');
+      expect(nav().getByRole('link', { name: 'Who can help' })).toBeInTheDocument();
+    });
+
+    it('shows nothing of a hidden link, a hidden group or a number that is off', async () => {
+      vi.mocked(getNavAttention).mockResolvedValue(WAITING);
+      vi.mocked(getSidebarChoices).mockResolvedValue({ ...NOTHING_HIDDEN, hiddenLinks: ['/obstacles'], hiddenGroups: ['back'], signalsOff: ['requests'] });
+      renderLayout('/today');
+      await waitFor(() => expect(getNavAttention).toHaveBeenCalled());
+      await waitFor(() => expect(nav().queryByRole('button', { name: /Look back/ })).not.toBeInTheDocument());
+      expect(nav().getByRole('button', { name: 'Get unstuck' })).toBeInTheDocument();
+      expect(nav().queryByRole('link', { name: /Obstacles|Requests|Monthly Review/ })).not.toBeInTheDocument();
+    });
+
+    it('moves its links at a change of page only (NFR-117-04)', async () => {
+      renderLayout('/today');
+      await waitFor(() => expect(getNavAttention).toHaveBeenCalledTimes(1));
+      await act(async () => undefined);
+      vi.mocked(getNavAttention).mockResolvedValue(WAITING);
+      await act(async () => { window.dispatchEvent(new Event('focus')); });
+      expect(getNavAttention).toHaveBeenCalledTimes(2);
+      expect(nav().queryByRole('link', { name: /Obstacles/ })).not.toBeInTheDocument();
+      await userEvent.click(nav().getByRole('link', { name: 'Tasks' }));
+      expect(await nav().findByRole('link', { name: /^Obstacles ?, 1 blocking$/ })).toBeInTheDocument();
+    });
+
+    it('is said by the narrow menu too', async () => {
+      vi.mocked(getNavAttention).mockResolvedValue(WAITING);
+      renderLayout('/today');
+      await userEvent.click(screen.getByRole('button', { name: 'Collapse to icons' }));
+      expect(await nav().findByRole('button', { name: 'Get unstuck, 1 blocking, 2 follow-ups due' })).toBeInTheDocument();
+    });
   });
 
   it('hides signals the person switched off (V77 FR-77-16)', async () => {
@@ -147,6 +197,13 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
     renderLayout('/today');
     await userEvent.click(within(sidebar()).getByRole('button', { name: 'Customise' }));
     const dialog = await screen.findByRole('dialog', { name: 'Customise sidebar' });
+    // V117 (FR-117-18): three folded parts, each with its state.
+    expect(within(dialog).getByRole('button', { name: /^Pinned/ })).toHaveTextContent('Nothing pinned');
+    expect(within(dialog).getByRole('button', { name: /^Groups and links/ })).toHaveTextContent('Nothing hidden');
+    expect(within(dialog).getByRole('button', { name: /^Numbers/ })).toHaveTextContent('All on');
+    expect(within(dialog).queryByRole('switch')).not.toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Groups and links/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Links of Look back' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Pin Journal' }));
     await waitFor(() => expect(saveSidebarChoices).toHaveBeenLastCalledWith('token', expect.objectContaining({ pinned: ['/journal'] })));
     await userEvent.click(within(dialog).getByRole('switch', { name: 'Dream conversion system' }));
@@ -154,7 +211,11 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
       expect.objectContaining({ hiddenGroups: ['conversion'] })));
     expect(within(dialog).getByText('Saved')).toBeInTheDocument();
     // Today can never be hidden.
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Links of Home' }));
     expect(within(dialog).getByRole('switch', { name: 'Today' })).toBeDisabled();
+    const links = within(dialog).getByRole('button', { name: /^Groups and links/ });
+    await userEvent.click(links);
+    expect(links).toHaveTextContent('4 hidden');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
 
     const nav = within(sidebar());
@@ -170,10 +231,52 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
     await waitFor(() => expect(getSidebarChoices).toHaveBeenCalled());
     await userEvent.click(await within(sidebar()).findByRole('button', { name: 'Customise' }));
     const dialog = await screen.findByRole('dialog', { name: 'Customise sidebar' });
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Groups and links/ }));
     await waitFor(() => expect(within(dialog).getByText('Pin up to 5 to the top of Home · 5 pinned')).toBeInTheDocument());
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Links of Get unstuck' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Pin Requests' }));
     expect(within(dialog).getByRole('alert')).toHaveTextContent('You can pin up to 5. Unpin one first.');
     expect(saveSidebarChoices).not.toHaveBeenCalled();
+  });
+
+  it('moves a pin up and down, and unpins it (V117 FR-117-19)', async () => {
+    vi.mocked(getSidebarChoices).mockResolvedValue({ ...NOTHING_HIDDEN, pinned: ['/goals', '/journal'] });
+    renderLayout('/today');
+    await waitFor(() => expect(within(sidebar()).getAllByRole('link')[0]).toHaveAccessibleName('Goals'));
+    await userEvent.click(within(sidebar()).getByRole('button', { name: 'Customise' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Customise sidebar' });
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Pinned.*2 pinned/ }));
+    const up = within(dialog).getByRole('button', { name: 'Move Journal up' });
+    await userEvent.click(up);
+    await waitFor(() => expect(saveSidebarChoices).toHaveBeenLastCalledWith('token', expect.objectContaining({ pinned: ['/journal', '/goals'] })));
+    // At the top the button does nothing more, but keeps the keyboard where it is.
+    expect(up).toHaveAttribute('aria-disabled', 'true');
+    expect(up).toHaveFocus();
+    await userEvent.click(up);
+    expect(saveSidebarChoices).toHaveBeenCalledTimes(1);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Move Journal down' }));
+    await waitFor(() => expect(saveSidebarChoices).toHaveBeenLastCalledWith('token', expect.objectContaining({ pinned: ['/goals', '/journal'] })));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Unpin Goals' }));
+    await waitFor(() => expect(saveSidebarChoices).toHaveBeenLastCalledWith('token', expect.objectContaining({ pinned: ['/journal'] })));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Unpin Journal' }));
+    expect(within(dialog).getByText('Pin a link under Groups and links to keep it at the top of Home.')).toBeInTheDocument();
+  });
+
+  it('switches one number or all numbers off, and says so when folded (V117 FR-117-18)', async () => {
+    renderLayout('/today');
+    await userEvent.click(within(sidebar()).getByRole('button', { name: 'Customise' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Customise sidebar' });
+    const numbers = within(dialog).getByRole('button', { name: /^Numbers/ });
+    await userEvent.click(numbers);
+    const [none, first] = within(dialog).getAllByRole('switch');
+    await userEvent.click(first);
+    await userEvent.click(numbers);
+    expect(numbers).toHaveTextContent('1 off');
+    await userEvent.click(numbers);
+    await userEvent.click(within(dialog).getAllByRole('switch')[0]);
+    expect(none).toHaveAccessibleName('Show no numbers');
+    await userEvent.click(numbers);
+    expect(numbers).toHaveTextContent('All off');
   });
 
   it('puts the choices back and offers to try again when a save fails (V77 FR-77-12)', async () => {
@@ -181,6 +284,8 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
     renderLayout('/today');
     await userEvent.click(within(sidebar()).getByRole('button', { name: 'Customise' }));
     const dialog = await screen.findByRole('dialog', { name: 'Customise sidebar' });
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Groups and links/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Links of Look back' }));
     await userEvent.click(within(dialog).getByRole('switch', { name: 'Journal' }));
     expect(await within(dialog).findByText('Not saved')).toBeInTheDocument();
     expect(within(dialog).getByRole('switch', { name: 'Journal' })).toBeChecked();
@@ -430,12 +535,15 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
     expect(screen.getByRole('button', { name: 'Collapse to icons' })).toBeInTheDocument();
   });
 
-  it('shows the participant’s partners in the header and opens a new partner form', async () => {
-    vi.mocked(listPartners).mockResolvedValue(pageOf([aPartner({ id: 7, name: 'Dr. Mentor' })]));
-    renderLayout();
-    await waitFor(() => expect(listPartners).toHaveBeenCalled());
-    await userEvent.click(screen.getByRole('button', { name: 'Add a partner' }));
-    expect(currentLocation()).toBe('/partners?create=partner');
+  it('has Search, Report an issue and Appearance in the top bar, no partners and no Export (V117 FR-117-21, FR-117-22, D-117-4)', async () => {
+    renderLayout('/tasks');
+    const bar = within(screen.getByRole('banner'));
+    expect(bar.getByRole('button', { name: 'Report an issue' })).toBeInTheDocument();
+    expect(bar.queryByRole('button', { name: 'Add a partner' })).not.toBeInTheDocument();
+    expect(bar.queryByText('Export')).not.toBeInTheDocument();
+    expect(listPartners).not.toHaveBeenCalled();
+    await userEvent.click(bar.getByRole('button', { name: /^Search/ }));
+    expect(await screen.findByRole('combobox', { name: 'Command palette search' })).toBeInTheDocument();
   });
 
   it('goes to a page with "g" and a letter, and ignores keys typed into a field (FR-29.1)', async () => {
@@ -446,6 +554,14 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
     expect(currentLocation()).toBe('/vision-map');
     await userEvent.keyboard('gx');
     expect(currentLocation()).toBe('/vision-map');
+    // V117 (FR-117-24, D-117-6).
+    await userEvent.keyboard('gp');
+    expect(currentLocation()).toBe('/who-can-help');
+    await userEvent.keyboard('gr');
+    expect(currentLocation()).toBe('/reviews?type=WEEKLY');
+    await userEvent.keyboard('gy');
+    expect(currentLocation()).toBe('/today');
+    await userEvent.keyboard('gm');
 
     const field = document.createElement('input');
     document.body.appendChild(field);
@@ -455,15 +571,31 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
     field.remove();
   });
 
-  it('starts a new record with "n" on a list page, and does nothing on other pages', async () => {
-    const { unmount } = renderLayout('/goals');
+  it.each([
+    ['/goals', '/goals?create=goal'],
+    ['/who-can-help', '/who-can-help?create=who'],
+    ['/helpers', '/helpers?create=who'],
+    ['/insights', '/insights'],
+  ])('with "n" on %s goes to %s (V117 FR-117-25)', async (route, expected) => {
+    renderLayout(route);
     await userEvent.keyboard('n');
-    expect(currentLocation()).toBe('/goals?create=goal');
-    unmount();
+    expect(currentLocation()).toBe(expected);
+  });
 
+  it('opens a new task over Today with "n" (V117 FR-117-25)', async () => {
     renderLayout('/today');
     await userEvent.keyboard('n');
+    expect(await screen.findByText('Window: task')).toBeInTheDocument();
     expect(currentLocation()).toBe('/today');
+  });
+
+  it('names each page in the help as the page itself (V117 AC-117-16, BR-117-2)', async () => {
+    renderLayout();
+    await userEvent.keyboard('?');
+    const help = await screen.findByRole('dialog');
+    for (const page of ['Today', 'Dashboard', 'Vision Map', 'Goals', 'Steps', 'Tasks', 'Vision Areas', 'Who can help', 'Weekly Review']) {
+      expect(within(help).getByText(`Go to ${page}`)).toBeInTheDocument();
+    }
   });
 
   it('opens the shortcut help with "?" and the command palette with Ctrl+K', async () => {

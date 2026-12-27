@@ -12,10 +12,16 @@ import { tr } from '../i18n/translate';
  */
 const REFRESH_MS = 5 * 60 * 1000;
 let attention: NavAttention | null = null;
+/**
+ * V117 (NFR-117-04): the counts of the last change of page. They decide which links stand under a folded
+ * group, so no link moves under the pointer when the numbers are read again on the same page.
+ */
+let atPageChange: NavAttention | null = null;
 const listeners = new Set<() => void>();
 
-function publish(next: NavAttention | null) {
+function publish(next: NavAttention | null, pageChanged: boolean) {
   attention = next;
+  if (pageChanged || !atPageChange) atPageChange = next;
   listeners.forEach((listener) => listener());
 }
 
@@ -27,11 +33,17 @@ function subscribe(listener: () => void) {
 /** For tests: forget the counts. */
 export function resetNavAttention() {
   attention = null;
+  atPageChange = null;
 }
 
 /** The counts, for any component that shows signals. */
 export function useNavAttention() {
   return useSyncExternalStore(subscribe, () => attention, () => attention);
+}
+
+/** The counts of the last change of page (NFR-117-04). */
+export function useNavAttentionAtPageChange() {
+  return useSyncExternalStore(subscribe, () => atPageChange, () => atPageChange);
 }
 
 /** Mounted once, in the app layout: fetches and refreshes the counts. */
@@ -40,24 +52,25 @@ export function useNavAttentionLoader(token: string | null | undefined) {
 
   useEffect(() => {
     if (!token) {
-      publish(null);
+      publish(null, true);
       return undefined;
     }
     let cancelled = false;
-    const load = () => {
+    const load = (pageChanged: boolean) => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       Promise.resolve()
         .then(() => getNavAttention(token))
-        .then((next) => { if (!cancelled) publish(next ?? null); })
-        .catch(() => { if (!cancelled) publish(null); });
+        .then((next) => { if (!cancelled) publish(next ?? null, pageChanged); })
+        .catch(() => { if (!cancelled) publish(null, pageChanged); });
     };
-    load();
-    const timer = window.setInterval(load, REFRESH_MS);
-    window.addEventListener('focus', load);
+    load(true);
+    const readAgain = () => load(false);
+    const timer = window.setInterval(readAgain, REFRESH_MS);
+    window.addEventListener('focus', readAgain);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
-      window.removeEventListener('focus', load);
+      window.removeEventListener('focus', readAgain);
     };
   }, [token, location.pathname]);
 }

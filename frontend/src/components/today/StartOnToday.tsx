@@ -1,52 +1,42 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Navigate, useNavigate } from 'react-router';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Navigate, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { getTodayPreferences } from '../../api/dailyPlanApi';
 import { useAuth } from '../../context/AuthContext';
+import { markStartChecked, startWasChecked } from '../../utils/tabMemory';
 import { startOnTodayKey } from './todayModel';
 
-/** Once per sign-in, so the Dashboard link in the sidebar still opens the Dashboard. */
-const SESSION_KEY = 'vms.today.startChecked';
-
-/** A short tag of the session token, so a new sign-in in the same tab is checked again. */
-function sessionTag(token: string | null | undefined): string {
-  let hash = 0;
-  for (const char of token ?? '') hash = (hash * 31 + char.charCodeAt(0)) | 0;
-  return String(hash);
-}
-
-function read(storage: () => Storage, key: string): string | null {
+function knownChoice(key: string): string | null {
   try {
-    return storage().getItem(key);
+    return window.localStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-function markChecked(tag: string) {
-  try {
-    window.sessionStorage.setItem(SESSION_KEY, tag);
-  } catch {
-    // Private mode: checked again next time, which is harmless.
-  }
-}
-
 /**
- * V55 (FR-55-13, BR-55-11): with Start on Today on, the first visit to / in a
- * session opens Today; the Dashboard stays in the sidebar. The choice is on
- * the server (all devices); this device's last known answer is used first so
- * the Dashboard does not flash.
+ * V55 (FR-55-13, BR-55-11): with Start on Today on, Today opens first after a
+ * sign-in or when VMS is opened at its plain address, once. V117 (FR-117-01,
+ * FR-117-02): a press on Dashboard always opens the Dashboard, and a reload is
+ * not a new sign-in. The choice is on the server (all devices); this device's
+ * last known answer is used first so the Dashboard does not flash.
  */
 export function StartOnToday({ children }: Readonly<{ children: ReactNode }>) {
   const { token, user } = useAuth();
   const key = startOnTodayKey(user?.id);
   const navigate = useNavigate();
-  const [firstVisit] = useState(() => read(() => window.sessionStorage, SESSION_KEY) !== sessionTag(token));
-  const known = read(() => window.localStorage, key);
+  const location = useLocation();
+  // The sign-in pages lead here with REPLACE and a load of the page is POP; a press in the app is PUSH.
+  const pressed = useNavigationType() === 'PUSH' || Boolean((location.state as { askedForDashboard?: boolean } | null)?.askedForDashboard);
+  const [mayReplace] = useState(() => !pressed && !startWasChecked(user?.id));
+  const known = knownChoice(key);
+  const place = useRef(location.key);
+  place.current = location.key;
 
   useEffect(() => {
-    if (!firstVisit) return;
-    markChecked(sessionTag(token));
-    if (known !== null || !token) return;
+    markStartChecked(user?.id);
+    if (!mayReplace || known !== null || !token) return undefined;
+    const openedAt = place.current;
+    let left = false;
     getTodayPreferences(token)
       .then((saved) => {
         try {
@@ -54,12 +44,14 @@ export function StartOnToday({ children }: Readonly<{ children: ReactNode }>) {
         } catch {
           // Private mode.
         }
-        if (saved.startOnToday) navigate('/today', { replace: true });
+        // Someone who went on, or pressed Dashboard meanwhile, stays where they are.
+        if (saved.startOnToday && !left && place.current === openedAt) navigate('/today', { replace: true });
       })
       .catch(() => undefined);
+    return () => { left = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (firstVisit && known === '1') return <Navigate to="/today" replace />;
+  if (mayReplace && known === '1') return <Navigate to="/today" replace />;
   return <>{children}</>;
 }
