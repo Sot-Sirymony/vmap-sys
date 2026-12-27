@@ -1,6 +1,7 @@
+import { useMemo } from 'react';
 import Typography from '@mui/material/Typography';
-import { archiveCriticism, createCriticism, listCriticism, updateCriticism } from '../api/growthApi';
-import { LogPage, type LogField } from '../components/growth/LogPage';
+import { archiveCriticism, createCriticism, listCriticism, restoreCriticism, updateCriticism } from '../api/growthApi';
+import { LogPage, type LogField, type LogFilter } from '../components/growth/LogPage';
 import { useI18n } from '../i18n/I18nContext';
 import type { CriticismEntry, CriticismRequest } from '../types/growth';
 
@@ -15,8 +16,15 @@ const FIELDS: LogField[] = [
 /** V66 (GS-FR-26): criticism received, the useful part, and the change it leads to. */
 export function CriticismLogPage() {
   const { t } = useI18n();
+  const filters = useMemo<LogFilter<CriticismEntry>[]>(() => [
+    { key: 'change', label: t('Change'), options: [{ value: 'made', label: t('Change made') }, { value: 'open', label: t('Change not made yet') }],
+      valueOf: (entry) => (entry.changeMadeOn ? 'made' : entry.changePlanned ? 'open' : '') },
+  ], [t]);
   return (
     <LogPage<CriticismEntry>
+      name="criticism"
+      privacy="criticism"
+      filters={filters}
       title={t('Criticism Log')}
       subtitle={t('Turn what others say into one useful change')}
       addLabel={t('Log criticism')}
@@ -27,6 +35,7 @@ export function CriticismLogPage() {
       create={(token, values) => createCriticism(token, values as unknown as CriticismRequest)}
       update={(token, id, values) => updateCriticism(token, id, values as unknown as CriticismRequest)}
       archive={archiveCriticism}
+      restore={restoreCriticism}
       heading={(entry) => `${entry.source}: ${entry.whatSaid}`}
       details={(entry) => (
         <>

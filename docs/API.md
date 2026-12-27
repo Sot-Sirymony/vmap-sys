@@ -2320,3 +2320,14 @@ boolean `solidSurfaces` (default `false`) is saved and returned: the Glass or So
   `format` `html`.
 - `executiveSummary[0]` in every report answer is now a headline: "1 of 3 goals is off track, 1 is at risk." A final report
   gets it too, because the sentences are made from its fixed figures when it is read.
+
+## Learning and growth pages (V107)
+
+- `GET /api/growth/setbacks`, `/criticism-entries`, `/character-entries`, `/relationship-entries` and `GET /api/verses`:
+  `includeArchived=true` adds archived entries. Each entry has `archived`.
+- `POST /api/growth/{setbacks|criticism-entries|character-entries|relationship-entries}/{id}/restore` and
+  `POST /api/verses/{id}/restore`: brings an entry back as it was. `204`, or `404` for another person's entry. A verse is
+  the verse of its day again unless that day has another one by now.
+- `GET /api/growth/privacy`: who can read the caller's private entries now: `coachName`, `coachReadsJournals`,
+  `dreamCoachReadsJournals`, `assistantReadsPlan`, `assistantReadsReflections`, `assistantReadsCriticism`, and the names of
+  connected apps in `planApps`, `reflectionApps` and `criticismApps`.

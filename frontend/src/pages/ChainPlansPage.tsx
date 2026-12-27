@@ -11,9 +11,13 @@ import Link from '@mui/material/Link';
 import { Link as RouterLink } from 'react-router';
 import { listChainPlans, saveChainPlan } from '../api/growthApi';
 import { Button } from '../components/common/Button';
+import { DraftRestoreBar } from '../components/common/DraftRestoreBar';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
+import { PrivacyLine } from '../components/growth/PrivacyLine';
 import { useAuth } from '../context/AuthContext';
+import { failed } from '../hooks/useArchiveUndo';
+import { useFormDraft } from '../hooks/useFormDraft';
 import { useI18n } from '../i18n/I18nContext';
 import type { ChainPlan, ChainPlanRequest, ChainPlanStatus } from '../types/growth';
 import { CHAIN_LABELS } from '../utils/chains';
@@ -56,6 +60,7 @@ export function ChainPlansPage() {
 
   return (
     <PageSection title={t('Chain Plans')} subtitle={t('A plan for each chain that holds you back, starting with your focus chain')}>
+      <PrivacyLine kind="plan" />
       {loadError && <ErrorMessage message={loadError} onRetry={() => void load()} />}
       {!plans && !loadError && <Loading />}
       {plans && (
@@ -86,6 +91,7 @@ function PlanCard({ plan, token, onSaved, editing, onEdit }: {
     weekAction: plan.weekAction ?? '',
     status: plan.status,
   });
+  const unsaved = useFormDraft({ name: 'chain-plan', id: plan.chainKey, open: true, values: draft, onRestore: setDraft });
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
 
@@ -93,11 +99,13 @@ function PlanCard({ plan, token, onSaved, editing, onEdit }: {
     if (!token) return;
     setError('');
     setSaved(false);
+    const settled = unsaved.saving();
     try {
       onSaved(await saveChainPlan(token, plan.chainKey, draft));
+      settled();
       setSaved(true);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : t('Unable to save.'));
+      setError(failed(t('This plan could not be saved.'), failure));
     }
   }
 
@@ -112,6 +120,7 @@ function PlanCard({ plan, token, onSaved, editing, onEdit }: {
           {plan.score != null && <Chip size="small" variant="outlined" label={t('Score {score} of 10', { score: plan.score })} />}
         </Stack>
         <Stack spacing={2}>
+          {unsaved.offered && <DraftRestoreBar onRestore={unsaved.restore} onDiscard={unsaved.discard} />}
           <TextField multiline minRows={2} label={t('The limiting belief')} value={draft.limitingBelief ?? ''}
             onChange={(event) => setDraft({ ...draft, limitingBelief: event.target.value })} slotProps={{ htmlInput: { maxLength: 1000 } }} />
           <TextField multiline minRows={2} label={t('A truer statement')} value={draft.counterStatement ?? ''}

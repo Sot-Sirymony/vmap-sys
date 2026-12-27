@@ -2462,3 +2462,11 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
 - A button that deletes something for good is red text with a bin, and always asks first.
 - In **Appearance**, the preview works: try a status and a priority, **Delete** with **Undo**, and **Focus mode**.
   Nothing in the preview is saved to your plan.
+
+## Learning and growth pages (V107)
+
+- **Archive** puts an entry away at once. Press **Undo** in the message, or **Show archived** and **Restore** later. This
+  works in the Journal, the four logs, the Verse Library and Strengths & gaps.
+- Text you typed but did not save is offered again in the same browser tab, until you sign out.
+- From 10 entries on a log has a search and **Filters**. It shows the latest 30 entries first.
+- One line on each private page says **who can read it now**. **Change who can read it** opens your Account settings.

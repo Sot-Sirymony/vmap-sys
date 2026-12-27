@@ -257,7 +257,7 @@ public class AiModuleService {
     private static final Map<String, String> PRACTICE_ACTIONS = Map.of(
             "settlingScore", "on the Dreams page, write a bolder version of one dream",
             "fearScore", "in the Journal, log one fear and plan the smallest safe test",
-            "criticismScore", "on the Obstacles page, take one criticism and write down the useful point in it",
+            "criticismScore", "in the Criticism Log, write down one criticism and the useful part of it",
             "visionScore", "on the Dreams page, rewrite your top dream's success definition so you would know when it is reached",
             // V17 BL-FR-35. Knowledge and resources are step gaps now, not chain practices (BL-FR-32).
             "prioritiesScore", "on the Today page, give one task the letter rank A each day and do it first",
