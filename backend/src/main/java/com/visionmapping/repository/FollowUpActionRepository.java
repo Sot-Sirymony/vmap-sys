@@ -22,6 +22,25 @@ public interface FollowUpActionRepository extends JpaRepository<FollowUpAction, 
     List<FollowUpAction> findForSource(@Param("userId") Long userId, @Param("type") FollowUpSourceType type,
             @Param("sourceId") Long sourceId, @Param("parentId") Long parentId);
 
+    /** V108 (FR-108-03): the tasks and steps made from these reviews, oldest first; one deleted since is left out. */
+    @Query("""
+            select f from FollowUpAction f
+            left join fetch f.task t
+            left join fetch f.step s
+            where f.user.id = :userId and f.sourceType = com.visionmapping.entity.enums.FollowUpSourceType.REVIEW
+              and f.sourceId in :reviewIds and (t.id is not null or s.id is not null)
+            order by f.createdAt asc, f.id asc
+            """)
+    List<FollowUpAction> findForReviews(@Param("userId") Long userId, @Param("reviewIds") java.util.Collection<Long> reviewIds);
+
+    /** V108: a review deleted for good is no longer the source of anything; its tasks stay. */
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("""
+            delete from FollowUpAction f
+            where f.user.id = :userId and f.sourceType = com.visionmapping.entity.enums.FollowUpSourceType.REVIEW and f.sourceId = :reviewId
+            """)
+    void deleteForReview(@Param("userId") Long userId, @Param("reviewId") Long reviewId);
+
     /** Every follow-up action of a user, with its task or step, oldest first. */
     @Query("""
             select f from FollowUpAction f

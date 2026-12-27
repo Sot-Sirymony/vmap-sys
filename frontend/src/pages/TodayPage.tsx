@@ -395,7 +395,7 @@ export function TodayPage() {
   );
   const dayExtras = plan && token ? (
     <>
-      <WeekTopThree items={plan.weekTopItems ?? []} onOpen={openItem} />
+      <WeekTopThree items={plan.weekTopItems ?? []} focus={plan.weekFocus} onOpen={openItem} />
       {!nothingDue && (
         <DayLoad token={token} today={date} plannedHours={load.plannedHours} unestimated={load.unestimated}
           dailyHours={plan.load?.dailyHours} movable={[...groups.late, ...groups.dueToday]} busy={day.busy}
@@ -635,8 +635,8 @@ export function TodayPage() {
       {catchingUp && token && (
         <CatchUpDialog today={date} items={catchingUp} focus={groups.focus}
           actions={{
-            onDone: day.complete,
-            onMove: day.move,
+            onDone: day.completeInDialog,
+            onMove: day.moveInDialog,
             onSaveFocus: day.saveFocus,
             onArchive: async (item) => {
               if (item.kind === 'TASK') await archiveTask(token, item.id);

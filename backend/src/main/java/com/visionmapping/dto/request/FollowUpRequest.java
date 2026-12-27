@@ -26,7 +26,9 @@ public record FollowUpRequest(
         @Positive Long stepId,
         @Positive Long goalId,
         // V44 (FR-03): "Task with steps": 2 to 10 checklist items for a task; null or empty for a single task.
-        @Size(max = 10) List<@NotBlank @Size(max = 220) String> checklist
+        @Size(max = 10) List<@NotBlank @Size(max = 220) String> checklist,
+        // V108 (FR-108-02): for a review, the line of its next actions this is made from.
+        @Size(max = 500) String sourceText
 ) {
 
     public FollowUpRequest {

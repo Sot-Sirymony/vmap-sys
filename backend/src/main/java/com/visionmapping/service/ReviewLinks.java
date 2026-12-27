@@ -4,6 +4,7 @@ import com.visionmapping.dto.request.ReviewRequest.ReviewDreamDecisionRequest;
 import com.visionmapping.dto.request.ReviewRequest.ReviewTopItemRef;
 import com.visionmapping.dto.response.ReviewResponse;
 import com.visionmapping.entity.Dream;
+import com.visionmapping.entity.FollowUpAction;
 import com.visionmapping.entity.Review;
 import com.visionmapping.entity.ReviewDreamDecision;
 import com.visionmapping.entity.ReviewTopItem;
@@ -15,6 +16,7 @@ import com.visionmapping.entity.enums.ReviewItemKind;
 import com.visionmapping.entity.enums.ReviewType;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.exception.BusinessRuleException;
+import com.visionmapping.repository.FollowUpActionRepository;
 import com.visionmapping.repository.ReviewDreamDecisionRepository;
 import com.visionmapping.repository.ReviewTopItemRepository;
 import com.visionmapping.service.support.EntityLookup;
@@ -48,8 +50,9 @@ class ReviewLinks {
     private final ReviewTopItemRepository topItems;
     private final ReviewDreamDecisionRepository decisions;
     private final DreamService dreamService;
+    private final FollowUpActionRepository followUps;
 
-    /** The responses of these reviews with their links, in two queries whatever the number of reviews. */
+    /** The responses of these reviews with their links, in three queries whatever the number of reviews. */
     List<ReviewResponse> withLinks(List<Review> reviews, Function<Review, ReviewResponse> mapper) {
         if (reviews.isEmpty()) {
             return List.of();
@@ -63,9 +66,14 @@ class ReviewLinks {
         for (ReviewDreamDecision decision : decisions.findForReviews(ids)) {
             dreams.computeIfAbsent(decision.getReview().getId(), id -> new ArrayList<>()).add(toResponse(decision));
         }
+        Map<Long, List<ReviewResponse.ReviewFollowUpResponse>> made = new HashMap<>();
+        for (FollowUpAction action : followUps.findForReviews(lookup.userId(), ids)) {
+            made.computeIfAbsent(action.getSourceId(), id -> new ArrayList<>()).add(toResponse(action));
+        }
         return reviews.stream().map(review -> mapper.apply(review).toBuilder()
                 .topItems(items.getOrDefault(review.getId(), List.of()))
                 .dreamDecisions(dreams.getOrDefault(review.getId(), List.of()))
+                .followUps(made.getOrDefault(review.getId(), List.of()))
                 .build()).toList();
     }
 
@@ -162,6 +170,11 @@ class ReviewLinks {
         }
     }
 
+    /** V108: before a review is deleted for good; the tasks made from it stay. */
+    void forgetFollowUps(Review review) {
+        followUps.deleteForReview(lookup.userId(), review.getId());
+    }
+
     private void pause(Dream dream) {
         if (dream.getStatus() != DreamStatus.PAUSED && !dream.isArchived()) {
             dreamService.updateDreamStatus(dream.getId(), DreamStatus.PAUSED);
@@ -190,9 +203,23 @@ class ReviewLinks {
                 step.getStatus() == null ? null : step.getStatus().name(), step.getStatus() == WorkStatus.COMPLETED, step.isArchived());
     }
 
+    private static ReviewResponse.ReviewFollowUpResponse toResponse(FollowUpAction action) {
+        TaskItem task = action.getTask();
+        if (task != null) {
+            return new ReviewResponse.ReviewFollowUpResponse(action.getId(), action.getSourceText(), ReviewItemKind.TASK.name(), task.getId(),
+                    task.getCode(), task.getTitle(), task.getStatus() == null ? null : task.getStatus().name(), task.getDueDate(),
+                    task.getStatus() == WorkStatus.COMPLETED, task.isArchived());
+        }
+        VisionStep step = action.getStep();
+        return new ReviewResponse.ReviewFollowUpResponse(action.getId(), action.getSourceText(), ReviewItemKind.STEP.name(), step.getId(),
+                step.getCode(), step.getTitle(), step.getStatus() == null ? null : step.getStatus().name(), step.getTargetDate(),
+                step.getStatus() == WorkStatus.COMPLETED, step.isArchived());
+    }
+
     private static ReviewResponse.ReviewDreamDecisionResponse toResponse(ReviewDreamDecision decision) {
         Dream dream = decision.getDream();
         return new ReviewResponse.ReviewDreamDecisionResponse(dream.getId(), dream.getCode(), dream.getTitle(),
-                decision.getDecision().name(), decision.getNote());
+                decision.getDecision().name(), decision.getNote(),
+                dream.getStatus() == null ? null : dream.getStatus().name(), dream.isArchived());
     }
 }
