@@ -32,7 +32,7 @@ const EXCEPTIONS: [file: string, text: string, why: string][] = [
   ['components/report/ReportCommentaryCard.tsx', "MAX_SECTION.toLocaleString('en-US')", 'a number'],
   ['components/layout/Header.tsx', 'Vision Map', 'the name of the app'],
   ['pages/ConnectPage.tsx', 'Vision Map', 'the name of the app'],
-  ['layouts/AuthLayout.tsx', 'Vision Map Management System', 'the name of the app, as the logo shows it'],
+  ['layouts/AuthLayout.tsx', 'Vision Mapping Management System', 'the name of the app, as the logo shows it'],
   ['components/plan-builder/StepsStage.tsx', 'My steps do not reach this goal yet. Which result is a step still missing for?', 'sent to the AI, not shown'],
   ['components/plan-builder/TasksStage.tsx', 'My tasks do not finish this step yet. Which result is a task still missing for?', 'sent to the AI, not shown'],
   ['components/plan-builder/goalStep.ts', 'What is still missing from my goals?', 'sent to the AI, not shown'],
