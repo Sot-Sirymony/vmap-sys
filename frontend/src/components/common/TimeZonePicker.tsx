@@ -21,6 +21,8 @@ export function TimeZonePicker({ token }: Readonly<{ token: string | null }>) {
   const zone = saved ?? browserZone();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  // After a refused change the field starts again, so it names the zone that is still in use.
+  const [refused, setRefused] = useState(0);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 15_000);
@@ -33,13 +35,17 @@ export function TimeZonePicker({ token }: Readonly<{ token: string | null }>) {
     setSaving(true);
     setError('');
     change(next)
-      .catch((failure: unknown) => setError(failure instanceof Error ? tr(failure.message) : tr('Unable to save this.')))
+      .catch((failure: unknown) => {
+        setError(failure instanceof Error ? tr(failure.message) : tr('Unable to save this.'));
+        setRefused((count) => count + 1);
+      })
       .finally(() => setSaving(false));
   };
 
   return (
     <Box sx={{ maxWidth: 420 }}>
       <Autocomplete
+        key={refused}
         disableClearable
         size="small"
         options={zones}

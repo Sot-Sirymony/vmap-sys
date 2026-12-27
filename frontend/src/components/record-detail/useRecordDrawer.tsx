@@ -17,5 +17,5 @@ export function useRecordDrawer(kind: RecordKind, onChanged?: () => void) {
   const { openId, open: show, close } = stack;
   const open = useCallback((id: number) => show(kind, id), [show, kind]);
   const drawer = <RecordDrawer stack={stack} options={{ onChanged }} />;
-  return { openId, open, close, drawer };
+  return { openId, open, openRecord: show, close, drawer };
 }

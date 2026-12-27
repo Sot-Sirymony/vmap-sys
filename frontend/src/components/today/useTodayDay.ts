@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDailyPlan, saveDailyFocus } from '../../api/dailyPlanApi';
 import { getStep, updateStep } from '../../api/stepApi';
-import { getTask, updateTask } from '../../api/taskApi';
+import { getTask, planTasksWeek, updateTask } from '../../api/taskApi';
 import { useToast } from '../../context/ToastContext';
 import { useStatusUndo } from '../../hooks/useStatusUndo';
 import { tr } from '../../i18n/translate';
@@ -57,7 +57,7 @@ const setStatus = (token: string, item: DailyPlanItem, status: WorkStatus) => ch
  * change of status until the message is closed or the page changes (V100),
  * both through the normal endpoints (no hidden history).
  */
-export function useTodayDay(token: string | null | undefined, date: string) {
+export function useTodayDay(token: string | null | undefined, date: string, onChanged?: () => void) {
   const { showToast } = useToast();
   const offerUndo = useStatusUndo(token);
   const [plan, setPlan] = useState<DailyPlan | null>(null);
@@ -72,6 +72,9 @@ export function useTodayDay(token: string | null | undefined, date: string) {
   const busyRef = useRef(new Set<string>());
   const groupsRef = useRef(groups);
   groupsRef.current = groups;
+  // V111 (FR-111-14): the page under the panel of a day counts again after a change here.
+  const changedRef = useRef(onChanged);
+  changedRef.current = onChanged;
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -248,7 +251,9 @@ export function useTodayDay(token: string | null | undefined, date: string) {
 
   const announceMove = useCallback((item: DailyPlanItem, to: string, place: NonNullable<ReturnType<typeof findItem>>, revert: () => Promise<unknown>) => {
     setMovedOrStarted((current) => [...current, tr('Moved: {title} to {date}', { title: item.title, date: dayText(to) })]);
-    if (to <= date) void load();
+    // V111: always read again, so the hours and the number of the coming days are right.
+    void load();
+    changedRef.current?.();
     showToast(tr('Moved to {date}.', { date: dayText(to, 'short') }), {
       duration: UNDO_MS,
       action: {
@@ -258,6 +263,8 @@ export function useTodayDay(token: string | null | undefined, date: string) {
             .then(() => {
               restore(itemKey(item), place);
               setMovedOrStarted((current) => current.slice(0, -1));
+              void load();
+              changedRef.current?.();
             })
             .catch((error: unknown) => showToast(errorText(error, 'Unable to undo this.'), { kind: 'error' }));
         },
@@ -305,6 +312,33 @@ export function useTodayDay(token: string | null | undefined, date: string) {
     }
   }, [token, date, saveMove, announceMove]);
 
+  /** V111 (FR-111-13, BR-111-3): plans an item for this week or takes it out; Undo gives it the week it had. No date changes. */
+  const planForWeek = useCallback(function planForWeek(item: DailyPlanItem, week: string) {
+    if (!token) return;
+    const key = itemKey(item);
+    if (!claim(key)) return;
+    clearError(key);
+    const save = (value: string) => planTasksWeek(token, item.kind === 'TASK' ? [item.id] : [], value, item.kind === 'STEP' ? [item.id] : []);
+    save(week)
+      .then(() => {
+        showToast(tr(week ? 'Planned for this week: {title}' : 'Taken out of this week: {title}', { title: item.title }), {
+          duration: UNDO_MS,
+          action: {
+            label: tr('Undo'),
+            onClick: () => {
+              save(item.plannedWeek ?? '').then(load)
+                .catch((error: unknown) => showToast(errorText(error, 'Unable to undo this.'), { kind: 'error' }));
+            },
+          },
+        });
+        return load();
+      })
+      .catch((error: unknown) => {
+        setRowErrors((current) => ({ ...current, [key]: { message: errorText(error, 'Unable to save this.'), retry: () => planForWeek(item, week) } }));
+      })
+      .finally(() => release(key));
+  }, [token, load, showToast]);
+
   /**
    * FR-52-08: after I'm blocked saved, the row shows Blocked at once.
    * FR-55-04: the day is then read again, so it moves to Stuck with its helpers.
@@ -350,6 +384,6 @@ export function useTodayDay(token: string | null | undefined, date: string) {
 
   return {
     plan, setPlan, startEarly, groups, focusDone, loadError, rowErrors, busy, movedOrStarted,
-    load, complete, completeInDialog, start, unblock, move, moveInDialog, markedBlocked, completeRecord, saveFocus,
+    load, complete, completeInDialog, start, unblock, move, moveInDialog, planForWeek, markedBlocked, completeRecord, saveFocus,
   };
 }

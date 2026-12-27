@@ -69,7 +69,7 @@ import { listChecklistCounts } from '../api/checklistApi';
 import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { useUrlFlag } from '../hooks/useUrlFilter';
 import type { ChecklistCount, Dream, Goal, IdealPartnerProfile, Priority, TaskItem, TaskItemRequest, VisionArea, VisionStep, WorkStatus } from '../types/vision';
-import { nudgeAfterTaskComplete } from '../utils/completionNudge';
+import { nudgeAfterStepComplete, nudgeAfterTaskComplete } from '../utils/completionNudge';
 import { taskRequest } from '../utils/entityRequests';
 import { localDateIso, personNow } from '../utils/localDate';
 import { isOverdue } from '../utils/overdue';
@@ -886,9 +886,16 @@ export function TasksBoardPage() {
       {weekView && token && (
         <WeekPlanView
           token={token}
-          onOpen={(id) => recordDrawer.open(id)}
+          onOpen={(kind, id) => recordDrawer.openRecord(kind === 'STEP' ? 'step' : 'task', id)}
           onChanged={() => void crud.reload()}
-          onCompleted={(id) => nudgeAfterTaskComplete({
+          onCompleted={(kind, id) => (kind === 'STEP' ? nudgeAfterStepComplete({
+            token,
+            completedStepId: id,
+            steps,
+            goals,
+            showToast,
+            onApplied: () => void crud.reload(),
+          }) : nudgeAfterTaskComplete({
             token,
             completedTaskId: id,
             tasks: crud.items.map((item) => (item.id === id ? { ...item, status: 'COMPLETED' as WorkStatus } : item)),
@@ -896,7 +903,7 @@ export function TasksBoardPage() {
             goals,
             showToast,
             onApplied: () => void crud.reload(),
-          })}
+          }))}
         />
       )}
       {!weekView && !crud.loading && crud.items.length === 0 ? (

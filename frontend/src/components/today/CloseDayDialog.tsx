@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
@@ -94,8 +94,12 @@ export function CloseDayDialog({ token, date, reviewId, day, onClose, onSaved }:
   const [errors, setErrors] = useState<Partial<Record<Part, string>>>({});
   const [savedReview, setSavedReview] = useState<Review | null>(null);
   const sheet = useMemo(() => (answers ? { answers, reflection, gratitude } : null), [answers, reflection, gratitude]);
-  const draft = useSessionDraft<Sheet | null>(`close-day:${date}`, sheet,
-    (sheet) => !sheet || (!sheet.gratitude.trim() && !sheet.reflection.lesson.trim() && !sheet.reflection.whatHappened.trim()));
+  // V111 (FR-111-27): what the sheet opened with, so every changed answer is kept, and only a changed one.
+  const drafted = useRef<Answers | null>(answers);
+  const loadedReflection = reflectionFrom(log);
+  const draft = useSessionDraft<Sheet | null>(`close-day:${date}`, sheet, (kept) => !kept || (!kept.gratitude.trim()
+    && sameReflection(kept.reflection, loadedReflection) && kept.reflection.applied === loadedReflection.applied
+    && drafted.current !== null && QUESTIONS.every(({ field }) => kept.answers[field] === drafted.current?.[field])));
 
   useEffect(() => {
     if (!reviewId) return;
@@ -103,15 +107,20 @@ export function CloseDayDialog({ token, date, reviewId, day, onClose, onSaved }:
       .then((review) => {
         setExisting(review);
         setSavedReview(review);
-        setAnswers({
+        const saved = {
           completedTasks: review.completedTasks ?? '',
           summary: review.summary ?? '',
           delayedTasks: review.delayedTasks ?? '',
           blockedTasks: review.blockedTasks ?? '',
           nextActions: review.nextActions ?? '',
-        });
+        };
+        drafted.current = saved;
+        setAnswers(saved);
       })
-      .catch(() => setAnswers(draftDailyReview(day)));
+      .catch(() => {
+        drafted.current = draftDailyReview(day);
+        setAnswers(drafted.current);
+      });
     // Loads once per open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, reviewId]);
