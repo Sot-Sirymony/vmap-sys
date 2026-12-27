@@ -49,6 +49,27 @@ no API change, no new library.
 Not done: a round with real people and real devices (BO-116-5). Touch, enlarged pages and the keyboard were checked in
 Chromium only; no real tablet, phone or screen reader was used.
 
+## 117.0.0 — Finding one's way (built; Khmer review and UAT to do)
+
+Implements [BRD 117](BRD%20Sprint%202/BRD_VMS_v117.md), all four phases, with the recommended choice (A) for D-117-1 to
+D-117-6. Browser only: no migration, no change in the API, no new library.
+
+- **Corrected:** the first press on **Dashboard** after a reload opened Today. A press now always opens the page it names.
+  **Start on Today** works once after a sign-in, or when VMS is opened at its plain address.
+- **Corrected:** on a phone the menu stayed open over the page found with Search.
+- **Search** knows other words for each page, in English and Khmer, whatever language is on, and says which one fitted
+  ("Timeline · calendar"). It also finds pages that are in no menu, and offers **Log out**, **Customise sidebar** and **Blocked
+  tasks**. Before typing it shows the last 5 pages of this tab. **Show all pages** when more fit, or none does.
+- **Menu numbers:** a folded group keeps its links that have a number, and a screen reader hears "Get unstuck, folded, 1
+  blocking". The links change only with the page.
+- **Top bar:** Search, Report an issue and Appearance. The partners and Export left it; they are under Who can help and
+  Import / Export. The buttons are 44 × 44 px on a phone, and "Vision Map" in the Classic style is translated.
+- **Shortcuts:** new `g` `y` (Today); `g` `r` opens the Weekly Review instead of the past reviews; `n` works on Today and Who can
+  help. The help window uses the names of the pages.
+- **Customise sidebar** has three folded parts that say their state, and pins move up and down.
+- The page of a module is headed "Module 1", as in the top bar, with its title below. The page of a dream is called "Vision
+  Map" in the top bar, as its heading.
+
 ## 109.0.0 — People and resources who can help: the patch (built; Khmer review and UAT to do)
 
 Implements WP1 of [BRD 109.0.0](BRD%20Sprint%202/BRD_VMS_v109.md), FR-109-01 to FR-109-06. No migration, no new library.

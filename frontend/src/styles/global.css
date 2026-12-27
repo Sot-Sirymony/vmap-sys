@@ -4792,12 +4792,17 @@ button:focus-visible,
   white-space: nowrap;
 }
 
+/* V117 (FR-117-07): the word a page was found by. */
+.palette-word {
+  color: var(--text-soft);
+}
+
 .palette-item--all .palette-label {
   color: var(--primary);
 }
 
 /* The soft grey fails contrast on the active row's accent wash. */
-.palette-item--active :is(.palette-code, .palette-hint, .palette-label) {
+.palette-item--active :is(.palette-code, .palette-hint, .palette-label, .palette-word) {
   color: inherit;
 }
 
@@ -4810,6 +4815,7 @@ button:focus-visible,
 }
 
 .palette-empty {
+  margin: 0;
   padding: 10px;
   color: var(--text-soft);
 }
@@ -7401,11 +7407,11 @@ button.phone-card-title:focus-visible {
     display: none;
   }
 
-  /* FR-86-19 (D-86-5): on a phone the button stands left of the header's own buttons. */
+  /* FR-86-19 (D-86-5): on a phone the button stands left of the header's own buttons, three of 44px since V117. */
   .dream-coach-fab.MuiFab-root,
   :root:is([data-style="classic"], [data-style="tracker"]) .dream-coach-fab.MuiFab-root {
     top: calc(10px + env(safe-area-inset-top, 0px));
-    right: 100px;
+    right: 148px;
   }
 
   body:has(.dream-coach-fab) .assistant-slot {
@@ -7479,6 +7485,14 @@ button.phone-card-title:focus-visible {
     min-height: 44px;
     display: inline-flex;
     align-items: center;
+  }
+}
+
+/* V117 (FR-117-23): the buttons of the top bar are easy to press with a thumb. */
+@media (max-width: 899.98px), (pointer: coarse) {
+  .app-header .MuiIconButton-root {
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 

@@ -12,6 +12,9 @@ type SidebarContextValue = {
   /** The header button: full width or icons on a computer, or opens or closes the mobile drawer. */
   toggle: () => void;
   closeMobile: () => void;
+  /** V117 (FR-117-10): Customise sidebar is open. The menu, the account menu and Search open it. */
+  customising: boolean;
+  setCustomising: (open: boolean) => void;
 };
 
 const SidebarContext = createContext<SidebarContextValue | null>(null);
@@ -37,6 +40,7 @@ export function SidebarStateProvider({ children }: { children: ReactNode }) {
   const isNarrowDesktop = useMediaQuery('(max-width: 1279.95px)');
   const [deviceOpen] = useState<boolean | null>(readStoredOpen);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [customising, setCustomising] = useState(false);
   const { hidden, setHidden } = useSidebarVisibility();
   const open = hidden === undefined ? deviceOpen ?? !isNarrowDesktop : !hidden;
 
@@ -53,7 +57,9 @@ export function SidebarStateProvider({ children }: { children: ReactNode }) {
       }
     },
     closeMobile: () => setMobileOpen(false),
-  }), [open, setHidden, mobileOpen, isMobile]);
+    customising,
+    setCustomising,
+  }), [open, setHidden, mobileOpen, isMobile, customising]);
 
   return <SidebarContext.Provider value={value}>{children}</SidebarContext.Provider>;
 }
