@@ -103,8 +103,12 @@ public class VisionStepService {
         entity.changeStatus(request.status(), clock);
         entity.setStartsAfter(startsAfter(request.startsAfterStepId(), goal, null));
         VisionStep saved = visionStepRepository.save(entity);
-        progress.recalculateGoal(goal);
+        progress.recalculateGoalAfterOpening(goal, isOpen(saved) ? 1 : 0);
         return mapper.toResponse(saved);
+    }
+
+    private static boolean isOpen(VisionStep step) {
+        return !step.isArchived() && step.getStatus() != WorkStatus.COMPLETED;
     }
 
     @Cacheable(CacheConfig.STEP_CACHE)
@@ -117,6 +121,7 @@ public class VisionStepService {
         PlanDates.requireStartNotAfterTarget(request.startDate(), request.targetDate());
         VisionStep entity = lookup.step(id);
         Goal oldGoal = entity.getGoal();
+        WorkStatus statusBefore = entity.getStatus();
         entity.setStartDate(request.startDate());
         entity.setGoal(lookup.goal(request.goalId()));
         entity.setTitle(request.title());
@@ -152,8 +157,9 @@ public class VisionStepService {
         }
         validateComplexStep(entity);
         validateScheduleCascade(entity);
+        boolean arrived = statusBefore == WorkStatus.COMPLETED || !oldGoal.getId().equals(entity.getGoal().getId());
         progress.recalculateGoal(oldGoal);
-        progress.recalculateGoal(entity.getGoal());
+        progress.recalculateGoalAfterOpening(entity.getGoal(), arrived && isOpen(entity) ? 1 : 0);
         if (!oldGoal.getId().equals(entity.getGoal().getId())) {
             obstacleAnchorSync.afterStepMoved(entity);
         }
@@ -219,12 +225,13 @@ public class VisionStepService {
 
     public VisionStepResponse updateStepStatus(Long id, WorkStatus status, ProgressOverride override) {
         VisionStep entity = lookup.step(id);
+        WorkStatus statusBefore = entity.getStatus();
         entity.changeStatus(status, clock);
         validateComplexStep(entity);
         if (override.isManual()) {
             entity.setManualProgressOverride(true);
         }
-        progress.recalculateGoal(entity.getGoal());
+        progress.recalculateGoalAfterOpening(entity.getGoal(), statusBefore == WorkStatus.COMPLETED && isOpen(entity) ? 1 : 0);
         return mapper.toResponse(entity);
     }
 
