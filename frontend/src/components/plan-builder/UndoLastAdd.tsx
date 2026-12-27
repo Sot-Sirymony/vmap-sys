@@ -3,7 +3,7 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { getLastPlanAdd, undoLastPlanAdd } from '../../api/aiPlanApi';
 import { useDialogAction } from '../../hooks/useDialogAction';
-import { formatDate } from '../../i18n/formatDate';
+import { formatDate, formatTime } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
 import type { LastPlanAdd } from '../../types/vision';
 import { Button } from '../common/Button';
@@ -78,7 +78,7 @@ export function UndoPlanButton({ dreamId, dreamTitle, coachDream, token, disable
 
 const when = (value: string) => {
   const date = new Date(value);
-  return `${formatDate(date)}, ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+  return `${formatDate(date)}, ${formatTime(date)}`;
 };
 
 /**

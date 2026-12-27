@@ -201,7 +201,7 @@ for (const style of STYLES) {
       test(`Streamline pages pass axe: ${style.toLowerCase()} ${mode.toLowerCase()} ${language}`, async ({ page }) => {
         test.setTimeout(90_000);
         await api(seed.token, '/preferences/appearance', 'PUT', { interfaceStyle: style, themeMode: mode, reduceMotion: true });
-        await page.addInitScript((lang) => localStorage.setItem('vms.language', lang), language);
+        await page.addInitScript((lang) => { localStorage.setItem('vms.language', lang); localStorage.setItem('vms.languagePending', '1'); }, language);
         await page.setViewportSize({ width: 1280, height: 900 });
         await signIn(page, seed.email);
         for (const path of [`/streamline/${openId}`, `/streamline/${completedId}`, `/streamline/${groundId}`, '/streamline']) {

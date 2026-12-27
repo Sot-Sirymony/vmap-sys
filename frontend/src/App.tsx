@@ -9,6 +9,7 @@ import { ProtectedRoute } from './components/layout/ProtectedRoute';
 import { useAuth } from './context/AuthContext';
 import { useFailureCare } from './hooks/useFailureCare';
 import { useKhmerMissing } from './hooks/useKhmerMissing';
+import { useI18n } from './i18n/I18nContext';
 import { useLoadAhead } from './hooks/useLoadAhead';
 import { AuthLayout } from './layouts/AuthLayout';
 import { LoginPage } from './pages/LoginPage';
@@ -24,7 +25,7 @@ import { LoginPage } from './pages/LoginPage';
 // V100 (NFR-100-01): most visits to the sign-in page never create an account.
 const RegisterPage = lazyPart(() => import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })));
 const StartOnToday = lazyPart(() => import('./components/today/StartOnToday').then((m) => ({ default: m.StartOnToday })));
-const AppLayout = lazyPart(() => import('./components/layout/AppLayout').then((m) => ({ default: m.AppLayout })));
+const AppFrame = lazyPart(() => import('./components/layout/AppFrame').then((m) => ({ default: m.AppFrame })));
 const DashboardPage = lazyPart(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const RecordDetailPage = lazyPart(() => import('./pages/RecordDetailPage').then((m) => ({ default: m.RecordDetailPage })));
 const TodayPage = lazyPart(() => import('./pages/TodayPage').then((m) => ({ default: m.TodayPage })));
@@ -128,6 +129,8 @@ const OPENED_BY_ADDRESS = [
 export function App() {
   useFailureCare();
   useKhmerMissing();
+  // V114 (FR-114-02): the language switch draws the open page again, wherever its texts come from.
+  useI18n();
   const { isAuthenticated, restoring } = useAuth();
   const { pathname } = useLocation();
   useLoadAhead(isAuthenticated, LOAD_AHEAD);
@@ -174,7 +177,7 @@ export function App() {
         </Route>
         {/* V100 (FR-100-17): the menu and title show while the session is renewed; AppLayout holds the page back until then. */}
         <Route element={<ProtectedRoute frameFirst />}>
-          <Route element={<AppLayout />}>
+          <Route element={<AppFrame />}>
             <Route path="/connect/claude" element={<ConnectClaudeHelpPage />} />
             {/* V55 (FR-55-13): Start on Today opens Today first, once per session. */}
             <Route index element={<StartOnToday><DashboardPage /></StartOnToday>} />

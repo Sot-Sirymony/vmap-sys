@@ -213,7 +213,7 @@ test('a web address wraps, and the Action column stands in two lines of at most 
   await dueForFollowUp(page);
   await signIn(page, edge.email);
   for (const language of ['en', 'km']) {
-    await page.evaluate((value) => localStorage.setItem('vms.language', value), language);
+    await page.evaluate((value) => { localStorage.setItem('vms.language', value); localStorage.setItem('vms.languagePending', '1'); }, language);
     await open(page, 1280, TITLES.address);
     const seen = await page.evaluate(() => {
       const frame = document.querySelector('.data-table')!.parentElement as HTMLElement;

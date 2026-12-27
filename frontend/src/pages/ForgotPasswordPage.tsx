@@ -4,20 +4,25 @@ import MuiAlert from '@mui/material/Alert';
 import { Mail } from 'lucide-react';
 import { forgotPassword } from '../api/authApi';
 import { AuthField } from '../components/common/AuthField';
-import { ErrorMessage } from '../components/common/ErrorMessage';
+import { ProblemMessage } from '../components/common/ProblemMessage';
+import { Sentence } from '../components/common/Sentence';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { tr } from '../i18n/translate';
 import { ICON_SIZE } from '../design/sizes';
+import type { Problem } from '../utils/problem';
+
+/** As long as the link in the email works. */
+const LINK_MINUTES = 30;
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<Problem | null>(null);
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    setError('');
+    setError(null);
     setLoading(true);
     try {
       await forgotPassword({ email });
@@ -25,7 +30,7 @@ export function ForgotPasswordPage() {
     } catch (error) {
       // Only a transport or server failure reaches here: the endpoint answers
       // 204 for an unknown address exactly as it does for a known one.
-      setError(error instanceof Error ? error.message : tr('Could not send the reset link.'));
+      setError({ error: error, fallback: 'Could not send the reset link.' });
     } finally {
       setLoading(false);
     }
@@ -42,11 +47,13 @@ export function ForgotPasswordPage() {
             turn this form into a way to discover which addresses are registered.
           */}
           <MuiAlert severity="success">
-            If <strong>{email}</strong> has an account, a reset link is on its way. The link
-            works once and expires in 30 minutes.
+            <Sentence text="If {email} has an account, a reset link is on its way. The link works once and expires in {count} minute(s)."
+              values={{ count: LINK_MINUTES }} parts={{ email: <strong>{email}</strong> }} />
           </MuiAlert>
           <p className="auth-link">
-            Didn't get it? Check the spam folder, or <Link to="/forgot-password" onClick={() => setSent(false)}>{tr('try another address')}</Link>.
+            <Sentence text="Didn't get it? Check the spam folder, or {link}." parts={{
+              link: <Link to="/forgot-password" onClick={() => setSent(false)}>{tr('try another address')}</Link>,
+            }} />
           </p>
         </>
       ) : (
@@ -60,13 +67,13 @@ export function ForgotPasswordPage() {
             type="email"
             name="email"
             autoComplete="username"
-            placeholder="you@company.com"
+            placeholder="name@example.com"
             icon={<Mail size={ICON_SIZE.nav} />}
             value={email}
             onChange={setEmail}
             required
           />
-          {error && <ErrorMessage message={error} />}
+          {error && <ProblemMessage problem={error} />}
           <button className="auth-submit" type="submit" disabled={loading}>
             {loading ? tr('Sending...') : tr('Send reset link')}
           </button>
@@ -74,7 +81,7 @@ export function ForgotPasswordPage() {
       )}
 
       <p className="auth-link" style={{ textAlign: 'center' }}>
-        Remembered it? <Link to="/login">{tr('Sign in')}</Link>
+        {tr('Remembered it?')} <Link to="/login">{tr('Sign in')}</Link>
       </p>
     </AuthLayout>
   );
