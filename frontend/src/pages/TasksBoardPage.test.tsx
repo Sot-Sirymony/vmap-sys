@@ -105,7 +105,7 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     await userEvent.click(within(dialog).getAllByRole('button', { name: 'Create task' }).at(-1)!);
     await waitFor(() => expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({
       stepId: 1, title: 'Save 15 articles', owner: 'Sok Dara', dueDate: '2027-02-15', priority: 'HIGH', status: 'NOT_STARTED', energyDemand: 'NEUTRAL',
-    })));
+    }), expect.any(String)));
   });
 
   it('needs a blocker reason for a blocked task, and suggests who could help by what is missing (BR-6)', async () => {
@@ -132,7 +132,7 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
 
     await userEvent.type(reason, 'No budget for the licence');
     await userEvent.click(within(dialog).getAllByRole('button', { name: 'Create task' }).at(-1)!);
-    await waitFor(() => expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({ status: 'BLOCKED', blockerReason: 'No budget for the licence' })));
+    await waitFor(() => expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({ status: 'BLOCKED', blockerReason: 'No budget for the licence' }), expect.any(String)));
   });
 
   it('opens a new task under a step from a link, with a suggested title', async () => {
@@ -163,7 +163,7 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({
       stepId: 1, title: 'Summarize findings', owner: 'Sok Dara', dueDate: '2027-03-01',
-    })));
+    }), expect.any(String)));
   });
 
   it('edits a task, and suggests completing its step when its last task is completed (BR-11)', async () => {

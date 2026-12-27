@@ -216,7 +216,7 @@ describe('VisionMapTree: an easier, faster, clearer Tree (BRD 47)', () => {
     ]);
     expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({
       stepId: 20, owner: 'Sok Dara', dueDate: '2027-03-31', priority: 'MEDIUM', status: 'NOT_STARTED',
-    }));
+    }), expect.any(String));
     expect(onDataChange).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('textbox', { name: 'New task title' })).toBeInTheDocument();
   });
@@ -234,7 +234,7 @@ describe('VisionMapTree: an easier, faster, clearer Tree (BRD 47)', () => {
     await userEvent.type(screen.getByLabelText('Due date (optional)'), '2027-02-01');
     await userEvent.click(tool('Add 5'));
     await waitFor(() => expect(taskApi.createTask).toHaveBeenCalledTimes(5));
-    expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({ dueDate: '2027-02-01' }));
+    expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({ dueDate: '2027-02-01' }), expect.any(String));
   });
 
   it('adds pasted steps in sequence, and says how far it got when one fails', async () => {
@@ -244,8 +244,8 @@ describe('VisionMapTree: an easier, faster, clearer Tree (BRD 47)', () => {
     await userEvent.paste('Define the gap\nDraft methods\nReview with mentor');
     await userEvent.click(tool('Add 3'));
     expect(await screen.findByRole('alert')).toHaveTextContent('Added 1 of 3. Owner is required.');
-    expect(stepApi.createStep).toHaveBeenNthCalledWith(1, 'token', expect.objectContaining({ title: 'Define the gap', sequenceNumber: 3 }));
-    expect(stepApi.createStep).toHaveBeenNthCalledWith(2, 'token', expect.objectContaining({ title: 'Draft methods', sequenceNumber: 4 }));
+    expect(stepApi.createStep).toHaveBeenNthCalledWith(1, 'token', expect.objectContaining({ title: 'Define the gap', sequenceNumber: 3 }), expect.any(String));
+    expect(stepApi.createStep).toHaveBeenNthCalledWith(2, 'token', expect.objectContaining({ title: 'Draft methods', sequenceNumber: 4 }), expect.any(String));
     // What was left is still offered.
     expect(screen.getByRole('group', { name: 'Add 2 steps?' })).toBeInTheDocument();
   });
@@ -267,7 +267,7 @@ describe('VisionMapTree: an easier, faster, clearer Tree (BRD 47)', () => {
     await userEvent.clear(owner);
     await userEvent.type(owner, 'Chan Vanna');
     await userEvent.type(screen.getByRole('textbox', { name: 'New task title' }), 'Write two pages{Enter}');
-    await waitFor(() => expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({ owner: 'Chan Vanna' })));
+    await waitFor(() => expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({ owner: 'Chan Vanna' }), expect.any(String)));
     await userEvent.click(tool('Add step to Learn AI research tools'));
     expect(screen.getByRole('textbox', { name: 'Step owner' })).toHaveValue('Chan Vanna');
   });
