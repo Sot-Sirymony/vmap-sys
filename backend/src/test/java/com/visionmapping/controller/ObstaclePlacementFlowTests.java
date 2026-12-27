@@ -162,7 +162,7 @@ class ObstaclePlacementFlowTests {
         JsonNode summary = read(mockMvc.perform(multipart("/api/excel/import").file(upload)
                 .header("Authorization", "Bearer " + importer)).andExpect(status().isOk()));
         assertThat(summary.get("rowsBySheet").get("Obstacles").asInt()).isEqualTo(2);
-        assertThat(summary.get("warnings").get(0).asString()).startsWith("Obstacles: imported, needs a step (1)");
+        assertThat(summary.get("warnings").get(0).asString()).startsWith("Obstacles: Without a step or task: 1.");
 
         JsonNode imported = read(mockMvc.perform(get("/api/obstacles").header("Authorization", "Bearer " + importer))
                 .andExpect(status().isOk())).get("content");

@@ -1149,6 +1149,24 @@ export type PlanShare = {
   token?: string | null;
 };
 
+/** V108 (FR-108-16): one thing the person shares. */
+export type SharedItem = {
+  kind: 'PLAN' | 'REPORT' | 'COACH';
+  id: number;
+  /** The dream or the report. */
+  recordId: number;
+  title: string;
+  sharedFor?: string | null;
+  createdAt: string;
+  expiresAt?: string | null;
+  revokedAt?: string | null;
+  open: boolean;
+  /** Open, but opens nothing while its dream or report is archived or hidden. */
+  paused: boolean;
+  viewCount?: number | null;
+  lastViewedAt?: string | null;
+};
+
 // V9 (v0.1 FR-10): what a partner sees through a share link.
 export type SharedPlan = {
   ownerFirstName: string;
@@ -1160,6 +1178,8 @@ export type SharedPlan = {
   targetDate?: string | null;
   progressPercent: number;
   expiresAt?: string | null;
+  /** V108: when the server read the plan. */
+  asOf?: string | null;
   goals: {
     title: string;
     status: WorkStatus;
@@ -1485,7 +1505,36 @@ export type ExcelImportSummary = {
   // Path of the automatic snapshot saved before the import ran (BRD C-7);
   // null when the import aborted before starting.
   backupFile?: string | null;
+  // V108 (FR-108-31): rows left out because the plan has them.
+  alreadyThere: number;
+  // V108 (FR-108-34): the reasons and remarks to translate, with sheet and row.
+  problems: ImportRemark[];
+  remarks: ImportRemark[];
+  /** V108 (FR-108-33): undoes this import for 7 days; null when it added nothing. */
+  importId?: number | null;
 };
+
+/** V108 (FR-108-34): one thing to say about a workbook: an English sentence to translate, and what goes into it. */
+export type ImportRemark = { sheet?: string | null; row?: number | null; message: string; values: Record<string, string> };
+
+/** V108 (FR-110-07): what an import would do, for one of the two choices about rows the plan has already. */
+export type ImportOutcome = {
+  toAdd: number;
+  skipped: number;
+  alreadyThere: number;
+  toAddBySheet: Record<string, number>;
+  alreadyThereBySheet: Record<string, number>;
+  problems: ImportRemark[];
+  remarks: ImportRemark[];
+};
+
+export type ExcelImportCheck = { leaveOut: ImportOutcome; addAgain: ImportOutcome };
+
+/** V108 (FR-108-31): what to do with rows the plan has already. */
+export type ExistingRows = 'LEAVE_OUT' | 'ADD';
+
+/** V108 (FR-108-33): an import of the last 7 days that can be undone. */
+export type UndoableImport = { id: number; fileName: string; importedAt: string; undoUntil: string; records: number; addedSince: number };
 
 /** V33 (D-33-9): one page of a list, as every paged endpoint answers it (`PagedResponse` on the server). */
 export type Page<T> = {

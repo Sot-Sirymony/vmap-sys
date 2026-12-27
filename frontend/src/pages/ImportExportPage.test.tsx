@@ -1,10 +1,11 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as excelApi from '../api/excelApi';
 import { setCurrentLanguage } from '../i18n/translate';
 import { renderPage } from '../test/render';
-import type { ExcelImportSummary } from '../types/vision';
+import { expectErrorInDialog } from '../test/dialogErrors';
+import type { ExcelImportSummary, ImportOutcome, ImportRemark, UndoableImport } from '../types/vision';
 import { ImportExportPage } from './ImportExportPage';
 
 vi.mock('../api/excelApi');
@@ -12,18 +13,25 @@ vi.mock('../api/excelApi');
 const workbook = () => new File(['xlsx'], 'my-vision-map.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 const fileInput = () => document.querySelector('input[type="file"]') as HTMLInputElement;
 
+const outcome = (overrides: Partial<ImportOutcome> = {}): ImportOutcome => ({
+  toAdd: 1, skipped: 0, alreadyThere: 0, toAddBySheet: { 'Vision Areas': 0, Tasks: 1 }, alreadyThereBySheet: {}, problems: [], remarks: [], ...overrides,
+});
+
 const summary = (overrides: Partial<ExcelImportSummary> = {}): ExcelImportSummary => ({
-  createdRecords: 12,
-  skippedRecords: 2,
-  validationErrors: ['Tasks row 4: owner is required', 'Tasks row 9: due date is not a date'],
-  rowsBySheet: { 'Vision Areas': 2, Tasks: 10 },
-  backupFile: 'vision-mapping-backup-20261107-101010-0a1b2c3d.xlsx',
-  ...overrides,
-} as ExcelImportSummary);
+  createdRecords: 1, skippedRecords: 0, validationErrors: [], rowsBySheet: { Tasks: 1 }, alreadyThere: 0, problems: [], remarks: [], importId: 7,
+  backupFile: 'vision-mapping-backup-20261107-101010-0a1b2c3d.xlsx', ...overrides,
+});
+
+const earlier = (overrides: Partial<UndoableImport> = {}): UndoableImport => ({
+  id: 7, fileName: 'my-vision-map.xlsx', importedAt: '2026-12-26T10:15:00', undoUntil: '2027-01-02T10:15:00', records: 46, addedSince: 0, ...overrides,
+});
+
+const tooLong: ImportRemark = { sheet: 'Tasks', row: 5, message: '"{column}" is too long. It can have at most {max} characters.', values: { column: 'Title', max: '220' } };
 
 describe('ImportExportPage (CLAUDE.md page 11)', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
+    vi.mocked(excelApi.listUndoableImports).mockResolvedValue([]);
     URL.createObjectURL = vi.fn(() => 'blob:workbook');
     URL.revokeObjectURL = vi.fn();
   });
@@ -34,42 +42,103 @@ describe('ImportExportPage (CLAUDE.md page 11)', () => {
     expect(fileInput()).toHaveAttribute('accept', '.xlsx');
   });
 
-  it('imports a chosen workbook and shows created, skipped and each error', async () => {
-    vi.mocked(excelApi.importExcelWorkbook).mockResolvedValue(summary());
+  it('only looks at a chosen file, leaves out what is there, and adds after the button that says how much (AC-108-17, AC-110-04, AC-110-05)', async () => {
+    vi.mocked(excelApi.checkExcelWorkbook).mockResolvedValue({
+      leaveOut: outcome({ alreadyThere: 5, alreadyThereBySheet: { 'Vision Areas': 1, Tasks: 4 }, skipped: 1, problems: [tooLong] }),
+      addAgain: outcome({ toAdd: 6, toAddBySheet: { 'Vision Areas': 1, Tasks: 5 }, skipped: 1, problems: [tooLong] }),
+    });
+    vi.mocked(excelApi.importExcelWorkbook).mockResolvedValue(summary({ alreadyThere: 5, skippedRecords: 1, problems: [tooLong] }));
     renderPage(<ImportExportPage />);
     const file = workbook();
     await userEvent.upload(fileInput(), file);
 
-    expect(excelApi.importExcelWorkbook).toHaveBeenCalledWith('token', file);
-    expect(await screen.findByText('Import Summary')).toBeInTheDocument();
-    expect(screen.getByText('Selected: my-vision-map.xlsx')).toBeInTheDocument();
-    expect(screen.getByText('Records created').nextSibling).toHaveTextContent('12');
-    expect(screen.getByText('Rows skipped').nextSibling).toHaveTextContent('2');
-    expect(screen.getByText('Errors').nextSibling).toHaveTextContent('2');
-    expect(screen.getByText('Vision Areas: 2 · Tasks: 10')).toBeInTheDocument();
-    expect(screen.getByText(/saved on the server as vision-mapping-backup-20261107-101010-0a1b2c3d\.xlsx\. It is kept for 30 days/)).toBeInTheDocument();
-    expect(screen.getByText('Tasks row 4: owner is required')).toBeInTheDocument();
-    expect(screen.getByText('Tasks row 9: due date is not a date')).toBeInTheDocument();
-    expect(screen.getByText('Open Goals, Steps, or Tasks to see the imported records.')).toBeInTheDocument();
+    const card = within(await screen.findByRole('region', { name: 'What this file adds' }));
+    expect(screen.getByRole('heading', { name: 'What this file adds' })).toHaveFocus();
+    expect(excelApi.importExcelWorkbook).not.toHaveBeenCalled();
+    expect(card.getByText('my-vision-map.xlsx')).toBeInTheDocument();
+    expect(card.getByText('1 record will be added. 1 row will be skipped.')).toBeInTheDocument();
+    expect(card.getByText('Tasks: 1 to add, 4 already in your plan')).toBeInTheDocument();
+    expect(card.getByText('Tasks, row 5: "Title" is too long. It can have at most 220 characters.')).toBeInTheDocument();
+    expect(card.getByRole('radio', { name: 'Leave them out' })).toBeChecked();
+    await userEvent.click(card.getByRole('radio', { name: 'Add them again' }));
+    expect(card.getByText('You then have them twice.')).toBeInTheDocument();
+    expect(card.getByRole('button', { name: 'Add 6 records' })).toBeInTheDocument();
+    await userEvent.click(card.getByRole('radio', { name: 'Leave them out' }));
+    await userEvent.click(card.getByRole('button', { name: 'Add 1 record' }));
+
+    expect(excelApi.importExcelWorkbook).toHaveBeenCalledExactlyOnceWith('token', file, 'LEAVE_OUT');
+    const done = within(await screen.findByRole('region', { name: 'Import Summary' }));
+    expect(done.getByText('1 record was added. 5 rows were left out, because they are already in your plan. 1 row was skipped.')).toBeInTheDocument();
+    expect(done.getByText(/saved on the server as vision-mapping-backup-20261107-101010-0a1b2c3d\.xlsx\. It is kept for 30 days/)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'What this file adds' })).not.toBeInTheDocument();
     // The input is cleared, so the same file can be chosen again.
     expect(fileInput().value).toBe('');
+    await userEvent.click(done.getByRole('button', { name: 'Open the Vision Map' }));
+    expect(screen.getByLabelText('Current location')).toHaveTextContent('/vision-map');
   });
 
-  it('does not point to imported records when nothing was created', async () => {
-    vi.mocked(excelApi.importExcelWorkbook).mockResolvedValue(summary({ createdRecords: 0, validationErrors: [], rowsBySheet: {}, backupFile: undefined }));
+  it('adds nothing on Cancel, and has no button when there is nothing to add (AC-110-04, AC-110-07)', async () => {
+    const nothing = outcome({ toAdd: 0, toAddBySheet: { Tasks: 0 }, problems: [{ message: 'This file is not a readable .xlsx workbook.', values: {} }] });
+    vi.mocked(excelApi.checkExcelWorkbook).mockResolvedValue({ leaveOut: nothing, addAgain: nothing });
     renderPage(<ImportExportPage />);
     await userEvent.upload(fileInput(), workbook());
-    expect(await screen.findByText('Import Summary')).toBeInTheDocument();
-    expect(screen.queryByText('Open Goals, Steps, or Tasks to see the imported records.')).not.toBeInTheDocument();
-    expect(screen.queryByText(/saved on the server as/)).not.toBeInTheDocument();
+    expect(await screen.findByText('This file has nothing to add.')).toBeInTheDocument();
+    expect(screen.getByText('This file is not a readable .xlsx workbook.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Add/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByText('This file has nothing to add.')).not.toBeInTheDocument();
+    expect(excelApi.importExcelWorkbook).not.toHaveBeenCalled();
   });
 
-  it('shows why an import failed', async () => {
-    vi.mocked(excelApi.importExcelWorkbook).mockRejectedValue(new Error('Sheet "Tasks" is missing the column "Owner"'));
+  it('shows ten reasons first and the rest on request', async () => {
+    const problems = Array.from({ length: 12 }, (_, index) => ({ ...tooLong, row: index + 2 }));
+    vi.mocked(excelApi.checkExcelWorkbook).mockResolvedValue({ leaveOut: outcome({ problems }), addAgain: outcome({ problems }) });
     renderPage(<ImportExportPage />);
     await userEvent.upload(fileInput(), workbook());
-    expect(await screen.findByText('Sheet "Tasks" is missing the column "Owner"')).toBeInTheDocument();
-    expect(screen.queryByText('Import Summary')).not.toBeInTheDocument();
+    const reasons = within(await screen.findByRole('region', { name: 'Skipped, and why' }));
+    expect(reasons.getAllByRole('listitem')).toHaveLength(10);
+    await userEvent.click(reasons.getByRole('button', { name: 'Show all 12' }));
+    expect(reasons.getAllByRole('listitem')).toHaveLength(12);
+  });
+
+  it('shows why a check or an import failed, and keeps the check', async () => {
+    vi.mocked(excelApi.checkExcelWorkbook).mockRejectedValueOnce(new Error('No connection')).mockResolvedValue({ leaveOut: outcome(), addAgain: outcome() });
+    vi.mocked(excelApi.importExcelWorkbook).mockRejectedValue(new Error('Not now'));
+    renderPage(<ImportExportPage />);
+    await userEvent.upload(fileInput(), workbook());
+    expect(await screen.findByText('No connection')).toBeInTheDocument();
+    await userEvent.upload(fileInput(), workbook());
+    await userEvent.click(await screen.findByRole('button', { name: 'Add 1 record' }));
+    expect(await screen.findByText('Not now')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add 1 record' })).toBeEnabled();
+  });
+
+  it('undoes an import of the days before without a question (AC-108-18)', async () => {
+    vi.mocked(excelApi.listUndoableImports).mockResolvedValueOnce([earlier()]).mockResolvedValueOnce([earlier()]).mockResolvedValue([]);
+    vi.mocked(excelApi.undoImport).mockResolvedValue(undefined);
+    renderPage(<ImportExportPage />);
+    const list = within(await screen.findByRole('region', { name: 'Imports you can undo' }));
+    expect(list.getByText('Dec 26, 2026, 10:15 · 46 records')).toBeInTheDocument();
+    await userEvent.click(list.getByRole('button', { name: 'Undo the import of my-vision-map.xlsx' }));
+    expect(await screen.findByText('The import was undone. What it added is in the archive.')).toBeInTheDocument();
+    expect(excelApi.undoImport).toHaveBeenCalledExactlyOnceWith('token', 7, false);
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Imports you can undo' })).not.toBeInTheDocument());
+  });
+
+  it('asks first when something was added under the records since, and keeps the question when it is refused (FR-110-10)', async () => {
+    vi.mocked(excelApi.listUndoableImports).mockResolvedValueOnce([earlier()]).mockResolvedValue([earlier({ addedSince: 2 })]);
+    vi.mocked(excelApi.undoImport).mockRejectedValueOnce(new Error('Not now')).mockResolvedValue(undefined);
+    renderPage(<ImportExportPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo the import of my-vision-map.xlsx' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Undo this import?' }));
+    expect(dialog.getByText('You added 2 items under these records since. They go to the archive too, and you can restore them there.')).toBeInTheDocument();
+    expect(excelApi.undoImport).not.toHaveBeenCalled();
+    await userEvent.click(dialog.getByRole('button', { name: 'Undo the import' }));
+    await expectErrorInDialog('Not now');
+    await userEvent.click(dialog.getByRole('button', { name: 'Undo the import' }));
+    expect(await screen.findByText('The import was undone. What it added is in the archive.')).toBeInTheDocument();
+    expect(excelApi.undoImport).toHaveBeenLastCalledWith('token', 7, true);
   });
 
   it('downloads the export as a dated .xlsx file, says so, and releases the file a minute later', async () => {
@@ -120,12 +189,12 @@ describe('ImportExportPage (CLAUDE.md page 11)', () => {
 
   it('shows the page in Khmer (COV-NFR-08)', async () => {
     setCurrentLanguage('km');
-    vi.mocked(excelApi.importExcelWorkbook).mockResolvedValue(summary());
+    vi.mocked(excelApi.checkExcelWorkbook).mockResolvedValue({ leaveOut: outcome({ problems: [tooLong] }), addAgain: outcome() });
     renderPage(<ImportExportPage />);
     expect(screen.getByText('ជ្រើសសៀវភៅបញ្ជី')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'នាំចេញសៀវភៅបញ្ជី' })).toBeInTheDocument();
     await userEvent.upload(fileInput(), workbook());
-    expect(await screen.findByText('កំណត់ត្រាបានបង្កើត')).toBeInTheDocument();
-    expect(screen.getByText('ជួរបានរំលង')).toBeInTheDocument();
+    // AC-108-19: the reason is in Khmer, with sheet and row.
+    expect(await screen.findByText('Tasks ជួរទី 5៖ "Title" វែងពេក។ វាអាចមានច្រើនបំផុត 220 តួអក្សរ។')).toBeInTheDocument();
   });
 });

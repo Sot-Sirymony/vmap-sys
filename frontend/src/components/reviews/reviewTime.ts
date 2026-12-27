@@ -39,6 +39,24 @@ export function reviewTime(review: Pick<Review, 'reviewType' | 'reviewDate' | 'w
   return spanWords(spanOf(review));
 }
 
+/** Reviews in the order of the time they are about, and a longer time after a shorter one that ends on the same day. */
+export function reviewTimeOrder(review: Pick<Review, 'reviewType' | 'reviewDate' | 'weekStart'>): string {
+  const { start, end } = spanOf(review);
+  return `${end} ${String(Date.parse(end) - Date.parse(start)).padStart(12, '0')}`;
+}
+
+/** FR-108-11: what a review is about in one line: its summary, else the first line that says something. */
+export function usefulLine(review: Review): string {
+  const texts = [review.summary, review.completedTasks, review.lessonsLearned, review.nextWeekFocus, review.nextActions, review.blockedTasks, review.delayedTasks];
+  return texts.flatMap((text) => (text ?? '').split('\n')).map((line) => line.trim()).find(Boolean) ?? '';
+}
+
+/** FR-108-11: "2 of 3 done" for the top 3 a review chose; empty without one. */
+export function topThreeWords(review: Pick<Review, 'topItems'>): string {
+  const items = review.topItems ?? [];
+  return items.length === 0 ? '' : tr('{done} of {total} done', { done: items.filter((item) => item.done).length, total: items.length });
+}
+
 /** FR-108-03: "From your weekly review of Dec 21 – 27, 2026". */
 export function fromReviewWords(followUp: Pick<FollowUp, 'reviewType' | 'reviewStart' | 'reviewEnd'>): string {
   const { reviewType, reviewStart, reviewEnd } = followUp;

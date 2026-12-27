@@ -14,7 +14,6 @@ import { aReview } from '../test/builders';
 import { renderPage } from '../test/render';
 import type { WeeklySummary } from '../types/growth';
 import { ReviewsPage } from './ReviewsPage';
-import { shortDate } from '../i18n/formatDate';
 
 vi.mock('../api/aiApi');
 vi.mock('../api/aiDailyApi');
@@ -116,15 +115,15 @@ describe('ReviewsPage weekly and monthly summaries (GS-FR-30, GS-FR-31)', { time
     const recent = await screen.findByRole('region', { name: 'Your last weekly reviews' });
     const lines = (await within(recent).findAllByRole('listitem')).map((line) => line.textContent);
     expect(lines).toEqual([
-      `${shortDate('2026-11-22')} · Unfinished · Latest weekContinue`,
-      `${shortDate('2026-11-15')} · Finished · T-004 Search PubMedOpen`,
-      `${shortDate('2026-11-08')} · Finished · Second weekOpen`,
+      'Nov 16 – 22, 2026 · Unfinished · Latest weekContinue',
+      'Nov 9 – 15, 2026 · Finished · T-004 Search PubMedOpen',
+      'Nov 2 – 8, 2026 · Finished · Second weekOpen',
     ]);
     // The button's name starts with the word it shows (WCAG 2.5.3).
-    expect(within(recent).getByRole('button', { name: `Continue the review of ${shortDate('2026-11-22')}` })).toHaveTextContent('Continue');
+    expect(within(recent).getByRole('button', { name: 'Continue the review of Nov 16 – 22, 2026' })).toHaveTextContent('Continue');
     expect(within(recent).getByRole('link', { name: 'Past reviews' })).toHaveAttribute('href', '/reviews/history?type=WEEKLY');
-    await userEvent.click(within(recent).getByRole('button', { name: `Open the review of ${shortDate('2026-11-15')}` }));
-    expect(await screen.findByRole('dialog', { name: 'Weekly review: week of 2026-11-09' })).toBeInTheDocument();
+    await userEvent.click(within(recent).getByRole('button', { name: 'Continue the review of Nov 16 – 22, 2026' }));
+    expect(await screen.findByRole('dialog', { name: 'Weekly review: week of 2026-11-16' })).toBeInTheDocument();
   });
 
   it('opens past reviews when no type is given (FR-81-24)', async () => {

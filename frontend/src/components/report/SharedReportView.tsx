@@ -2,10 +2,12 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { tr } from '../../i18n/translate';
 import type { SharedReport } from '../../types/vision';
 import { periodLabel, reportDate } from '../../utils/managementReport';
+import { useIsPhone } from '../../hooks/useScreenSize';
+import { Button } from '../common/Button';
 import { ReportCommentaryCard } from './ReportCommentaryCard';
 import { ReportDetailsTab } from './ReportDetailsTab';
 import { ReportSummary } from './ReportSummary';
@@ -28,6 +30,10 @@ export function SharedReportView({ shared, reloadKey, action, error, sharedLine,
   titleLevel?: 'h1' | 'h2';
 }>) {
   const { report } = shared;
+  const isPhone = useIsPhone();
+  const [showRows, setShowRows] = useState(false);
+  // A goal or a step without tasks has a row too.
+  const tasks = shared.rows?.filter((row) => row.task).length ?? 0;
   const scope = report.scope.kind === 'ALL' ? tr('All dreams') : report.scope.label ?? '';
   return (
     <Stack spacing={2}>
@@ -54,7 +60,13 @@ export function SharedReportView({ shared, reloadKey, action, error, sharedLine,
         <ReportCommentaryCard commentary={shared.commentary} editable={false}
           goals={report.goals.map((goal) => ({ goalId: goal.goalId, goalTitle: goal.goalTitle }))} />
       )} />
-      {shared.rows && (
+      {/* V108 (FR-108-30): on a phone the long list waits until it is asked for. */}
+      {isPhone && !showRows && shared.rows && shared.rows.length > 0 && (
+        <Button variant="secondary" onClick={() => setShowRows(true)}>
+          {tasks > 0 ? tr('Show all {count} tasks', { count: tasks }) : tr('Show the details')}
+        </Button>
+      )}
+      {shared.rows && (!isPhone || showRows || shared.rows.length === 0) && (
         // The Details table is its own "Details" card.
         <ReportDetailsTab loadRows={() => Promise.resolve(shared.rows ?? [])} showDream={report.scope.kind !== 'DREAM'}
           reloadKey={reloadKey} noLinks />

@@ -1,6 +1,6 @@
 import type { AuthUser } from '../../types/auth';
 import { can, type Permission } from '../../utils/permissions';
-import { Bug, ChartGantt, FileBarChart, FileSpreadsheet, KeyRound, LockKeyhole, Palette, ShieldAlert, Sparkles, UserCog, UserRoundCog, ShieldUser, Users, UsersRound, type LucideIcon, FolderClock, ShieldCheck, Sprout } from 'lucide-react';
+import { Bug, ChartGantt, FileBarChart, FileSpreadsheet, KeyRound, LockKeyhole, Palette, Share2, ShieldAlert, Sparkles, UserCog, UserRoundCog, ShieldUser, Users, UsersRound, type LucideIcon, FolderClock, ShieldCheck, Sprout } from 'lucide-react';
 import { tr } from '../../i18n/translate';
 import {
   BuildPlanIcon, ChainAssessmentIcon, ChainPlansIcon, CharacterIcon, ChecklistIcon, CoachIcon, CriticismIcon, DailyLogIcon,
@@ -226,6 +226,8 @@ export const accountMenuItems: NavItem[] = [
   { to: '/settings/security', label: tr('Security'), icon: KeyRound },
   { to: '/settings/appearance', label: tr('Appearance'), icon: Palette },
   { to: '/import-export', label: tr('Import / Export'), icon: FileSpreadsheet },
+  // V108 (FR-108-16, D-108-5): every link and report the person shares.
+  { to: '/shared-by-me', label: tr('Shared by me'), icon: Share2 },
   { to: '/issue-reports', label: tr('Issue Reports'), icon: Bug },
 ];
 

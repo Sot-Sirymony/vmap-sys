@@ -239,9 +239,9 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
     expect(within(sidebar()).queryByRole('link', { name: 'Appearance' })).not.toBeInTheDocument();
     await userEvent.click(within(sidebar()).getByText('Test Participant', { exact: false }));
     const items = (await screen.findAllByRole('menuitem')).map((item) => item.textContent);
-    expect(items.slice(0, 7)).toEqual(['Account', 'Security', 'Appearance', 'Import / Export', 'Issue Reports', 'Customise sidebar', 'Log out']);
+    expect(items.slice(0, 8)).toEqual(['Account', 'Security', 'Appearance', 'Import / Export', 'Shared by me', 'Issue Reports', 'Customise sidebar', 'Log out']);
     // V77 (FR-77-22): the version sits last, read only.
-    expect(items[7]).toMatch(/^Version/);
+    expect(items[8]).toMatch(/^Version/);
     await userEvent.click(screen.getByRole('menuitem', { name: 'Appearance' }));
     expect(currentLocation()).toBe('/settings/appearance');
     // The header still names the page (D-37-6).
