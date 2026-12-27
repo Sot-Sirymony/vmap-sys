@@ -48,12 +48,17 @@ import { useRowDrag, type DragInfo } from './tree/useRowDrag';
 import { SCREEN_READER_ONLY, TreeSelectionBar } from './tree/TreeSelectionBar';
 import type { PageTools } from './tree/PageTools';
 import { TreeToolbar, type PhoneTreeTools } from './tree/TreeToolbar';
-import { MoveToSheet, PhoneStatusChip, PhoneStatusSheet, type MoveTarget, type StatusSheetTarget } from './tree/PhoneControls';
+import { PhoneStatusChip, PhoneStatusSheet, type StatusSheetTarget } from './tree/PhoneControls';
+import { MoveToDialog } from '../move/MoveToDialog';
+import { dreamOf, type MoveItem } from '../move/moveTargets';
+import { mapAddress, showState } from '../../utils/mapAddress';
+import { useShownRow } from './tree/useShownRow';
 import {
   attentionCounts, DREAM_KEY, expandUnder, findMatchKeys, firstFold, flattenRows, foldKeys, goalKey, indexPlan, isBlocked, isFiltering, isLate,
   localIsoDate, planCounts, stepKey, taskKey, visibleTree, focusTree, countShown, type TreeFocus, type Attention, type FoldChoice, type QuickFilter, type RowInfo, type RowKind,
 } from './tree/treeModel';
 import { useTreeMutations } from './tree/useTreeMutations';
+import type { MoveKind } from '../../api/planMoveApi';
 import { ICON_SIZE } from '../../design/sizes';
 import type { SharedView } from './VisionMapTimeline';
 import { mapViewKey } from './timeline/timelineViewStore';
@@ -62,6 +67,8 @@ import './VisionMapTree.css';
 type VisionMapTreeProps = {
   dream: Dream;
   visionAreaName: string;
+  /** V115 (FR-115-03): every dream, so that an item can move to another one. */
+  allDreams?: Dream[];
   goals: Goal[];
   steps: VisionStep[];
   tasks: TaskItem[];
@@ -83,6 +90,8 @@ type VisionMapTreeProps = {
   editRequest?: { kind: 'dream' | 'goal' | 'step' | 'task'; id: number; nonce: number } | null;
   /** V16 (TL-FR-31): unfold a dream, goal or step and open its add row. */
   addRequest?: { kind: 'dream' | 'goal' | 'step'; id: number; nonce: number } | null;
+  /** V115 (FR-115-17): asks the tree to bring one item into view. A new `nonce` repeats the request. */
+  showRequest?: { kind: MoveKind; id: number; nonce: number } | null;
   /** V85: set on a phone; the page's filters, the Dream details sheet and the assistant switch. */
   phone?: PhoneTreeTools;
   /** V101: the page's filters, assistant and dream panel, on a wider screen. */
@@ -94,6 +103,13 @@ type VisionMapTreeProps = {
   onFindChange?: (find: string) => void;
   /** V124 (FR-124-01): the Timeline below the dream card, in place of the tree and its tools. */
   timeline?: { render: (shared: SharedView) => ReactNode; onAddGoal: () => void };
+};
+
+/** FR-115-09: a drop on a row that cannot take the item. */
+const DRAG_REFUSED = {
+  goal: 'Dragging changes the order. To put it under another dream, use Move to….',
+  step: 'Dragging changes the order. To put it under another goal, use Move to….',
+  task: 'Dragging changes the order. To put it under another step, use Move to….',
 };
 
 /** Per dream, in this browser (FR-47-19). */
@@ -123,7 +139,7 @@ function helpSeen(): boolean {
  */
 export function VisionMapTree({
   dream, visionAreaName, goals, steps, tasks, token, onDataChange, onDreamPermanentlyDeleted,
-  priorityFilter = '', statusFilter = '', onClearPageFilters, editRequest = null, addRequest = null, initialFold, phone, page, picker,
+  priorityFilter = '', statusFilter = '', onClearPageFilters, editRequest = null, addRequest = null, showRequest = null, initialFold, phone, page, picker, allDreams,
   find: findProp, onFindChange, timeline,
 }: VisionMapTreeProps) {
   const { user } = useAuth();
@@ -131,7 +147,10 @@ export function VisionMapTree({
   const { language } = useI18n();
   const { showToast } = useToast();
   const isPhone = useMediaQuery('(max-width:600px)');
-  const { feedback, announcement, clearFeedback, markSaved, ...changes } = useTreeMutations({ token, dream, goals, steps, tasks, onDataChange, onDreamPermanentlyDeleted, showToast });
+  const { feedback, announcement, clearFeedback, markSaved, ...changes } = useTreeMutations({
+    token, dream, goals, steps, tasks, onDataChange, onDreamPermanentlyDeleted, showToast,
+    onShow: (kind, id, parentId) => act.showMoved(kind, id, parentId),
+  });
   const mutations = { feedback, announcement, clearFeedback, markSaved, ...useLatestCallbacks(changes) };
   const drawer = usePlanRecordDrawer(() => void onDataChange());
   const today = localIsoDate();
@@ -154,14 +173,19 @@ export function VisionMapTree({
   const findRef = useRef<HTMLInputElement | null>(null);
   // V102.1: a hidden dream opened by its address shows its plan (FR-102.1-19).
   const showHidden = (page ?? phone)?.showHidden !== false || !isInView(dream);
-  const filters = { priority: priorityFilter, status: statusFilter, quick, find, today, showHidden };
+  const ownFilters = { priority: priorityFilter, status: statusFilter, quick, find, today, showHidden };
+  // V115 (FR-115-18): the filters are put aside while an item they leave out is shown.
+  const shown = useShownRow([priorityFilter, statusFilter, quick.join(), find, showHidden].join('|'));
+  const filters = shown.aside
+    ? { priority: '', status: '', quick: [], find: '', today, showHidden: showHidden || shown.aside === 'hidden' }
+    : ownFilters;
   const filtering = isFiltering(filters);
-  const strict = quick.length > 0 || find.trim() !== '';
+  const strict = filters.quick.length > 0 || filters.find.trim() !== '';
 
   const index = useMemo(() => indexPlan(dream, goals, steps, tasks), [dream, goals, steps, tasks]);
   const fullTree = useMemo(() => visibleTree(index, filters),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [index, priorityFilter, statusFilter, quick.join(), find, today, showHidden]);
+    [index, priorityFilter, statusFilter, quick.join(), find, today, showHidden, shown.aside]);
   // V85 (FR-85-20): Show only this goal (or step), until Back to the whole dream.
   const [focus, setFocus] = useState<TreeFocus | null>(null);
   const tree = useMemo(() => focusTree(fullTree, focus), [fullTree, focus]);
@@ -182,7 +206,8 @@ export function VisionMapTree({
   }, [find, quick.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const collapsedList = strict ? filterCollapsed : collapsedKeys;
   const setCollapsed = strict ? setFilterCollapsed : setCollapsedKeys;
-  const collapsed = new Set(collapsedList);
+  // FR-115-17: the way to a shown item is open, and what was folded stays remembered.
+  const collapsed = new Set(collapsedList.filter((key) => !shown.way.includes(key)));
   const visibleRows = flattenRows(tree, collapsed);
 
   // --- Rows, focus and selection ---
@@ -198,7 +223,17 @@ export function VisionMapTree({
   // V122 (FR-122-25): said once, because a double press on a title used to rename.
   const [titleHint, setTitleHint] = useStoredState<'new' | 'show' | 'seen'>('vms-map-title-hint', 'new');
   const rowRefs = useRef(new Map<string, HTMLDivElement>());
-  const rowDrag = useRowDrag((drag, draggedId) => void mutations.reorder(drag.kind, drag.parentId, drag.siblingIds, draggedId, drag.id));
+  const rowDrag = useRowDrag({
+    onDrop: (dragged, target) => void mutations.drop(dragged, target.id),
+    onRefused: ({ kind, id, parentId }) => showToast(tr(DRAG_REFUSED[kind]), {
+      kind: 'info', key: 'drag', duration: 10000, untilPageChange: true,
+      action: { label: tr('Move to…'), onClick: () => setMoving({ kind, id, title: byId[kind].get(id)?.title ?? '', parentId }) },
+    }),
+    onOff: filtering ? () => showToast(tr('Dragging is off while a filter or Find is on.'), {
+      kind: 'info', key: 'drag', duration: 10000, untilPageChange: true,
+      action: { label: tr('Clear filters'), onClick: () => act.clearFilters() },
+    }) : undefined,
+  });
   const [selected, setSelected] = useState<string[]>([]);
 
   const [editingDream, setEditingDream] = useState(false);
@@ -209,9 +244,10 @@ export function VisionMapTree({
   const [helpStep, setHelpStep] = useState<VisionStep | null>(null);
   const [pendingTaskMove, setPendingTaskMove] = useState<{ task: TaskItem; status: string } | null>(null);
   const [gapSourceStep, setGapSourceStep] = useState<VisionStep | null>(null);
-  // V85 (FR-85-12, FR-85-15): the phone's status sheet and Move to… sheet.
+  // V85 (FR-85-12): the phone's status sheet.
   const [statusSheet, setStatusSheet] = useState<{ row: { key: string; kind: RowKind }; target: StatusSheetTarget } | null>(null);
-  const [moveSheet, setMoveSheet] = useState<{ kind: 'step' | 'task'; id: number; title: string; parentId: number } | null>(null);
+  const [moving, setMoving] = useState<MoveItem | null>(null);
+  const movePlan = useMemo(() => ({ dreams: allDreams ?? dreamOnly, goals, steps }), [allDreams, dreamOnly, goals, steps]);
 
   useEffect(() => {
     if (helpOpen) {
@@ -285,6 +321,7 @@ export function VisionMapTree({
   }
 
   function fold(choice: FoldChoice) {
+    shown.forgetWay();
     setCollapsed(foldKeys(choice, index));
   }
 
@@ -298,6 +335,11 @@ export function VisionMapTree({
   }, [initialFold, goals.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function toggleCollapsed(key: string) {
+    if (shown.way.includes(key)) {
+      shown.forgetWay(key);
+      if (!collapsedList.includes(key)) setCollapsed([...collapsedList, key]);
+      return;
+    }
     setCollapsed(collapsed.has(key) ? collapsedList.filter((item) => item !== key) : [...collapsedList, key]);
   }
 
@@ -419,6 +461,38 @@ export function VisionMapTree({
     else openEdit(editRequest.kind, editRequest.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editRequest?.nonce]);
+
+  // --- An item brought into view (FR-115-17, FR-115-18) ---
+
+  function showRow(kind: MoveKind, id: number) {
+    const record = byId[kind].get(id);
+    if (!record) return;
+    const step = kind === 'task' ? byId.step.get((record as TaskItem).stepId) : undefined;
+    const goalId = kind === 'step' ? (record as VisionStep).goalId : step?.goalId;
+    const way = [DREAM_KEY, ...(goalId === undefined ? [] : [goalKey(goalId)]), ...(step ? [stepKey(step.id)] : [])];
+    const key = `${kind[0]}${id}`;
+    const seen = flattenRows(visibleTree(index, ownFilters), new Set()).some((row) => row.key === key);
+    const leftOut = isInView(record) || showHidden ? 'filter' : 'hidden';
+    setFocus(null);
+    shown.show(key, way, seen ? null : leftOut, () => {
+      rowRefs.current.get(key)?.scrollIntoView?.({ block: 'center' });
+      focusRow(key);
+    });
+  }
+
+  function showMoved(kind: MoveKind, id: number, parentId: number) {
+    const target = dreamOf(kind, parentId, { goals, steps });
+    if (target === dream.id || target === undefined) showRow(kind, id);
+    else navigate(mapAddress(target, kind, id), { state: showState() });
+  }
+
+  const handledShow = useRef(0);
+  useEffect(() => {
+    if (!showRequest || showRequest.nonce === handledShow.current) return;
+    handledShow.current = showRequest.nonce;
+    showRow(showRequest.kind, showRequest.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showRequest?.nonce]);
 
   function openDreamEdit(status?: DreamStatus) {
     setDreamEditStatus(status);
@@ -551,7 +625,7 @@ export function VisionMapTree({
 
   /** What a row calls. A row is drawn again only when it changes (KeptRow), so these are always the newest. */
   const act = useLatestCallbacks({
-    toggleCollapsed, select, saveRename, focusRow, startRename, openTitle, openAdd, openEdit, changeStatus, tick,
+    toggleCollapsed, select, saveRename, focusRow, startRename, openTitle, openAdd, openEdit, changeStatus, tick, showMoved, clearFilters,
     hide: (kind: RowKind, id: number) => visibility.change(PLAN_KIND[kind], id, true),
     refresh: () => onDataChange(),
   });
@@ -581,11 +655,11 @@ export function VisionMapTree({
       },
       onFocus: () => setFocusedKey(row.key),
     };
-    return drag ? { ...base, ...rowDrag.dropProps(row.key, drag) } : base;
+    return drag && !filtering ? { ...base, ...rowDrag.dropProps(drag) } : base;
   }
 
   function rowClass(key: string, extra = ''): string {
-    return `map-row${extra}${rowDrag.dragClass(key)}${matchKeys[matchIndex] === key ? ' map-row--current-match' : ''}`;
+    return `map-row${extra}${rowDrag.dragClass(key)}${matchKeys[matchIndex] === key ? ' map-row--current-match' : ''}${shown.marked === key ? ' map-row--shown' : ''}`;
   }
 
   function chevron(row: RowInfo) {
@@ -670,14 +744,14 @@ export function VisionMapTree({
     );
   }
 
-  /** V85 (FR-85-15): Move up, Move down and Move to… in ⋮ on a phone, where drag and drop does not work. */
+  /** V85 (FR-85-15), V115 (FR-115-01, NFR-115-05): Move up, Move down and Move to… in ⋮, on every screen. */
   function moveActions(kind: 'goal' | 'step' | 'task', parentId: number, siblingIds: number[], id: number, title: string, archived: boolean) {
-    if (!isPhone || archived) return [];
+    if (archived) return [];
     const at = siblingIds.indexOf(id);
     return [
       ...(at > 0 ? [{ label: tr('Move up'), onClick: () => void mutations.moveBy(kind, parentId, siblingIds, id, -1) }] : []),
       ...(at !== -1 && at < siblingIds.length - 1 ? [{ label: tr('Move down'), onClick: () => void mutations.moveBy(kind, parentId, siblingIds, id, 1) }] : []),
-      ...(kind === 'goal' ? [] : [{ label: tr('Move to…'), onClick: () => setMoveSheet({ kind, id, title, parentId }) }]),
+      { label: tr('Move to…'), onClick: () => setMoving({ kind, id, title, parentId }) },
     ];
   }
 
@@ -685,17 +759,6 @@ export function VisionMapTree({
   function focusAction(kind: 'goal' | 'step', id: number, archived: boolean) {
     if (!isPhone || archived || (focus?.kind === kind && focus.id === id)) return [];
     return [{ label: kind === 'goal' ? tr('Show only this goal') : tr('Show only this step'), onClick: () => setFocus({ kind, id }) }];
-  }
-
-  function moveTargets(): MoveTarget[] {
-    if (!moveSheet) return [];
-    if (moveSheet.kind === 'step') {
-      return index.dreamGoals.filter((goal) => !goal.archived && goal.id !== moveSheet.parentId)
-        .map((goal) => ({ id: goal.id, label: goal.title }));
-    }
-    return index.dreamGoals.filter((goal) => !goal.archived).flatMap((goal) => index.stepsOf(goal.id)
-      .filter((step) => !step.archived && step.id !== moveSheet.parentId)
-      .map((step) => ({ id: step.id, label: `${goal.title} › ${step.title}` })));
   }
 
   /** V38.6: "3 steps", or null when there is nothing under the row (its progress is then typed). */
@@ -733,7 +796,7 @@ export function VisionMapTree({
     const key = taskKey(task.id);
     const row: RowInfo = { key, kind: 'task', level: 3, parentKey: stepKey(step.id), collapsible: false };
     const siblingIds = index.tasksOf(step.id).map((item) => item.id);
-    const drag = !filtering && !task.archived ? { kind: 'task' as const, parentId: step.id, id: task.id, siblingIds } : undefined;
+    const drag = !task.archived ? { kind: 'task' as const, parentId: step.id, id: task.id, siblingIds } : undefined;
     const status = statusNow(key, task.status);
     return (
       <div className="map-node map-node--task" role="none" key={task.id}>
@@ -741,7 +804,7 @@ export function VisionMapTree({
           {() => (
             <PlanRow kind="task" code={task.code}
               className={rowClass(key, `${status === 'COMPLETED' ? ' map-row--done' : ''}${task.archived ? ' map-row--archived' : ''}`)}
-              rowProps={rowProps(row, drag)} grip={drag && !isPhone ? rowDrag.handleProps(key) : undefined}
+              rowProps={rowProps(row, drag)} grip={drag && !isPhone ? rowDrag.handleProps(drag) : undefined}
               lead={selectCell(key, task.title) ?? (task.archived
                 ? <span className="map-tick-space" />
                 : <TickBox title={task.title} checked={status === 'COMPLETED'} onChange={(done) => act.tick(row, done)} />)}
@@ -794,7 +857,7 @@ export function VisionMapTree({
     const allTasks = index.tasksOf(step.id);
     const taskCount = childCount(allTasks.filter((item) => !item.archived).length, tr('1 task'), '{count} tasks');
     const siblingIds = index.stepsOf(goal.id).map((item) => item.id);
-    const drag = !filtering && !step.archived ? { kind: 'step' as const, parentId: goal.id, id: step.id, siblingIds } : undefined;
+    const drag = !step.archived ? { kind: 'step' as const, parentId: goal.id, id: step.id, siblingIds } : undefined;
     const emptyNudge = !filtering && step.complex && allTasks.length === 0
       ? (
         <MapNudge emphasis action={<AddLink kind="task" parentTitle={step.title} onOpen={() => setAddOpen(key)} />}>
@@ -806,7 +869,7 @@ export function VisionMapTree({
         <KeptRow shown={[...shownBy('step', key, step.id), step, siblingIds.join(), taskCount, attention.step(step.id)]}>
           {() => (
             <PlanRow kind="step" code={step.code} className={rowClass(key, step.archived ? ' map-row--archived' : '')}
-              rowProps={rowProps(row, drag)} grip={drag && !isPhone ? rowDrag.handleProps(key) : undefined}
+              rowProps={rowProps(row, drag)} grip={drag && !isPhone ? rowDrag.handleProps(drag) : undefined}
               lead={<>{selectCell(key, step.title)}{chevron(row)}</>}
               title={titleCell(row, step.title, step.archived)}
               chips={<>
@@ -871,7 +934,7 @@ export function VisionMapTree({
     const stepCount = childCount(allSteps.filter((item) => !item.archived).length, tr('1 step'), '{count} steps');
     const nextSequence = allSteps.reduce((max, step) => Math.max(max, step.sequenceNumber), 0) + 1;
     const siblingIds = index.dreamGoals.map((item) => item.id);
-    const drag = !filtering && !goal.archived ? { kind: 'goal' as const, parentId: dream.id, id: goal.id, siblingIds } : undefined;
+    const drag = !goal.archived ? { kind: 'goal' as const, parentId: dream.id, id: goal.id, siblingIds } : undefined;
     const emptyNudge = !filtering && allSteps.length === 0
       ? (
         <MapNudge action={<AddLink kind="step" parentTitle={goal.title} onOpen={() => setAddOpen(key)} />}>
@@ -883,7 +946,7 @@ export function VisionMapTree({
         <KeptRow shown={[...shownBy('goal', key, goal.id), goal, siblingIds.join(), stepCount, attention.goal(goal.id), rollupFor(blockerRollup.byGoal, goal.id)]}>
           {() => (
             <PlanRow kind="goal" code={goal.code} className={rowClass(key, goal.archived ? ' map-row--archived' : '')}
-              rowProps={rowProps(row, drag)} grip={drag && !isPhone ? rowDrag.handleProps(key) : undefined}
+              rowProps={rowProps(row, drag)} grip={drag && !isPhone ? rowDrag.handleProps(drag) : undefined}
               lead={<>{selectCell(key, goal.title)}{chevron(row)}</>}
               title={titleCell(row, goal.title, goal.archived)}
               chips={<>
@@ -1066,6 +1129,12 @@ export function VisionMapTree({
           <button type="button" className="map-link-button" onClick={() => setFocus(null)}>{tr('Back to the whole dream')}</button>
         </p>
       )}
+      {shown.aside && !timeline && (
+        <p className="map-focus-bar" role="status">
+          <span>{shown.aside === 'hidden' ? tr('This item is hidden. It shows for this visit only.') : tr('The filter is put aside to show this item.')}</span>
+          <button type="button" className="map-link-button" onClick={() => shown.endAside()}>{tr('Show the map as before')}</button>
+        </p>
+      )}
       {isPhone && filtering && !timeline && (
         <p className="map-shown-bar">
           <span>{tr('{count} shown', { count: countShown(tree) })}</span>
@@ -1109,12 +1178,13 @@ export function VisionMapTree({
           setStatusSheet(null);
           if (sheet) void mutations.saveProgress(sheet.row.kind, idOf(sheet.row.key), percent).catch(() => undefined);
         }} />
-      <MoveToSheet open={moveSheet !== null} title={moveSheet?.title ?? ''} targets={moveTargets()} onClose={() => setMoveSheet(null)}
-        onPick={(target) => {
-          const sheet = moveSheet;
-          setMoveSheet(null);
-          if (sheet) void mutations.moveTo(sheet.kind, sheet.id, target.id, target.label);
-        }} />
+      {moving && (
+        <MoveToDialog item={moving} plan={movePlan} onClose={() => setMoving(null)}
+          onPick={(target) => {
+            setMoving(null);
+            void mutations.moveTo(moving.kind, moving.id, target.id);
+          }} />
+      )}
       {timeline
         ? timeline.render({ find, onFindChange: setFind, quick, onQuickChange: setQuick, density, onDensityChange: setDensity })
         : treeBelow}

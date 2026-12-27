@@ -8,6 +8,7 @@ import {
   archiveStep, clearStepCustomProgress, permanentlyDeleteStep, reorderSteps, setStepProgress, updateStep, updateStepStatus,
 } from '../../../api/stepApi';
 import { archiveTask, permanentlyDeleteTask, reorderTasks, updateTask, updateTaskStatus } from '../../../api/taskApi';
+import { movePlanItem, type MoveKind, type PlanMoveResult } from '../../../api/planMoveApi';
 import { useArchive } from '../../../context/ArchiveContext';
 import type { useToast } from '../../../context/ToastContext';
 import { tr } from '../../../i18n/translate';
@@ -19,7 +20,9 @@ import type { StatusChange } from '../../../utils/statusChange';
 import { useStatusUndo } from '../../../hooks/useStatusUndo';
 import { PLAN_KIND } from '../../../utils/archiveTexts';
 import { askServer } from '../../../utils/formErrors';
+import { useMoveMessage } from '../../move/useMoveMessage';
 import type { RowKind } from './treeModel';
+import type { DragInfo } from './useRowDrag';
 
 /** FR-47-13: what a row says after an inline change. */
 export type RowFeedback = { kind: 'saved' } | { kind: 'saving'; status: string } | { kind: 'error'; message: string; retry?: () => void };
@@ -42,6 +45,8 @@ type Options = {
   onDataChange: () => Promise<void>;
   onDreamPermanentlyDeleted?: () => void;
   showToast: ReturnType<typeof useToast>['showToast'];
+  /** V115: brings a moved item into view. */
+  onShow: (kind: MoveKind, id: number, parentId: number) => void;
 };
 
 /**
@@ -50,8 +55,9 @@ type Options = {
  * reason and Try again. The row keeps showing the saved value, because the
  * Tree only ever shows what the server returned.
  */
-export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChange, onDreamPermanentlyDeleted, showToast }: Options) {
+export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChange, onDreamPermanentlyDeleted, showToast, onShow }: Options) {
   const offerUndo = useStatusUndo(token);
+  const sayMoved = useMoveMessage({ token, onChanged: onDataChange, onShow });
   const [feedback, setFeedback] = useState<Record<string, RowFeedback>>({});
   const [announcement, setAnnouncement] = useState('');
   const archives = useArchive();
@@ -89,9 +95,10 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
    * Runs one change for a row: reloads the plan, then marks the row saved; a
    * failure is kept on the row. `quiet` skips "Saved" for actions whose
    * result is plain to see (archive, restore, delete). `saving` shows on the
-   * row until the server has answered.
+   * row until the server has answered; `after` runs once the plan was read again.
    */
-  async function run(key: string, action: () => Promise<unknown>, fallback: string, quiet = false, saving?: RowFeedback): Promise<boolean> {
+  async function run(key: string, action: () => Promise<unknown>, fallback: string, quiet = false, saving?: RowFeedback,
+    after?: () => void): Promise<boolean> {
     clearFeedback(key);
     const attempt = async (): Promise<boolean> => {
       if (saving) setFeedback((current) => ({ ...current, [key]: saving }));
@@ -99,6 +106,7 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
         await action();
         await onDataChange();
         if (!quiet) markSaved(key);
+        after?.();
         return true;
       } catch (error) {
         markError(key, messageOf(error, fallback), () => void attempt());
@@ -205,6 +213,14 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
     if (!saved) throw new Error(tr('Unable to save the progress.'));
   }
 
+  function saveOrder(kind: MoveKind, parentId: number, order: number[], id: number) {
+    return run(keyOf(kind, id), async () => {
+      if (kind === 'goal') await reorderGoals(token, parentId, order);
+      else if (kind === 'step') await reorderSteps(token, parentId, order);
+      else await reorderTasks(token, parentId, order);
+    }, tr('Unable to reorder.'));
+  }
+
   /** Drag-and-drop among siblings: the dragged row moves to the target's place. */
   function reorder(kind: 'goal' | 'step' | 'task', parentId: number, siblingIds: number[], draggedId: number, targetId: number) {
     const from = siblingIds.indexOf(draggedId);
@@ -213,11 +229,16 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
     const order = [...siblingIds];
     order.splice(from, 1);
     order.splice(to, 0, draggedId);
-    return run(keyOf(kind, draggedId), async () => {
-      if (kind === 'goal') await reorderGoals(token, parentId, order);
-      else if (kind === 'step') await reorderSteps(token, parentId, order);
-      else await reorderTasks(token, parentId, order);
-    }, tr('Unable to reorder.'));
+    return saveOrder(kind, parentId, order, draggedId);
+  }
+
+  /** FR-115-10: a new order by dragging has Undo, as Move up and Move down have. */
+  async function drop({ kind, parentId, siblingIds, id }: DragInfo, targetId: number) {
+    const saved = await reorder(kind, parentId, siblingIds, id, targetId);
+    if (!saved) return;
+    showToast(tr('Moved to place {position} of {count}.', { position: siblingIds.indexOf(targetId) + 1, count: siblingIds.length }), {
+      action: { label: tr('Undo'), onClick: () => void saveOrder(kind, parentId, siblingIds, id) }, duration: 8000, key: 'plan-order',
+    });
   }
 
   /**
@@ -241,21 +262,12 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
     return saved;
   }
 
-  /** V85 (FR-85-15): Move to… puts a step under another goal, or a task under another step, at the end. */
-  async function moveTo(kind: 'step' | 'task', id: number, parentId: number, parentTitle: string) {
-    const saved = await run(keyOf(kind, id), async () => {
-      if (kind === 'step') {
-        const found = step(id);
-        if (!found) return;
-        const last = steps.filter((item) => item.goalId === parentId).reduce((max, item) => Math.max(max, item.sequenceNumber), 0);
-        await updateStep(token, id, { ...stepRequest(found), goalId: parentId, sequenceNumber: last + 1 });
-      } else {
-        const found = task(id);
-        if (found) await updateTask(token, id, { ...taskRequest(found), stepId: parentId });
-      }
-    }, tr('Unable to move it.'), true);
-    if (saved) showToast(tr('Moved to "{title}".', { title: parentTitle }));
-    return saved;
+  /** FR-115-04 to FR-115-07: to the end of another parent, with Undo and Show. A refusal stays on the row. */
+  async function moveTo(kind: MoveKind, id: number, parentId: number) {
+    let moved: PlanMoveResult | undefined;
+    return run(keyOf(kind, id), async () => {
+      moved = await movePlanItem(token, kind, id, parentId);
+    }, tr('Unable to move it.'), true, undefined, () => { if (moved) sayMoved(moved); });
   }
 
   /** V85 (FR-85-13): Blocked on a phone asks for the reason in the same sheet, and saves both together. */
@@ -306,7 +318,7 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
 
   return {
     feedback, announcement, clearFeedback, markSaved,
-    rename, applyStatus, leaveBlocked, saveProgress, useAutoProgress, reorder, moveBy, moveTo, blockWithReason, archive, restore, remove,
+    rename, applyStatus, leaveBlocked, saveProgress, useAutoProgress, drop, moveBy, moveTo, blockWithReason, archive, restore, remove,
   };
 }
 
