@@ -39,7 +39,7 @@ for (const language of ['en', 'km'] as const) {
     test(`the changed steps fit a phone in every style, ${language}, ${mode.toLowerCase()}`, async ({ page }) => {
       test.setTimeout(240_000);
       await page.setViewportSize({ width: 360, height: 740 });
-      await page.addInitScript((value) => localStorage.setItem('vms.language', value), language);
+      await page.addInitScript((value) => { localStorage.setItem('vms.language', value); localStorage.setItem('vms.languagePending', '1'); }, language);
       const saved = await api<Record<string, unknown>>(seed.token, '/preferences/appearance');
       await signIn(page, seed.email);
       for (const interfaceStyle of STYLES) {

@@ -61,7 +61,7 @@ async function standInForClaude(page: Page) {
 
 for (const language of ['en', 'km'] as const) {
   test(`the assistant's card and permissions pass axe and work by keyboard (${language})`, async ({ page }) => {
-    await page.addInitScript((lang) => window.localStorage.setItem('vms.language', lang), language);
+    await page.addInitScript((lang) => { localStorage.setItem('vms.language', lang); localStorage.setItem('vms.languagePending', '1'); }, language);
     await standInForClaude(page);
     await signIn(page, seed.email);
     await page.goto('/dream-coach');

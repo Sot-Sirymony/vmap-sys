@@ -6,6 +6,7 @@ import { receiveSidebarHidden, resetSidebarVisibility } from '../hooks/sidebarVi
 import { forgetOtherPersonsDevice, forgetThisDevice } from '../utils/deviceNotifications';
 import type { AuthResponse, AuthState, AuthUser } from '../types/auth';
 import type { AppearancePreferences } from '../types/preferences';
+import { adoptAccountLanguage, forgetLanguageChoice } from '../i18n/languageChoice';
 import { clearAllDrafts } from '../utils/sessionDrafts';
 
 export type AuthContextValue = AuthState & {
@@ -162,6 +163,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [heldToken, setHeldToken] = useState<string | null>(null);
   const signIn = useRef<{ userId: number; held: string; tokens: Set<string> } | null>(null);
   const renewing = useRef<Promise<string | null> | null>(null);
+  // V114 (FR-114-04): the language of the account counts when the app opens and at sign-in, not at a later renewal.
+  const opening = useRef(true);
 
   const applyToken = useCallback((token: string | null, user: AuthUser | null, renewal = false) => {
     tokenRef.current = token;
@@ -184,6 +187,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // V71 (FR-71-19): unsaved form text goes with the session.
     clearAllDrafts();
     resetSidebarVisibility();
+    forgetLanguageChoice(!expired);
     tokenRef.current = null;
     signIn.current = null;
     setHeldToken(null);
@@ -209,6 +213,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             return null;
           }
           receiveSidebarHidden(response.userId, response.sidebarHidden);
+          if (opening.current) adoptAccountLanguage(response.userId, response.language);
+          opening.current = false;
           applyToken(response.token, userOf(response), true);
           return response.token;
         })
@@ -299,6 +305,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const user = userOf(response);
       forgetOtherPersonsDevice(user.id);
       receiveSidebarHidden(user.id, response.sidebarHidden, true);
+      opening.current = false;
+      adoptAccountLanguage(user.id, response.language);
       if (response.refreshToken) {
         const stored: StoredSession = { refreshToken: response.refreshToken, user };
         (remember ? localStorage : sessionStorage).setItem(STORAGE_KEY, JSON.stringify(stored));

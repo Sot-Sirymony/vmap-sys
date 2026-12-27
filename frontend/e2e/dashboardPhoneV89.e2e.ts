@@ -21,7 +21,7 @@ test.afterAll(async () => {
 });
 
 async function open(page: Page, language: 'en' | 'km' = 'en', search = '') {
-  await page.addInitScript((lang) => window.localStorage.setItem('vms.language', lang), language);
+  await page.addInitScript((lang) => { localStorage.setItem('vms.language', lang); localStorage.setItem('vms.languagePending', '1'); }, language);
   await signIn(page, seed.email);
   await openDashboard(page, search);
   await expect(page.locator('.next-tick').first()).toBeVisible();

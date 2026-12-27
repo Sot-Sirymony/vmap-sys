@@ -5,7 +5,7 @@ import { Mail, MailCheck } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { requestEmailSignIn, signInWithEmailCode } from '../api/emailSignInApi';
 import { AuthField } from '../components/common/AuthField';
-import { ErrorMessage } from '../components/common/ErrorMessage';
+import { ProblemMessage } from '../components/common/ProblemMessage';
 import { useAuth } from '../context/AuthContext';
 import { ICON_SIZE } from '../design/sizes';
 import { currentLanguage, tr } from '../i18n/translate';
@@ -13,6 +13,7 @@ import { AuthLayout } from '../layouts/AuthLayout';
 import { continueEmailSignIn } from '../utils/continueEmailSignIn';
 import { readDeviceToken } from '../utils/deviceToken';
 import { emailBrowserId } from '../utils/emailBrowserId';
+import type { Problem } from '../utils/problem';
 
 const RESEND_AFTER_SECONDS = 60;
 
@@ -32,7 +33,7 @@ export function EmailSignInPage() {
   const [remember, setRemember] = useState(state?.remember ?? true);
   const [sent, setSent] = useState('');
   const [code, setCode] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<Problem | null>(null);
   const [loading, setLoading] = useState(false);
   const [resendIn, setResendIn] = useState(0);
 
@@ -43,7 +44,7 @@ export function EmailSignInPage() {
   }, [resendIn]);
 
   async function ask() {
-    setError('');
+    setError(null);
     setLoading(true);
     try {
       const answer = await requestEmailSignIn({
@@ -53,7 +54,7 @@ export function EmailSignInPage() {
       setResendIn(answer.resendAfterSeconds || RESEND_AFTER_SECONDS);
       setCode('');
     } catch (caught) {
-      setError(caught instanceof Error ? tr(caught.message) : tr('Could not send the email. Try again.'));
+      setError({ error: caught, fallback: 'Could not send the email. Try again.' });
     } finally {
       setLoading(false);
     }
@@ -66,7 +67,7 @@ export function EmailSignInPage() {
 
   async function handleCode(event: FormEvent) {
     event.preventDefault();
-    setError('');
+    setError(null);
     setLoading(true);
     try {
       const answer = await signInWithEmailCode({
@@ -74,7 +75,7 @@ export function EmailSignInPage() {
       });
       continueEmailSignIn(answer, { remember, from, navigate, setSession });
     } catch (caught) {
-      setError(caught instanceof Error ? tr(caught.message) : tr('Could not check the code.'));
+      setError({ error: caught, fallback: 'Could not check the code.' });
       setCode('');
     } finally {
       setLoading(false);
@@ -86,12 +87,12 @@ export function EmailSignInPage() {
       <AuthLayout subtitle={tr('Sign in by email')}>
         <form className="auth-form" onSubmit={handleAsk}>
           <AuthField id="email-sign-in-address" label={tr('Email address')} type="email" name="email" autoComplete="username"
-            placeholder="you@company.com" icon={<Mail size={ICON_SIZE.nav} />} value={email} onChange={setEmail} required />
+            placeholder="name@example.com" icon={<Mail size={ICON_SIZE.nav} />} value={email} onChange={setEmail} required />
           <FormControlLabel
             control={<Checkbox checked={remember} onChange={(event) => setRemember(event.target.checked)} />}
             label={tr('Remember me on this device')}
           />
-          {error && <ErrorMessage message={error} />}
+          {error && <ProblemMessage problem={error} />}
           <button className="auth-submit" type="submit" disabled={loading || !email.trim()}>
             {loading ? tr('Sending...') : tr('Email me a sign-in link')}
           </button>
@@ -116,7 +117,7 @@ export function EmailSignInPage() {
       <form className="auth-form" onSubmit={handleCode}>
         <AuthField id="email-sign-in-code" label={tr('8-digit code')} name="one-time-code" autoComplete="one-time-code"
           inputMode="numeric" maxLength={9} placeholder="1234 5678" value={code} onChange={setCode} required />
-        {error && <ErrorMessage message={error} />}
+        {error && <ProblemMessage problem={error} />}
         <div className="auth-actions">
           <button className="auth-submit" type="submit" disabled={loading || code.replace(/\D/g, '').length !== 8}>
             {loading ? tr('Checking...') : tr('Continue')}

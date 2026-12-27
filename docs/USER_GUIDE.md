@@ -1999,6 +1999,22 @@ plan. It archives what was added and puts back what was changed. Once something 
 you can archive items one by one on the vision map. If the Dream Coach made the dream for this plan, choose **Undo all** to
 archive the dream too, or **Undo plan only** to keep it.
 
+## Move dates (V112)
+
+**Move dates…** is in the menu of a row on the Timeline, under **⋯** of a task, step or goal, beside **Build my plan**
+on a dream, in Date problems (**Other date…**) and on Today (**Move to… pick a date**).
+
+1. Choose **This and everything under it** or **Only this**.
+2. Choose how far: **Tomorrow**, **Next Monday**, **1 week later**, **2 weeks later** or **Pick a date**.
+3. Read the sentence: what moves, by how many days, and the last day. **Show all dates** lists each one.
+4. If a date does not fit, choose **Move it too**, **Extend … to …** or **Choose another date**.
+5. Press **Move**. **Undo** stays for 10 seconds and brings back every date.
+
+Finished items keep their dates. Tick **Only what is late** to leave the rest where it is.
+
+In **Catch up**, late items are listed by goal first. **Move them together** opens this window for that goal,
+**One by one** goes through its items, and **Skip** leaves them for later.
+
 ## Reminders (V87)
 
 The **Reminders** card is in **Account**. It has three parts.
@@ -2542,3 +2558,11 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
   records it says so; use the filters to see the rest.
 - The numbers under **Helps with** on **Resources** count resources only. When only people help with a category, the
   page says so and links to them.
+
+## Your language from the first page (V114)
+
+- Press **English** or **ខ្មែរ** at the top of any page before you sign in. What you typed stays, except passwords and codes.
+- After you sign in, VMS uses the language of your account on every device. To change it, press the switch before you sign in,
+  or choose it in **Account**.
+- Emails about your password and your account come in that language.
+- **Admins:** in **Add user** choose the **Language of the email**. Not sure? Leave **English and Khmer**.

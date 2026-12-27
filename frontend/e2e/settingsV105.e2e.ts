@@ -34,7 +34,7 @@ for (const language of ['en', 'km']) {
   for (const width of [360, 1366]) {
     test(`each topic fits and passes the checks (${language}, ${width} px)`, async ({ page }) => {
       test.setTimeout(240_000);
-      await page.addInitScript((chosen) => localStorage.setItem('vms.language', chosen), language);
+      await page.addInitScript((chosen) => { localStorage.setItem('vms.language', chosen); localStorage.setItem('vms.languagePending', '1'); }, language);
       await page.setViewportSize({ width, height: 800 });
       await signIn(page, seed.email);
       const paths = [

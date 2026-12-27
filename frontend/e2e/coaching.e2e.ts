@@ -93,7 +93,7 @@ test('admin, coach and participant run a cohort end to end', async ({ browser })
     await expectNoAccessibilityViolations(coachPage);
 
     // Khmer on a phone.
-    await coachPage.evaluate(() => localStorage.setItem('vms.language', 'km'));
+    await coachPage.evaluate(() => { localStorage.setItem('vms.language', 'km'); localStorage.setItem('vms.languagePending', '1'); });
     await coachPage.setViewportSize({ width: 390, height: 844 });
     await coachPage.goto('/coach');
     await settle(coachPage);

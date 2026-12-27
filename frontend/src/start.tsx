@@ -3,7 +3,6 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { App } from './App';
 import { AppErrorBoundary } from './components/common/AppErrorBoundary';
-import { ArchiveProvider } from './context/ArchiveContext';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeModeProvider } from './context/ThemeModeContext';
 import { I18nProvider } from './i18n/I18nContext';
@@ -24,7 +23,7 @@ export function startApp(root: HTMLElement) {
           <I18nProvider>
             <BrowserRouter>
               <ToastProvider>
-                <ArchiveProvider><App /></ArchiveProvider>
+                <App />
               </ToastProvider>
             </BrowserRouter>
           </I18nProvider>

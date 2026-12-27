@@ -21,7 +21,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
  * V20 (SV-FR-28 to SV-FR-31): the notice after a protected change. Sent only
  * after the change is committed (never for a change that failed), off the
  * request thread, with no code and no link. Without a mail server nothing is
- * sent. In English until the person's language is stored.
+ * sent. In the language of the account (V114, FR-114-15; {@link KhmerNoticeText}), or English when it has none.
  */
 @Slf4j
 @Component
@@ -50,8 +50,9 @@ public class AccountNoticeMailer {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(from);
             message.setTo(to);
-            message.setSubject(subject(notice.kind()));
-            message.setText(body(notice));
+            boolean khmer = "km".equals(notice.language());
+            message.setSubject(khmer ? KhmerNoticeText.subject(notice.kind()) : subject(notice.kind()));
+            message.setText(khmer ? KhmerNoticeText.body(notice) : body(notice));
             try {
                 sender.send(message);
             } catch (MailException exception) {
@@ -148,7 +149,7 @@ public class AccountNoticeMailer {
                 """.formatted(notice.fullName(), what, when, notice.browser(), advice);
     }
 
-    private static ZoneId zone(String timeZone) {
+    static ZoneId zone(String timeZone) {
         try {
             return ZoneId.of(timeZone);
         } catch (RuntimeException exception) {

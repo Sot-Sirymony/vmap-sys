@@ -27,7 +27,7 @@ test.afterAll(async () => {
 
 for (const path of PAGES) {
   test(`${path} in Khmer on a phone`, async ({ page }, testInfo) => {
-    await page.addInitScript(() => localStorage.setItem('vms.language', 'km'));
+    await page.addInitScript(() => { localStorage.setItem('vms.language', 'km'); localStorage.setItem('vms.languagePending', '1'); });
     await page.setViewportSize({ width: 390, height: 844 });
     await signIn(page, seed.email);
     await page.goto(path);

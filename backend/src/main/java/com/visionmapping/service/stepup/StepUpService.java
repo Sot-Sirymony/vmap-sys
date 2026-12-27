@@ -263,7 +263,7 @@ public class StepUpService {
         // SV-FR-19: the tenth wrong try within an hour looks like someone else holding the session.
         if (repository.sumAttemptsSince(user.getId(), now.minus(Duration.ofHours(1))) == LOCKOUT_WRONG_TRIES) {
             sessions.revokeAllForUser(user.getId(), session.getId(), LOCKOUT_REASON, now);
-            mailer.sendSecurityNotice(user.getEmail(), false);
+            mailer.sendSecurityNotice(user.getEmail(), "km".equals(user.getLanguage()));
         }
         String message = left == 0 ? "That code is not right. Ask for a new code."
                 : "That code is not right. " + left + (left == 1 ? " try left." : " tries left.");
