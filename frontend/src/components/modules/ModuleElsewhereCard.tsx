@@ -4,7 +4,6 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
-import Typography from '@mui/material/Typography';
 import { useAuth } from '../../context/AuthContext';
 import { tr } from '../../i18n/translate';
 import type { LearningModuleDetail } from '../../types/vision';
@@ -41,10 +40,9 @@ export function ModuleElsewhereCard({ module, saving = false, error, onFinish }:
 
   return (
     <Card component="section" aria-label={tr('Your exercise')}>
-      <CardHeader title={tr('Your exercise')} subheader={module.exerciseInstructions}
+      <CardHeader title={tr('Your exercise')} subheader={module.exerciseInstructions || tr(content.todo)}
         action={<HelpWithThis area="exercise" itemId={module.number} title={module.title} />} />
       <CardContent sx={{ display: 'grid', gap: 1.5 }}>
-        <Typography variant="body2">{tr(content.todo)}</Typography>
         {!completed && (shown
           ? <Alert severity="success">{tr('Your plan already shows this. Finish the lesson.')}</Alert>
           : <Alert severity="info">{tr('Still to do: {what}', { what: tr(module.requirementMessage ?? '') })}</Alert>)}

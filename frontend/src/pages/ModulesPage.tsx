@@ -146,7 +146,7 @@ export function ModulesPage() {
                   <CardActionArea onClick={() => navigate(`/modules/${module.number}`)}>{body}</CardActionArea>
                 )}
                 {module.planShowsIt && (
-                  <Box sx={{ px: 2, pb: 2, display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+                  <Box sx={{ pl: 6.25, pr: 2, pb: 2, display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
                     <Typography variant="body2">{t('Your plan already shows this')}</Typography>
                     <Button variant="secondary" disabled={finishing !== null} onClick={() => void finish(module.number)}>{t('Finish this lesson')}</Button>
                     {finishError && <Alert severity="error">{finishError}</Alert>}

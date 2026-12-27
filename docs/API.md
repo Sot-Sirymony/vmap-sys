@@ -2345,6 +2345,11 @@ boolean `solidSurfaces` (default `false`) is saved and returned: the Glass or So
   task, a coach's view, an export or a connected app.
 - `PUT /api/growth/entry-tasks/{kind}/{entryId}` with `{"taskId": 40}` remembers a task, and with `{"taskId": null}`
   forgets it. `204`; `404` when the entry or the task is another person's; an archived task is refused.
+- `GET /api/growth/where-i-am?language=en`: `nextLesson` (`number`, `title`), `weekAction` of the focus chain (`text`,
+  `done`), `setbacksWithoutNextTry`, `changesNotMade`, and `readyAgain` (`check` `FULL` or `PROFILE`, `since`). A part
+  without content is `null` or `0`.
+- `GET /api/modules`: each lesson has `planShowsIt`: it is open and the plan already proves it, so
+  `PUT /api/modules/{number}/completion` with `{"rows": []}` finishes it.
 
 ## Looking back, reporting and sharing (V108)
 
