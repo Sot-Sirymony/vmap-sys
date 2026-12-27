@@ -22,3 +22,15 @@ For the acceptance criteria in [BRD 115](BRD%20Sprint%202/BRD_VMS_v115.md). Buil
 | Open a goal and move it to another dream from ⋮, then **Show** | It is under the other dream, and its row is marked (AC-115-05) | ☐ |
 | Change the first step of a goal and open the goal | It is still the first (AC-115-10) | ☐ |
 | On a phone use Move up, Move down and Move to… | They work as before (AC-115-15) | ☐ |
+
+## Going through the plan
+
+| Do this | Expect | Pass |
+|---|---|---|
+| On the map open a task, press its step, then the goal, then browser Back twice | The task again; the map behind never closed (AC-115-06) | ☐ |
+| Open the first task of a step and press **Next** to the end | "Task 4 of 4", and **Next** is off (AC-115-07) | ☐ |
+| On the page of a task press **Show on the map** | The way to it is unfolded and its row is marked (AC-115-08) | ☐ |
+| Put a filter on the map that leaves the task out, and show it again | It shows, and one line says that the filter is put aside | ☐ |
+| On a task press an obstacle, then the step in its window | The obstacle opens, then the step, in the same drawer (AC-115-09) | ☐ |
+| In the drawer of a step add three tasks | The drawer is still open and lists them (AC-115-11) | ☐ |
+| Type in a description, press **Next**, then **Previous** | The text is offered again (AC-115-14) | ☐ |

@@ -9163,6 +9163,11 @@ export const km: Record<string, string> = {
   'The filter is put aside to show this item.': 'តម្រងត្រូវបានដាក់មួយឡែក ដើម្បីបង្ហាញធាតុនេះ។',
   'Show the map as before': 'បង្ហាញផែនទីដូចមុន',
   'No.': 'ល.រ',
+  'Task {position} of {count}': 'កិច្ចការទី {position} ក្នុងចំណោម {count}',
+  'Step {position} of {count}': 'ជំហានទី {position} ក្នុងចំណោម {count}',
+  'Goal {position} of {count}': 'គោលដៅទី {position} ក្នុងចំណោម {count}',
+  'Previous and next': 'មុន និងបន្ទាប់',
+  'Show on the map': 'បង្ហាញលើផែនទី',
   // V106 (getting help from other people): draft for the Khmer reviewer.
   'Write down the answer about {title}': 'កត់ត្រាចម្លើយអំពី {title}',
   'Write down the answer': 'កត់ត្រាចម្លើយ',
