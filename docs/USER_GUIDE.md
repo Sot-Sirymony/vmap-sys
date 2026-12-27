@@ -2609,6 +2609,12 @@ Coach, Close the day and Plan my day offer back what you had written or picked i
   or choose it in **Account**.
 - Emails about your password and your account come in that language.
 - **Admins:** in **Add user** choose the **Language of the email**. Not sure? Leave **English and Khmer**.
+- **Forgot password?** keeps the address you typed. When a link in an email is too old, the page says so and gives you the way to
+  a new one.
+- When Vision Map cannot be reached, you stay signed in on your device. Wait, or press **Try again**.
+- When you connect Claude and have to sign in or make an account first, VMS brings you back to **Allow Claude?** by itself. Wrong
+  account? Press **Use another account** there. Answer within 10 minutes; after that, choose Connect again in Claude.
+- **Use VMS in Claude** has examples to copy: press **Copy** and paste into Claude.
 
 ## Roadmap (V128)
 

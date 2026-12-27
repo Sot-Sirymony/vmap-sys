@@ -1,4 +1,5 @@
 import { screen, waitFor } from '@testing-library/react';
+import { keepSignInWay } from '../utils/signInWay';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as oauthApi from '../api/oauthApi';
 import { currentLocation, renderPage } from '../test/render';
@@ -42,10 +43,12 @@ describe('OAuthGoogleCallbackPage', () => {
   });
 
   it('opens the error screen when Google sign-in was cancelled', async () => {
+    keepSignInWay({ from: '/dreams', remember: false });
     arriveWith('result=error&reason=cancelled');
     renderPage(<OAuthGoogleCallbackPage />, { route: '/oauth/google/callback' });
     await waitFor(() => expect(currentLocation()).toBe('/oauth/google/error'));
     expect(oauthApi.exchangeGoogleCode).not.toHaveBeenCalled();
+    expect(sessionStorage).toHaveLength(0);
   });
 
   it('opens the error screen when the code has expired', async () => {

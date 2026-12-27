@@ -5,10 +5,13 @@ import com.visionmapping.dto.request.GoogleExchangeRequest;
 import com.visionmapping.dto.request.GoogleLinkRequest;
 import com.visionmapping.dto.request.InvitationCheckRequest;
 import com.visionmapping.dto.request.RegisterRequest;
+import com.visionmapping.dto.request.ResetLinkCheckRequest;
 import com.visionmapping.dto.response.AuthResponse;
 import com.visionmapping.dto.response.InvitationInfoResponse;
+import com.visionmapping.dto.response.ResetLinkCheckResponse;
 import com.visionmapping.dto.response.SignInAnswer;
 import com.visionmapping.service.AuthService;
+import com.visionmapping.service.PasswordResetService;
 import com.visionmapping.service.admin.InvitationService;
 import com.visionmapping.service.oauth.GoogleAccountService;
 import com.visionmapping.service.oauth.GoogleSignInService;
@@ -28,6 +31,7 @@ public class SignInRequests {
 
     private final AuthService authService;
     private final InvitationService invitationService;
+    private final PasswordResetService passwordResetService;
     private final GoogleSignInService googleSignInService;
     private final GoogleAccountService googleAccountService;
     private final RequestRateLimiter rateLimiter;
@@ -42,6 +46,12 @@ public class SignInRequests {
     public SignInAnswer acceptInvitation(AcceptInvitationRequest request, String clientIp) {
         rateLimiter.check(RequestRateLimiter.Action.INVITATION, clientIp);
         return invitationService.accept(request.token(), request.password(), request.remember());
+    }
+
+    /** V114 (FR-114-20): whether a reset link still works; the link is not used up. */
+    public ResetLinkCheckResponse checkResetLink(ResetLinkCheckRequest request, String clientIp) {
+        rateLimiter.check(RequestRateLimiter.Action.RESET_LINK, clientIp);
+        return new ResetLinkCheckResponse(passwordResetService.linkWorks(request.token()));
     }
 
     /** New accounts and join codes are both limited per network address. */

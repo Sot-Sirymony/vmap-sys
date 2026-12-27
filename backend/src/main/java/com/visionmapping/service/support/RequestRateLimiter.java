@@ -54,6 +54,8 @@ public class RequestRateLimiter {
         USER_ADMIN("Too many account changes in a short time. Wait a few minutes and try again."),
         // V23 phase 5: checking and accepting invitation links, per network.
         INVITATION("Too many invitation attempts from this network. Try again in a few minutes."),
+        // V114 (FR-114-20): opening the page of a reset link, per network.
+        RESET_LINK("Too many reset links were opened from this network. Try again in a few minutes."),
         // V72 NFR-72-03: the Claude connector. Tool calls per person per minute and per day; sign-in steps.
         CONNECTOR_CALL("Too many requests from Claude. Try again in a minute."),
         CONNECTOR_DAY("You have reached today's limit of requests from Claude. Try again tomorrow."),
@@ -175,6 +177,7 @@ public class RequestRateLimiter {
                 Map.entry(Action.BIOMETRIC_ADD, new Limit(10, Duration.ofHours(1))),
                 Map.entry(Action.USER_ADMIN, new Limit(userAdminLimit, Duration.ofMinutes(userAdminWindow))),
                 Map.entry(Action.INVITATION, new Limit(20, Duration.ofMinutes(15))),
+                Map.entry(Action.RESET_LINK, new Limit(20, Duration.ofMinutes(15))),
                 Map.entry(Action.CONNECTOR_CALL, new Limit(60, Duration.ofMinutes(1))),
                 Map.entry(Action.CONNECTOR_DAY, new Limit(2000, Duration.ofDays(1))),
                 Map.entry(Action.CONNECTOR_WATCH, new Limit(60, Duration.ofMinutes(1))),

@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import MuiAlert from '@mui/material/Alert';
 import { Mail } from 'lucide-react';
 import { forgotPassword } from '../api/authApi';
@@ -9,13 +9,15 @@ import { Sentence } from '../components/common/Sentence';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { tr } from '../i18n/translate';
 import { ICON_SIZE } from '../design/sizes';
+import { useOfferedSignInMethods } from '../hooks/useOfferedSignInMethods';
+import { readSignInWay } from '../utils/signInWay';
 import type { Problem } from '../utils/problem';
 
-/** As long as the link in the email works. */
-const LINK_MINUTES = 30;
-
 export function ForgotPasswordPage() {
-  const [email, setEmail] = useState('');
+  // V114 (FR-114-21): the address typed on Sign in comes along, and goes back.
+  const way = readSignInWay(useLocation().state);
+  const [email, setEmail] = useState(way.email ?? '');
+  const { passwordResetMinutes } = useOfferedSignInMethods();
   const [error, setError] = useState<Problem | null>(null);
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -47,8 +49,13 @@ export function ForgotPasswordPage() {
             turn this form into a way to discover which addresses are registered.
           */}
           <MuiAlert severity="success">
-            <Sentence text="If {email} has an account, a reset link is on its way. The link works once and expires in {count} minute(s)."
-              values={{ count: LINK_MINUTES }} parts={{ email: <strong>{email}</strong> }} />
+            {passwordResetMinutes ? (
+              <Sentence text="If {email} has an account, a reset link is on its way. The link works once and expires in {count} minute(s)."
+                values={{ count: passwordResetMinutes }} parts={{ email: <strong>{email}</strong> }} />
+            ) : (
+              <Sentence text="If {email} has an account, a reset link is on its way. The link works once. The email says how long."
+                parts={{ email: <strong>{email}</strong> }} />
+            )}
           </MuiAlert>
           <p className="auth-link">
             <Sentence text="Didn't get it? Check the spam folder, or {link}." parts={{
@@ -81,7 +88,7 @@ export function ForgotPasswordPage() {
       )}
 
       <p className="auth-link" style={{ textAlign: 'center' }}>
-        {tr('Remembered it?')} <Link to="/login">{tr('Sign in')}</Link>
+        {tr('Remembered it?')} <Link to="/login" state={{ ...way, email }}>{tr('Sign in')}</Link>
       </p>
     </AuthLayout>
   );

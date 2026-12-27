@@ -82,7 +82,7 @@ Implements [BRD 128.0.0](BRD%20Sprint%202/BRD_VMS_v128.md). No migration, API or
 
 ---
 
-## 114.0.0 — Signing in, your language, and connecting Claude (phase 2 built; Khmer review and UAT to do)
+## 114.0.0 — Signing in, your language, and connecting Claude (built; Khmer review and UAT to do)
 
 Implements [BRD 114.0.0](BRD%20Sprint%202/BRD_VMS_v114.md) with option A of D-114-1 to D-114-6. No migration, no new library.
 
@@ -101,6 +101,31 @@ Implements [BRD 114.0.0](BRD%20Sprint%202/BRD_VMS_v114.md) with option A of D-11
   account. An admin chooses English, Khmer or both for an invitation; both at first.
 - **Two checks in CI.** `oneLanguage.test.ts` reads every page for people who are not admins; `serverMessages.test.ts` compares
   the messages of the server with the Khmer texts.
+
+**Phase 3: signing in, signing up and coming back**
+
+- Create account, New password and Invitation show the **rules for a password** before typing. Both fields have the eye, and a
+  difference shows at the second field.
+- The **join code** says where to get one, or that it came with the link.
+- A **reset link** is checked when it opens. An old one shows one message and **Send a new link**, without a form. New public
+  call `POST /auth/reset-password/check`: it answers only "works" or not, does not use the link up, and allows 20 tries in 15
+  minutes from one network.
+- **Forgot password?** takes the typed address along and names the real time a link works.
+- An old **invitation** says whom to ask. **Google** errors have one text for each cause and only ways that can work.
+- The wanted page and **Remember me** stay through a cancel at Google, an ended two-step question and the other ways to sign in.
+- When VMS cannot be reached, a signed-in person is told so instead of getting the sign-in form. It tries again by itself.
+- With password sign-in off, Sign in names the ways that are really offered.
+
+**Phase 4: connecting Claude**
+
+- A **question from Claude** is not lost any more: every way to sign in leads to **Allow Claude?** while one waits in the tab,
+  also after making an account. Sign in and Create account say "Sign in to connect Claude."
+- It is used once: forgotten after an answer, when it is too old, and at sign-out. **Use another account** signs out and keeps it.
+- **Allow Claude?** shows the email address of the account. A question older than 10 minutes says what to do, with **Go to
+  Today** and **How to use VMS in Claude**. **Cancel** is now **Don't allow**; with the connector off, **Back to Claude**.
+- **Use VMS in Claude** opens with the four steps and five examples. Four topics are folded, with every text of before. Each
+  example has **Copy**; when copying is not possible, the text is marked. The page says since when Claude is connected, or that
+  the connector is off, and offers **Try again** for a part that could not be loaded.
 
 ---
 
