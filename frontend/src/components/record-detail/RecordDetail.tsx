@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react';
 import { isInView } from '../../utils/visibility';
 import { VisibilityControl } from '../common/VisibilityControl';
+import { useMoveWindow } from '../move/useMoveWindow';
 import { RecordDateInput } from './RecordDateInput';
 import { HiddenBanner } from '../common/HiddenBanner';
 import { Link, useNavigate } from 'react-router';
@@ -175,6 +176,7 @@ export function RecordDetail({
   const archives = useArchive();
   const [archiveAsk, setArchiveAsk] = useState<string | null>(null);
   const { showToast } = useToast();
+  const mover = useMoveWindow(token, () => afterSave());
   const offerUndo = useStatusUndo(token);
   const nextActionPrompts = useNextActionPrompts();
   const { settings, resolvedMode } = useThemeSettings();
@@ -759,6 +761,11 @@ export function RecordDetail({
                 {!record.archived && (
                   <MenuItem onClick={() => { setMoreMenu(null); setMoving(true); }}>{tr('Move to…')}</MenuItem>
                 )}
+                {!record.archived && (
+                  <MenuItem onClick={() => { setMoreMenu(null); mover.open({ kind: kind.toUpperCase() as 'GOAL' | 'STEP' | 'TASK', id, title: record.title }); }}>
+                    {tr('Move dates…')}
+                  </MenuItem>
+                )}
                 <MenuItem onClick={() => void archiveOrRestore()}>{record.archived ? tr('Restore') : tr('Archive')}</MenuItem>
               </Menu>
             </>
@@ -1076,6 +1083,7 @@ export function RecordDetail({
           onClose={() => setConfirmGoalComplete(false)}
         />
       )}
+      {mover.window}
     </article>
     </RecordKeyContext.Provider>
   );
