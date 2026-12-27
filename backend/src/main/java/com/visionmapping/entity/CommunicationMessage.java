@@ -103,6 +103,10 @@ public class CommunicationMessage extends BaseAuditableEntity implements PlanLin
     @Column(name = "follow_up_date")
     private LocalDate followUpDate;
 
+    /** V106 (FR-106-16): the person chose not to be reminded about this message. */
+    @Column(name = "no_follow_up", nullable = false)
+    private boolean noFollowUp;
+
     /** V38.12: the obstacle this message was written for, from one of its helpers. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "related_obstacle_id")
@@ -198,6 +202,11 @@ public class CommunicationMessage extends BaseAuditableEntity implements PlanLin
         } else if (sentOn == null) {
             // The base entity has just stamped this change; its day is the day the message was sent.
             sentOn = LocalDate.ofInstant(getUpdatedAt(), java.time.ZoneId.systemDefault());
+            // V106 (FR-106-16): a message newly marked sent always has a follow-up date, unless none was wanted.
+            if (followUpDate == null && !noFollowUp
+                    && (status == CommunicationStatus.SENT || status == CommunicationStatus.FOLLOWED_UP)) {
+                followUpDate = sentOn.plusDays(com.visionmapping.service.support.WaitingRequests.FOLLOW_UP_DAYS);
+            }
         }
     }
 }

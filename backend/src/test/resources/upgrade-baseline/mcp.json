@@ -1381,7 +1381,7 @@
             "help_status" : {
               "description" : "Default TO_ASK.",
               "type" : "string",
-              "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE" ]
+              "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE", "CANNOT_HELP" ]
             },
             "helper" : {
               "type" : "string",

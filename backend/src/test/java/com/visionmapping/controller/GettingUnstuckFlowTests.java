@@ -51,7 +51,7 @@ class GettingUnstuckFlowTests {
                 .andExpect(status().isOk()));
         assertThat(sent.at("/message/status").asString()).isEqualTo("SENT");
         assertThat(sent.at("/message/sentOn").asString()).isEqualTo(TODAY.toString());
-        assertThat(sent.at("/message/followUpDate").asString()).isEqualTo(TODAY.plusDays(3).toString());
+        assertThat(sent.at("/message/followUpDate").asString()).isEqualTo(TODAY.plusDays(7).toString());
         assertThat(sent.get("changes")).hasSize(3);
         assertThat(sent.at("/changes/1/kind").asString()).isEqualTo("HELPER");
         assertThat(sent.at("/changes/1/to").asString()).isEqualTo("ASKED");
@@ -130,8 +130,8 @@ class GettingUnstuckFlowTests {
                 Map.of("name", "Sok Dara", "supportType", "ADVISOR", "status", "WAITING"));
 
         JsonNode due = read(mockMvc.perform(get("/api/v1/follow-ups-due").header("Authorization", bearer(token))).andExpect(status().isOk()));
-        assertThat(due).hasSize(3);
-        assertThat(due.findValuesAsString("type")).containsExactlyInAnyOrder("MESSAGE", "HELPER_LINK", "PARTNER");
+        assertThat(due).hasSize(2);
+        assertThat(due.findValuesAsString("type")).containsExactlyInAnyOrder("MESSAGE", "PARTNER");
         JsonNode message = rowOf(due, "MESSAGE");
         assertThat(message.get("who").asString()).isEqualTo("Dr Lina Chan");
         assertThat(message.get("partnerEmail").asString()).isEqualTo("lina@example.org");
@@ -149,7 +149,7 @@ class GettingUnstuckFlowTests {
                 .andExpect(status().isNotFound());
 
         // Snooze each kind; the list empties; waking one brings it back.
-        long linkId = rowOf(due, "HELPER_LINK").get("recordId").asLong();
+        long linkId = jdbc.queryForObject("select id from obstacle_helpers where obstacle_id = ?", Long.class, chat.obstacleId);
         for (Map.Entry<String, Long> row : Map.of("MESSAGE", chat.messageId, "HELPER_LINK", linkId, "PARTNER", waiting).entrySet()) {
             send(post("/api/v1/follow-ups-due/snoozes"), token, Map.of("type", row.getKey(), "recordId", row.getValue(),
                     "until", TODAY.plusDays(3).toString())).andExpect(status().isNoContent());
@@ -182,6 +182,7 @@ class GettingUnstuckFlowTests {
         mockMvc.perform(get("/api/v1/follow-ups-due").header("Authorization", bearer(token))).andExpect(jsonPath("$.length()").value(0));
         jdbc.update("update obstacle_helpers set asked_on = ? where obstacle_id = ?", TODAY.minusDays(9), chat.obstacleId);
         jdbc.update("update obstacles set status = 'RESOLVED' where id = ?", chat.obstacleId);
+        jdbc.update("update communication_messages set status = 'CLOSED' where id = ?", chat.messageId);
         mockMvc.perform(get("/api/v1/follow-ups-due").header("Authorization", bearer(token))).andExpect(jsonPath("$.length()").value(0));
     }
 

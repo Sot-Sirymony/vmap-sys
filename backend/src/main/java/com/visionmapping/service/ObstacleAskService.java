@@ -16,7 +16,6 @@ import com.visionmapping.mapper.VisionMappingMapper;
 import com.visionmapping.repository.CommunicationMessageRepository;
 import com.visionmapping.repository.HelperRepository;
 import com.visionmapping.service.support.EntityLookup;
-import com.visionmapping.service.support.ObstacleNextStep;
 import java.time.Clock;
 import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
@@ -85,7 +84,7 @@ public class ObstacleAskService {
         CommunicationMessageResponse saved = mapper.toResponse(message);
         if (request.markSent()) {
             LocalDate followUp = request.followUpDate() == null
-                    ? LocalDate.now(clock).plusDays(ObstacleNextStep.FOLLOW_UP_DAYS) : request.followUpDate();
+                    ? LocalDate.now(clock).plusDays(com.visionmapping.service.support.WaitingRequests.FOLLOW_UP_DAYS) : request.followUpDate();
             saved = messageSendService.markSent(message.getId(), new MessageSentRequest(followUp)).message();
             // FR-80-18: a follow-up to someone already asked starts the wait again, so the row says Waiting.
             obstacle.getHelperLinks().stream()

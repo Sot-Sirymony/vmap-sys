@@ -8,6 +8,7 @@ import com.visionmapping.entity.enums.CommunicationStatus;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.repository.CommunicationMessageRepository;
 import com.visionmapping.service.support.EntityLookup;
+import com.visionmapping.service.support.WaitingRequests;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -15,7 +16,6 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,24 +29,28 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class CommunicationSupportService {
 
-    private static final Set<CommunicationStatus> AWAITING_REPLY = Set.of(CommunicationStatus.SENT, CommunicationStatus.FOLLOWED_UP);
-
     private final EntityLookup lookup;
     private final CommunicationMessageRepository messageRepository;
     private final Clock clock;
+    private final WaitingRequests waitingRequests;
 
-    /** AH-FR-48: Sent or Followed Up messages whose follow-up date has passed, the longest overdue first. */
+    /**
+     * AH-FR-48, with the V106 rule (FR-106-12): the requests with a message whose follow-up is due, the longest
+     * overdue first. One row for each request, on its latest message.
+     */
     @Transactional(readOnly = true)
     public List<FollowUpDue> followUpDue() {
         LocalDate today = LocalDate.now(clock);
-        return messageRepository.findByUser_Id(lookup.userId()).stream()
-                .filter(message -> !message.isArchived() && AWAITING_REPLY.contains(message.getStatus()))
-                .filter(message -> message.getFollowUpDate() != null && message.getFollowUpDate().isBefore(today))
-                .sorted(Comparator.comparing(CommunicationMessage::getFollowUpDate).thenComparing(CommunicationMessage::getId))
-                .map(message -> new FollowUpDue(message.getId(), message.getSubject(), message.getRequest(), message.getStatus().name(),
-                        message.getFollowUpDate(), message.getPartner() == null ? null : message.getPartner().getId(),
-                        message.getPartner() == null ? null : message.getPartner().getName(),
-                        ChronoUnit.DAYS.between(message.getFollowUpDate(), today)))
+        return waitingRequests.all(lookup.userId()).stream()
+                .filter(request -> request.message() != null && request.isDue(today))
+                .sorted(Comparator.comparing(WaitingRequests.Request::dueOn).thenComparing(request -> request.message().getId()))
+                .map(request -> {
+                    CommunicationMessage message = request.message();
+                    return new FollowUpDue(message.getId(), message.getSubject(), message.getRequest(), message.getStatus().name(),
+                            request.dueOn(), message.getPartner() == null ? null : message.getPartner().getId(),
+                            message.getPartner() == null ? null : message.getPartner().getName(),
+                            ChronoUnit.DAYS.between(request.dueOn(), today));
+                })
                 .toList();
     }
 
