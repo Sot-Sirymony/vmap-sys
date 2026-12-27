@@ -2542,3 +2542,15 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
   records it says so; use the filters to see the rest.
 - The numbers under **Helps with** on **Resources** count resources only. When only people help with a category, the
   page says so and links to them.
+
+## The page of a person (V109)
+
+Open a person from the list to see where you stand with them.
+
+- At the top: their stage, which you can change there (**Undo** takes it back), and the next thing to do. **Ask
+  {name}** shows when you have not asked them yet about an obstacle; otherwise **Write a message**.
+- **Now** lists the open obstacles they can help with, how far the help is, and what comes next.
+- **What happened** shows messages, contacts and stage changes together, newest first. Choose **Messages** or
+  **Contacts** to see one kind. Drafts stand above the list until you send them.
+- **About** shows the details you filled in. **Integrity check** and **Linked work** open when you press them.
+- An archived contact can be brought back with **Undo**. An archived person's page offers **Restore** only.

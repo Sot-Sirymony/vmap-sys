@@ -17,6 +17,12 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 109.1.0 — People and resources who can help: the page of a person (built; Khmer review and UAT to do)
+
+- A person's page answers "where do we stand?": the stage and one next action at the top, then **Now** (each open obstacle they are on, how far the help is and what comes next), **What happened** (messages, contacts and stage changes as one list) and **About** them. The integrity check and the linked work are closed until opened.
+- The stage can be changed on the page, with Undo. An archived contact can be brought back with Undo; an archived person's page offers only Restore.
+- API: `POST /api/contact-logs/{id}/restore`; each action of `GET /api/stories/partner/{id}` now says its `obstacleId`. No database migration.
+
 ## 109.0.0 — People and resources who can help: the patch (built; Khmer review and UAT to do)
 
 Implements WP1 of [BRD 109.0.0](BRD%20Sprint%202/BRD_VMS_v109.md), FR-109-01 to FR-109-06. No migration, no new library.

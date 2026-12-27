@@ -25961,6 +25961,78 @@
         }
       }
     },
+    "/api/v1/contact-logs/{id}/restore" : {
+      "post" : {
+        "tags" : [ "Contact logs" ],
+        "summary" : "Restore an archived contact",
+        "operationId" : "restore_19",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/connector/requests/{key}/deny" : {
       "post" : {
         "tags" : [ "Connected apps" ],
@@ -26583,7 +26655,7 @@
       "post" : {
         "tags" : [ "Communication messages" ],
         "summary" : "Restore an archived message",
-        "operationId" : "restore_19",
+        "operationId" : "restore_20",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -29887,7 +29959,7 @@
       "post" : {
         "tags" : [ "Archive" ],
         "summary" : "Restore records with what was archived with them, or whole groups, and answer what came back",
-        "operationId" : "restore_20",
+        "operationId" : "restore_21",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -35887,7 +35959,7 @@
       "post" : {
         "tags" : [ "Admin: cohorts" ],
         "summary" : "Restore an archived cohort",
-        "operationId" : "restore_21",
+        "operationId" : "restore_22",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -39426,7 +39498,7 @@
       "patch" : {
         "tags" : [ "Saved reports" ],
         "summary" : "Restore an archived report",
-        "operationId" : "restore_22",
+        "operationId" : "restore_23",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -72643,6 +72715,10 @@
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "obstacleId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },

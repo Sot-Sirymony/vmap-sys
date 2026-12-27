@@ -106,6 +106,13 @@ public class ContactLogService {
                 .setArchived(true);
     }
 
+    /** V109 (FR-109-16): brings an archived contact back, with its points and their tasks. */
+    public void restore(Long id) {
+        repository.findByIdAndUser_Id(id, lookup.userId())
+                .orElseThrow(() -> new ResourceNotFoundException("Contact " + id + " was not found."))
+                .setArchived(false);
+    }
+
     /** Where the tasks go: the step chosen, else the partner's own step or its task's step. */
     private VisionStep place(@Nullable Long stepId, Partner partner) {
         VisionStep step = stepId != null ? lookup.step(stepId)

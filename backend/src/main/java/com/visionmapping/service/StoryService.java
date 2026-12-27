@@ -198,9 +198,18 @@ public class StoryService {
                 contact.getOccurredOn(), contact.getSummary());
     }
 
+    @Nullable
+    private static Long obstacleOf(FollowUpResponse action) {
+        return switch (action.sourceType()) {
+            case OBSTACLE -> action.sourceId();
+            case OBSTACLE_HELPER -> action.parentId();
+            default -> null;
+        };
+    }
+
     private static StoryAction actionRow(FollowUpResponse action) {
         return new StoryAction(action.id(), action.sourceType(), action.sourceId(), action.sourceLabel(), action.kind(),
-                action.recordId(), action.title(), action.status(), action.date(), action.open(), action.createdAt());
+                action.recordId(), action.title(), action.status(), action.date(), action.open(), action.createdAt(), obstacleOf(action));
     }
 
     /** The records the story starts from, in the order they were found. */

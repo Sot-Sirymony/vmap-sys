@@ -2416,3 +2416,10 @@ All additions are optional; without them the answers are as before.
 | `GET /api/v1/helpers/summary` | `resourcesOnly=true` | Counts no people or organizations |
 | `GET /api/v1/helpers/summary` | `includeArchived=true` | Counts archived helpers too |
 | `GET /api/v1/partners` | `helpsWith=MONEY` | Only people whose helper is for this kind of obstacle |
+
+The page of a person (109.1.0):
+
+| Request | Meaning |
+|---|---|
+| `POST /api/v1/contact-logs/{id}/restore` | Brings an archived contact back, with its points and tasks. `204`; `404` for another user's contact |
+| `GET /api/v1/partners/{id}/story` | Each action now has `obstacleId`: the obstacle an action on an obstacle, or on a helper of one, belongs to |

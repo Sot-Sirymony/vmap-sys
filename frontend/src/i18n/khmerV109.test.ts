@@ -7,6 +7,10 @@ import { km } from './km';
 /** V109 (BRD V109.0.0, NFR-109-07): every screen V109 changed has a Khmer entry for every string. */
 const CHANGED = [
   'components/common/BoardCapNote.tsx',
+  'components/partners/ContactLogCard.tsx',
+  'components/partners/PersonHistory.tsx',
+  'components/partners/personPage.ts',
+  'pages/PartnerDetailPage.tsx',
   'pages/CommunicationBuilderPage.tsx',
   'pages/HelpersPage.tsx',
   'pages/PartnersPage.tsx',
