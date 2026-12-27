@@ -1,16 +1,10 @@
 import { Modal } from './Modal';
+import { GO_TARGETS, goName } from '../layout/goShortcuts';
 import { tr } from '../../i18n/translate';
 
 const SHORTCUTS: { keys: string; action: string }[] = [
   { keys: 'Ctrl/⌘ + K', action: tr('Open the command palette') },
-  { keys: 'g then d', action: tr('Go to Dashboard') },
-  { keys: 'g then m', action: tr('Go to Vision Map') },
-  { keys: 'g then g', action: tr('Go to Goals') },
-  { keys: 'g then s', action: tr('Go to Steps') },
-  { keys: 'g then t', action: tr('Go to Tasks') },
-  { keys: 'g then a', action: tr('Go to Vision Areas') },
-  { keys: 'g then p', action: tr('Go to Partners') },
-  { keys: 'g then r', action: tr('Go to Reviews') },
+  ...Object.entries(GO_TARGETS).map(([key, target]) => ({ keys: `g then ${key}`, action: tr('Go to {page}', { page: tr(goName(target)) }) })),
   { keys: '[', action: tr('Collapse or expand the sidebar') },
   { keys: 'n', action: tr('New record on the current page') },
   { keys: '/', action: tr('Focus the page search') },
