@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
@@ -12,14 +12,14 @@ import { FocusFullChoice } from './FocusFullChoice';
 import { FOCUS_LIMIT } from './PlanMyDayDialog';
 import { addDaysIso, dayText, itemKey, lateText, nextMondayIso } from './todayModel';
 
-type Outcome = 'done' | 'focus' | 'moved' | 'archived' | 'skipped';
+type Outcome = 'done' | 'focus' | 'moved' | 'archived' | 'skipped' | 'unchanged';
 type Mode = 'choose' | 'move' | 'pick' | 'archive' | 'focusFull';
 
 export type CatchUpActions = {
-  /** Tick: Today's own Done with its 10-second Undo (D-71-04). */
-  onDone: (item: DailyPlanItem) => void;
-  /** Move to a date: Today's own Move with Undo. */
-  onMove: (item: DailyPlanItem, date: string) => void;
+  /** Tick: Today's own Done with its 10-second Undo (D-71-04). Rejects when the server refuses. */
+  onDone: (item: DailyPlanItem) => Promise<void>;
+  /** Move to a date: Today's own Move with Undo. Rejects when the server refuses. */
+  onMove: (item: DailyPlanItem, date: string) => Promise<void>;
   /** Saves the day's Focus (BR-71-06: at most three). */
   onSaveFocus: (items: { kind: 'STEP' | 'TASK'; id: number }[]) => Promise<void>;
   /** Archives the item (V29: no reason box). */
@@ -32,7 +32,9 @@ export type CatchUpActions = {
  * V71 (FR-71-11, FR-71-12, BR-71-05, D-71-02, D-71-04): Catch up. The late
  * items one at a time, oldest first, with Done, Do today, Move, Archive and
  * Skip; nothing changes without a tap on that item, and Skip changes nothing.
- * It ends with a short summary and Back to Today. Rule-based: no AI call
+ * V112 (FR-112-01 to FR-112-03): the next item comes only when the change is
+ * saved; a refused change stays with its reason, and the summary counts only
+ * what was saved. It ends with a short summary and Back to Today. Rule-based: no AI call
  * (BR-71-04). On a phone it fills the screen and its buttons stay in reach
  * (FR-71-20).
  */
@@ -52,7 +54,8 @@ export function CatchUpDialog({ today, items, focus, actions, onClose }: Readonl
   const [status, setStatus] = useState<SaveStatus>('idle');
   const [error, setError] = useState('');
   const [question, setQuestion] = useState('');
-  const [archiving, setArchiving] = useState(false);
+  /** Sends the refused change again. */
+  const retry = useRef<() => void>(() => {});
 
   const item = items[index];
   const finished = index >= items.length;
@@ -71,13 +74,23 @@ export function CatchUpDialog({ today, items, focus, actions, onClose }: Readonl
     setError(failure instanceof Error ? tr(failure.message) : tr('Unable to save this.'));
   };
 
-  const move = (date: string) => {
-    actions.onMove(item, date);
-    next('moved');
+  /** Goes to the next item only after the change is saved (FR-112-01). */
+  const save = async (outcome: Outcome, change: () => Promise<void>, again: () => void) => {
+    retry.current = again;
+    setStatus('saving');
+    try {
+      await change();
+      next(outcome);
+    } catch (failure) {
+      failed(failure);
+    }
   };
 
+  const done = () => save('done', () => actions.onDone(item), () => void done());
+
+  const move = (date: string) => save('moved', () => actions.onMove(item, date), () => void move(date));
+
   const doToday = async (replacing?: DailyPlanItem) => {
-    setArchiving(false);
     const inFocus = focus.some((row) => itemKey(row) === itemKey(item));
     if (inFocus) {
       next('focus');
@@ -88,25 +101,11 @@ export function CatchUpDialog({ today, items, focus, actions, onClose }: Readonl
       setMode('focusFull');
       return;
     }
-    setStatus('saving');
-    try {
-      await actions.onSaveFocus([...kept, { kind: item.kind, id: item.id }]);
-      next('focus');
-    } catch (failure) {
-      failed(failure);
-    }
+    await save('focus', () => actions.onSaveFocus([...kept, { kind: item.kind, id: item.id }]),
+      () => void doToday(replacing));
   };
 
-  const archive = async () => {
-    setArchiving(true);
-    setStatus('saving');
-    try {
-      await actions.onArchive(item);
-      next('archived');
-    } catch (failure) {
-      failed(failure);
-    }
-  };
+  const archive = () => save('archived', () => actions.onArchive(item), () => void archive());
 
   /** V102 (FR-102-09): a task goes with one press, because Undo follows; a step is asked about with its tasks. */
   const startArchive = async () => {
@@ -115,9 +114,14 @@ export function CatchUpDialog({ today, items, focus, actions, onClose }: Readonl
       return;
     }
     setStatus('saving');
-    setQuestion(await actions.archiveQuestion(item));
-    setStatus('idle');
-    setMode('archive');
+    try {
+      setQuestion(await actions.archiveQuestion(item));
+      setStatus('idle');
+      setMode('archive');
+    } catch (failure) {
+      retry.current = () => void startArchive();
+      failed(failure);
+    }
   };
 
   const count = (outcome: Outcome) => outcomes.filter((value) => value === outcome).length;
@@ -129,17 +133,17 @@ export function CatchUpDialog({ today, items, focus, actions, onClose }: Readonl
   } else if (mode === 'move') {
     footer = (
       <>
-        <Button variant="text" onClick={() => setMode('choose')}>{tr('Back')}</Button>
-        <Button variant="secondary" onClick={() => move(addDaysIso(today, 1))}>{tr('Tomorrow')}</Button>
-        <Button variant="secondary" onClick={() => move(nextMondayIso(today))}>{tr('Next week')}</Button>
-        <Button variant="secondary" onClick={() => setMode('pick')}>{tr('Pick a date')}</Button>
+        <Button variant="text" disabled={busy} onClick={() => setMode('choose')}>{tr('Back')}</Button>
+        <Button variant="secondary" disabled={busy} onClick={() => void move(addDaysIso(today, 1))}>{tr('Tomorrow')}</Button>
+        <Button variant="secondary" disabled={busy} onClick={() => void move(nextMondayIso(today))}>{tr('Next week')}</Button>
+        <Button variant="secondary" disabled={busy} onClick={() => setMode('pick')}>{tr('Pick a date')}</Button>
       </>
     );
   } else if (mode === 'pick') {
     footer = (
       <>
-        <Button variant="text" onClick={() => setMode('move')}>{tr('Back')}</Button>
-        <Button disabled={!picked} onClick={() => move(picked)}>{tr('Move')}</Button>
+        <Button variant="text" disabled={busy} onClick={() => setMode('move')}>{tr('Back')}</Button>
+        <Button disabled={busy || !picked} onClick={() => void move(picked)}>{tr('Move')}</Button>
       </>
     );
   } else if (mode === 'archive') {
@@ -154,14 +158,11 @@ export function CatchUpDialog({ today, items, focus, actions, onClose }: Readonl
   } else {
     footer = (
       <>
-        <Button variant="text" disabled={busy} onClick={() => next('skipped')}>{tr('Skip')}</Button>
+        <Button variant="text" disabled={busy} onClick={() => next(status === 'error' ? 'unchanged' : 'skipped')}>{tr('Skip')}</Button>
         <Button variant="secondary" disabled={busy} onClick={() => void startArchive()}>{tr('Archive')}</Button>
         <Button variant="secondary" disabled={busy} onClick={() => setMode('move')}>{tr('Move')}</Button>
         <Button variant="secondary" disabled={busy} onClick={() => void doToday()}>{tr('Do today')}</Button>
-        <Button disabled={busy} onClick={() => {
-          actions.onDone(item);
-          next('done');
-        }}>{tr('Done')}</Button>
+        <Button disabled={busy} onClick={() => void done()}>{tr('Done')}</Button>
       </>
     );
   }
@@ -177,6 +178,9 @@ export function CatchUpDialog({ today, items, focus, actions, onClose }: Readonl
             <li><Typography variant="body2">{tr('{count} moved', { count: count('moved') })}</Typography></li>
             <li><Typography variant="body2">{tr('{count} archived', { count: count('archived') })}</Typography></li>
             <li><Typography variant="body2">{tr('{count} skipped', { count: count('skipped') })}</Typography></li>
+            {count('unchanged') > 0 && (
+              <li><Typography variant="body2">{tr('{count} not changed', { count: count('unchanged') })}</Typography></li>
+            )}
           </Box>
         </Stack>
       ) : (
@@ -209,7 +213,7 @@ export function CatchUpDialog({ today, items, focus, actions, onClose }: Readonl
               onReplace={(out) => void doToday(out)}
               onKeep={() => setMode('choose')} />
           )}
-          <SaveState status={status} message={error} onRetry={() => (archiving ? void archive() : void doToday())} />
+          <SaveState status={status} message={error} onRetry={() => retry.current()} />
           {mode === 'move' && item.dueDate && (
             <Typography variant="caption" color="text.secondary">
               {tr('Tomorrow is {date}; next week starts {monday}.', { date: dayText(addDaysIso(today, 1), 'short'), monday: dayText(nextMondayIso(today), 'short') })}

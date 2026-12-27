@@ -8661,4 +8661,6 @@ export const km: Record<string, string> = {
   'Export to HTML': 'នាំចេញជា HTML',
   'Start a new one': 'ចាប់ផ្តើមថ្មី',
   'Continue the one from {date}': 'បន្តរបាយការណ៍ថ្ងៃ {date}',
+  // V112 (FR-112-01 to FR-112-03): Catch up counts only what was saved (draft for the Khmer reviewer).
+  '{count} not changed': '{count} មិនបានផ្លាស់ប្តូរ',
 };
