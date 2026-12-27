@@ -255,7 +255,7 @@ describe('ChainPlansPage (GS-FR-25)', () => {
     const [first] = screen.getAllByRole('textbox', { name: 'The limiting belief' });
     await userEvent.type(first, 'I will fail');
     await userEvent.type(screen.getAllByRole('textbox', { name: 'A truer statement' })[0], 'I learn each time');
-    await userEvent.type(screen.getAllByRole('textbox', { name: 'One action this week' })[0], 'Ask one person');
+    await userEvent.type(screen.getAllByRole('textbox', { name: "This week's action" })[0], 'Ask one person');
     await userEvent.click(screen.getAllByRole('combobox', { name: 'Status' })[0]);
     await userEvent.click(screen.getByRole('option', { name: 'In progress' }));
     await userEvent.click(screen.getAllByRole('button', { name: 'Save plan' })[0]);

@@ -1913,7 +1913,7 @@ Migration `V158` adds `app_users.sidebar_preferences` (text, JSON).
 | PUT | `/api/v1/nav/visibility` | `{ "hidden": true }` | Saves whether the caller's sidebar shows as icons only on computer screens, and answers with the stored value. Only `true` or `false` is accepted |
 
 Every session answer (sign-in of any kind, and renewal) carries `sidebarHidden`, left out while the person never chose.
-Migration `V183` adds `app_users.sidebar_hidden`; `V185` lets it be empty. Saving the Customise sidebar choices does not change it.
+Migration `V183` adds `app_users.sidebar_hidden`; `V186` lets it be empty. Saving the Customise sidebar choices does not change it.
 
 ## Get unstuck (V80)
 
@@ -2340,6 +2340,11 @@ boolean `solidSurfaces` (default `false`) is saved and returned: the Glass or So
 - `GET /api/growth/privacy`: who can read the caller's private entries now: `coachName`, `coachReadsJournals`,
   `dreamCoachReadsJournals`, `assistantReadsPlan`, `assistantReadsReflections`, `assistantReadsCriticism`, and the names of
   connected apps in `planApps`, `reflectionApps` and `criticismApps`.
+- `GET /api/growth/entry-tasks/{SETBACK|CRITICISM|WEEK_ACTION|FEAR}`: the tasks the caller's own entries of one kind led to:
+  `entryId`, `taskId`, `title`, `status`, `dueDate`, `archived`. This link is in no other answer: not in the entry, the
+  task, a coach's view, an export or a connected app.
+- `PUT /api/growth/entry-tasks/{kind}/{entryId}` with `{"taskId": 40}` remembers a task, and with `{"taskId": null}`
+  forgets it. `204`; `404` when the entry or the task is another person's; an archived task is refused.
 
 ## Looking back, reporting and sharing (V108)
 

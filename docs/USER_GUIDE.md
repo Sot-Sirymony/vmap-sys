@@ -2484,3 +2484,9 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
 - Text you typed but did not save is offered again in the same browser tab, until you sign out.
 - From 10 entries on a log has a search and **Filters**. It shows the latest 30 entries first.
 - One line on each private page says **who can read it now**. **Change who can read it** opens your Account settings.
+- **Add to my plan** makes a task from a next try, a change you planned, this week's action or a first test. Change the words
+  if you like, choose the step and save. The entry then shows the task; the task does not show the entry.
+- In the Criticism Log, tick **I made this change** when you did it.
+- **Chain Plans** opens the plan that matters now. Press another chain to open it. Tick **Done** when this week's action is
+  done. In a new week, **Use again** copies last week's action.
+- The page of a goal has the line **Setbacks and attempts** when you logged any for it. Only you see it.

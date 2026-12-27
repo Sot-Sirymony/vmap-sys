@@ -4,8 +4,10 @@ import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
 import { listGoals } from '../api/goalApi';
 import { archiveSetback, createSetback, listSetbacks, restoreSetback, updateSetback } from '../api/growthApi';
+import { AddToPlan } from '../components/growth/AddToPlan';
 import { LogPage, type LogField, type LogFilter } from '../components/growth/LogPage';
 import { useAuth } from '../context/AuthContext';
+import { useEntryTasks } from '../hooks/useEntryTasks';
 import { useI18n } from '../i18n/I18nContext';
 import type { Setback, SetbackRequest } from '../types/growth';
 import type { Goal } from '../types/vision';
@@ -14,6 +16,7 @@ import type { Goal } from '../types/vision';
 export function SetbacksPage() {
   const { t } = useI18n();
   const { token } = useAuth();
+  const entryTasks = useEntryTasks('SETBACK');
   const [goals, setGoals] = useState<Goal[]>([]);
   /** The goals the entries name, which may include one that is finished by now. */
   const [namedGoals, setNamedGoals] = useState<{ value: string; label: string }[]>([]);
@@ -66,13 +69,16 @@ export function SetbacksPage() {
       archive={archiveSetback}
       restore={restoreSetback}
       heading={(entry) => entry.whatHappened}
-      details={(entry) => (
+      details={(entry, { goBack }) => (
         <>
           <Chip size="small" sx={{ mt: 1, mr: 1 }} color={entry.status === 'COMPLETE' ? 'success' : 'warning'}
             label={entry.status === 'COMPLETE' ? t('Complete') : t('Open')} />
           {entry.goalTitle && <Typography variant="caption">{t('Goal')}: {entry.goalTitle}</Typography>}
           {entry.lesson && <Typography variant="body2">{t('Lesson')}: {entry.lesson}</Typography>}
           {entry.nextTry && <Typography variant="body2">{t('Next try')}: {entry.nextTry}</Typography>}
+          {!entry.archived && (
+            <AddToPlan kind="SETBACK" entryId={entry.id} text={entry.nextTry} goalId={entry.goalId} entryTasks={entryTasks} onBack={goBack} />
+          )}
         </>
       )}
     />

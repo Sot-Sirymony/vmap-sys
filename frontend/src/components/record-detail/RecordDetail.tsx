@@ -67,6 +67,7 @@ import { STUCK_ACTIONS } from '../../utils/terms';
 import { canBreakDown, leavesBlocked } from '../../utils/taskBreakdown';
 import { useEnergyOvercommitNudge } from '../../hooks/useEnergyOvercommitNudge';
 import { TaskChecklist } from './TaskChecklist';
+import { GoalSetbacksLine } from './GoalSetbacksLine';
 import { byStepOrder } from '../../utils/taskOrder';
 import { ICON_SIZE } from '../../design/sizes';
 
@@ -796,6 +797,7 @@ export function RecordDetail({
             <section className="record-section">
               <h2>{tr("How you'll know it's done")}</h2>
               <InlineEditText label={tr("How you'll know it's done")} value={goal.successCriteria ?? ''} multiline readOnly={locked} onSave={(next) => saveGoal({ successCriteria: next })} />
+              <GoalSetbacksLine token={token} goalId={goal.id} />
             </section>
           )}
 

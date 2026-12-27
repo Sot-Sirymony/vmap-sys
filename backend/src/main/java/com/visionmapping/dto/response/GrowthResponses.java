@@ -1,6 +1,7 @@
 package com.visionmapping.dto.response;
 
 import com.visionmapping.util.Copies;
+import com.visionmapping.entity.enums.WorkStatus;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -454,6 +455,10 @@ public final class GrowthResponses {
     }
 
     public record WeekActionExport(String chainKey, LocalDate weekStart, String actionText, Instant doneAt) {
+    }
+
+    /** V107 (FR-107-14): the task an entry led to, as it is now. */
+    public record EntryTaskResponse(Long entryId, Long taskId, String title, WorkStatus status, LocalDate dueDate, boolean archived) {
     }
 
     /**

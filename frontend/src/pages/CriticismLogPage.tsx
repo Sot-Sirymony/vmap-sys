@@ -1,9 +1,18 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import Alert from '@mui/material/Alert';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import Typography from '@mui/material/Typography';
-import { archiveCriticism, createCriticism, listCriticism, restoreCriticism, updateCriticism } from '../api/growthApi';
+import { archiveCriticism, createCriticism, listCriticism, restoreCriticism, setCriticismChangeMade, updateCriticism } from '../api/growthApi';
+import { AddToPlan } from '../components/growth/AddToPlan';
 import { LogPage, type LogField, type LogFilter } from '../components/growth/LogPage';
+import { useAuth } from '../context/AuthContext';
+import { failed } from '../hooks/useArchiveUndo';
+import { useEntryTasks } from '../hooks/useEntryTasks';
 import { useI18n } from '../i18n/I18nContext';
 import type { CriticismEntry, CriticismRequest } from '../types/growth';
+import { formatDay } from '../utils/formatDay';
+import { localDateIso } from '../utils/localDate';
 
 const FIELDS: LogField[] = [
   { key: 'entryDate', label: 'Date', kind: 'date' },
@@ -16,6 +25,7 @@ const FIELDS: LogField[] = [
 /** V66 (GS-FR-26): criticism received, the useful part, and the change it leads to. */
 export function CriticismLogPage() {
   const { t } = useI18n();
+  const entryTasks = useEntryTasks('CRITICISM');
   const filters = useMemo<LogFilter<CriticismEntry>[]>(() => [
     { key: 'change', label: t('Change'), options: [{ value: 'made', label: t('Change made') }, { value: 'open', label: t('Change not made yet') }],
       valueOf: (entry) => (entry.changeMadeOn ? 'made' : entry.changePlanned ? 'open' : '') },
@@ -37,12 +47,50 @@ export function CriticismLogPage() {
       archive={archiveCriticism}
       restore={restoreCriticism}
       heading={(entry) => `${entry.source}: ${entry.whatSaid}`}
-      details={(entry) => (
+      details={(entry, { goBack, reload }) => (
         <>
           {entry.usefulPart && <Typography variant="body2">{t('Useful part')}: {entry.usefulPart}</Typography>}
           {entry.changePlanned && <Typography variant="body2">{t('Change')}: {entry.changePlanned}</Typography>}
+          {!entry.archived && (
+            <>
+              {entry.changePlanned && <ChangeMade entry={entry} onChanged={reload} />}
+              <AddToPlan kind="CRITICISM" entryId={entry.id} text={entry.changePlanned} entryTasks={entryTasks} onBack={goBack} />
+            </>
+          )}
         </>
       )}
     />
+  );
+}
+
+/** V107 (FR-107-16): the planned change was made, with its day. */
+function ChangeMade({ entry, onChanged }: Readonly<{ entry: CriticismEntry; onChanged: () => Promise<void> }>) {
+  const { t } = useI18n();
+  const { token } = useAuth();
+  // What was just ticked, until the answer is there.
+  const [ticked, setTicked] = useState<boolean | null>(null);
+  const [error, setError] = useState('');
+
+  async function tick(made: boolean) {
+    if (!token) return;
+    setTicked(made);
+    setError('');
+    try {
+      // The person's own day, which the server's day may not be.
+      await setCriticismChangeMade(token, entry.id, made, made ? localDateIso() : undefined);
+      await onChanged();
+    } catch (failure) {
+      setError(failed(t('This could not be saved.'), failure));
+    } finally {
+      setTicked(null);
+    }
+  }
+
+  return (
+    <>
+      <FormControlLabel disabled={ticked !== null} control={<Checkbox checked={ticked ?? Boolean(entry.changeMadeOn)} onChange={(event) => void tick(event.target.checked)} />}
+        label={entry.changeMadeOn ? t('I made this change. Made on {date}', { date: formatDay(entry.changeMadeOn) }) : t('I made this change')} />
+      {error && <Alert severity="error">{error}</Alert>}
+    </>
   );
 }

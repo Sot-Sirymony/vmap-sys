@@ -1,5 +1,5 @@
 /** V66 (BRD 66.0.0): the personal growth tools. Mirrors backend GrowthResponses / GrowthRequests. */
-import type { ChainScoreKey } from './vision';
+import type { ChainScoreKey, WorkStatus } from './vision';
 
 export type ProverbLine = { verse: number; text: string };
 
@@ -143,6 +143,12 @@ export type ChainPlan = {
   weekAction?: string | null;
   status: ChainPlanStatus;
   innerBlockers: { id: number; blocker: string; status: string }[];
+  /** V69 (DC-FR-04): this week's action row, last week's text while this week has none, and the weeks before. */
+  weekStart?: string;
+  weekActionId?: number | null;
+  weekActionDone?: boolean;
+  lastWeekAction?: string | null;
+  earlierWeeks?: { id: number; weekStart: string; actionText: string; done: boolean }[];
 };
 export type ChainPlanRequest = {
   limitingBelief?: string | null;
@@ -389,6 +395,10 @@ export type StepPathRequest = {
   activePath?: '' | 'MAIN' | 'BACKUP';
   plannedWeek?: string;
 };
+
+/** V107 (FR-107-11, FR-107-14): the entries that can lead to a task, and that task as it is now. */
+export type EntryTaskKind = 'SETBACK' | 'CRITICISM' | 'WEEK_ACTION' | 'FEAR';
+export type EntryTask = { entryId: number; taskId: number; title: string; status: WorkStatus; dueDate?: string | null; archived: boolean };
 
 /** V107 (FR-107-08): who can read the person's private entries at this moment. */
 export type EntryPrivacy = {

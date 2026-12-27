@@ -17,6 +17,15 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 126.1.0 — The sidebar shrinks to icons (built; Khmer review and UAT to do)
+
+Implements [BRD 126.1.0](BRD%20Sprint%202/BRD_VMS_v126.1.md). Migration `V186`.
+
+- **Corrects 126.0.0.** The header button no longer removes the sidebar. It switches between the full sidebar and its
+  icons (**Collapse to icons**, **Expand sidebar**), and `[` does the same.
+- **Saved to your account.** Until you press it, the earlier choice on the device applies, then the screen's width.
+- The separate button at the foot of the sidebar is gone.
+
 ## 107.0.0 — Learning and growth pages, one path (being built, phase by phase)
 
 Implements [BRD 107.0.0](BRD%20Sprint%202/BRD_VMS_v107.md), with option A of D-107-1 to D-107-6.
@@ -38,14 +47,17 @@ Implements [BRD 107.0.0](BRD%20Sprint%202/BRD_VMS_v107.md), with option A of D-1
   assistant, or connected apps by name. "Make a Clear Ask" says that a coach can read the pitch before it is saved.
   "Connect Claude" says when the Criticism Log is shared.
 
-## 126.1.0 — The sidebar shrinks to icons (built; Khmer review and UAT to do)
+**Phase 3: from learning to the plan.** Migration `V185`: one optional column on four tables; no existing row changes.
 
-Implements [BRD 126.1.0](BRD%20Sprint%202/BRD_VMS_v126.1.md). Migration `V185`.
-
-- **Corrects 126.0.0.** The header button no longer removes the sidebar. It switches between the full sidebar and its
-  icons (**Collapse to icons**, **Expand sidebar**), and `[` does the same.
-- **Saved to your account.** Until you press it, the earlier choice on the device applies, then the screen's width.
-- The separate button at the foot of the sidebar is gone.
+- **Add to my plan** stands at a saved "Next try", "The change I will make", "This week's action" and "First test". The task
+  form opens over the page with your words, a date in 7 days and the steps of the right goal or dream first. Nothing is
+  saved until you save. Above the form stands who can read tasks.
+- **The entry shows its task**, with its state and date, and says when the task is archived. The task says nothing about the
+  entry: not to a coach, not in a shared plan, not in an export.
+- **Criticism Log:** tick **I made this change**; the day stands beside it.
+- **Chain Plans** opens one plan, your focus chain or the first in progress; the others are one line each. This week's action
+  has the week's date and a tick **Done**; last week's can be used again; earlier weeks are folded below.
+- **A goal** has one line, "Setbacks and attempts", that opens the log for that goal. Only you see it.
 
 ## 126.0.0 — Show or hide the sidebar (built; Khmer review and UAT to do)
 
