@@ -1,20 +1,12 @@
 databases:
-  - name: vision-mapping-db
+  # In Singapore, close to the users (moved from Oregon on 27 December 2026, see
+  # docs/MOVE_TO_SINGAPORE.md). Render cannot change region, name or version later.
+  - name: vision-mapping-db-sg
     databaseName: vision_mapping
     user: vision_mapping
     # Basic-256MB, not free: free Postgres is deleted 30 days after creation
     # (plus a 14-day grace period). This must stay in step with the dashboard —
     # Blueprint auto-sync overwrites manual plan changes on the next push.
-    plan: basic-256mb
-
-  # The same database in Singapore, close to the users (docs/MOVE_TO_SINGAPORE.md).
-  # The live database since 27 December 2026. The one above is the way back until
-  # 3 January 2027, and is then removed.
-  # Render cannot change region, name or version after creation. The version must
-  # match the database above, or the copy can fail.
-  - name: vision-mapping-db-sg
-    databaseName: vision_mapping
-    user: vision_mapping
     plan: basic-256mb
     region: singapore
     postgresMajorVersion: "18"
@@ -33,8 +25,9 @@ services:
 
   # Spring Boot API — deployed from backend/Dockerfile
   - type: web
-    name: vision-mapping-backend
+    name: vision-mapping-backend-sg
     runtime: docker
+    region: singapore
     rootDir: backend
     dockerfilePath: ./Dockerfile
     # Starter, not free: free web services spin down after 15 minutes idle, and
@@ -48,22 +41,24 @@ services:
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
+      # The four secrets were copied by hand from the Oregon service, so saved
+      # settings and recovery codes still open. Never generate new ones here.
       - key: JWT_SECRET
-        generateValue: true
+        sync: false
       # V10 (SEC-04-03): encrypts secrets saved in the database (the Claude
       # API key). The prod profile refuses to start without it. The Claude key
       # saved before V10 still opens with the old JWT-derived key; it is sealed
       # with this one the next time an admin saves it.
       - key: SETTINGS_ENCRYPTION_KEY
-        generateValue: true
+        sync: false
       # V21 Phase 5 (ASVS F-08): separate keys for the "Verify it's you" and
       # two-step code hashes instead of falling back to JWT_SECRET, so one leaked
       # secret does not reveal the others. Changing TWO_FACTOR_SECRET later makes
       # every saved recovery code stop working.
       - key: STEP_UP_SECRET
-        generateValue: true
+        sync: false
       - key: TWO_FACTOR_SECRET
-        generateValue: true
+        sync: false
       # V10 (SEC-09-04): where security alerts are emailed. Set it in the
       # dashboard; until then alerts go only to the log ("SECURITY ALERT").
       - key: SECURITY_ALERT_EMAIL
@@ -74,28 +69,33 @@ services:
         value: "30"
       - key: DB_HOST
         fromDatabase:
-          name: vision-mapping-db
+          name: vision-mapping-db-sg
           property: host
       - key: DB_PORT
         fromDatabase:
-          name: vision-mapping-db
+          name: vision-mapping-db-sg
           property: port
       - key: DB_NAME
         fromDatabase:
-          name: vision-mapping-db
+          name: vision-mapping-db-sg
           property: database
       - key: DB_USERNAME
         fromDatabase:
-          name: vision-mapping-db
+          name: vision-mapping-db-sg
           property: user
       - key: DB_PASSWORD
         fromDatabase:
-          name: vision-mapping-db
+          name: vision-mapping-db-sg
           property: password
-      # The one free cache moved to Singapore; this suspended service is the way
-      # back and runs without one.
+      # FR-30: both vars together switch the cache on; removing them reverts
+      # the backend to its uncached behavior without a code change.
       - key: CACHE_TYPE
-        value: none
+        value: redis
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: vision-mapping-cache-sg
+          property: connectionString
       # Update this if the frontend service ends up on a different
       # Render subdomain than the one predicted below.
       - key: CORS_ALLOWED_ORIGINS
@@ -134,7 +134,7 @@ services:
       - key: WEBAUTHN_ORIGINS
         sync: false
       - key: GOOGLE_REDIRECT_URI
-        value: https://vision-mapping-backend.onrender.com/api/auth/oauth/google/callback
+        value: https://vision-mapping-backend-sg.onrender.com/api/auth/oauth/google/callback
       - key: FRONTEND_URL
         value: https://vision-mapping-frontend.onrender.com
       # V87 (NFR-87-05): phone notifications. Off until both are set in the Render
@@ -146,96 +146,6 @@ services:
         sync: false
       # V72: the Claude connector. The public address of this backend; Claude
       # connects to {CONNECTOR_ISSUER}/mcp and signs in at {CONNECTOR_ISSUER}/oauth.
-      - key: CONNECTOR_ISSUER
-        value: https://vision-mapping-backend.onrender.com
-
-  # The same API in Singapore, close to the users (docs/MOVE_TO_SINGAPORE.md).
-  # The live backend since 27 December 2026. The Oregon one stays suspended: if both
-  # ran, users would get every reminder twice.
-  # What each variable does is explained at the Oregon service above.
-  - type: web
-    name: vision-mapping-backend-sg
-    runtime: docker
-    region: singapore
-    rootDir: backend
-    dockerfilePath: ./Dockerfile
-    plan: starter
-    autoDeployTrigger: checksPass
-    healthCheckPath: /api/health
-    envVars:
-      - key: SPRING_PROFILES_ACTIVE
-        value: prod
-      # Copied by hand from the Oregon service, never generated: saved settings and
-      # recovery codes open only with the same keys. It does not start without them.
-      - key: JWT_SECRET
-        sync: false
-      - key: SETTINGS_ENCRYPTION_KEY
-        sync: false
-      - key: STEP_UP_SECRET
-        sync: false
-      - key: TWO_FACTOR_SECRET
-        sync: false
-      # Set in the Render dashboard, like MAIL_HOST, MAIL_PORT, MAIL_USERNAME and
-      # MAIL_PASSWORD. Without MAIL_HOST no email is sent and Google sign-in is off.
-      - key: SECURITY_ALERT_EMAIL
-        sync: false
-      - key: VAPID_PUBLIC_KEY
-        sync: false
-      - key: VAPID_PRIVATE_KEY
-        sync: false
-      - key: MAIL_FROM
-        value: no-reply@visionmapping.app
-      - key: JWT_EXPIRATION_MINUTES
-        value: "30"
-      - key: DB_HOST
-        fromDatabase:
-          name: vision-mapping-db-sg
-          property: host
-      - key: DB_PORT
-        fromDatabase:
-          name: vision-mapping-db-sg
-          property: port
-      - key: DB_NAME
-        fromDatabase:
-          name: vision-mapping-db-sg
-          property: database
-      - key: DB_USERNAME
-        fromDatabase:
-          name: vision-mapping-db-sg
-          property: user
-      - key: DB_PASSWORD
-        fromDatabase:
-          name: vision-mapping-db-sg
-          property: password
-      # FR-30: both vars together switch the cache on; removing them reverts
-      # the backend to its uncached behavior without a code change.
-      - key: CACHE_TYPE
-        value: redis
-      - key: REDIS_URL
-        fromService:
-          type: keyvalue
-          name: vision-mapping-cache-sg
-          property: connectionString
-      - key: CORS_ALLOWED_ORIGINS
-        value: https://vision-mapping-frontend.onrender.com
-      - key: PASSWORD_RESET_URL
-        value: https://vision-mapping-frontend.onrender.com/reset-password
-      - key: PASSWORD_RESET_TTL_MINUTES
-        value: "30"
-      - key: INVITATION_URL
-        value: https://vision-mapping-frontend.onrender.com/invitation
-      - key: FRONTEND_URL
-        value: https://vision-mapping-frontend.onrender.com
-      - key: GOOGLE_CLIENT_ID
-        sync: false
-      - key: GOOGLE_CLIENT_SECRET
-        sync: false
-      - key: WEBAUTHN_RP_ID
-        sync: false
-      - key: WEBAUTHN_ORIGINS
-        sync: false
-      - key: GOOGLE_REDIRECT_URI
-        value: https://vision-mapping-backend-sg.onrender.com/api/auth/oauth/google/callback
       - key: CONNECTOR_ISSUER
         value: https://vision-mapping-backend-sg.onrender.com
 
@@ -285,7 +195,7 @@ services:
       # the user pastes. connect-src must match VITE_API_BASE_URL above.
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://vision-mapping-backend.onrender.com https://vision-mapping-backend-sg.onrender.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://vision-mapping-backend-sg.onrender.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
       - path: /*
         name: Strict-Transport-Security
         value: max-age=31536000; includeSubDomains

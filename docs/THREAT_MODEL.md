@@ -16,7 +16,7 @@ with the control that answers each, abuse cases ("a user tries to …"), and wha
    refresh token, device token in local/session storage
         │ HTTPS (Render TLS, HSTS)
         ▼
- TB2: public internet → API (vision-mapping-backend, Spring Boot)
+ TB2: public internet → API (vision-mapping-backend-sg, Spring Boot)
    JWT filter → role rules → controllers → services (owner checks) → JPA
         │                         │                     │
         ▼                         ▼                     ▼

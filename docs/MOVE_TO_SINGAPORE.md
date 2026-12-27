@@ -1,7 +1,9 @@
 # Move VMS on Render to Singapore
 
 Status: **live in Singapore since 27 December 2026, about 20:33** (Phnom Penh time), one day earlier than planned. The final copy
-matched in all 137 tables. A simple request takes about 0.12 s instead of 0.26 to 0.29 s. Still to do: Phase 4, after 3 January 2027.
+matched in all 137 tables. A simple request takes about 0.12 s instead of 0.26 to 0.29 s. On the same evening the
+owner decided not to wait 7 days (Phase 4): Oregon is removed from `render.yaml`, then deleted in Render. The last copy of its
+database was restored as a test and matched in all 137 tables.
 
 **Goal:** make every request faster for users in and near Cambodia.
 **Expected result:** a simple request takes about 0.1 s or less instead of about 0.25 s (an estimate; step 2.6 measures it).
