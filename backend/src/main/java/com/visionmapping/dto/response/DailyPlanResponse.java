@@ -41,7 +41,9 @@ public record DailyPlanResponse(
         // check-in change, as ActivityService reads it) to the date; 0 when there was some that day.
         long daysSinceActivity,
         // V81 (FR-81-22, D-81-3): this week's top three, chosen in last week's finished weekly review; empty without one.
-        List<ReviewResponse.ReviewTopItemResponse> weekTopItems
+        List<ReviewResponse.ReviewTopItemResponse> weekTopItems,
+        // V108 (FR-108-07): the focus written in that same review, for this week; null without one.
+        String weekFocus
 ) {
 
     public DailyPlanResponse {

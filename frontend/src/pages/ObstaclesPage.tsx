@@ -155,6 +155,10 @@ export function ObstaclesPage() {
       form.set('relatedTaskId')(fromTask);
       form.set('relatedStepId')(searchParams.get('stepId') ?? '');
       form.set('title')(searchParams.get('title') ?? '');
+    } else if (searchParams.get('stepId')) {
+      // V108 (FR-108-06): "Name the obstacle" on a blocked step.
+      form.set('relatedStepId')(searchParams.get('stepId') ?? '');
+      form.set('title')(searchParams.get('title') ?? '');
     }
     stripParams(['create', 'taskId', 'stepId', 'title']);
     // eslint-disable-next-line react-hooks/exhaustive-deps

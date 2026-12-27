@@ -601,6 +601,22 @@ export type Review = {
   topItems?: ReviewTopItem[];
   /** V81 (FR-81-05): a monthly review's decision on each dream. */
   dreamDecisions?: ReviewDreamDecision[];
+  /** V108 (FR-108-03): the tasks and steps made from its next actions, oldest first. */
+  followUps?: ReviewFollowUp[];
+};
+
+/** V108 (FR-108-03): a task or step made from the line `line` of a review; `id` is the follow-up. */
+export type ReviewFollowUp = {
+  id: number;
+  line?: string | null;
+  kind: ReviewItemKind;
+  recordId: number;
+  code?: string | null;
+  title: string;
+  status?: WorkStatus | null;
+  date?: string | null;
+  done: boolean;
+  archived: boolean;
 };
 
 /** V81 (FR-81-03): one of next period's top three. */
@@ -623,9 +639,12 @@ export type ReviewDreamDecision = {
   dreamTitle: string;
   decision: DreamDecision;
   note?: string | null;
+  /** V108 (FR-108-13): the state of the dream now. */
+  dreamStatus?: DreamStatus | null;
+  dreamArchived?: boolean;
 };
 
-export type ReviewRequest = Omit<Review, 'id' | 'archived' | 'diligenceScorePercent' | 'reviewDate' | 'topItems' | 'dreamDecisions'> & {
+export type ReviewRequest = Omit<Review, 'id' | 'archived' | 'diligenceScorePercent' | 'reviewDate' | 'topItems' | 'dreamDecisions' | 'followUps'> & {
   // FR-59.3: transient — spawns a GratitudeEntry when non-blank, never
   // stored on the Review itself, so it's never part of the `Review` type.
   gratitudeNote?: string;
@@ -674,6 +693,8 @@ export type ReviewPeriod = {
   waitingRequests: ReviewWaitingRequest[];
   /** V81 (FR-81-19): monthly only; what the plan shows is needed and has no source yet. */
   missing?: ReviewMissingItem[];
+  /** V108 (FR-108-09): weekly only; last week's finished review. */
+  previous?: Review | null;
 };
 
 /** V81 (FR-81-19): an important gap with no way to cover it, or an open obstacle with no helper. */
@@ -1378,6 +1399,8 @@ export type DailyPlan = {
   daysSinceActivity?: number | null;
   /** V81 (FR-81-22): this week's top three, chosen in last week's finished weekly review. */
   weekTopItems?: ReviewTopItem[];
+  /** V108 (FR-108-07): the focus written in the same review. */
+  weekFocus?: string | null;
 };
 
 // FR-59.1: what kind of thing a gratitude entry is about.
@@ -3175,7 +3198,7 @@ export type TaskActivity = {
 };
 
 /** V42 (D-42-1): what a follow-up action acts on. */
-export type FollowUpSourceType = 'OBSTACLE' | 'OBSTACLE_HELPER' | 'PARTNER' | 'MESSAGE' | 'CONTACT_POINT';
+export type FollowUpSourceType = 'OBSTACLE' | 'OBSTACLE_HELPER' | 'PARTNER' | 'MESSAGE' | 'CONTACT_POINT' | 'REVIEW';
 
 /** V42 (FU-FR-04, D-42-7): one follow-up action, with its source and the task or step that acts on it. */
 export type FollowUp = {
@@ -3198,6 +3221,11 @@ export type FollowUp = {
   createdAt: string;
   /** V44: the partner the source belongs to (a partner, or an agreed point's contact). */
   partnerId?: number | null;
+  /** V108 (FR-108-03): for a review, the line it was made from, and the time reviewed. */
+  sourceText?: string | null;
+  reviewType?: ReviewType | null;
+  reviewStart?: string | null;
+  reviewEnd?: string | null;
 };
 
 export type FollowUpRequest = PlanActionRequest & {
@@ -3206,6 +3234,8 @@ export type FollowUpRequest = PlanActionRequest & {
   parentId?: number | null;
   /** V44 (FR-03): "Task with steps": 2 to 10 checklist items. */
   checklist?: string[];
+  /** V108 (FR-108-02): for a review, the line it is made from. */
+  sourceText?: string;
 };
 
 /** V44 (FR-03): a task's checklist. */

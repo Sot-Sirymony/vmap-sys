@@ -160,6 +160,7 @@ public class StoryService {
             case OBSTACLE_HELPER -> seeds.obstacles.containsKey(action.parentId()) || seeds.helpers.containsKey(source);
             case PARTNER -> seeds.partners.containsKey(source);
             case MESSAGE -> messageIds.contains(source);
+            case REVIEW -> false;
             case CONTACT_POINT -> action.partnerId() != null && seeds.partners.containsKey(action.partnerId());
         };
     }
