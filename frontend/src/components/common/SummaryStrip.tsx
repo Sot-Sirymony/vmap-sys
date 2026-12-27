@@ -2,7 +2,7 @@ import Chip from '@mui/material/Chip';
 import { semanticTints } from '../../theme';
 import { tr } from '../../i18n/translate';
 
-export type SummaryChipTone = 'neutral' | 'warning' | 'critical' | 'positive';
+export type SummaryChipTone = 'neutral' | 'warning' | 'blocked' | 'critical' | 'positive';
 
 export type SummaryChipItem = {
   key: string;
@@ -13,6 +13,14 @@ export type SummaryChipItem = {
   onClick?: () => void;
   /** True while the matching filter is applied. */
   active?: boolean;
+};
+
+/** Blocked is rose, as on its label and bar (DESIGN.md); amber means Waiting. */
+const toneColors: Record<Exclude<SummaryChipTone, 'neutral'>, string> = {
+  warning: semanticTints.warning.fg,
+  blocked: 'var(--level-blocked-edge)',
+  critical: semanticTints.critical.fg,
+  positive: semanticTints.positive.fg,
 };
 
 /**
@@ -29,7 +37,7 @@ export function SummaryStrip({ chips }: { chips: SummaryChipItem[] }) {
   return (
     <div className="summary-strip">
       {shown.map((chip) => {
-        const tint = chip.tone && chip.tone !== 'neutral' ? semanticTints[chip.tone] : undefined;
+        const color = chip.tone && chip.tone !== 'neutral' ? toneColors[chip.tone] : undefined;
         return (
           <Chip
             key={chip.key}
@@ -40,10 +48,10 @@ export function SummaryStrip({ chips }: { chips: SummaryChipItem[] }) {
             variant={chip.active ? 'filled' : 'outlined'}
             sx={{
               fontWeight: 600,
-              ...(tint
+              ...(color
                 ? chip.active
-                  ? { bgcolor: tint.fg, color: 'var(--card)', '&:hover': { bgcolor: tint.fg } }
-                  : { color: `color-mix(in srgb, ${tint.fg} 45%, var(--foreground))`, borderColor: tint.fg }
+                  ? { bgcolor: color, color: 'var(--card)', '&:hover': { bgcolor: color } }
+                  : { color: `color-mix(in srgb, ${color} 45%, var(--foreground))`, borderColor: color }
                 : chip.active
                   ? { bgcolor: 'primary.main', color: 'primary.contrastText', '&:hover': { bgcolor: 'primary.main' } }
                   : {}),

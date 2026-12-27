@@ -32,6 +32,11 @@ Implements [BRD 126.1.0](BRD%20Sprint%202/BRD_VMS_v126.1.md). Migration `V188`.
 
 ---
 
+## Unreleased — The Blocked label is rose
+
+The small **Blocked** label on the Vision Map tree and Timeline is rose, like a blocked bar and the Blocked status chip.
+It was amber, the colour of Waiting. The **blocked** count above the Goals, Steps and Tasks lists is rose too.
+
 ## Unreleased — A completed step or goal opens again
 
 **Unfinished work no longer hides under a completed step** (rule 11, the other way round). When an unfinished task is added
