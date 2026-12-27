@@ -2562,3 +2562,18 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
 - **Forgot password?** keeps the address you typed. When a link in an email is too old, the page says so and gives you the way to
   a new one.
 - When Vision Map cannot be reached, you stay signed in on your device. Wait, or press **Try again**.
+
+## Roadmap (V128)
+
+**Vision Map → Roadmap** shows the path of one dream, from top to bottom. It draws the goals and steps you already
+entered; nothing new has to be typed.
+
+- **Dream** chooses which dream. On a dream's own page, the Roadmap tab opens that dream.
+- Goals run down the middle in your order. The steps of each goal stand beside it. On a phone they are under it.
+- Each box shows its status and progress. Press a box to open the record and change it.
+- **Next** marks the first step you can do now: not finished, Blocked or Paused, and not waiting for another step.
+- **Starts after** names the step another one waits for. A step on its backup path says so.
+- Press **1 task** (or the number of tasks) to see a step's tasks. Press the number of steps to close a goal.
+- Archived records are not shown. Tick **Show hidden** to see hidden ones.
+
+The page is for reading. Add and order goals and steps on the Vision Map.
