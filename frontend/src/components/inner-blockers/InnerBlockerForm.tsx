@@ -110,9 +110,9 @@ export function InnerBlockerForm({ token, initial, dreams, fixedDreamId, onSaved
       </label>
       {more && (
       <label>
-        {tr('Linked chain')}
+        {tr('Linked barrier')}
         <FormControl fullWidth size="small">
-          <Select SelectDisplayProps={{ 'aria-label': tr('Linked chain') }} displayEmpty value={chainKey}
+          <Select SelectDisplayProps={{ 'aria-label': tr('Linked barrier') }} displayEmpty value={chainKey}
             onChange={(event) => setChainKey(event.target.value as ChainScoreKey | '')}>
             <MenuItem value="">{tr('None')}</MenuItem>
             {CHAINS.map((chain) => <MenuItem value={chain.key} key={chain.key}>{tr(chain.label)}</MenuItem>)}

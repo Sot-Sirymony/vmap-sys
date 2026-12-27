@@ -2,19 +2,26 @@ import { useCallback, useEffect, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
+import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
-import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { Link as RouterLink } from 'react-router';
 import { getChainFullCheck, takeChainFullCheck } from '../../api/growthApi';
+import { useKeptAnswers } from '../../hooks/useKeptAnswers';
+import { useStoredState } from '../../hooks/useStoredState';
 import { useI18n } from '../../i18n/I18nContext';
 import type { ChainFullCheck as ChainFullCheckData } from '../../types/growth';
+import { fullStrength, HARD_RESULT, strengthText } from '../../utils/barrierStrength';
 import { CHAIN_LABELS } from '../../utils/chains';
+import { formatDay } from '../../utils/formatDay';
 import { FULL_CHECK_STATEMENTS } from '../../utils/growthContent';
 import { Button } from '../common/Button';
 import { Loading } from '../common/Loading';
+import { CheckFooter, questionId, ResumeCheck, WayOn } from './CheckProgress';
 import { ScaleButtons } from './ScaleButtons';
+
+const COUNT = FULL_CHECK_STATEMENTS.length;
+const SCORES = Array.from({ length: 10 }, (_, index) => index + 1);
 
 /**
  * V66 (GS-FR-24, BR-11, D-66-4): the full chain check, 18 statements scored
@@ -25,7 +32,11 @@ import { ScaleButtons } from './ScaleButtons';
 export function FullChainCheck({ token }: { token: string }) {
   const { t } = useI18n();
   const [data, setData] = useState<ChainFullCheckData | null>(null);
-  const [answers, setAnswers] = useState<(number | null)[]>(() => FULL_CHECK_STATEMENTS.map(() => null));
+  const kept = useKeptAnswers('full-check', COUNT, SCORES);
+  const { answers, answered } = kept;
+  const [justTaken, setJustTaken] = useState(false);
+  // V69 (D-69-2): closed for this result; the next hard result shows them again.
+  const [helpClosedFor, setHelpClosedFor] = useStoredState<number | null>('vms-full-check-help-closed', null);
   const [taking, setTaking] = useState(false);
   const [error, setError] = useState('');
 
@@ -33,7 +44,7 @@ export function FullChainCheck({ token }: { token: string }) {
     try {
       setData(await getChainFullCheck(token));
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : t('Unable to load the full chain check.'));
+      setError(failure instanceof Error ? failure.message : t('Unable to load the full check.'));
     }
   }, [token, t]);
 
@@ -45,7 +56,8 @@ export function FullChainCheck({ token }: { token: string }) {
     setError('');
     try {
       setData(await takeChainFullCheck(token, answers.map((answer) => answer ?? 0)));
-      setAnswers(FULL_CHECK_STATEMENTS.map(() => null));
+      kept.forget();
+      setJustTaken(true);
       setTaking(false);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : t('Unable to save.'));
@@ -54,57 +66,74 @@ export function FullChainCheck({ token }: { token: string }) {
 
   if (!data) return error ? <Alert severity="error">{error}</Alert> : <Loading />;
   const latest = data.takes[0];
-  const answered = answers.filter((answer) => answer !== null).length;
+  const hard = latest?.scores.some((score) => score.score >= HARD_RESULT) && helpClosedFor !== latest.id;
+  // Answers from before wait for "Go on"; asking for the check again says what is there.
+  const resume = data.canTake && kept.paused;
 
   return (
-    <Card component="section" aria-label={t('Full chain check')} sx={{ mt: 2 }}>
+    <Card component="section" aria-label={t('Full check')}>
       <CardContent>
-        <Typography variant="subtitle1" component="h2">{t('Full chain check')}</Typography>
+        <Typography variant="subtitle1" component="h2">{t('Full check')}</Typography>
         <Typography variant="body2" color="text.secondary">
-          {t('18 statements, 1 to 10. 1 means "never true of me", 10 means "always true of me". The highest chain becomes your focus chain.')}
+          {t('This one finds your focus barrier: the one to work on first. 18 statements, about 5 minutes.')}
         </Typography>
+        {hard && (
+          <Alert severity="info" sx={{ mt: 2 }} data-testid="help-lines"
+            action={<Button variant="text" onClick={() => setHelpClosedFor(latest.id)}>{t('Close')}</Button>}>
+            <Typography variant="body2">{t('If this feels heavy, you do not have to carry it alone.')}</Typography>
+            <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}>{data.helpLines ?? t('Talk to your coach or someone you trust.')}</Typography>
+          </Alert>
+        )}
         {latest && (
           <Stack spacing={1} sx={{ mt: 2 }}>
             <Typography variant="body2">
-              {t('Latest take: {date}. Focus chain: {chain}.', { date: latest.takenOn, chain: t(CHAIN_LABELS[latest.focusChain]) })}{' '}
-              <Link component={RouterLink} to="/chain-plans">{t('Open the chain plans')}</Link>
+              {t('Taken on {date}.', { date: formatDay(latest.takenOn) })}{' '}
+              {data.canTake ? t('You can take it again now.') : t('Your next full check opens on {date}.', { date: formatDay(data.nextRetakeOn) })}
             </Typography>
-            <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
+            <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gap: 0.5 }}>
               {latest.scores.map((score) => (
-                <Chip key={score.chainKey} size="small" color={score.chainKey === latest.focusChain ? 'primary' : 'default'}
-                  label={`${score.number}. ${t(CHAIN_LABELS[score.chainKey])}: ${score.score}`} />
+                <Box component="li" key={score.chainKey} sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 1 }}>
+                  <Typography variant="body2" component="span">
+                    <strong>{t(CHAIN_LABELS[score.chainKey])}</strong>{': '}
+                    {t('{strength} · {score} of {max}', { strength: strengthText(fullStrength(score.score)), score: score.score, max: 10 })}
+                  </Typography>
+                  {score.chainKey === latest.focusChain && <Chip size="small" color="primary" label={t('Focus barrier')} />}
+                </Box>
               ))}
-            </Stack>
-            {!data.canTake && (
-              <Typography variant="body2" color="text.secondary">
-                {t('Your next full check opens on {date}.', { date: data.nextRetakeOn ?? '' })}
-              </Typography>
-            )}
+            </Box>
+            <Typography variant="body2" color="text.secondary">{t('More points mean that it holds you back more.')}</Typography>
+            <WayOn to="/chain-plans" justTaken={justTaken}>{t('Go to the plan for "{barrier}"', { barrier: t(CHAIN_LABELS[latest.focusChain]) })}</WayOn>
           </Stack>
         )}
+        {resume && (
+          <Box sx={{ mt: 2 }}>
+            <ResumeCheck count={COUNT} kept={{
+              ...kept,
+              goOn: () => { kept.goOn(); setTaking(true); },
+              forget: () => { kept.forget(); setTaking(true); },
+            }} />
+          </Box>
+        )}
         {/* V78 (FR-78-08): the assessment's Save is the page's one solid button. */}
-        {data.canTake && !taking && (
+        {data.canTake && !taking && !resume && (
           <Button variant="secondary" onClick={() => setTaking(true)}>{latest ? t('Take the full check again') : t('Take the full check')}</Button>
         )}
-        {data.canTake && taking && (
+        {data.canTake && taking && !resume && (
           <>
             <Stack component="ol" spacing={2} sx={{ pl: 2, mt: 2 }}>
               {FULL_CHECK_STATEMENTS.map((statement, index) => (
-                <li key={statement.text}>
+                <li key={statement.text} id={questionId('full-check', index)}>
                   <Typography variant="body1">{t(statement.text)}</Typography>
                   <ScaleButtons label={t(statement.text)} min={1} max={10} value={answers[index]}
-                    onChange={(value) => setAnswers((current) => current.map((answer, at) => (at === index ? value : answer)))} />
+                    low={t('Never true of me')} high={t('Always true of me')} onChange={(value) => kept.answer(index, value)} />
                 </li>
               ))}
             </Stack>
             {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}
-            <Stack direction="row" spacing={2} sx={{ mt: 2, alignItems: 'center' }}>
-              <Button onClick={() => void submit()} disabled={answered < FULL_CHECK_STATEMENTS.length}>{t('Save my answers')}</Button>
-              <Button variant="secondary" onClick={() => setTaking(false)}>{t('Cancel')}</Button>
-              <Typography variant="body2" color="text.secondary">
-                {t('{answered} of {count} answered', { answered, count: FULL_CHECK_STATEMENTS.length })}
-              </Typography>
-            </Stack>
+            <CheckFooter check="full-check" kept={kept} count={COUNT}>
+              <Button onClick={() => void submit()} disabled={answered < COUNT}>{t('Save my answers')}</Button>
+              <Button variant="secondary" onClick={() => { setTaking(false); kept.pause(); }}>{t('Cancel')}</Button>
+            </CheckFooter>
           </>
         )}
       </CardContent>

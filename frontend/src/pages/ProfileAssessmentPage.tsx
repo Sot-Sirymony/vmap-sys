@@ -13,12 +13,17 @@ import { getProfileAssessment, takeProfileAssessment } from '../api/growthApi';
 import { Button } from '../components/common/Button';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
+import { CheckFooter, NotTherapyLine, questionId, ResumeCheck, WayOn } from '../components/growth/CheckProgress';
 import { ScaleButtons } from '../components/growth/ScaleButtons';
 import { useAuth } from '../context/AuthContext';
+import { useKeptAnswers } from '../hooks/useKeptAnswers';
 import { useI18n } from '../i18n/I18nContext';
 import type { ProfileAssessment, ProfileBand, ProfileTake } from '../types/growth';
 import { BAND_HINTS, BAND_LABELS, PROFILE_STATEMENTS } from '../utils/growthContent';
 import { PageSection } from './PageSection';
+
+const COUNT = PROFILE_STATEMENTS.length;
+const SCORES = [1, 2, 3, 4, 5];
 
 /**
  * V66 (GS-FR-18, GS-FR-19, BR-10): the ten-statement achiever profile, scored
@@ -29,7 +34,9 @@ export function ProfileAssessmentPage() {
   const { t } = useI18n();
   const { token } = useAuth();
   const [data, setData] = useState<ProfileAssessment | null>(null);
-  const [answers, setAnswers] = useState<(number | null)[]>(() => PROFILE_STATEMENTS.map(() => null));
+  const kept = useKeptAnswers('profile', COUNT, SCORES);
+  const { answers, answered } = kept;
+  const [justTaken, setJustTaken] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -48,16 +55,16 @@ export function ProfileAssessmentPage() {
     void load();
   }, [load]);
 
-  const answered = answers.filter((answer) => answer !== null).length;
   const total = answers.reduce<number>((sum, answer) => sum + (answer ?? 0), 0);
 
   async function submit() {
-    if (!token || answered < PROFILE_STATEMENTS.length) return;
+    if (!token || answered < COUNT) return;
     setSaving(true);
     setSaveError('');
     try {
       setData(await takeProfileAssessment(token, answers.map((answer) => answer ?? 0)));
-      setAnswers(PROFILE_STATEMENTS.map(() => null));
+      kept.forget();
+      setJustTaken(true);
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : t('Unable to save.'));
     } finally {
@@ -88,11 +95,13 @@ export function ProfileAssessmentPage() {
                   {t('Taken on {date}.', { date: latest.takenOn })}{' '}
                   {data.canTake ? t('You can take it again now.') : t('Your next take opens on {date}.', { date: data.nextRetakeOn ?? '' })}
                 </Typography>
+                <WayOn to="/modules" justTaken={justTaken}>{t('Go to Session Path')}</WayOn>
               </CardContent>
             </Card>
           )}
 
-          {data.canTake ? (
+          {data.canTake && kept.paused && <ResumeCheck kept={kept} count={COUNT} />}
+          {data.canTake && !kept.paused ? (
             <Card>
               <CardContent>
                 <Typography variant="body2" sx={{ mb: 2 }}>
@@ -100,22 +109,20 @@ export function ProfileAssessmentPage() {
                 </Typography>
                 <Stack component="ol" spacing={2} sx={{ pl: 2, m: 0 }}>
                   {PROFILE_STATEMENTS.map((statement, index) => (
-                    <li key={statement}>
+                    <li key={statement} id={questionId('profile', index)}>
                       <Typography variant="body1" id={`profile-${index}`}>{t(statement)}</Typography>
                       <ScaleButtons label={t(statement)} min={1} max={5} value={answers[index]}
-                        onChange={(value) => setAnswers((current) => current.map((answer, at) => (at === index ? value : answer)))} />
+                        low={t('Not like me at all')} high={t('Very much like me')} onChange={(value) => kept.answer(index, value)} />
                     </li>
                   ))}
                 </Stack>
                 {saveError && <Alert severity="error" sx={{ mt: 2 }}>{saveError}</Alert>}
-                <Stack direction="row" spacing={2} sx={{ mt: 2, alignItems: 'center' }}>
-                  <Button onClick={() => void submit()} disabled={saving || answered < PROFILE_STATEMENTS.length}>
+                <CheckFooter check="profile" kept={kept} count={COUNT}
+                  status={t('{answered} of {count} answered, total so far {total}', { answered, count: COUNT, total })}>
+                  <Button onClick={() => void submit()} disabled={saving || answered < COUNT}>
                     {t('Save my answers')}
                   </Button>
-                  <Typography variant="body2" color="text.secondary">
-                    {t('{answered} of {count} answered, total so far {total}', { answered, count: PROFILE_STATEMENTS.length, total })}
-                  </Typography>
-                </Stack>
+                </CheckFooter>
               </CardContent>
             </Card>
           ) : null}
@@ -145,6 +152,7 @@ export function ProfileAssessmentPage() {
               </CardContent>
             </Card>
           )}
+          <NotTherapyLine />
         </Stack>
       )}
     </PageSection>

@@ -68,11 +68,11 @@ describe('WeeklySummaryPanel (GS-FR-30, V67 GW-FR-17)', () => {
     expect(screen.getByText('75%')).toBeInTheDocument();
     expect(screen.getByText('1 of 2 · 50%')).toBeInTheDocument();
     expect(screen.getByText('1 h 30 min')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Dream and chains · 2' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'Dream and barriers · 2' })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByRole('button', { name: 'Partners and gaps · 5' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Wisdom · 5' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Setbacks and passion · 3' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Dream and chains · 2' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Dream and barriers · 2' }));
     expect(screen.getByText('3 of 5')).toBeInTheDocument();
     expect(screen.getByText('✓ Productivity')).toBeInTheDocument();
     expect(screen.getByText('○ Time')).toBeInTheDocument();
@@ -258,9 +258,9 @@ describe('FullChainCheck (GS-FR-24)', () => {
     expect(screen.getByText('18 of 18 answered')).toBeInTheDocument();
     await userEvent.click(save);
     expect(growthApi.takeChainFullCheck).toHaveBeenCalledWith('token', FULL_CHECK_STATEMENTS.map(() => 5));
-    expect(await screen.findByText(/Latest take: 2026-12-01/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open the chain plans' })).toHaveAttribute('href', '/chain-plans');
-    expect(screen.getByText('Your next full check opens on 2026-12-31.')).toBeInTheDocument();
+    expect(await screen.findByText(/Taken on 1 Dec 2026/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Go to the plan for "Fear of failure"' })).toHaveClass('MuiButton-contained');
+    expect(screen.getByText(/Your next full check opens on 31 Dec 2026/)).toBeInTheDocument();
   });
 
   it('offers a retake, cancels, and shows save and load errors', async () => {
@@ -402,7 +402,7 @@ describe('GrowthDashboardPanel (GS-FR-32)', () => {
   it('shows this week and the three panels', async () => {
     renderPage(<GrowthDashboardPanel data={dashboard} hideWisdom={false} />);
     expect(await screen.findByText('This week: 3 complete days, diligence 75%, 1 of 2 planned steps done')).toBeInTheDocument();
-    expect(screen.getByText(/Profile: Pursuer · Focus chain:/)).toBeInTheDocument();
+    expect(screen.getByText(/Profile: Pursuer · Focus barrier:/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Wisdom-based management' })).toHaveAttribute('href', '/daily-log');
     expect(screen.getByText('Complete Daily Log days this week')).toBeInTheDocument();
     expect(screen.getByText('3, target 7')).toBeInTheDocument(); // V78 FR-78-04: in words, not "3 / 7"

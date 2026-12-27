@@ -7,10 +7,14 @@ import { km } from './km';
 /** V107 (NFR-107-05): every new text has a Khmer entry, as a draft for the reviewer. */
 const CHANGED = [
   'components/growth/AddToPlan.tsx',
+  'components/assessment/AssessmentHelpers.tsx',
+  'components/growth/CheckProgress.tsx',
+  'components/growth/FullChainCheck.tsx',
   'components/growth/LogPage.tsx',
   'components/growth/PrivacyLine.tsx',
   'components/record-detail/GoalSetbacksLine.tsx',
   'hooks/useArchiveUndo.ts',
+  'pages/AssessmentPage.tsx',
   'pages/ChainPlansPage.tsx',
   'pages/CharacterLogPage.tsx',
   'pages/ConnectClaudeHelpPage.tsx',
@@ -18,14 +22,19 @@ const CHANGED = [
   'pages/JournalPage.tsx',
   'pages/ModuleDetailPage.tsx',
   'pages/PassionCheckPage.tsx',
+  'pages/ProfileAssessmentPage.tsx',
   'pages/RelationshipLogPage.tsx',
   'pages/SetbacksPage.tsx',
   'pages/StrengthsPage.tsx',
   'pages/VersesPage.tsx',
+  'pages/WorkStylePage.tsx',
+  'utils/barrierStrength.ts',
 ];
 
 /** Chosen by a kind, or kept in a list, so not written inside t(). */
 const LISTED: string[] = [
+  'Practise this barrier', 'Take the full check', 'Write a plan for your focus barrier', 'Focus barrier: {chain}', 'Dream and barriers',
+  'More about the six barriers', 'Linked barrier', 'Your full check is open to take.',
   'Tasks can be read by your coach and in plans you share. Change the words if you need to.',
   'Tasks can be read in plans you share. Change the words if you need to.',
   'Do you also want to archive {what}?', 'Archive it too',

@@ -61,7 +61,7 @@ export function GrowthDashboardPanel({ data, hideWisdom }: Readonly<{ data: Grow
         <Typography variant="body2" color="text.secondary">
           {[
             data.profileBand ? t('Profile: {band}', { band: t(BAND_LABELS[data.profileBand]) }) : null,
-            data.focusChain ? t('Focus chain: {chain}', { chain: t(CHAIN_LABELS[data.focusChain]) }) : null,
+            data.focusChain ? t('Focus barrier: {chain}', { chain: t(CHAIN_LABELS[data.focusChain]) }) : null,
           ].filter(Boolean).join(' · ')}
         </Typography>
       </Box>
