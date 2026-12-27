@@ -240,7 +240,8 @@ public class AuthService {
                 tokens.refreshToken(),
                 tokens.expiresInSeconds(),
                 deviceToken,
-                user.getSidebarHidden()
+                user.getSidebarHidden(),
+                user.getLanguage()
         );
     }
 }

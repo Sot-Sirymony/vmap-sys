@@ -3,13 +3,14 @@ import { Link as LinkIcon } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { linkGoogleAccount } from '../api/oauthApi';
 import { AuthField } from '../components/common/AuthField';
-import { ErrorMessage } from '../components/common/ErrorMessage';
+import { ProblemMessage } from '../components/common/ProblemMessage';
 import { useAuth } from '../context/AuthContext';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { tr } from '../i18n/translate';
 import { continueSignIn } from '../utils/continueSignIn';
 import { readDeviceToken } from '../utils/deviceToken';
 import { ICON_SIZE } from '../design/sizes';
+import type { Problem } from '../utils/problem';
 
 /**
  * The account-linking screen: reached from the Google callback when the
@@ -24,7 +25,7 @@ export function AccountLinkingPage() {
   const state = useLocation().state as { linkToken?: string; remember?: boolean; from?: string } | null;
   const linkToken = state?.linkToken ?? '';
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<Problem | null>(null);
   const [loading, setLoading] = useState(false);
   const { setSession } = useAuth();
 
@@ -53,14 +54,14 @@ export function AccountLinkingPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    setError('');
+    setError(null);
     setLoading(true);
     try {
       const response = await linkGoogleAccount({ linkToken, password, deviceToken: readDeviceToken() });
       // V21 (TF-FR-18): the link is saved; with two-factor sign-in on, the second step comes next.
       continueSignIn(response, { remember: state?.remember ?? true, from: state?.from ?? '/', navigate, setSession });
     } catch (error) {
-      setError(error instanceof Error ? tr(error.message) : tr('Could not link the accounts.'));
+      setError({ error: error, fallback: 'Could not link the accounts.' });
     } finally {
       setLoading(false);
     }
@@ -89,7 +90,7 @@ export function AccountLinkingPage() {
           onChange={setPassword}
           required
         />
-        {error && <ErrorMessage message={error} />}
+        {error && <ProblemMessage problem={error} />}
         <div className="auth-actions">
           <button className="auth-submit" type="submit" disabled={loading}>
             {loading ? tr('Linking...') : tr('Link accounts')}

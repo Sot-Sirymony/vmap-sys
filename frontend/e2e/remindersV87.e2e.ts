@@ -53,8 +53,8 @@ for (const viewport of SIZES) {
       await expectNoSidewaysScroll(page);
       await expectNoAccessibilityViolations(page);
 
-      // From the keyboard: the first control is the one to press.
-      await main.getByRole('button').first().focus();
+      // From the keyboard: the first control after the language switch (V114) is the one to press.
+      await main.locator('button:not(.language-switch button)').first().focus();
       await page.keyboard.press('Enter');
       await expect(main.getByText('Done: Call the bank')).toBeVisible();
       expect(calls.filter((method) => method === 'POST')).toHaveLength(1);
@@ -68,7 +68,7 @@ for (const viewport of SIZES) {
       await answerLink(page, 'km');
       await page.goto(`/reminder#${TOKEN}`);
       await expect(page.locator('main').getByText('Call the bank')).toBeVisible();
-      await expect(page.locator('main').getByRole('button').first()).toHaveText(/[\u1780-\u17FF]/);
+      await expect(page.locator('main').locator('button:not(.language-switch button)').first()).toHaveText(/[\u1780-\u17FF]/);
       await expectNoSidewaysScroll(page);
     });
 

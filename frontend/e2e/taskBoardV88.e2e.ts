@@ -227,7 +227,7 @@ test.describe('board at 1280px', () => {
   });
 
   test('in Khmer: titles in full and Khmer names on the buttons (AC-88-16)', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('vms.language', 'km'));
+    await page.addInitScript(() => { localStorage.setItem('vms.language', 'km'); localStorage.setItem('vms.languagePending', '1'); });
     await openBoard(page);
     expect(await cutTitles(page)).toEqual([]);
     await expect(page.getByRole('button', { name: /^បត់ជួរឈរ/ })).toHaveCount(4);

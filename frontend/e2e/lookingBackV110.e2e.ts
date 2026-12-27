@@ -113,7 +113,7 @@ test('a shared report opens in its own language, once, and in the one the reader
 test('the pages V110 changed fit a phone in Khmer and pass the accessibility check (NFR-110)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, seed.email);
-  await page.evaluate(() => localStorage.setItem('vms.language', 'km'));
+  await page.evaluate(() => { localStorage.setItem('vms.language', 'km'); localStorage.setItem('vms.languagePending', '1'); });
   for (const [name, path] of Object.entries({
     insights: '/insights', past: '/reviews/history', weekly: '/reviews?type=WEEKLY', monthly: '/reviews?type=MONTHLY', excel: '/import-export',
     reports: '/vision-map/reports', draft: `/vision-map/reports/${draftId}?tab=share`, final: `/vision-map/reports/${finalId}?tab=share`,

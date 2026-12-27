@@ -7,6 +7,7 @@ import type {
   AdminUserFilter,
   AdminUserPage,
   AdminUserUpdateInput,
+  InvitationLanguage,
 } from '../types/admin';
 
 /** V23 (BRD 23.0.0, UM-FR-17 to UM-FR-38): the Users page. The server checks every permission again. */
@@ -51,8 +52,8 @@ export function unblockAdminUser(token: string, userId: number, reason: string, 
   });
 }
 
-export function resendAdminUserInvitation(token: string, userId: number) {
-  return apiClient<void>(`/admin/users/${userId}/invitation`, { method: 'POST', token });
+export function resendAdminUserInvitation(token: string, userId: number, emailLanguage: InvitationLanguage) {
+  return apiClient<void>(`/admin/users/${userId}/invitation`, { method: 'POST', token, body: JSON.stringify({ emailLanguage }) });
 }
 
 export function sendAdminUserPasswordReset(token: string, userId: number) {
