@@ -993,6 +993,8 @@ the account already holds does not count as a choice, because the app sends the
 whole appearance on every save. Accounts that held `CLASSIC` before V93 keep it
 with source `DEFAULT` (Q-26-1).
 
+A new account starts with `themeMode` `LIGHT` and `themePreset` `FLUENT_LIGHT` (V127).
+
 A value outside these sets is rejected with **400** rather than stored, so the
 database can only ever hold something the UI can render (BR-33). `CUSTOM` is
 computed from a mode/accent pair that matches no preset — it is a result, not
