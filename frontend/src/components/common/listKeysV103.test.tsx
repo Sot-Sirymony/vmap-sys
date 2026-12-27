@@ -70,13 +70,10 @@ describe('keys, phone selection and Columns (V103 WP4)', () => {
     expect(pressed.mock.calls.flat()).toEqual(['Status 1', 'Priority 1', 'Date 1']);
   });
 
-  it('presses the Undo of the newest message with u (FR-103-30)', async () => {
+  it('presses the Undo of the newest message with u, also before a row has the focus (FR-103-30, FR-116-03)', async () => {
     show();
     await userEvent.click(screen.getByRole('button', { name: 'first' }));
     await userEvent.click(screen.getByRole('button', { name: 'second' }));
-    press('u');
-    expect(undone).not.toHaveBeenCalled();
-    screen.getAllByRole('row')[1].focus();
     press('u');
     expect(undone).toHaveBeenCalledOnce();
     expect(pressed).not.toHaveBeenCalled();
