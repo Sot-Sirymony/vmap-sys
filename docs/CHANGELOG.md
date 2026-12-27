@@ -49,6 +49,17 @@ no API change, no new library.
 Not done: a round with real people and real devices (BO-116-5). Touch, enlarged pages and the keyboard were checked in
 Chromium only; no real tablet, phone or screen reader was used.
 
+## 109.0.0 — People and resources who can help: the patch (built; Khmer review and UAT to do)
+
+Implements WP1 of [BRD 109.0.0](BRD%20Sprint%202/BRD_VMS_v109.md), FR-109-01 to FR-109-06. No migration, no new library.
+
+- **Boards** of People and Requests show every record that matches, up to 200, with a number on each column. Above 200
+  a line says how many are shown.
+- **Resources** counts resources only, so a number in **Helps with** may be **lower than before**: people and
+  organizations are not lost, they are under People. A category without resources says so and leads to those people.
+- Filter choices that could never match (the kinds Person and Organization, and Partner) are gone from Resources.
+- **People** can be filtered by **Helps with**.
+
 ## 106.0.0 — Getting help from other people (built; Khmer review and UAT to do)
 
 Implements [BRD 106](BRD%20Sprint%202/BRD_VMS_v106.md) phases 2 to 4, with the recommended choice for each of

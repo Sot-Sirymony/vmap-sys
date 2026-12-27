@@ -391,6 +391,40 @@ class HelperFlowTests {
         jdbcTemplate.update("update obstacles set required_partner_id = null where id in (?, ?, ?)", first, second, third);
     }
 
+    /** V109 (FR-109-03, FR-109-04, NFR-109-03): Resources counts resources only; People filters by the kind of obstacle. */
+    @Test
+    void resourcesAreCountedWithoutPeopleAndPeopleAreFoundByWhatTheyHelpWith() throws Exception {
+        String user = register(email("v109"));
+        send(post(HELPERS), user, helper("KNOWLEDGE", "PERSON", "Vanna Keo", null)).andExpect(status().isCreated());
+        send(post(HELPERS), user, helper("KNOWLEDGE", "ORGANIZATION", "Health Institute", null)).andExpect(status().isCreated());
+        long book = id(send(post(HELPERS), user, helper("KNOWLEDGE", "BOOK", "Old book", null)));
+        mockMvc.perform(delete(HELPERS + "/" + book).header("Authorization", bearer(user))).andExpect(status().isNoContent());
+
+        mockMvc.perform(get(HELPERS + "/summary").header("Authorization", bearer(user)))
+                .andExpect(jsonPath("$.KNOWLEDGE").value(2));
+        mockMvc.perform(get(HELPERS + "/summary").param("resourcesOnly", "true").header("Authorization", bearer(user)))
+                .andExpect(jsonPath("$.KNOWLEDGE").value(0));
+        mockMvc.perform(get(HELPERS + "/summary").param("resourcesOnly", "true").param("includeArchived", "true")
+                        .header("Authorization", bearer(user)))
+                .andExpect(jsonPath("$.KNOWLEDGE").value(1));
+        mockMvc.perform(get(HELPERS).param("resourcesOnly", "true").param("includeArchived", "true")
+                        .header("Authorization", bearer(user)))
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].name").value("Old book"));
+
+        // People helpers get their partner when they are asked; link one here.
+        long mentor = id(send(post(HELPERS), user, helper("MONEY", "PERSON", "Lina Chan", null)));
+        send(post(HELPERS + "/" + mentor + "/partner"), user, Map.of()).andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/partners").param("helpsWith", "MONEY").header("Authorization", bearer(user)))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].name").value("Lina Chan"));
+        mockMvc.perform(get("/api/v1/partners").param("helpsWith", "TIME").header("Authorization", bearer(user)))
+                .andExpect(jsonPath("$.totalElements").value(0));
+        String other = register(email("v109-other"));
+        mockMvc.perform(get("/api/v1/partners").param("helpsWith", "MONEY").header("Authorization", bearer(other)))
+                .andExpect(jsonPath("$.totalElements").value(0));
+    }
+
     // ---------- helpers ----------
 
     private static Map<String, Object> helper(String category, String kind, String name, Long partnerId) {
