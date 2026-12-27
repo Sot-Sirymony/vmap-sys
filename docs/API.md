@@ -1163,7 +1163,7 @@ Every suggestion answer above now also returns `requestId` (the plan check retur
 
 ### V11: Build my plan drafts (Phase 2)
 
-One draft per user per dream. Only its owner can read it; another user's dream answers 404. A draft is not plan data and does not appear in lists, dashboards, exports, coach views or share links. It is removed 14 days after its last change, when the plan is added, when discarded, with its dream and with the account.
+One draft per user per dream. Only its owner can read it; another user's dream answers 404. A draft is not plan data and does not appear in lists, dashboards, exports, coach views or share links. It is removed 90 days after its last change (V113; 14 days before), when the plan is added, when discarded, with its dream and with the account.
 
 | Method | Path | Notes |
 | --- | --- | --- |
@@ -2424,6 +2424,56 @@ The page of a person (109.1.0):
 | `POST /api/v1/contact-logs/{id}/restore` | Brings an archived contact back, with its points and tasks. `204`; `404` for another user's contact |
 | `GET /api/v1/partners/{id}/story` | Each action now has `obstacleId`: the obstacle an action on an obstacle, or on a helper of one, belongs to |
 
+## Unfinished plans and Not now (V113)
+
+All need a signed-in user and answer for that user's own records only; another user's dream answers 404.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/ai/plan/drafts` | The list of V111 (below) also has `expiresAt`, the day the draft goes |
+| POST | `/api/ai/plan/drafts/{dreamId}/keep` | Keeps the draft 90 days from now, without changing it → the draft. 404 when there is none |
+| POST | `/api/ai/plan/drafts/{dreamId}/restore` | Body `{ "draft": { "stage", "content" }, "aiRequestsUsed": 4 }`. Undo of a discard: saves the draft again with the AI requests it had used, never fewer than are counted now |
+| POST | `/api/streamline-reviews/candidate-dismissals/undo` | Body `{ "dismissals": [{ "anchorType", "anchorId", "rule" }] }`. Takes back Not now → 204. One that is not hidden changes nothing |
+
+- A draft lives 90 days after its last change (`expiresAt`). Migration `V190` moved the drafts of before.
+- The links of `GET /api/growth/setup` for goals and steps carry `?stage=GOALS` and `?stage=STEPS`.
+
+## Your day and your week (V111)
+
+**One time zone.** The saved zone of the signed-in person decides "today" in every answer: `overdue`, the counts of the
+Dashboard and the menu, repeating tasks, the week plan, reminders and the connector. A coach's request about a participant uses
+the participant's day.
+
+- `GET /api/v1/account/time-zone`: `timeZone`, or null while none is saved.
+- `PUT /api/v1/account/time-zone`: `timeZone` (an IANA name; another value answers 400) and `onlyIfNone` (true only for the
+  browser's zone at the first visit: a saved zone is then kept and answered). It changes no date in the plan.
+- `PUT /api/v1/account/reminders`: `timeZone` is optional and only used while no zone is saved. The answers of sign-in and
+  renewal have `timeZone`.
+- `GET /api/v1/daily-plan`: without `date` and `tz` it is the person's own today.
+
+**The daily plan**
+
+- `groups.comingUp` also has the open tasks and steps planned for the week of the date, before the others. Each item has
+  `plannedWeek` and `plannedThisWeek`. The planned week adds no hours and makes nothing late.
+- `week[]`: `due`, the open items due on a day after the date; 0 for the date and the days before it.
+- `dayHours` and `comingDays[]` (the 7 days after the date): `date`, `due`, `plannedHours`, `unestimated`, `workDay`.
+
+**The week plan**
+
+- `GET /api/v1/tasks/week-plan`: also `hours` (`planned`, `unestimated`, `perWeek` or null) and `lastWeekOpen` (`kind`, `id`,
+  `title`, `dreamTitle`: planned for the week before and still open; only for the present week). Each of `steps` also has
+  `dueDate`, `progressPercent`, `taskCount`, `goalId`, `dreamId` and `dreamTitle`.
+- `PATCH /api/v1/tasks/planned-week`: also `stepIds`. At least one task or step is required. An id of another person answers
+  404 like one that does not exist, and nothing is changed.
+
+**Plans in progress**
+
+- `GET /api/v1/ai/plan/drafts`: the caller's unfinished plan builder drafts, the current dream's first: `dreamId`, `dreamTitle`,
+  `currentDream`, `stage`, `newItems`, `updatedAt`. Never their content. Drafts of archived or hidden dreams are left out. It
+  works with AI off.
+
+A participant's detail for a coach has `today`, the participant's day. The time zone itself is not in it.
+
 ## Moving dates (V112)
 
 All dates are `yyyy-MM-dd`. Kinds are `DREAM`, `GOAL`, `STEP` and `TASK`. Only the signed-in person's own active records
@@ -2451,6 +2501,9 @@ Undo answers `{restored, kept}`; `kept` lists records whose date was changed aft
 - Every answer that opens or renews a session has `language`: `en`, `km`, or null when the account has none.
 - `POST /api/admin/users` takes an optional `emailLanguage` (`en`, `km`, `both`) for the invitation email; `both` when left out.
 - `POST /api/admin/users/{id}/invitation` takes an optional body with the same `emailLanguage`.
+- `POST /api/auth/reset-password/check` `{ "token" }`: public. `{ "works": true }` or `false`, never why or whose. It changes
+  nothing. 20 tries in 15 minutes from one network, then 429.
+- `GET /api/auth/sign-in-methods` also has `passwordResetMinutes`: how long a reset link works.
 
 ## Moving in the plan (V115)
 
@@ -2479,3 +2532,17 @@ archived since, or its old parent was archived or deleted, nothing is changed an
 
 **Change of behaviour:** `PUT /api/tasks/{id}` with another `stepId` and `PUT /api/goals/{id}` with another `dreamId` now put
 the item at the end of the new parent instead of keeping its old `sortOrder`. `PATCH …/reorder` sets any order.
+
+## Getting help from other people (V106)
+
+| Call | What it does |
+|---|---|
+| `POST /api/v1/communication-messages/{id}/answer` | Saves what the person answered to a sent message. Body: `answer` (`WILL_HELP`, `NOT_NOW`, `CANNOT_HELP`), optional `note`, and `followUpDate` (needed for `NOT_NOW`: after today, within a year). Returns what changed and an `undo` object. |
+| `POST /api/v1/communication-messages/{id}/answer/undo` | Takes the `undo` object back. |
+| `POST /api/v1/obstacles/{obstacleId}/helpers/{helperId}/answer` and `/undo` | The same for a person asked on an obstacle without a message. |
+| `GET /api/v1/follow-ups-due` | One line for each request; rows carry `obstacleTitle`, `askedOn`, `dueOn`. |
+| `GET /api/v1/follow-ups-due/waiting` | Every request still waiting, due or not. |
+
+- `help_status` also takes `CANNOT_HELP`. A helper carries `cannotHelp`, the number of obstacles with that status.
+- `POST /api/v1/communication-messages/{id}/sent` and `POST /api/v1/obstacles/{id}/ask-for-help` default to a follow-up
+  in 7 days; `noFollowUp: true` sends without one.

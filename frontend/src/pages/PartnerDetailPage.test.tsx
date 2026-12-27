@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/apiClient';
+import * as followUpsDueApi from '../api/followUpsDueApi';
 import * as contactLogApi from '../api/contactLogApi';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
@@ -18,6 +19,7 @@ import { currentLocation, renderPage } from '../test/render';
 import type { ContactLog, Partner, Story } from '../types/vision';
 import { PartnerDetailPage } from './PartnerDetailPage';
 
+vi.mock('../api/followUpsDueApi');
 vi.mock('../api/contactLogApi');
 vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
@@ -213,7 +215,7 @@ describe('PartnerDetailPage (FR-15.4, FR-50.3, V109)', () => {
   it('keeps the page when a part of the history cannot be loaded', async () => {
     vi.mocked(contactLogApi.listContactLogs).mockRejectedValue(new Error('Contacts are away'));
     open(aPartner());
-    expect(await screen.findByText('Contacts are away')).toBeInTheDocument();
+    expect(await screen.findByText('Could not load the contacts.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Dr\. Mentor \(/ })).toBeInTheDocument();
   });
 
@@ -306,5 +308,22 @@ describe('PartnerDetailPage (FR-15.4, FR-50.3, V109)', () => {
     await screen.findByRole('heading', { name: /Dr\. Mentor \(/ });
     expect(screen.getByText('បានកំណត់')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'ការងារដែលភ្ជាប់' })).toBeInTheDocument();
+  });
+
+  it('shows the phone as a call link, and offers They answered on a message that waits (V106)', async () => {
+    vi.mocked(followUpsDueApi.listWaitingRequests).mockResolvedValue([{ type: 'MESSAGE', recordId: 3, messageId: 3, partnerId: 1 } as never]);
+    vi.mocked(storyApi.getStory).mockResolvedValue(story({ messages: [{ id: 3, subject: 'Request for guidance', status: 'SENT', partnerId: 1, sentOn: '2026-11-13' }] }));
+    open(aPartner({ id: 1, phone: '012 345 678' }));
+    expect(await screen.findByRole('link', { name: '012 345 678' })).toHaveAttribute('href', 'tel:012345678');
+    expect(within(history()).getByRole('button', { name: 'They answered' })).toBeInTheDocument();
+  });
+
+  it('says which part did not load, and tries again (V106 FR-106-30, FR-106-31)', async () => {
+    vi.mocked(contactLogApi.listContactLogs).mockRejectedValueOnce(new Error('offline')).mockResolvedValue([]);
+    open(aPartner());
+    expect(await screen.findByText('Could not load the contacts.')).toBeInTheDocument();
+    expect(screen.queryByText('Nothing yet. Write a message or log a contact.')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Nothing yet. Write a message or log a contact.')).toBeInTheDocument();
   });
 });

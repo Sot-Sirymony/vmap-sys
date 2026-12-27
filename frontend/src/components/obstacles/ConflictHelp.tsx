@@ -77,7 +77,7 @@ export function ConflictHelp({ token, obstacleId, read, privateNote, apply }: Re
     <Box className="field-full" component="section" aria-label={tr('Help me think this through')}>
       <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
         <Button variant="secondary" disabled={busy} onClick={() => void ask()}>
-          {busy ? tr('The Dream Coach is thinking…') : tr('Help me think this through')}
+          {busy ? tr('The assistant is thinking…') : tr('Help me think this through')}
         </Button>
         {privateNote.trim() && (
           <FormControlLabel

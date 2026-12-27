@@ -22,7 +22,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
  */
 class UserScopedKeyGeneratorTest {
 
-    private final UserScopedKeyGenerator generator = new UserScopedKeyGenerator(new UserCacheEvictor(Clock.systemUTC()));
+    private final UserScopedKeyGenerator generator = new UserScopedKeyGenerator(new UserCacheEvictor(Clock.systemUTC()), Clock.systemUTC());
     private final Method method = String.class.getMethods()[0];
 
     @AfterEach

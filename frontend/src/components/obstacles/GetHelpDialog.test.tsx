@@ -129,8 +129,12 @@ describe('GetHelpDialog (BRD 39)', { timeout: 30000 }, () => {
 
     expect(await screen.findByRole('heading', { name: 'When will you follow up?' })).toBeInTheDocument();
     const due = new Date();
-    due.setDate(due.getDate() + 3);
+    due.setDate(due.getDate() + 7);
     expect(screen.getByLabelText(/Follow up on/)).toHaveValue(localDateIso(due));
+    // V106 (D-106-5): the follow-up task is offered, unticked.
+    const task = screen.getByRole('checkbox', { name: /Add a follow-up task/ });
+    expect(task).not.toBeChecked();
+    await userEvent.click(task);
     await userEvent.click(screen.getByRole('radio', { name: 'I have sent it' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save message' }));
 

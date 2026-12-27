@@ -241,6 +241,7 @@ public class AuthService {
                 tokens.expiresInSeconds(),
                 deviceToken,
                 user.getSidebarHidden(),
+                user.getTimeZone(),
                 user.getLanguage()
         );
     }

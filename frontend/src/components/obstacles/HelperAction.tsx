@@ -15,6 +15,7 @@ import { Button } from '../common/Button';
 import { Input } from '../common/Input';
 import { Modal } from '../common/Modal';
 import { PlaceLink } from '../in-place/PlaceLink';
+import { personNow } from '../../utils/localDate';
 
 type ActionKind = HelperAction['kind'];
 
@@ -43,7 +44,7 @@ function priorityFor(severity?: Severity | null): Priority {
 }
 
 function inDays(days: number): string {
-  const date = new Date();
+  const date = personNow();
   date.setDate(date.getDate() + days);
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }

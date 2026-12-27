@@ -60,7 +60,7 @@ public class PlanDraftCheckService {
     private final PlanRuleService ruleService;
     private final PlanAccuracyService accuracy;
     private final TransactionTemplate transactions;
-    private final Clock clock;
+    private final Clock personClock;
 
     /**
      * PB-FR-28: rule issues always; AI issues when AI is available. V31 DC-FR-04:
@@ -69,7 +69,7 @@ public class PlanDraftCheckService {
     public DraftCheck check(Long dreamId, String language, boolean rulesOnly) {
         AppUser user = lookup.currentUser();
         PlanDraftContent content = drafts.stored(dreamId);
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         Rules rules = transactions.execute(status -> rules(user, dreamId, content, today));
         // V31 DC-FR-64: counts for the accuracy metrics; never text.
         accuracy.recordCheck(user.getId(), dreamId, drafts.sessionKey(dreamId).orElse(null), rules.report());
@@ -134,7 +134,7 @@ public class PlanDraftCheckService {
      */
     @Transactional(readOnly = true)
     public List<DraftIssue> ruleIssues(Long dreamId, PlanDraftContent content) {
-        return rules(lookup.currentUser(), dreamId, content, LocalDate.now(clock)).issues();
+        return rules(lookup.currentUser(), dreamId, content, LocalDate.now(personClock)).issues();
     }
 
     private Rules rules(AppUser user, Long dreamId, PlanDraftContent content, LocalDate today) {
@@ -180,7 +180,7 @@ public class PlanDraftCheckService {
         PlanDraftContent content = drafts.stored(dreamId);
         String apiKey = accessService.requireAvailable(user);
         sessionGuard.use(user.getId(), dreamId); // PB-NFR-03
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         DraftGoal goal = null;
         DraftStep step = null;
         for (DraftGoal candidate : goals(content)) {

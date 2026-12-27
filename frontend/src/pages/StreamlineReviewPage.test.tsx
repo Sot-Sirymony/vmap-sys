@@ -145,8 +145,8 @@ describe('StreamlineReviewPage (BRD 27)', () => {
     vi.mocked(api.getStreamlineReview).mockResolvedValue(review());
     renderReview();
 
-    expect(await screen.findByTestId('ai-unavailable')).toHaveTextContent("This month's AI budget is used up");
-    expect(screen.queryByRole('button', { name: 'Suggest for this stage' })).not.toBeInTheDocument();
+    expect(await screen.findByTestId('ai-state')).toHaveTextContent('AI is used up for this month. It comes back on');
+    expect(screen.queryByRole('button', { name: /Ask AI for this stage/ })).not.toBeInTheDocument();
   });
 
   it('applies an AI suggestion only when the user chooses to (D-27-9)', async () => {
@@ -159,10 +159,11 @@ describe('StreamlineReviewPage (BRD 27)', () => {
     vi.mocked(api.deleteStreamlineItem).mockResolvedValue(atStage2);
     renderReview();
 
-    // V30 D-30-5: the suggestions load by themselves; nothing is applied until the user chooses.
-    // V46 (FR-46-10, AC-46-13): the panel is one line above the items until the user opens it.
-    expect(await screen.findByText('1 suggestion for this stage')).toBeInTheDocument();
+    // V113 (FR-113-21): the closed line says what a press costs, and no request is sent before it.
+    expect((await screen.findAllByText('Ask AI for this stage · uses 1 request')).length).toBeGreaterThan(0);
+    expect(api.suggestStreamline).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Show' }));
+    await user.click(await screen.findByRole('button', { name: 'Ask AI for this stage · uses 1 request' }));
     const card = await screen.findByTestId('ai-suggestion');
     expect(api.deleteStreamlineItem).not.toHaveBeenCalled();
     await user.click(within(card).getByRole('button', { name: 'Apply' }));

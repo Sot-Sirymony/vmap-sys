@@ -34,3 +34,12 @@ For the acceptance criteria in [BRD 115](BRD%20Sprint%202/BRD_VMS_v115.md). Buil
 | On a task press an obstacle, then the step in its window | The obstacle opens, then the step, in the same drawer (AC-115-09) | ☐ |
 | In the drawer of a step add three tasks | The drawer is still open and lists them (AC-115-11) | ☐ |
 | Type in a description, press **Next**, then **Previous** | The text is offered again (AC-115-14) | ☐ |
+
+## Percentages
+
+| Do this | Expect | Pass |
+|---|---|---|
+| Press the percentage of a dream with three goals, one without steps | Its goals with their percentages, the rule in one sentence, "No steps yet: counts as 0%", and **Add a step** (AC-115-12) | ☐ |
+| Type 80 for a goal that is worked out as 45% | "Typed by you: 80%. Worked out from its steps: 45%", and **Use 45%** goes back (AC-115-13) | ☐ |
+| Archive one goal of the dream and press its percentage | The archived goal is not in the list, and one line says it does not count | ☐ |
+| Do the first line on a phone | One tap is enough | ☐ |

@@ -24,13 +24,16 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.jspecify.annotations.Nullable;
 
 @Getter
 @Setter
@@ -120,7 +123,7 @@ public class AppUser extends BaseAuditableEntity {
     @Builder.Default
     private boolean startOnToday = true;
 
-    /** V66 (BR-01): the user's own time zone, which decides "today" for the Daily Log. */
+    /** V66 (BR-01), V111 (BR-111-1): the person's time zone. It decides which day it is everywhere. */
     @Column(name = "time_zone", length = 60)
     private String timeZone;
 
@@ -393,6 +396,34 @@ public class AppUser extends BaseAuditableEntity {
     public boolean isAnyReminderOn() {
         return remindersEnabled || reminderMorning || reminderEvening || reminderWeeklyReview || reminderPlanWeek
                 || reportReminder != com.visionmapping.entity.enums.ReportReminder.NONE;
+    }
+
+    /**
+     * V111 (FR-111-01): one time zone for the person. The reminder zone follows it,
+     * so older clients and the reminder job go on reading the same value.
+     */
+    public void setTimeZone(String zone) {
+        this.timeZone = zone;
+        this.reminderTimeZone = zone;
+    }
+
+    /** V111: kept for older callers; it is the same one zone. */
+    public void setReminderTimeZone(String zone) {
+        setTimeZone(zone);
+    }
+
+    /** The person's time zone, or the fallback when none is saved or Java does not know it. */
+    @Nullable
+    public ZoneId zoneOr(@Nullable ZoneId fallback) {
+        String saved = timeZone != null && !timeZone.isBlank() ? timeZone : reminderTimeZone;
+        if (saved == null || saved.isBlank()) {
+            return fallback;
+        }
+        try {
+            return ZoneId.of(saved);
+        } catch (DateTimeException unknown) {
+            return fallback;
+        }
     }
 
     /** Where this person's reminder emails go: the address they chose, or their login email. */

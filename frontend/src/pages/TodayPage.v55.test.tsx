@@ -35,8 +35,8 @@ vi.mock('../api/cohortApi', () => ({ listMyCoachComments: vi.fn() }));
 vi.mock('../api/blockApi', () => ({ markBlocked: vi.fn() }));
 vi.mock('../api/obstacleApi', () => ({ getObstacle: vi.fn() }));
 vi.mock('../api/reviewApi', () => ({ createReview: vi.fn(), getReview: vi.fn(), updateReview: vi.fn() }));
-vi.mock('../components/obstacles/GetHelpDialog', () => ({
-  GetHelpDialog: ({ obstacle }: { obstacle: { title: string } }) => <div data-testid="get-help">Get help for {obstacle.title}</div>,
+vi.mock('../components/obstacles/GetHelpWindow', () => ({
+  GetHelpWindow: ({ obstacle }: { obstacle: { title: string } }) => <div data-testid="get-help">Get help for {obstacle.title}</div>,
 }));
 vi.mock('../components/ai/NextStepCard', () => ({ NextStepCard: () => null }));
 vi.mock('../components/ai/SlippingStepsCard', () => ({ SlippingStepsCard: () => null }));
@@ -246,6 +246,7 @@ describe('TodayPage (V55)', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Move some' });
     const rows = within(dialog).getAllByRole('listitem');
     expect(rows[0]).toHaveTextContent('Sort receipts');
+    vi.mocked(getDailyPlan).mockResolvedValue(plan({ late: [] }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Move Sort receipts to tomorrow' }));
     await waitFor(() => expect(updateTask).toHaveBeenCalledWith('token', 8, expect.objectContaining({ dueDate: addDaysIso(TODAY, 1) })));
     await waitFor(() => expect(load).toHaveTextContent('About 4 h planned today'));

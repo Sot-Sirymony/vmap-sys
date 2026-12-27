@@ -156,12 +156,12 @@ describe('Build my plan, V76 tasks', () => {
   it('asks for tasks one step at a time, and stops with the message at the limit (FR-76-26, AC-76-07)', async () => {
     let answer: (value: unknown) => void = () => undefined;
     vi.mocked(suggestDraftStepTasks).mockImplementationOnce(() => new Promise((resolve) => { answer = resolve as never; }))
-      .mockRejectedValueOnce(new Error('You have reached the limit for this session.'));
+      .mockRejectedValueOnce(new Error('AI is busy'));
     render(<Harness aiReady initial={draft({ complex: true }, { complex: true }, { complex: true })} />);
-    await click('Suggest tasks for 3 steps without tasks');
+    await click('Suggest tasks for 3 steps without tasks · uses up to 3 requests');
     expect(screen.getByText('1 of 3 steps')).toBeInTheDocument();
     await act(async () => answer({ requestId: 1, tasks: [{ title: 'Ask', owner: 'Me', priority: 'LOW' }] }));
-    expect(await screen.findByText('You have reached the limit for this session.')).toBeInTheDocument();
+    expect(await screen.findByText('AI could not answer. Nothing in your plan changed.')).toBeInTheDocument();
     expect(suggestDraftStepTasks).toHaveBeenCalledTimes(2);
     expect(current().goals[0].steps.map((item) => item.tasks.length)).toEqual([1, 0, 0]);
   });
@@ -170,7 +170,7 @@ describe('Build my plan, V76 tasks', () => {
     let answer: (value: unknown) => void = () => undefined;
     vi.mocked(suggestDraftStepTasks).mockImplementation(() => new Promise((resolve) => { answer = resolve as never; }));
     render(<Harness aiReady initial={draft({ complex: true }, { complex: true })} />);
-    await click('Suggest tasks for 2 steps without tasks');
+    await click('Suggest tasks for 2 steps without tasks · uses up to 2 requests');
     await click('Cancel');
     await act(async () => answer({ requestId: 1, tasks: [{ title: 'Late', owner: 'Me', priority: 'LOW' }] }));
     expect(current().goals[0].steps.flatMap((item) => item.tasks)).toEqual([]);

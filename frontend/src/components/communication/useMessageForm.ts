@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import type { CommunicationMessage, CommunicationMessageRequest, CommunicationStatus, NewMessageDraft, Partner } from '../../types/vision';
 import { generateMessageBody, type MessageTone } from '../../utils/communicationMessageGenerator';
+import { useMessageLanguage } from '../../hooks/useMessageLanguage';
+import { translate, type Language } from '../../i18n/translate';
 
 /** The message's text fields, by their stored names. */
 export const MESSAGE_TEXT_FIELDS = [
@@ -51,6 +53,8 @@ export function suggestedSubject(request: string): string {
 export function useMessageForm(partners: Partner[]) {
   const [values, setValues] = useState<MessageText>(EMPTY);
   const [status, setStatus] = useState<CommunicationStatus>('DRAFT');
+  // V106 (FR-106-16): a sent message has a follow-up date unless this is chosen.
+  const [noFollowUp, setNoFollowUp] = useState(false);
   // FR-54.3: not stored; chosen before the message is written.
   const [tone, setTone] = useState<MessageTone>('DEFAULT');
   const [subjectByHand, setSubjectByHand] = useState(false);
@@ -58,9 +62,12 @@ export function useMessageForm(partners: Partner[]) {
 
   const partner = partners.find((item) => String(item.id) === values.partnerId) ?? null;
 
-  function bodyFrom(next: MessageText, nextTone: MessageTone = tone): string {
+  // V106 (FR-106-33): the message's own language.
+  const { language, choose } = useMessageLanguage();
+
+  function bodyFrom(next: MessageText, nextTone: MessageTone = tone, inLanguage = language): string {
     return generateMessageBody({
-      recipient: next.audience || partners.find((item) => String(item.id) === next.partnerId)?.name || 'there',
+      recipient: next.audience || partners.find((item) => String(item.id) === next.partnerId)?.name || translate(inLanguage, 'there'),
       hook: next.hook,
       purpose: next.purpose,
       problem: next.problem,
@@ -72,7 +79,7 @@ export function useMessageForm(partners: Partner[]) {
       expectedOutcome: next.expectedOutcome,
       benefitToPartner: next.benefitToPartner,
       callToAction: next.callToAction,
-    }, nextTone);
+    }, nextTone, inLanguage);
   }
 
   /** Sets one field; the suggested subject and the written body follow the answers until typed over. */
@@ -102,6 +109,14 @@ export function useMessageForm(partners: Partner[]) {
   }
 
   /** "Generate message": writes the body from the answers again, over any hand edits (FR-17.3, FR-52.2). */
+  async function chooseLanguage(next: Language, rewrite: boolean) {
+    await choose(next);
+    if (rewrite && values.request.trim()) {
+      setValues((current) => ({ ...current, messageBody: bodyFrom(current, tone, next) }));
+      setBodyByHand(false);
+    }
+  }
+
   function regenerate() {
     setValues((current) => ({ ...current, messageBody: bodyFrom(current) }));
     setBodyByHand(false);
@@ -115,6 +130,7 @@ export function useMessageForm(partners: Partner[]) {
   }
 
   function load(message: CommunicationMessage) {
+    setNoFollowUp(message.noFollowUp ?? false);
     replace({
       ...EMPTY,
       ...Object.fromEntries(MESSAGE_TEXT_FIELDS.map((field) => [field, text(message[field as keyof CommunicationMessage] as string | number | null)])),
@@ -124,6 +140,7 @@ export function useMessageForm(partners: Partner[]) {
   function reset() {
     replace(EMPTY);
     setTone('DEFAULT');
+    setNoFollowUp(false);
   }
 
   /** Keeps the partner and links for "Save and add another"; clears what was written. */
@@ -180,7 +197,8 @@ export function useMessageForm(partners: Partner[]) {
       callToAction: values.callToAction,
       messageBody: values.messageBody,
       status,
-      followUpDate: values.followUpDate || undefined,
+      followUpDate: noFollowUp ? undefined : values.followUpDate || undefined,
+      noFollowUp,
       relatedObstacleId: optionalNumber(values.relatedObstacleId) ?? null,
       relatedHelperId: optionalNumber(values.relatedHelperId) ?? null,
       theirLoss: values.theirLoss,
@@ -209,7 +227,8 @@ export function useMessageForm(partners: Partner[]) {
   }
 
   /** V98 (FR-98-13): what an unfinished message keeps for this tab. */
-  const kept = useMemo(() => ({ values, status, tone, subjectByHand, bodyByHand }), [values, status, tone, subjectByHand, bodyByHand]);
+  const kept = useMemo(() => ({ values, status, tone, subjectByHand, bodyByHand, noFollowUp }),
+    [values, status, tone, subjectByHand, bodyByHand, noFollowUp]);
 
   function restoreKept(draft: typeof kept) {
     setValues({ ...EMPTY, ...draft.values });
@@ -217,10 +236,11 @@ export function useMessageForm(partners: Partner[]) {
     setTone(draft.tone);
     setSubjectByHand(draft.subjectByHand);
     setBodyByHand(draft.bodyByHand);
+    setNoFollowUp(draft.noFollowUp ?? false);
   }
 
   return {
-    kept, restoreKept, values, set, status, setStatus, tone, chooseTone, regenerate, partner,
+    kept, restoreKept, values, set, status, setStatus, noFollowUp, setNoFollowUp, language, chooseLanguage, bodyByHand, tone, chooseTone, regenerate, partner,
     load, reset, clearWriting, fillDraft, fillFrom, toRequest, read, apply,
   };
 }

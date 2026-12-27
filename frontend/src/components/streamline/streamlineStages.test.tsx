@@ -11,7 +11,7 @@ vi.mock('../../api/streamlineApi');
 
 const { getAiStatus } = await import('../../api/aiApi');
 const streamlineApi = await import('../../api/streamlineApi');
-const { StreamlineSuggestionsPanel, aiUnavailableMessage } = await import('./StreamlineSuggestionsPanel');
+const { StreamlineSuggestionsPanel } = await import('./StreamlineSuggestionsPanel');
 
 // V32 D-32-1: no saved suggestions unless a test says so.
 beforeEach(() => {
@@ -179,13 +179,6 @@ describe('Streamline labels', () => {
 describe('Streamline AI suggestions (SR-FR-14, D-27-9)', () => {
   beforeEach(() => sessionStorage.clear());
 
-  it('names the reason for every unavailable state', () => {
-    expect(aiUnavailableMessage('NO_CONSENT')).toContain('AI consent');
-    expect(aiUnavailableMessage('DAILY_LIMIT')).toContain("today's AI requests");
-    expect(aiUnavailableMessage('BUDGET_REACHED')).toContain("month's AI budget");
-    expect(aiUnavailableMessage('OFF')).toContain('switched off');
-  });
-
   it('applies each kind of suggestion through the normal actions, and dismisses questions', async () => {
     const user = userEvent.setup();
     vi.mocked(getAiStatus).mockResolvedValue({ available: true, reason: 'OK', consentGiven: true, dailyLimit: 20, messagesLeftToday: 20 });
@@ -206,7 +199,8 @@ describe('Streamline AI suggestions (SR-FR-14, D-27-9)', () => {
     const act = actions();
     renderPage(<StreamlineSuggestionsPanel token="token" review={review([task, other])} stage={2} actions={act} onReview={vi.fn()} />);
 
-    // V30 D-30-5: the suggestions load by themselves.
+    // V113 (D-113-4): the request is sent only on a press.
+    await user.click(await screen.findByRole('button', { name: 'Ask AI for this stage · uses 1 request' }));
     await waitFor(() => expect(screen.getAllByTestId('ai-suggestion')).toHaveLength(9));
     await user.click(screen.getByRole('button', { name: 'Got it' }));
     while (screen.queryAllByRole('button', { name: 'Apply' }).length > 0) {
@@ -223,15 +217,16 @@ describe('Streamline AI suggestions (SR-FR-14, D-27-9)', () => {
     expect(screen.queryAllByTestId('ai-suggestion')).toHaveLength(0);
   });
 
-  it('shows the server reason when a request fails, and an empty answer plainly', async () => {
+  it('says nothing changed when a request fails, with Try again, and an empty answer plainly', async () => {
     const user = userEvent.setup();
     vi.mocked(getAiStatus).mockResolvedValue({ available: true, reason: 'OK', consentGiven: true, dailyLimit: 20, messagesLeftToday: 20 });
     vi.mocked(streamlineApi.suggestStreamline).mockRejectedValueOnce(new Error('AI help is temporarily unavailable.'))
       .mockResolvedValueOnce({ requestId: 2, stage: 1, suggestions: [] });
     renderPage(<StreamlineSuggestionsPanel token="token" review={review([item({})])} stage={1} actions={actions()} onReview={vi.fn()} />);
 
-    expect(await screen.findByText('AI help is temporarily unavailable.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Suggest again' }));
+    await user.click(await screen.findByRole('button', { name: 'Ask AI for this stage · uses 1 request' }));
+    expect(await screen.findByText('AI could not answer. Nothing in your plan changed.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('No suggestions for this stage.')).toBeInTheDocument();
   });
 });
@@ -244,16 +239,20 @@ describe('Streamline AI suggestions, V30 (BRD 30)', () => {
 
   const base = { detail: 'Detail', reason: 'Reason', targetItemId: null, verdict: null, lever: null, cadence: null, title: 'x' } as const;
 
-  it('loads suggestions once per review and stage in the session; Suggest again asks again (D-30-5)', async () => {
+  it('asks only on a press, and Suggest again asks again (V113 FR-113-21)', async () => {
     const user = userEvent.setup();
     vi.mocked(streamlineApi.suggestStreamline).mockResolvedValue({ requestId: 1, stage: 2, suggestions: [] });
     const { unmount } = renderPage(<StreamlineSuggestionsPanel token="token" review={review([item({})])} stage={2} actions={actions()} onReview={vi.fn()} />);
+    await user.click(await screen.findByRole('button', { name: 'Ask AI for this stage · uses 1 request' }));
     await waitFor(() => expect(streamlineApi.suggestStreamline).toHaveBeenCalledTimes(1));
     unmount();
 
     renderPage(<StreamlineSuggestionsPanel token="token" review={review([item({})])} stage={2} actions={actions()} onReview={vi.fn()} />);
+    // Nothing was saved, so a new visit asks again only on a press.
+    expect(streamlineApi.suggestStreamline).toHaveBeenCalledTimes(1);
+    await user.click(await screen.findByRole('button', { name: 'Ask AI for this stage · uses 1 request' }));
     await user.click(await screen.findByRole('button', { name: 'Suggest again' }));
-    expect(streamlineApi.suggestStreamline).toHaveBeenCalledTimes(2);
+    expect(streamlineApi.suggestStreamline).toHaveBeenCalledTimes(3);
   });
 
   it('applies the ticked cards as one batch, in order, then all the rest (D-30-6, D-32-4)', async () => {
@@ -269,6 +268,7 @@ describe('Streamline AI suggestions, V30 (BRD 30)', () => {
     vi.mocked(streamlineApi.applyStreamlineBatch).mockResolvedValue({ batchId: 7, applied: 2, total: 2, failedAtPosition: null, error: null, review: updated });
     const onReview = vi.fn();
     renderPage(<StreamlineSuggestionsPanel token="token" review={review([task])} stage={5} actions={actions()} onReview={onReview} />);
+    await user.click(await screen.findByRole('button', { name: 'Ask AI for this stage · uses 1 request' }));
 
     // A question has nothing to apply, so it has no tick box.
     await screen.findAllByTestId('ai-suggestion');
@@ -299,6 +299,7 @@ describe('Streamline AI suggestions, V30 (BRD 30)', () => {
     vi.mocked(streamlineApi.applyStreamlineBatch).mockResolvedValue({ batchId: 8, applied: 1, total: 3, failedAtPosition: 2,
       error: 'Restore this task before making it repeat.', review: review([task]) });
     renderPage(<StreamlineSuggestionsPanel token="token" review={review([task])} stage={5} actions={actions()} onReview={vi.fn()} />);
+    await user.click(await screen.findByRole('button', { name: 'Ask AI for this stage · uses 1 request' }));
 
     await user.click(await screen.findByRole('button', { name: 'Apply all' }));
     expect(await screen.findByText(/Applied 1 of 3. The rest were not applied. Restore this task before making it repeat./)).toBeInTheDocument();
@@ -319,6 +320,7 @@ describe('Streamline AI suggestions, V30 (BRD 30)', () => {
     ] });
     const act = actions();
     renderPage(<StreamlineSuggestionsPanel token="token" review={review([task])} stage={1} actions={act} onReview={vi.fn()} />);
+    await user.click(await screen.findByRole('button', { name: 'Ask AI for this stage · uses 1 request' }));
 
     const owner = await screen.findByRole('textbox', { name: 'Asked for by (a role)' });
     await user.clear(owner);
@@ -337,6 +339,7 @@ describe('Streamline AI suggestions, V30 (BRD 30)', () => {
     ] });
     const act = actions();
     renderPage(<StreamlineSuggestionsPanel token="token" review={review([task])} stage={3} actions={act} onReview={vi.fn()} />);
+    await user.click(await screen.findByRole('button', { name: 'Ask AI for this stage · uses 1 request' }));
 
     const title = await screen.findByRole('textbox', { name: 'New title' });
     await user.clear(title);
@@ -372,12 +375,13 @@ describe('Streamline saved suggestions, V32 (BRD 32 phase 1)', () => {
     expect(streamlineApi.suggestStreamline).not.toHaveBeenCalled();
   });
 
-  it('asks the AI by itself when nothing saved still fits (D-30-5 kept)', async () => {
+  it('sends no request by itself when nothing is saved (V113 D-113-4, AC-113-14)', async () => {
     vi.mocked(getAiStatus).mockResolvedValue({ available: true, reason: 'OK', consentGiven: true, dailyLimit: 20, messagesLeftToday: 20 });
     vi.mocked(streamlineApi.suggestStreamline).mockResolvedValue({ requestId: 1, stage: 2, suggestions: [] });
     renderPage(<StreamlineSuggestionsPanel token="token" review={review([item({})])} stage={2} actions={actions()} onReview={vi.fn()} />);
 
-    await waitFor(() => expect(streamlineApi.suggestStreamline).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('button', { name: 'Ask AI for this stage · uses 1 request' })).toBeInTheDocument();
+    expect(streamlineApi.suggestStreamline).not.toHaveBeenCalled();
     expect(screen.queryByTestId('suggested-on')).not.toBeInTheDocument();
   });
 
@@ -389,8 +393,8 @@ describe('Streamline saved suggestions, V32 (BRD 32 phase 1)', () => {
     renderPage(<StreamlineSuggestionsPanel token="token" review={review([item({})])} stage={2} actions={act} onReview={vi.fn()} />);
 
     await waitFor(() => expect(screen.getAllByTestId('ai-suggestion')).toHaveLength(2));
-    expect(screen.getByTestId('ai-unavailable')).toHaveTextContent('These saved suggestions can still be applied.');
-    expect(screen.getByRole('button', { name: 'Suggest again' })).toBeDisabled();
+    expect(screen.getByTestId('ai-state')).toHaveTextContent("You have used today's AI requests. They come back tomorrow.");
+    expect(screen.queryByRole('button', { name: 'Suggest again' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Apply' }));
     expect(act.updateItem).toHaveBeenCalledWith(2, { keep: true });
     expect(streamlineApi.suggestStreamline).not.toHaveBeenCalled();
@@ -411,7 +415,7 @@ describe('Streamline saved suggestions, V32 (BRD 32 phase 1)', () => {
     vi.mocked(getAiStatus).mockResolvedValue({ available: false, reason: 'NO_CONSENT', consentGiven: false, dailyLimit: 20, messagesLeftToday: 20 });
     renderPage(<StreamlineSuggestionsPanel token="token" review={review([item({})])} stage={2} actions={actions()} onReview={vi.fn()} />);
 
-    expect(await screen.findByTestId('ai-unavailable')).toHaveTextContent('AI consent');
+    expect(await screen.findByTestId('ai-state')).toHaveTextContent('AI can suggest here if you allow it.');
     expect(screen.queryByRole('button', { name: 'Suggest again' })).not.toBeInTheDocument();
   });
 });
@@ -436,6 +440,7 @@ describe('Streamline batch undo, V32 (BRD 32 phase 2)', () => {
     vi.mocked(streamlineApi.undoStreamlineBatch).mockResolvedValue({ undone: 1, skipped: [{ code: 'S-014', reason: 'Changed since, left as it is' }], review: restored });
     const onReview = vi.fn();
     renderPage(<StreamlineSuggestionsPanel token="token" review={review([task])} stage={5} actions={actions()} onReview={onReview} />);
+    await user.click(await screen.findByRole('button', { name: 'Ask AI for this stage · uses 1 request' }));
 
     await user.click(await screen.findByRole('button', { name: 'Apply all' }));
     await user.click(await screen.findByRole('button', { name: 'Undo' }));
@@ -456,6 +461,7 @@ describe('Streamline batch undo, V32 (BRD 32 phase 2)', () => {
     ] });
     vi.mocked(streamlineApi.applyStreamlineBatch).mockResolvedValue({ batchId: 3, applied: 2, total: 2, failedAtPosition: null, error: null, review: review([task]) });
     renderPage(<StreamlineSuggestionsPanel token="token" review={review([task], { currentStage: 4 })} stage={4} actions={actions()} onReview={vi.fn()} />);
+    await user.click(await screen.findByRole('button', { name: 'Ask AI for this stage · uses 1 request' }));
 
     await user.click(await screen.findByRole('button', { name: 'Apply all' }));
     await waitFor(() => expect(streamlineApi.applyStreamlineBatch).toHaveBeenCalledWith('token', 9, 4, [
@@ -503,7 +509,7 @@ describe('Draft all stages, V32 (BRD 32 phase 3)', () => {
     const user = userEvent.setup();
     vi.mocked(streamlineApi.draftAllStreamline).mockResolvedValue({ requestId: 5, stages: [stage2, stage3] });
     renderPage(<StreamlineSuggestionsPanel token="token" review={review([item({})], { currentStage: 2 })} stage={2} actions={actions()} onReview={vi.fn()} />);
-    await waitFor(() => expect(streamlineApi.suggestStreamline).toHaveBeenCalled());
+    await screen.findByRole('button', { name: 'Draft all stages' });
 
     vi.mocked(streamlineApi.getStreamlineDrafts).mockResolvedValue({ canDraftAll: true, unavailableReason: null, stages: [
       { stage: 2, preview: false, suggestions: stage2 },
@@ -540,7 +546,7 @@ describe('Draft all stages, V32 (BRD 32 phase 3)', () => {
   it('offers no Draft all on the last stage', async () => {
     renderPage(<StreamlineSuggestionsPanel token="token" review={review([item({})])} stage={5} actions={actions()} onReview={vi.fn()} />);
 
-    await screen.findByRole('button', { name: /Suggest/ });
+    await screen.findByRole('button', { name: 'Ask AI for this stage · uses 1 request' });
     await waitFor(() => expect(streamlineApi.getStreamlineDrafts).toHaveBeenCalled());
     expect(screen.queryByRole('button', { name: 'Draft all stages' })).not.toBeInTheDocument();
   });

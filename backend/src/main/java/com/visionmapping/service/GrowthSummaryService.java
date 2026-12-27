@@ -427,9 +427,14 @@ public class GrowthSummaryService {
                 new SetupItem("chainFullCheck", !chainFullCheckRepository.findByUser_Id(userId).isEmpty(), "/assessment"),
                 new SetupItem("dream", current != null && current.getWhyImportant() != null && !current.getWhyImportant().isBlank(),
                         "/dreams"),
-                new SetupItem("goals", !goals.isEmpty(), current == null ? "/dreams" : "/goals"),
-                new SetupItem("steps", steps, "/steps"),
+                new SetupItem("goals", !goals.isEmpty(), stageLink(current, "GOALS", "/dreams")),
+                new SetupItem("steps", steps, stageLink(current, "STEPS", "/steps")),
                 new SetupItem("focusChainPlan", focusPlan, "/chain-plans"));
         return new SetupChecklistResponse(items, (int) items.stream().filter(SetupItem::done).count());
+    }
+
+    /** V113 (FR-113-06): goals and steps are added at their stage of Build my plan; without a current dream, the page as before. */
+    private static String stageLink(@org.jspecify.annotations.Nullable Dream current, String stage, String without) {
+        return current == null ? without : "/dreams/" + current.getId() + "/build?stage=" + stage;
     }
 }

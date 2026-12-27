@@ -82,6 +82,8 @@ class AccessControlSweepTests {
             "POST /api/auth/logout",
             "POST /api/auth/forgot-password",
             "POST /api/auth/reset-password",
+            // V114: says only whether a reset link still works.
+            "POST /api/auth/reset-password/check",
             // V23: an invited person has no token yet; the invitation link is their credential.
             "POST /api/auth/invitation/check",
             "POST /api/auth/invitation/accept",
@@ -706,6 +708,7 @@ class AccessControlSweepTests {
             case "optionId" -> ownerIds.get("streamline-options");
             case "reviewId" -> ownerIds.get("reviews");
             case "helperId" -> ownerIds.get("helpers");
+            case "obstacleId" -> ownerIds.get("obstacles");
             // V51 FR-51-04: a report series is named after its first report.
             case "seriesId" -> ownerIds.get("reports/saved");
             case "callId" -> ownerIds.get("assistant-calls");
@@ -746,6 +749,15 @@ class AccessControlSweepTests {
                 case "issue-reports", "inner-blockers" -> "RESOLVED";
                 default -> "IN_PROGRESS";
             }));
+        }
+        // V106: an answer, and its Undo, for another person's request. The Undo names the ids in the path.
+        if (pattern.endsWith("/answer")) {
+            return json(Map.of("answer", "WILL_HELP"));
+        }
+        if (pattern.endsWith("/answer/undo")) {
+            return json(pattern.startsWith("/api/obstacles/")
+                    ? Map.of("answer", "WILL_HELP", "obstacleId", ownerIds.get("obstacles"), "helperId", ownerIds.get("helpers"))
+                    : Map.of("answer", "WILL_HELP", "messageId", ownerIds.get("communication-messages")));
         }
         // V102.1: showing or hiding another person's record.
         if (pattern.endsWith("/visibility")) {
@@ -814,6 +826,10 @@ class AccessControlSweepTests {
         }
         if (pattern.equals("/api/ai/plan/drafts/{dreamId}") && route.method() == HttpMethod.PUT) {
             return json(Map.of("stage", "GOALS", "content", Map.of("goals", List.of())));
+        }
+        // V113 (FR-113-07): Undo after Discard draft.
+        if (pattern.equals("/api/ai/plan/drafts/{dreamId}/restore")) {
+            return json(Map.of("draft", Map.of("stage", "GOALS", "content", Map.of("goals", List.of())), "aiRequestsUsed", 3));
         }
         if (pattern.endsWith("/clarified-field")) {
             return json(Map.of("field", "WHY_IMPORTANT", "value", "Someone else's answer"));

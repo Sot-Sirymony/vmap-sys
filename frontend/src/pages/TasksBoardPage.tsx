@@ -69,9 +69,9 @@ import { listChecklistCounts } from '../api/checklistApi';
 import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { useUrlFlag } from '../hooks/useUrlFilter';
 import type { ChecklistCount, Dream, Goal, IdealPartnerProfile, Priority, TaskItem, TaskItemRequest, VisionArea, VisionStep, WorkStatus } from '../types/vision';
-import { nudgeAfterTaskComplete } from '../utils/completionNudge';
+import { nudgeAfterStepComplete, nudgeAfterTaskComplete } from '../utils/completionNudge';
 import { taskRequest } from '../utils/entityRequests';
-import { localDateIso } from '../utils/localDate';
+import { localDateIso, personNow } from '../utils/localDate';
 import { isOverdue } from '../utils/overdue';
 import { priorityLabels, workStatusLabels } from '../utils/enumLabels';
 import { idOf, isDate, isFlag, isLetter, isText, oneOf } from '../utils/listFilters';
@@ -79,7 +79,7 @@ import { matchesSearch } from '../utils/search';
 import { priorityRank, workStatusRank, letterRankFilterOptions } from '../utils/sortRank';
 import { canBreakDown, isRepeatedlyBlocked, leavesBlocked } from '../utils/taskBreakdown';
 import { BreakDownDialog } from '../components/coaching/BreakDownDialog';
-import { GetHelpDialog } from '../components/obstacles/GetHelpDialog';
+import { GetHelpWindow } from '../components/obstacles/GetHelpWindow';
 import { STUCK_ACTIONS } from '../utils/terms';
 import { WhatChangedDialog } from '../components/coaching/WhatChangedDialog';
 import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
@@ -224,7 +224,7 @@ export function TasksBoardPage() {
   }
 
   function applyDueThisWeek() {
-    const today = new Date();
+    const today = personNow();
     const end = new Date(today);
     end.setDate(today.getDate() + 7);
     list.setFilters({ dueFrom: localDateIso(today), dueTo: localDateIso(end) });
@@ -813,7 +813,7 @@ export function TasksBoardPage() {
             { key: 'blocked', label: 'blocked', count: crud.items.filter((task) => task.status === 'BLOCKED').length, tone: 'blocked', active: filterStatus === 'BLOCKED', onClick: () => list.toggleFilter('status', 'BLOCKED') },
             { key: 'completed', label: 'completed', count: crud.items.filter((task) => task.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => list.toggleFilter('status', 'COMPLETED') },
             { key: 'preset-mine', label: tr('· My overdue'), count: crud.items.filter((task) => task.owner === (user?.fullName ?? '') && isOverdue(task.dueDate, task.status)).length, active: Boolean(filterOwner && filterOverdueOnly), onClick: applyMyOverdue },
-            { key: 'preset-week', label: tr('· Due this week'), count: crud.items.filter((task) => { const d = new Date(`${task.dueDate}T00:00:00`); const now = new Date(); const end = new Date(now); end.setDate(now.getDate() + 7); return d >= new Date(now.getFullYear(), now.getMonth(), now.getDate()) && d <= end && task.status !== 'COMPLETED'; }).length, active: Boolean(filterDueFrom && filterDueTo), onClick: applyDueThisWeek },
+            { key: 'preset-week', label: tr('· Due this week'), count: crud.items.filter((task) => { const d = new Date(`${task.dueDate}T00:00:00`); const now = personNow(); const end = new Date(now); end.setDate(now.getDate() + 7); return d >= new Date(now.getFullYear(), now.getMonth(), now.getDate()) && d <= end && task.status !== 'COMPLETED'; }).length, active: Boolean(filterDueFrom && filterDueTo), onClick: applyDueThisWeek },
           ]}
         />
       )}
@@ -886,9 +886,16 @@ export function TasksBoardPage() {
       {weekView && token && (
         <WeekPlanView
           token={token}
-          onOpen={(id) => recordDrawer.open(id)}
+          onOpen={(kind, id) => recordDrawer.openRecord(kind === 'STEP' ? 'step' : 'task', id)}
           onChanged={() => void crud.reload()}
-          onCompleted={(id) => nudgeAfterTaskComplete({
+          onCompleted={(kind, id) => (kind === 'STEP' ? nudgeAfterStepComplete({
+            token,
+            completedStepId: id,
+            steps,
+            goals,
+            showToast,
+            onApplied: () => void crud.reload(),
+          }) : nudgeAfterTaskComplete({
             token,
             completedTaskId: id,
             tasks: crud.items.map((item) => (item.id === id ? { ...item, status: 'COMPLETED' as WorkStatus } : item)),
@@ -896,7 +903,7 @@ export function TasksBoardPage() {
             goals,
             showToast,
             onApplied: () => void crud.reload(),
-          })}
+          }))}
         />
       )}
       {!weekView && !crud.loading && crud.items.length === 0 ? (
@@ -1024,7 +1031,7 @@ export function TasksBoardPage() {
         />
       ))}
       {getHelpTask && token && (
-        <GetHelpDialog token={token} fromTask={getHelpTask} defaultOwner={user?.fullName ?? ''}
+        <GetHelpWindow token={token} fromTask={getHelpTask} defaultOwner={user?.fullName ?? ''}
           onClose={() => setGetHelpTask(null)} onChanged={() => void crud.reload()} />
       )}
       {breakTask && token && (

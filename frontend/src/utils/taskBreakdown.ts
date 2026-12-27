@@ -1,4 +1,5 @@
 import type { TaskItem } from '../types/vision';
+import { localDateIso } from './localDate';
 
 /**
  * V17 phase 4 (BL-FR-24 to BL-FR-28): when a task is stuck, the fix is to
@@ -7,7 +8,7 @@ import type { TaskItem } from '../types/vision';
 
 /** Today as yyyy-MM-dd, the same way isOverdue reads it. */
 export function localToday(): string {
-  return new Date().toISOString().slice(0, 10);
+  return localDateIso();
 }
 
 export const MIN_SPLIT_ROWS = 2;

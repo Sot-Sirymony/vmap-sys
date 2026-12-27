@@ -19,11 +19,10 @@ import com.visionmapping.service.reminder.TestReminder;
 import com.visionmapping.service.stepup.StepUpAction;
 import com.visionmapping.service.stepup.StepUpCodes;
 import com.visionmapping.service.stepup.StepUpService;
+import com.visionmapping.service.support.GrowthClock;
 import com.visionmapping.util.UserScope;
 import java.time.Clock;
-import java.time.DateTimeException;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.util.Arrays;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -61,10 +60,8 @@ public class ReminderService {
      */
     public ReminderSettingsResponse updateSettings(ReminderSettingsRequest request) {
         AppUser user = userScope.currentUser();
-        try {
-            ZoneId.of(request.timeZone());
-        } catch (DateTimeException exception) {
-            throw new BusinessRuleException("That time zone was not recognized.");
+        if (request.timeZone() != null && !GrowthClock.isKnownZone(request.timeZone())) {
+            throw new BusinessRuleException(TimeZoneService.UNKNOWN);
         }
         // V87 (FR-87-25): changing these settings is being here, so new reminders do not start inside a quiet spell.
         user.setLastTodayVisitAt(Instant.now(clock));
@@ -72,7 +69,10 @@ public class ReminderService {
         user.setReminderRestartOn(null);
         boolean before = user.isAnyReminderOn();
         user.setRemindersEnabled(request.enabled());
-        user.setReminderTimeZone(request.timeZone());
+        // V111 (FR-111-05): older clients send the browser's zone with every switch; it never replaces the saved one.
+        if (user.getTimeZone() == null && request.timeZone() != null) {
+            user.setTimeZone(request.timeZone());
+        }
         String reminderEmail = request.reminderEmail() == null ? "" : request.reminderEmail().trim();
         if (!reminderEmail.isEmpty() && !looksLikeEmail(reminderEmail)) {
             throw new BusinessRuleException("That reminder email address does not look right.");

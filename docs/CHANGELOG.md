@@ -34,7 +34,27 @@ Implements WP1 of [BRD 109.0.0](BRD%20Sprint%202/BRD_VMS_v109.md), FR-109-01 to 
 - Filter choices that could never match (the kinds Person and Organization, and Partner) are gone from Resources.
 - **People** can be filtered by **Helps with**.
 
+## 106.0.0 — Getting help from other people (built; Khmer review and UAT to do)
+
+Implements [BRD 106](BRD%20Sprint%202/BRD_VMS_v106.md) phases 2 to 4, with the recommended choice for each of
+D-106-1 to D-106-6. Migration `V191`. The patch (FR-106-15) shipped earlier.
+
+- **They answered.** On a sent message, a person asked, a follow-up and the partner page: **Will help**, **Not now** (with a
+  date) or **Cannot help** (a new help status), with Undo. Logging a contact asks whether it answered a request.
+- **One request, one date.** A message and the person asked count once, with the date you chose. The default is 7 days.
+  Today shows one line when a follow-up is due.
+- **Get help** on a blocked task or step opens one short window: pick a person, then **Copy**, **Open in email**, **Share**,
+  **Mark as sent** or **Save as draft**. The four steps are behind **Other ways to get help**.
+- Messages can be written in **English or Khmer**. Unsaved text in both asking windows is kept for the tab.
+- A list that could not be loaded says so, with **Try again**. Partner counts cover all matching records. Phone numbers
+  are tap-to-call.
+
+One difference from FR-106-25: step 3 of the four steps has Copy, Open in email and Share, while **sent** or **draft** is
+still chosen on step 4, with the date.
+
 ## 115.0.0 — The plan as one map (being built)
+
+## 115.0.0 — The plan as one map (built; Khmer review and UAT to do)
 
 Implements [BRD 115.0.0](BRD%20Sprint%202/BRD_VMS_v115.md) with option A of D-115-1 to D-115-6. No migration, no new library.
 
@@ -62,6 +82,16 @@ Implements [BRD 115.0.0](BRD%20Sprint%202/BRD_VMS_v115.md) with option A of D-11
 - The obstacles of a task show once on its page, not twice.
 - FR-115-14 is not built as written: a dream in the path opens its edit window, as decided later in V121 (D-121-4).
 
+**Phase 4, percentages that explain themselves:**
+
+- A worked-out percentage on the map, the record and the overview of dreams is a button: **How is this worked out?** Its
+  window says the rule in one sentence, lists what counts with links, marks a goal or step with nothing under it (with **Add
+  a step**), and says when archived items do not count. Where rounding matters, it shows the exact value.
+- A typed percentage is marked **Typed** and shows both numbers, "Typed by you: 80%. Worked out from its steps: 45%.", with
+  **Use 45%**. The buttons **Custom** and **Auto** are gone; the one to type a value is **Type my own**.
+- In a row of the map **Use 45%** stands in the window behind **Typed**, as the column is too narrow for it.
+- **Corrected:** with **Show archived** on, the overview counted archived goals in the percentage of a dream.
+
 ---
 
 ## 128.0.0 — A Roadmap tab on the Vision Map (built; Khmer review and UAT to do)
@@ -75,7 +105,7 @@ Implements [BRD 128.0.0](BRD%20Sprint%202/BRD_VMS_v128.md). No migration, API or
 
 ---
 
-## 114.0.0 — Signing in, your language, and connecting Claude (phase 2 built; Khmer review and UAT to do)
+## 114.0.0 — Signing in, your language, and connecting Claude (built; Khmer review and UAT to do)
 
 Implements [BRD 114.0.0](BRD%20Sprint%202/BRD_VMS_v114.md) with option A of D-114-1 to D-114-6. No migration, no new library.
 
@@ -94,6 +124,83 @@ Implements [BRD 114.0.0](BRD%20Sprint%202/BRD_VMS_v114.md) with option A of D-11
   account. An admin chooses English, Khmer or both for an invitation; both at first.
 - **Two checks in CI.** `oneLanguage.test.ts` reads every page for people who are not admins; `serverMessages.test.ts` compares
   the messages of the server with the Khmer texts.
+
+**Phase 3: signing in, signing up and coming back**
+
+- Create account, New password and Invitation show the **rules for a password** before typing. Both fields have the eye, and a
+  difference shows at the second field.
+- The **join code** says where to get one, or that it came with the link.
+- A **reset link** is checked when it opens. An old one shows one message and **Send a new link**, without a form. New public
+  call `POST /auth/reset-password/check`: it answers only "works" or not, does not use the link up, and allows 20 tries in 15
+  minutes from one network.
+- **Forgot password?** takes the typed address along and names the real time a link works.
+- An old **invitation** says whom to ask. **Google** errors have one text for each cause and only ways that can work.
+- The wanted page and **Remember me** stay through a cancel at Google, an ended two-step question and the other ways to sign in.
+- When VMS cannot be reached, a signed-in person is told so instead of getting the sign-in form. It tries again by itself.
+- With password sign-in off, Sign in names the ways that are really offered.
+
+**Phase 4: connecting Claude**
+
+- A **question from Claude** is not lost any more: every way to sign in leads to **Allow Claude?** while one waits in the tab,
+  also after making an account. Sign in and Create account say "Sign in to connect Claude."
+- It is used once: forgotten after an answer, when it is too old, and at sign-out. **Use another account** signs out and keeps it.
+- **Allow Claude?** shows the email address of the account. A question older than 10 minutes says what to do, with **Go to
+  Today** and **How to use VMS in Claude**. **Cancel** is now **Don't allow**; with the connector off, **Back to Claude**.
+- **Use VMS in Claude** opens with the four steps and five examples. Four topics are folded, with every text of before. Each
+  example has **Copy**; when copying is not possible, the text is marked. The page says since when Claude is connected, or that
+  the connector is off, and offers **Try again** for a part that could not be loaded.
+
+---
+
+## 113.0.0 — Plan help that does not get lost (built; Khmer review and UAT to do)
+
+Implements [BRD 113.0.0](BRD%20Sprint%202/BRD_VMS_v113.md), all phases, with option A of D-113-1 to D-113-5. Migration `V190`. No new
+library.
+
+- **Unfinished plans stay.** A draft in Build my plan is kept for 90 days after its last change, not 14. `V190` gives the
+  drafts that are there now the same time. **Build my plan** lists the plans in progress with the day they are kept until. In
+  the last 14 days it says when a draft will be deleted, with **Keep it**. **Discard draft** has **Undo**.
+- **Any dream can be planned** from Build my plan. The links of the guided set-up open the right stage, and a finished set-up
+  folds into one line.
+- **What you type stays.** Start a dream offers your words again. The message to the Assistant and its suggested changes are
+  there when you come back.
+- **One reason, in the same words.** Every page says why AI cannot help: allow it, come back tomorrow, come back next month, or
+  off. **Allow AI** works on the spot. The line can be hidden.
+- **One name.** "Dream Coach", "Plan assistant", "Page assistant" and "Ask the coach" are now **Assistant**. The search still
+  finds "Dream Coach". The guide is **Start a dream**. The consent text is unchanged.
+- **Requests only on a press.** Streamline no longer asks AI by itself. Buttons say what they use, and one line says how many
+  requests are left. **Suggest steps for all goals** shows how far it is, can be cancelled and stops at the first error.
+- **A failure says so.** AI errors say that nothing in your plan changed, with **Try again**. Lists that could not load say so,
+  and trying again does not reload the app. **Not now** in Streamline has **Undo**. Deleting a conversation asks in the app's
+  own window, in your language.
+- **API:** `POST …/drafts/{dreamId}/keep`, `POST …/drafts/{dreamId}/restore` and
+  `POST /api/streamline-reviews/candidate-dismissals/undo` are new, and
+  `GET /api/ai/plan/drafts` of V111 has `expiresAt`. Nothing was removed.
+- Khmer drafts are in [km-review-v113.csv](km-review-v113.csv); the acceptance test is in [UAT_V113.md](UAT_V113.md).
+
+---
+
+## 111.0.0 — Your day and your week (built; Khmer review and UAT to do)
+
+Implements [BRD 111.0.0](BRD%20Sprint%202/BRD_VMS_v111.md), all phases, with option A of D-111-1 to D-111-5. Migration
+`V189` (one time zone for each person). No new table, no new library.
+
+- **One day for each person.** The saved time zone decides which day it is on every page, in reminders, for repeating tasks,
+  in the connector and in the coach's view. **Some numbers on the Dashboard, Goals, Steps and Tasks change with this
+  release:** they counted late and due items by the server's day, and now count them by yours, as Today did. No date in a
+  plan changes.
+- **The zone is saved from the browser** at the first visit, and only then. On a trip Today says "Your device is on Tokyo
+  time. Your days follow Phnom Penh." with **Use Tokyo time** and **Keep**. The zone is in the **When** part of Reminders,
+  with the time there and a list with search. Saving another reminder setting no longer changes it.
+- **Today shows the week.** What is planned for this week stands first in **Coming up**, marked **Planned this week**, and
+  comes after late and due work in Plan my day. **Plan for this week** and **Take out of this week** are in each row's menu.
+- **Coming days.** The week strip shows how much is due on each coming day; a press opens that day with its hours. **Move
+  some** says how full Tomorrow and Next week are and has **Pick a day**. A day off is named, and too full is said in words.
+- **This week's plan is planned on the page.** **Add to this week** takes several tasks and steps at once; a row has **Take
+  out of this week** and **Next week**. Steps are rows. The top line compares the planned hours with your hours a week. What
+  was planned last week and is not done is offered once. Every change has Undo.
+- **Nothing half done is lost.** Build my plan lists **Plans in progress**. The Dream Coach's first page, every answer of Close
+  the day and the picks of Plan my day are kept in the tab and offered again.
 
 ---
 

@@ -67,6 +67,8 @@ export type AuthResponse = {
   appearance?: AppearancePreferences;
   /** V126 (FR-126-12): the sidebar shows as icons only. Left out while never chosen. */
   sidebarHidden?: boolean;
+  /** V111 (FR-111-01): the zone that decides the person's day. Left out while none is saved. */
+  timeZone?: string;
   /**
    * V10 (SEC-07-04): `token` above is a short-lived access token, kept in
    * memory only. The refresh token renews it and is the one value kept in

@@ -18,6 +18,7 @@ import { VersesPage } from './VersesPage';
 vi.mock('../api/growthApi');
 vi.mock('../api/visionAreaApi');
 vi.mock('../api/dreamApi');
+vi.mock('../api/aiPlanApi', () => ({ listPlanDrafts: vi.fn().mockResolvedValue([]), keepPlanDraft: vi.fn() }));
 vi.mock('../api/chainAssessmentApi', () => ({ getChainAssessments: vi.fn().mockResolvedValue({ assessments: [], improvementPercent: null, retakeSuggested: false }) }));
 
 function aVerse(overrides: Partial<Verse> = {}): Verse {
@@ -165,7 +166,7 @@ describe('BuildMyPlanPage (GS-FR-02)', () => {
     expect(screen.getByRole('link', { name: 'Take the profile assessment' })).toHaveAttribute('href', '/profile-assessment');
     expect(screen.getByRole('link', { name: 'somethingNew' })).toHaveAttribute('href', '/new');
     expect(screen.getByLabelText('Done')).toBeInTheDocument();
-    expect(screen.getByText('Current dream: Clinic')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Dream to plan' })).toHaveTextContent('Clinic (current dream)');
     await userEvent.click(screen.getByRole('button', { name: 'Open the plan builder' }));
     expect(currentLocation()).toBe('/dreams/9/build');
   });
@@ -186,11 +187,12 @@ describe('BuildMyPlanPage (GS-FR-02)', () => {
     expect(screen.getByRole('link', { name: 'Take the profile assessment' })).toBeInTheDocument();
   });
 
-  it('asks for a current dream when none is chosen, and shows errors', async () => {
+  it('lets the person pick the dream when none is current, and shows errors', async () => {
     vi.mocked(growthApi.getSetupChecklist).mockResolvedValueOnce({ done: 0, items: [] });
-    vi.mocked(dreamApi.listDreams).mockResolvedValueOnce([aDream()]).mockRejectedValueOnce(new Error('Offline'));
+    vi.mocked(dreamApi.listDreams).mockResolvedValueOnce([aDream({ id: 4 }), aDream({ id: 5 })]).mockRejectedValueOnce(new Error('Offline'));
     const { unmount } = renderPage(<BuildMyPlanPage />);
-    expect(await screen.findByText('Choose a current dream first.')).toBeInTheDocument();
+    expect(await screen.findByRole('combobox', { name: 'Dream to plan' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open the plan builder' })).toBeDisabled();
     unmount();
     vi.mocked(growthApi.getSetupChecklist).mockResolvedValueOnce({ done: 0, items: [] });
     renderPage(<BuildMyPlanPage />);

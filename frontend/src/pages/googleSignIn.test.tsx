@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as oauthApi from '../api/oauthApi';
 import { setCurrentLanguage } from '../i18n/translate';
 import { currentLocation, renderPage } from '../test/render';
+import { Route, Routes } from 'react-router';
+import { takeSignInWay } from '../utils/signInWay';
 import { AccountLinkingPage } from './AccountLinkingPage';
 import { OAuthGoogleErrorPage } from './OAuthGoogleErrorPage';
 import { OAuthGoogleStartPage } from './OAuthGoogleStartPage';
@@ -39,31 +41,51 @@ describe('Google sign-in (V10)', () => {
     });
   });
 
-  describe('OAuthGoogleErrorPage', () => {
-    it('explains the failure, with the specific reason when there is one', () => {
-      renderPage(<OAuthGoogleErrorPage />, { route: '/oauth/google/error', state: { message: 'The sign-in link has expired.' } });
+  describe('OAuthGoogleErrorPage (V114 FR-114-23, FR-114-24)', () => {
+    const TRY = 'Try again with Google';
+    const OTHERS = 'Other ways to sign in';
+
+    it.each([
+      ['cancelled', /You cancelled/, [TRY, OTHERS]],
+      ['expired', /took too long/, [TRY, OTHERS]],
+      ['google', /did not answer in time/, [TRY, OTHERS]],
+      ['verification', /could not confirm/, [TRY, OTHERS]],
+      ['not-reached', /cannot be reached/, [TRY, OTHERS]],
+      ['google-off', /is turned off/, [OTHERS]],
+      ['unavailable', /not available for this account/, [OTHERS]],
+      ['too-many', /Wait 15 minutes/, [OTHERS]],
+      ['blocked', /Contact your program admin/, ['Back to sign in']],
+      ['something-new', /There was a problem/, [TRY, OTHERS]],
+      [undefined, /There was a problem/, [TRY, OTHERS]],
+    ])('%s: its own text and only ways that can work', (reason, text, ways) => {
+      renderPage(<OAuthGoogleErrorPage />, { route: '/oauth/google/error', state: { reason } });
       expect(screen.getByRole('heading', { name: 'We couldn\'t sign you in with Google' })).toBeInTheDocument();
-      expect(screen.getByText('The sign-in link has expired.')).toBeInTheDocument();
+      expect(screen.getByText(text)).toBeInTheDocument();
+      expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(ways);
+      // One solid button on a page (DESIGN.md).
+      expect(document.querySelectorAll('.auth-submit:not(.auth-submit--text)')).toHaveLength(1);
     });
 
-    it('shows only the general explanation when no reason was passed', () => {
-      renderPage(<OAuthGoogleErrorPage />, { route: '/oauth/google/error' });
-      expect(screen.getByText(/There was a problem authenticating your account/)).toBeInTheDocument();
-      expect(document.querySelector('.auth-status-note')).toBeNull();
-    });
-
-    it('offers to try Google again or to use email instead', async () => {
-      renderPage(<OAuthGoogleErrorPage />, { route: '/oauth/google/error' });
-      expect(screen.getByRole('link', { name: 'Sign in with email instead' })).toHaveAttribute('href', '/login');
-      await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-      expect(currentLocation()).toBe('/oauth/google');
+    it('takes the wanted page and "Remember me" along every way', async () => {
+      const state = { reason: 'cancelled', from: '/goals/5?tab=steps', remember: false };
+      vi.mocked(oauthApi.getGoogleAuthorizeUrl).mockResolvedValue({ url: 'https://accounts.google.com/' } as never);
+      renderPage(<Routes>
+        <Route path="/oauth/google/error" element={<OAuthGoogleErrorPage />} />
+        <Route path="/oauth/google" element={<OAuthGoogleStartPage />} />
+      </Routes>, { route: '/oauth/google/error', state });
+      await userEvent.click(screen.getByRole('link', { name: TRY }));
+      await waitFor(() => expect(assign).toHaveBeenCalled());
+      expect(oauthApi.getGoogleAuthorizeUrl).toHaveBeenCalledWith(false, '/goals/5?tab=steps');
+      // Google gives nothing back after a cancel, so this tab keeps it, once.
+      expect(takeSignInWay()).toEqual({ from: '/goals/5?tab=steps', remember: false });
+      expect(takeSignInWay()).toEqual({ from: '/', remember: true });
     });
 
     it('shows the error screen in Khmer (COV-NFR-08)', () => {
       setCurrentLanguage('km');
       renderPage(<OAuthGoogleErrorPage />, { route: '/oauth/google/error' });
-      expect(screen.getByRole('button', { name: 'ព្យាយាមម្តងទៀត' })).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'ចូលដោយអ៊ីមែលជំនួសវិញ' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'ព្យាយាមម្តងទៀតជាមួយ Google' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'វិធីផ្សេងទៀតដើម្បីចូល' })).toBeInTheDocument();
     });
   });
 

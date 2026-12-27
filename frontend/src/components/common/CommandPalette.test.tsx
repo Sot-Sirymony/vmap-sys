@@ -40,7 +40,7 @@ describe('CommandPalette (FR-29.1)', () => {
   it('still finds pages that moved out of the sidebar (V37 D-37-6)', async () => {
     renderPalette();
     const search = screen.getByRole('combobox', { name: 'Command palette search' });
-    for (const name of ['Appearance', 'Timeline', 'Dream Coach', 'Issue Reports']) {
+    for (const name of ['Appearance', 'Timeline', 'Assistant', 'Issue Reports']) {
       await userEvent.clear(search);
       await userEvent.type(search, name);
       // V105: a settings page's topics are listed too, so the page is matched by its own name.

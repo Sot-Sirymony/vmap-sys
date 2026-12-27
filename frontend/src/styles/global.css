@@ -3439,6 +3439,16 @@ button:focus-visible,
   color: var(--text-label);
 }
 
+.auth-hint {
+  margin: 0;
+  font-size: var(--font-meta);
+  color: var(--text-soft);
+}
+
+.auth-hint--problem {
+  color: color-mix(in srgb, var(--destructive) 80%, var(--foreground));
+}
+
 .auth-forgot {
   font-size: var(--font-body-sm);
 }
@@ -3999,7 +4009,7 @@ button:focus-visible,
   font-size: var(--font-caption);
 }
 
-/* V38.13: the Custom / Auto buttons and the Custom mark on a parent row. */
+/* V38.13, V115: the buttons to type a progress, and to go back to the one worked out, on a parent row. */
 .map-rail-action {
   padding: 0 4px;
   font: inherit;
@@ -4020,16 +4030,6 @@ button:focus-visible,
 .map-rail-action:disabled {
   opacity: 0.6;
   cursor: default;
-}
-
-.map-rail-custom {
-  padding: 0 4px;
-  font-size: var(--font-caption);
-  font-weight: 600;
-  color: var(--text-label);
-  background: var(--surface);
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--style-radius-control);
 }
 
 .map-rail-input {
@@ -6716,6 +6716,39 @@ td :is(.link-button, .record-open, .blocker-rollup, .MuiLink-button) {
   gap: 4px;
 }
 
+/* V111 (FR-111-19): a row's two actions stay together, at the end of the row. */
+.week-plan-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  margin-inline-start: auto;
+}
+
+/* V111: a row's name with its facts under it, so nothing breaks in the middle on a phone. */
+.week-plan-item {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.week-plan-facts {
+  color: var(--muted-foreground);
+  display: block;
+  font-size: var(--font-caption);
+}
+
+.week-plan h3 {
+  font-weight: 600;
+  margin-top: 12px;
+}
+
+.week-plan h4 {
+  color: var(--muted-foreground);
+}
+
+.week-plan-top:focus {
+  outline: none;
+}
+
 /* FR-70-12: a record's name with its code in small text underneath. */
 .name-with-code {
   display: inline-flex;
@@ -9059,4 +9092,10 @@ tr:has([data-out-of-view]) td,
   display: grid;
   gap: 8px;
   overflow-wrap: anywhere;
+
+/* V115 (FR-115-28): both numbers of a typed percentage, under its bar. */
+.record-progress-typed {
+  flex-basis: 100%;
+  color: var(--muted-foreground);
+  font-size: var(--font-meta);
 }

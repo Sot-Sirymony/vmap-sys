@@ -91,6 +91,8 @@ export function obstacleLinkWords(item: ReviewPeriodItem): string {
       return tr('Find help');
     case 'ASK':
       return name ? tr('Ask {name}', { name }) : tr('Ask for help');
+    case 'WRITE_ANSWER':
+      return tr('Write down the answer');
     case 'FOLLOW_UP':
       return name ? tr('Follow up with {name}', { name }) : tr('Follow up');
     case 'WAITING':
@@ -196,7 +198,7 @@ export function WhatIsStuckSection({ period, answers, update, live, late, stepOf
                 <li key={request.id}>
                   {request.subject ? `${request.subject}: ` : ''}
                   {request.followUpDue
-                    ? <ReviewLink to="/communication">{tr('Follow up with {name}', { name })}</ReviewLink>
+                    ? <ReviewLink to={`/communication?open=${request.id}&openKind=message`}>{tr('Follow up with {name}', { name })}</ReviewLink>
                     : request.followUpDate
                       ? tr('Waiting for {name} until {date}', { name, date: request.followUpDate })
                       : tr('Waiting for {name}', { name })}

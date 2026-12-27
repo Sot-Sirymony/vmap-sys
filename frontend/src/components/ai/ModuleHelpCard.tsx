@@ -127,7 +127,7 @@ export function ModuleHelpCard({ token, module, rows, onUseDraft }: Readonly<Pro
               <Button variant="secondary" disabled={busy || !hasWriting} onClick={() => void ask('FEEDBACK')}>{tr('Feedback on my answer')}</Button>
             )}
           </Box>
-          {busy && <Typography variant="body2" color="text.secondary">{tr('The Dream Coach is thinking…')}</Typography>}
+          {busy && <Typography variant="body2" color="text.secondary">{tr('The assistant is thinking…')}</Typography>}
           {error && <Alert severity="error">{error}</Alert>}
           {notice && <Alert severity="success">{notice}</Alert>}
           {help && <Chip size="small" label={tr('AI suggestion')} sx={{ alignSelf: 'flex-start' }} />}
