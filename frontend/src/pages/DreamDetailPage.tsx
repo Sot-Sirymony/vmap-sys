@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { shortDate } from '../i18n/formatDate';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { isInView, offered } from '../utils/visibility';
 import { VisibilityControl } from '../components/common/VisibilityControl';
 import { HiddenBanner } from '../components/common/HiddenBanner';
@@ -51,6 +52,8 @@ import { usePageTitle } from '../hooks/usePageTitle';
 import { useStoredState } from '../hooks/useStoredState';
 import { useTimelineMarkers } from '../hooks/useTimelineMarkers';
 import { useTimelineActions } from '../hooks/useTimelineActions';
+import { rowTarget, useMoveWindow } from '../components/move/useMoveWindow';
+import type { TimelineRow } from '../utils/timeline';
 import { useTimelineReschedule } from '../hooks/useTimelineReschedule';
 import { useUrlFilter, useUrlFilterBatch } from '../hooks/useUrlFilter';
 import type { Dream, Goal, TaskItem, VisionArea, VisionStep } from '../types/vision';
@@ -283,6 +286,8 @@ export function DreamDetailPage() {
   const dreamMarkers = useTimelineMarkers(token, singleDreamList, goals, steps, tasks, Boolean(selectedDream) && dreamView === 'timeline');
   // TL-FR-39 to TL-FR-41: dragged dates save like a form, then reload the map.
   const reschedule = useTimelineReschedule(token, steps, tasks, load, { goals, dreams });
+  const mover = useMoveWindow(token, load);
+  const moveRow = useCallback((row: TimelineRow) => mover.open(rowTarget(row)), [mover.open]);
   const openOnMap = (kind: TimelineKind, id: number) => setEditRequest((current) => ({ kind, id, nonce: (current?.nonce ?? 0) + 1 }));
   const work = useTimelineWork({ token, dreams, goals, steps, tasks, onChanged: load, onReschedule: reschedule, openRecord: openOnMap });
   // Add, archive and restore right on the timeline; Edit opens the tree's forms.
@@ -515,6 +520,9 @@ export function DreamDetailPage() {
         // V11 (PB-FR-01): the guided path from this dream to a full plan.
         <Box className="map-build-cta" sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
           <Button variant="secondary" onClick={() => navigate(`/dreams/${selectedDream.id}/build`)}>{tr('Build my plan')}</Button>
+          <Button variant="secondary" onClick={() => mover.open({ kind: 'DREAM', id: selectedDream.id, title: selectedDream.title })}>
+            {tr('Move dates…')}
+          </Button>
           <Typography variant="body2" color="text.secondary">
             {tr('A step-by-step guide from this dream to goals, steps and tasks.')}
           </Typography>
@@ -560,13 +568,13 @@ export function DreamDetailPage() {
             {tr('Dream')}
             <FormControl fullWidth size="small">
               <Select
-                SelectDisplayProps={{ 'aria-label': 'Dream' }}
+                SelectDisplayProps={{ 'aria-label': tr('Dream') }}
                 value={areaDreams.some((dream) => String(dream.id) === String(selectedDream?.id)) ? String(selectedDream?.id ?? '') : ''}
                 displayEmpty
                 onChange={(event) => event.target.value && navigate(`/dreams/${event.target.value}${location.search}`, { state: KEEP_FOCUS })}
               >
                 {areaDreams.length === 0 && <MenuItem value="" disabled><em>{tr('No dreams in this area')}</em></MenuItem>}
-                {offered(areaDreams, selectedDream?.id).map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}{dream.archived ? ' (archived)' : ''}</MenuItem>)}
+                {offered(areaDreams, selectedDream?.id).map((dream) => <MenuItem value={String(dream.id)} key={dream.id}>{dream.title}{dream.archived ? ` ${tr('(archived)')}` : ''}</MenuItem>)}
               </Select>
             </FormControl>
           </label>
@@ -653,13 +661,13 @@ export function DreamDetailPage() {
                     </Typography>
                     <Typography sx={{ fontWeight: 600, lineHeight: 1.3, pr: { xs: 11, sm: 8 } }}>
                       {dream.title}
-                      {dream.archived ? ' (archived)' : ''}
+                      {dream.archived ? ` ${tr('(archived)')}` : ''}
                     </Typography>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                       <StatusBadge status={dream.status} />
                       {dream.moonshot && <Rocket size={ICON_SIZE.inline} aria-label={tr('Moonshot')} style={{ color: 'var(--moonshot-fg)' }} />}
                       {dream.targetDate && (
-                        <Typography variant="caption" color="text.secondary">target {dream.targetDate}</Typography>
+                        <Typography variant="caption" color="text.secondary">{tr('Target date: {date}', { date: shortDate(dream.targetDate) })}</Typography>
                       )}
                     </Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -714,6 +722,7 @@ export function DreamDetailPage() {
                 shared={shared}
                 filters={{ page: pageTools, withArea: false, onClearAll: clearPageFilters }}
                 onReschedule={reschedule}
+                onMoveDates={moveRow}
                 work={work}
                 onQuickAdd={timelineActions.addChild}
                 onArchive={timelineActions.archive}
@@ -740,7 +749,7 @@ export function DreamDetailPage() {
           initialFold={foldFromUrl(location.search)}
           page={phoneTree ? undefined : pageTools}
           picker={{
-            options: offered(areaDreams, selectedDream.id).map((dream) => ({ id: dream.id, label: `${dream.title}${dream.archived ? ' (archived)' : ''}` })),
+            options: offered(areaDreams, selectedDream.id).map((dream) => ({ id: dream.id, label: `${dream.title}${dream.archived ? ` ${tr('(archived)')}` : ''}` })),
             onPick: shownView === 'timeline' ? pickOnTimeline : (id) => {
               setFind('');
               navigate(`/dreams/${id}${location.search}`, { state: KEEP_FOCUS });
@@ -798,6 +807,7 @@ export function DreamDetailPage() {
           }}
         />
       )}
+      {mover.window}
     </PageSection>
   );
 }

@@ -65,7 +65,11 @@ export type AdminUserFilter = {
 
 export type CohortCoachChange = { cohortId: number; newCoachId: number | null };
 
-export type AdminUserCreateInput = { fullName: string; email: string; role?: string; cohortId?: number | null };
+/** V114 (FR-114-16): the language of an invitation email. */
+export type InvitationLanguage = 'en' | 'km' | 'both';
+export type AdminUserCreateInput = {
+  fullName: string; email: string; role?: string; cohortId?: number | null; emailLanguage?: InvitationLanguage;
+};
 export type AdminUserUpdateInput = { fullName: string; cohortId: number | null };
 export type AdminRoleChangeInput = { role: string; reason: string; cohortChanges?: CohortCoachChange[] };
 

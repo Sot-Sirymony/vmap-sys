@@ -43,7 +43,7 @@ test('an export brought back in adds nothing, and adding it again can be undone 
 });
 
 test('the check in Khmer on a phone fits and passes the accessibility check (NFR-108-06, NFR-108-08)', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('vms.language', 'km'));
+  await page.addInitScript(() => { localStorage.setItem('vms.language', 'km'); localStorage.setItem('vms.languagePending', '1'); });
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, seed.email);
   await page.goto('/import-export');

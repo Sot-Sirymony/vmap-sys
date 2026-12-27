@@ -38,6 +38,8 @@ type Props = {
   onOpen: (row: TimelineRow) => void;
   /** Saves a fix; throws with the reason when refused. Without it, only Open is offered. */
   onFix?: (change: DateChange) => Promise<void>;
+  /** V112 (FR-112-27): "Other date…" opens the window "Move dates". */
+  onMoveDates?: (row: TimelineRow) => void;
 };
 
 /**
@@ -46,7 +48,7 @@ type Props = {
  * change: checked by the server and offered with Undo. A view-only timeline
  * lists the problems without fixes (AC-49-14).
  */
-export function DateProblemsPanel({ problems, today, readOnly, onOpen, onFix }: Props) {
+export function DateProblemsPanel({ problems, today, readOnly, onOpen, onFix, onMoveDates }: Props) {
   const { t } = useI18n();
   const [shown, setShown] = useState<Record<string, number>>({});
   const groups = groupDateProblems(problems);
@@ -60,7 +62,7 @@ export function DateProblemsPanel({ problems, today, readOnly, onOpen, onFix }: 
             <h3 className="vm-problems__title">{t(GROUP_TITLE[group.kind], { count: group.items.length })}</h3>
             <ul className="vm-problems__list">
               {group.items.slice(0, limit).map((problem) => (
-                <ProblemRow key={problem.key} problem={problem} today={today} canFix={!readOnly && Boolean(onFix)} onOpen={onOpen} onFix={onFix} readOnly={readOnly} />
+                <ProblemRow key={problem.key} problem={problem} today={today} canFix={!readOnly && Boolean(onFix)} onOpen={onOpen} onFix={onFix} onMoveDates={onMoveDates} readOnly={readOnly} />
               ))}
             </ul>
             {group.items.length > limit && (
@@ -75,8 +77,8 @@ export function DateProblemsPanel({ problems, today, readOnly, onOpen, onFix }: 
   );
 }
 
-function ProblemRow({ problem, today, canFix, readOnly, onOpen, onFix }: {
-  problem: DateProblem; today: number; canFix: boolean; readOnly: boolean; onOpen: (row: TimelineRow) => void; onFix?: (change: DateChange) => Promise<void>;
+function ProblemRow({ problem, today, canFix, readOnly, onOpen, onFix, onMoveDates }: {
+  problem: DateProblem; today: number; canFix: boolean; readOnly: boolean; onOpen: (row: TimelineRow) => void; onFix?: (change: DateChange) => Promise<void>; onMoveDates?: (row: TimelineRow) => void;
 }) {
   const { t } = useI18n();
   const { row, other } = problem;
@@ -135,6 +137,7 @@ function ProblemRow({ problem, today, canFix, readOnly, onOpen, onFix }: {
               {t('Extend {title} to {date}', { title: other.title, date: shortDay(row.end) })}
             </Button>
           )}
+          {onMoveDates && <Button variant="secondary" onClick={() => onMoveDates(row)}>{t('Other date…')}</Button>}
           <Button variant="secondary" onClick={() => onOpen(row)}>{t('Open')}</Button>
         </div>
       )}

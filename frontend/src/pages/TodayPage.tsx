@@ -19,6 +19,7 @@ import { archiveObstacle, getObstacle } from '../api/obstacleApi';
 import { archiveStep, getStep } from '../api/stepApi';
 import { archiveTask, getTask } from '../api/taskApi';
 import { CatchUpDialog } from '../components/today/CatchUpDialog';
+import { MoveDatesDialog } from '../components/move/MoveDatesDialog';
 import { BreakDownDialog } from '../components/coaching/BreakDownDialog';
 import { FirstPlanBlock } from '../components/today/FirstPlanBlock';
 import { useFirstPlan } from '../components/today/firstPlan';
@@ -122,6 +123,8 @@ export function TodayPage() {
   const [aiOn, setAiOn] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
   const [blocking, setBlocking] = useState<DailyPlanItem | null>(null);
+  // V112 (FR-112-12): the row whose dates the window "Move dates" is moving.
+  const [movingItem, setMovingItem] = useState<DailyPlanItem | null>(null);
   // V100: the item as it is when "I'm blocked" opens, for Undo.
   const beforeBlocked = useRef<ReturnType<typeof readRecord>>(Promise.resolve(null));
   const offerUndo = useStatusUndo(token);
@@ -329,6 +332,7 @@ export function TodayPage() {
     onStart: day.start,
     onMove: day.move,
     onMoveInDialog: day.moveInDialog,
+    onMoveWindow: setMovingItem,
     onBlocked: (item: DailyPlanItem) => {
       setBlocking(item);
       if (token) beforeBlocked.current = readRecord(token, item.kind, item.id);
@@ -488,7 +492,8 @@ export function TodayPage() {
                 <>
                   {groups.late.length > MANY_LATE && !catchUpOffered && (
                     <Alert severity="info" sx={{ mt: 1 }}>
-                      {tr('Lots of late items? Move the ones that can wait.')} <Link to="/vision-map/timeline">{tr('Move dates')}</Link>
+                      {tr('Lots of late items? Move the ones that can wait.')}{' '}
+                      <Button variant="text" onClick={() => setCatchingUp(lateItems)}>{tr('Move dates')}</Button>
                     </Alert>
                   )}
                   <DayGroup id="today-focus" title={tr('Focus')} count={groups.focus.length}
@@ -599,7 +604,7 @@ export function TodayPage() {
       </Drawer>
 
       {blocking && token && (
-        <MarkBlockedDialog token={token} title="I'm blocked" types={BLOCKED_KINDS}
+        <MarkBlockedDialog token={token} title={tr("I'm blocked")} types={BLOCKED_KINDS}
           target={{ itemType: blocking.kind, itemId: blocking.id, title: blocking.title }}
           onClose={() => setBlocking(null)}
           onSaved={(result) => {
@@ -632,8 +637,16 @@ export function TodayPage() {
         <GetHelpDialog token={token} obstacle={helpWith} defaultOwner={user?.fullName ?? ''}
           onClose={() => setHelpWith(null)} onChanged={() => void day.load()} />
       )}
+      {movingItem && token && (
+        <MoveDatesDialog token={token} today={date} target={{ kind: movingItem.kind, id: movingItem.id, title: movingItem.title }}
+          initial={{ toDate: addDaysIso(date, 1) }}
+          onSaved={(result) => day.movedInWindow(movingItem,
+            result.items.find((row) => row.kind === movingItem.kind && row.id === movingItem.id)?.toEnd ?? null)}
+          onChanged={day.load} onClose={() => setMovingItem(null)} />
+      )}
       {catchingUp && token && (
         <CatchUpDialog today={date} items={catchingUp} focus={groups.focus}
+          moveWindow={{ token, onChanged: day.load }}
           actions={{
             onDone: day.completeInDialog,
             onMove: day.moveInDialog,
