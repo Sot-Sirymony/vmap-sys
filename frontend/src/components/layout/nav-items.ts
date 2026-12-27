@@ -1,6 +1,6 @@
 import type { AuthUser } from '../../types/auth';
 import { can, type Permission } from '../../utils/permissions';
-import { Bug, ChartGantt, FileBarChart, FileSpreadsheet, KeyRound, LockKeyhole, Palette, Share2, ShieldAlert, Sparkles, UserCog, UserRoundCog, ShieldUser, Users, UsersRound, type LucideIcon, FolderClock, ShieldCheck, Sprout } from 'lucide-react';
+import { Bug, ChartGantt, FileBarChart, FileSpreadsheet, KeyRound, LockKeyhole, Palette, Share2, ShieldAlert, Sparkles, UserCog, UserRoundCog, ShieldUser, Users, UsersRound, type LucideIcon, FolderClock, ShieldCheck, Sprout, Waypoints } from 'lucide-react';
 import { tr } from '../../i18n/translate';
 import {
   BuildPlanIcon, ChainAssessmentIcon, ChainPlansIcon, CharacterIcon, ChecklistIcon, CoachIcon, CriticismIcon, DailyLogIcon,
@@ -214,6 +214,8 @@ export const visionMapTabs: NavItem[] = [
   { to: '/vision-map', label: tr('Map'), icon: VisionMapIcon },
   // V16 (TL-FR-05): every dream on one calendar.
   { to: '/vision-map/timeline', label: tr('Timeline'), icon: ChartGantt },
+  // V128 (FR-128-01): the path of one dream.
+  { to: '/vision-map/roadmap', label: tr('Roadmap'), icon: Waypoints },
   // V18 (MR-FR-01): plan health and documents to share.
   { to: '/vision-map/report', label: tr('Management Report'), icon: FileBarChart },
   // V19 (RM-FR-17): reports saved from it, draft and final.

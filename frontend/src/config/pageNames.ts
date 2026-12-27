@@ -67,6 +67,7 @@ const NAMES = {
   '/steps/:recordId': 'Step',
   '/vision-map': 'Vision Map',
   '/vision-map/timeline': 'Timeline',
+  '/vision-map/roadmap': 'Roadmap',
   '/vision-map/report': 'Management Report',
   '/vision-map/reports': 'Reports',
   '/vision-map/reports/:id': 'Report',
