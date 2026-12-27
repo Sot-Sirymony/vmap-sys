@@ -12,6 +12,7 @@ import { sendEmailSignInTestEmail } from '../../api/securityAccessApi';
 import { tr } from '../../i18n/translate';
 import type { SecurityAccess, SecurityAccessInput } from '../../types/securityAccess';
 import { Button } from '../common/Button';
+import { SaveKind } from '../common/SaveKind';
 
 /** V93 (FR-93-01, FR-93-02): the two switches of the Email sign-in card. */
 export type PasswordlessDraft = { emailSignIn: boolean; emailForUsers: boolean };
@@ -97,6 +98,7 @@ export function PasswordlessSection({ settings, draft, readOnly, token, onChange
         <Typography variant="body2" color="text.secondary">
           {tr('Ways to sign in without a password. Password and Google sign-in stay, so nobody is locked out.')}
         </Typography>
+        {!readOnly && <SaveKind />}
         <Stack divider={<Divider flexItem />} sx={{ mt: 1 }}>
           <Box component="section" aria-labelledby="email-sign-in-heading" sx={{ py: 1.5 }}>
             <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>

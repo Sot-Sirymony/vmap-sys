@@ -976,9 +976,25 @@ export type ModuleContent = {
   guidance: string;
   exerciseInstructions: string;
   fields: ModuleField[];
+  /** V119 (NFR-119-02): the text a save starts from; 0 while the language has no text of its own. */
+  version?: number;
+  /** V119 (FR-119-10): the text from before the last save. */
+  previous?: ModuleContentBefore | null;
+};
+
+export type ModuleContentBefore = {
+  title: string;
+  summary: string;
+  guidance: string;
+  exerciseInstructions: string;
+  fields: ModuleField[];
+  replacedAt?: string | null;
+  replacedBy?: string | null;
 };
 
 export type ModuleContentRequest = {
+  /** The version the text was changed from; the server refuses a save when someone else was faster. */
+  version?: number;
   title: string;
   summary: string;
   guidance: string;

@@ -179,7 +179,7 @@ export function SavedReportPage() {
   const isDraft = saved?.status === 'DRAFT';
   // FR-51-12: typed words not yet stored.
   const dirty = Boolean(isDraft && commentary && JSON.stringify(commentary) !== lastSaved.current);
-  const confirmLeave = useUnsavedChangesPrompt(dirty, tr('Your latest words are not saved yet. Leave anyway?'));
+  const { askToLeave, question: leaveQuestion } = useUnsavedChangesPrompt(dirty ? tr('Your latest words are not saved yet.') : null);
 
   function show(report: SavedReport) {
     setSaved(report);
@@ -351,8 +351,8 @@ export function SavedReportPage() {
   }
 
   function copy() {
-    if (!token || !confirmLeave()) return;
-    void run(async () => navigate(`/vision-map/reports/${(await copySavedReport(token, id)).id}`));
+    if (!token) return;
+    askToLeave(() => void run(async () => navigate(`/vision-map/reports/${(await copySavedReport(token, id)).id}`)));
   }
 
   /** RM-FR-51, V51 FR-51-19: archiving says what stops and that the report stays in its series. */
@@ -563,7 +563,7 @@ export function SavedReportPage() {
       subtitle={`${saved.code} · ${scopeName}${period ? ` · ${period}` : ''}`}
       actions={(
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          {!phone && <Button variant="text" onClick={() => confirmLeave() && navigate('/vision-map/reports')}>{tr('All reports')}</Button>}
+          {!phone && <Button variant="text" onClick={() => void navigate('/vision-map/reports')}>{tr('All reports')}</Button>}
           {/* FR-51-05: one main action. */}
           {isDraft ? (
             // V110 (FR-110-34): beside the open steps, Finalise is the one solid button.
@@ -576,7 +576,7 @@ export function SavedReportPage() {
             <MoreHorizontal size={ICON_SIZE.bar} aria-hidden="true" />
           </IconButton>
           <Menu anchorEl={menu} open={Boolean(menu)} onClose={() => setMenu(null)}>
-            {phone && <MenuItem onClick={menuAction(() => confirmLeave() && navigate('/vision-map/reports'))}>{tr('All reports')}</MenuItem>}
+            {phone && <MenuItem onClick={menuAction(() => void navigate('/vision-map/reports'))}>{tr('All reports')}</MenuItem>}
             <MenuItem onClick={menuAction(() => {
               setName(saved.name);
               setPending('rename');
@@ -743,6 +743,7 @@ export function SavedReportPage() {
           onClose={() => setPending(null)}
         />
       )}
+      {leaveQuestion}
     </PageSection>
   );
 }

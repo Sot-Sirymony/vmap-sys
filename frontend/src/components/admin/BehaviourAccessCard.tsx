@@ -4,29 +4,21 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogTitle from '@mui/material/DialogTitle';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
 import Stack from '@mui/material/Stack';
 import Switch from '@mui/material/Switch';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { getBehaviourAccess, updateBehaviourAccess } from '../../api/behaviourCheckApi';
-import { useToast } from '../../context/ToastContext';
+import { getBehaviourAccess } from '../../api/behaviourCheckApi';
 import { formatDate } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
 import type { BehaviourAccess, BehaviourAction, BehaviourWhoCanUse, MaskedCount } from '../../types/behaviourCheck';
-import { Button } from '../common/Button';
+import { TableFrame } from '../ai/ReportCard';
 import { ErrorMessage } from '../common/ErrorMessage';
-import { isStepUpCancelled, useStepUp } from '../step-up/useStepUp';
+import { SaveKind } from '../common/SaveKind';
 
-type Draft = { behaviourCheck: boolean; forUsers: boolean; action: BehaviourAction };
-
-const MIN_REASON = 10;
+export type BehaviourDraft = { behaviourCheck: boolean; forUsers: boolean; action: BehaviourAction };
 
 const WHO_CAN_USE: Record<BehaviourWhoCanUse, string> = {
   NOBODY: 'Nobody',
@@ -34,7 +26,7 @@ const WHO_CAN_USE: Record<BehaviourWhoCanUse, string> = {
   EVERYONE_WHO_AGREES: 'Everyone who agrees',
 };
 
-function draftOf(settings: BehaviourAccess): Draft {
+function draftOf(settings: BehaviourAccess): BehaviourDraft {
   return { behaviourCheck: settings.behaviourCheck, forUsers: settings.forUsers, action: settings.action };
 }
 
@@ -44,7 +36,7 @@ export function countText(count: MaskedCount) {
 }
 
 /** What a draft changes, in plain words (FR-92-07, as SA-FR-09). */
-export function describeBehaviourChanges(saved: BehaviourAccess, draft: Draft): string[] {
+export function describeBehaviourChanges(saved: BehaviourAccess, draft: BehaviourDraft): string[] {
   const lines: string[] = [];
   if (saved.behaviourCheck !== draft.behaviourCheck) {
     lines.push(draft.behaviourCheck ? tr('Turn the behaviour check on.')
@@ -61,6 +53,31 @@ export function describeBehaviourChanges(saved: BehaviourAccess, draft: Draft): 
   return lines;
 }
 
+/** The saved behaviour check and what was chosen on the page since. */
+export function useBehaviourAccess(token: string | null) {
+  const [settings, setSettings] = useState<BehaviourAccess | null>(null);
+  const [draft, setDraft] = useState<BehaviourDraft | null>(null);
+  const [error, setError] = useState('');
+
+  const apply = useCallback((next: BehaviourAccess) => {
+    setSettings(next);
+    setDraft(draftOf(next));
+  }, []);
+
+  useEffect(() => {
+    if (!token) return;
+    getBehaviourAccess(token).then(apply, (caught: unknown) => {
+      setError(caught instanceof Error ? tr(caught.message) : tr('Could not load the behaviour check.'));
+    });
+  }, [token, apply]);
+
+  const changes = useMemo(() => (settings && draft ? describeBehaviourChanges(settings, draft) : []), [settings, draft]);
+  const discard = () => setDraft(settings && draftOf(settings));
+  return { settings, draft, setDraft, error, changes, apply, discard };
+}
+
+export type BehaviourAccessState = ReturnType<typeof useBehaviourAccess>;
+
 /**
  * V92 (BRD V92.0.0, FR-92-01 to FR-92-08, FR-92-39): the behaviour check on
  * the Security access page, in its own section "Checks during a session".
@@ -68,31 +85,11 @@ export function describeBehaviourChanges(saved: BehaviourAccess, draft: Draft): 
  * to verify" stays marked as waiting for the phase 4 result (D-92-6). Saving
  * needs a reason and a fresh "Verify it's you" code. Counts only, never a
  * person's result.
+ *
+ * V119 (FR-119-15): the page holds the choices, so that its one bar and its one save window carry them too.
  */
-export function BehaviourAccessCard({ token }: Readonly<{ token: string | null }>) {
-  const { showToast } = useToast();
-  const stepUp = useStepUp(token);
-  const [settings, setSettings] = useState<BehaviourAccess | null>(null);
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  const load = useCallback(async () => {
-    if (!token) return;
-    try {
-      const next = await getBehaviourAccess(token);
-      setSettings(next);
-      setDraft(draftOf(next));
-    } catch (caught) {
-      setError(caught instanceof Error ? tr(caught.message) : tr('Could not load the behaviour check.'));
-    }
-  }, [token]);
-
-  useEffect(() => { void load(); }, [load]);
-
-  const changes = useMemo(() => (settings && draft ? describeBehaviourChanges(settings, draft) : []), [settings, draft]);
-
-  if (!token) return null;
+export function BehaviourAccessCard({ access }: Readonly<{ access: BehaviourAccessState }>) {
+  const { settings, draft, setDraft, error } = access;
   const readOnly = !settings?.canChange;
 
   return (
@@ -106,6 +103,7 @@ export function BehaviourAccessCard({ token }: Readonly<{ token: string | null }
           <Typography variant="body2" color="text.secondary">
             {tr('VMS measures timing only, never what is typed. It can be wrong. Each person must agree first.')}
           </Typography>
+          {!readOnly && <SaveKind />}
           {error && <Box sx={{ mt: 1 }}><ErrorMessage message={error} /></Box>}
           {settings && draft && (
             <Stack spacing={1.5} sx={{ mt: 1.5 }}>
@@ -153,35 +151,10 @@ export function BehaviourAccessCard({ token }: Readonly<{ token: string | null }
                   label={tr('Warned in the last 7 days: {count}', { count: countText(settings.counts.warnedLast7Days) })} />
               </Stack>
               <WeekTable settings={settings} />
-
-              {!readOnly && changes.length > 0 && (
-                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} role="region"
-                  aria-label={tr('Unsaved behaviour check changes')}>
-                  <Typography variant="body2" sx={{ flex: 1 }}>{tr('{count} unsaved change(s)', { count: changes.length })}</Typography>
-                  <Button variant="secondary" onClick={() => setDraft(draftOf(settings))}>{tr('Discard')}</Button>
-                  <Button variant="secondary" onClick={() => setSaving(true)}>{tr('Save behaviour check')}</Button>
-                </Stack>
-              )}
             </Stack>
           )}
         </CardContent>
       </Card>
-
-      {saving && settings && draft && (
-        <ReasonDialog
-          changes={changes}
-          onClose={() => setSaving(false)}
-          onSave={async (reason) => {
-            const saved = await stepUp.protect('ADMIN_SECURITY_ACCESS',
-              (code) => updateBehaviourAccess(token, { ...draft, reason }, code));
-            setSettings(saved);
-            setDraft(draftOf(saved));
-            setSaving(false);
-            showToast(tr('Behaviour check saved.'));
-          }}
-        />
-      )}
-      {stepUp.dialog}
     </Box>
   );
 }
@@ -211,7 +184,7 @@ function WeekTable({ settings }: Readonly<{ settings: BehaviourAccess }>) {
     return <Typography variant="body2" color="text.secondary">{tr('No warnings or checks yet.')}</Typography>;
   }
   return (
-    <Box sx={{ overflowX: 'auto' }}>
+    <TableFrame label={tr('Behaviour check by week')}>
       <Box component="table" sx={{ borderCollapse: 'collapse', width: '100%', '& th, & td': { textAlign: 'left', py: 0.5, pr: 2 } }}>
         <caption className="sr-only">{tr('Behaviour check by week')}</caption>
         <thead>
@@ -235,56 +208,6 @@ function WeekTable({ settings }: Readonly<{ settings: BehaviourAccess }>) {
           ))}
         </tbody>
       </Box>
-    </Box>
-  );
-}
-
-function ReasonDialog({ changes, onClose, onSave }: Readonly<{
-  changes: string[]; onClose: () => void; onSave: (reason: string) => Promise<void>;
-}>) {
-  const [reason, setReason] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  const submit = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      await onSave(reason.trim());
-    } catch (caught) {
-      if (!isStepUpCancelled(caught)) {
-        setError(caught instanceof Error ? tr(caught.message) : tr('Could not save the behaviour check.'));
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Dialog open onClose={onClose} maxWidth="sm" fullWidth aria-labelledby="behaviour-save-title">
-      <DialogTitle id="behaviour-save-title">{tr('Save these changes?')}</DialogTitle>
-      <DialogContent>
-        <Box component="ul" sx={{ mt: 0, pl: 3 }}>
-          {changes.map((line) => <li key={line}><Typography variant="body2">{line}</Typography></li>)}
-        </Box>
-        <TextField
-          label={tr('Reason')}
-          helperText={tr('At least {count} characters. Kept in the security log.', { count: MIN_REASON })}
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-          fullWidth
-          multiline
-          minRows={2}
-          slotProps={{ htmlInput: { maxLength: 300 } }}
-        />
-        {error && <Box sx={{ mt: 2 }}><ErrorMessage message={error} /></Box>}
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={() => void submit()} disabled={reason.trim().length < MIN_REASON || busy}>
-          {busy ? tr('Saving...') : tr('Confirm and save')}
-        </Button>
-        <Button variant="secondary" onClick={onClose}>{tr('Cancel')}</Button>
-      </DialogActions>
-    </Dialog>
+    </TableFrame>
   );
 }
