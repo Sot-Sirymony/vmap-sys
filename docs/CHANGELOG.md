@@ -17,34 +17,7 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-## 113.0.0 — Plan help that does not get lost (built; Khmer review and UAT to do)
-
-Implements [BRD 113.0.0](BRD%20Sprint%202/BRD_VMS_v113.md), all phases, with option A of D-113-1 to D-113-5. Migration `V189`. No new
-library.
-
-- **Unfinished plans stay.** A draft in Build my plan is kept for 90 days after its last change, not 14. `V189` gives the
-  drafts that are there now the same time. **Build my plan** lists the plans in progress with the day they are kept until. In
-  the last 14 days it says when a draft will be deleted, with **Keep it**. **Discard draft** has **Undo**.
-- **Any dream can be planned** from Build my plan. The links of the guided set-up open the right stage, and a finished set-up
-  folds into one line.
-- **What you type stays.** Start a dream offers your words again. The message to the Assistant and its suggested changes are
-  there when you come back.
-- **One reason, in the same words.** Every page says why AI cannot help: allow it, come back tomorrow, come back next month, or
-  off. **Allow AI** works on the spot. The line can be hidden.
-- **One name.** "Dream Coach", "Plan assistant", "Page assistant" and "Ask the coach" are now **Assistant**. The search still
-  finds "Dream Coach". The guide is **Start a dream**. The consent text is unchanged.
-- **Requests only on a press.** Streamline no longer asks AI by itself. Buttons say what they use, and one line says how many
-  requests are left. **Suggest steps for all goals** shows how far it is, can be cancelled and stops at the first error.
-- **A failure says so.** AI errors say that nothing in your plan changed, with **Try again**. Lists that could not load say so,
-  and trying again does not reload the app. **Not now** in Streamline has **Undo**. Deleting a conversation asks in the app's
-  own window, in your language.
-- **API:** `GET /api/ai/plan/drafts`, `POST …/drafts/{dreamId}/keep`, `POST …/drafts/{dreamId}/restore` and
-  `POST /api/streamline-reviews/candidate-dismissals/undo` are new. Nothing was removed.
-- Khmer drafts are in [km-review-v113.csv](km-review-v113.csv); the acceptance test is in [UAT_V113.md](UAT_V113.md).
-
----
-
-## 115.0.0 — The plan as one map (being built)
+## 115.0.0 — The plan as one map (built; Khmer review and UAT to do)
 
 Implements [BRD 115.0.0](BRD%20Sprint%202/BRD_VMS_v115.md) with option A of D-115-1 to D-115-6. No migration, no new library.
 
@@ -71,6 +44,16 @@ Implements [BRD 115.0.0](BRD%20Sprint%202/BRD_VMS_v115.md) with option A of D-11
 - The drawer of an obstacle links to the task or step it stands on, its goal and its dream.
 - The obstacles of a task show once on its page, not twice.
 - FR-115-14 is not built as written: a dream in the path opens its edit window, as decided later in V121 (D-121-4).
+
+**Phase 4, percentages that explain themselves:**
+
+- A worked-out percentage on the map, the record and the overview of dreams is a button: **How is this worked out?** Its
+  window says the rule in one sentence, lists what counts with links, marks a goal or step with nothing under it (with **Add
+  a step**), and says when archived items do not count. Where rounding matters, it shows the exact value.
+- A typed percentage is marked **Typed** and shows both numbers, "Typed by you: 80%. Worked out from its steps: 45%.", with
+  **Use 45%**. The buttons **Custom** and **Auto** are gone; the one to type a value is **Type my own**.
+- In a row of the map **Use 45%** stands in the window behind **Typed**, as the column is too narrow for it.
+- **Corrected:** with **Show archived** on, the overview counted archived goals in the percentage of a dream.
 
 ---
 
@@ -104,6 +87,33 @@ Implements [BRD 114.0.0](BRD%20Sprint%202/BRD_VMS_v114.md) with option A of D-11
   account. An admin chooses English, Khmer or both for an invitation; both at first.
 - **Two checks in CI.** `oneLanguage.test.ts` reads every page for people who are not admins; `serverMessages.test.ts` compares
   the messages of the server with the Khmer texts.
+
+---
+
+## 113.0.0 — Plan help that does not get lost (built; Khmer review and UAT to do)
+
+Implements [BRD 113.0.0](BRD%20Sprint%202/BRD_VMS_v113.md), all phases, with option A of D-113-1 to D-113-5. Migration `V189`. No new
+library.
+
+- **Unfinished plans stay.** A draft in Build my plan is kept for 90 days after its last change, not 14. `V189` gives the
+  drafts that are there now the same time. **Build my plan** lists the plans in progress with the day they are kept until. In
+  the last 14 days it says when a draft will be deleted, with **Keep it**. **Discard draft** has **Undo**.
+- **Any dream can be planned** from Build my plan. The links of the guided set-up open the right stage, and a finished set-up
+  folds into one line.
+- **What you type stays.** Start a dream offers your words again. The message to the Assistant and its suggested changes are
+  there when you come back.
+- **One reason, in the same words.** Every page says why AI cannot help: allow it, come back tomorrow, come back next month, or
+  off. **Allow AI** works on the spot. The line can be hidden.
+- **One name.** "Dream Coach", "Plan assistant", "Page assistant" and "Ask the coach" are now **Assistant**. The search still
+  finds "Dream Coach". The guide is **Start a dream**. The consent text is unchanged.
+- **Requests only on a press.** Streamline no longer asks AI by itself. Buttons say what they use, and one line says how many
+  requests are left. **Suggest steps for all goals** shows how far it is, can be cancelled and stops at the first error.
+- **A failure says so.** AI errors say that nothing in your plan changed, with **Try again**. Lists that could not load say so,
+  and trying again does not reload the app. **Not now** in Streamline has **Undo**. Deleting a conversation asks in the app's
+  own window, in your language.
+- **API:** `GET /api/ai/plan/drafts`, `POST …/drafts/{dreamId}/keep`, `POST …/drafts/{dreamId}/restore` and
+  `POST /api/streamline-reviews/candidate-dismissals/undo` are new. Nothing was removed.
+- Khmer drafts are in [km-review-v113.csv](km-review-v113.csv); the acceptance test is in [UAT_V113.md](UAT_V113.md).
 
 ---
 

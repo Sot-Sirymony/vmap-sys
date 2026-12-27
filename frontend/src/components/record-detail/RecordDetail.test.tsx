@@ -162,6 +162,18 @@ describe('RecordDetail (BRD 41 §5.1)', () => {
     });
   });
 
+  it('shows both numbers of a typed progress, and goes back to the worked-out one (V115, AC-115-13)', async () => {
+    vi.mocked(goalApi.listGoals).mockResolvedValue([aGoal({ id: 3, code: 'G-003', dreamId: 2, title: 'Prepare one concept note', progressPercent: 80, progressCustom: true })]);
+    vi.mocked(stepApi.listSteps).mockResolvedValue([aStep({ id: 4, goalId: 3, title: 'Search literature', progressPercent: 45 })]);
+    vi.mocked(goalApi.clearGoalCustomProgress).mockResolvedValue(aGoal({ id: 3 }));
+    renderPage(<RecordDetail kind="goal" id={3} token="token" variant="page" />);
+    expect(await screen.findByText('Typed by you: 80%. Worked out from its steps: 45%.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '80%. How is this worked out?' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Use 45%' }));
+    expect(goalApi.clearGoalCustomProgress).toHaveBeenCalledWith('token', 3);
+    await waitFor(() => expect(goalApi.listGoals).toHaveBeenCalledTimes(2));
+  });
+
   it('archives a task with one press and undoes it (V102, FR-102-06, FR-102-09)', async () => {
     vi.mocked(taskApi.archiveTask).mockRejectedValueOnce(new Error('It is still in use.')).mockResolvedValue(undefined);
     openTask();
