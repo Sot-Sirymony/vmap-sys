@@ -7,6 +7,8 @@ export type PartnerFilters = {
   supportType?: string;
   status?: string;
   dreamId?: string;
+  /** V109: only people whose helper is for this kind of obstacle. */
+  helpsWith?: string;
 };
 
 /**

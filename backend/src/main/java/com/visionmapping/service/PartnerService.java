@@ -11,6 +11,7 @@ import com.visionmapping.dto.response.PagedResponse;
 import com.visionmapping.dto.response.PartnerResponse;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.Partner;
+import com.visionmapping.entity.enums.ObstacleType;
 import com.visionmapping.entity.enums.PartnerStatus;
 import com.visionmapping.entity.enums.PartnerSupportType;
 import com.visionmapping.exception.BusinessRuleException;
@@ -68,9 +69,10 @@ public class PartnerService {
             @Nullable String search,
             @Nullable PartnerSupportType supportType,
             @Nullable PartnerStatus status,
-            @Nullable Long dreamId) {
-        return PagedResponse.from(listPartners(Pageables.whitelist(pageable, PARTNER_SORTS), archiveFilter, search, supportType, status, dreamId),
-                Function.identity());
+            @Nullable Long dreamId,
+            @Nullable ObstacleType helpsWith) {
+        return PagedResponse.from(findPartners(Pageables.whitelist(pageable, PARTNER_SORTS), archiveFilter, search, supportType, status,
+                dreamId, helpsWith), Function.identity());
     }
 
     @Transactional(readOnly = true)
@@ -81,8 +83,20 @@ public class PartnerService {
             @Nullable PartnerSupportType supportType,
             @Nullable PartnerStatus status,
             @Nullable Long dreamId) {
+        return findPartners(pageable, archiveFilter, search, supportType, status, dreamId, null);
+    }
+
+    private Page<PartnerResponse> findPartners(
+            Pageable pageable,
+            ArchiveFilter archiveFilter,
+            @Nullable String search,
+            @Nullable PartnerSupportType supportType,
+            @Nullable PartnerStatus status,
+            @Nullable Long dreamId,
+            @Nullable ObstacleType helpsWith) {
         return partnerRepository
-                .findFiltered(lookup.userId(), archiveFilter.includesArchived(), supportType, status, dreamId, likeTerm(search).orElse(null), pageable)
+                .findFiltered(lookup.userId(), archiveFilter.includesArchived(), supportType, status, dreamId,
+                        likeTerm(search).orElse(null), helpsWith, pageable)
                 .map(mapper::toResponse);
     }
 

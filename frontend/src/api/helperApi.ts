@@ -5,6 +5,8 @@ import type { Helper, HelperKind, HelperMatches, HelperRequest, ObstacleType, Pa
 /** V38 (D-38-8): one page of helpers, optionally one category. V38.3: or only one obstacle's helpers. */
 export function listHelpers(token: string, options: {
   category?: ObstacleType; obstacleId?: number; includeArchived?: boolean; page?: number; size?: number; search?: string;
+  /** V109 (FR-109-03): no people or organizations. */
+  resourcesOnly?: boolean;
 } = {}) {
   const params = new URLSearchParams({
     page: String(options.page ?? 0),
@@ -20,12 +22,23 @@ export function listHelpers(token: string, options: {
   if (options.search) {
     params.set('search', options.search);
   }
+  if (options.resourcesOnly) {
+    params.set('resourcesOnly', 'true');
+  }
   return apiClient<Page<Helper>>(`/helpers?${params.toString()}`, { token });
 }
 
-/** D-38-8: active helpers per category. */
-export function getHelperSummary(token: string) {
-  return apiClient<Record<ObstacleType, number>>('/helpers/summary', { token });
+/** D-38-8: helpers per category, active ones unless asked. V109 (FR-109-03): or resources only. */
+export function getHelperSummary(token: string, options: { includeArchived?: boolean; resourcesOnly?: boolean } = {}) {
+  const params = new URLSearchParams();
+  if (options.includeArchived) {
+    params.set('includeArchived', 'true');
+  }
+  if (options.resourcesOnly) {
+    params.set('resourcesOnly', 'true');
+  }
+  const query = params.toString();
+  return apiClient<Record<ObstacleType, number>>(query ? `/helpers/summary?${query}` : '/helpers/summary', { token });
 }
 
 /** V38.2: a reference code to offer, from the provider's first letter (Udemy | ... gives U01). */
