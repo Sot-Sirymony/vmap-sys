@@ -213,6 +213,8 @@ change.
   task. Late stays first.
 - **Print** shows the whole plan over the width of a page, with every row, the dates and the colours.
 - **On a touch screen** the controls of the Timeline are at least 44 px high.
+- **Fixed after release:** the shortcuts work while the circle of a task has the focus, so **/** opens Find right after a
+  tick, on the Timeline and on the Map.
 - Checked: all six styles in light and dark and High contrast without accessibility errors; with 500 tasks open, folding
   and changing the zoom show in under 0.1 seconds. Checklist: [UAT_V124.md](UAT_V124.md).
 

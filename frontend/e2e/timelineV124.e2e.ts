@@ -113,6 +113,29 @@ test('ticks a task: its bar shows 100%, and Undo brings everything back (AC-124-
   await expect(page.getByRole('checkbox', { name: `Mark ${TASKS[0]} as done` })).not.toBeChecked();
 });
 
+test('keys only: tick a task, find another with /, and move it a day (AC-124-16)', async ({ page }) => {
+  await openTimeline(page);
+  const circle = page.getByRole('checkbox', { name: `Mark ${TASKS[5]} as done` });
+  await circle.focus();
+  await page.keyboard.press('Space');
+  await expect(bar(page, new RegExp(`${TASKS[5]}.*100%`))).toBeVisible();
+  await expect(circle).toBeFocused();
+  await page.keyboard.press('/');
+  await expect(page.getByRole('searchbox', { name: /^Find in plan/ })).toBeFocused();
+  await page.keyboard.type(TASKS[6]);
+  await expect(bar(page, new RegExp(TASKS[5]))).toHaveCount(0);
+
+  await page.getByRole('checkbox', { name: `Mark ${TASKS[6]} as done` }).focus();
+  await page.keyboard.press('m');
+  await expect(page.getByRole('button', { name: 'Move dates' })).toHaveAttribute('aria-pressed', 'true');
+  const moved = bar(page, new RegExp(`^Task .*${TASKS[6]}`));
+  const before = await moved.getAttribute('aria-label');
+  await moved.focus();
+  await page.keyboard.press('Shift+ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => moved.getAttribute('aria-label')).not.toBe(before);
+});
+
 test('changes a start date, a due date and a status in the Table, and refuses a start after the end (AC-124-08)', async ({ page }) => {
   await openTimeline(page);
   await page.getByRole('button', { name: 'Table' }).click();
