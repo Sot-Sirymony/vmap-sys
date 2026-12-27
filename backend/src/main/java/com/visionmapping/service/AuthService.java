@@ -239,7 +239,8 @@ public class AuthService {
                 AppearancePreferenceService.toResponse(user),
                 tokens.refreshToken(),
                 tokens.expiresInSeconds(),
-                deviceToken
+                deviceToken,
+                user.isSidebarHidden()
         );
     }
 }

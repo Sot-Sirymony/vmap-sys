@@ -396,7 +396,6 @@ export const km: Record<string, string> = {
   'More navigation': 'ច្រើនទៀត (ការរុករក)',
   'Search Here': 'ស្វែងរកនៅទីនេះ',
   'Add a partner': 'បន្ថែមដៃគូ',
-  'Toggle sidebar': 'បើក ឬបិទរបារចំហៀង',
   'Welcome back': 'សូមស្វាគមន៍ការត្រឡប់មកវិញ',
   'Here is where your dreams stand today.': 'នេះជាស្ថានភាពក្តីស្រមៃរបស់អ្នកថ្ងៃនេះ។',
   'Sidebar': 'របារចំហៀង',
@@ -8661,6 +8660,13 @@ export const km: Record<string, string> = {
   'Export to HTML': 'នាំចេញជា HTML',
   'Start a new one': 'ចាប់ផ្តើមថ្មី',
   'Continue the one from {date}': 'បន្តរបាយការណ៍ថ្ងៃ {date}',
+  // V126 show or hide the sidebar
+  'Hide sidebar': 'លាក់របារចំហៀង',
+  'Show sidebar': 'បង្ហាញរបារចំហៀង',
+  'Expand sidebar': 'ពង្រីករបារចំហៀង',
+  'Collapse to icons': 'បង្រួមជារូបតំណាង',
+  'Show or hide the sidebar': 'បង្ហាញ ឬលាក់របារចំហៀង',
+  "Couldn't save your sidebar choice. It may come back next time.": 'មិនអាចរក្សាទុកជម្រើសរបារចំហៀងរបស់អ្នកបានទេ។ វាអាចត្រឡប់មកវិញនៅពេលក្រោយ។',
   // V112 (FR-112-01 to FR-112-03): Catch up counts only what was saved (draft for the Khmer reviewer).
   '{count} not changed': '{count} មិនបានផ្លាស់ប្តូរ',
 };
