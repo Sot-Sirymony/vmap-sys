@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
+import { UNDO_IN_WINDOW } from '../../context/ToastContext';
 import { tr } from '../../i18n/translate';
 import type { DailyPlanItem } from '../../types/vision';
 import { EmptyState } from '../common/EmptyState';
@@ -42,7 +43,7 @@ export function DayPanel({ token, date, today, userName, onOpen, onChanged }: Re
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
         <Typography variant="body2" role="status">{said.line}</Typography>
         {said.undo && (
-          <Button sx={{ minHeight: 44 }} onClick={() => {
+          <Button sx={{ minHeight: 44 }} data-undo={UNDO_IN_WINDOW} onClick={() => {
             said.undo?.();
             setSaid({ line: '' });
           }}>{tr('Undo')}</Button>
@@ -51,7 +52,7 @@ export function DayPanel({ token, date, today, userName, onOpen, onChanged }: Re
       {items.length === 0 ? (
         <EmptyState>{date === addDaysIso(today, 1) ? tr('Nothing is due tomorrow.') : tr('Nothing is due that day.')}</EmptyState>
       ) : (
-        <Box component="ul" sx={{ m: 0, p: 0 }} data-testid="tomorrow-list">
+        <Box component="ul" sx={{ m: 0, p: 0 }} data-testid="tomorrow-list" data-keep-list="day">
           {items.map((item) => (
             <TodayRow key={itemKey(item)} item={item} today={date} earliest={today} userName={userName} moveOnly
               busy={day.busy.has(itemKey(item))} error={day.rowErrors[itemKey(item)]}

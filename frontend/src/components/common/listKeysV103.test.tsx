@@ -39,7 +39,7 @@ function Keys({ card = false }: Readonly<{ card?: boolean }>) {
     <main>
       <ListToolbar list={list} entityLabel="tasks" filters={[]} select={phoneSelect} view={hidden.chooser} />
       <DataTable rows={ROWS} columns={columns} emptyMessage="None" hiddenColumns={hidden.hidden} defaultSortKey="position"
-        reorder={{ columnKey: 'position', onReorder: () => undefined }}
+        reorder={{ columnKey: 'position', onReorder: () => Promise.resolve(false) }}
         mobileCard={card ? (row) => <span>{row.title}</span> : undefined}
         selection={{ selectedIds, onChange: setSelectedIds, rowLabel: (row) => row.title, phone: phoneSelect.on, actions: <button type="button">Set status</button> }} />
       <button type="button" onClick={() => showToast('First', { action: { label: 'Undo', onClick: () => pressed('old undo') } })}>first</button>

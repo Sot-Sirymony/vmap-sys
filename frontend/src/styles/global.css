@@ -2301,7 +2301,7 @@ button:focus-visible,
   background: var(--border-soft);
 }
 
-@media (max-width: 599.95px) {
+@media (pointer: coarse), (max-width: 599.95px) {
   .filter-chip,
   .filter-chips .MuiButton-root {
     min-height: 44px;
@@ -2612,7 +2612,6 @@ button:focus-visible,
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
-  gap: 8px;
   align-items: flex-start;
   max-width: min(440px, calc(100vw - 40px));
 }
@@ -2700,6 +2699,27 @@ button:focus-visible,
   border: none;
   border-radius: var(--radius-sm);
   cursor: pointer;
+}
+
+/* V116 (FR-116-01): both places stay while they are empty, and add nothing to the look. */
+.toast-place {
+  display: flex;
+  flex-direction: column;
+  align-items: inherit;
+  gap: 8px;
+}
+
+.toast-place:not(:empty) + .toast-place:not(:empty) {
+  margin-top: 8px;
+}
+
+/* V116 (FR-116-06) */
+@media (pointer: coarse), (max-width: 599.95px) {
+  .toast-action,
+  .toast-close {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 @keyframes toast-in {
@@ -4726,7 +4746,7 @@ button:focus-visible,
   color: var(--accent-foreground);
 }
 
-@media (max-width: 599.95px) {
+@media (pointer: coarse), (max-width: 599.95px) {
   .palette-item {
     min-height: 44px;
   }
@@ -6443,7 +6463,7 @@ td :is(.link-button, .record-open, .blocker-rollup, .MuiLink-button) {
 }
 
 /* V98 (FR-98-29): the Timeline on a phone, large enough to touch. */
-@media (max-width: 599.95px) {
+@media (pointer: coarse), (max-width: 599.95px) {
   .vision-map-tabs a {
     min-height: 44px;
   }
@@ -6815,7 +6835,9 @@ td :is(.link-button, .record-open, .blocker-rollup, .MuiLink-button) {
     background: var(--style-card-bg, #fff);
     border-top: 1px solid var(--mui-palette-divider, rgba(0, 0, 0, 0.12));
   }
+}
 
+@media (pointer: coarse), (max-width: 599.95px) {
   .record-phone-bar .MuiButton-root {
     min-height: 44px;
     min-width: 44px;
@@ -7069,6 +7091,22 @@ body:has(.dream-coach-fab) .assistant-slot {
 }
 
 @media (max-width: 599.95px) {
+
+  /* FR-85-18: the selection bar stays just above the bottom bar. */
+  .map-select-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    z-index: 4;
+    padding: 8px 12px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    margin: 0;
+  }
+}
+
+@media (pointer: coarse), (max-width: 599.95px) {
   /* Every tool in the tree and its toolbar is at least 44 x 44 px to touch. */
   .map-toolbar .map-tool,
   .map-toolbar .MuiIconButton-root,
@@ -7084,19 +7122,6 @@ body:has(.dream-coach-fab) .assistant-slot {
   .map-toolbar .map-find-input {
     min-height: 44px;
     box-sizing: border-box;
-  }
-
-  /* FR-85-18: the selection bar stays just above the bottom bar. */
-  .map-select-bar {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
-    z-index: 4;
-    padding: 8px 12px;
-    background: var(--card);
-    border-top: 1px solid var(--border);
-    margin: 0;
   }
 
   .map-select-bar .MuiButton-root {
@@ -7252,7 +7277,7 @@ button.phone-card-title:focus-visible {
 }
 
 /* FR-86-04: the drag handle is 44 px wide to touch. */
-@media (max-width: 599.95px) {
+@media (pointer: coarse), (max-width: 599.95px) {
   .table-card .reorder-handle {
     width: 44px;
     margin-left: -8px;
@@ -7294,11 +7319,6 @@ button.phone-card-title:focus-visible {
   .page-section--phone-compact > .page-heading > div:first-child > p,
   .page-section--phone-compact .page-heading-summary > p {
     display: none;
-  }
-
-  .page-heading-title-row button.page-create-plus {
-    flex: 0 0 auto;
-    width: 44px;
   }
 
   .page-section--phone-compact .page-notices__line > span {
@@ -7352,12 +7372,6 @@ button.phone-card-title:focus-visible {
     padding: 0;
   }
 
-  .page-create-plus.MuiIconButton-root {
-    width: 44px;
-    height: 44px;
-    border: 1px solid var(--primary);
-  }
-
   /* The count chips: one line that scrolls inside itself, never the page. */
   .page-section--phone-compact .summary-strip {
     flex-wrap: nowrap;
@@ -7369,6 +7383,46 @@ button.phone-card-title:focus-visible {
 
   .page-section--phone-compact .summary-strip::-webkit-scrollbar {
     display: none;
+  }
+
+  .page-section--phone-compact .page-heading-actions a {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* "Rows per page" and the page arrows take two lines when one is too narrow, so a list never widens its page. */
+  .MuiTablePagination-toolbar.MuiToolbar-root {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    padding-inline: 0;
+  }
+
+  .MuiTablePagination-toolbar .MuiTablePagination-spacer {
+    display: none;
+  }
+
+  /* FR-86-19 (D-86-5): on a phone the button stands left of the header's own buttons. */
+  .dream-coach-fab.MuiFab-root,
+  :root:is([data-style="classic"], [data-style="tracker"]) .dream-coach-fab.MuiFab-root {
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    right: 100px;
+  }
+
+  body:has(.dream-coach-fab) .assistant-slot {
+    display: none;
+  }
+}
+
+@media (pointer: coarse), (max-width: 599.95px) {
+  .page-heading-title-row button.page-create-plus {
+    flex: 0 0 auto;
+    width: 44px;
+  }
+
+  .page-create-plus.MuiIconButton-root {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--primary);
   }
 
   .page-section--phone-compact .summary-strip .MuiChip-root {
@@ -7395,11 +7449,6 @@ button.phone-card-title:focus-visible {
   .page-section--phone-compact .page-notices button {
     min-height: 44px;
     box-sizing: border-box;
-  }
-
-  .page-section--phone-compact .page-heading-actions a {
-    display: inline-flex;
-    align-items: center;
   }
 
   /* The list's page controls under the cards. */
@@ -7430,28 +7479,6 @@ button.phone-card-title:focus-visible {
     min-height: 44px;
     display: inline-flex;
     align-items: center;
-  }
-
-  /* "Rows per page" and the page arrows take two lines when one is too narrow, so a list never widens its page. */
-  .MuiTablePagination-toolbar.MuiToolbar-root {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    padding-inline: 0;
-  }
-
-  .MuiTablePagination-toolbar .MuiTablePagination-spacer {
-    display: none;
-  }
-
-  /* FR-86-19 (D-86-5): on a phone the button stands left of the header's own buttons. */
-  .dream-coach-fab.MuiFab-root,
-  :root:is([data-style="classic"], [data-style="tracker"]) .dream-coach-fab.MuiFab-root {
-    top: calc(10px + env(safe-area-inset-top, 0px));
-    right: 100px;
-  }
-
-  body:has(.dream-coach-fab) .assistant-slot {
-    display: none;
   }
 }
 
@@ -7488,6 +7515,42 @@ button.phone-card-title:focus-visible {
 }
 
 @media (max-width: 599.95px) {
+  .today-dream-head {
+    list-style: none;
+    margin: 4px 0 0;
+    font-size: var(--font-caption);
+    font-weight: 600;
+    color: var(--text-soft);
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Seven days fit at 44 px each on a 320 px screen. */
+  [data-testid='week-strip'] > .MuiCardContent-root {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  [data-testid='week-strip'] ul {
+    gap: 0 !important;
+  }
+
+  .today-row-line {
+    margin-top: -6px;
+  }
+
+  .today-row-clamp {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+@media (pointer: coarse), (max-width: 599.95px) {
   .today-summary p {
     column-gap: 2px !important;
     align-items: center;
@@ -7504,34 +7567,11 @@ button.phone-card-title:focus-visible {
     padding-left: 0;
   }
 
-  .today-dream-head {
-    list-style: none;
-    margin: 4px 0 0;
-    font-size: var(--font-caption);
-    font-weight: 600;
-    color: var(--text-soft);
-    overflow-wrap: anywhere;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
   .today-dream-head a {
     display: flex;
     align-items: center;
     min-height: 44px;
     color: inherit;
-  }
-
-  /* Seven days fit at 44 px each on a 320 px screen. */
-  [data-testid='week-strip'] > .MuiCardContent-root {
-    padding-left: 6px;
-    padding-right: 6px;
-  }
-
-  [data-testid='week-strip'] ul {
-    gap: 0 !important;
   }
 
   [data-testid='week-strip'] li > button {
@@ -7564,18 +7604,6 @@ button.phone-card-title:focus-visible {
   .page-section button:not(.MuiButtonBase-root) {
     min-height: 44px;
   }
-
-  .today-row-line {
-    margin-top: -6px;
-  }
-
-  .today-row-clamp {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
 }
 
 /* FR-86-16 to FR-86-18: Build my plan on a phone. */
@@ -8608,7 +8636,7 @@ tr:has([data-out-of-view]) td,
   color: var(--text-label);
 }
 
-@media (max-width: 599.95px) {
+@media (pointer: coarse), (max-width: 599.95px) {
   .hidden-show,
   .visibility-eye {
     min-width: 44px;
@@ -8690,7 +8718,9 @@ tr:has([data-out-of-view]) td,
     flex: 1;
     justify-content: space-between;
   }
+}
 
+@media (pointer: coarse), (max-width: 599.95px) {
   .record-way .MuiButton-root,
   .record-way-map {
     display: inline-flex;
@@ -9059,4 +9089,64 @@ tr:has([data-out-of-view]) td,
   flex-basis: 100%;
   color: var(--muted-foreground);
   font-size: var(--font-meta);
+}
+
+/* V116 (FR-116-22, FR-116-23): on every device whose main pointer is a finger, what the pages leave small
+   takes a press of 44 x 44 px. The row or line grows, so that no two areas lie over each other. */
+@media (pointer: coarse), (max-width: 599.95px) {
+  .page-shell .MuiIconButton-root,
+  .MuiDrawer-paper .MuiIconButton-root,
+  .page-shell .MuiToggleButton-root,
+  .page-shell .MuiCheckbox-root,
+  .data-table .MuiTableSortLabel-root,
+  .page-shell .blocker-rollup,
+  .page-shell .worked-out-button,
+  .page-shell .touch-link,
+  .record-breadcrumbs a,
+  .record-quick-add-link,
+  .record-status-button,
+  .record-panel-toggle,
+  .record-tab,
+  .record-field-input,
+  .MuiDrawer-paper .MuiInputBase-root:not(.MuiInputBase-multiline) > input,
+  .inline-edit,
+  .MuiDrawer-paper .MuiSelect-select.MuiSelect-select,
+  .table-title-link,
+  .today-dream-head a,
+  .crumbs a {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .page-shell .blocker-rollup,
+  .page-shell .touch-link,
+  .record-breadcrumbs a,
+  .MuiDrawer-paper .MuiSelect-select.MuiSelect-select,
+  .table-title-link,
+  .crumbs a {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .MuiDrawer-paper .MuiSelect-select.MuiSelect-select,
+  .MuiDrawer-paper .MuiInputBase-root:not(.MuiInputBase-multiline) > input {
+    box-sizing: border-box;
+  }
+
+  .page-shell .blocker-rollup {
+    margin-block: 0;
+  }
+}
+
+/* The way to a record stays one line above it on a phone, and is pushed sideways when it is longer. */
+@media (max-width: 599.95px) {
+  .MuiDrawer-paper .record-breadcrumbs {
+    min-width: 0;
+    overflow-x: auto;
+  }
+
+  .MuiDrawer-paper .record-breadcrumbs ol {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
 }

@@ -51,13 +51,16 @@ export function pressRowAction(action: 's' | 'p' | 'd'): boolean {
   return Boolean(button);
 }
 
-/** V103 (FR-103-30): u presses the Undo of the newest message, from a row, a card or the page itself. */
+/**
+ * V103 (FR-103-30), V116 (FR-116-03): u presses the Undo of the newest message that offers one, on every page and in an
+ * open window or drawer. Not while a menu or list of choices is open, where a letter chooses.
+ */
 export function pressUndo(): boolean {
-  const active = document.activeElement;
-  if (active && active !== document.body && active.tagName !== 'MAIN' && !focusedNavItem()) {
+  if (document.querySelector('[role="menu"], [role="listbox"]')) {
     return false;
   }
-  const newest = Array.from(document.querySelectorAll<HTMLButtonElement>('.toast-action[data-undo]')).at(-1);
+  const newest = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-undo]'))
+    .reduce<HTMLButtonElement | null>((found, button) => (found && Number(found.dataset.undo) > Number(button.dataset.undo) ? found : button), null);
   newest?.click();
   return Boolean(newest);
 }

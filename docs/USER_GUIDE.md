@@ -2648,3 +2648,27 @@ The page is for reading. Add and order goals and steps on the Vision Map.
 - **When they answer:** press **They answered**, then **Will help**, **Not now** or **Cannot help**. **Undo** takes it back.
 - **Follow up:** Today shows one line when a follow-up is due. **Write follow-up** saves nothing until you copy it, save it
   as a draft or mark it as sent.
+
+## For every person and device (V116)
+
+### With the keyboard
+
+- **Undo with one key:** press **u** to undo the newest change, also in an open window or drawer. While you type, `u` is only
+  a letter.
+- **Your place is kept:** after you archive a row or tick a task, you are on the next one. After **Undo** you are on the one
+  that came back.
+- **Change the order:** choose **Move up** or **Move down** in ⋮, or press **Alt + ↑** or **Alt + ↓** on a row or card. If the
+  list is sorted by another column, choose **Sort by Order to change the order** in ⋮ first.
+- **Turn off single letters:** press **?** and switch off **Single-letter keys**. This helps if you speak to your computer.
+  **Ctrl/⌘ + K** still opens Search. The choice is kept on this device.
+
+### With a screen reader
+
+- Each message is read once: a confirmation when the reader is free, an error at once.
+- The progress chart says its latest figures. **View as table** shows all of them.
+
+### On a tablet, a phone or an enlarged page
+
+- On a touch screen every button, tick box and value is large enough for a finger, also on a tablet held sideways.
+- When you enlarge the page a lot, the bars and the buttons of a form move with the page, so the fields have room.
+- Turn on **Reduce motion** on your device or in **Appearance**, and the page jumps instead of sliding.

@@ -24,7 +24,8 @@ import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { Modal } from '../components/common/Modal';
-import { DataTable, type DataTableColumn, type PhoneCardTools } from '../components/common/DataTable';
+import { DataTable, type DataTableColumn, type RowTools } from '../components/common/DataTable';
+import { orderWithin, saveMove, type Reordered } from '../utils/reorder';
 import { PhoneCard } from '../components/common/PhoneCard';
 import { StatusMenuButton } from '../components/common/StatusMenuButton';
 import { useRowChange, type RowChangeConfig } from '../hooks/useRowChange';
@@ -345,30 +346,22 @@ export function StepsPage() {
   // sequenceNumber — Step reuses that existing field rather than gaining a
   // second order column. Dropping onto a step from a different goal is a
   // no-op — reordering only makes sense within the same parent.
-  async function handleReorderSteps(draggedId: number, targetId: number) {
-    const dragged = crud.items.find((item) => item.id === draggedId);
-    const target = crud.items.find((item) => item.id === targetId);
-    if (!token || !dragged || !target || dragged.goalId !== target.goalId) {
-      return;
+  const order = orderWithin(crud.items, (step) => step.goalId, (left, right) => left.sequenceNumber - right.sequenceNumber);
+  async function handleReorderSteps(draggedId: number, targetId: number): Promise<Reordered | false> {
+    const parentId = crud.items.find((item) => item.id === draggedId)?.goalId;
+    if (!token || parentId === undefined) {
+      return false;
     }
-    const orderedIds = crud.items
-      .filter((item) => item.goalId === dragged.goalId && !item.archived)
-      .sort((a, b) => a.sequenceNumber - b.sequenceNumber || a.id - b.id)
-      .map((item) => item.id);
-    const fromIndex = orderedIds.indexOf(draggedId);
-    const toIndex = orderedIds.indexOf(targetId);
-    if (fromIndex === -1 || toIndex === -1) {
-      return;
-    }
-    const nextOrder = [...orderedIds];
-    nextOrder.splice(fromIndex, 1);
-    nextOrder.splice(toIndex, 0, draggedId);
-    try {
-      await reorderSteps(token, dragged.goalId, nextOrder);
-      await crud.reload();
-    } catch (reorderError) {
-      crud.setError(reorderError instanceof Error ? reorderError.message : tr('Unable to reorder steps.'));
-    }
+    return saveMove(order.siblings(draggedId), draggedId, targetId, async (ids) => {
+      try {
+        await reorderSteps(token, parentId, ids);
+        await crud.reload();
+        return true;
+      } catch (reorderError) {
+        crud.setError(reorderError instanceof Error ? reorderError.message : tr('Unable to reorder steps.'));
+        return false;
+      }
+    });
   }
 
   const dreamById = new Map(dreams.map((dream) => [dream.id, dream]));
@@ -491,7 +484,7 @@ export function StepsPage() {
   }
 
   /** V86 (FR-86-01 to FR-86-05): the step's phone card. */
-  function stepMobileCard(step: VisionStep, tools: PhoneCardTools) {
+  function stepMobileCard(step: VisionStep, tools: RowTools) {
     const crumbs = stepCrumbs(step);
     const done = step.status === 'COMPLETED';
     return (
@@ -500,7 +493,7 @@ export function StepsPage() {
         done={done}
         onOpen={() => recordDrawer.open(step.id)}
         path={crumbs.slice(1).map((crumb) => crumb.label).join(' › ')}
-        menu={renderStepActions(step, step.archived ? [] : tools.moveActions)}
+        menu={renderStepActions(step, tools.moveActions)}
         status={step.archived ? <StatusBadge status={step.status} /> : (
           <PhoneStatusChip value={step.status} dreamRow={false} title={step.title}
             onOpen={() => statusSheet.open({ title: step.title, value: step.status, dreamRow: false }, { onStatus: (next) => void handleMove(step, next as WorkStatus) })} />
@@ -618,7 +611,7 @@ export function StepsPage() {
       key: 'actions',
       label: tr('Action'),
       className: 'row-actions',
-      render: (step) => renderStepActions(step),
+      render: (step, tools) => renderStepActions(step, tools.moveActions),
     },
   ];
   const hiddenColumns = useHiddenColumns('steps', columns);
@@ -715,6 +708,7 @@ export function StepsPage() {
       {nothingYet && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       {crud.items.length > 0 && viewMode === 'board' && (
         <StatusBoard
+          movesHaveMessage
           boardKey="steps"
           items={filteredSteps}
           columns={Object.entries(workStatusLabels).map(([value, label]) => ({ value: value as WorkStatus, label }))}
@@ -754,7 +748,7 @@ export function StepsPage() {
             emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : tr('No steps match these filters.')}
             defaultSortKey="sequenceNumber"
             defaultSortDirection="asc"
-            reorder={{ columnKey: 'sequenceNumber', onReorder: (draggedId, targetId) => void handleReorderSteps(draggedId, targetId) }}
+            reorder={{ columnKey: 'sequenceNumber', onReorder: handleReorderSteps, canDrag: order.canDrag, canDrop: order.canDrop }}
             address={list.table}
             rowNote={(step) => noteLine(step.id)}
             rowClassName={(step) => (step.archived ? 'row-archived' : isOverdue(step.targetDate, step.status) ? 'row-overdue' : '')}

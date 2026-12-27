@@ -477,6 +477,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
       {!showFirstRun && viewMode === 'board' && (
         // Partners are server-paged, so the board shows the currently loaded page.
         <StatusBoard
+          movesHaveMessage
           boardKey="partners"
           items={crud.items}
           columns={Object.entries(partnerStatusLabels).map(([value, label]) => ({ value: value as PartnerStatus, label }))}

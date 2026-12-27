@@ -24,6 +24,7 @@ import { useNavAttentionLoader } from '../../hooks/useNavAttention';
 import { useFirstZone } from '../../hooks/usePersonZone';
 import { useAuth } from '../../context/AuthContext';
 import { BiometricSignInOffer } from '../security/BiometricSignInOffer';
+import './AppLayout.css';
 
 /** BRD 41 §5.3: watches for system-level conditions that need a banner. */
 function SystemBannerWatchers() {
