@@ -1,10 +1,11 @@
 package com.visionmapping.dto.response;
 
-import com.visionmapping.util.Copies;
 import com.visionmapping.entity.enums.WorkStatus;
+import com.visionmapping.util.Copies;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /** V66 (BRD 66.0.0): the response bodies of the personal growth tools. */
 public final class GrowthResponses {
@@ -455,6 +456,25 @@ public final class GrowthResponses {
     }
 
     public record WeekActionExport(String chainKey, LocalDate weekStart, String actionText, Instant doneAt) {
+    }
+
+    /**
+     * V107 (FR-107-28): where the user is on the path. Each part is null, or 0, when there is nothing to say. It holds
+     * the user's own words, for the user only.
+     */
+    public record WhereIAmResponse(@Nullable NextLesson nextLesson, @Nullable WeekAction weekAction, long setbacksWithoutNextTry,
+            long changesNotMade, @Nullable ReadyAgain readyAgain) {
+
+        public record NextLesson(Integer number, String title) {
+        }
+
+        /** This week's action of the focus chain. */
+        public record WeekAction(String text, boolean done) {
+        }
+
+        /** The check that has been open for a new take the longest: FULL or PROFILE. */
+        public record ReadyAgain(String check, LocalDate since) {
+        }
     }
 
     /** V107 (FR-107-14): the task an entry led to, as it is now. */

@@ -10,6 +10,7 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { getProfileAssessment, takeProfileAssessment } from '../api/growthApi';
+import { WhenToUse } from '../components/growth/WhenToUse';
 import { Button } from '../components/common/Button';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
@@ -79,6 +80,7 @@ export function ProfileAssessmentPage() {
 
   return (
     <PageSection title={t('Profile Assessment')} subtitle={t('Ten statements, each 1 to 5: where you stand today as an achiever')}>
+      <WhenToUse page="profile-assessment" />
       {loadError && <ErrorMessage message={loadError} onRetry={() => void load()} />}
       {!data && !loadError && <Loading />}
       {data && (

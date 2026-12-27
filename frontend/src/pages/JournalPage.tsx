@@ -46,6 +46,7 @@ export function JournalPage() {
   return (
     <LogPage<FearEntry>
       name="fear"
+      whenToUse="journal"
       privacy="journal"
       title={t('Journal')}
       subtitle={t('Private, dated logs of your fears and attitude')}

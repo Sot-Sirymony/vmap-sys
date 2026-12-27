@@ -31,6 +31,7 @@ import {
   updateSelfAssessmentItem,
 } from '../api/strengthsApi';
 import { getWorkStyleProfile } from '../api/workStyleProfileApi';
+import { WhenToUse } from '../components/growth/WhenToUse';
 import { Button } from '../components/common/Button';
 import { Disclosure } from '../components/common/Disclosure';
 import { EmptyState } from '../components/common/EmptyState';
@@ -498,6 +499,7 @@ export function StrengthsPage() {
       subtitle={t('What you bring and what you lack for one dream')}
       actions={dreamId ? <Button variant="secondary" onClick={() => navigate(`/plan?dreamId=${dreamId}`)}>{t('Back to the plan checklist')}</Button> : undefined}
     >
+      <WhenToUse page="strengths" />
       {error && <ErrorMessage message={error} onRetry={() => void load()} />}
       {!dreams && !error && <Loading />}
       {dreams && dreams.length === 0 && (

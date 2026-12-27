@@ -46500,6 +46500,84 @@
         }
       }
     },
+    "/api/v1/growth/where-i-am" : {
+      "get" : {
+        "tags" : [ "Growth assessments" ],
+        "summary" : "Where the user is on the path: next lesson, week action, open entries, a check to retake (V107)",
+        "operationId" : "whereIAm",
+        "parameters" : [ {
+          "name" : "language",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "en"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhereIAmResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/growth/weekly" : {
       "get" : {
         "tags" : [ "Growth summaries" ],
@@ -72391,6 +72469,9 @@
           "actionDoneAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "planShowsIt" : {
+            "type" : "boolean"
           }
         }
       },
@@ -72561,6 +72642,63 @@
             "items" : {
               "$ref" : "#/components/schemas/SortOrder"
             }
+          }
+        }
+      },
+      "NextLesson" : {
+        "type" : "object",
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ReadyAgain" : {
+        "type" : "object",
+        "properties" : {
+          "check" : {
+            "type" : "string"
+          },
+          "since" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "WeekAction" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "done" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "WhereIAmResponse" : {
+        "type" : "object",
+        "properties" : {
+          "nextLesson" : {
+            "$ref" : "#/components/schemas/NextLesson"
+          },
+          "weekAction" : {
+            "$ref" : "#/components/schemas/WeekAction"
+          },
+          "setbacksWithoutNextTry" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "changesNotMade" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "readyAgain" : {
+            "$ref" : "#/components/schemas/ReadyAgain"
           }
         }
       },

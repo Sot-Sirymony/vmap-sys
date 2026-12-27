@@ -20,7 +20,7 @@
 > **Order of building:** V102 advised not to write a further BRD before phase 2 of V100, V101 and V102 is in use. The
 > product owner asked for this one anyway. That does not make it urgent: see section 9.
 >
-> **Document ID:** BRD_VMS_v107 · **Status:** Being built. The product owner asked for
+> **Document ID:** BRD_VMS_v107 · **Status:** Built; Khmer review and UAT to do. The product owner asked for
 > all phases on 27 Dec 2026; D-107-2 to D-107-6 follow the recommended option A · **Date:** 24 Dec 2026
 
 ---

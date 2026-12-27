@@ -87,10 +87,13 @@ public class LearningModuleService {
         for (LearningModule module : moduleRepository.findAllByOrderByPositionAsc()) {
             ModuleCompletion completion = completions.get(module.getNumber());
             LearningModuleContent text = content.get(module.getNumber());
+            ModuleStatus status = status(completion, earlierAllComplete);
             modules.add(new LearningModuleSummaryResponse(module.getNumber(), module.getPosition(), module.getStage(),
-                    text.getTitle(), text.getSummary(), status(completion, earlierAllComplete),
+                    text.getTitle(), text.getSummary(), status,
                     completion == null ? null : completion.getCompletedAt(), text.getActionStep(),
-                    completion == null ? null : completion.getActionDoneAt()));
+                    completion == null ? null : completion.getActionDoneAt(),
+                    status == ModuleStatus.AVAILABLE && module.getCompletionRule() != ModuleCompletionRule.FORM
+                            && missingRequirement(module.getCompletionRule()) == null));
             earlierAllComplete = earlierAllComplete && completion != null;
         }
         return modules;
