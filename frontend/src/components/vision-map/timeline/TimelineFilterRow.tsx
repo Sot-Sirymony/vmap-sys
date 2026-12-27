@@ -24,6 +24,8 @@ export type TimelineFilters = {
 
 type Props = {
   isPhone: boolean;
+  /** Stands after View: on a phone, Date problems, which has no row of tools there. */
+  extra?: ReactNode;
   find: string;
   onFindChange: (find: string) => void;
   findRef: RefObject<HTMLInputElement | null>;
@@ -58,7 +60,7 @@ type Props = {
  * below it as chips.
  */
 export function TimelineFilterRow({
-  isPhone, find, onFindChange, findRef, matchCount, matchIndex, onJump, quick, onToggleQuick, quickRef, filters, view,
+  isPhone, extra, find, onFindChange, findRef, matchCount, matchIndex, onJump, quick, onToggleQuick, quickRef, filters, view,
 }: Readonly<Props>) {
   const { t } = useI18n();
 
@@ -96,6 +98,7 @@ export function TimelineFilterRow({
         </div>
         {filters && <PageFilters page={filters.page} withArea={filters.withArea} />}
         <ViewMenu page={filters?.page} own={viewItems} />
+        {extra}
       </div>
       <ChoiceChips choices={chips} onClearAll={canClear ? filters?.onClearAll : undefined} />
     </div>

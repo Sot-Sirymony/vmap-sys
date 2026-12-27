@@ -20,7 +20,12 @@ type Options = {
   /** Told the day in the middle after scrolling stops (TL-FR-36). */
   onCentreChange?: (day: number) => void;
   reduceMotion: boolean;
+  /** NFR-124-07: on paper nothing scrolls, so the whole plan is drawn over the width of a page. */
+  printing?: boolean;
 };
+
+/** The width of the calendar on a landscape A4 page, in CSS pixels. */
+const PAPER_WIDTH = 1000;
 
 /** The day that stands at the left edge when today is at a third of the width; a whole week or month in the long zooms. */
 export function startWithToday(today: number, daysShown: number, base: HeaderBase) {
@@ -33,9 +38,11 @@ export function startWithToday(today: number, daysShown: number, base: HeaderBas
  * by it, and the days in view follow the scrolling. The day at the left edge
  * is kept when the box or the plan changes, so nothing jumps (NFR-124-05).
  */
-export function useCalendar({ rows, zoom, today, shown, initialCentre, onCentreChange, reduceMotion }: Options) {
+export function useCalendar({ rows, zoom: chosenZoom, today, shown, initialCentre, onCentreChange, reduceMotion, printing = false }: Options) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [viewportWidth, setViewportWidth] = useState(0);
+  const [screenWidth, setViewportWidth] = useState(0);
+  const viewportWidth = printing ? PAPER_WIDTH : screenWidth;
+  const zoom = printing ? 'fit' : chosenZoom;
   const { labelWidth, ...divider } = useLabelWidth(viewportWidth);
 
   useLayoutEffect(() => {
@@ -77,7 +84,7 @@ export function useCalendar({ rows, zoom, today, shown, initialCentre, onCentreC
 
   function readView() {
     const element = scrollRef.current;
-    if (!element || !ready) return;
+    if (!element || !ready || printing) return;
     leftDay.current = rangeStart + element.scrollLeft / pxPerDay;
     const first = Math.round(leftDay.current);
     const last = Math.min(rangeEnd, first + daysShown - 1);
@@ -87,6 +94,11 @@ export function useCalendar({ rows, zoom, today, shown, initialCentre, onCentreC
   useLayoutEffect(() => {
     const element = scrollRef.current;
     if (!element || !shown) return;
+    if (printing) {
+      // The day at the left edge is kept, and comes back after printing.
+      element.scrollLeft = 0;
+      return;
+    }
     const kept = anchor.current;
     if (kept) {
       if (fit) leftDay.current = rangeStart;
@@ -98,7 +110,7 @@ export function useCalendar({ rows, zoom, today, shown, initialCentre, onCentreC
     element.scrollLeft = Math.max(0, (leftDay.current - rangeStart) * pxPerDay);
     readView();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [zoom, shown, ready, pxPerDay, rangeStart, rangeEnd]);
+  }, [zoom, shown, ready, pxPerDay, rangeStart, rangeEnd, printing]);
 
   const centreTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(centreTimer.current), []);
@@ -162,7 +174,7 @@ export function useCalendar({ rows, zoom, today, shown, initialCentre, onCentreC
   }
 
   return {
-    scrollRef, labelWidth, divider, trackWidth, rangeStart, rangeEnd, pxPerDay, base, daysShown, view,
+    scrollRef, labelWidth, divider, trackWidth, rangeStart, rangeEnd, pxPerDay, base, daysShown, view: printing ? { first: rangeStart, last: rangeEnd } : view,
     onScroll, step, goToToday, keepPlace, sideOf, showSpan,
   };
 }

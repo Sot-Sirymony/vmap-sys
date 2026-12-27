@@ -22,8 +22,8 @@
 > **Pictures and prototype:** [assets/v124](assets/v124). The sample data in this copy was replaced with invented data,
 > because the repository is public and the original held a person's name and work items. Nothing else was changed.
 >
-> **Document ID:** BRD_VMS_v124 · **Status:** Building. On 27 Dec 2026 the product owner
-> asked to "implement all phases", which is read as option A for D-124-1 to D-124-8 ·
+> **Document ID:** BRD_VMS_v124 · **Status:** Built, UAT and Khmer review to do
+> ([UAT_V124.md](../UAT_V124.md)). On 27 Dec 2026 the product owner asked to "implement all phases", which is read as option A for D-124-1 to D-124-8 ·
 > **Date:** 27 Dec 2026
 
 ---

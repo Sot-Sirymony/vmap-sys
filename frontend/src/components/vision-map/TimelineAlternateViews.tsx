@@ -1,18 +1,17 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Ban } from 'lucide-react';
-import Box from '@mui/material/Box';
-import Link from '@mui/material/Link';
-import Typography from '@mui/material/Typography';
 import { Button } from '../common/Button';
+import { RecordCode } from '../common/RecordCode';
+import { StatusBadge } from '../common/StatusBadge';
 import { useI18n } from '../../i18n/I18nContext';
 import type { TimelineMarker, TimelineRow, UndatedRow } from '../../utils/timeline';
 import { weekEndDay } from './timeline/timelineScale';
+import { LevelIcon } from './timeline/barLook';
 import { KIND_LABEL, shortDay } from './timeline/timelineText';
-import { ICON_SIZE } from '../../design/sizes';
+import type { TimelineWork } from './timeline/useTimelineWork';
+import { TickBox } from './tree/TreeCells';
 
 type SharedProps = {
   rows: TimelineRow[];
-  statusLabel: (row: TimelineRow) => string;
   onOpen: (row: TimelineRow) => void;
   /** Optional per-row actions (add, edit, archive, restore). */
   renderActions?: (row: TimelineRow) => ReactNode;
@@ -34,10 +33,12 @@ const GROUP_TITLE: Record<Exclude<AgendaGroup, 'earlier'>, string> = {
  * Each row says its date in words ("Due Fri, Dec 20 · 2 days late"); a tap
  * opens the record drawer, where its dates can be changed. Past items that
  * are not late (completed, or a worked-out date) are folded behind one button.
+ * V124 (FR-124-31): the card has the level's icon, the status as a chip and the
+ * tick circle of a task.
  */
 export function TimelineAgenda({
-  rows, markers, markerText, today, statusLabel, onOpen, renderActions, undated = [],
-}: SharedProps & { markers: TimelineMarker[]; markerText: (marker: TimelineMarker) => string; today: number; undated?: UndatedRow[] }) {
+  rows, markers, markerText, today, onOpen, renderActions, undated = [], work,
+}: SharedProps & { markers: TimelineMarker[]; markerText: (marker: TimelineMarker) => string; today: number; undated?: UndatedRow[]; work?: TimelineWork }) {
   const { t } = useI18n();
   const [showEarlier, setShowEarlier] = useState(false);
   const weekEnd = weekEndDay(today);
@@ -59,7 +60,7 @@ export function TimelineAgenda({
 
   const nothing = rows.length === 0 && markers.length === 0 && undated.length === 0;
   if (nothing) {
-    return <Typography variant="body2" color="text.secondary">{t('Nothing with a date yet.')}</Typography>;
+    return <p className="muted">{t('Nothing with a date yet.')}</p>;
   }
 
   const whenText = (row: TimelineRow) => {
@@ -69,48 +70,53 @@ export function TimelineAgenda({
     return parts.join(' · ');
   };
 
-  const entryItem = (entry: AgendaEntry) => (
-    <Box component="li" key={entry.key} sx={{ display: 'flex', gap: 1.5, px: 1.5, py: 1, borderTop: 1, borderColor: 'divider', minWidth: 0 }}>
-      {entry.row ? (
-        <Box sx={{ minWidth: 0, display: 'grid', gap: 0.25 }}>
-          <Link component="button" type="button" onClick={() => onOpen(entry.row!)} sx={{ textAlign: 'left', fontSize: 'var(--font-body-sm)', overflowWrap: 'anywhere' }}>
-            {t(KIND_LABEL[entry.row.kind])} {entry.row.code} · {entry.row.title}
-          </Link>
-          <Typography variant="caption" sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
-            <Box component="span" sx={entry.row.overdueDays > 0 ? { color: 'error.main', fontWeight: 600 } : undefined}>{whenText(entry.row)}</Box>
-            <Box component="span" sx={{ color: 'text.secondary' }}>{statusLabel(entry.row)} · {entry.row.progress}%</Box>
-            {entry.row.blocked && (
-              <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
-                <Ban size={ICON_SIZE.inline} aria-hidden="true" />{t('Blocked')}
-              </Box>
-            )}
-          </Typography>
-        </Box>
-      ) : (
-        <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{entry.marker ? markerText(entry.marker) : ''}</Typography>
-      )}
-      {entry.row && renderActions && <Box sx={{ ml: 'auto', flex: 'none' }}>{renderActions(entry.row)}</Box>}
-    </Box>
+  const name = (item: { kind: TimelineRow['kind']; code?: string | null; title: string; id: number }) => (
+    <button type="button" className="vm-list__title" onClick={() => onOpen(item as TimelineRow)}>
+      <span className="sr-only">{t(KIND_LABEL[item.kind])} </span>
+      {item.code && <><span className="vm-row-code"><RecordCode code={item.code} /></span><span className="sr-only"> · </span></>}
+      <span className={`vm-list__name vm-list__name--${item.kind}`}>{item.title}</span>
+    </button>
+  );
+
+  const rowItem = (row: TimelineRow) => (
+    <>
+      {work && row.kind === 'task' && !row.archived
+        ? <TickBox title={row.title} checked={work.ticks.ticking.get(row.id) ?? row.status === 'COMPLETED'} onChange={(done) => work.ticks.tick(row.id, done)} />
+        : <span className="vm-list__icon"><LevelIcon kind={row.kind} /></span>}
+      <div className="vm-list__text">
+        {name(row)}
+        <div className="vm-list__facts">
+          <span className={row.overdueDays > 0 ? 'vm-list__late' : undefined}>{whenText(row)}</span>
+          <StatusBadge status={row.status} />
+          <span>{row.progress}%</span>
+          {row.blocked && row.status !== 'BLOCKED' && <span className="map-marker map-marker--blocked">{t('Blocked')}</span>}
+        </div>
+      </div>
+      {renderActions && <div className="vm-list__actions">{renderActions(row)}</div>}
+    </>
+  );
+
+  const entryItem = ({ key, row, marker }: AgendaEntry) => (
+    <li key={key} data-row-key={key}>{row ? rowItem(row) : <span className="vm-list__marker">{marker ? markerText(marker) : ''}</span>}</li>
   );
 
   const section = (key: string, title: string, children: ReactNode) => (
-    <Box component="section" key={key} aria-label={title} sx={{ border: 1, borderColor: 'divider', borderRadius: 'var(--style-radius-control)', overflow: 'hidden' }}>
-      <Typography component="h3" variant="subtitle2" sx={{ px: 1.5, py: 1, bgcolor: 'action.hover' }}>{title}</Typography>
-      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>{children}</Box>
-    </Box>
+    <section key={key} className={`vm-list__group vm-list__group--${key}`} aria-label={title}>
+      <h3>{title}</h3>
+      <ul>{children}</ul>
+    </section>
   );
 
   return (
-    <Box sx={{ display: 'grid', gap: 2 }}>
+    <div className="vm-list">
       {(['late', 'week', 'next', 'later'] as const).map((group) => (groups[group].length > 0
         ? section(group, `${t(GROUP_TITLE[group])} (${groups[group].length})`, groups[group].map(entryItem))
         : null))}
       {undated.length > 0 && section('undated', `${t('Undated')} (${undated.length})`, undated.map((item) => (
-        <Box component="li" key={item.key} sx={{ px: 1.5, py: 1, borderTop: 1, borderColor: 'divider' }}>
-          <Link component="button" type="button" onClick={() => onOpen(item as unknown as TimelineRow)} sx={{ textAlign: 'left', fontSize: 'var(--font-body-sm)', overflowWrap: 'anywhere' }}>
-            {t(KIND_LABEL[item.kind])} {item.code} · {item.title}
-          </Link>
-        </Box>
+        <li key={item.key}>
+          <span className="vm-list__icon"><LevelIcon kind={item.kind} /></span>
+          <div className="vm-list__text">{name(item)}</div>
+        </li>
       )))}
       {groups.earlier.length > 0 && (
         <Button variant="secondary" onClick={() => setShowEarlier((value) => !value)}>
@@ -118,6 +124,6 @@ export function TimelineAgenda({
         </Button>
       )}
       {showEarlier && groups.earlier.length > 0 && section('earlier', t('Earlier'), groups.earlier.map(entryItem))}
-    </Box>
+    </div>
   );
 }
