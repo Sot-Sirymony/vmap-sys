@@ -23,6 +23,8 @@ public interface HelperRepository extends JpaRepository<Helper, Long>, CodedRepo
             where h.user.id = :userId
               and (:includeArchived = true or h.archived = false)
               and (:category is null or h.category = :category)
+              and (:resourcesOnly = false or h.kind not in (
+                com.visionmapping.entity.enums.HelperKind.PERSON, com.visionmapping.entity.enums.HelperKind.ORGANIZATION))
               and (:obstacleId is null or exists (
                 select 1 from ObstacleHelper l where l.helper = h and l.obstacle.id = :obstacleId))
               and (:term is null
@@ -37,6 +39,7 @@ public interface HelperRepository extends JpaRepository<Helper, Long>, CodedRepo
             @Param("category") ObstacleType category,
             @Param("obstacleId") Long obstacleId,
             @Param("term") String term,
+            @Param("resourcesOnly") boolean resourcesOnly,
             Pageable pageable);
 
     /** D-38-2: the helper already standing for this partner, if any (the oldest one). */
@@ -49,11 +52,17 @@ public interface HelperRepository extends JpaRepository<Helper, Long>, CodedRepo
     @Query("select h.referenceCode from Helper h where h.user.id = :userId and h.referenceCode is not null")
     List<String> findReferenceCodesByUserId(@Param("userId") Long userId);
 
-    /** D-38-8: active helpers per category, for the Helpers pages. */
+    /**
+     * D-38-8: helpers per category, for the Helpers pages. V109 (FR-109-03): {@code resourcesOnly} leaves people and
+     * organizations out, so the number matches the list of Resources.
+     */
     @Query("""
             select h.category, count(h) from Helper h
-            where h.user.id = :userId and h.archived = false
+            where h.user.id = :userId and (:includeArchived = true or h.archived = false)
+              and (:resourcesOnly = false or h.kind not in (
+                com.visionmapping.entity.enums.HelperKind.PERSON, com.visionmapping.entity.enums.HelperKind.ORGANIZATION))
             group by h.category
             """)
-    List<Object[]> countActiveByCategory(@Param("userId") Long userId);
+    List<Object[]> countByCategory(@Param("userId") Long userId, @Param("includeArchived") boolean includeArchived,
+                                   @Param("resourcesOnly") boolean resourcesOnly);
 }
