@@ -17,8 +17,8 @@
 > **Number:** [BRD_VMS_v122.md](BRD_VMS_v122.md) (the Vision Map tree in columns) is the version before this one. This BRD was first
 > written as V122 and renumbered on 26 Dec 2026, when the tree took that number on `main`.
 >
-> **Document ID:** BRD_VMS_v123 · **Status:** Built with the recommended answers of D-123-1 to D-123-6, which the
-> product owner has not answered one by one · **Date:** 26 Dec 2026
+> **Document ID:** BRD_VMS_v123 · **Status:** Built. The product owner confirmed D-123-1 to D-123-6 as built on 27 Dec
+> 2026 · **Date:** 26 Dec 2026
 
 ## 1. Executive Summary
 
