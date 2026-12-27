@@ -12,6 +12,7 @@ import Typography from '@mui/material/Typography';
 import { listSlippingSteps, rescueStep } from '../../api/aiPlanApi';
 import { createStep, listSteps, updateStep } from '../../api/stepApi';
 import { useAuth } from '../../context/AuthContext';
+import { useOptionalToast } from '../../context/ToastContext';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatDate } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
@@ -19,6 +20,9 @@ import type { SlippingStep, StepRescue } from '../../types/vision';
 import { localDateIso } from '../../utils/localDate';
 import { stepRequest } from '../../utils/entityRequests';
 import { Button } from '../common/Button';
+
+/** V112 (FR-112-07): how long the Undo of a new date stays. */
+const UNDO_MS = 10_000;
 
 /**
  * V9 (AI-FR-11): steps that went overdue again after being given a new date.
@@ -29,6 +33,7 @@ import { Button } from '../common/Button';
 export function SlippingStepsCard({ token }: { token: string | null }) {
   const { user } = useAuth();
   const { language } = useI18n();
+  const { showToast } = useOptionalToast();
   const [steps, setSteps] = useState<SlippingStep[]>([]);
   const [ideas, setIdeas] = useState<Record<number, StepRescue>>({});
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -77,8 +82,17 @@ export function SlippingStepsCard({ token }: { token: string | null }) {
     if (!saved) {
       return;
     }
-    await updateStep(token, saved.id, { ...stepRequest(saved), targetDate: date });
-    setNotice(tr('New date saved.'));
+    const before = stepRequest(saved);
+    await updateStep(token, saved.id, { ...before, targetDate: date });
+    showToast(tr('New date saved.'), {
+      duration: UNDO_MS,
+      action: { label: tr('Undo'), onClick: () => void undoDate(step, before) },
+    });
+    await load();
+  });
+
+  const undoDate = (step: SlippingStep, before: ReturnType<typeof stepRequest>) => act(step.stepId, async () => {
+    await updateStep(token, step.stepId, before);
     await load();
   });
 

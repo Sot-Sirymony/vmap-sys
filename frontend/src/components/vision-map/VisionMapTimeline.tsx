@@ -31,6 +31,7 @@ type VisionMapTimelineProps = {
   filters?: TimelineViewProps['filters'];
   onOpen: (kind: TimelineKind, id: number) => void;
   onReschedule?: (change: DateChange) => Promise<void>;
+  onMoveDates?: TimelineViewProps['onMoveDates'];
   work?: TimelineViewProps['work'];
   onQuickAdd?: (target: TimelineRow) => void;
   onArchive?: (target: TimelineRow) => void;
@@ -44,7 +45,7 @@ type VisionMapTimelineProps = {
  * V124 (FR-124-10): it opens on 2 weeks the first time.
  */
 export function VisionMapTimeline({
-  dream, goals, steps, tasks, markers, priorityFilter, statusFilter, onOpen, onReschedule, work, onQuickAdd, onArchive, onRestore, today, showHidden = true,
+  dream, goals, steps, tasks, markers, priorityFilter, statusFilter, onOpen, onReschedule, onMoveDates, work, onQuickAdd, onArchive, onRestore, today, showHidden = true,
   shared, filters,
 }: VisionMapTimelineProps) {
   const { t } = useI18n();
@@ -78,6 +79,7 @@ export function VisionMapTimeline({
       printable
       onOpen={(target) => onOpen(target.kind, target.id)}
       onReschedule={onReschedule}
+      onMoveDates={onMoveDates}
       work={work}
       onQuickAdd={onQuickAdd}
       onArchive={onArchive}

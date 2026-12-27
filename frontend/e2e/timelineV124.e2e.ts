@@ -127,7 +127,7 @@ test('keys only: tick a task, find another with /, and move it a day (AC-124-16)
 
   await page.getByRole('checkbox', { name: `Mark ${TASKS[6]} as done` }).focus();
   await page.keyboard.press('m');
-  await expect(page.getByRole('button', { name: 'Move dates' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Move dates', exact: true })).toHaveAttribute('aria-pressed', 'true');
   const moved = bar(page, new RegExp(`^Task .*${TASKS[6]}`));
   const before = await moved.getAttribute('aria-label');
   await moved.focus();
@@ -169,7 +169,7 @@ test('drags a goal three days later with everything under it, and one Undo puts 
   const before = await names();
   const widths = async () => [(await goal.boundingBox())!.width, (await task.boundingBox())!.width].map(Math.round);
   const length = await widths();
-  await page.getByRole('button', { name: 'Move dates' }).click();
+  await page.getByRole('button', { name: 'Move dates', exact: true }).click();
   const box = (await goal.boundingBox())!;
   const pxPerDay = box.width / 7;
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];

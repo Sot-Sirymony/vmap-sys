@@ -172,6 +172,10 @@ const ground = {
 const strengths = { page: <StrengthsPage />, records: STRENGTHS };
 const apps = { page: <ConnectedAppsCard token="t" />, records: CONNECTOR };
 const today = { page: <TodayPage />, records: TODAY_RECORDS };
+/** V112: what moving one item answers, for the Move dates window. */
+const MOVE = { saved: false, days: 20, lastDay: addDaysIso(TODAY, 20), leftOut: [], conflicts: [], commitmentStartDate: null, undoToken: null,
+  items: [{ kind: 'TASK', id: 5, title: 'Call the bank', fromStart: null, toStart: null, fromEnd: TODAY, toEnd: addDaysIso(TODAY, 20) }] };
+const ONE_MOVE = { 'POST date-moves/preview': MOVE, 'POST date-moves': { ...MOVE, saved: true, undoToken: 'token' } };
 
 const CASES: Case[] = [
   { name: 'A-10 Ideal partner profile, save', page: <StepsPage />, records: PLAN, send: 'Save profile',
@@ -246,10 +250,11 @@ const CASES: Case[] = [
     records: { 'inner-blockers': [{ ...blocker, habitId: 3, habitName: 'Write daily' }] }, send: 'Keep the habit',
     open: async () => { await click('Archive'); await screen.findByRole('dialog'); } },
   { name: 'B-10 Habit, archive', ...today, send: 'Archive', open: () => menu('More actions for Walk', 'Archive') },
-  { name: 'B-11 Today, move to a date', ...today, send: 'Move', kept: [/date/i, addDaysIso(TODAY, 20)],
+  { name: 'B-11 Today, move to a date (V112 Move dates window)', ...today, records: { ...TODAY_RECORDS, ...ONE_MOVE }, send: 'Move 1 item', kept: ['New date', addDaysIso(TODAY, 20)],
     open: async () => {
       await menu(/ctions for Call the bank/, /pick a date/);
-      fireEvent.change(within(await screen.findByRole('dialog')).getByLabelText(/date/i), { target: { value: addDaysIso(TODAY, 20) } });
+      fireEvent.change(within(await screen.findByRole('dialog')).getByLabelText('New date'), { target: { value: addDaysIso(TODAY, 20) } });
+      await within(screen.getByRole('dialog')).findByRole('button', { name: 'Move 1 item' });
     } },
   { name: 'B-12 Gap, archive', ...strengths, send: 'Keep it', open: () => click('Archive Bookkeeping') },
   { name: 'B-13 Stop sharing reflections', ...apps, send: 'Stop sharing', open: () => click(/^Stop sharing reflections/) },
