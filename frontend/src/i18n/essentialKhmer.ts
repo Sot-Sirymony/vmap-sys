@@ -14,4 +14,5 @@ export const essentialKhmer: Record<string, string> = {
   'Reload': 'ផ្ទុកឡើងវិញ',
   'Try again': 'ព្យាយាមម្តងទៀត',
   'The Khmer texts could not be loaded, so Vision Map opened in English.': 'មិនអាចផ្ទុកអត្ថបទខ្មែរបានទេ ដូច្នេះ Vision Map បានបើកជាភាសាអង់គ្លេស។',
+  'The Khmer texts could not be loaded. Check your connection and try again.': 'មិនអាចផ្ទុកអត្ថបទខ្មែរបានទេ។ សូមពិនិត្យអ៊ីនធឺណិតរបស់អ្នក រួចព្យាយាមម្តងទៀត។',
 };

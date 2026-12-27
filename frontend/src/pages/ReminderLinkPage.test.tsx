@@ -82,7 +82,8 @@ describe('ReminderLinkPage (V87)', () => {
     vi.mocked(api.getReminderLink).mockResolvedValue({ ...READY, state, title: null });
     open();
     expect(await screen.findByText(text)).toBeInTheDocument();
-    expect(screen.getAllByRole('button')).toHaveLength(1);
+    // V114: besides the language switch, one way on.
+    expect(document.querySelectorAll('.auth-card button:not(.language-switch button)')).toHaveLength(1);
   });
 
   it('offers another try when the server cannot be reached, and says when a press failed', async () => {

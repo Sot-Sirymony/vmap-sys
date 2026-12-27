@@ -23,6 +23,7 @@ import com.visionmapping.security.audit.SecurityOutcome;
 import com.visionmapping.service.AccountService;
 import com.visionmapping.service.AuthSessionService;
 import com.visionmapping.service.PasswordResetService;
+import com.visionmapping.service.mail.EmailLanguage;
 import com.visionmapping.service.notice.AccountNotice;
 import com.visionmapping.service.notice.AccountNotices;
 import com.visionmapping.service.stepup.StepUpAction;
@@ -218,7 +219,7 @@ public class AdminUserActionsService {
         }
         securityEvents.record(SecurityEventType.USER_CREATED_BY_ADMIN, SecurityOutcome.SUCCESS, "user", saved.getId(),
                 "role " + role.getKey() + (cohort == null ? "" : "; cohort " + cohort.getId()));
-        invitations.issue(saved, actor);
+        invitations.issue(saved, actor, EmailLanguage.ofInvitation(request.emailLanguage()));
         return saved.getId();
     }
 
@@ -249,7 +250,7 @@ public class AdminUserActionsService {
     }
 
     /** UM-FR-24: a new link in place of the old one, while the person has not accepted. */
-    public void resendInvitation(Long id) {
+    public void resendInvitation(Long id, @Nullable String emailLanguage) {
         AppUser actor = requireManager();
         AppUser target = target(id, actor);
         if (!invitations.awaitingAcceptance(target)) {
@@ -259,7 +260,7 @@ public class AdminUserActionsService {
         if (!invitations.canDeliver()) {
             throw new StateConflictException("Invitations cannot be sent because email is not set up on this server.");
         }
-        invitations.issue(target, actor);
+        invitations.issue(target, actor, EmailLanguage.ofInvitation(emailLanguage));
     }
 
     /** UM-FR-28: the normal 30-minute reset link, to the account email; the viewer never sees it. */

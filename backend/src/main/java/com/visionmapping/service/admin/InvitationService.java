@@ -16,6 +16,7 @@ import com.visionmapping.security.audit.SecurityEventType;
 import com.visionmapping.security.audit.SecurityOutcome;
 import com.visionmapping.service.AuthService;
 import com.visionmapping.service.AuthSessionService;
+import com.visionmapping.service.mail.EmailLanguage;
 import com.visionmapping.service.mail.InvitationMailer;
 import com.visionmapping.service.support.PasswordPolicy;
 import com.visionmapping.service.twofactor.SignInChallengeService;
@@ -80,7 +81,7 @@ public class InvitationService {
     }
 
     /** UM-FR-24: a new link for the person, replacing any older one, emailed once this is saved. */
-    public void issue(AppUser user, AppUser invitedBy) {
+    public void issue(AppUser user, AppUser invitedBy, EmailLanguage language) {
         Instant now = clock.instant();
         List<UserInvitation> open = invitations.findByUser_IdAndUsedAtIsNull(user.getId());
         open.forEach(invitation -> invitation.setUsedAt(now));
@@ -103,7 +104,7 @@ public class InvitationService {
         String name = user.getFullName();
         String inviter = invitedBy.getFullName();
         String link = invitationUrl + (invitationUrl.contains("?") ? "&" : "?") + "token=" + token;
-        afterCommit(() -> mailer.sendInvitation(email, name, inviter, link, ttlDays));
+        afterCommit(() -> mailer.sendInvitation(email, name, inviter, link, ttlDays, language));
     }
 
     /** The person's latest working link, if any (the detail panel). */

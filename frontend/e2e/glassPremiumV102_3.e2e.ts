@@ -79,7 +79,7 @@ for (const mode of ['LIGHT', 'DARK']) {
 for (const language of ['en', 'km']) {
   test(`fits a phone in ${language}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.addInitScript((value) => localStorage.setItem('vms.language', value), language);
+    await page.addInitScript((value) => { localStorage.setItem('vms.language', value); localStorage.setItem('vms.languagePending', '1'); }, language);
     await usePremium();
     await signIn(page, seed.email);
     for (const path of ['/today', '/tasks']) {

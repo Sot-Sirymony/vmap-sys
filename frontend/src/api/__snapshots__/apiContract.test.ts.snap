@@ -17,7 +17,7 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "adminUsersApi.deleteAdminUser(token, userId, confirmEmail, reason, stepUp) -> DELETE /admin/users/11 [auth] {"confirmEmail":"text","reason":"text"}",
   "adminUsersApi.getAdminUser(token, userId) -> GET /admin/users/11 [auth]",
   "adminUsersApi.listAdminUsers(token, filter, page, size) -> GET /admin/users?page=0&size=50&0=t&1=e&2=x&3=t [auth]",
-  "adminUsersApi.resendAdminUserInvitation(token, userId) -> POST /admin/users/11/invitation [auth]",
+  "adminUsersApi.resendAdminUserInvitation(token, userId, emailLanguage) -> POST /admin/users/11/invitation [auth] {"emailLanguage":"text"}",
   "adminUsersApi.sendAdminUserPasswordReset(token, userId) -> POST /admin/users/11/password-reset [auth]",
   "adminUsersApi.unblockAdminUser(token, userId, reason, stepUp) -> POST /admin/users/11/unblock [auth] {"reason":"text"}",
   "adminUsersApi.updateAdminUser(token, userId, input) -> PATCH /admin/users/11 [auth] {"sample":"value"}",

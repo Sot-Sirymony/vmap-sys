@@ -123,7 +123,7 @@ test('the names are Khmer in Khmer, before sign-in too (AC-101-02, FR-101-03)', 
   await expect(page).toHaveTitle('Sign in | Vision Map');
   await page.goto('/shared/no-such-link');
   await expect(page).toHaveTitle('Shared plan | Vision Map');
-  await page.addInitScript(() => window.localStorage.setItem('vms.language', 'km'));
+  await page.addInitScript(() => { localStorage.setItem('vms.language', 'km'); localStorage.setItem('vms.languagePending', '1'); });
   await page.goto('/login');
   await expect(page).toHaveTitle('ចូល | Vision Map');
   await signIn(page, seed.email);

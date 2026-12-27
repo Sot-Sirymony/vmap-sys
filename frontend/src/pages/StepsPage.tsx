@@ -646,7 +646,7 @@ export function StepsPage() {
       <CrudModalForm
         editing={crud.editingId !== null}
         createLabel={tr('Create step')}
-        editTitle="Edit Step"
+        editTitle={tr('Edit Step')}
         form={crud.form}
         autoOpenCreate={autoOpenCreate}
         creating={createOpen && parents !== 'loading' && !parentFirst.missing}

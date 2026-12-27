@@ -116,7 +116,7 @@ for (const width of [1280, 360]) {
       test.use({ viewport: { width, height: 800 }, hasTouch: width < 600, isMobile: width < 600 });
 
       test('a 30-row batch: one table, one approval, live progress and the end message', async ({ page }) => {
-        await page.addInitScript((lang) => window.localStorage.setItem('vms.language', lang), language);
+        await page.addInitScript((lang) => { localStorage.setItem('vms.language', lang); localStorage.setItem('vms.languagePending', '1'); }, language);
         const { asked, finish } = await standIn(page);
         await signIn(page, seed.email);
         await page.goto('/goals');

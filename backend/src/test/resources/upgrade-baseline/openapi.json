@@ -35258,6 +35258,15 @@
             "exclusiveMinimum" : 0
           }
         } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InvitationEmailRequest"
+              }
+            }
+          }
+        },
         "responses" : {
           "200" : {
             "description" : "OK"
@@ -66644,6 +66653,9 @@
             },
             "sidebarHidden" : {
               "type" : "boolean"
+            },
+            "language" : {
+              "type" : "string"
             }
           }
         } ]
@@ -70761,6 +70773,10 @@
           "cohortId" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "emailLanguage" : {
+            "type" : "string",
+            "pattern" : "^(en|km|both)$"
           }
         },
         "required" : [ "email", "fullName" ]
@@ -70786,6 +70802,15 @@
           }
         },
         "required" : [ "reason" ]
+      },
+      "InvitationEmailRequest" : {
+        "type" : "object",
+        "properties" : {
+          "emailLanguage" : {
+            "type" : "string",
+            "pattern" : "^(en|km|both)$"
+          }
+        }
       },
       "BiometricRemoveRequest" : {
         "type" : "object",
