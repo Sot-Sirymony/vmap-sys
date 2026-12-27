@@ -472,6 +472,10 @@ public class McpBatchOps {
                 continue;
             }
             JsonNode before = support.merge().read(change.getBeforeValues());
+            // V115: the place is no field of the record, so "changed since" cannot compare it.
+            if (before instanceof tools.jackson.databind.node.ObjectNode fields) {
+                fields.remove(McpPlanOps.PLACE);
+            }
             JsonNode after = support.merge().read(change.getAfterValues());
             if (!added.contains(change.getRecordKind() + ":" + change.getRecordId())) {
                 bases.add(new Base(change.getRecordKind(), change.getRecordId(), before));

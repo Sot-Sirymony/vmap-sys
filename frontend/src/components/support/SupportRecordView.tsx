@@ -4,10 +4,15 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import IconButton from '@mui/material/IconButton';
 import { X } from 'lucide-react';
 import { getCommunicationMessage } from '../../api/communicationApi';
+import { getDream } from '../../api/dreamApi';
+import { getGoal } from '../../api/goalApi';
 import { getHelper } from '../../api/helperApi';
 import { getObstacle } from '../../api/obstacleApi';
 import { getPartner } from '../../api/partnerApi';
+import { getStep } from '../../api/stepApi';
 import { getStory } from '../../api/storyApi';
+import { getTask } from '../../api/taskApi';
+import { PlaceLink } from '../in-place/PlaceLink';
 import { tr } from '../../i18n/translate';
 import type { CommunicationMessage, Helper, Obstacle, Partner, Story, SupportKind } from '../../types/vision';
 import { obstacleTypeLabels, partnerSupportTypeLabels, severityLabels } from '../../utils/enumLabels';
@@ -23,8 +28,11 @@ import { StoryPanel } from './StoryPanel';
 import { showDay } from './storyLine';
 import { ICON_SIZE } from '../../design/sizes';
 
+/** V115 (FR-115-20): what an obstacle stands on, and the goal and dream above it. */
+type StandsOn = { label: 'Task' | 'Step' | 'Goal' | 'Dream'; title: string; to: string };
+
 type Loaded =
-  | { kind: 'obstacle'; record: Obstacle }
+  | { kind: 'obstacle'; record: Obstacle; standsOn: StandsOn[] }
   | { kind: 'helper'; record: Helper }
   | { kind: 'partner'; record: Partner }
   | { kind: 'message'; record: CommunicationMessage };
@@ -158,6 +166,9 @@ function Facts({ loaded }: Readonly<{ loaded: Loaded }>) {
       const obstacle = loaded.record;
       rows.push([tr('Status'), <StatusBadge key="s" status={obstacle.status} />], [tr('Kind'), obstacleTypeLabels[obstacle.obstacleType]],
         [tr('Severity'), severityLabels[obstacle.severity]]);
+      loaded.standsOn.forEach(({ label, title, to }) => {
+        rows.push([tr(label), <PlaceLink key={label} from={obstacle.title} to={to}>{title}</PlaceLink>]);
+      });
       if (obstacle.description) rows.push([tr('Description'), obstacle.description]);
       if (obstacle.solution) rows.push([tr('Solution'), obstacle.solution]);
       break;
@@ -210,10 +221,27 @@ function titleOf(loaded: Loaded): string {
   }
 }
 
+async function placeOf(label: StandsOn['label'], to: string, read: () => Promise<{ title: string }>): Promise<StandsOn> {
+  return { label, to, title: (await read()).title };
+}
+
+/** Each is read by itself; one that cannot be read is left out, and the obstacle still shows. */
+async function readStandsOn(token: string, { relatedTaskId: task, relatedStepId: step, relatedGoalId: goal, relatedDreamId: dream }: Obstacle) {
+  const found = await Promise.allSettled([
+    ...(task ? [placeOf('Task', `/tasks/${task}`, () => getTask(token, task))] : []),
+    ...(step ? [placeOf('Step', `/steps/${step}`, () => getStep(token, step))] : []),
+    ...(goal ? [placeOf('Goal', `/goals/${goal}`, () => getGoal(token, goal))] : []),
+    ...(dream ? [placeOf('Dream', `/dreams/${dream}?edit=dream`, () => getDream(token, dream))] : []),
+  ]);
+  return found.flatMap((answer) => (answer.status === 'fulfilled' ? [answer.value] : []));
+}
+
 async function fetchRecord(token: string, kind: SupportKind, id: number): Promise<Loaded> {
   switch (kind) {
-    case 'obstacle':
-      return { kind, record: await getObstacle(token, id) };
+    case 'obstacle': {
+      const record = await getObstacle(token, id);
+      return { kind, record, standsOn: await readStandsOn(token, record) };
+    }
     case 'helper':
       return { kind, record: await getHelper(token, id) };
     case 'partner':

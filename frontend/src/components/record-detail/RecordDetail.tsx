@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react';
 import { isInView } from '../../utils/visibility';
 import { VisibilityControl } from '../common/VisibilityControl';
 import { useMoveWindow } from '../move/useMoveWindow';
 import { RecordDateInput } from './RecordDateInput';
 import { HiddenBanner } from '../common/HiddenBanner';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { PlaceLink } from '../in-place/PlaceLink';
 import { useRecordsChanged } from '../in-place/recordsChanged';
 import Menu from '@mui/material/Menu';
@@ -56,6 +56,8 @@ import { RecordCode } from '../common/RecordCode';
 import { RelativeDate } from '../common/RelativeDate';
 import { StatusBadge } from '../common/StatusBadge';
 import { InlineEditText } from './InlineEditText';
+import { RecordWay } from './RecordWay';
+import { RecordKeyContext } from './useKeptText';
 import { goalExtraRows, stepExtraRows, taskExtraRows } from './planFields';
 import { usePageTitle } from '../../hooks/usePageTitle';
 import { askServer } from '../../utils/formErrors';
@@ -72,6 +74,11 @@ import { useEnergyOvercommitNudge } from '../../hooks/useEnergyOvercommitNudge';
 import { TaskChecklist } from './TaskChecklist';
 import { GoalSetbacksLine } from './GoalSetbacksLine';
 import { byStepOrder } from '../../utils/taskOrder';
+import { MoveToDialog } from '../move/MoveToDialog';
+import { byPlanOrder, dreamOf } from '../move/moveTargets';
+import { useMoveMessage } from '../move/useMoveMessage';
+import { movePlanItem } from '../../api/planMoveApi';
+import { mapAddress, showState } from '../../utils/mapAddress';
 import { ICON_SIZE } from '../../design/sizes';
 
 export type RecordKind = 'task' | 'step' | 'goal';
@@ -84,7 +91,8 @@ export function recordPath(kind: RecordKind, id: number): string {
   return `/${kind === 'step' ? 'steps' : kind === 'goal' ? 'goals' : 'tasks'}/${id}`;
 }
 
-type Plan = {
+/** Everything a record page reads. The drawer keeps it, so that the next record needs no reading (NFR-115-03). */
+export type RecordPlan = {
   areas: VisionArea[];
   dreams: Dream[];
   goals: Goal[];
@@ -97,6 +105,11 @@ type Plan = {
   /** V42 (D-42-7): every follow-up, to say what this record acts on. */
   followUps: FollowUp[];
 };
+
+function recordIn(plan: RecordPlan, kind: RecordKind, id: number): Goal | VisionStep | TaskItem | null {
+  const list: (Goal | VisionStep | TaskItem)[] = { task: plan.tasks, step: plan.steps, goal: plan.goals }[kind];
+  return list.find((item) => item.id === id) ?? null;
+}
 
 type ActivityEntry = { key: string; kind: 'progress' | 'history' | 'comment'; at: string; content: ReactNode };
 
@@ -146,6 +159,7 @@ export function RecordDetail({
   readOnly = false,
   onClose,
   onChanged,
+  kept,
 }: {
   kind: RecordKind;
   id: number;
@@ -157,6 +171,8 @@ export function RecordDetail({
   onClose?: () => void;
   /** Tells the host list to reload after a save. */
   onChanged?: () => void;
+  /** Where the plan is kept from one record to the next. */
+  kept?: RefObject<RecordPlan | null>;
 }) {
   const archives = useArchive();
   const [archiveAsk, setArchiveAsk] = useState<string | null>(null);
@@ -166,7 +182,7 @@ export function RecordDetail({
   const nextActionPrompts = useNextActionPrompts();
   const { settings, resolvedMode } = useThemeSettings();
   const lozenges = styleTokens[settings.interfaceStyle][resolvedMode].statusShape === 'lozenge';
-  const [plan, setPlan] = useState<Plan | null>(null);
+  const [plan, setPlan] = useState<RecordPlan | null>(() => (kept?.current && recordIn(kept.current, kind, id) ? kept.current : null));
   const [activity, setActivity] = useState<TaskActivity | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [statusMenu, setStatusMenu] = useState<HTMLElement | null>(null);
@@ -175,6 +191,8 @@ export function RecordDetail({
   // BRD 47 (A-02): what the Tree's task form also asked, now asked here.
   const [leavingBlocked, setLeavingBlocked] = useState<WorkStatus | null>(null);
   const [breakingDown, setBreakingDown] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const navigate = useNavigate();
   // V71 (FR-71-14): Get help for a blocked task or step.
   const [gettingHelp, setGettingHelp] = useState(false);
   const energyNudge = useEnergyOvercommitNudge();
@@ -185,6 +203,10 @@ export function RecordDetail({
   const [partnersOpen, setPartnersOpen] = useState(false);
   const [activityTab, setActivityTab] = useState<'all' | 'progress' | 'history' | 'comments'>('all');
   const [newestFirst, setNewestFirst] = useState(true);
+
+  const loadActivity = useCallback(async () => {
+    if (kind === 'task') setActivity(await getTaskActivity(token, id).catch(() => ({ progress: [], history: [] })));
+  }, [token, kind, id]);
 
   const load = useCallback(async () => {
     try {
@@ -200,28 +222,25 @@ export function RecordDetail({
         soft(listMyCoachComments(token)),
         soft(listFollowUps(token)),
       ]);
-      setPlan({ areas, dreams, goals, steps, tasks, obstacles, partners, messages, comments, followUps });
-      if (kind === 'task') {
-        setActivity(await getTaskActivity(token, id).catch(() => ({ progress: [], history: [] })));
-      }
+      const next = { areas, dreams, goals, steps, tasks, obstacles, partners, messages, comments, followUps };
+      if (kept) kept.current = next;
+      setPlan(next);
+      await loadActivity();
       setError(null);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : tr('Could not load this record.'));
     }
-  }, [token, kind, id]);
+  }, [token, kept, loadActivity]);
 
+  // V115 (NFR-115-03): the next record in the drawer is shown from the plan that is there already.
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (kept?.current && recordIn(kept.current, kind, id)) void loadActivity();
+    else void load();
+  }, [load, loadActivity, kept, kind, id]);
   // V121: a window over the drawer saved something.
   useRecordsChanged(() => void load());
 
-  const record = useMemo(() => {
-    if (!plan) return null;
-    if (kind === 'task') return plan.tasks.find((item) => item.id === id) ?? null;
-    if (kind === 'step') return plan.steps.find((item) => item.id === id) ?? null;
-    return plan.goals.find((item) => item.id === id) ?? null;
-  }, [plan, kind, id]);
+  const record = useMemo(() => (plan ? recordIn(plan, kind, id) : null), [plan, kind, id]);
   // V101 (FR-101-02): only the full page names the browser tab; a drawer stands over another page.
   usePageTitle(variant === 'page' ? record?.title : undefined);
 
@@ -242,6 +261,28 @@ export function RecordDetail({
     onChanged?.();
     if (message) {
       showToast(message);
+    }
+  }
+
+  const sayMoved = useMoveMessage({
+    token,
+    onChanged: () => afterSave(),
+    onShow: (moved, movedId, parentId) => {
+      const target = plan ? dreamOf(moved, parentId, plan) : undefined;
+      if (target !== undefined) navigate(mapAddress(target, moved, movedId), { state: showState() });
+    },
+  });
+
+  /** V115 (FR-115-01, FR-115-12): Move to… from the record; a refusal says why, with Try again. */
+  async function moveTo(parentId: number) {
+    try {
+      const moved = await movePlanItem(token, kind, id, parentId);
+      await afterSave();
+      sayMoved(moved);
+    } catch (caught) {
+      showToast(caught instanceof Error ? caught.message : tr('Unable to move it.'), {
+        kind: 'error', key: 'plan-move', untilPageChange: true, action: { label: tr('Try again'), onClick: () => void moveTo(parentId) },
+      });
     }
   }
 
@@ -426,9 +467,15 @@ export function RecordDetail({
 
   /* ---------- child records (hidden when there are none) ---------- */
   // V102.1: a hidden record opened by its address shows what is under it (FR-102.1-19).
-  const listed = (item: VisionStep | TaskItem) => !item.archived && (isInView(item) || !isInView(record));
+  const listed = (item: Goal | VisionStep | TaskItem) => !item.archived && (isInView(item) || !isInView(record));
   const childTasks = kind === 'step' ? plan.tasks.filter((item) => item.stepId === id && listed(item)).sort(byStepOrder) : [];
-  const childSteps = kind === 'goal' ? plan.steps.filter((item) => item.goalId === id && listed(item)) : [];
+  const childSteps = kind === 'goal' ? plan.steps.filter((item) => item.goalId === id && listed(item)).sort(byPlanOrder) : [];
+  // V115 (FR-115-15): what stands beside it under the same parent, in the order of the plan.
+  const brothers: (Goal | VisionStep | TaskItem)[] = record.archived ? [] : {
+    task: () => plan.tasks.filter((item) => item.stepId === task?.stepId && listed(item)).sort(byStepOrder),
+    step: () => plan.steps.filter((item) => item.goalId === step?.goalId && listed(item)).sort(byPlanOrder),
+    goal: () => plan.goals.filter((item) => item.dreamId === goal?.dreamId && listed(item)).sort(byStepOrder),
+  }[kind]();
   const obstacles = plan.obstacles.filter((item) => !item.archived && (
     kind === 'task' ? item.relatedTaskId === id : kind === 'step' ? item.relatedStepId === id : item.relatedGoalId === id));
   const partners = plan.partners.filter((item) => !item.archived && (
@@ -679,6 +726,7 @@ export function RecordDetail({
   const timestamps = record as { createdAt?: string; updatedAt?: string };
 
   return (
+    <RecordKeyContext.Provider value={`${kind}-${id}`}>
     <article className={`record-detail record-detail--${variant}`} aria-label={`${kindLabel} ${record.code}`}>
       <header className="record-topbar">
         <nav aria-label={tr('Breadcrumb')} className="record-breadcrumbs">
@@ -712,6 +760,9 @@ export function RecordDetail({
                   <MenuItem onClick={() => { setMoreMenu(null); setBreakingDown(true); }}>{tr(STUCK_ACTIONS.breakDown)}</MenuItem>
                 )}
                 {!record.archived && (
+                  <MenuItem onClick={() => { setMoreMenu(null); setMoving(true); }}>{tr('Move to…')}</MenuItem>
+                )}
+                {!record.archived && (
                   <MenuItem onClick={() => { setMoreMenu(null); mover.open({ kind: kind.toUpperCase() as 'GOAL' | 'STEP' | 'TASK', id, title: record.title }); }}>
                     {tr('Move dates…')}
                   </MenuItem>
@@ -728,9 +779,12 @@ export function RecordDetail({
         </div>
       </header>
 
-      {!readOnly && (isInView(record)
-        ? <div className="record-visibility"><VisibilityControl kind={PLAN_RECORD_KIND[kind]} record={record} onChanged={load} /></div>
-        : <HiddenBanner kind={PLAN_RECORD_KIND[kind]} record={record} onChanged={load} />)}
+      {!readOnly && (
+        <RecordWay kind={kind} id={id} code={record.code} brothers={brothers} dreamId={dream?.id} inDrawer={variant === 'drawer'}>
+          {isInView(record) && <VisibilityControl kind={PLAN_RECORD_KIND[kind]} record={record} onChanged={load} />}
+        </RecordWay>
+      )}
+      {!readOnly && !isInView(record) && <HiddenBanner kind={PLAN_RECORD_KIND[kind]} record={record} onChanged={load} />}
 
       {/* V71 (FR-71-20): on a phone the drawer's main action stays at the bottom, in reach. */}
       {variant === 'drawer' && !readOnly && !locked && !record.archived && (stuckRecord || status !== 'COMPLETED') && (
@@ -809,10 +863,12 @@ export function RecordDetail({
               <table className="record-children">
                 <thead>
                   <tr>
-                    <th scope="col">{tr('Code')}</th>
+                    {kind === 'goal' && <th scope="col">{tr('No.')}</th>}
+                    {kind !== 'task' && <th scope="col">{tr('Code')}</th>}
                     <th scope="col">{tr('Title')}</th>
                     <th scope="col">{tr('Status')}</th>
                     {kind !== 'task' && <th scope="col">{tr('Owner')}</th>}
+                    {kind !== 'task' && <th scope="col">{kind === 'step' ? tr('Due date') : tr('Target date')}</th>}
                     <th scope="col">{kind === 'task' ? tr('Severity') : tr('Progress')}</th>
                   </tr>
                 </thead>
@@ -823,21 +879,23 @@ export function RecordDetail({
                       <td><PlaceLink from={record.code} to={recordPath('task', child.id)}>{child.title}</PlaceLink></td>
                       <td><StatusBadge status={child.status} /></td>
                       <td><OwnerInitials owner={child.owner} /></td>
+                      <td><RelativeDate date={child.dueDate} completed={child.status === 'COMPLETED'} /></td>
                       <td><ProgressBar value={Number(child.progressPercent)} /></td>
                     </tr>
                   ))}
-                  {childSteps.map((child) => (
+                  {childSteps.map((child, at) => (
                     <tr key={child.id}>
+                      <td>{at + 1}</td>
                       <td><RecordCode code={child.code} /></td>
                       <td><PlaceLink from={record.code} to={recordPath('step', child.id)}>{child.title}</PlaceLink></td>
                       <td><StatusBadge status={child.status} /></td>
                       <td>{child.owner ? <OwnerInitials owner={child.owner} /> : '—'}</td>
+                      <td>{child.targetDate ? <RelativeDate date={child.targetDate} completed={child.status === 'COMPLETED'} /> : '—'}</td>
                       <td><ProgressBar value={Number(child.progressPercent)} /></td>
                     </tr>
                   ))}
                   {kind === 'task' && obstacles.map((child) => (
                     <tr key={child.id}>
-                      <td>—</td>
                       <td><PlaceLink from={record.code} to={`/obstacles/${child.id}`}>{child.title}</PlaceLink></td>
                       <td><StatusBadge status={child.status} /></td>
                       <td>{severityLabels[child.severity] ?? child.severity} · {obstacleHelpLine(child.helpers ?? [])}</td>
@@ -929,28 +987,31 @@ export function RecordDetail({
             )}
           </section>
 
-          <section className="record-panel">
-            <h2>
-              <button type="button" className="record-panel-toggle" aria-expanded={obstaclesOpen} onClick={() => setObstaclesOpen((open) => !open)}>
-                {obstaclesOpen ? <ChevronDown size={ICON_SIZE.inline} aria-hidden /> : <ChevronRight size={ICON_SIZE.inline} aria-hidden />} {tr('Obstacles')}
-                <span className="record-count">{obstacles.length}</span>
-              </button>
-            </h2>
-            {obstaclesOpen && (
-              obstacles.length === 0 ? <p className="record-empty">{tr('No obstacles.')}</p> : (
-                <ul className="record-panel-list">
-                  {obstacles.map((obstacle) => (
-                    <li key={obstacle.id}>
-                      <PlaceLink from={record.code} to={`/obstacles/${obstacle.id}`}>{obstacle.title}</PlaceLink>
-                      <span className="record-panel-meta">
-                        {severityLabels[obstacle.severity] ?? obstacle.severity} · {obstacleHelpLine(obstacle.helpers ?? [])}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )
-            )}
-          </section>
+          {/* V115 (FR-115-24): on a task they stand in the main column already. */}
+          {kind !== 'task' && (
+            <section className="record-panel">
+              <h2>
+                <button type="button" className="record-panel-toggle" aria-expanded={obstaclesOpen} onClick={() => setObstaclesOpen((open) => !open)}>
+                  {obstaclesOpen ? <ChevronDown size={ICON_SIZE.inline} aria-hidden /> : <ChevronRight size={ICON_SIZE.inline} aria-hidden />} {tr('Obstacles')}
+                  <span className="record-count">{obstacles.length}</span>
+                </button>
+              </h2>
+              {obstaclesOpen && (
+                obstacles.length === 0 ? <p className="record-empty">{tr('No obstacles.')}</p> : (
+                  <ul className="record-panel-list">
+                    {obstacles.map((obstacle) => (
+                      <li key={obstacle.id}>
+                        <PlaceLink from={record.code} to={`/obstacles/${obstacle.id}`}>{obstacle.title}</PlaceLink>
+                        <span className="record-panel-meta">
+                          {severityLabels[obstacle.severity] ?? obstacle.severity} · {obstacleHelpLine(obstacle.helpers ?? [])}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )
+              )}
+            </section>
+          )}
 
           <section className="record-panel">
             <h2>
@@ -999,6 +1060,11 @@ export function RecordDetail({
         <WhatChangedDialog taskTitle={task.title} onCancel={() => setLeavingBlocked(null)}
           onSubmit={(note) => leaveBlocked(leavingBlocked, note)} />
       )}
+      {moving && (
+        <MoveToDialog item={{ kind, id, title: record.title, parentId: task?.stepId ?? (kind === 'step' ? goal?.id : dream?.id) ?? 0 }} plan={plan}
+          onClose={() => setMoving(false)}
+          onPick={(target) => { setMoving(false); void moveTo(target.id); }} />
+      )}
       {breakingDown && task && (
         <BreakDownDialog token={token} task={task} onClose={() => setBreakingDown(false)}
           onSaved={() => { setBreakingDown(false); void afterSave(); }} />
@@ -1020,5 +1086,6 @@ export function RecordDetail({
       )}
       {mover.window}
     </article>
+    </RecordKeyContext.Provider>
   );
 }
