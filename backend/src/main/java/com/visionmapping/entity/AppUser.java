@@ -185,6 +185,11 @@ public class AppUser extends BaseAuditableEntity {
     @Column(name = "sidebar_preferences", columnDefinition = "TEXT")
     private String sidebarPreferences;
 
+    /** V126 (FR-126-10): the sidebar is hidden on computer screens. */
+    @Column(name = "sidebar_hidden", nullable = false)
+    @Builder.Default
+    private boolean sidebarHidden = false;
+
     /** V68 (GM-FR-12): the Monday "Plan your week" reminder, off by default. */
     @Column(name = "reminder_plan_week", nullable = false)
     @Builder.Default

@@ -13,7 +13,7 @@
 > **Checked against** `main` at `e7dd4fa`, by reading the source. The app was not run for this draft, so nothing here
 > is measured.
 >
-> **Document ID:** BRD_VMS_v126 · **Status:** Draft. D-126-1 to D-126-5 are answered (A, 27 Dec 2026); nothing is built ·
+> **Document ID:** BRD_VMS_v126 · **Status:** Draft. D-126-1 to D-126-5 are answered (A, 27 Dec 2026). Built; UAT and Khmer review to do ·
 > **Date:** 27 Dec 2026
 
 ---

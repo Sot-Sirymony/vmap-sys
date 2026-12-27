@@ -1786,6 +1786,11 @@ links, pin up to 5 pages to the top, and turn the numbers off. Your choices are 
 shows the same sidebar. Search (Ctrl K or ⌘ K) still finds hidden pages. **Reset to default** brings everything back,
 and **Undo** puts your choices back for 10 seconds.
 
+**Show or hide the sidebar** with the button at the left of the header, or the `[` key. Hidden, the page takes the full
+width; the same button brings the sidebar back. Your choice is saved to your account, so it is the same after you sign
+in again and on your other computers. To keep the sidebar but make it narrow, use **Collapse to icons** at its foot
+(**Expand sidebar** brings the words back); that choice stays on this device.
+
 On a phone, the bar at the bottom reads Today, Tasks, Map, Dashboard and More.
 
 ### Start here: Build my plan

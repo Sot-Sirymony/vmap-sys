@@ -20,6 +20,11 @@ export function saveSidebarChoices(token: string, choices: SidebarChoices) {
   return apiClient<SidebarChoices>('/nav/preferences', { token, method: 'PUT', body: JSON.stringify(choices) });
 }
 
+/** V126 (FR-126-10): show or hide the sidebar, saved to the account. */
+export function saveSidebarVisibility(token: string, hidden: boolean) {
+  return apiClient<{ hidden: boolean }>('/nav/visibility', { token, method: 'PUT', body: JSON.stringify({ hidden }) });
+}
+
 export function getNavAttention(token: string) {
   return apiClient<NavAttention>('/nav/attention', { token });
 }

@@ -102,7 +102,7 @@ test.describe('on a phone', () => {
   test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
 
   test('the results fit and open by touch (NFR-98-06)', async ({ page }) => {
-    await page.getByRole('button', { name: 'Toggle sidebar' }).click();
+    await page.getByRole('button', { name: 'Show sidebar' }).click();
     await page.getByRole('button', { name: /^Search/ }).click();
     await box(page).fill('compare');
     const option = page.getByRole('option', { name: /Compare loans/ });
