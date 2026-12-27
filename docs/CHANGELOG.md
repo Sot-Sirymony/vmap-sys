@@ -26,6 +26,12 @@ Implements [BRD 125.0.0](BRD%20Sprint%202/BRD_VMS_v125.md), with option A of D-1
   done with open work, each with its icon and word, in the list, the table and the bars.
 - **Goals without a target date** are named in the summary, because their progress cannot be checked against time. The
   owner gets a link; the Goals page has the filter **Open, no target date** for it.
+- **A new Summary.** A summary card with a headline ("1 of 3 goals is off track") and the goals by health, five key
+  numbers, what needs attention beside goal health, one card for the period, then the goals. On a phone what needs
+  attention comes before the numbers. The headline is written once on the server, so the page and the files say the same.
+- **Summary / Details** is a switch on the line that says what the report covers. **Charts** open under the period.
+  **Health definitions** open in a window. Goal details can show one goal.
+- **Prepare a report** is the page's only solid button.
 
 ## 124.0.0 — The Timeline as a planning calendar (being built)
 

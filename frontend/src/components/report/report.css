@@ -1,0 +1,274 @@
+/*
+ * V125 (BRD 125): the Management Report's Summary. The layout follows the width of the report itself (container `report`),
+ * not of the screen, so it is right in the page, beside the four steps, in the reader's window and in a shared link.
+ */
+.report-briefing {
+  container: report / inline-size;
+}
+
+.report-briefing__stack {
+  display: grid;
+  gap: 16px;
+}
+
+.report-briefing__stack > * {
+  min-width: 0;
+}
+
+/* Right under the page's tabs; the page's own gap is enough, so the figures start higher. */
+.vision-map-tabs + .report-scope-line {
+  margin: -16px 0 -4px;
+}
+
+/* A link inside a sentence is underlined, so it never depends on colour. */
+.report-briefing p a:not([class*='report-']) {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.report-briefing .MuiAlert-action a {
+  display: inline-flex;
+  align-items: center;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/* Scope line: what the report covers on the left, Summary / Details on the right. */
+.report-scope-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.report-scope-bar__text {
+  display: flex;
+  align-items: center;
+  flex: 1 1 260px;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.report-scope-bar__text svg {
+  flex: none;
+  color: var(--primary);
+}
+
+.report-switch.MuiTabs-root {
+  min-height: 0;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--style-radius-control);
+  background: var(--style-inset-bg);
+}
+
+.report-switch .MuiTabs-indicator {
+  display: none;
+}
+
+.report-switch .MuiTab-root {
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 16px;
+  border: 1px solid transparent;
+  border-radius: calc(var(--style-radius-control) - 3px);
+  color: var(--text-secondary);
+}
+
+.report-switch .MuiTab-root.Mui-selected {
+  border-color: var(--border);
+  background: var(--style-card-bg);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.report-switch .MuiTab-root:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 1px;
+}
+
+/* Executive summary: a quiet tint; the edge repeats the worst health, which the headline says in words. */
+.report-exec.report-block {
+  display: grid;
+  gap: 8px 24px;
+  align-items: center;
+  padding-block: 16px;
+  background: color-mix(in srgb, var(--primary) 6%, var(--style-card-bg));
+}
+
+.report-exec[data-worst='RED'] {
+  border-color: var(--health-off);
+}
+
+.report-exec[data-worst='AMBER'] {
+  border-color: var(--health-risk);
+}
+
+.report-exec h2 {
+  margin: 2px 0;
+  font-size: var(--font-title-panel);
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.report-counts {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.report-counts li {
+  display: grid;
+  gap: 2px;
+}
+
+.report-counts strong {
+  font-size: var(--font-title-panel);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.report-counts span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-meta);
+}
+
+.report-counts i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.report-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.report-tiles > :first-child {
+  grid-column: 1 / -1;
+}
+
+.report-tile__icon {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.report-pair {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+.report-pair__side {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.report-period {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin: 0;
+}
+
+.report-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 16px;
+}
+
+.report-charts > :last-child {
+  grid-column: 1 / -1;
+}
+
+/* The rest of a long list waits behind a button; it is there on paper. */
+.report-more-item[hidden] {
+  display: none;
+}
+
+@container report (max-width: 419.95px) {
+  .report-counts {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .report-counts li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+@container report (min-width: 560px) {
+  .report-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .report-period {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@container report (min-width: 760px) {
+  .report-exec {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .report-counts {
+    grid-auto-columns: auto;
+  }
+
+  .report-pair--two {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+
+  .report-pair--even {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+}
+
+@container report (min-width: 860px) {
+  .report-tiles {
+    grid-template-columns: 1.5fr repeat(4, minmax(0, 1fr));
+  }
+
+  .report-tiles > :first-child {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 599.95px) {
+  /* Change stays beside the text; the switch has its own row. */
+  .report-scope-bar__text {
+    flex-basis: 150px;
+  }
+
+  .report-switch.MuiTabs-root {
+    flex: 1 1 100%;
+  }
+
+  .report-switch .MuiTab-root {
+    flex: 1;
+  }
+}
+
+@media (max-width: 899.95px), (pointer: coarse) {
+  .report-switch .MuiTab-root,
+  .report-briefing .MuiAlert-action a,
+  .report-link {
+    min-height: 44px;
+  }
+}
