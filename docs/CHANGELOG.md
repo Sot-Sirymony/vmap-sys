@@ -37,6 +37,17 @@ Implements [BRD 115.0.0](BRD%20Sprint%202/BRD_VMS_v115.md) with option A of D-11
 
 ---
 
+## 128.0.0 — A Roadmap tab on the Vision Map (built; Khmer review and UAT to do)
+
+Implements [BRD 128.0.0](BRD%20Sprint%202/BRD_VMS_v128.md). No migration, API or new library.
+
+- **Vision Map → Roadmap** draws one dream from top to bottom: its goals down the middle, the steps of each beside it.
+- Each box shows its status and progress and opens its record. A step shows its tasks when opened.
+- One step is marked **Next**: the first that is not finished, Blocked or Paused and is not waiting for another step.
+- On a phone it is one column. New Khmer texts are in [km-review-v128.csv](km-review-v128.csv).
+
+---
+
 ## 114.0.0 — Signing in, your language, and connecting Claude (phase 2 built; Khmer review and UAT to do)
 
 Implements [BRD 114.0.0](BRD%20Sprint%202/BRD_VMS_v114.md) with option A of D-114-1 to D-114-6. No migration, no new library.
