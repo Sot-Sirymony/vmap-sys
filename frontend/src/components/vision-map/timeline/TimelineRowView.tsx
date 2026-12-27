@@ -34,6 +34,8 @@ export type RowActions = {
   onEdit: (row: TimelineRow) => void;
   onArchive?: (row: TimelineRow) => void;
   onRestore?: (row: TimelineRow) => void;
+  /** V112 (FR-112-12): the window "Move dates". */
+  onMoveDates?: (row: TimelineRow) => void;
 };
 
 /** A row's actions: add a child, edit, archive, or restore once archived. */
@@ -46,6 +48,7 @@ export function TimelineRowMenu({ row, actions }: Readonly<{ row: TimelineRow; a
     : [
         actions.onAdd && row.kind !== 'task' && <MenuItem key="add" onClick={run(actions.onAdd)}>{t(ROW_ADD_LABEL[row.kind])}</MenuItem>,
         <MenuItem key="edit" onClick={run(actions.onEdit)}>{t('Edit')}</MenuItem>,
+        actions.onMoveDates && <MenuItem key="move" onClick={run(actions.onMoveDates)}>{t('Move dates…')}</MenuItem>,
         actions.onArchive && <MenuItem key="archive" onClick={run(actions.onArchive)}>{t('Archive')}</MenuItem>,
       ];
   if (!items.some(Boolean)) return null;
