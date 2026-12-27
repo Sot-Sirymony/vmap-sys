@@ -54,6 +54,7 @@ import { localDateIso } from '../utils/localDate';
 import { communicationStatusLabels } from '../utils/enumLabels';
 import { idOf, oneOf } from '../utils/listFilters';
 import { PageSection } from './PageSection';
+import { BOARD_SIZE, BoardCapNote } from '../components/common/BoardCapNote';
 import { currentLanguage, tr } from '../i18n/translate';
 import { draftOutreach } from '../api/aiDailyApi';
 import { PitchCoachCard } from '../components/ai/PitchCoachCard';
@@ -111,11 +112,12 @@ export function CommunicationBuilderPage() {
     token,
     entityLabel: 'communication messages',
     list: async (currentToken, includeArchived) => {
-      const result = await listCommunicationMessages(
-        currentToken, page, rowsPerPage, includeArchived, sort, list.settledSearch, { partnerId: filterPartnerId, status: filterStatus },
-      );
+      // V109 (FR-109-01): the board holds every match, whatever page of the table was open.
+      const board = viewMode === 'board';
+      const result = await listCommunicationMessages(currentToken, board ? 0 : page, board ? BOARD_SIZE : rowsPerPage, includeArchived,
+        sort, list.settledSearch, { partnerId: filterPartnerId, status: filterStatus });
       setTotalRows(result.totalElements);
-      keepPageInList(list.table, result.totalElements, rowsPerPage);
+      if (!board) keepPageInList(list.table, result.totalElements, rowsPerPage);
       return result.content;
     },
     create: (currentToken, request) => {
@@ -269,7 +271,7 @@ export function CommunicationBuilderPage() {
     }
     void crud.reload();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, page, rowsPerPage, sort, list.settledSearch, filterPartnerId, filterStatus]);
+  }, [token, page, rowsPerPage, sort, list.settledSearch, filterPartnerId, filterStatus, viewMode]);
 
   useEffect(() => {
     if (!token) {
@@ -544,7 +546,8 @@ export function CommunicationBuilderPage() {
         )}
       />
       {viewMode === 'board' && !nothingYet && (
-        // Messages are server-paged, so the board shows the currently loaded page.
+        <>
+        <BoardCapNote shown={crud.items.length} total={totalRows} />
         <StatusBoard
           boardKey="messages"
           items={crud.items}
@@ -564,6 +567,7 @@ export function CommunicationBuilderPage() {
           )}
           cardActions={renderMessageActions}
         />
+        </>
       )}
       {(viewMode === 'list' || nothingYet) && (
       <Card>

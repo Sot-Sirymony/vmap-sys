@@ -354,7 +354,7 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "helperApi.createHelper(token, request) -> POST /helpers [auth] {"sample":"value"}",
   "helperApi.getHelper(token, id) -> GET /helpers/11 [auth]",
   "helperApi.getHelperMatches(token, obstacleType, obstacleId) -> GET /obstacles/helper-matches?obstacleType=text&obstacleId=12 [auth]",
-  "helperApi.getHelperSummary(token) -> GET /helpers/summary [auth]",
+  "helperApi.getHelperSummary(token, options) -> GET /helpers/summary [auth]",
   "helperApi.linkHelperToPartner(token, id, partnerId) -> POST /helpers/11/partner [auth] {"partnerId":12}",
   "helperApi.listHelpers(token, options) -> GET /helpers?page=0&size=200&includeArchived=false [auth]",
   "helperApi.permanentlyDeleteHelper(token, id) -> DELETE /helpers/11/permanent [auth]",

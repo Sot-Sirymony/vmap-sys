@@ -2577,6 +2577,13 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
 - **Not now** on a Streamline suggestion hides it for 90 days. Press **Undo** to bring it back.
 
 
+## Who can help: finding the right one (V109)
+
+- The **board** of People and of Requests shows everything that matches, not one page of the list. With more than 200
+  records it says so; use the filters to see the rest.
+- The numbers under **Helps with** on **Resources** count resources only. When only people help with a category, the
+  page says so and links to them.
+
 ## Your day and your week (V111)
 
 **Your time zone.** VMS keeps one time zone for you. It decides which day it is on every page and when reminders are sent. The
