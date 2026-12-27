@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as recordChangeApi from '../../../api/recordChangeApi';
 import * as taskApi from '../../../api/taskApi';
 import type { DateChange } from '../../../hooks/useTimelineReschedule';
@@ -30,6 +30,13 @@ function renderWork(tasks = [pubmed, summary], onReschedule = vi.fn<(change: Dat
   return { onChanged, onReschedule };
 }
 
+function asPhone() {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('max-width:600px'), media: query, onchange: null,
+    addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
+  }));
+}
+
 const saved = (record: object, id = 30, kind = 'TASK') => [{ kind, id, saved: true, record, undo: 'entry' }] as never;
 const openTable = () => userEvent.click(screen.getByRole('button', { name: 'Table' }));
 const rowOf = (title: string) => within(screen.getByRole('button', { name: title }).closest('tr') as HTMLElement);
@@ -41,6 +48,8 @@ describe('Working on the Timeline (BRD 124, FR-124-22 to FR-124-25)', () => {
     vi.mocked(taskApi.updateTaskStatus).mockResolvedValue({ ...pubmed, status: 'COMPLETED', progressPercent: 100 });
   });
 
+  afterEach(() => vi.unstubAllGlobals());
+
   it('completes a task with its circle and offers Undo (FR-124-22)', async () => {
     const { onChanged } = renderWork();
     const circle = screen.getByRole('checkbox', { name: 'Mark Search PubMed as done' });
@@ -49,6 +58,16 @@ describe('Working on the Timeline (BRD 124, FR-124-22 to FR-124-25)', () => {
     expect(await screen.findByText('"Search PubMed" is now Completed.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
     expect(onChanged).toHaveBeenCalled();
+  });
+
+  it('completes a task in the list of a phone, with its status as a chip (FR-124-31, AC-124-13)', async () => {
+    asPhone();
+    renderWork([{ ...pubmed, status: 'WAITING' }, summary]);
+    const item = within(screen.getByRole('button', { name: /Search PubMed/ }).closest('li') as HTMLElement);
+    expect(item.getByText('Waiting')).toBeInTheDocument();
+    await userEvent.click(item.getByRole('checkbox', { name: 'Mark Search PubMed as done' }));
+    expect(taskApi.updateTaskStatus).toHaveBeenCalledWith('token', 30, 'COMPLETED', undefined, undefined);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
   });
 
   it('opens a completed task again at 0%', async () => {

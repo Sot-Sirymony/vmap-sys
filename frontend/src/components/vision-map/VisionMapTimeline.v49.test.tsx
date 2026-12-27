@@ -139,6 +139,18 @@ describe('Timeline UX (BRD 49.0.0)', () => {
     expect(region().getByRole('button', { name: /^Step S-002 Define the gap/ })).toBeInTheDocument();
   });
 
+  it('prints the whole plan over the width of a page, then returns to the zoom (NFR-124-07)', () => {
+    renderTimeline();
+    const region = screen.getByRole('region', { name: 'Timeline of Become a researcher' });
+    const width = () => Number.parseFloat((region.firstElementChild as HTMLElement).style.width);
+    const before = width();
+    fireEvent(window, new Event('beforeprint'));
+    expect(width()).toBeLessThanOrEqual(1001);
+    expect(region.scrollLeft).toBe(0);
+    fireEvent(window, new Event('afterprint'));
+    expect(width()).toBe(before);
+  });
+
   it('names undated records above the chart and dates them in place (FR-49-07)', async () => {
     const onReschedule = vi.fn<(change: DateChange) => Promise<void>>().mockRejectedValueOnce(new Error('The goal must end by its dream.')).mockResolvedValue(undefined);
     renderTimeline({ onReschedule });

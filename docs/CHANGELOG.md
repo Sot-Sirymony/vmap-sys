@@ -52,7 +52,7 @@ Implements [BRD 125.0.0](BRD%20Sprint%202/BRD_VMS_v125.md), with option A of D-1
   nothing from elsewhere, and follows the same privacy list as the PDF.
 - **Fixed:** the download history shows a file right after it is downloaded, in every format.
 
-## 124.0.0 — The Timeline as a planning calendar (being built)
+## 124.0.0 — The Timeline as a planning calendar (built; Khmer review and UAT to do)
 
 Implements [BRD 124.0.0](BRD%20Sprint%202/BRD_VMS_v124.md), with option A of D-124-1 to D-124-8. No migration, no API
 change.
@@ -76,6 +76,12 @@ change.
   off each time the page opens.
 - **Set dates** opens a window where every item without a date gets one.
 - **A start date after the due date** of a task is now refused on the Timeline, with the reason.
+- **On a phone** each item in the list has the icon of its level, its status as a chip, and the circle that completes a
+  task. Late stays first.
+- **Print** shows the whole plan over the width of a page, with every row, the dates and the colours.
+- **On a touch screen** the controls of the Timeline are at least 44 px high.
+- Checked: all six styles in light and dark and High contrast without accessibility errors; with 500 tasks open, folding
+  and changing the zoom show in under 0.1 seconds. Checklist: [UAT_V124.md](UAT_V124.md).
 
 ## 123.0.0 — One button and chip design (built; Khmer review and UAT to do)
 
