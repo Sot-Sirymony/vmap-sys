@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link as RouterLink } from 'react-router';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
+import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
 import { listSharedByMe, revokePlanShare } from '../api/planShareApi';
 import { revokeReportShare, unshareReportWithCoach } from '../api/savedReportApi';
@@ -47,7 +48,7 @@ function SharedRow({ item, onStop }: Readonly<{ item: SharedItem; onStop: () => 
       '&:first-of-type': { borderTop: 0 } }}>
       <Box sx={{ flex: '1 1 240px', minWidth: 0, overflowWrap: 'anywhere' }}>
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-          <Link to={pathOf(item)}>{item.title}</Link>
+          <Link component={RouterLink} to={pathOf(item)}>{item.title}</Link>
           <Chip size="small" label={stateOf(item)} />
         </Box>
         <Typography variant="body2">

@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link as RouterLink } from 'react-router';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -6,6 +6,7 @@ import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
 import Chip from '@mui/material/Chip';
+import Link from '@mui/material/Link';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
@@ -198,7 +199,7 @@ export function PlanShareCard({ dream, token }: { dream: Dream; token: string })
               )}
             </Box>
           ))}
-          <Box><Link to="/shared-by-me">{tr('Everything I share')}</Link></Box>
+          <Box><Link component={RouterLink} to="/shared-by-me">{tr('Everything I share')}</Link></Box>
         </Stack>
       </CardContent>
       {preview && (
