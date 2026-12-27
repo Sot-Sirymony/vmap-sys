@@ -122,10 +122,10 @@ test('changes a start date, a due date and a status in the Table, and refuses a 
   await setDate('Start date', day(3));
   await expect(page.getByText('The start date must be on or before the due date.')).toBeVisible();
   await setDate('Due date', day(5));
-  await expect(row.getByText('Saved', { exact: true })).toBeVisible();
+  await expect(row.getByText('Saved', { exact: true }).first()).toBeVisible();
   await setDate('Start date', day(2));
   await expect(page.getByText('The start date must be on or before the due date.')).toHaveCount(0);
-  await expect(row.getByText('Saved', { exact: true })).toBeVisible();
+  await expect(row.getByText('Saved', { exact: true }).first()).toBeVisible();
   await row.getByRole('button', { name: /^Status of/ }).click();
   await page.getByRole('menuitem', { name: 'In progress' }).click();
   await expect(row.getByRole('button', { name: /^Status of/ })).toHaveText(/In progress/);
