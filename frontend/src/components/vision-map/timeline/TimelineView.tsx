@@ -28,6 +28,7 @@ import {
   type TimelineMarkerType,
   type TimelineRow,
 } from '../../../utils/timeline';
+import { typingIn } from '../../../utils/typingIn';
 import type { QuickFilter } from '../tree/treeModel';
 import { DateProblemsPanel } from './DateProblemsPanel';
 import { findDateProblems } from './dateProblems';
@@ -106,13 +107,6 @@ export type TimelineViewProps = {
   /** For tests: the day treated as today. */
   today?: number;
 };
-
-/** Is a key press meant for a field rather than the timeline? */
-function typingIn(target: EventTarget | null) {
-  const element = target as HTMLElement | null;
-  if (!element) return false;
-  return element.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(element.tagName);
-}
 
 /** The value of the page when it keeps one, else the Timeline's own. */
 function useOwn<T>(given: T | undefined, initial: T, onChange?: (next: T) => void): [T, (next: T) => void] {

@@ -38,6 +38,7 @@ import {
   ArchivedReason, AttentionMarkers, DreamSummary, Highlight, MapNudge, RowFeedbackLine, RowStatus, RowTitle, SelectBox,
 } from './tree/TreeRowParts';
 import { archiveQuestion, deleteQuestion, PLAN_KIND } from '../../utils/archiveTexts';
+import { typingIn } from '../../utils/typingIn';
 import { DreamCard, TitleMenu, type DreamPicker } from './tree/DreamCard';
 import { KeptRow } from './tree/KeptRow';
 import { PlanRow } from './tree/PlanRow';
@@ -487,8 +488,14 @@ export function VisionMapTree({
 
   function handleTreeKeyDown(event: KeyboardEvent) {
     const target = event.target as HTMLElement;
-    // Only from the rows themselves; typing in a box behaves as typing.
-    if (!target.dataset.rowKey) return;
+    // Only from the rows themselves; typing in a box behaves as typing. Find also opens from a control in a row, such as the tick circle.
+    if (!target.dataset.rowKey) {
+      if (event.key === '/' && !event.defaultPrevented && event.currentTarget.contains(target) && !typingIn(target)) {
+        event.preventDefault();
+        findRef.current?.focus();
+      }
+      return;
+    }
     const position = visibleRows.findIndex((row) => row.key === target.dataset.rowKey);
     if (position === -1) return;
     const row = visibleRows[position];
