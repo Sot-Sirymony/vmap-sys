@@ -9,6 +9,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { Link as RouterLink } from 'react-router';
 import { getPassionCheck, savePassionCheck } from '../api/growthApi';
+import { WhenToUse } from '../components/growth/WhenToUse';
 import { Button } from '../components/common/Button';
 import { DraftRestoreBar } from '../components/common/DraftRestoreBar';
 import { ErrorMessage } from '../components/common/ErrorMessage';
@@ -73,6 +74,7 @@ export function PassionCheckPage() {
 
   return (
     <PageSection title={t('Passion Check')} subtitle={t('Once a week: does your dream still give you energy?')}>
+      <WhenToUse page="passion-check" />
       <PrivacyLine kind="plan" />
       {loadError && <ErrorMessage message={loadError} onRetry={() => void load()} />}
       {!data && !loadError && <Loading />}

@@ -55,6 +55,7 @@ export function SetbacksPage() {
   return (
     <LogPage<Setback>
       name="setback"
+      whenToUse="setbacks"
       privacy="log"
       filters={filters}
       title={t('Setbacks & Attempts')}

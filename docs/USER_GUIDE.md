@@ -2520,3 +2520,8 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
 - The page of a goal has the line **Setbacks and attempts** when you logged any for it. Only you see it.
 - Each check says how strong a **barrier** is: weak, medium or strong. Start with the strong one.
 - You can stop in the middle of a check and **go on** later in the same browser tab. **Start again** clears the answers.
+- **Session Path** starts with **Where I am**: your next lesson, this week's action, what is still open, and a check you can
+  take again. Press the button to open the lesson.
+- Finish a lesson with its action step **or** its exercise. Then press **Next lesson**.
+- Some lessons are done on another page. There, a bar at the top says what to do and leads **Back to the lesson**.
+- Press **When do I use this?** at the top of a page to see when it helps, how long it takes and what comes after.

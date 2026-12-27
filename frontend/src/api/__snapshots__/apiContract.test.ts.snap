@@ -298,6 +298,7 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "growthApi.getStageHistory(token, partnerId) -> GET /partners/11/stage-history [auth]",
   "growthApi.getTopThree(token, date) -> GET /daily-log/top-three?date=2026-11-07 [auth]",
   "growthApi.getWeeklySummary(token, weekStart) -> GET /growth/weekly?weekStart=text [auth]",
+  "growthApi.getWhereIAm(token, language) -> GET /growth/where-i-am?language=km [auth]",
   "growthApi.listChainPlans(token) -> GET /growth/chain-plans [auth]",
   "growthApi.listCharacter(token, includeArchived) -> GET /growth/character-entries?includeArchived=true [auth]",
   "growthApi.listCriticism(token, includeArchived) -> GET /growth/criticism-entries?includeArchived=true [auth]",

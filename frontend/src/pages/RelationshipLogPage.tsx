@@ -38,6 +38,7 @@ export function RelationshipLogPage() {
   return (
     <LogPage<RelationshipEntry>
       name="relationship"
+      whenToUse="relationship-log"
       privacy="log"
       filters={filters}
       title={t('Relationship Log')}

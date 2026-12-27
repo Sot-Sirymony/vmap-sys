@@ -8,6 +8,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { archiveVerse, createVerse, listVerses, restoreVerse, updateVerse } from '../api/growthApi';
 import { listVisionAreas } from '../api/visionAreaApi';
+import { WhenToUse } from '../components/growth/WhenToUse';
 import { Button } from '../components/common/Button';
 import { DraftRestoreBar } from '../components/common/DraftRestoreBar';
 import { EmptyState } from '../components/common/EmptyState';
@@ -129,6 +130,7 @@ export function VersesPage() {
       actions={editing === null ? <Button onClick={() => startEdit(null)}>{t('Add a verse')}</Button> : undefined}
     >
       <Stack spacing={2}>
+        <WhenToUse page="verses" />
         <PrivacyLine kind="plan" />
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <TextField label={t('Search')} value={query} onChange={(event) => setQuery(event.target.value)}

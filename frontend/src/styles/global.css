@@ -5065,6 +5065,15 @@ button:focus-visible,
   gap: 4px 12px;
 }
 
+.lesson-bar {
+  margin-top: 12px;
+}
+
+/* V107 (FR-107-35): one closed line under the page's title. */
+.when-to-use {
+  margin-bottom: 8px;
+}
+
 .placement-missing-hint {
   color: var(--progress-mid-text);
 }
