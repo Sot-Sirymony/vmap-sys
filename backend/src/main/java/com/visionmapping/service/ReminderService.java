@@ -14,6 +14,7 @@ import com.visionmapping.service.mail.ReminderMailer;
 import com.visionmapping.service.notice.AccountNotice;
 import com.visionmapping.service.notice.AccountNotices;
 import com.visionmapping.service.reminder.ReminderCounts;
+import com.visionmapping.service.reminder.ReminderHistory;
 import com.visionmapping.service.reminder.ReminderHours;
 import com.visionmapping.service.reminder.TestReminder;
 import com.visionmapping.service.stepup.StepUpAction;
@@ -23,6 +24,8 @@ import com.visionmapping.service.support.GrowthClock;
 import com.visionmapping.util.UserScope;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.Arrays;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -36,6 +39,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class ReminderService {
 
+    /** V118 (FR-118-28). */
+    static final int LONGEST_PAUSE_DAYS = 31;
+
     private final UserScope userScope;
     private final AppUserRepository appUserRepository;
     private final ReminderMailer reminderMailer;
@@ -44,6 +50,7 @@ public class ReminderService {
     private final ReminderHours hours;
     private final TestReminder testReminder;
     private final ReminderCounts reminderCounts;
+    private final ReminderHistory history;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -124,6 +131,13 @@ public class ReminderService {
         if (request.showTitles() != null) {
             user.setReminderShowTitles(request.showTitles());
         }
+        if (request.pausedUntil() != null) {
+            LocalDate today = LocalDate.now(clock.withZone(user.zoneOr(ZoneOffset.UTC)));
+            if (request.pausedUntil().isAfter(today.plusDays(LONGEST_PAUSE_DAYS))) {
+                throw new BusinessRuleException("Reminders can be paused for at most 31 days.");
+            }
+            user.setRemindersPausedUntil(request.pausedUntil().isAfter(today) ? request.pausedUntil() : null);
+        }
         appUserRepository.save(user);
         if (before && !user.isAnyReminderOn()) {
             reminderCounts.turnedOff(user, user.getReminderPlace().email() ? ReminderChannel.EMAIL : ReminderChannel.PUSH);
@@ -154,7 +168,8 @@ public class ReminderService {
                 hours.getDefaultMorning(), user.getReminderEmail(), user.remindersGoTo(), user.getReportReminder().name(), user.getReportReminderDay(),
                 user.isStreamlineNudgesEnabled(), user.isReminderMorning(), user.isReminderEvening(), user.isReminderWeeklyReview(),
                 hours.evening(user), hours.morning(user), hours.getDefaultMorning(), hours.getDefaultEvening(), user.isReminderPlanWeek(),
-                user.getReminderPlace().name(), user.isReminderShowTitles(), test);
+                user.getReminderPlace().name(), user.isReminderShowTitles(), test, history.last(user),
+                user.remindersPausedOn(LocalDate.now(clock.withZone(user.zoneOr(ZoneOffset.UTC)))) ? user.getRemindersPausedUntil() : null);
     }
 
     /**

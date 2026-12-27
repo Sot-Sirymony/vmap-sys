@@ -19097,6 +19097,15 @@
             "maxLength" : 100,
             "minLength" : 0
           }
+        }, {
+          "name" : "choice",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "ALL",
+            "enum" : [ "ALL", "KIND", "PAUSE" ]
+          }
         } ],
         "responses" : {
           "200" : {
@@ -64848,6 +64857,38 @@
           },
           "showTitles" : {
             "type" : "boolean"
+          },
+          "pausedUntil" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "LastReminder" : {
+        "type" : "object",
+        "properties" : {
+          "result" : {
+            "type" : "string"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "places" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "reasons" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "startsAgainOn" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       },
@@ -64919,6 +64960,13 @@
           },
           "test" : {
             "$ref" : "#/components/schemas/TestResult"
+          },
+          "last" : {
+            "$ref" : "#/components/schemas/LastReminder"
+          },
+          "pausedUntil" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       },
@@ -65695,6 +65743,11 @@
             "type" : "string",
             "maxLength" : 60,
             "minLength" : 0
+          },
+          "replaces" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
           }
         },
         "required" : [ "auth", "endpoint", "label", "p256dh" ]
@@ -65710,6 +65763,10 @@
             "type" : "string"
           },
           "addedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "stoppedAt" : {
             "type" : "string",
             "format" : "date-time"
           }
@@ -65735,6 +65792,9 @@
             "items" : {
               "$ref" : "#/components/schemas/Device"
             }
+          },
+          "notArriving" : {
+            "type" : "boolean"
           }
         }
       },
@@ -65923,6 +65983,16 @@
           },
           "language" : {
             "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "choice" : {
+            "type" : "string"
+          },
+          "pausedUntil" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       },

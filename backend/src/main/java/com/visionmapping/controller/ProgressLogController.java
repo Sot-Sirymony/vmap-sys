@@ -2,7 +2,9 @@ package com.visionmapping.controller;
 
 import com.visionmapping.dto.request.ProgressLogRequest;
 import com.visionmapping.dto.response.ProgressLogResponse;
+import com.visionmapping.entity.enums.SavedKind;
 import com.visionmapping.service.ProgressLogService;
+import com.visionmapping.web.SavedOnce;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -44,6 +46,7 @@ public class ProgressLogController {
 
     @Operation(summary = "Create a progress log")
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @SavedOnce(SavedKind.PROGRESS_LOG)
     public ResponseEntity<ProgressLogResponse> create(@Valid @RequestBody ProgressLogRequest request) {
         ProgressLogResponse created = service.createProgressLog(request);
         return ApiResponses.created(created.id(), created);

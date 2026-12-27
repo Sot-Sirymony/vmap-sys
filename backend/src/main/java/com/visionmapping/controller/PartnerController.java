@@ -5,8 +5,10 @@ import com.visionmapping.dto.request.StatusUpdateRequest;
 import com.visionmapping.dto.response.PartnerResponse;
 import com.visionmapping.entity.enums.PartnerStatus;
 import com.visionmapping.entity.enums.PartnerSupportType;
+import com.visionmapping.entity.enums.SavedKind;
 import com.visionmapping.service.PartnerService;
 import com.visionmapping.service.support.ArchiveFilter;
+import com.visionmapping.web.SavedOnce;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -64,6 +66,7 @@ public class PartnerController {
 
     @Operation(summary = "Create a partner")
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @SavedOnce(SavedKind.PARTNER)
     public ResponseEntity<PartnerResponse> create(@Valid @RequestBody PartnerRequest request) {
         PartnerResponse created = service.createPartner(request);
         return ApiResponses.created(created.id(), created);

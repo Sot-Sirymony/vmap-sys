@@ -71,6 +71,8 @@ public class AccountService {
 
     /** Children before parents. A test fails if a table with a user_id is missing here. */
     static final List<String> USER_TABLES_IN_DELETE_ORDER = List.of(
+            // V118: the save numbers of the last 24 hours, no text.
+            "saved_requests",
             // V87: which reminders were sent, no text.
             "reminder_sends", "reminder_links", "push_devices",
             // V92 (FR-92-26): the behaviour check; blocks point at profiles, so first.

@@ -2,8 +2,10 @@ package com.visionmapping.controller;
 
 import com.visionmapping.dto.request.GratitudeEntryRequest;
 import com.visionmapping.dto.response.GratitudeEntryResponse;
+import com.visionmapping.entity.enums.SavedKind;
 import com.visionmapping.service.GratitudeEntryService;
 import com.visionmapping.service.support.ArchiveFilter;
+import com.visionmapping.web.SavedOnce;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -48,6 +50,7 @@ public class GratitudeEntryController {
 
     @Operation(summary = "Create a gratitude entry")
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @SavedOnce(SavedKind.GRATITUDE_ENTRY)
     public ResponseEntity<GratitudeEntryResponse> create(@Valid @RequestBody GratitudeEntryRequest request) {
         GratitudeEntryResponse created = service.createGratitudeEntry(request);
         return ApiResponses.created(created.id(), created);

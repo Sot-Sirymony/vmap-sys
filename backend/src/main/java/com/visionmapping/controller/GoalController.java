@@ -6,10 +6,12 @@ import com.visionmapping.dto.request.StatusUpdateRequest;
 import com.visionmapping.dto.response.RestoreImpactResponse;
 import com.visionmapping.dto.response.ArchiveImpactResponse;
 import com.visionmapping.dto.response.GoalResponse;
+import com.visionmapping.entity.enums.SavedKind;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.service.GoalService;
 import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.ProgressOverride;
+import com.visionmapping.web.SavedOnce;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -51,6 +53,7 @@ public class GoalController {
 
     @Operation(summary = "Create a goal")
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @SavedOnce(SavedKind.GOAL)
     public ResponseEntity<GoalResponse> create(@Valid @RequestBody GoalRequest request) {
         GoalResponse created = service.createGoal(request);
         return ApiResponses.created(created.id(), created);

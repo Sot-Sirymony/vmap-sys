@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -44,4 +45,8 @@ public class PushDevice extends BaseAuditableEntity {
 
     @Column(name = "label", nullable = false, length = 60)
     private String label;
+
+    /** V118 (FR-118-20): since when the push service says this address is gone; null while it works. */
+    @Column(name = "stopped_at")
+    private Instant stoppedAt;
 }
