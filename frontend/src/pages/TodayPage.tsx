@@ -395,7 +395,7 @@ export function TodayPage() {
   );
   const dayExtras = plan && token ? (
     <>
-      <WeekTopThree items={plan.weekTopItems ?? []} onOpen={openItem} />
+      <WeekTopThree items={plan.weekTopItems ?? []} focus={plan.weekFocus} onOpen={openItem} />
       {!nothingDue && (
         <DayLoad token={token} today={date} plannedHours={load.plannedHours} unestimated={load.unestimated}
           dailyHours={plan.load?.dailyHours} movable={[...groups.late, ...groups.dueToday]} busy={day.busy}

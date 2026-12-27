@@ -23841,7 +23841,7 @@
           "required" : false,
           "schema" : {
             "type" : "string",
-            "enum" : [ "OBSTACLE", "OBSTACLE_HELPER", "PARTNER", "MESSAGE", "CONTACT_POINT" ]
+            "enum" : [ "OBSTACLE", "OBSTACLE_HELPER", "PARTNER", "MESSAGE", "CONTACT_POINT", "REVIEW" ]
           }
         }, {
           "name" : "sourceId",
@@ -55841,6 +55841,50 @@
           },
           "note" : {
             "type" : "string"
+          },
+          "dreamStatus" : {
+            "type" : "string"
+          },
+          "dreamArchived" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "ReviewFollowUpResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "line" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "recordId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "done" : {
+            "type" : "boolean"
+          },
+          "archived" : {
+            "type" : "boolean"
           }
         }
       },
@@ -55960,6 +56004,12 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/ReviewDreamDecisionResponse"
+            }
+          },
+          "followUps" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewFollowUpResponse"
             }
           }
         }
@@ -63830,7 +63880,7 @@
         "properties" : {
           "sourceType" : {
             "type" : "string",
-            "enum" : [ "OBSTACLE", "OBSTACLE_HELPER", "PARTNER", "MESSAGE", "CONTACT_POINT" ]
+            "enum" : [ "OBSTACLE", "OBSTACLE_HELPER", "PARTNER", "MESSAGE", "CONTACT_POINT", "REVIEW" ]
           },
           "sourceId" : {
             "type" : "integer",
@@ -63883,6 +63933,11 @@
             },
             "maxItems" : 10,
             "minItems" : 0
+          },
+          "sourceText" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
           }
         },
         "required" : [ "date", "kind", "owner", "priority", "sourceId", "sourceType", "title" ]
@@ -63896,7 +63951,7 @@
           },
           "sourceType" : {
             "type" : "string",
-            "enum" : [ "OBSTACLE", "OBSTACLE_HELPER", "PARTNER", "MESSAGE", "CONTACT_POINT" ]
+            "enum" : [ "OBSTACLE", "OBSTACLE_HELPER", "PARTNER", "MESSAGE", "CONTACT_POINT", "REVIEW" ]
           },
           "sourceId" : {
             "type" : "integer",
@@ -63946,6 +64001,21 @@
           "partnerId" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "sourceText" : {
+            "type" : "string"
+          },
+          "reviewType" : {
+            "type" : "string",
+            "enum" : [ "DAILY", "WEEKLY", "MONTHLY", "QUARTERLY" ]
+          },
+          "reviewStart" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "reviewEnd" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       },
@@ -70734,6 +70804,9 @@
             "items" : {
               "$ref" : "#/components/schemas/ReviewMissingItem"
             }
+          },
+          "previous" : {
+            "$ref" : "#/components/schemas/ReviewResponse"
           }
         }
       },
@@ -71200,7 +71273,7 @@
           },
           "sourceType" : {
             "type" : "string",
-            "enum" : [ "OBSTACLE", "OBSTACLE_HELPER", "PARTNER", "MESSAGE", "CONTACT_POINT" ]
+            "enum" : [ "OBSTACLE", "OBSTACLE_HELPER", "PARTNER", "MESSAGE", "CONTACT_POINT", "REVIEW" ]
           },
           "sourceId" : {
             "type" : "integer",
@@ -72816,6 +72889,9 @@
             "items" : {
               "$ref" : "#/components/schemas/ReviewTopItemResponse"
             }
+          },
+          "weekFocus" : {
+            "type" : "string"
           }
         }
       },

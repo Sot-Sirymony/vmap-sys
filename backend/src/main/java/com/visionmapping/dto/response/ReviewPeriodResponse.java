@@ -21,7 +21,9 @@ public record ReviewPeriodResponse(
         // Requests sent and waiting for a reply, today.
         List<ReviewWaitingRequest> waitingRequests,
         // Monthly only (FR-81-19): partners and resources the plan shows are needed. Empty for a weekly review.
-        List<ReviewMissingItem> missing
+        List<ReviewMissingItem> missing,
+        // V108 (FR-108-09), weekly only: last week's finished review, with its top three and next actions as they are now.
+        ReviewResponse previous
 ) {
     public ReviewPeriodResponse {
         completed = com.visionmapping.util.Copies.list(completed);
@@ -36,7 +38,7 @@ public record ReviewPeriodResponse(
         java.util.Set<String> inStuck = new java.util.HashSet<>();
         stuck.forEach(item -> inStuck.add(item.kind() + ":" + item.id()));
         List<ReviewPeriodItem> rest = candidates.stream().filter(item -> !inStuck.contains(item.kind() + ":" + item.id())).toList();
-        return new ReviewPeriodResponse(reviewType, start, end, completed, stuck, rest, waitingRequests, missing);
+        return new ReviewPeriodResponse(reviewType, start, end, completed, stuck, rest, waitingRequests, missing, previous);
     }
 
     /**

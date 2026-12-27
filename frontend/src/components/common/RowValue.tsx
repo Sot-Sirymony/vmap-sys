@@ -150,7 +150,7 @@ function DateChoices({ field, date, optional, onChoose }: Readonly<{
 }
 
 /** V103 (FR-103-21): the date of a row as a button that opens quick choices and a date field. */
-export function DateButton({ field, title, date, completed, optional, onChoose, phase, also, empty }: Readonly<{
+export function DateButton({ field, title, date, completed, optional, onChoose, phase, also, empty, words }: Readonly<{
   /** "Due date" or "Target date", translated. */
   field: string;
   title: string;
@@ -163,6 +163,8 @@ export function DateButton({ field, title, date, completed, optional, onChoose, 
   also?: { field: string; value: string; options: ValueOption[]; onChoose: (value: string) => void };
   /** V122: shown instead of "No date" where a column holds many of them. */
   empty?: ReactNode;
+  /** V108: words on the button instead of the date, where the date stands beside it. */
+  words?: string;
 }>) {
   const phone = useMediaQuery(PHONE);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -176,7 +178,7 @@ export function DateButton({ field, title, date, completed, optional, onChoose, 
       <button type="button" className="record-status-button status-menu-button row-value-button" data-row-action="d" aria-haspopup="dialog" aria-expanded={anchor !== null}
         onClick={(event) => setAnchor(event.currentTarget)}>
         <Named field={field} title={title}>
-          {value ? <RelativeDate date={value} completed={completed} /> : <span className="muted">{empty ?? tr('No date')}</span>}
+          {words ?? (value ? <RelativeDate date={value} completed={completed} /> : <span className="muted">{empty ?? tr('No date')}</span>)}
         </Named>
         <ChevronDown size={ICON_SIZE.inline} aria-hidden="true" />
       </button>

@@ -14,10 +14,26 @@ function statusWords(item: ReviewTopItem) {
 /**
  * V81 (FR-81-22, D-81-3): the top three chosen in last week's weekly review,
  * one line each with its status in words, inside Today's plan area. Nothing
- * shows without a finished weekly review of last week.
+ * shows without a finished weekly review of last week. V108 (FR-108-07): the
+ * focus written in that review stands above them.
  */
-export function WeekTopThree({ items, onOpen }: Readonly<{ items: ReviewTopItem[]; onOpen: (item: ReviewTopItem) => void }>) {
-  if (items.length === 0) return null;
+export function WeekTopThree({ items, focus, onOpen }: Readonly<{
+  items: ReviewTopItem[]; focus?: string | null; onOpen: (item: ReviewTopItem) => void;
+}>) {
+  return (
+    <>
+      {focus && (
+        <Box component="section" aria-labelledby="week-focus-heading" sx={{ mt: 1.5 }}>
+          <Typography id="week-focus-heading" variant="subtitle2" component="h3">{tr('This week\'s focus')}</Typography>
+          <Typography variant="body2" sx={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{focus}</Typography>
+        </Box>
+      )}
+      {items.length > 0 && <TopItems items={items} onOpen={onOpen} />}
+    </>
+  );
+}
+
+function TopItems({ items, onOpen }: Readonly<{ items: ReviewTopItem[]; onOpen: (item: ReviewTopItem) => void }>) {
   return (
     <Box component="section" aria-labelledby="week-top-heading" sx={{ mt: 1.5 }}>
       <Typography id="week-top-heading" variant="subtitle2" component="h3">{tr('This week\'s top 3')}</Typography>

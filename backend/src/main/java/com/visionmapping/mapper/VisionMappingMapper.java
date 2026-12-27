@@ -379,6 +379,7 @@ public class VisionMappingMapper {
                 .draft(entity.isDraft())
                 .topItems(java.util.List.of())
                 .dreamDecisions(java.util.List.of())
+                .followUps(java.util.List.of())
                 .build();
     }
 
