@@ -7,6 +7,7 @@ import * as partnerApi from '../api/partnerApi';
 import * as planShareApi from '../api/planShareApi';
 import * as savedReportApi from '../api/savedReportApi';
 import { PlanShareCard } from '../components/vision-map/PlanShareCard';
+import { expectErrorInDialog } from '../test/dialogErrors';
 import type { Dream, PlanShare, SharedItem } from '../types/vision';
 import { archiveQuestion } from '../utils/archiveTexts';
 import { SharedByMePage } from './SharedByMePage';
@@ -30,7 +31,7 @@ describe('Shared by me (V108 FR-108-16 to 18, AC-108-10)', () => {
       item({ kind: 'COACH', id: 1, recordId: 6, title: 'November report', sharedFor: 'Lina', expiresAt: null, viewCount: null, lastViewedAt: null, paused: true }),
       item({ id: 2, title: 'Old plan', open: false, revokedAt: '2026-12-10T08:00:00Z' }),
     ]);
-    const revoke = vi.spyOn(savedReportApi, 'revokeReportShare').mockResolvedValue({} as never);
+    const revoke = vi.spyOn(savedReportApi, 'revokeReportShare').mockRejectedValueOnce(new Error('Not now')).mockResolvedValue({} as never);
     page();
 
     const open = within(await screen.findByRole('list', { name: 'Shared now' }));
@@ -50,7 +51,10 @@ describe('Shared by me (V108 FR-108-16 to 18, AC-108-10)', () => {
     const dialog = within(screen.getByRole('dialog'));
     expect(dialog.getByText('People who have it lose access at once. A new link has another address.')).toBeInTheDocument();
     await userEvent.click(dialog.getByRole('button', { name: 'Stop sharing' }));
-    await waitFor(() => expect(revoke).toHaveBeenCalledWith('t', 5, 1));
+    await expectErrorInDialog('Not now');
+    expect(list).toHaveBeenCalledTimes(1);
+    await userEvent.click(dialog.getByRole('button', { name: 'Stop sharing' }));
+    await waitFor(() => expect(revoke).toHaveBeenLastCalledWith('t', 5, 1));
     await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
   });
 
@@ -98,7 +102,7 @@ describe('Sharing a dream (V108 FR-108-19 to 22)', () => {
     expect(revoke).not.toHaveBeenCalled();
     const confirm = () => within(screen.getByRole('dialog')).getByRole('button', { name: 'Stop sharing' });
     await userEvent.click(confirm());
-    expect(await screen.findByText('Not now')).toBeInTheDocument();
+    await expectErrorInDialog('Not now');
     await userEvent.click(confirm());
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(revoke).toHaveBeenCalledTimes(2);
