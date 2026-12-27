@@ -10,8 +10,10 @@ import { archiveFearEntry, createFearEntry, listFearEntries, restoreFearEntry, u
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
+import { AddToPlan } from '../components/growth/AddToPlan';
 import { LogPage, type LogField } from '../components/growth/LogPage';
 import { useAuth } from '../context/AuthContext';
+import { useEntryTasks } from '../hooks/useEntryTasks';
 import { useI18n } from '../i18n/I18nContext';
 import type { AttitudeCheckIn, FearEntry, FearEntryRequest } from '../types/vision';
 import { fearLikelihoodLabels } from '../utils/enumLabels';
@@ -35,6 +37,7 @@ const newestFirst = (left: FearEntry, right: FearEntry) => right.createdAt.local
 export function JournalPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const entryTasks = useEntryTasks('FEAR');
   // V17 BL-FR-34: the chain check's "Write it down in the fear journal" lands on a new fear, ready to type.
   const [searchParams] = useSearchParams();
   const list = useCallback(async (token: string, includeArchived: boolean) =>
@@ -61,13 +64,16 @@ export function JournalPage() {
       archive={archiveFearEntry}
       restore={restoreFearEntry}
       heading={(entry) => entry.fear}
-      details={(entry) => (
+      details={(entry, { goBack }) => (
         <>
           <Typography variant="caption" color="text.secondary" component="div">
             {t('{date} · {level} likelihood', { date: localDateIso(new Date(entry.createdAt)), level: t(fearLikelihoodLabels[entry.likelihood]) })}
           </Typography>
           <Typography variant="body2">{t('Worst case: {text}', { text: entry.worstCase })}</Typography>
           <Typography variant="body2">{t('First test: {text}', { text: entry.firstTest })}</Typography>
+          {!entry.archived && (
+            <AddToPlan kind="FEAR" entryId={entry.id} text={entry.firstTest} entryTasks={entryTasks} onBack={goBack} />
+          )}
         </>
       )}
       after={<AttitudeHistory />}
