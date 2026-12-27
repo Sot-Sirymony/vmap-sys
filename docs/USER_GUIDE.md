@@ -2535,3 +2535,11 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
 - While a report is in progress you can take a **draft copy**. Links and your coach need a final report.
 - Copy a new link before you press **Done**: it is shown only once. **Stop** asks first, and a stopped link never opens again.
 - Someone who opens your report reads it in the language of the report and can change it at the top.
+
+## Moving and following your plan (V115)
+
+- **Move something to another place:** open ⋮ on a goal, step or task and choose **Move to…**. Type a few letters to find the
+  place, and tap it. It goes to the end there. The same is in ⋮ on the page of the record.
+- The message says where it stands now and what changed with it. **Undo** puts it back, **Show** takes you to its row.
+- **Change the order:** drag the dots at the left edge of a row, or choose **Move up** and **Move down** in ⋮. Dragging never
+  moves an item to another goal or step.

@@ -3,7 +3,7 @@ import { isInView } from '../../utils/visibility';
 import { VisibilityControl } from '../common/VisibilityControl';
 import { RecordDateInput } from './RecordDateInput';
 import { HiddenBanner } from '../common/HiddenBanner';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { PlaceLink } from '../in-place/PlaceLink';
 import { useRecordsChanged } from '../in-place/recordsChanged';
 import Menu from '@mui/material/Menu';
@@ -70,6 +70,11 @@ import { useEnergyOvercommitNudge } from '../../hooks/useEnergyOvercommitNudge';
 import { TaskChecklist } from './TaskChecklist';
 import { GoalSetbacksLine } from './GoalSetbacksLine';
 import { byStepOrder } from '../../utils/taskOrder';
+import { MoveToDialog } from '../move/MoveToDialog';
+import { byPlanOrder, dreamOf } from '../move/moveTargets';
+import { useMoveMessage } from '../move/useMoveMessage';
+import { movePlanItem } from '../../api/planMoveApi';
+import { mapAddress, showState } from '../../utils/mapAddress';
 import { ICON_SIZE } from '../../design/sizes';
 
 export type RecordKind = 'task' | 'step' | 'goal';
@@ -172,6 +177,8 @@ export function RecordDetail({
   // BRD 47 (A-02): what the Tree's task form also asked, now asked here.
   const [leavingBlocked, setLeavingBlocked] = useState<WorkStatus | null>(null);
   const [breakingDown, setBreakingDown] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const navigate = useNavigate();
   // V71 (FR-71-14): Get help for a blocked task or step.
   const [gettingHelp, setGettingHelp] = useState(false);
   const energyNudge = useEnergyOvercommitNudge();
@@ -239,6 +246,28 @@ export function RecordDetail({
     onChanged?.();
     if (message) {
       showToast(message);
+    }
+  }
+
+  const sayMoved = useMoveMessage({
+    token,
+    onChanged: () => afterSave(),
+    onShow: (moved, movedId, parentId) => {
+      const target = plan ? dreamOf(moved, parentId, plan) : undefined;
+      if (target !== undefined) navigate(mapAddress(target, moved, movedId), { state: showState() });
+    },
+  });
+
+  /** V115 (FR-115-01, FR-115-12): Move to… from the record; a refusal says why, with Try again. */
+  async function moveTo(parentId: number) {
+    try {
+      const moved = await movePlanItem(token, kind, id, parentId);
+      await afterSave();
+      sayMoved(moved);
+    } catch (caught) {
+      showToast(caught instanceof Error ? caught.message : tr('Unable to move it.'), {
+        kind: 'error', key: 'plan-move', untilPageChange: true, action: { label: tr('Try again'), onClick: () => void moveTo(parentId) },
+      });
     }
   }
 
@@ -425,7 +454,7 @@ export function RecordDetail({
   // V102.1: a hidden record opened by its address shows what is under it (FR-102.1-19).
   const listed = (item: VisionStep | TaskItem) => !item.archived && (isInView(item) || !isInView(record));
   const childTasks = kind === 'step' ? plan.tasks.filter((item) => item.stepId === id && listed(item)).sort(byStepOrder) : [];
-  const childSteps = kind === 'goal' ? plan.steps.filter((item) => item.goalId === id && listed(item)) : [];
+  const childSteps = kind === 'goal' ? plan.steps.filter((item) => item.goalId === id && listed(item)).sort(byPlanOrder) : [];
   const obstacles = plan.obstacles.filter((item) => !item.archived && (
     kind === 'task' ? item.relatedTaskId === id : kind === 'step' ? item.relatedStepId === id : item.relatedGoalId === id));
   const partners = plan.partners.filter((item) => !item.archived && (
@@ -708,6 +737,9 @@ export function RecordDetail({
                 {task && canBreakDown(task) && (
                   <MenuItem onClick={() => { setMoreMenu(null); setBreakingDown(true); }}>{tr(STUCK_ACTIONS.breakDown)}</MenuItem>
                 )}
+                {!record.archived && (
+                  <MenuItem onClick={() => { setMoreMenu(null); setMoving(true); }}>{tr('Move to…')}</MenuItem>
+                )}
                 <MenuItem onClick={() => void archiveOrRestore()}>{record.archived ? tr('Restore') : tr('Archive')}</MenuItem>
               </Menu>
             </>
@@ -801,10 +833,12 @@ export function RecordDetail({
               <table className="record-children">
                 <thead>
                   <tr>
+                    {kind === 'goal' && <th scope="col">{tr('No.')}</th>}
                     <th scope="col">{tr('Code')}</th>
                     <th scope="col">{tr('Title')}</th>
                     <th scope="col">{tr('Status')}</th>
                     {kind !== 'task' && <th scope="col">{tr('Owner')}</th>}
+                    {kind !== 'task' && <th scope="col">{kind === 'step' ? tr('Due date') : tr('Target date')}</th>}
                     <th scope="col">{kind === 'task' ? tr('Severity') : tr('Progress')}</th>
                   </tr>
                 </thead>
@@ -815,15 +849,18 @@ export function RecordDetail({
                       <td><PlaceLink from={record.code} to={recordPath('task', child.id)}>{child.title}</PlaceLink></td>
                       <td><StatusBadge status={child.status} /></td>
                       <td><OwnerInitials owner={child.owner} /></td>
+                      <td><RelativeDate date={child.dueDate} completed={child.status === 'COMPLETED'} /></td>
                       <td><ProgressBar value={Number(child.progressPercent)} /></td>
                     </tr>
                   ))}
-                  {childSteps.map((child) => (
+                  {childSteps.map((child, at) => (
                     <tr key={child.id}>
+                      <td>{at + 1}</td>
                       <td><RecordCode code={child.code} /></td>
                       <td><PlaceLink from={record.code} to={recordPath('step', child.id)}>{child.title}</PlaceLink></td>
                       <td><StatusBadge status={child.status} /></td>
                       <td>{child.owner ? <OwnerInitials owner={child.owner} /> : '—'}</td>
+                      <td>{child.targetDate ? <RelativeDate date={child.targetDate} completed={child.status === 'COMPLETED'} /> : '—'}</td>
                       <td><ProgressBar value={Number(child.progressPercent)} /></td>
                     </tr>
                   ))}
@@ -990,6 +1027,11 @@ export function RecordDetail({
       {leavingBlocked && task && (
         <WhatChangedDialog taskTitle={task.title} onCancel={() => setLeavingBlocked(null)}
           onSubmit={(note) => leaveBlocked(leavingBlocked, note)} />
+      )}
+      {moving && (
+        <MoveToDialog item={{ kind, id, title: record.title, parentId: task?.stepId ?? (kind === 'step' ? goal?.id : dream?.id) ?? 0 }} plan={plan}
+          onClose={() => setMoving(false)}
+          onPick={(target) => { setMoving(false); void moveTo(target.id); }} />
       )}
       {breakingDown && task && (
         <BreakDownDialog token={token} task={task} onClose={() => setBreakingDown(false)}

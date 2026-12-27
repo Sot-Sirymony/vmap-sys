@@ -174,7 +174,17 @@ class ClaudeConnectorEditFlowTests {
         assertOk(moved);
         assertThat(api(user, "/api/steps/" + second).get("goalId").asLong()).isEqualTo(otherGoal);
         assertError(tool(token, "move_item", Map.of("item", secondCode, "to", plan.dreamCode())), "moves under a goal");
+        // V115 (FR-115-04): it goes to the end there, and undoing the move gives it its old place back.
+        Integer place = api(user, "/api/goals/" + plan.goalId()).get("sortOrder").asInt();
+        long there = goal(user.token(), jdbcTemplate.queryForObject("select d.id from dreams d join app_users u on u.id = d.user_id "
+                + "where d.code = ? and u.email = ?", Long.class, newDream, user.email()));
         assertOk(tool(token, "move_item", Map.of("item", plan.goalCode(), "to", newDream)));
+        assertThat(api(user, "/api/goals/" + plan.goalId()).get("sortOrder").asInt())
+                .isGreaterThan(api(user, "/api/goals/" + there).get("sortOrder").asInt());
+        long move = result(tool(token, "list_my_changes", Map.of())).at("/changes/0/change_id").asLong();
+        assertOk(tool(token, "undo_change", Map.of("change_id", move)));
+        assertThat(api(user, "/api/goals/" + plan.goalId()).get("dreamId").asLong()).isEqualTo(plan.dreamId());
+        assertThat(api(user, "/api/goals/" + plan.goalId()).get("sortOrder").asInt()).isEqualTo(place);
 
         // FR-72.1-07: custom progress, then follow the children again.
         JsonNode custom = tool(token, "set_progress", Map.of("item", plan.stepCode(), "percent", 35));
