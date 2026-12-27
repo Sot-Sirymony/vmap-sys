@@ -1,7 +1,7 @@
 /** A name written without regard to capitals, dots and the order of its parts. */
 function plain(name: string): string {
   return name.toLocaleLowerCase().replace(/[.,]/g, ' ').split(/\s+/)
-    .filter((part) => part && !['dr', 'mr', 'ms', 'mrs', 'prof'].includes(part)).sort().join(' ');
+    .filter((part) => part && !['dr', 'mr', 'ms', 'mrs', 'prof'].includes(part)).sort((first, second) => first.localeCompare(second)).join(' ');
 }
 
 /** How many single-letter changes turn one text into the other. */

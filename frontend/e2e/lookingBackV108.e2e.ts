@@ -70,6 +70,9 @@ test('the review in Khmer on a phone fits and passes the accessibility check (NF
   const tasks = await api<{ content: { id: number }[] }>(seed.token, '/tasks?page=0&size=1');
   expect(tasks.content).toHaveLength(1);
   await signIn(page, seed.email);
+  // Signing in saves English to the account; Khmer is chosen only after that, or the late answer puts English back.
+  await expect(page).not.toHaveURL(/\/login/);
+  await settle(page);
   await page.evaluate(() => { localStorage.setItem('vms.language', 'km'); localStorage.setItem('vms.languagePending', '1'); });
   await page.goto('/reviews?type=WEEKLY');
   await settle(page);
