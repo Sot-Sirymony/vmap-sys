@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
@@ -7,6 +6,8 @@ import Typography from '@mui/material/Typography';
 import { draftOutreach } from '../../api/aiDailyApi';
 import { tr } from '../../i18n/translate';
 import type { OutreachDraft } from '../../types/vision';
+import { AiFailed } from '../ai/AiStateLine';
+import { aiFailureText, useAfterAiRequest } from '../ai/aiState';
 import { Button } from '../common/Button';
 import { Loading } from '../common/Loading';
 
@@ -27,6 +28,8 @@ export function NewContactsOutreach({ contacts, dreamId, dreamTitle, token, lang
   const [drafts, setDrafts] = useState<Record<number, OutreachDraft>>({});
   const [busy, setBusy] = useState<number | null>(null);
   const [error, setError] = useState('');
+  const [failed, setFailed] = useState<NewContact | null>(null);
+  const afterRequest = useAfterAiRequest();
 
   async function draft(contact: NewContact) {
     setBusy(contact.partnerId);
@@ -40,9 +43,11 @@ export function NewContactsOutreach({ contacts, dreamId, dreamTitle, token, lang
       }, language);
       setDrafts((current) => ({ ...current, [contact.partnerId]: message }));
     } catch (draftError) {
-      setError(draftError instanceof Error ? tr(draftError.message) : tr('AI help is temporarily unavailable.'));
+      setFailed(contact);
+      setError(aiFailureText(draftError));
     } finally {
       setBusy(null);
+      afterRequest();
     }
   }
 
@@ -52,7 +57,7 @@ export function NewContactsOutreach({ contacts, dreamId, dreamTitle, token, lang
   return (
     <Stack spacing={1.5}>
       <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>{tr('Reach out to your new contacts')}</Typography>
-      {error && <Alert severity="error">{error}</Alert>}
+      {error && <AiFailed message={error} onRetry={failed ? () => void draft(failed) : undefined} busy={busy !== null} />}
       {contacts.map((contact) => {
         const message = drafts[contact.partnerId];
         return (

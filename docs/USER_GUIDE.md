@@ -245,7 +245,7 @@ Instead of the pages above, you can build the plan for one dream in a single gui
 9. Problems show only once you reach their stage. **{count} to fix** opens **Things to fix**. Choose **Show me** to go
    straight to the field.
 10. Your draft saves as you work: the line says "Saving…", "Saved 10:42" or "Not saved." with **Try again**. If a save is
-   still pending, leaving the page asks first. Leave and come back on any device within 14 days and it is still there.
+   still pending, leaving the page asks first. Leave and come back on any device within 90 days and it is still there (V113).
    **⋯ → Discard draft** says exactly what will be removed and never touches your saved plan.
 11. **Check and add** says what will be created and changed, and lists what to look at before you add. See "Check and add
    (V76)" at the end of this guide. Everything is added together, or nothing is.
@@ -2560,6 +2560,22 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
 - While a report is in progress you can take a **draft copy**. Links and your coach need a final report.
 - Copy a new link before you press **Done**: it is shown only once. **Stop** asks first, and a stopped link never opens again.
 - Someone who opens your report reads it in the language of the report and can change it at the top.
+## Unfinished plans and the Assistant (V113)
+
+- **Build my plan** lists your **Plans in progress**. A draft is kept for 90 days after its last change. In the last 14 days it
+  says when it will be deleted; press **Keep it** for another 90 days.
+- Choose any dream in **Dream to plan**. Your current dream does not change.
+- **Discard draft** can be taken back with **Undo**, until you leave the page.
+- **Start a dream** and the message box of the **Assistant** keep what you typed for the browser tab. Suggested changes stay
+  while you look at another stage.
+- The helper has one name, **Assistant**. It was called Dream Coach.
+- When AI cannot help, a small line says why. **Allow AI** turns it on there. **Hide** takes the line away on this device; the
+  switch is always in **Account**.
+- AI is asked only when you press a button. **AI requests left** shows the smaller number of the draft and the day; press it to see
+  both.
+- When something fails, press **Try again**. After an AI error, nothing in your plan has changed.
+- **Not now** on a Streamline suggestion hides it for 90 days. Press **Undo** to bring it back.
+
 
 ## Your day and your week (V111)
 

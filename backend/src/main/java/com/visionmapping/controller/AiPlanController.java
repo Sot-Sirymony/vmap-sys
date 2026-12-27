@@ -33,6 +33,7 @@ import com.visionmapping.dto.request.PlanDraftRequest;
 import com.visionmapping.dto.response.PlanAddResponses.LastAdd;
 import com.visionmapping.dto.response.PlanDraftResponse;
 import com.visionmapping.dto.response.PlanDraftSummary;
+import com.visionmapping.dto.request.PlanDraftRestoreRequest;
 import com.visionmapping.service.ai.PlanBuilderDraftService;
 import com.visionmapping.service.ai.SuggestionScope;
 import org.springframework.http.ResponseEntity;
@@ -298,6 +299,20 @@ public class AiPlanController {
     @PutMapping(value = "/drafts/{dreamId}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<PlanDraftResponse> saveDraft(@PathVariable @Positive Long dreamId, @Valid @RequestBody PlanDraftRequest request) {
         return ResponseEntity.ok(drafts.save(dreamId, request));
+    }
+
+    /** V113 (FR-113-03): starts the 90 days again. */
+    @Operation(summary = "Keep a plan draft for longer")
+    @PostMapping("/drafts/{dreamId}/keep")
+    public ResponseEntity<PlanDraftResponse> keepDraft(@PathVariable @Positive Long dreamId) {
+        return ResponseEntity.ok(drafts.keep(dreamId));
+    }
+
+    /** V113 (FR-113-07): Undo after Discard draft, with the content the page still holds. */
+    @Operation(summary = "Bring back a plan draft that was just discarded")
+    @PostMapping(value = "/drafts/{dreamId}/restore", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<PlanDraftResponse> restoreDraft(@PathVariable @Positive Long dreamId, @Valid @RequestBody PlanDraftRestoreRequest request) {
+        return ResponseEntity.ok(drafts.restore(dreamId, request));
     }
 
     @Operation(summary = "Discard a dream's plan draft")

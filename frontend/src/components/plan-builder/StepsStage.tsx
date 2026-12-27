@@ -1,5 +1,4 @@
 import { type ReactNode, useState } from 'react';
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -27,7 +26,11 @@ import { type NeedsActions, StepNeeds } from './StepNeeds';
 import { CoverQuestion } from './StepsCoverage';
 import { DETAIL_FIELDS, type Problem, fieldId, goalProblemCount } from './problems';
 import { useOpenOnFocus } from './focus';
+import { AiFailed } from '../ai/AiStateLine';
 import { useAiAction } from './useAiAction';
+
+/** V113 (FR-113-22): the one action that asks for several goals. */
+const ALL = 'all';
 
 /** FR-76-04: goes with "Suggest a step for this" as one more clarifying answer, with the goal's measure. */
 const MISSING_STEP = 'My steps do not reach this goal yet. Which result is a step still missing for?';
@@ -61,6 +64,7 @@ export function StepsStage({ dream, content, onChange, existingSteps, planGoals 
   const ai = useAiAction();
   const gapsAi = useAiAction();
   const choices = useHelpChoices(token);
+  const [progress, setProgress] = useState<{ at: number; of: number } | null>(null);
   const [useFears, setUseFears] = useState(false);
   const [found, setFound] = useState<{ goalKey: string; count: number } | null>(null);
   const goals = content.goals.filter((goal) => goal.existingId != null || goal.title.trim());
@@ -72,9 +76,9 @@ export function StepsStage({ dream, content, onChange, existingSteps, planGoals 
   }
 
   function suggest(goal: DraftGoal, extra: PlanAsk = {}, answers = content.clarifications ?? []) {
-    return ai.run(goal.key, async () => {
+    return ai.run(goal.key, async (live) => {
       const answer = await request(goal, { answers, ...extra });
-      if (answer.steps.length > 0) {
+      if (live() && answer.steps.length > 0) {
         const next = stepsFromSuggestions(answer.steps, answer.requestId);
         onChange((current) => addSteps(current, goal.key, next));
       }
@@ -110,10 +114,29 @@ export function StepsStage({ dream, content, onChange, existingSteps, planGoals 
   const unplanned = goals.filter((goal) => goal.steps.every((step) => step.existingId != null)
     && !existingSteps.some((step) => step.goalId === goal.existingId && !step.archived));
 
-  async function suggestAll() {
-    for (const goal of unplanned) {
-      await suggest(goal);
-    }
+  /** V113 (FR-113-22): one request per goal, in turn. An error, such as the draft's limit, stops it; what arrived stays. */
+  function suggestAll() {
+    return ai.run(ALL, async (live) => {
+      let requestId: number | null | undefined;
+      try {
+        for (const [index, goal] of unplanned.entries()) {
+          if (!live()) {
+            break;
+          }
+          setProgress({ at: index + 1, of: unplanned.length });
+          const answer = await request(goal, { answers: content.clarifications ?? [], suggestAnyway: true });
+          if (live() && answer.steps.length > 0) {
+            onChange((current) => addSteps(current, goal.key, stepsFromSuggestions(answer.steps, answer.requestId)));
+          }
+          requestId = answer.requestId;
+        }
+      } finally {
+        if (live()) {
+          setProgress(null);
+        }
+      }
+      return { requestId };
+    });
   }
 
   if (goals.length === 0) {
@@ -198,13 +221,19 @@ export function StepsStage({ dream, content, onChange, existingSteps, planGoals 
       <GoalSwitcher goals={switcher} activeKey={goal.key} onChoose={onActiveGoal} countLabel="{count} step(s)">
         {aiReady && unplanned.length > 1 && (
           <Box>
-            <Button disabled={ai.busy !== null} onClick={() => void suggestAll()}>
-              {tr('Suggest steps for all {count} goals without steps', { count: unplanned.length })}
+            <Button variant="secondary" disabled={ai.busy !== null} onClick={() => void suggestAll()}>
+              {tr('Suggest steps for all {count} goals · uses up to {count} requests', { count: unplanned.length })}
             </Button>
           </Box>
         )}
       </GoalSwitcher>
-      {ai.error && <Alert severity="error">{ai.error}</Alert>}
+      {ai.busy === ALL && progress && (
+        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+          <Typography variant="body2" role="status">{tr('{at} of {of} goals', progress)}</Typography>
+          <Button variant="text" onClick={() => { ai.cancel(); setProgress(null); }}>{tr('Cancel')}</Button>
+        </Box>
+      )}
+      {ai.error && aiReady && <AiFailed message={ai.error} onRetry={() => void (ai.failedId() === ALL ? suggestAll() : ai.retry())} />}
       <SuggestionRating key={ai.requestId ?? 'none'} token={token} requestId={ai.requestId} />
       <Box key={goal.key} component="section" aria-label={goal.title} sx={{ display: 'grid', gap: 1 }}>
         <Typography variant="subtitle1" component="h3" sx={{ fontWeight: 600 }}>{goal.title}</Typography>
@@ -253,7 +282,7 @@ export function StepsStage({ dream, content, onChange, existingSteps, planGoals 
                 label={tr('Also look at my fear journal (sends your recent fears to the AI for this request only)')} />
             </Box>
             {gapsAi.busy && <Box><Loading /><Typography variant="caption" color="text.secondary">{tr('This can take up to 30 seconds.')}</Typography></Box>}
-            {gapsAi.error && <Alert severity="error">{gapsAi.error}</Alert>}
+            {gapsAi.error && <AiFailed message={gapsAi.error} onRetry={() => void findGaps()} />}
             {found?.goalKey === goal.key && (
               <Typography variant="body2" role="status">
                 {found.count > 0 ? tr('Look at the suggested gaps on the steps. Approve, edit or remove each one.') : tr('No new gaps found.')}

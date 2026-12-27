@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
+import MuiButton from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
@@ -12,18 +13,20 @@ import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { getAiStatus } from '../../api/aiApi';
+import { Link as RouterLink } from 'react-router';
 import { getResourceIdeas, getStepResourceIdeas } from '../../api/aiDailyApi';
 import { addPlan, analyseBlockers, checkPlan, suggestGoals, suggestSteps, suggestTasks, undoPlan } from '../../api/aiPlanApi';
 import { useI18n } from '../../i18n/I18nContext';
 import { tr } from '../../i18n/translate';
 import type {
-  AiStatus, BlockerAnalysis, Dream, Goal, GoalSuggestion, PlanAddResult, PlanCheck, ResourceIdea, StepSuggestion, TaskItem, TaskSuggestion,
+  BlockerAnalysis, Dream, Goal, GoalSuggestion, PlanAddResult, PlanCheck, ResourceIdea, StepSuggestion, TaskItem, TaskSuggestion,
   VisionStep,
 } from '../../types/vision';
 import { Button } from '../common/Button';
 import { Loading } from '../common/Loading';
 import { safeHttpUrl } from '../../utils/safeUrl';
+import { AiFailed, AiLeftLine, AiStateLine } from './AiStateLine';
+import { aiFailureText, useAiState } from './aiState';
 import { SuggestionRating, wasEdited } from './SuggestionRating';
 import { BlockerAnalysisResult } from './BlockerAnalysisResult';
 import { MarkBlockedDialog, type BlockTarget } from './MarkBlockedDialog';
@@ -71,7 +74,10 @@ const ISSUE_LABELS: Record<string, string> = {
  */
 export function AiPlanAssistant({ dream, goals, steps, tasks = [], token, onDataChange }: Props) {
   const { language } = useI18n();
-  const [status, setStatus] = useState<AiStatus | null>(null);
+  const aiState = useAiState(token);
+  const aiReady = aiState.ready;
+  /** The request that failed, for Try again. The plan check and the blockers work without AI. */
+  const failed = useRef<{ action: () => Promise<Result>; withoutAi: boolean } | null>(null);
   const [goalId, setGoalId] = useState('');
   const [stepId, setStepId] = useState('');
   // V28 BA-FR-11: '' marks the whole step; a task id marks that task.
@@ -112,23 +118,27 @@ export function AiPlanAssistant({ dream, goals, steps, tasks = [], token, onData
     setNotice(tr('Marked as blocked.'));
   }
 
-  useEffect(() => {
-    getAiStatus(token).then(setStatus).catch(() => setStatus(null));
-  }, [token]);
-
-  async function run(action: () => Promise<Result>) {
+  async function run(action: () => Promise<Result>, withoutAi = false) {
     setBusy(true);
     setError('');
     setNotice('');
     setLastAdd(null);
     setResult(null);
+    failed.current = null;
     try {
       setResult(await action());
     } catch (runError) {
-      setError(runError instanceof Error ? tr(runError.message) : tr('AI help is temporarily unavailable.'));
+      failed.current = { action, withoutAi };
+      setError(aiFailureText(runError));
     } finally {
       setBusy(false);
-      getAiStatus(token).then(setStatus).catch(() => undefined);
+      void aiState.refresh();
+    }
+  }
+
+  function tryAgain() {
+    if (failed.current) {
+      void run(failed.current.action, failed.current.withoutAi);
     }
   }
 
@@ -154,10 +164,10 @@ export function AiPlanAssistant({ dream, goals, steps, tasks = [], token, onData
     };
   });
 
-  const askCheck = () => run(async () => ({ kind: 'check', check: await checkPlan(token, dream.id, language) }));
+  const askCheck = () => run(async () => ({ kind: 'check', check: await checkPlan(token, dream.id, language) }), true);
 
   // What holds the dream back, ranked. The built-in half works without AI.
-  const askBlockers = () => run(async () => ({ kind: 'blockers', analysis: await analyseBlockers(token, dream.id, language) }));
+  const askBlockers = () => run(async () => ({ kind: 'blockers', analysis: await analyseBlockers(token, dream.id, language) }), true);
 
   // AI-FR-13: ideas only, each to check before use until admins keep an approved list.
   const askResources = () => run(async () => ({ kind: 'resources', ideas: (await getResourceIdeas(token, Number(goalId), language)).resources }));
@@ -246,6 +256,7 @@ export function AiPlanAssistant({ dream, goals, steps, tasks = [], token, onData
 
   async function save(failure: string, requestId: number | null | undefined, body: Parameters<typeof addPlan>[1], done: string) {
     setBusy(true);
+    failed.current = null;
     setError('');
     try {
       const added = await addPlan(token, { ...body, requestId });
@@ -278,28 +289,23 @@ export function AiPlanAssistant({ dream, goals, steps, tasks = [], token, onData
     }
   }
 
-  const aiReady = status?.available === true;
-
   return (
     <Card>
       <CardHeader
-        title={tr('Plan assistant')}
-        subheader={tr('AI suggestions you can edit before adding. Nothing is saved until you add it.')}
+        title={tr('AI suggestions')}
+        subheader={tr('Saves straight to your plan. You can edit each suggestion before you add it.')}
       />
       <CardContent>
         <Stack spacing={1.5}>
-          {status && !aiReady && (
-            <Typography variant="body2" color="text.secondary">
-              {status.reason === 'NO_CONSENT'
-                ? tr('Turn on AI consent in Account settings to get suggestions. The plan check still works without it.')
-                : tr('AI suggestions are unavailable right now. The plan check still works without them.')}
-            </Typography>
-          )}
+          <AiStateLine token={token} state={aiState} />
+          <AiLeftLine status={aiState.status} />
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
-            <Button disabled={busy || !aiReady} onClick={() => void askGoals(false)}>{tr('Suggest goals')}</Button>
-            <Button variant="secondary" disabled={busy || !aiReady} onClick={() => void askGoals(true)}>{tr('Suggest a stretch goal')}</Button>
+            {aiReady && <Button disabled={busy} onClick={() => void askGoals(false)}>{tr('Suggest goals')}</Button>}
+            {aiReady && <Button variant="secondary" disabled={busy} onClick={() => void askGoals(true)}>{tr('Suggest a stretch goal')}</Button>}
             <Button variant="secondary" disabled={busy} onClick={() => void askCheck()}>{tr('Check my plan')}</Button>
             <Button variant="secondary" disabled={busy} onClick={() => void askBlockers()}>{tr('Analyse blockers')}</Button>
+            {/* V113 (FR-113-18): the same work as a draft, stage by stage. */}
+            <MuiButton component={RouterLink} to={`/dreams/${dream.id}/build`}>{tr('Build it step by step')}</MuiButton>
           </Box>
           {dreamGoals.length > 0 && (
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -317,12 +323,12 @@ export function AiPlanAssistant({ dream, goals, steps, tasks = [], token, onData
                 <MenuItem value="">{tr('Choose a goal')}</MenuItem>
                 {dreamGoals.map((goal) => <MenuItem key={goal.id} value={String(goal.id)}>{goal.title}</MenuItem>)}
               </Select>
-              <Button variant="secondary" disabled={busy || !aiReady || !goalId} onClick={() => void askSteps()}>
+              {aiReady && <Button variant="secondary" disabled={busy || !goalId} onClick={() => void askSteps()}>
                 {tr('Suggest steps')}
-              </Button>
-              <Button variant="secondary" disabled={busy || !aiReady || !goalId} onClick={() => void askResources()}>
+              </Button>}
+              {aiReady && <Button variant="secondary" disabled={busy || !goalId} onClick={() => void askResources()}>
                 {tr('Resource ideas')}
-              </Button>
+              </Button>}
             </Box>
           )}
           {goalSteps.length > 0 && (
@@ -341,12 +347,12 @@ export function AiPlanAssistant({ dream, goals, steps, tasks = [], token, onData
                 <MenuItem value="">{tr('Choose a step')}</MenuItem>
                 {goalSteps.map((step) => <MenuItem key={step.id} value={String(step.id)}>{step.title}</MenuItem>)}
               </Select>
-              <Button variant="secondary" disabled={busy || !aiReady || !stepId} onClick={() => void askTasks()}>
+              {aiReady && <Button variant="secondary" disabled={busy || !stepId} onClick={() => void askTasks()}>
                 {tr('Suggest tasks')}
-              </Button>
-              <Button variant="secondary" disabled={busy || !aiReady || !stepId} onClick={() => void askStepResources()}>
+              </Button>}
+              {aiReady && <Button variant="secondary" disabled={busy || !stepId} onClick={() => void askStepResources()}>
                 {tr('Resource ideas')}
-              </Button>
+              </Button>}
             </Box>
           )}
           {stepId !== '' && (
@@ -374,7 +380,7 @@ export function AiPlanAssistant({ dream, goals, steps, tasks = [], token, onData
               <Typography variant="caption" color="text.secondary">{tr('This can take up to 30 seconds.')}</Typography>
             </Box>
           )}
-          {error && <Alert severity="error">{error}</Alert>}
+          {error && (aiReady || !failed.current || failed.current.withoutAi) && <AiFailed message={error} onRetry={failed.current ? tryAgain : undefined} busy={busy} />}
           {notice && (
             <Alert
               severity="success"
@@ -425,7 +431,7 @@ function Question({ question }: { question?: string | null }) {
   return (
     <Alert severity="info">
       <Typography variant="body2" sx={{ fontWeight: 600 }}>{question}</Typography>
-      <Typography variant="body2">{tr('Add the answer to your dream or goal, or talk it through with the Dream Coach, then ask again.')}</Typography>
+      <Typography variant="body2">{tr('Add the answer to your dream or goal, or talk it through with the assistant, then ask again.')}</Typography>
     </Alert>
   );
 }

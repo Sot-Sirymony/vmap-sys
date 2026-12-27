@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import FormControl from '@mui/material/FormControl';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -23,6 +22,7 @@ import { GapHelpers } from './GapHelpers';
 import type { HelpChoices } from './helpChoices';
 import { Sheet } from './Sheet';
 import { fieldId } from './problems';
+import { AiFailed } from '../ai/AiStateLine';
 import { useAiAction } from './useAiAction';
 
 /** The nine kinds, in the order of the Helpers pages (D-70-3). */
@@ -81,7 +81,7 @@ export function GapSheet({ stepTitle, heading, gap: initial, choices, token, onS
     <Box sx={{ display: 'grid', gap: 0.5 }}>
       <Box><Button variant="secondary" disabled={ai.busy !== null} onClick={suggest}>{tr('Suggest helpers')}</Button></Box>
       {ai.busy && <Box><Loading /><Typography variant="caption" color="text.secondary">{tr('This can take up to 30 seconds.')}</Typography></Box>}
-      {ai.error && <Alert severity="error">{ai.error}</Alert>}
+      {ai.error && <AiFailed message={ai.error} onRetry={suggest} />}
       <SuggestionRating key={ai.requestId ?? 'none'} token={token} requestId={ai.requestId} />
     </Box>
   );

@@ -154,7 +154,7 @@ public class DreamCoachService {
                 .orElseThrow(() -> new ResourceNotFoundException("Message not found: " + messageId));
         AiUsageLog usage = message.getUsageLog();
         if (message.getRole() != AiMessageRole.ASSISTANT || usage == null) {
-            throw new BusinessRuleException("Only a Dream Coach reply can be rated.");
+            throw new BusinessRuleException("Only a reply of the assistant can be rated.");
         }
         usage.setRating(request.rating() == 0 ? null : request.rating());
         usage.setRatingComment(request.rating() == 0 || request.comment() == null || request.comment().isBlank()
@@ -207,7 +207,7 @@ public class DreamCoachService {
         }
         if (assistant) {
             if (request.surface() == null || request.dreamId() == null) {
-                throw new BusinessRuleException("Open a dream to use the plan assistant.");
+                throw new BusinessRuleException("Open a dream to use the assistant.");
             }
             // V10 (SEC-01-02): ownership first, so another user's dream answers 404 whether or not AI is available.
             lookup.dream(request.dreamId());

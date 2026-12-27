@@ -6,6 +6,7 @@ import { formatTime } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
 import type { StreamlineBatchView } from '../../types/streamline';
 import { Button } from '../common/Button';
+import { ErrorMessage } from '../common/ErrorMessage';
 
 function changeLabel(action: StreamlineBatchView['changes'][number]['action']): string {
   switch (action) {
@@ -36,17 +37,24 @@ export function StreamlineRecentChanges({ token, reviewId, stage, refreshKey, di
   onUndo: (batchId: number) => void;
 }) {
   const [batches, setBatches] = useState<StreamlineBatchView[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     listStreamlineBatches(token, reviewId, stage)
-      .then((list) => !cancelled && setBatches(list ?? []))
-      .catch(() => !cancelled && setBatches([]));
+      .then((list) => {
+        if (cancelled) return;
+        setBatches(list ?? []);
+        setFailed(false);
+      })
+      .catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
     };
-  }, [token, reviewId, stage, refreshKey]);
+  }, [token, reviewId, stage, refreshKey, attempt]);
 
+  if (failed) return <ErrorMessage message={tr('Your recent changes could not be loaded.')} tryAgain onRetry={() => setAttempt((current) => current + 1)} />;
   if (batches.length === 0) return null;
 
   return (

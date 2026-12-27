@@ -568,7 +568,7 @@ export function DreamsPage() {
       actions={
         <>
           {/* V31 v1 (DC-FR-02): the guided path from a dream in your own words to a plan. */}
-          {!nothingYet && <Button type="button" variant="secondary" onClick={() => navigate('/plan/new')}>{tr('Plan a new dream with the Dream Coach')}</Button>}
+          {!nothingYet && <Button type="button" variant="secondary" onClick={() => navigate('/plan/new')}>{tr('Start a dream')}</Button>}
           <Button type="button" onClick={openCreateFlow}>
             {tr('Create dream')}
           </Button>

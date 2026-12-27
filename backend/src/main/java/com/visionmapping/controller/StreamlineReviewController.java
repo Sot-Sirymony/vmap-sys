@@ -74,6 +74,14 @@ public class StreamlineReviewController {
         return ResponseEntity.ok(service.dismiss(request));
     }
 
+    /** V113 (FR-113-25): Undo for "Not now": the suggestion can show again. Taking back one that is not hidden changes nothing. */
+    @Operation(summary = "Take back dismissed candidates")
+    @PostMapping(value = "/candidate-dismissals/undo", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Void> undoCandidateDismissals(@Valid @RequestBody StreamlineRequests.Dismissals request) {
+        service.undoDismissals(request);
+        return ResponseEntity.noContent().build();
+    }
+
     /** V32 D-32-12: the dismissals still in force (90 days). */
     @Operation(summary = "List dismissed candidates")
     @GetMapping("/candidate-dismissals")

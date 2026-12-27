@@ -109,7 +109,7 @@ describe('Get help assistant (BRD 40)', { timeout: 30000 }, () => {
     expect(assistGetHelp).toHaveBeenCalledWith('token', 'en', expect.objectContaining({
       mode: 'DESCRIBE', description: 'I have never written a methods section and do not know where to start', flowKey: expect.any(String),
     }));
-    const card = await screen.findByRole('region', { name: 'Suggested by the Dream Coach' });
+    const card = await screen.findByRole('region', { name: 'Suggested by the assistant' });
     expect(within(card).getByText('They know what is needed but have not done it')).toBeInTheDocument();
     expect(within(card).getByText(/Write methods › Draft the sample size/)).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('button', { name: 'Use all' }));
@@ -155,7 +155,7 @@ describe('Get help assistant (BRD 40)', { timeout: 30000 }, () => {
     await userEvent.type(await screen.findByRole('textbox', { name: /Describe what is stopping you/ }), 'I want to give up on everything');
     await userEvent.click(screen.getByRole('button', { name: 'Suggest' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('You are not alone. Call 1294.');
-    expect(screen.queryByRole('region', { name: 'Suggested by the Dream Coach' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Suggested by the assistant' })).not.toBeInTheDocument();
   });
 
   it('ranks the helpers with a reason each, keeps poor fits, and turns an idea into a new helper (GA-FR-04, GA-FR-05)', async () => {
@@ -174,7 +174,7 @@ describe('Get help assistant (BRD 40)', { timeout: 30000 }, () => {
     await screen.findByRole('checkbox', { name: /Research Design · Book/ });
     await userEvent.click(screen.getByRole('button', { name: 'Rank with AI' }));
 
-    await screen.findByRole('region', { name: 'Ranked by the Dream Coach' });
+    await screen.findByRole('region', { name: 'Ranked by the assistant' });
     const labels = screen.getAllByRole('checkbox').map((box) => box.closest('label')?.textContent ?? '');
     expect(labels[0]).toContain('Dr Lina');
     expect(labels[0]).toContain('Has written many methods sections');
@@ -201,7 +201,7 @@ describe('Get help assistant (BRD 40)', { timeout: 30000 }, () => {
     }));
     await userEvent.type(screen.getByRole('textbox', { name: 'What are you asking for?' }), '30 minutes to review my outline');
     await userEvent.click(screen.getByRole('button', { name: 'Suggest a message' }));
-    const card = await screen.findByRole('region', { name: 'A message from the Dream Coach' });
+    const card = await screen.findByRole('region', { name: 'A message from the assistant' });
     expect(within(card).getByText('You may enjoy seeing the study grow')).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('button', { name: 'Use' }));
     expect((screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement).value).toContain('Professor Kim');
@@ -274,7 +274,7 @@ describe('Get help assistant (BRD 40)', { timeout: 30000 }, () => {
         stepId: 7, latestDate: '2099-01-12', flagged: [] },
     }));
     await userEvent.click(screen.getByRole('button', { name: 'Suggest a task' }));
-    const card = await screen.findByRole('region', { name: 'A task from the Dream Coach' });
+    const card = await screen.findByRole('region', { name: 'A task from the assistant' });
     expect(within(card).getByText('2 hours')).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('button', { name: 'Use' }));
     expect(await screen.findByDisplayValue('Read chapter 4 of Research Design')).toBeInTheDocument();

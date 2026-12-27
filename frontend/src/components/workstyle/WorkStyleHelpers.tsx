@@ -132,7 +132,7 @@ export function StyleResultHelpers({ token, profile }: Readonly<{ token: string;
         <Button variant="secondary" disabled={busy} onClick={() => void explain()}>{tr('What does my result mean?')}</Button>
         <Button variant="secondary" disabled={busy} onClick={() => void putToWork()}>{tr('Put my style to work')}</Button>
       </Box>
-      {busy && <Typography variant="body2" color="text.secondary">{tr('The Dream Coach is thinking…')}</Typography>}
+      {busy && <Typography variant="body2" color="text.secondary">{tr('The assistant is thinking…')}</Typography>}
       {error && <Alert severity="error">{error}</Alert>}
       <Box aria-live="polite" sx={{ display: 'grid', gap: 1 }}>
         {meaning && (

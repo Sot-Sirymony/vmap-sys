@@ -21,7 +21,7 @@ export function TestReview({ content, change, saveDraft, onAdd, onOpen, dream = 
 }>) {
   const check = useRuleCheck({ content, dreamId: 5, token: 't', language: 'en', saveDraft });
   const before = useBeforeAdding({ content, problems: planProblems(content, check.issues), check, dream, busy: false });
-  const aiReview = useAiReview({ dreamId: 5, token: 't', language: 'en', saveDraft });
+  const aiReview = useAiReview({ dreamId: 5, token: 't', language: 'en', saveDraft, onRequested: () => undefined });
   return (
     <>
       <ReviewStage content={content} onChange={change} existingSteps={[]} dream={dream} token="t" aiReady={aiReady} check={check}

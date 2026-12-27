@@ -37,7 +37,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { PageSection } from './PageSection';
 import { HelpWithSectionButton, PlanAssistantProvider } from '../components/ai/plan-assistant/PlanAssistant';
 import { getPlanDraft } from '../api/aiPlanApi';
-import { formatDate } from '../i18n/formatDate';
+import { shortDate } from '../i18n/formatDate';
 import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { ChecklistRow } from '../components/plan-checklist/ChecklistRow';
 import { MilestonesCard } from '../components/plan-checklist/MilestonesCard';
@@ -111,14 +111,22 @@ export function PlanPage() {
     return listPlanSummaries(token).then((found) => setSummaries(found ?? []), () => undefined);
   }, [token]);
 
-  useEffect(() => {
+  const loadDreams = useCallback(async () => {
     if (!token) {
       return;
     }
-    Promise.all([listDreams(token), loadSummaries()])
-      .then(([found]) => setDreams(found))
-      .catch((failure: unknown) => setError(failure instanceof Error ? failure.message : t('Unable to load your dreams.')));
-  }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+    setError('');
+    try {
+      const [found] = await Promise.all([listDreams(token), loadSummaries()]);
+      setDreams(found);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : t('Unable to load your dreams.'));
+    }
+  }, [token, loadSummaries]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    void loadDreams();
+  }, [loadDreams]);
 
   const loadDream = useCallback(async () => {
     if (!token || !dreamId) {
@@ -240,7 +248,7 @@ export function PlanPage() {
       title={t('Plan checklist')}
       subtitle={t("See what one dream's plan has and what it still needs. Build my plan builds it; this checklist checks it.")}
     >
-      {error && <ErrorMessage message={error} onRetry={() => window.location.reload()} />}
+      {error && <ErrorMessage message={error} tryAgain onRetry={() => void loadDreams()} />}
       {!dreams && !error && <Loading />}
       {activeDreams && activeDreams.length === 0 && (
         <EmptyState action={<Button onClick={() => navigate(guidePath())}>{t('Create your first dream')}</Button>}>
@@ -278,7 +286,7 @@ export function PlanPage() {
               </Button>
               {draft && draft.dreamId === dreamId && (
                 <Typography variant="caption" color="text.secondary">
-                  {t('Draft saved {date}', { date: formatDate(new Date(draft.updatedAt)) })}
+                  {t('Draft saved {date}. Kept until {until}.', { date: shortDate(draft.updatedAt), until: shortDate(draft.expiresAt) })}
                 </Typography>
               )}
             </Box>

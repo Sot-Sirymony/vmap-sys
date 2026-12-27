@@ -3448,6 +3448,8 @@ export type PlanDraftSummary = {
   stage: string;
   newItems: number;
   updatedAt: string;
+  /** V113 (FR-113-02): the day the draft goes. */
+  expiresAt: string;
 };
 
 /** V102.1: the highest hidden record above, or the record itself. */

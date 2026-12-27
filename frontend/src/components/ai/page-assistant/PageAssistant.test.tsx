@@ -143,7 +143,7 @@ describe('Page assistant (V15 Phase 1)', () => {
     const panel = await screen.findByRole('dialog');
     expect(await within(panel).findByText(/No root cause yet\./)).toBeInTheDocument();
     expect(within(panel).getByText('What exactly is in the way?')).toBeInTheDocument();
-    expect(await within(panel).findByText('AI help is not available right now. The help and checks above still work.')).toBeInTheDocument();
+    expect(await within(panel).findByText('AI suggestions are off.')).toBeInTheDocument();
     expect(within(panel).queryByRole('button', { name: 'Suggest changes' })).not.toBeInTheDocument();
     expect(proposePageChanges).not.toHaveBeenCalled();
   });
@@ -166,7 +166,7 @@ describe('Page assistant (V15 Phase 1)', () => {
     const opener = screen.getByRole('button', { name: 'Help with this: Question 3' });
     await userEvent.click(opener);
     const panel = await screen.findByRole('dialog');
-    expect(within(panel).getByRole('heading', { name: 'Page assistant' })).toHaveFocus();
+    expect(within(panel).getByRole('heading', { name: 'Assistant' })).toHaveFocus();
     await userEvent.click(within(panel).getByRole('button', { name: 'Close' }));
     await vi.waitFor(() => expect(opener).toHaveFocus());
   });
@@ -199,7 +199,7 @@ describe('Page assistant (V15 Phase 1)', () => {
     await vi.waitFor(() => expect(seen?.page).toBe('OBSTACLES'));
     expect(seen?.itemId).toBe(7);
     expect(seen?.form.current?.read()).toEqual({ title: 'I keep putting off the search', rootCause: '' });
-    expect(screen.queryByRole('button', { name: 'Open the page assistant' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open the assistant' })).not.toBeInTheDocument();
     const before = opens;
     await userEvent.click(screen.getByRole('button', { name: 'Help with this: I keep putting off the search' }));
     expect(opens).toBe(before + 1);

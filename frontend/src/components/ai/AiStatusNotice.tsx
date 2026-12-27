@@ -1,14 +1,7 @@
-import Alert from '@mui/material/Alert';
-import { tr } from '../../i18n/translate';
-import type { AiStatus } from '../../types/vision';
+import { AiStateLine } from './AiStateLine';
+import type { AiState } from './aiState';
 
-/** AI-NFR-02: why the Dream Coach cannot answer right now, in words the participant can act on. */
-export function AiStatusNotice({ status }: { status: AiStatus }) {
-  if (status.reason === 'OFF' || status.reason === 'BUDGET_REACHED') {
-    return <Alert severity="info">{tr('AI help is temporarily unavailable. Everything else in the app works as usual.')}</Alert>;
-  }
-  if (status.reason === 'DAILY_LIMIT') {
-    return <Alert severity="warning">{tr('You have used today\'s AI requests. They reset tomorrow.')}</Alert>;
-  }
-  return null;
+/** AI-NFR-02, V113 (FR-113-11, FR-113-12): why the assistant itself cannot answer right now. The offer to allow AI always shows here. */
+export function AiStatusNotice({ token, state, draftLimit }: Readonly<{ token: string; state: AiState; draftLimit?: number | null }>) {
+  return <AiStateLine token={token} state={state} draftLimit={draftLimit} hideable={false} />;
 }

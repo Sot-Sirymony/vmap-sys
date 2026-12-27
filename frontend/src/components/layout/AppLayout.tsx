@@ -85,7 +85,7 @@ export function AppLayout() {
         <TwoFactorRequirementGate />
         {/* V92 (AN-F05): the behaviour check, for people who agreed. */}
         <BehaviourGate />
-        {/* V9 (AI-FR-01): the Dream Coach on every screen. */}
+        {/* V9 (AI-FR-01): the assistant on every screen. */}
         <PartErrorBoundary><DreamCoachLauncher /></PartErrorBoundary>
       </CommandPaletteProvider>
     </SidebarStateProvider>
