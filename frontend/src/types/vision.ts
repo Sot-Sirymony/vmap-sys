@@ -552,6 +552,8 @@ export type CommunicationMessage = {
   messageBody?: string;
   status: CommunicationStatus;
   followUpDate?: string;
+  /** V106 (FR-106-16): "No follow-up" was chosen. */
+  noFollowUp?: boolean;
   /** V48 (FR-48-03): the day it was first sent; null while a draft. */
   sentOn?: string | null;
   /** V48 (FR-48-13): the message this one follows up. */
@@ -768,7 +770,7 @@ export type Obstacle = {
 };
 
 /** V80 (FR-80-03): what to do next with an open obstacle. */
-export type ObstacleNextStep = 'FIND_HELP' | 'ASK' | 'WAITING' | 'FOLLOW_UP' | 'CLOSE';
+export type ObstacleNextStep = 'FIND_HELP' | 'ASK' | 'WAITING' | 'FOLLOW_UP' | 'WRITE_ANSWER' | 'CLOSE';
 
 export type ObstacleRequest = Omit<Obstacle, 'id' | 'archived' | 'expectationReleasedAt' | 'placement' | 'placementExempt' | 'anchorArchived' | 'helpers'
   | 'nextStep' | 'nextStepHelperId' | 'obstacleType' | 'severity' | 'status'> & {
@@ -786,6 +788,7 @@ export type AskForHelpRequest = {
   subject?: string;
   messageBody: string;
   followUpDate?: string;
+  noFollowUp?: boolean;
   markSent: boolean;
 };
 
@@ -793,7 +796,7 @@ export type AskForHelpResult = { obstacle: Obstacle; message: CommunicationMessa
 
 // V38 (BRD 38): obstacle helpers.
 export type HelperKind = 'PERSON' | 'ORGANIZATION' | 'BOOK' | 'COURSE' | 'TOOL' | 'PROCESS' | 'RULE' | 'ACCESS' | 'FUNDING' | 'OTHER';
-export type HelpStatus = 'TO_ASK' | 'ASKED' | 'HELPING' | 'DONE';
+export type HelpStatus = 'TO_ASK' | 'ASKED' | 'HELPING' | 'DONE' | 'CANNOT_HELP';
 
 /** D-38-3: one helper as the obstacle shows it; archived marks an archived helper (BR-38-4). */
 export type ObstacleHelperLink = {
@@ -853,6 +856,8 @@ export type Helper = {
   asked: number;
   helping: number;
   done: number;
+  /** V106: obstacles this person cannot help with. */
+  cannotHelp?: number;
   obstacles?: HelperLinkedObstacle[] | null;
   /** V80 (FR-80-02): this save linked it to a partner the user already had, by name. */
   partnerMatched?: boolean;
@@ -3395,7 +3400,17 @@ export type FollowUpDueRow = {
   messageId?: number | null;
   obstacleId?: number | null;
   helperId?: number | null;
+  /** V106: the obstacle's title, the day asked, and the day a follow-up is due (null: none wanted). */
+  obstacleTitle?: string | null;
+  askedOn?: string | null;
+  dueOn?: string | null;
 };
+
+/** V106 (FR-106-02): what the other person answered. */
+export type RequestAnswer = 'WILL_HELP' | 'NOT_NOW' | 'CANNOT_HELP';
+
+/** V106: what an answer changed, and what Undo sends back as it is. */
+export type AnswerResult = { changes: MessageSentResult['changes']; undo: Record<string, unknown> };
 
 /** V68 GM-FR-04: one row of This week's plan. */
 export type WeekPlanTask = {

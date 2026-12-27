@@ -55,7 +55,6 @@ const EXCEPTIONS: [file: string, text: string, why: string][] = [
   ['pages/RegisterPage.tsx', 'name@example.com', 'the shape of an address'],
   ['pages/RegisterPage.tsx', 'ABCD2345', 'the shape of a code'],
   ['pages/TwoFactorChallengePage.tsx', 'ABCDE-FGHJK', 'the shape of a code'],
-  ['utils/communicationMessageGenerator.ts', 'Would you be open to a short conversation about this? No pressure either way, and thank you for considering it.', 'part of a message the person sends and edits'],
   ['utils/pageFailures.ts', 'Not an Error', 'a line of the failure log'],
   ['utils/deviceNotifications.ts', 'Samsung Internet', 'the name of a browser'],
 ];

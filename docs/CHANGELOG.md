@@ -31,6 +31,28 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+---
+
+## 106.0.0 — Getting help from other people (built; Khmer review and UAT to do)
+
+Implements [BRD 106](BRD%20Sprint%202/BRD_VMS_v106.md) phases 2 to 4, with the recommended choice for each of
+D-106-1 to D-106-6. Migration `V191`. The patch (FR-106-15) shipped earlier.
+
+- **They answered.** On a sent message, a person asked, a follow-up and the partner page: **Will help**, **Not now** (with a
+  date) or **Cannot help** (a new help status), with Undo. Logging a contact asks whether it answered a request.
+- **One request, one date.** A message and the person asked count once, with the date you chose. The default is 7 days.
+  Today shows one line when a follow-up is due.
+- **Get help** on a blocked task or step opens one short window: pick a person, then **Copy**, **Open in email**, **Share**,
+  **Mark as sent** or **Save as draft**. The four steps are behind **Other ways to get help**.
+- Messages can be written in **English or Khmer**. Unsaved text in both asking windows is kept for the tab.
+- A list that could not be loaded says so, with **Try again**. Partner counts cover all matching records. Phone numbers
+  are tap-to-call.
+
+One difference from FR-106-25: step 3 of the four steps has Copy, Open in email and Share, while **sent** or **draft** is
+still chosen on step 4, with the date.
+
+## 115.0.0 — The plan as one map (being built)
+
 ## 115.0.0 — The plan as one map (built; Khmer review and UAT to do)
 
 Implements [BRD 115.0.0](BRD%20Sprint%202/BRD_VMS_v115.md) with option A of D-115-1 to D-115-6. No migration, no new library.

@@ -27,8 +27,8 @@ vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
 vi.mock('../api/visionAreaApi');
 // V39: the Get help dialog has its own tests; here only that a Blocked task opens it, filled from the task.
-vi.mock('../components/obstacles/GetHelpDialog', () => ({
-  GetHelpDialog: ({ fromTask, onClose }: { fromTask?: { title: string; blockerReason?: string } | null; onClose: () => void }) => (
+vi.mock('../components/obstacles/GetHelpWindow', () => ({
+  GetHelpWindow: ({ fromTask, onClose }: { fromTask?: { title: string; blockerReason?: string } | null; onClose: () => void }) => (
     <div role="dialog" aria-label="Get help">
       <p>{`From task: ${fromTask?.title} (${fromTask?.blockerReason})`}</p>
       <button type="button" onClick={onClose}>Close get help</button>

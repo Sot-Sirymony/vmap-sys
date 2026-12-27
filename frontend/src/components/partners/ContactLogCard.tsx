@@ -1,3 +1,5 @@
+import { LoadFailed } from '../common/LoadFailed';
+import { Loading } from '../common/Loading';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import Card from '@mui/material/Card';
@@ -10,11 +12,14 @@ import ListSubheader from '@mui/material/ListSubheader';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import { Plus } from 'lucide-react';
+import { answerRequest } from '../../api/answerApi';
 import { archiveContactLog, createContactLog, listContactLogs } from '../../api/contactLogApi';
+import { listWaitingRequests } from '../../api/followUpsDueApi';
 import { useToast } from '../../context/ToastContext';
 import { formatDate } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
-import type { ContactChannel, ContactLog, Goal, Partner, VisionStep } from '../../types/vision';
+import type { ContactChannel, ContactLog, FollowUpDueRow, Goal, Partner, RequestAnswer, VisionStep } from '../../types/vision';
+import { addDays } from '../../utils/growthContent';
 import { localDateIso } from '../../utils/localDate';
 import { dateFromText } from '../../utils/dateFromText';
 import { FormError } from '../common/FormError';
@@ -72,6 +77,15 @@ export function LogContactDialog({ token, partner, goals, steps, defaultStepId, 
   const [moveToContacted, setMoveToContacted] = useState(partner.status === 'TO_CONTACT');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<FormFailure | string>('');
+  // V106 (FR-106-08): the requests to this person that still wait; the talk may have answered one.
+  const [waiting, setWaiting] = useState<FollowUpDueRow[]>([]);
+  const [answers, setAnswers] = useState<Record<string, RequestAnswer | ''>>({});
+  useEffect(() => {
+    Promise.resolve().then(() => listWaitingRequests(token))
+      .then((rows) => setWaiting(rows.filter((row) => row.partnerId === partner.id)))
+      // The question is a help; logging the contact works without it.
+      .catch(() => setWaiting([]));
+  }, [token, partner.id]);
   const filled = points.filter((point) => point.text.trim());
   const needsStep = filled.some((point) => point.makeTask) && !stepId;
   const liveGoals = goals.filter((goal) => !goal.archived);
@@ -92,6 +106,13 @@ export function LogContactDialog({ token, partner, goals, steps, defaultStepId, 
         owner,
         moveToContacted,
       });
+      for (const row of waiting) {
+        const answer = answers[`${row.type}:${row.recordId}`];
+        if (!answer) continue;
+        const target = row.messageId ? { messageId: row.messageId } : { obstacleId: row.obstacleId!, helperId: row.helperId! };
+        // "Not now" asks again in two weeks; the date can be changed on the request.
+        await answerRequest(token, target, { answer, followUpDate: answer === 'NOT_NOW' ? addDays(localDateIso(), 14) : undefined });
+      }
       onSaved(saved, moveToContacted && partner.status === 'TO_CONTACT');
     } catch (caught) {
       setError(toFailure(caught, tr('Could not save. Please try again.')));
@@ -168,6 +189,24 @@ export function LogContactDialog({ token, partner, goals, steps, defaultStepId, 
             <span className="field-hint">{tr('A date in the point ("by Friday", "20 Dec") fills its due date. A point with no date is due in three days.')}</span>
           </label>
         )}
+        {waiting.map((row) => {
+          const key = `${row.type}:${row.recordId}`;
+          const question = tr('Did this answer your request about {title}?', { title: row.obstacleTitle || row.about || '' });
+          return (
+            <label className="field-full" key={key}>
+              {question}
+              <FormControl fullWidth size="small">
+                <Select SelectDisplayProps={{ 'aria-label': question }} displayEmpty value={answers[key] ?? ''}
+                  onChange={(event) => setAnswers((current) => ({ ...current, [key]: event.target.value as RequestAnswer | '' }))}>
+                  <MenuItem value="">{tr('No, still waiting')}</MenuItem>
+                  <MenuItem value="WILL_HELP">{tr('Yes: will help')}</MenuItem>
+                  <MenuItem value="NOT_NOW">{tr('Yes: not now, remind me in 2 weeks')}</MenuItem>
+                  <MenuItem value="CANNOT_HELP">{tr('Yes: cannot help')}</MenuItem>
+                </Select>
+              </FormControl>
+            </label>
+          );
+        })}
         {partner.status === 'TO_CONTACT' && (
           <FormControlLabel className="field-full"
             control={<Checkbox checked={moveToContacted} onChange={(event) => setMoveToContacted(event.target.checked)} />}
@@ -198,12 +237,15 @@ export function ContactLogCard({ token, partner, goals, steps, defaultStepId, ow
   const [searchParams, setSearchParams] = useSearchParams();
   const [logs, setLogs] = useState<ContactLog[]>([]);
   const [logging, setLogging] = useState(false);
+  // V106 (FR-106-30): "nothing yet" shows only when the server answered with nothing.
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
 
   const load = useCallback(async () => {
     try {
       setLogs(await listContactLogs(token, partner.id));
+      setState('ready');
     } catch {
-      setLogs([]);
+      setState('failed');
     }
   }, [token, partner.id]);
 
@@ -229,7 +271,11 @@ export function ContactLogCard({ token, partner, goals, steps, defaultStepId, ow
         action={!readOnly && !partner.archived ? <Button type="button" variant="secondary" onClick={() => setLogging(true)}>{tr('Log contact')}</Button> : undefined}
       />
       <CardContent>
-        {logs.length === 0 ? (
+        {state === 'loading' ? (
+          <Loading />
+        ) : state === 'failed' ? (
+          <LoadFailed text={tr('Could not load the contacts.')} onRetry={() => { setState('loading'); void load(); }} />
+        ) : logs.length === 0 ? (
           <p className="record-empty">{tr('Log a call, message, meeting or email to keep what was agreed.')}</p>
         ) : (
           <ol className="contact-timeline">

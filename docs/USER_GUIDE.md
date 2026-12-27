@@ -2645,3 +2645,15 @@ The page is for reading. Add and order goals and steps on the Vision Map.
   same, and one with nothing under it yet counts with its own number, so a new goal pulls the dream down until it has steps.
 - **Type a percentage yourself:** press **Type my own** (the pencil in a row). It is then marked **Typed**; press that to see
   the worked-out number and to go back to it with **Use 45%**.
+
+
+
+## Getting help from other people (V106)
+
+- **Ask:** on a blocked task or step press **Get help**. Say what is blocking you if asked, choose a person (or
+  **Someone new**), then **Copy message**, **Open in email** or **Share**. Send it yourself, then press **Mark as sent**.
+  VMS sends nothing.
+- **Language:** choose **English** or **ខ្មែរ** above the message.
+- **When they answer:** press **They answered**, then **Will help**, **Not now** or **Cannot help**. **Undo** takes it back.
+- **Follow up:** Today shows one line when a follow-up is due. **Write follow-up** saves nothing until you copy it, save it
+  as a draft or mark it as sent.

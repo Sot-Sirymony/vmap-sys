@@ -4,26 +4,25 @@ import com.visionmapping.dto.request.SnoozeRequest;
 import com.visionmapping.dto.response.FollowUpDueRow;
 import com.visionmapping.entity.CommunicationMessage;
 import com.visionmapping.entity.FollowUpSnooze;
-import com.visionmapping.entity.ObstacleHelper;
+import com.visionmapping.entity.Helper;
+import com.visionmapping.entity.Obstacle;
 import com.visionmapping.entity.Partner;
-import com.visionmapping.entity.enums.CommunicationStatus;
-import com.visionmapping.entity.enums.HelpStatus;
-import com.visionmapping.entity.enums.ObstacleStatus;
 import com.visionmapping.entity.enums.PartnerStatus;
 import com.visionmapping.entity.enums.SnoozeRecordType;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.exception.ResourceNotFoundException;
-import com.visionmapping.repository.CommunicationMessageRepository;
 import com.visionmapping.repository.FollowUpSnoozeRepository;
 import com.visionmapping.repository.ObstacleHelperRepository;
 import com.visionmapping.repository.PartnerRepository;
 import com.visionmapping.service.support.EntityLookup;
+import com.visionmapping.service.support.WaitingRequests;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -31,37 +30,25 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * V48 (FR-48-13): Follow-ups due, in one list. Rules only, no scoring
- * (BRD 48 §7.6):
- *
- * <ul>
- *   <li>messages Sent or Followed Up whose follow-up date is today or past;</li>
- *   <li>helpers Asked on an open obstacle for 7 or more days (Q-48-3);</li>
- *   <li>partners Waiting with no open next action (V44).</li>
- * </ul>
- *
- * A snoozed row leaves the list until its date. Snoozing changes no status.
- * Everything is the caller's own (rule 13).
+ * V48 (FR-48-13): Follow-ups due, in one list. Rules only, no scoring (BRD 48 §7.6). Since V106 there is one row for
+ * each request ({@link WaitingRequests}), plus partners Waiting with no open next action (V44) who have no request
+ * of their own. A snoozed row leaves the list until its date. Snoozing changes no status. Everything is the
+ * caller's own (rule 13).
  */
 @Service
 @Transactional
 @RequiredArgsConstructor
 public class FollowUpsDueService {
 
-    /** Q-48-3: an Asked helper shows after this many days. */
-    static final int ASKED_DAYS = 7;
     /** A snooze can be at most this far ahead. */
     static final int MAX_SNOOZE_DAYS = 365;
     static final String SNOOZE_DATE = "Choose a date after today, within a year.";
 
-    private static final Set<CommunicationStatus> AWAITING_REPLY = Set.of(CommunicationStatus.SENT, CommunicationStatus.FOLLOWED_UP);
-    private static final Set<ObstacleStatus> OPEN = Set.of(ObstacleStatus.OPEN, ObstacleStatus.IN_PROGRESS);
-
     private final EntityLookup lookup;
-    private final CommunicationMessageRepository messageRepository;
     private final ObstacleHelperRepository linkRepository;
     private final PartnerRepository partnerRepository;
     private final FollowUpSnoozeRepository snoozeRepository;
+    private final WaitingRequests waitingRequests;
     private final Clock personClock;
 
     /** FR-48-13: everything due, the longest waiting first. */
@@ -69,41 +56,54 @@ public class FollowUpsDueService {
     public List<FollowUpDueRow> due() {
         Long userId = lookup.userId();
         LocalDate today = LocalDate.now(personClock);
+        List<WaitingRequests.Request> requests = waitingRequests.all(userId).stream()
+                .filter(WaitingRequests.Request::waiting).toList();
+        List<FollowUpDueRow> rows = new ArrayList<>(requests.stream()
+                .filter(request -> request.isDue(today)).map(FollowUpsDueService::row).toList());
+        Set<Long> asked = requests.stream().map(WaitingRequests.Request::partner).filter(Objects::nonNull)
+                .map(Partner::getId).collect(Collectors.toSet());
         Map<String, LocalDate> snoozed = snoozeRepository.findByUser_Id(userId).stream()
                 .collect(Collectors.toMap(snooze -> key(snooze.getRecordType(), snooze.getRecordId()), FollowUpSnooze::getUntilDate));
-        List<FollowUpDueRow> rows = new ArrayList<>();
-        for (CommunicationMessage message : messageRepository.findByUser_Id(userId)) {
-            if (!message.isArchived() && AWAITING_REPLY.contains(message.getStatus()) && message.getFollowUpDate() != null
-                    && !message.getFollowUpDate().isAfter(today) && awake(snoozed, SnoozeRecordType.MESSAGE, message.getId(), today)) {
-                Partner partner = message.getPartner();
-                rows.add(new FollowUpDueRow(SnoozeRecordType.MESSAGE, message.getId(),
-                        partner == null ? null : partner.getName(), message.getSubject(), message.getFollowUpDate(),
-                        partner == null ? null : partner.getId(), partner == null ? null : partner.getEmail(), message.getId(),
-                        message.getRelatedObstacle() == null ? null : message.getRelatedObstacle().getId(),
-                        message.getRelatedHelper() == null ? null : message.getRelatedHelper().getId()));
-            }
-        }
-        LocalDate askedBy = today.minusDays(ASKED_DAYS);
-        for (ObstacleHelper link : linkRepository.findActiveWithHelperByUserId(userId)) {
-            if (link.getHelpStatus() == HelpStatus.ASKED && link.getAskedOn() != null && !link.getAskedOn().isAfter(askedBy)
-                    && OPEN.contains(link.getObstacle().getStatus()) && awake(snoozed, SnoozeRecordType.HELPER_LINK, link.getId(), today)) {
-                Partner partner = link.getHelper().getPartner();
-                rows.add(new FollowUpDueRow(SnoozeRecordType.HELPER_LINK, link.getId(),
-                        partner == null ? link.getHelper().getName() : partner.getName(), link.getObstacle().getTitle(),
-                        link.getAskedOn(), partner == null ? null : partner.getId(), partner == null ? null : partner.getEmail(),
-                        null, link.getObstacle().getId(), link.getHelper().getId()));
-            }
-        }
         for (Partner partner : partnerRepository.findByUser_IdAndArchivedFalse(userId)) {
-            if (partner.getStatus() == PartnerStatus.WAITING && !partner.hasOpenAction()
+            if (partner.getStatus() == PartnerStatus.WAITING && !partner.hasOpenAction() && !asked.contains(partner.getId())
                     && awake(snoozed, SnoozeRecordType.PARTNER, partner.getId(), today)) {
                 rows.add(new FollowUpDueRow(SnoozeRecordType.PARTNER, partner.getId(), partner.getName(), partner.getRole(),
-                        partner.getLastContactOn(), partner.getId(), partner.getEmail(), null, null, null));
+                        partner.getLastContactOn(), partner.getId(), partner.getEmail(), null, null, null, null, null, null));
             }
         }
         rows.sort(Comparator.comparing(FollowUpDueRow::since, Comparator.nullsFirst(Comparator.naturalOrder()))
                 .thenComparing(FollowUpDueRow::type).thenComparing(FollowUpDueRow::recordId));
         return rows;
+    }
+
+    /** V106 (FR-106-01): every request that waits for an answer, due or not. */
+    @Transactional(readOnly = true)
+    public List<FollowUpDueRow> waiting() {
+        return waitingRequests.all(lookup.userId()).stream()
+                .filter(WaitingRequests.Request::waiting)
+                .map(FollowUpsDueService::row)
+                .sorted(Comparator.comparing(FollowUpDueRow::dueOn, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(FollowUpDueRow::type).thenComparing(FollowUpDueRow::recordId))
+                .toList();
+    }
+
+    private static FollowUpDueRow row(WaitingRequests.Request request) {
+        CommunicationMessage message = request.message();
+        Partner partner = request.partner();
+        Helper helper = request.helper();
+        Obstacle obstacle = request.obstacle();
+        Long obstacleId = obstacle == null ? null : obstacle.getId();
+        String obstacleTitle = obstacle == null ? null : obstacle.getTitle();
+        Long partnerId = partner == null ? null : partner.getId();
+        String email = partner == null ? null : partner.getEmail();
+        Long helperId = helper == null ? null : helper.getId();
+        String who = partner != null ? partner.getName() : helper != null ? helper.getName() : null;
+        if (message != null) {
+            return new FollowUpDueRow(SnoozeRecordType.MESSAGE, message.getId(), who, message.getSubject(), request.dueOn(),
+                    partnerId, email, message.getId(), obstacleId, helperId, obstacleTitle, request.askedOn(), request.dueOn());
+        }
+        return new FollowUpDueRow(SnoozeRecordType.HELPER_LINK, request.link().getId(), who, obstacleTitle, request.askedOn(),
+                partnerId, email, null, obstacleId, helperId, obstacleTitle, request.askedOn(), request.dueOn());
     }
 
     /** FR-48-13: puts one of the caller's rows off until a later date (one snooze per record, the latest wins). */

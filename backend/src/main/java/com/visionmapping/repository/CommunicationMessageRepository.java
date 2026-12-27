@@ -13,6 +13,9 @@ public interface CommunicationMessageRepository extends JpaRepository<Communicat
 
     List<CommunicationMessage> findByUser_Id(Long userId);
 
+    /** V106: the messages about one obstacle, for its requests. */
+    List<CommunicationMessage> findByRelatedObstacle_IdAndArchivedFalse(Long obstacleId);
+
     Page<CommunicationMessage> findByUser_Id(Long userId, Pageable pageable);
 
     Page<CommunicationMessage> findByUser_IdAndArchivedFalse(Long userId, Pageable pageable);

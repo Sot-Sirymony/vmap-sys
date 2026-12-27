@@ -708,6 +708,7 @@ class AccessControlSweepTests {
             case "optionId" -> ownerIds.get("streamline-options");
             case "reviewId" -> ownerIds.get("reviews");
             case "helperId" -> ownerIds.get("helpers");
+            case "obstacleId" -> ownerIds.get("obstacles");
             // V51 FR-51-04: a report series is named after its first report.
             case "seriesId" -> ownerIds.get("reports/saved");
             case "callId" -> ownerIds.get("assistant-calls");
@@ -748,6 +749,15 @@ class AccessControlSweepTests {
                 case "issue-reports", "inner-blockers" -> "RESOLVED";
                 default -> "IN_PROGRESS";
             }));
+        }
+        // V106: an answer, and its Undo, for another person's request. The Undo names the ids in the path.
+        if (pattern.endsWith("/answer")) {
+            return json(Map.of("answer", "WILL_HELP"));
+        }
+        if (pattern.endsWith("/answer/undo")) {
+            return json(pattern.startsWith("/api/obstacles/")
+                    ? Map.of("answer", "WILL_HELP", "obstacleId", ownerIds.get("obstacles"), "helperId", ownerIds.get("helpers"))
+                    : Map.of("answer", "WILL_HELP", "messageId", ownerIds.get("communication-messages")));
         }
         // V102.1: showing or hiding another person's record.
         if (pattern.endsWith("/visibility")) {

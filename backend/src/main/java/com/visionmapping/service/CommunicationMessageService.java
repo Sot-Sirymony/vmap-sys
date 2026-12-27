@@ -37,6 +37,7 @@ public class CommunicationMessageService {
     private final VisionMappingMapper mapper;
     private final CommunicationMessageRepository communicationMessageRepository;
     private final com.visionmapping.repository.HelperRepository helperRepository;
+    private final java.time.Clock personClock;
 
     /** V33 (D-33-10): the message table's sortable columns, and dates. */
     static final Set<String> MESSAGE_SORTS = Set.of("subject", "audience", "purpose", "status", "followUpDate", "createdAt", "updatedAt");
@@ -108,6 +109,7 @@ public class CommunicationMessageService {
     public CommunicationMessageResponse updateCommunicationStatus(Long id, CommunicationStatus status) {
         CommunicationMessage entity = lookup.communicationMessage(id);
         entity.setStatus(status);
+        datedWhenSent(entity);
         return mapper.toResponse(entity);
     }
 
@@ -123,6 +125,15 @@ public class CommunicationMessageService {
         CommunicationMessage message = lookup.communicationMessage(id);
         requireArchived(message.isArchived(), "Communication message");
         communicationMessageRepository.delete(message);
+    }
+
+    /** V106 (FR-106-16): set before the answer is written out, not only when the row is saved. */
+    private void datedWhenSent(CommunicationMessage entity) {
+        if (entity.getSentOn() == null && entity.getFollowUpDate() == null && !entity.isNoFollowUp()
+                && (entity.getStatus() == CommunicationStatus.SENT || entity.getStatus() == CommunicationStatus.FOLLOWED_UP)) {
+            entity.setFollowUpDate(java.time.LocalDate.now(personClock)
+                    .plusDays(com.visionmapping.service.support.WaitingRequests.FOLLOW_UP_DAYS));
+        }
     }
 
     private void applyCommunicationRequest(CommunicationMessage entity, CommunicationMessageRequest request) {
@@ -146,6 +157,15 @@ public class CommunicationMessageService {
         entity.setMessageBody(request.messageBody());
         entity.setStatus(request.status());
         entity.setFollowUpDate(request.followUpDate());
+        // V106 (FR-106-16): left out keeps what is saved; "No follow-up" clears the date.
+        if (request.noFollowUp() != null) {
+            entity.setNoFollowUp(request.noFollowUp());
+        }
+        if (request.followUpDate() != null) {
+            entity.setNoFollowUp(false);
+        } else if (entity.isNoFollowUp()) {
+            entity.setFollowUpDate(null);
+        }
         // V66 (D-66-15): left out keeps what is saved; blank clears.
         if (request.theirLoss() != null) {
             entity.setTheirLoss(request.theirLoss().isBlank() ? null : request.theirLoss().trim());
@@ -163,5 +183,6 @@ public class CommunicationMessageService {
         entity.setRelatedObstacle(request.relatedObstacleId() == null ? null : lookup.obstacle(request.relatedObstacleId()));
         entity.setRelatedHelper(request.relatedHelperId() == null ? null
                 : lookup.ownedBy(helperRepository::findById, helper -> helper.getUser().getId(), "Helper", request.relatedHelperId()));
+        datedWhenSent(entity);
     }
 }

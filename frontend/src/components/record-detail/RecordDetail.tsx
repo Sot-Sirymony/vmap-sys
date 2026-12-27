@@ -1,3 +1,4 @@
+import { useAuth } from '../../context/AuthContext';
 import { useCallback, useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react';
 import { isInView } from '../../utils/visibility';
 import { VisibilityControl } from '../common/VisibilityControl';
@@ -67,7 +68,7 @@ import { useStatusUndo } from '../../hooks/useStatusUndo';
 import type { StatusChange } from '../../utils/statusChange';
 import { WhatChangedDialog } from '../coaching/WhatChangedDialog';
 import { BreakDownDialog } from '../coaching/BreakDownDialog';
-import { GetHelpDialog } from '../obstacles/GetHelpDialog';
+import { GetHelpWindow } from '../obstacles/GetHelpWindow';
 import { STUCK_ACTIONS } from '../../utils/terms';
 import { canBreakDown, leavesBlocked } from '../../utils/taskBreakdown';
 import { useEnergyOvercommitNudge } from '../../hooks/useEnergyOvercommitNudge';
@@ -179,6 +180,7 @@ export function RecordDetail({
   const { showToast } = useToast();
   const mover = useMoveWindow(token, () => afterSave());
   const offerUndo = useStatusUndo(token);
+  const { user } = useAuth();
   const nextActionPrompts = useNextActionPrompts();
   const { settings, resolvedMode } = useThemeSettings();
   const lozenges = styleTokens[settings.interfaceStyle][resolvedMode].statusShape === 'lozenge';
@@ -1060,8 +1062,8 @@ export function RecordDetail({
           onSaved={() => { setBreakingDown(false); void afterSave(); }} />
       )}
       {gettingHelp && stuckRecord && (
-        <GetHelpDialog token={token} fromTask={kind === 'task' ? task : null} fromStep={kind === 'step' ? step : null}
-          onClose={() => setGettingHelp(false)} onChanged={() => void afterSave()} />
+        <GetHelpWindow token={token} fromTask={kind === 'task' ? task : null} fromStep={kind === 'step' ? step : null}
+          defaultOwner={user?.fullName ?? ''} onClose={() => setGettingHelp(false)} onChanged={() => void afterSave()} />
       )}
       {energyNudge.dialog}
       {confirmGoalComplete && (
