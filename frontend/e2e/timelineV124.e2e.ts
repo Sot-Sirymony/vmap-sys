@@ -26,6 +26,10 @@ test.beforeAll(async () => {
     dreamId: seed.dreamId, title: 'Save a deposit', priority: 'HIGH', status: 'IN_PROGRESS', moonshot: false, scheduleMode: 'BOTTOM_UP',
     startDate: today, targetDate: day(6),
   });
+  // The step ends with its goal, so a task given a later date in one test still lies inside it when another moves them all.
+  await api(seed.token, `/steps/${seed.stepId}`, 'PUT', {
+    goalId: seed.goalId, title: 'Compare loans', owner: 'E2E Tester', sequenceNumber: 1, complex: false, priority: 'HIGH', targetDate: day(6), status: 'NOT_STARTED',
+  });
   await Promise.all(TASKS.map((title, index) => api(seed.token, '/tasks', 'POST', {
     stepId: seed.stepId, title, owner: 'E2E Tester', priority: 'MEDIUM', startDate: index === 7 ? day(-3) : today, dueDate: index === 7 ? day(-2) : today,
     status: 'NOT_STARTED', progressPercent: 0,
