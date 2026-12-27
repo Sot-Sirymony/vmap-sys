@@ -10,8 +10,8 @@ import com.visionmapping.dto.response.TaskItemResponse;
 import com.visionmapping.dto.response.VisionAreaResponse;
 import com.visionmapping.dto.response.VisionStepResponse;
 import com.visionmapping.entity.ExcelImport;
-import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.exception.ResourceNotFoundException;
+import com.visionmapping.exception.StateConflictException;
 import com.visionmapping.repository.ExcelImportRepository;
 import com.visionmapping.service.PartnerService;
 import com.visionmapping.service.support.ArchiveFilter;
@@ -104,7 +104,7 @@ public class ImportUndoService {
         AddedByImport added = read(item);
         WhatGoes goes = whatGoes(added, activePlan());
         if (goes.addedSince() > 0 && !includeNewer) {
-            throw new BusinessRuleException(ASK_FIRST);
+            throw new StateConflictException(ASK_FIRST);
         }
         added.links().forEach(link -> services.obstacles().removeHelper(link.obstacleId(), link.helperId()));
         goes.obstacles().forEach(services.obstacles()::archiveObstacle);

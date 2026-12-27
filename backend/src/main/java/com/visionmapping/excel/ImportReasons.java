@@ -34,7 +34,7 @@ final class ImportReasons {
     static final String TOO_MANY_ROWS = "The sheet \"{sheet}\" has more than {max} rows.";
     static final String NO_BACKUP = "Import aborted: unable to save the automatic backup snapshot.";
 
-    static final String NEEDS_A_STEP = "Obstacles without a step or task: {count}. Choose a step for each on the Obstacles page.";
+    static final String NEEDS_A_STEP = "Without a step or task: {count}. Choose a step for each on the Obstacles page.";
     static final String TASK_LEFT_OUT = "Its task was not added, so it goes on its step.";
     static final String STEP_AND_TASK_DISAGREE = "Its Step ID and Task ID disagree; it goes on the task.";
 

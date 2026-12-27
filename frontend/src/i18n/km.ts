@@ -8925,7 +8925,7 @@ export const km: Record<string, string> = {
   'This workbook has more than {max} sheets.': 'សៀវភៅការងារនេះមានសន្លឹកលើសពី {max}។',
   'The sheet "{sheet}" has more than {max} rows.': 'សន្លឹក "{sheet}" មានជួរលើសពី {max}។',
   'Import aborted: unable to save the automatic backup snapshot.': 'ការនាំចូលត្រូវបានបញ្ឈប់៖ មិនអាចរក្សាទុកច្បាប់ចម្លងបម្រុងដោយស្វ័យប្រវត្តិបានទេ។',
-  'Obstacles without a step or task: {count}. Choose a step for each on the Obstacles page.': 'ឧបសគ្គដែលគ្មានជំហាន ឬកិច្ចការ៖ {count}។ សូមជ្រើសរើសជំហានសម្រាប់នីមួយៗនៅលើទំព័រឧបសគ្គ។',
+  'Without a step or task: {count}. Choose a step for each on the Obstacles page.': 'គ្មានជំហាន ឬកិច្ចការ៖ {count}។ សូមជ្រើសរើសជំហានសម្រាប់នីមួយៗនៅលើទំព័រឧបសគ្គ។',
   'Its task was not added, so it goes on its step.': 'កិច្ចការរបស់វាមិនត្រូវបានបន្ថែមទេ ដូច្នេះវាទៅលើជំហានរបស់វា។',
   'Its Step ID and Task ID disagree; it goes on the task.': 'Step ID និង Task ID របស់វាមិនត្រូវគ្នាទេ។ វាទៅលើកិច្ចការ។',
 };

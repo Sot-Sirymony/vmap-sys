@@ -159,6 +159,6 @@
 "V108 (BRD V108): reviews that lead to the plan (docs/km-review-v108.csv).","This workbook has more than {max} sheets.","សៀវភៅការងារនេះមានសន្លឹកលើសពី {max}។","",""
 "V108 (BRD V108): reviews that lead to the plan (docs/km-review-v108.csv).","The sheet ""{sheet}"" has more than {max} rows.","សន្លឹក ""{sheet}"" មានជួរលើសពី {max}។","",""
 "V108 (BRD V108): reviews that lead to the plan (docs/km-review-v108.csv).","Import aborted: unable to save the automatic backup snapshot.","ការនាំចូលត្រូវបានបញ្ឈប់៖ មិនអាចរក្សាទុកច្បាប់ចម្លងបម្រុងដោយស្វ័យប្រវត្តិបានទេ។","",""
-"V108 (BRD V108): reviews that lead to the plan (docs/km-review-v108.csv).","Obstacles without a step or task: {count}. Choose a step for each on the Obstacles page.","ឧបសគ្គដែលគ្មានជំហាន ឬកិច្ចការ៖ {count}។ សូមជ្រើសរើសជំហានសម្រាប់នីមួយៗនៅលើទំព័រឧបសគ្គ។","",""
+"V108 (BRD V108): reviews that lead to the plan (docs/km-review-v108.csv).","Without a step or task: {count}. Choose a step for each on the Obstacles page.","គ្មានជំហាន ឬកិច្ចការ៖ {count}។ សូមជ្រើសរើសជំហានសម្រាប់នីមួយៗនៅលើទំព័រឧបសគ្គ។","",""
 "V108 (BRD V108): reviews that lead to the plan (docs/km-review-v108.csv).","Its task was not added, so it goes on its step.","កិច្ចការរបស់វាមិនត្រូវបានបន្ថែមទេ ដូច្នេះវាទៅលើជំហានរបស់វា។","",""
 "V108 (BRD V108): reviews that lead to the plan (docs/km-review-v108.csv).","Its Step ID and Task ID disagree; it goes on the task.","Step ID និង Task ID របស់វាមិនត្រូវគ្នាទេ។ វាទៅលើកិច្ចការ។","",""
