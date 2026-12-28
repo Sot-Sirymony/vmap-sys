@@ -9807,4 +9807,8 @@ export const km: Record<string, string> = {
   'A clear aim helps me choose today, and I can change it as I learn.': 'គោលដៅច្បាស់ជួយខ្ញុំជ្រើសរើសនៅថ្ងៃនេះ ហើយខ្ញុំអាចកែវាបានពេលខ្ញុំរៀនសូត្រ។',
   'One action that makes the picture clearer this week.': 'សកម្មភាពមួយដែលធ្វើឲ្យរូបភាពច្បាស់ជាងមុនក្នុងសប្តាហ៍នេះ។',
   'Write three sentences: what I want, what it looks like when done, and by when.': 'សរសេរបីប្រយោគ៖ អ្វីដែលខ្ញុំចង់បាន ពេលសម្រេចវាមានលក្ខណៈដូចម្តេច និងត្រឹមពេលណា។',
+
+  // V129 clear a date
+  'Clear {label}': 'សម្អាត {label}',
+  'Date cleared.': 'បានសម្អាតកាលបរិច្ឆេទ។',
 };

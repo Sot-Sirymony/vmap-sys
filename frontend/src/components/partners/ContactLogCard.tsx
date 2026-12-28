@@ -21,6 +21,7 @@ import { Modal } from '../common/Modal';
 import { Textarea } from '../common/Textarea';
 import { ICON_SIZE } from '../../design/sizes';
 import { toFailure, type FormFailure } from '../../utils/formErrors';
+import { ClearableDate } from '../common/ClearableDate';
 
 const CHANNELS: ContactChannel[] = ['CALL', 'MESSAGE', 'MEETING', 'EMAIL', 'OTHER'];
 
@@ -81,6 +82,10 @@ export function LogContactDialog({ token, partner, goals, steps, defaultStepId, 
   const liveGoals = goals.filter((goal) => !goal.archived);
   const liveSteps = steps.filter((step) => !step.archived);
 
+  /** A date set or cleared by hand is no longer the one read from the point's words. */
+  const setPointDate = (index: number, dueDate: string) =>
+    setPoints((current) => current.map((item, at) => (at === index ? { ...item, dueDate, dateFromText: false } : item)));
+
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setSaving(true);
@@ -140,13 +145,17 @@ export function LogContactDialog({ token, partner, goals, steps, defaultStepId, 
                   // FR-16: a date stated in the point fills its due date, unless the user set one by hand.
                   setPoints((current) => current.map((item, at) => {
                     if (at !== index) return item;
-                    if (item.dueDate && !item.dateFromText) return { ...item, text };
+                    // V129: a date the person set or cleared by hand stays as they left it.
+                    if (item.dateFromText === false) return { ...item, text };
                     const found = dateFromText(text);
-                    return { ...item, text, dueDate: found ?? '', dateFromText: Boolean(found) };
+                    return { ...item, text, dueDate: found ?? '', dateFromText: found ? true : undefined };
                   }));
                 }} />
-              <Input type="date" aria-label={tr('Due date for point {number}', { number: index + 1 })} value={point.dueDate}
-                onChange={(event) => setPoints((current) => current.map((item, at) => (at === index ? { ...item, dueDate: event.target.value, dateFromText: false } : item)))} />
+              <ClearableDate label={tr('Due date for point {number}', { number: index + 1 })} value={point.dueDate}
+                onClear={() => setPointDate(index, '')}>
+                <Input type="date" aria-label={tr('Due date for point {number}', { number: index + 1 })} value={point.dueDate}
+                  onChange={(event) => setPointDate(index, event.target.value)} />
+              </ClearableDate>
               <FormControlLabel
                 control={<Checkbox size="small" checked={point.makeTask}
                   onChange={(event) => setPoints((current) => current.map((item, at) => (at === index ? { ...item, makeTask: event.target.checked } : item)))} />}

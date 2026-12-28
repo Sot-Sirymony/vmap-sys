@@ -17,6 +17,7 @@ import { MoreDetails } from '../common/MoreDetails';
 import { RankField } from '../common/RankField';
 import { SelectField } from '../common/SelectField';
 import { Textarea } from '../common/Textarea';
+import { ClearableDate } from '../common/ClearableDate';
 
 export type DreamFormValues = {
   visionAreaId: string;
@@ -119,7 +120,9 @@ export function DreamFormFields({ values, change, visionAreas, editingId, asksDe
       <ClarityQuestion question={tr('When do you want to achieve it?')} answered={Boolean(values.targetDate)}>
         <Field name="targetDate">
           {tr('Target Date')}
-          <Input type="date" value={values.targetDate} onChange={(event) => change({ targetDate: event.target.value })} />
+          <ClearableDate label={tr('Target Date')} value={values.targetDate} onClear={() => change({ targetDate: '' })}>
+            <Input type="date" aria-label={tr('Target Date')} value={values.targetDate} onChange={(event) => change({ targetDate: event.target.value })} />
+          </ClearableDate>
         </Field>
       </ClarityQuestion>
       <SelectField name="priority" label={tr('Priority')} value={values.priority} onChange={(priority) => change({ priority })}
@@ -133,8 +136,10 @@ export function DreamFormFields({ values, change, visionAreas, editingId, asksDe
         <SelectField name="dreamType" label={tr('Type')} value={values.dreamType} onChange={(dreamType) => change({ dreamType })} options={typeOptions} />
         <Field name="startDate">
           {tr('Start Date')}
-          <Input type="date" value={values.startDate} max={values.targetDate || undefined}
-            onChange={(event) => change({ startDate: event.target.value })} />
+          <ClearableDate label={tr('Start Date')} value={values.startDate} onClear={() => change({ startDate: '' })}>
+            <Input type="date" aria-label={tr('Start Date')} value={values.startDate} max={values.targetDate || undefined}
+              onChange={(event) => change({ startDate: event.target.value })} />
+          </ClearableDate>
         </Field>
         <RankField label={tr('Rank within this area')} value={values.letterRank} onChange={(letterRank) => change({ letterRank })}
           explanation={tr('Optional. A, B, C… — assigned after listing everything, to mark which dreams in this area come first. Ties are fine; nothing enforces a unique order.')} />

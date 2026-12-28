@@ -21,6 +21,7 @@ import { useFormDraft } from '../../hooks/useFormDraft';
 import { useFormValues } from '../../hooks/useFormValues';
 import { dreamFormValues } from '../forms/DreamFormFields';
 import { tr } from '../../i18n/translate';
+import { ClearableDate } from '../common/ClearableDate';
 
 const DREAM_STATUSES: { value: DreamStatus; label: string }[] = [
   { value: 'IDEA', label: tr('Idea') },
@@ -145,12 +146,16 @@ export function DreamEditDialog({ token, dream, initialStatus, onClose, onSaved 
       </Field>
       <Field name="startDate">
         {tr('Start Date (optional)')}
-        <Input type="date" value={values.startDate} max={values.targetDate || undefined}
-          onChange={(event) => change({ startDate: event.target.value })} />
+        <ClearableDate label={tr('Start Date')} value={values.startDate} onClear={() => change({ startDate: '' })}>
+          <Input type="date" aria-label={tr('Start Date (optional)')} value={values.startDate} max={values.targetDate || undefined}
+            onChange={(event) => change({ startDate: event.target.value })} />
+        </ClearableDate>
       </Field>
       <Field name="targetDate">
         {tr('Target Date (optional)')}
-        <Input type="date" value={values.targetDate} onChange={(event) => change({ targetDate: event.target.value })} />
+        <ClearableDate label={tr('Target Date')} value={values.targetDate} onClear={() => change({ targetDate: '' })}>
+          <Input type="date" aria-label={tr('Target Date (optional)')} value={values.targetDate} onChange={(event) => change({ targetDate: event.target.value })} />
+        </ClearableDate>
       </Field>
       <Field name="priority">
         {tr('Priority')}

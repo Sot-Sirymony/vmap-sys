@@ -21,6 +21,7 @@ import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
 import { toFailure, type FormFailure } from '../../utils/formErrors';
 import { useSaveNumber } from '../../hooks/useSaveNumber';
+import { ClearableDate } from '../common/ClearableDate';
 
 type DreamWizardProps = {
   token: string;
@@ -222,7 +223,9 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
         <form className="form-grid" onSubmit={handleStepSubmit}>
           <label>
             {tr('When do you want to achieve it?')}
-            <Input type="date" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} autoFocus />
+            <ClearableDate label={tr('Target date')} value={targetDate} onClear={() => setTargetDate('')}>
+              <Input type="date" aria-label={tr('Target date')} value={targetDate} onChange={(event) => setTargetDate(event.target.value)} autoFocus />
+            </ClearableDate>
             <span className="field-hint">{tr('A date turns a wish into a plan. You can revise it any time.')}</span>
           </label>
           <label>

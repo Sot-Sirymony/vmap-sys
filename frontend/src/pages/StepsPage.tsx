@@ -254,6 +254,7 @@ export function StepsPage() {
       goalId: Number(form.goalId),
       owner: form.owner.trim(),
       startDate: form.startDate || null,
+      targetDate: form.targetDate || undefined,
     });
     if (success) {
       // The next one starts with the same goal, owner, date and priority; the fields behind More details start again.

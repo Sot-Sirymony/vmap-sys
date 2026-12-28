@@ -12,6 +12,7 @@ import { RankField } from '../common/RankField';
 import { SelectField } from '../common/SelectField';
 import { Textarea } from '../common/Textarea';
 import { PlannedWeekField } from '../tasks/PlannedWeekField';
+import { ClearableDate } from '../common/ClearableDate';
 
 export type TaskFormValues = {
   stepId: string;
@@ -131,7 +132,9 @@ export function TaskFormFields({ values, change, steps, editing, leavesBlocked, 
         )}
         <Field name="startDate">
           {tr('Start Date')}
-          <Input type="date" value={values.startDate} onChange={(event) => change({ startDate: event.target.value })} />
+          <ClearableDate label={tr('Start Date')} value={values.startDate} onClear={() => change({ startDate: '' })}>
+            <Input type="date" aria-label={tr('Start Date')} value={values.startDate} onChange={(event) => change({ startDate: event.target.value })} />
+          </ClearableDate>
         </Field>
         <div className="field-full" role="group" aria-label={tr('Planned week (optional)')}>
           {tr('Planned week (optional)')}

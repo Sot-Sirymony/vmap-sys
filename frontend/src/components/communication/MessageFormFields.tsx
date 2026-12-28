@@ -20,6 +20,7 @@ import { Input } from '../common/Input';
 import { Textarea } from '../common/Textarea';
 import { CommunicationHelpers } from './CommunicationHelpers';
 import { STRONGER_FIELDS, type MessageForm, type MessageTextField } from './useMessageForm';
+import { ClearableDate } from '../common/ClearableDate';
 
 /** V48 (FR-48-09, FR-48-16): each Make it stronger field, with a one-line example. */
 const STRONGER: { field: MessageTextField; label: string; hint: string; short?: boolean }[] = [
@@ -170,8 +171,10 @@ export function MessageFormFields(props: Readonly<Props>) {
         {textArea('result', 'Result', 'What happened after you sent it.')}
         <Field name="followUpDate">
           {tr('Follow up')}
-          <Input type="date" value={values.followUpDate} disabled={form.noFollowUp}
-            onChange={(event) => set('followUpDate')(event.target.value)} />
+          <ClearableDate label={tr('Follow up')} value={values.followUpDate} disabled={form.noFollowUp} onClear={() => set('followUpDate')('')}>
+            <Input type="date" aria-label={tr('Follow up')} value={values.followUpDate} disabled={form.noFollowUp}
+              onChange={(event) => set('followUpDate')(event.target.value)} />
+          </ClearableDate>
         </Field>
         <FormControlLabel
           control={<Checkbox size="small" checked={form.noFollowUp} onChange={(event) => form.setNoFollowUp(event.target.checked)} />}
