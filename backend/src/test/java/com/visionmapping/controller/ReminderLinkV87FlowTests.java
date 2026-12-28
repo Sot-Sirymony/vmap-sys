@@ -69,6 +69,18 @@ class ReminderLinkV87FlowTests extends ReminderFlowSupport {
         assertThat(focusCount()).isEqualTo(1);
     }
 
+    /** V112 (FR-112-34, AC-112-17): the same link also moves to next Monday, and Undo works. */
+    @Test
+    void movesToNextMondayAndCanBeUndone() throws Exception {
+        long task = task(step(TODAY.plusDays(30)), "Late work", TODAY.minusDays(2), "HIGH");
+        String link = link(mail(), "Move to tomorrow");
+
+        assertThat(read(post(LINKS + link + "?nextMonday=true")).get("state").asString()).isEqualTo("DONE");
+        assertThat(due(task)).isEqualTo(TODAY.with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY)).toString());
+        assertThat(undo(link).get("state").asString()).isEqualTo("UNDONE");
+        assertThat(due(task)).isEqualTo(TODAY.minusDays(2).toString());
+    }
+
     /** FR-87-11: a step without tasks can be done and moved; one with tasks has Open only. */
     @Test
     void aStepWithTasksHasOnlyOpen() throws Exception {
@@ -153,7 +165,7 @@ class ReminderLinkV87FlowTests extends ReminderFlowSupport {
         remindersOn(registerWithADream(other), Map.of("enabled", true));
         remindersOn(token, Map.of("enabled", true, "evening", true, "planWeek", true, "reportReminder", "WEEKLY", "reportReminderDay", 3));
         ReminderMail mail = sentAt(email, at(9));
-        String link = link(mail, "Turn off these reminders");
+        String link = link(mail, "Fewer or no reminders");
         assertThat(mail.unsubscribeUrl()).isEqualTo("https://api.example" + LINKS + link + "/unsubscribe");
 
         assertThat(open(link).get("action").asString()).isEqualTo("TURN_OFF");
@@ -173,7 +185,7 @@ class ReminderLinkV87FlowTests extends ReminderFlowSupport {
         assertThat(remindersOf(email)).containsEntry("reminders_enabled", true).containsEntry("report_reminder", "WEEKLY")
                 .containsEntry("report_reminder_day", 3);
 
-        String next = link(sentAt(email, at(9).plus(1, ChronoUnit.DAYS)), "Turn off these reminders");
+        String next = link(sentAt(email, at(9).plus(1, ChronoUnit.DAYS)), "Fewer or no reminders");
         mockMvc.perform(post(LINKS + next + "/unsubscribe").contentType("application/x-www-form-urlencoded").content("List-Unsubscribe=One-Click"))
                 .andExpect(status().isNoContent());
         assertThat(remindersOf(email)).containsEntry("reminders_enabled", false);

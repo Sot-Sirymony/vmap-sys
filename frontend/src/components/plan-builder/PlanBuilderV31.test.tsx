@@ -164,7 +164,8 @@ describe('Build my plan, V31 accuracy check', () => {
     expect(screen.getByText('Everything checks out.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'See the checks' }));
     expect(screen.getByText('Dates fit together (R-04)')).toBeInTheDocument();
-    expect(screen.getByText('AI review is off. The plan check still applies.')).toBeInTheDocument();
+    // V113 (FR-113-13): the page says why there is no AI, once; the review says nothing of its own.
+    expect(screen.queryByText(/AI review is off/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add plan' })).toBeEnabled();
   });
 

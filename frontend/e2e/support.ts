@@ -91,8 +91,18 @@ export async function signIn(page: Page, email: string) {
 export async function fillSignIn(page: Page, email: string) {
   await page.locator('input[type=email], input[name=email]').first().fill(email);
   await page.locator('input[type=password]').first().fill(PASSWORD);
+  // V114 (FR-114-04): the language of the account counts, and an earlier test may have saved Khmer for it.
+  await page.evaluate(() => {
+    if (localStorage.getItem('vms.language')) return;
+    localStorage.setItem('vms.language', 'en');
+    localStorage.setItem('vms.languagePending', '1');
+  });
   await page.locator('button[type=submit]').first().click();
   await page.waitForURL((url) => !url.pathname.includes('login'));
+  // A test that puts another language in storage must not meet the first page while it still opens and saves this one:
+  // the page would load again in the middle of the test's next step. Pages without a heading go on after a moment.
+  await page.waitForFunction(() => document.querySelector('h1') && !localStorage.getItem('vms.languagePending'), undefined, { timeout: 5000 })
+    .catch(() => undefined);
 }
 
 /** Lets a page finish loading its data, so checks see content and not a spinner. */

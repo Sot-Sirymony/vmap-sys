@@ -138,6 +138,31 @@ class ReportShareFlowTests {
     }
 
     @Test
+    void fr110_16_aSharedReportOpensInTheLanguageAskedForAndTheSendersWordsStay() throws Exception {
+        String token = register("share-language");
+        Branch plan = PlanFixture.branch(mockMvc, objectMapper, token);
+        task(token, plan.stepId(), Map.of("title", "First"));
+        long id = created(send(post("/api/reports/saved"), token, Map.of("dreamId", plan.dreamId(), "name", "Q4"))).get("id").asLong();
+        send(put("/api/reports/saved/" + id + "/commentary"), token, Map.of("highlights", "- Booked the hall", "nothingNeeded", false,
+                "goalNotes", Map.of()));
+        send(post("/api/reports/saved/" + id + "/finalize"), token, Map.of()).andExpect(status().isOk());
+        String shared = created(send(post("/api/reports/saved/" + id + "/shares"), token, Map.of("sections", List.of("COMMENTARY", "DETAILS"))))
+                .get("token").asString();
+
+        JsonNode own = read(mockMvc.perform(get("/api/public/reports/" + shared)).andExpect(status().isOk()));
+        JsonNode khmer = read(mockMvc.perform(get("/api/public/reports/" + shared + "?language=km")).andExpect(status().isOk()));
+        JsonNode english = read(mockMvc.perform(get("/api/public/reports/" + shared + "?language=en")).andExpect(status().isOk()));
+
+        String sentence = own.get("report").get("executiveSummary").get(0).asString();
+        assertThat(english.get("report").get("executiveSummary").get(0).asString()).isEqualTo(sentence);
+        assertThat(khmer.get("report").get("executiveSummary").get(0).asString()).isNotEqualTo(sentence).containsPattern("\\p{InKhmer}");
+        // The report keeps its own language, and what the sender wrote is not translated.
+        assertThat(khmer.get("language").asString()).isEqualTo("en");
+        assertThat(khmer.get("commentary").get("highlights").asString()).isEqualTo("- Booked the hall");
+        mockMvc.perform(get("/api/public/reports/" + shared + "?language=fr")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void rmFr51_archivingStopsTheLinksAndAnUnverifiedReportCannotBeShared() throws Exception {
         String token = register("share-archive");
         Branch plan = PlanFixture.branch(mockMvc, objectMapper, token);

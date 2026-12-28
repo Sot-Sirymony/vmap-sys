@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import { createOnce } from './createOnce';
 import type { CommunicationMessage, CommunicationMessageRequest, MessageSentResult, Page, PlanActionRequest } from '../types/vision';
 
 /** Empty values are omitted, which the API reads as "don't filter on this". */
@@ -44,12 +45,8 @@ export function listCommunicationMessages(
   return apiClient<Page<CommunicationMessage>>(`/communication-messages?${params.toString()}`, { token });
 }
 
-export function createCommunicationMessage(token: string, request: CommunicationMessageRequest) {
-  return apiClient<CommunicationMessage>('/communication-messages', {
-    method: 'POST',
-    token,
-    body: JSON.stringify(request),
-  });
+export function createCommunicationMessage(token: string, request: CommunicationMessageRequest, saveNumber?: string) {
+  return createOnce<CommunicationMessage>('/communication-messages', token, request, saveNumber);
 }
 
 export function updateCommunicationMessage(token: string, id: number, request: CommunicationMessageRequest) {
@@ -86,10 +83,10 @@ export function createMessageAction(token: string, id: number, request: PlanActi
   return apiClient<CommunicationMessage>(`/communication-messages/${id}/action`, { method: 'POST', token, body: JSON.stringify(request) });
 }
 
-/** V48 (FR-48-12): "I sent it": Sent, a follow-up date (3 days unless given), the helper Asked, the partner Contacted. */
-export function markMessageSent(token: string, id: number, followUpDate?: string) {
+/** V48 (FR-48-12): "I sent it": Sent, a follow-up date (7 days unless given or none), the helper Asked, the partner Contacted. */
+export function markMessageSent(token: string, id: number, followUpDate?: string, noFollowUp?: boolean) {
   return apiClient<MessageSentResult>(`/communication-messages/${id}/sent`, {
-    method: 'POST', token, body: JSON.stringify(followUpDate ? { followUpDate } : {}),
+    method: 'POST', token, body: JSON.stringify(noFollowUp ? { noFollowUp } : followUpDate ? { followUpDate } : {}),
   });
 }
 

@@ -71,6 +71,41 @@ public class ProgressCalculator {
         recalculateGoal(step.getGoal());
     }
 
+    /**
+     * The other half of Rule 11: a Completed step that had nothing left to do
+     * is In progress again once unfinished tasks arrive in it ({@code opened}
+     * of them were added, moved in or reopened just now), and so is its goal
+     * when this was its only open step. A step or goal that was completed
+     * although other work under it was open was completed on purpose, and stays.
+     */
+    public void recalculateStepAfterOpening(VisionStep step, long opened) {
+        Objects.requireNonNull(step, "step");
+        if (opened > 0 && step.getStatus() == WorkStatus.COMPLETED) {
+            long open = taskItemRepository.rollUpForStep(step.getId(), step.getUser().getId()).openCount();
+            if (open > 0 && open <= opened) {
+                step.changeStatus(WorkStatus.IN_PROGRESS, clock);
+                reopenGoal(step.getGoal(), 1);
+            }
+        }
+        recalculateStep(step);
+    }
+
+    /** The same for a goal: {@code opened} unfinished steps were added, moved in or reopened under it just now. */
+    public void recalculateGoalAfterOpening(Goal goal, long opened) {
+        Objects.requireNonNull(goal, "goal");
+        reopenGoal(goal, opened);
+        recalculateGoal(goal);
+    }
+
+    private void reopenGoal(Goal goal, long opened) {
+        if (opened > 0 && goal.getStatus() == WorkStatus.COMPLETED) {
+            long open = visionStepRepository.rollUpForGoal(goal.getId(), goal.getUser().getId()).openCount();
+            if (open > 0 && open <= opened) {
+                goal.changeStatus(WorkStatus.IN_PROGRESS);
+            }
+        }
+    }
+
     public void recalculateGoal(Goal goal) {
         Objects.requireNonNull(goal, "goal");
         ProgressRollup steps = visionStepRepository.rollUpForGoal(goal.getId(), goal.getUser().getId());

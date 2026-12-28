@@ -12,6 +12,7 @@ import com.visionmapping.exception.ResourceNotFoundException;
 import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.repository.TaskRepeatRuleRepository;
 import com.visionmapping.service.support.EntityLookup;
+import com.visionmapping.service.support.GrowthClock;
 import com.visionmapping.service.support.ProgressCalculator;
 import com.visionmapping.service.support.TaskStatusHistory;
 import java.math.BigDecimal;
@@ -58,7 +59,7 @@ public class TaskRepeatRuleService {
         if (task.isArchived() || task.getStep().isArchived()) {
             throw new BusinessRuleException("Restore this task before making it repeat.");
         }
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = GrowthClock.today(clock, task.getUser());
         if (firstDue != null && firstDue.isBefore(today)) {
             throw new BusinessRuleException("The first repeat cannot be in the past.");
         }
@@ -114,7 +115,7 @@ public class TaskRepeatRuleService {
             rule.setActive(false);
             return null;
         }
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = GrowthClock.today(clock, rule.getUser());
         TaskItem current = rule.getLastTask();
         LocalDate currentDue = current == null ? null : current.getDueDate();
         // Q-27-4: the next task appears only once the current one is due.
@@ -161,7 +162,7 @@ public class TaskRepeatRuleService {
         created.copyVisibilityFrom(template);
         TaskItem saved = taskItemRepository.save(created);
         statusHistory.record(saved, null);
-        progress.recalculateStep(rule.getStep());
+        progress.recalculateStepAfterOpening(rule.getStep(), 1);
         rule.setLastTask(saved);
         rule.setNextDue(rule.after(dueDate));
         // The job runs with no signed-in user, so the usual after-write eviction does not see this user.

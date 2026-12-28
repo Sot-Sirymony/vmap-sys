@@ -112,7 +112,7 @@ public class ManagementReportService {
     private final ObstacleHelperRepository obstacleHelperRepository;
     private final PartnerRepository partnerRepository;
     private final ProgressLogRepository progressLogRepository;
-    private final Clock clock;
+    private final Clock personClock;
     private final PdfFonts pdfFonts;
 
     /**
@@ -170,10 +170,10 @@ public class ManagementReportService {
         }
         LocalDate today = report.asOf();
         List<ProgressLog> logs = progressLogRepository.findTrendWindow(lookup.userId(),
-                        DashboardTrend.start(today).atStartOfDay(clock.getZone()).toInstant()).stream()
+                        DashboardTrend.start(today).atStartOfDay(personClock.getZone()).toInstant()).stream()
                 .filter(log -> log.getRelatedTask() != null && taskIds.contains(log.getRelatedTask().getId()))
                 .toList();
-        return DashboardTrend.build(logs, today, clock.getZone());
+        return DashboardTrend.build(logs, today, personClock.getZone());
     }
 
     /**
@@ -333,7 +333,7 @@ public class ManagementReportService {
         if (scope.areaId() != null && scope.dreamId() != null) {
             throw new BusinessRuleException(ONE_SCOPE);
         }
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         ReportPeriod period = ReportPeriod.resolve(scope.period(), scope.from(), scope.to(), today);
         Long userId = lookup.userId();
         Dreams dreams = dreams(scope, userId);
@@ -354,13 +354,13 @@ public class ManagementReportService {
             List<StepNode> stepNodes = goalSteps.stream()
                     .map(step -> new StepNode(PlanNodes.step(step),
                             loaded.tasksByStep().getOrDefault(step.getId(), List.of()).stream()
-                                    .map(task -> new TaskNode(PlanNodes.task(task, clock.getZone()), openByTask.getOrDefault(task.getId(), List.of())))
+                                    .map(task -> new TaskNode(PlanNodes.task(task, personClock.getZone()), openByTask.getOrDefault(task.getId(), List.of())))
                                     .toList(),
                             openByStep.getOrDefault(step.getId(), List.of()),
                             gapNeedsHelp(step, goalSteps, stepsWithPartner, openByStep, openByTask, loaded.tasksByStep())))
                     .toList();
             Dream dream = loaded.dreamById().get(goal.getDream().getId());
-            all.add(GoalNode.assessed(PlanNodes.goal(goal, clock.getZone()), new DreamInfo(dream.getId(), dream.getTitle()), stepNodes, today));
+            all.add(GoalNode.assessed(PlanNodes.goal(goal, personClock.getZone()), new DreamInfo(dream.getId(), dream.getTitle()), stepNodes, today));
         }
         List<TaskItem> allTasks = loaded.tasksByStep().values().stream().flatMap(List::stream).toList();
         List<String> owners = allTasks.stream().map(TaskItem::getOwner).filter(owner -> owner != null && !owner.isBlank())
@@ -501,7 +501,7 @@ public class ManagementReportService {
         }
         long completed = tasks.stream().filter(task -> period.contains(day(task.getCompletedAt()))).count();
         long becameOverdue = tasks.stream()
-                .filter(task -> period.contains(task.getDueDate()) && task.getDueDate().isBefore(today))
+                .filter(task -> period.contains(task.getDueDate()) && task.getDueDate().isBefore(today) && !task.isResting())
                 .filter(task -> task.getCompletedAt() == null || day(task.getCompletedAt()).isAfter(period.to()))
                 .count();
         long opened = placed.stream().filter(obstacle -> period.contains(day(obstacle.getCreatedAt()))).count();
@@ -517,7 +517,7 @@ public class ManagementReportService {
             return PeriodFigures.NONE.progressGained();
         }
         Set<Long> taskIds = tasks.stream().map(TaskItem::getId).collect(Collectors.toSet());
-        Instant start = period.from().atStartOfDay(clock.getZone()).toInstant();
+        Instant start = period.from().atStartOfDay(personClock.getZone()).toInstant();
         BigDecimal gained = progressLogRepository.findTrendWindow(userId, start).stream()
                 .filter(log -> log.getRelatedTask() != null && taskIds.contains(log.getRelatedTask().getId()))
                 .filter(log -> period.contains(day(log.getLoggedAt())))
@@ -529,11 +529,11 @@ public class ManagementReportService {
 
     @Nullable
     private LocalDate day(@Nullable Instant instant) {
-        return PlanNodes.day(instant, clock.getZone());
+        return PlanNodes.day(instant, personClock.getZone());
     }
 
     private BlockerInfo blocker(Obstacle obstacle, Loaded loaded) {
-        return PlanNodes.blocker(obstacle, loaded.helpersByObstacle().getOrDefault(obstacle.getId(), List.of()), clock.getZone());
+        return PlanNodes.blocker(obstacle, loaded.helpersByObstacle().getOrDefault(obstacle.getId(), List.of()), personClock.getZone());
     }
 
     /** An unplaced obstacle belongs to the scope through its dream; with all dreams, one with no dream counts too. */

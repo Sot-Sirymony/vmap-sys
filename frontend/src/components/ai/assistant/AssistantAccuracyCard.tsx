@@ -1,9 +1,5 @@
 import { useEffect, useState } from 'react';
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import CardHeader from '@mui/material/CardHeader';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -13,7 +9,7 @@ import { getAssistantEvalStatus } from '../../../api/assistantApi';
 import { tr } from '../../../i18n/translate';
 import { shortDate } from '../../../i18n/formatDate';
 import type { AssistantEvalStatus, AssistantWarning } from '../../../types/assistant';
-import { Loading } from '../../common/Loading';
+import { ReportCard, TableFrame } from '../ReportCard';
 
 /** FR-84-02: the groups of the test set, in words. */
 export const EVAL_GROUPS: Record<string, string> = {
@@ -60,19 +56,13 @@ export function AssistantAccuracyCard({ token }: Readonly<{ token: string }>) {
 
   const run = status?.run ?? null;
   return (
-    <Card>
-      <CardHeader
-        title={tr('Assistant accuracy')}
-        subheader={tr('The last run of the assistant\'s test set: about 50 fixed requests in English and Khmer.')}
-      />
-      <CardContent sx={{ display: 'grid', gap: 1.5 }}>
-        {error && <Alert severity="error">{error}</Alert>}
-        {!status && !error && <Loading />}
-        {status && !run && (
-          <Typography variant="body2" color="text.secondary">
-            {tr('Not run yet. A developer runs it with an API key before testing with users and before any model change.')}
-          </Typography>
-        )}
+    <ReportCard
+      title={tr('Assistant accuracy')}
+      subheader={tr('The last run of the assistant\'s test set: about 50 fixed requests in English and Khmer.')}
+      error={error}
+      loading={!status}
+      empty={status && !run ? tr('Not run yet. A developer runs it with an API key before testing with users and before any model change.') : null}
+    >
         {run && (
           <>
             <Typography variant="body2">
@@ -81,7 +71,7 @@ export function AssistantAccuracyCard({ token }: Readonly<{ token: string }>) {
                 date: shortDate(run.ranAt),
               })}
             </Typography>
-            <Box sx={{ overflowX: 'auto' }}>
+            <TableFrame label={tr('Score per check')}>
               <Table size="small" aria-label={tr('Score per check')}>
                 <TableBody>
                   {Object.entries(run.checks).map(([check, value]) => (
@@ -92,8 +82,8 @@ export function AssistantAccuracyCard({ token }: Readonly<{ token: string }>) {
                   ))}
                 </TableBody>
               </Table>
-            </Box>
-            <Box sx={{ overflowX: 'auto' }}>
+            </TableFrame>
+            <TableFrame label={tr('Score per group')}>
               <Table size="small" aria-label={tr('Score per group')}>
                 <TableBody>
                   {Object.entries(run.groups).map(([group, value]) => (
@@ -104,7 +94,7 @@ export function AssistantAccuracyCard({ token }: Readonly<{ token: string }>) {
                   ))}
                 </TableBody>
               </Table>
-            </Box>
+            </TableFrame>
             {run.failed.length > 0 && (
               <Box>
                 <Typography variant="subtitle2" component="h3">{tr('Failed cases')}</Typography>
@@ -117,7 +107,6 @@ export function AssistantAccuracyCard({ token }: Readonly<{ token: string }>) {
             )}
           </>
         )}
-      </CardContent>
-    </Card>
+    </ReportCard>
   );
 }

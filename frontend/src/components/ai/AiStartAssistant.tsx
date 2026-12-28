@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -13,16 +13,18 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { Link as RouterLink } from 'react-router';
-import { getAiStatus } from '../../api/aiApi';
 import { recordPlanOutcome, suggestDreams, suggestVisionAreas } from '../../api/aiPlanApi';
 import { createDream } from '../../api/dreamApi';
 import { createVisionArea } from '../../api/visionAreaApi';
 import { useI18n } from '../../i18n/I18nContext';
 import { tr } from '../../i18n/translate';
-import type { AiStatus, DreamSuggestion, VisionArea, VisionAreaSuggestion } from '../../types/vision';
+import type { DreamSuggestion, VisionArea, VisionAreaSuggestion } from '../../types/vision';
 import { Button } from '../common/Button';
 import { Loading } from '../common/Loading';
+import { AiFailed, AiLeftLine, AiStateLine } from './AiStateLine';
+import { aiFailureText, useAiOfferHidden, useAiState } from './aiState';
 import { SuggestionRating, wasEdited } from './SuggestionRating';
+import { useSaveNumber } from '../../hooks/useSaveNumber';
 
 type AreaRow = VisionAreaSuggestion & { picked: boolean; original: VisionAreaSuggestion };
 type DreamRow = DreamSuggestion & { picked: boolean; original: DreamSuggestion };
@@ -44,11 +46,14 @@ function reportOutcome(token: string, requestId: number | null | undefined, edit
 export function AiVisionAreaAssistant({ token, onDataChange }: { token: string; onDataChange: () => Promise<void> | void }) {
   const { language } = useI18n();
   const assistant = useAssistant(token);
+  // V118: one number for each suggestion, so adding again after a lost answer adds only what is missing.
+  const saveNumber = useSaveNumber();
   const [rows, setRows] = useState<AreaRow[] | null>(null);
   const [requestId, setRequestId] = useState<number | null>(null);
 
   const ask = () => assistant.run(async () => {
     setRows(null);
+    saveNumber.renew();
     const answer = await suggestVisionAreas(token, language);
     setRequestId(answer.requestId ?? null);
     setRows(answer.areas.map((area) => ({ ...area, picked: true, original: area })));
@@ -63,7 +68,7 @@ export function AiVisionAreaAssistant({ token, onDataChange }: { token: string; 
         visionStatement: row.visionStatement ?? undefined,
         priority: row.priority,
         status: 'ACTIVE',
-      });
+      }, saveNumber.of(String(rows!.indexOf(row))));
     }
     reportOutcome(token, requestId, picked.map((row) => wasEdited(row.original, row, ['name', 'description', 'visionStatement'])));
     setRows(null);
@@ -80,9 +85,11 @@ export function AiVisionAreaAssistant({ token, onDataChange }: { token: string; 
   }
   return (
     <AssistantCard assistant={assistant}>
-      <Box>
-        <Button disabled={assistant.busy || !assistant.ready} onClick={() => void ask()}>{tr('Suggest vision areas')}</Button>
-      </Box>
+      {assistant.ready && (
+        <Box>
+          <Button disabled={assistant.busy} onClick={() => void ask()}>{tr('Suggest vision areas')}</Button>
+        </Box>
+      )}
       {rows?.length === 0 && <Typography variant="body2" color="text.secondary">{tr('No new vision areas this time.')}</Typography>}
       {rows?.map((row, index) => (
         <SuggestionBox key={index} title={row.name} picked={row.picked} onPick={(value) => update(index, { picked: value })}>
@@ -114,6 +121,8 @@ export function AiDreamAssistant({ token, visionAreas, initialVisionAreaId, onDa
 }) {
   const { language } = useI18n();
   const assistant = useAssistant(token);
+  // V118: one number for each suggestion, so adding again after a lost answer adds only what is missing.
+  const saveNumber = useSaveNumber();
   const activeAreas = visionAreas.filter((area) => !area.archived);
   const [areaId, setAreaId] = useState(initialVisionAreaId ?? '');
   const [result, setResult] = useState<{
@@ -126,6 +135,7 @@ export function AiDreamAssistant({ token, visionAreas, initialVisionAreaId, onDa
     setResult(null);
     setAdded([]);
     const id = Number(areaId);
+    saveNumber.renew();
     const answer = await suggestDreams(token, id, language, stretch);
     setResult({
       areaId: id,
@@ -153,7 +163,7 @@ export function AiDreamAssistant({ token, visionAreas, initialVisionAreaId, onDa
         moonshot: row.moonshot,
         moonshotVision: row.moonshot ? row.reason ?? undefined : undefined,
         scheduleMode: 'BOTTOM_UP',
-      });
+      }, saveNumber.of(String(result?.rows.indexOf(row))));
       if (dream?.id) {
         saved.push({ id: dream.id, title: dream.title ?? row.title.trim() });
       }
@@ -178,7 +188,7 @@ export function AiDreamAssistant({ token, visionAreas, initialVisionAreaId, onDa
   }
   return (
     <AssistantCard assistant={assistant}>
-      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+      {assistant.ready && <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
         <Select
           size="small"
           displayEmpty
@@ -190,15 +200,15 @@ export function AiDreamAssistant({ token, visionAreas, initialVisionAreaId, onDa
           <MenuItem value="">{tr('Choose a vision area')}</MenuItem>
           {activeAreas.map((area) => <MenuItem key={area.id} value={String(area.id)}>{area.name}</MenuItem>)}
         </Select>
-        <Button disabled={assistant.busy || !assistant.ready || !areaId} onClick={() => void ask(false)}>{tr('Suggest dreams')}</Button>
-        <Button variant="secondary" disabled={assistant.busy || !assistant.ready || !areaId} onClick={() => void ask(true)}>
+        <Button disabled={assistant.busy || !areaId} onClick={() => void ask(false)}>{tr('Suggest dreams')}</Button>
+        <Button variant="secondary" disabled={assistant.busy || !areaId} onClick={() => void ask(true)}>
           {tr('Suggest a moonshot dream')}
         </Button>
-      </Box>
+      </Box>}
       {result?.question && (
         <Alert severity="info">
           <Typography variant="body2" sx={{ fontWeight: 600 }}>{result.question}</Typography>
-          <Typography variant="body2">{tr('Add the answer to your vision area, or talk it through with the Dream Coach, then ask again.')}</Typography>
+          <Typography variant="body2">{tr('Add the answer to your vision area, or talk it through with the assistant, then ask again.')}</Typography>
         </Alert>
       )}
       {result?.rows.map((row, index) => (
@@ -241,31 +251,33 @@ export function AiDreamAssistant({ token, visionAreas, initialVisionAreaId, onDa
 type Assistant = ReturnType<typeof useAssistant>;
 
 function useAssistant(token: string) {
-  const [status, setStatus] = useState<AiStatus | null>(null);
+  const aiState = useAiState(token);
+  const { status } = aiState;
+  const [offerHidden] = useAiOfferHidden();
+  const failed = useRef<(() => Promise<void>) | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-
-  useEffect(() => {
-    getAiStatus(token).then(setStatus).catch(() => setStatus(null));
-  }, [token]);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
     setError('');
     setNotice('');
+    failed.current = null;
     try {
       await action();
     } catch (runError) {
-      setError(runError instanceof Error ? tr(runError.message) : tr('AI help is temporarily unavailable.'));
+      failed.current = action;
+      setError(aiFailureText(runError));
     } finally {
       setBusy(false);
-      getAiStatus(token).then(setStatus).catch(() => undefined);
+      void aiState.refresh();
     }
   }
 
   async function save(failure: string, action: () => Promise<string>) {
     setBusy(true);
+    failed.current = null;
     setError('');
     try {
       setNotice(await action());
@@ -277,12 +289,16 @@ function useAssistant(token: string) {
   }
 
   return {
-    status,
+    token,
+    aiState,
     busy,
     error,
     notice,
-    ready: status?.available === true,
-    visible: status !== null && status.reason !== 'OFF',
+    ready: aiState.ready,
+    // A person who does not want AI sees no empty card.
+    visible: aiState.known && status?.reason !== 'OFF' && !(status?.reason === 'NO_CONSENT' && offerHidden),
+    /** V113 (FR-113-15): sends the request that failed again; none for a save. */
+    retry: failed.current ? () => void (failed.current && run(failed.current)) : undefined,
     run,
     save,
   };
@@ -292,18 +308,13 @@ function AssistantCard({ assistant, children }: { assistant: Assistant; children
   return (
     <Card>
       <CardHeader
-        title={tr('Plan assistant')}
-        subheader={tr('AI suggestions you can edit before adding. Nothing is saved until you add it.')}
+        title={tr('AI suggestions')}
+        subheader={tr('Saves straight to your plan. You can edit each suggestion before you add it.')}
       />
       <CardContent>
         <Stack spacing={1.5}>
-          {assistant.status && !assistant.ready && (
-            <Typography variant="body2" color="text.secondary">
-              {assistant.status.reason === 'NO_CONSENT'
-                ? tr('Turn on AI consent in Account settings to get suggestions.')
-                : tr('AI suggestions are unavailable right now.')}
-            </Typography>
-          )}
+          <AiStateLine token={assistant.token} state={assistant.aiState} />
+          <AiLeftLine status={assistant.aiState.status} />
           {children}
           {assistant.busy && (
             <Box>
@@ -311,7 +322,7 @@ function AssistantCard({ assistant, children }: { assistant: Assistant; children
               <Typography variant="caption" color="text.secondary">{tr('This can take up to 30 seconds.')}</Typography>
             </Box>
           )}
-          {assistant.error && <Alert severity="error">{assistant.error}</Alert>}
+          {assistant.error && (assistant.ready || !assistant.retry) && <AiFailed message={assistant.error} onRetry={assistant.retry} busy={assistant.busy} />}
           {assistant.notice && <Alert severity="success">{assistant.notice}</Alert>}
         </Stack>
       </CardContent>

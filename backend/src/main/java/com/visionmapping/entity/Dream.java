@@ -286,4 +286,9 @@ public class Dream extends HideableEntity {
     public HideableEntity visibilityParent() {
         return getVisionArea();
     }
+
+    /** V112 (FR-112-30, FR-112-31): a paused dream rests; nothing under it is late or asked for. */
+    public boolean isResting() {
+        return status == DreamStatus.PAUSED;
+    }
 }

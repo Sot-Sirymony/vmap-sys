@@ -17,6 +17,384 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 109.3.0 — People and resources who can help: one set of words and stages (built; Khmer review and UAT to do)
+
+- The five stages **Identified, Contacted, In talks, Agreed and Declined** are used in the list, the phone card, the board, the filter, the form, the drawer and record pages. **Waiting for them**, **Active now** and **Completed** are optional finer choices under their stage, and are never overwritten without your choosing.
+- An old address with `?status=` still shows the same people. The pages of Who can help now say **person** and **resource**.
+- The numbers above People count a stage only when everybody is on the page, so a number is always the list it opens.
+- API: `GET /api/partners` takes `stage=`. Names in the API, Excel files and the connector do not change. No database migration.
+
+## Unreleased — BRD 112, nothing without a date
+
+- "Steps with no date" is now **Items with no date**: dreams, goals and steps, with a suggested date and its reason,
+  Save, Save all, Undo and "Not now". Finished items are left out, also from the count on Today.
+- Date problems also finds starts that are too early. A late item is offered Tomorrow, Next Monday and Other date…;
+  a button says when a fix would leave something else wrong.
+- On a phone, items without a date get one in the Timeline list.
+- A paused dream rests: its work is not on Today, not in reminders and not counted as late. The Timeline shows it muted.
+  When it becomes active again, VMS offers once to move its open dates.
+- The reminder's Move link also offers Next Monday.
+- Left out: "Look at it again on" (FR-112-32), which needs a database column.
+
+---
+
+## 109.2.0 — People and resources who can help: finding who can help (built; Khmer review and UAT to do)
+
+- The list and the phone card of People say what each person **helps with**: the first open obstacle, how far the help is, then "+2 more". People can be filtered by the help (To ask, Asked, Helping, Done, Not linked yet) over all pages.
+- Adding a person who exists already offers **Open {name}**, or **Restore {name}** if archived. An ideal partner profile links to its step and offers **Add a person**.
+- On a task, step or goal each obstacle now says who was asked. Each draft in "Which message should I send first?" opens that message.
+- API: `GET /api/partners` takes `help=` and answers `openObstacles`; the helpers of an obstacle answer `askedOn`. No database migration.
+
+## 109.1.0 — People and resources who can help: the page of a person (built; Khmer review and UAT to do)
+
+- A person's page answers "where do we stand?": the stage and one next action at the top, then **Now** (each open obstacle they are on, how far the help is and what comes next), **What happened** (messages, contacts and stage changes as one list) and **About** them. The integrity check and the linked work are closed until opened.
+- The stage can be changed on the page, with Undo. An archived contact can be brought back with Undo; an archived person's page offers only Restore.
+- API: `POST /api/contact-logs/{id}/restore`; each action of `GET /api/stories/partner/{id}` now says its `obstacleId`. No database migration.
+
+## 116.0.0 — For every person and device (built; Khmer review, real devices and UAT to do)
+
+Implements [BRD 116.0.0](BRD%20Sprint%202/BRD_VMS_v116.md) phases 2 to 4 with option A of D-116-1 to D-116-5. No migration,
+no API change, no new library.
+
+**Phase 2, the defects:**
+
+- **Messages and Undo work in an open window or drawer.** There is one place for messages, which no window hides. A screen
+  reader hears each message once. The key **u** presses the newest **Undo**, except while you type. A message stays while
+  the pointer or the focus is on it.
+- **The keyboard keeps its place.** When the row that had the focus goes away, the focus goes to the next one, else the one
+  before, else the heading. After Undo it is on the row that came back. This holds in lists, boards, on the map and on Today.
+- **An enlarged page can be used.** In a window lower than 480 px the bars and the buttons of a form scroll with the page.
+  With the keyboard of a phone open, they do so when fewer than 160 px are left for the fields.
+
+**Phase 3, order without dragging:**
+
+- **Move up** and **Move down** are in ⋮ on every screen, on the Tasks board within a column, and on the map. **Alt + ↑** and
+  **Alt + ↓** do the same. The message says the new place ("Moved up. Now 2 of 5.") and has **Undo**.
+- A list sorted by another column offers **Sort by Order to change the order** in the same menu.
+- **Corrected:** Undo of Move up and Move down on a phone came with the message even when the order was not saved.
+
+**Phase 4, touch and small mistakes:**
+
+- **Finger sizes follow the finger.** Every device whose main pointer is a finger gets controls of 44 x 44 px on the pages
+  in scope and in the drawer of a record. A test fails when a style sheet ties that size to the width of the screen alone.
+- With less motion asked for, no page slides. The progress chart says its latest figures to a screen reader.
+- **Single-letter keys** can be switched off in the list of shortcuts (**?**), for this device.
+
+Not done: a round with real people and real devices (BO-116-5). Touch, enlarged pages and the keyboard were checked in
+Chromium only; no real tablet, phone or screen reader was used.
+
+## 117.0.0 — Finding one's way (built; Khmer review and UAT to do)
+
+Implements [BRD 117](BRD%20Sprint%202/BRD_VMS_v117.md), all four phases, with the recommended choice (A) for D-117-1 to
+D-117-6. Browser only: no migration, no change in the API, no new library.
+
+- **Corrected:** the first press on **Dashboard** after a reload opened Today. A press now always opens the page it names.
+  **Start on Today** works once after a sign-in, or when VMS is opened at its plain address.
+- **Corrected:** on a phone the menu stayed open over the page found with Search.
+- **Search** knows other words for each page, in English and Khmer, whatever language is on, and says which one fitted
+  ("Timeline · calendar"). It also finds pages that are in no menu, and offers **Log out**, **Customise sidebar** and **Blocked
+  tasks**. Before typing it shows the last 5 pages of this tab. **Show all pages** when more fit, or none does.
+- **Menu numbers:** a folded group keeps its links that have a number, and a screen reader hears "Get unstuck, folded, 1
+  blocking". The links change only with the page.
+- **Top bar:** Search, Report an issue and Appearance. The partners and Export left it; they are under Who can help and
+  Import / Export. The buttons are 44 × 44 px on a phone, and "Vision Map" in the Classic style is translated.
+- **Shortcuts:** new `g` `y` (Today); `g` `r` opens the Weekly Review instead of the past reviews; `n` works on Today and Who can
+  help. The help window uses the names of the pages.
+- **Customise sidebar** has three folded parts that say their state, and pins move up and down.
+- The page of a module is headed "Module 1", as in the top bar, with its title below. The page of a dream is called "Vision
+  Map" in the top bar, as its heading.
+
+## 118.0.0 — Staying informed (built; Khmer review and UAT to do)
+
+Implements [BRD 118](BRD%20Sprint%202/BRD_VMS_v118.md) phases 2 to 4, with the recommended choice (A) for each of D-118-1 to
+D-118-6. Migrations `V193` (saved requests) and `V194` (what became of a reminder, pause, stopped devices). No new library.
+
+**Phase 2, clear words:**
+
+- When VMS cannot be reached, every page says "VMS could not be reached. Check your internet connection and try again.",
+  in English and Khmer, never the words of the browser. When a gateway answers, it says "VMS is not ready. Wait a minute
+  and try again." and support gets the first 300 characters.
+- **Corrected:** the report reminder led to a page that does not exist. `/reports` now opens the saved reports too, and a
+  test checks every address in the reminders.
+- A test keeps new code from showing the message of an error directly (`src/test/errorMessagePlaces.json` only gets shorter).
+
+**Phase 3, saved once:**
+
+- Pressing **Add** again after a lost answer makes no second record, for the fourteen kinds of FR-118-03. When the form was
+  changed in between: "This was already saved at 10:05. Your later changes are not in it." with **Open it**.
+- After 5 seconds: "Still saving…". After 30 seconds: "No answer yet." with **Try again**. AI, import and export keep their
+  own limits.
+- One line at the top says that VMS cannot be reached, also when the device has a network, and then "You are connected again."
+
+**Phase 4, reminders:**
+
+- The Reminders card says what became of the last reminder and why; it has a pause, a group for each message with its time
+  beside it, and confirms every switch.
+- A device that stops taking notifications stays in the list for 30 days, with **Turn on again**.
+- Today says once a week at most that the reminders do not arrive.
+- **Fewer or no reminders** in a message offers **only this kind**, **pause for a week** and **turn off all**, each with Undo.
+- The evening message is not sent when the day is closed or the reflection is answered. It opens **Close the day**.
+
+## 109.0.0 — People and resources who can help: the patch (built; Khmer review and UAT to do)
+
+Implements WP1 of [BRD 109.0.0](BRD%20Sprint%202/BRD_VMS_v109.md), FR-109-01 to FR-109-06. No migration, no new library.
+
+- **Boards** of People and Requests show every record that matches, up to 200, with a number on each column. Above 200
+  a line says how many are shown.
+- **Resources** counts resources only, so a number in **Helps with** may be **lower than before**: people and
+  organizations are not lost, they are under People. A category without resources says so and leads to those people.
+- Filter choices that could never match (the kinds Person and Organization, and Partner) are gone from Resources.
+- **People** can be filtered by **Helps with**.
+
+## 119.0.0 — Admin settings that save clearly (built; Khmer review and UAT to do)
+
+Implements [BRD 119](BRD%20Sprint%202/BRD_VMS_v119.md) phases 2 to 4, with the recommended choice A for each of
+D-119-1 to D-119-6. Migration `V192`. Only the pages where an admin changes VMS for everybody are touched.
+
+- **Nothing typed is lost without a word.** AI settings, Security access, Interface text, Module content and the role windows
+  ask before a link, the menu, search, Back, or closing the tab. The question never shows a key. The saved report uses the
+  same question instead of the browser's own.
+- **One way to save.** Each group says **Saves at once** or **Waits for Save**. AI settings and Security access have one bar
+  of unsaved changes, always in view. The Security access window lists the changes by section and says which part was
+  saved. The Claude connector's choice waits for that window too.
+- **AI settings** has the tabs **Settings** and **Reports**. The first line says whether AI is on and what it cost.
+- **Interface text** is one line for each text, one open at a time, with **Changed** and **No Khmer yet**, a check of the
+  placeholders while typing, and **Undo**.
+- **Module content**: text and language always belong together. A new order is a draft until **Save order**. The text from
+  before the last save can be brought back, and a save on top of someone else's change is refused.
+
+Not done by the build: the try-out with an admin and a Khmer editor (FR-119-34), and the safeguarding lead's word on the
+place of the help lines (FR-119-21).
+
+## 106.0.0 — Getting help from other people (built; Khmer review and UAT to do)
+
+Implements [BRD 106](BRD%20Sprint%202/BRD_VMS_v106.md) phases 2 to 4, with the recommended choice for each of
+D-106-1 to D-106-6. Migration `V191`. The patch (FR-106-15) shipped earlier.
+
+- **They answered.** On a sent message, a person asked, a follow-up and the partner page: **Will help**, **Not now** (with a
+  date) or **Cannot help** (a new help status), with Undo. Logging a contact asks whether it answered a request.
+- **One request, one date.** A message and the person asked count once, with the date you chose. The default is 7 days.
+  Today shows one line when a follow-up is due.
+- **Get help** on a blocked task or step opens one short window: pick a person, then **Copy**, **Open in email**, **Share**,
+  **Mark as sent** or **Save as draft**. The four steps are behind **Other ways to get help**.
+- Messages can be written in **English or Khmer**. Unsaved text in both asking windows is kept for the tab.
+- A list that could not be loaded says so, with **Try again**. Partner counts cover all matching records. Phone numbers
+  are tap-to-call.
+
+One difference from FR-106-25: step 3 of the four steps has Copy, Open in email and Share, while **sent** or **draft** is
+still chosen on step 4, with the date.
+
+## 115.0.0 — The plan as one map (being built)
+
+## 115.0.0 — The plan as one map (built; Khmer review and UAT to do)
+
+Implements [BRD 115.0.0](BRD%20Sprint%202/BRD_VMS_v115.md) with option A of D-115-1 to D-115-6. No migration, no new library.
+
+**Phase 2, moving:**
+
+- **Move to…** stands in ⋮ of every goal, step and task, on every screen, on the map and on the record. A goal goes to
+  another dream. The list has a search field and shows this dream first; archived and completed places are not offered.
+- The moved item goes to the **end** of its new parent. The message names the place, says what changed with it (a "starts
+  after" link, a later date, a percentage that moved by 10 points or more), and has **Undo** and **Show**.
+- **Dragging** changes the order only. A row that cannot take the item does not say it can, and letting go there says how to
+  move it. A new order has **Undo**. While a filter or Find is on, a drag says why it is off.
+- **Corrected:** dragging a row over one of another kind with the same number could move a third row nobody touched.
+- The steps on the page of a goal stand in the order of the plan, with number and target date; tasks show their due date.
+- **Change of behaviour in the API:** `PUT /api/tasks/{id}` with another `stepId`, and `PUT /api/goals/{id}` with another
+  `dreamId`, put the item at the end of the new parent. Before, it kept its old place number. New calls:
+  `POST /api/v1/plan-moves` and `/undo`. `move_item` of the Claude connector places at the end too.
+
+**Phase 3, going through the plan:**
+
+- A goal, step or task has **Previous** and **Next** among its brothers, with its place: "Task 2 of 4". In the drawer the next
+  record takes the place of this one without reading the plan again; the focus goes to its title.
+- **Show on the map** on every goal, step and task opens the map of its dream at that row and marks it. The address can be shared.
+- Text typed in a field of a record and not saved is kept in the tab, and offered when the record is open again.
+- The drawer of an obstacle links to the task or step it stands on, its goal and its dream.
+- The obstacles of a task show once on its page, not twice.
+- FR-115-14 is not built as written: a dream in the path opens its edit window, as decided later in V121 (D-121-4).
+
+**Phase 4, percentages that explain themselves:**
+
+- A worked-out percentage on the map, the record and the overview of dreams is a button: **How is this worked out?** Its
+  window says the rule in one sentence, lists what counts with links, marks a goal or step with nothing under it (with **Add
+  a step**), and says when archived items do not count. Where rounding matters, it shows the exact value.
+- A typed percentage is marked **Typed** and shows both numbers, "Typed by you: 80%. Worked out from its steps: 45%.", with
+  **Use 45%**. The buttons **Custom** and **Auto** are gone; the one to type a value is **Type my own**.
+- In a row of the map **Use 45%** stands in the window behind **Typed**, as the column is too narrow for it.
+- **Corrected:** with **Show archived** on, the overview counted archived goals in the percentage of a dream.
+
+---
+
+## 128.0.0 — A Roadmap tab on the Vision Map (built; Khmer review and UAT to do)
+
+Implements [BRD 128.0.0](BRD%20Sprint%202/BRD_VMS_v128.md). No migration, API or new library.
+
+- **Vision Map → Roadmap** draws one dream from top to bottom: its goals down the middle, the steps of each beside it.
+- Each box shows its status and progress and opens its record. A step shows its tasks when opened.
+- One step is marked **Next**: the first that is not finished, Blocked or Paused and is not waiting for another step.
+- On a phone it is one column. New Khmer texts are in [km-review-v128.csv](km-review-v128.csv).
+
+---
+
+## 114.0.0 — Signing in, your language, and connecting Claude (built; Khmer review and UAT to do)
+
+Implements [BRD 114.0.0](BRD%20Sprint%202/BRD_VMS_v114.md) with option A of D-114-1 to D-114-6. No migration, no new library.
+
+**Phase 2: your language from the first page**
+
+- **English** and **ខ្មែរ** stand on every page before sign-in and on Allow Claude. A press changes the page at once and keeps
+  what is typed, except passwords and codes.
+- A first visit opens in Khmer when the browser prefers Khmer to English. This guess is never saved.
+- After sign-in the language of your account counts, on every device. A press on the switch since the last sign-out comes
+  first and is saved. An account without a language gets the one in use.
+- Messages of the server are in Khmer on these pages. A message without a Khmer text shows a Khmer sentence with the English
+  below it. Without a connection every page says that Vision Map cannot be reached.
+- The texts and dates after sign-in that stayed English are in Khmer: Report an issue, the guided forms, dream, step and task
+  dialogs, the partner page, messages, the change times and others.
+- **Emails.** Reset your password, the two-step code, the security notice and the account notices come in the language of the
+  account. An admin chooses English, Khmer or both for an invitation; both at first.
+- **Two checks in CI.** `oneLanguage.test.ts` reads every page for people who are not admins; `serverMessages.test.ts` compares
+  the messages of the server with the Khmer texts.
+
+**Phase 3: signing in, signing up and coming back**
+
+- Create account, New password and Invitation show the **rules for a password** before typing. Both fields have the eye, and a
+  difference shows at the second field.
+- The **join code** says where to get one, or that it came with the link.
+- A **reset link** is checked when it opens. An old one shows one message and **Send a new link**, without a form. New public
+  call `POST /auth/reset-password/check`: it answers only "works" or not, does not use the link up, and allows 20 tries in 15
+  minutes from one network.
+- **Forgot password?** takes the typed address along and names the real time a link works.
+- An old **invitation** says whom to ask. **Google** errors have one text for each cause and only ways that can work.
+- The wanted page and **Remember me** stay through a cancel at Google, an ended two-step question and the other ways to sign in.
+- When VMS cannot be reached, a signed-in person is told so instead of getting the sign-in form. It tries again by itself.
+- With password sign-in off, Sign in names the ways that are really offered.
+
+**Phase 4: connecting Claude**
+
+- A **question from Claude** is not lost any more: every way to sign in leads to **Allow Claude?** while one waits in the tab,
+  also after making an account. Sign in and Create account say "Sign in to connect Claude."
+- It is used once: forgotten after an answer, when it is too old, and at sign-out. **Use another account** signs out and keeps it.
+- **Allow Claude?** shows the email address of the account. A question older than 10 minutes says what to do, with **Go to
+  Today** and **How to use VMS in Claude**. **Cancel** is now **Don't allow**; with the connector off, **Back to Claude**.
+- **Use VMS in Claude** opens with the four steps and five examples. Four topics are folded, with every text of before. Each
+  example has **Copy**; when copying is not possible, the text is marked. The page says since when Claude is connected, or that
+  the connector is off, and offers **Try again** for a part that could not be loaded.
+
+---
+
+## 113.0.0 — Plan help that does not get lost (built; Khmer review and UAT to do)
+
+Implements [BRD 113.0.0](BRD%20Sprint%202/BRD_VMS_v113.md), all phases, with option A of D-113-1 to D-113-5. Migration `V190`. No new
+library.
+
+- **Unfinished plans stay.** A draft in Build my plan is kept for 90 days after its last change, not 14. `V190` gives the
+  drafts that are there now the same time. **Build my plan** lists the plans in progress with the day they are kept until. In
+  the last 14 days it says when a draft will be deleted, with **Keep it**. **Discard draft** has **Undo**.
+- **Any dream can be planned** from Build my plan. The links of the guided set-up open the right stage, and a finished set-up
+  folds into one line.
+- **What you type stays.** Start a dream offers your words again. The message to the Assistant and its suggested changes are
+  there when you come back.
+- **One reason, in the same words.** Every page says why AI cannot help: allow it, come back tomorrow, come back next month, or
+  off. **Allow AI** works on the spot. The line can be hidden.
+- **One name.** "Dream Coach", "Plan assistant", "Page assistant" and "Ask the coach" are now **Assistant**. The search still
+  finds "Dream Coach". The guide is **Start a dream**. The consent text is unchanged.
+- **Requests only on a press.** Streamline no longer asks AI by itself. Buttons say what they use, and one line says how many
+  requests are left. **Suggest steps for all goals** shows how far it is, can be cancelled and stops at the first error.
+- **A failure says so.** AI errors say that nothing in your plan changed, with **Try again**. Lists that could not load say so,
+  and trying again does not reload the app. **Not now** in Streamline has **Undo**. Deleting a conversation asks in the app's
+  own window, in your language.
+- **API:** `POST …/drafts/{dreamId}/keep`, `POST …/drafts/{dreamId}/restore` and
+  `POST /api/streamline-reviews/candidate-dismissals/undo` are new, and
+  `GET /api/ai/plan/drafts` of V111 has `expiresAt`. Nothing was removed.
+- Khmer drafts are in [km-review-v113.csv](km-review-v113.csv); the acceptance test is in [UAT_V113.md](UAT_V113.md).
+
+---
+
+## 111.0.0 — Your day and your week (built; Khmer review and UAT to do)
+
+Implements [BRD 111.0.0](BRD%20Sprint%202/BRD_VMS_v111.md), all phases, with option A of D-111-1 to D-111-5. Migration
+`V189` (one time zone for each person). No new table, no new library.
+
+- **One day for each person.** The saved time zone decides which day it is on every page, in reminders, for repeating tasks,
+  in the connector and in the coach's view. **Some numbers on the Dashboard, Goals, Steps and Tasks change with this
+  release:** they counted late and due items by the server's day, and now count them by yours, as Today did. No date in a
+  plan changes.
+- **The zone is saved from the browser** at the first visit, and only then. On a trip Today says "Your device is on Tokyo
+  time. Your days follow Phnom Penh." with **Use Tokyo time** and **Keep**. The zone is in the **When** part of Reminders,
+  with the time there and a list with search. Saving another reminder setting no longer changes it.
+- **Today shows the week.** What is planned for this week stands first in **Coming up**, marked **Planned this week**, and
+  comes after late and due work in Plan my day. **Plan for this week** and **Take out of this week** are in each row's menu.
+- **Coming days.** The week strip shows how much is due on each coming day; a press opens that day with its hours. **Move
+  some** says how full Tomorrow and Next week are and has **Pick a day**. A day off is named, and too full is said in words.
+- **This week's plan is planned on the page.** **Add to this week** takes several tasks and steps at once; a row has **Take
+  out of this week** and **Next week**. Steps are rows. The top line compares the planned hours with your hours a week. What
+  was planned last week and is not done is offered once. Every change has Undo.
+- **Nothing half done is lost.** Build my plan lists **Plans in progress**. The Dream Coach's first page, every answer of Close
+  the day and the picks of Plan my day are kept in the tab and offered again.
+
+---
+
+## 126.1.0 — The sidebar shrinks to icons (built; Khmer review and UAT to do)
+
+Implements [BRD 126.1.0](BRD%20Sprint%202/BRD_VMS_v126.1.md). Migration `V188`.
+
+- **Corrects 126.0.0.** The header button no longer removes the sidebar. It switches between the full sidebar and its
+  icons (**Collapse to icons**, **Expand sidebar**), and `[` does the same.
+- **Saved to your account.** Until you press it, the earlier choice on the device applies, then the screen's width.
+- The separate button at the foot of the sidebar is gone.
+
+---
+
+## Unreleased — Spread the work is faster
+
+**Spread the work** on a plan draft counts the working days of the same dates once instead of for every move, about four
+times faster on a 100-item plan, with the same dates as before. Its speed test (NFR-76-01) keeps its limit of one second.
+
+## Unreleased — The Blocked label is rose
+
+The small **Blocked** label on the Vision Map tree and Timeline is rose, like a blocked bar and the Blocked status chip.
+It was amber, the colour of Waiting. The **blocked** count above the Goals, Steps and Tasks lists is rose too.
+
+## Unreleased — A completed step or goal opens again
+
+**Unfinished work no longer hides under a completed step** (rule 11, the other way round). When an unfinished task is added
+to a Completed step, moved into it, made by a repeat, or a done task under it is opened again, the step goes back to In
+progress. Its goal does too when it had no other open step. A step or goal that was completed on purpose while other work
+was open stays Completed, and so does what an imported workbook says is Completed. Undo puts the earlier status back.
+**The same for goals:** an unfinished step that is added, moved in or opened again puts a Completed goal back to In progress.
+No migration.
+
+---
+
+## 110.0.0 — Looking back and sharing (built; Khmer review and UAT to do)
+
+Implements [BRD 110.0.0](BRD%20Sprint%202/BRD_VMS_v110.md), all phases, with option A of D-110-1 to D-110-6. No migration, no new
+library. What V108 and V125 had already built (the check, the button and Undo of an import, the closing screen of a review)
+stays as it is.
+
+- **Links open what they name.** Start review on Today opens the weekly review. A lesson in Insights opens its own review or
+  obstacle. When that is gone, the list says so.
+- **Reviews.** The button of a summary names the week or month shown and writes, continues or opens its review, so that a week
+  does not get two by chance. Next week and Next month stop at the present one. Unsaved text in a review is offered again.
+  Save and finish later says where to go on.
+- **Past reviews, Insights and Reports** have the search, filters and memory of every other list. A review is Finished,
+  Unfinished or Archived.
+- **A shared report** says why it does not open and offers **Try again**. It opens in the language of the report; the reader can
+  choose English or Khmer. "Read only · this link works until …" stands at the top.
+- **Share and download** is one tab of a saved report, in place of Export and Sharing: files, links, coach and history. The
+  sections and the language chosen count for every file. A report in progress gives a draft copy.
+- **Share links.** The window with a new link waits until it was copied, a failed copy is said, and Stop asks first.
+- **Import / Export.** Errors stand in their own card with **Try again**; the page says what a file does not hold.
+- **Dates and states in words** on these pages, days by the person's own calendar, and one solid button on each report tab.
+
+**Different from the BRD:** review links open the reading page of V108, not the form. "Leave out" and "Add them again" of V108
+take the place of FR-110-07 and FR-110-08. The API has one new optional parameter, `language` on a shared report. Choosing a
+language loads the shared page again; the first opening in the report's language counts as one view.
+
+---
+
 ## 127.0.0 — Light theme for new accounts (built; UAT to do)
 
 Implements [BRD 127.0.0](BRD%20Sprint%202/BRD_VMS_v127.md). Migration `V187`.
@@ -96,6 +474,31 @@ Implements [BRD 126.0.0](BRD%20Sprint%202/BRD_VMS_v126.md), with option A of D-1
   That choice stays on the device, as before.
 - **Keyboard:** `[` shows or hides the sidebar.
 - **Phone:** no change.
+
+## Unreleased — BRD 112, move together
+
+Phase 3 of [BRD V112](BRD%20Sprint%202/BRD_VMS_v112.md). No migration.
+
+- **One window "Move dates"** (FR-112-08 to FR-112-15), from a row on Today, Catch up, Date problems, the record window,
+  the dream page and the Timeline row menu. It says what moves before anything is saved, names a date that does not fit
+  with ways on, saves all or nothing, and offers one Undo that never overwrites a newer date. Finished items stay.
+- **A whole dream can be moved**, also on a phone and a tablet.
+- **Catch up starts with your goals** (FR-112-17 to FR-112-21): move a goal's late items together, sort them one by
+  one, or skip. "Lots of late items?" on Today opens it (FR-112-16).
+- **Claude's `shift_dates` follows the same rules**: finished items now keep their dates, and an earlier move saves
+  children first.
+- **A move of a late step counts as one delay**, and Undo takes it back (BR-112-6).
+
+## Unreleased — BRD 112, Undo after a date
+
+**A new date can be taken back** (FR-112-07): after a date is saved in the record window, or for a slipping step,
+**Undo** is offered for 10 seconds, as on the Timeline. With this, phase 2 of BRD V112 is built.
+
+## Unreleased — BRD 112, dates
+
+- **A typed date is saved as typed** (FR-112-06, FR-112-07): the record window saves when the field is left or Enter is
+  pressed, a calendar choice at once. Escape brings back the old date. A year before 2000 or after 2100 is not sent.
+- **Undo after a move brings back all dates** (FR-112-05), also when a task was already due after its step.
 
 ## Unreleased — BRD 112, Catch up only
 
@@ -294,6 +697,12 @@ Implements [BRD 120](BRD%20Sprint%202/BRD_VMS_v120.md). No migration, no API cha
 
 - **Render:** an empty PostgreSQL 18 database in Singapore, `vision-mapping-db-sg`, is added to `render.yaml`. Nothing uses
   it yet; the live site still runs in Oregon. Steps, checks and the way back: [MOVE_TO_SINGAPORE.md](MOVE_TO_SINGAPORE.md).
+- **Phase 2:** a second backend in Singapore, `vision-mapping-backend-sg`, on a practice copy of the data, without a cache.
+  The site may talk to both backends (`Content-Security-Policy`), and still uses the one in Oregon.
+- **Phase 3 (27 Dec 2026):** the site uses the backend in Singapore. A simple request took 0.11 to 0.13 s there, against 0.26 to
+  0.29 s in Oregon. The Claude connector must be connected again, at `https://vision-mapping-backend-sg.onrender.com/mcp`.
+- **Cache:** the free cache moved to Singapore too (`vision-mapping-cache-sg`).
+- **Oregon is removed** from `render.yaml`, and the site no longer talks to the old address.
 
 ## 102.4.0 — Hidden dream cards on the Vision Map (built; UAT to do)
 

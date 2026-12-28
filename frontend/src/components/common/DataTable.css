@@ -40,12 +40,14 @@
     height: 140px;
   }
 
-  .bulk-actions-bar--phone button {
-    min-height: 44px;
-  }
-
   body:has(.bulk-actions-bar--phone) .toast-stack {
     bottom: calc(200px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (pointer: coarse), (max-width: 599.95px) {
+  .bulk-actions-bar--phone button {
+    min-height: 44px;
   }
 }
 

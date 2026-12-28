@@ -56,7 +56,7 @@ function PrintedGoals({ rows, columns }: Readonly<{ rows: GoalRow[]; columns: Da
       <thead><tr>{columns.map((column) => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={row.id}>{columns.map((column) => <td key={column.key}>{column.render(row)}</td>)}</tr>
+          <tr key={row.id}>{columns.map((column) => <td key={column.key}>{column.render(row, { moveActions: [] })}</td>)}</tr>
         ))}
       </tbody>
     </table>

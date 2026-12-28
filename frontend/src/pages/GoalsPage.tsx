@@ -28,7 +28,8 @@ import { usePhoneSelect } from '../hooks/usePhoneSelect';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
-import { DataTable, type DataTableColumn, type PhoneCardTools } from '../components/common/DataTable';
+import { DataTable, type DataTableColumn, type RowTools } from '../components/common/DataTable';
+import { bySortOrder, orderWithin, saveMove, type Reordered } from '../utils/reorder';
 import { PhoneCard } from '../components/common/PhoneCard';
 import { StatusMenuButton } from '../components/common/StatusMenuButton';
 import { useRowChange, type RowChangeConfig } from '../hooks/useRowChange';
@@ -72,7 +73,7 @@ import { priorityRank, workStatusRank, letterRankFilterOptions } from '../utils/
 import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
-import { fieldFailure } from '../utils/formErrors';
+import { failureText, fieldFailure } from '../utils/formErrors';
 import { ICON_SIZE } from '../design/sizes';
 
 const statusOptions: { value: WorkStatus; label: string }[] = [
@@ -243,30 +244,22 @@ export function GoalsPage() {
   // are the dragged goal's own dream's non-archived goals, ordered by
   // current position. Dropping onto a goal from a different dream is a
   // no-op — reordering only makes sense within the same parent.
-  async function handleReorderGoals(draggedId: number, targetId: number) {
-    const dragged = crud.items.find((item) => item.id === draggedId);
-    const target = crud.items.find((item) => item.id === targetId);
-    if (!token || !dragged || !target || dragged.dreamId !== target.dreamId) {
-      return;
+  const order = orderWithin(crud.items, (goal) => goal.dreamId, bySortOrder);
+  async function handleReorderGoals(draggedId: number, targetId: number): Promise<Reordered | false> {
+    const parentId = crud.items.find((item) => item.id === draggedId)?.dreamId;
+    if (!token || parentId === undefined) {
+      return false;
     }
-    const orderedIds = crud.items
-      .filter((item) => item.dreamId === dragged.dreamId && !item.archived)
-      .sort((a, b) => (a.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.sortOrder ?? Number.MAX_SAFE_INTEGER) || a.id - b.id)
-      .map((item) => item.id);
-    const fromIndex = orderedIds.indexOf(draggedId);
-    const toIndex = orderedIds.indexOf(targetId);
-    if (fromIndex === -1 || toIndex === -1) {
-      return;
-    }
-    const nextOrder = [...orderedIds];
-    nextOrder.splice(fromIndex, 1);
-    nextOrder.splice(toIndex, 0, draggedId);
-    try {
-      await reorderGoals(token, dragged.dreamId, nextOrder);
-      await crud.reload();
-    } catch (reorderError) {
-      crud.setError(reorderError instanceof Error ? reorderError.message : tr('Unable to reorder goals.'));
-    }
+    return saveMove(order.siblings(draggedId), draggedId, targetId, async (ids) => {
+      try {
+        await reorderGoals(token, parentId, ids);
+        await crud.reload();
+        return true;
+      } catch (reorderError) {
+        crud.setError(reorderError instanceof Error ? reorderError.message : tr('Unable to reorder goals.'));
+        return false;
+      }
+    });
   }
 
   const filteredGoals = crud.items.filter((goal) => {
@@ -339,9 +332,9 @@ export function GoalsPage() {
     }
   }
 
-  async function handleQuickAdd(title: string) {
+  async function handleQuickAdd(title: string, _dueDate: string | undefined, saveNumber: string) {
     if (!token || !quickAddParentId) {
-      return;
+      return false;
     }
     try {
       await createGoal(token, {
@@ -352,10 +345,12 @@ export function GoalsPage() {
         status: 'NOT_STARTED',
         moonshot: false,
         scheduleMode: 'BOTTOM_UP',
-      });
+      }, saveNumber);
       await crud.reload();
+      return true;
     } catch (addError) {
-      crud.setError(addError instanceof Error ? addError.message : tr('Unable to add goal.'));
+      crud.setError(failureText(addError, tr('Unable to add goal.')));
+      return false;
     }
   }
 
@@ -421,7 +416,7 @@ export function GoalsPage() {
   }
 
   /** V86 (FR-86-01 to FR-86-05): the goal's phone card. */
-  function goalMobileCard(goal: Goal, tools: PhoneCardTools) {
+  function goalMobileCard(goal: Goal, tools: RowTools) {
     const done = goal.status === 'COMPLETED';
     return (
       <PhoneCard
@@ -429,7 +424,7 @@ export function GoalsPage() {
         done={done}
         onOpen={() => recordDrawer.open(goal.id)}
         path={goalCrumbs(goal).slice(1).map((crumb) => crumb.label).join(' › ')}
-        menu={renderGoalActions(goal, goal.archived ? [] : tools.moveActions)}
+        menu={renderGoalActions(goal, tools.moveActions)}
         status={goal.archived ? <StatusBadge status={goal.status} /> : (
           <PhoneStatusChip value={goal.status} dreamRow={false} title={goal.title}
             onOpen={() => statusSheet.open({ title: goal.title, value: goal.status, dreamRow: false }, { onStatus: (next) => void handleMove(goal, next as WorkStatus) })} />
@@ -555,7 +550,7 @@ export function GoalsPage() {
       key: 'actions',
       label: tr('Action'),
       className: 'row-actions',
-      render: (goal) => renderGoalActions(goal),
+      render: (goal, tools) => renderGoalActions(goal, tools.moveActions),
     },
   ];
   const hiddenColumns = useHiddenColumns('goals', columns);
@@ -614,7 +609,7 @@ export function GoalsPage() {
           chips={[
             { key: 'total', label: crud.items.length === 1 ? 'goal' : 'goals', count: crud.items.length },
             { key: 'overdue', label: 'overdue', count: crud.items.filter((goal) => isOverdue(goal.targetDate, goal.status)).length, tone: 'critical', active: Boolean(filterOverdueOnly), onClick: () => list.toggleFilter('overdue') },
-            { key: 'blocked', label: 'blocked', count: crud.items.filter((goal) => goal.status === 'BLOCKED').length, tone: 'warning', active: filterStatus === 'BLOCKED', onClick: () => list.toggleFilter('status', 'BLOCKED') },
+            { key: 'blocked', label: 'blocked', count: crud.items.filter((goal) => goal.status === 'BLOCKED').length, tone: 'blocked', active: filterStatus === 'BLOCKED', onClick: () => list.toggleFilter('status', 'BLOCKED') },
             { key: 'completed', label: 'completed', count: crud.items.filter((goal) => goal.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => list.toggleFilter('status', 'COMPLETED') },
           ]}
         />
@@ -623,7 +618,7 @@ export function GoalsPage() {
       <CrudModalForm
         editing={crud.editingId !== null}
         createLabel={tr('Create goal')}
-        editTitle="Edit Goal"
+        editTitle={tr('Edit Goal')}
         form={crud.form}
         autoOpenCreate={autoOpenCreate}
         creating={createOpen && parents !== 'loading' && !parentFirst.missing}
@@ -698,6 +693,7 @@ export function GoalsPage() {
       {nothingYet && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       {crud.items.length > 0 && viewMode === 'board' && (
         <StatusBoard
+          movesHaveMessage
           boardKey="goals"
           items={filteredGoals}
           columns={statusOptions}
@@ -748,7 +744,7 @@ export function GoalsPage() {
             emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : tr('No goals match these filters.')}
             defaultSortKey="position"
             defaultSortDirection="asc"
-            reorder={{ columnKey: 'position', onReorder: (draggedId, targetId) => void handleReorderGoals(draggedId, targetId) }}
+            reorder={{ columnKey: 'position', onReorder: handleReorderGoals, canDrag: order.canDrag, canDrop: order.canDrop }}
             address={list.table}
             rowNote={(goal) => noteLine(goal.id)}
             rowClassName={(goal) => (goal.archived ? 'row-archived' : isOverdue(goal.targetDate, goal.status) ? 'row-overdue' : '')}

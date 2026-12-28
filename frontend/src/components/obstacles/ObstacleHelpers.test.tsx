@@ -286,7 +286,7 @@ describe('Obstacle helper picker (V38)', () => {
     // V38.12: a new person is added as a partner too unless the box is cleared.
     expect(createHelper).toHaveBeenCalledWith('token', {
       category: 'KNOWLEDGE', kind: 'PERSON', name: 'Statistics course', partnerId: null, alsoAddAsPartner: true,
-    });
+    }, expect.any(String));
     expect(await screen.findByTestId('value')).toHaveTextContent('30:TO_ASK');
   });
 

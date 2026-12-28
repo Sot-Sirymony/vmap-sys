@@ -9,7 +9,7 @@ import { createVisionArea, listVisionAreas, updateVisionArea } from '../api/visi
 import type { AiStatus, Dream, VisionArea } from '../types/vision';
 import { DreamCoachStartPage } from './DreamCoachStartPage';
 
-vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ token: 'token', user: { fullName: 'Ana' } }) }));
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ token: 'token', user: { id: 3, fullName: 'Ana' } }) }));
 vi.mock('../api/aiApi', () => ({ getAiStatus: vi.fn() }));
 vi.mock('../api/aiPlanApi', () => ({ dreamIntake: vi.fn(), suggestVisionStatement: vi.fn(), ratePlanAnswer: vi.fn() }));
 vi.mock('../api/dreamApi', () => ({ createDream: vi.fn() }));
@@ -43,6 +43,7 @@ function renderPage(path = '/plan/new') {
 describe('DreamCoachStartPage (V31 v1 step 1)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    sessionStorage.clear();
     vi.mocked(createDream).mockResolvedValue({ id: 9 } as Dream);
   });
 
@@ -84,7 +85,7 @@ describe('DreamCoachStartPage (V31 v1 step 1)', () => {
       name: 'Career', visionStatement: 'My research changes how clinics use data.' }));
     expect(createDream).toHaveBeenCalledWith('token', expect.objectContaining({
       visionAreaId: 3, title: 'Become an AI-assisted researcher', description: 'Get better at research with AI', whyImportant: 'Better care',
-      successDefinition: 'My mentor accepts my concept note', targetDate: '2027-06-30', status: 'IDEA', priority: 'MEDIUM' }));
+      successDefinition: 'My mentor accepts my concept note', targetDate: '2027-06-30', status: 'IDEA', priority: 'MEDIUM' }), expect.any(String));
   });
 
   it('works without AI: a starter area, the details filled in by hand, and the new area saved first', async () => {
@@ -100,7 +101,7 @@ describe('DreamCoachStartPage (V31 v1 step 1)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
 
     // V99 (FR-99-17): the fields at once, and one button that saves.
-    expect(screen.getAllByText('AI suggestions are off.')).toHaveLength(1);
+    expect(screen.getAllByText('AI can suggest here if you allow it.')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Help me make it clear' })).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: /in your own words/ })).not.toBeInTheDocument();
     const save = screen.getByRole('button', { name: 'Save my dream and plan' });
@@ -110,8 +111,8 @@ describe('DreamCoachStartPage (V31 v1 step 1)', () => {
     await userEvent.click(save);
 
     expect(await screen.findByText(/Builder \/dreams\/9\/build/)).toBeInTheDocument();
-    expect(createVisionArea).toHaveBeenCalledWith('token', { name: 'Health', visionStatement: undefined, priority: 'MEDIUM', status: 'ACTIVE' });
-    expect(createDream).toHaveBeenCalledWith('token', expect.objectContaining({ visionAreaId: 7, title: 'Run a half marathon', status: 'IDEA' }));
+    expect(createVisionArea).toHaveBeenCalledWith('token', { name: 'Health', visionStatement: undefined, priority: 'MEDIUM', status: 'ACTIVE' }, expect.any(String));
+    expect(createDream).toHaveBeenCalledWith('token', expect.objectContaining({ visionAreaId: 7, title: 'Run a half marathon', status: 'IDEA' }), expect.any(String));
   });
 
   it('keeps the area made by a failed attempt, so trying again makes no second one', async () => {
@@ -142,7 +143,7 @@ describe('DreamCoachStartPage (V31 v1 step 1)', () => {
     await userEvent.type(screen.getByRole('textbox', { name: /in your own words/ }), 'Teach a class');
     await userEvent.click(screen.getByRole('button', { name: 'Fill in the details myself' }));
     expect(screen.getByText('After that, the form you wanted opens.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'This is right, save it and plan' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save my dream and plan' }));
     expect(await screen.findByText('Elsewhere /goals?create=goal&then=step')).toBeInTheDocument();
   });
 
@@ -154,5 +155,21 @@ describe('DreamCoachStartPage (V31 v1 step 1)', () => {
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled());
     await userEvent.click(screen.getByRole('button', { name: 'Use the form instead' }));
     expect(await screen.findByText('Elsewhere /dreams?create=dream&form=1&parent=3')).toBeInTheDocument();
+  });
+
+  it('keeps what was typed when the page is left, and offers it again (V113 FR-113-08)', async () => {
+    vi.mocked(getAiStatus).mockResolvedValue({ ...ready, available: false, reason: 'OFF' });
+    vi.mocked(listVisionAreas).mockResolvedValue([career]);
+    const first = renderPage('/plan/new?areaId=3');
+    await screen.findByRole('combobox', { name: 'Vision area' });
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Dream' }), 'Run a half marathon');
+    await vi.waitFor(() => expect(JSON.stringify({ ...localStorage, ...sessionStorage })).toContain('half marathon'), { timeout: 2500 });
+    first.unmount();
+
+    renderPage('/plan/new');
+    await userEvent.click(await screen.findByRole('button', { name: /Restore/ }));
+    expect(await screen.findByDisplayValue('Run a half marathon')).toBeInTheDocument();
+    expect(createDream).not.toHaveBeenCalled();
   });
 });

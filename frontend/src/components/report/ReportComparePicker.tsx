@@ -2,7 +2,7 @@ import type { ReportFilter } from '../../api/reportApi';
 import type { SavedReport } from '../../types/vision';
 import { Select } from '../common/Select';
 import { tr } from '../../i18n/translate';
-import { reportDate } from '../../utils/managementReport';
+import { reportDay } from '../../utils/managementReport';
 
 /** RM-FR-32: only final reports on the same scope can be compared with. */
 export function comparableReports(reports: SavedReport[], filter: ReportFilter, excludeId?: number) {
@@ -33,7 +33,7 @@ export function ReportComparePicker({ reports, value, onChange, emptyLabel }: Re
         <option value="">{reports.length === 0 ? tr('No final report on this scope yet') : emptyLabel}</option>
         {reports.map((report) => (
           <option key={report.id} value={report.id}>
-            {`${report.name} (${report.code}${report.finalizedAt ? `, ${reportDate(report.finalizedAt.slice(0, 10))}` : ''})`}
+            {`${report.name} (${report.code}${report.finalizedAt ? `, ${reportDay(report.finalizedAt)}` : ''})`}
           </option>
         ))}
       </Select>

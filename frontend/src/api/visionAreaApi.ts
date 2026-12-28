@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import { createOnce } from './createOnce';
 import type { ArchiveImpact } from '../types/vision';
 import type { LifecycleStatus, VisionArea, VisionAreaRequest } from '../types/vision';
 
@@ -6,12 +7,8 @@ export function listVisionAreas(token: string, includeArchived = false) {
   return apiClient<VisionArea[]>(`/vision-areas?includeArchived=${includeArchived}`, { token });
 }
 
-export function createVisionArea(token: string, request: VisionAreaRequest) {
-  return apiClient<VisionArea>('/vision-areas', {
-    method: 'POST',
-    token,
-    body: JSON.stringify(request),
-  });
+export function createVisionArea(token: string, request: VisionAreaRequest, saveNumber?: string) {
+  return createOnce<VisionArea>('/vision-areas', token, request, saveNumber);
 }
 
 export function updateVisionArea(token: string, id: number, request: VisionAreaRequest) {

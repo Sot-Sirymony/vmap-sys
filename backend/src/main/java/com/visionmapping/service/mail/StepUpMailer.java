@@ -93,7 +93,7 @@ public class StepUpMailer {
      *
      * @throws MailException when the mail server refuses or times out
      */
-    public void sendSignInCode(String to, String code, long minutes) {
+    public void sendSignInCode(String to, String code, long minutes, boolean khmer) {
         Delivery delivery = delivery();
         if (delivery == Delivery.LOG) {
             log.warn("No SMTP server configured — no email was sent. Sign-in code for {}: {} (valid {} minutes)",
@@ -103,7 +103,18 @@ public class StepUpMailer {
         if (delivery == Delivery.NONE) {
             return;
         }
-        send(to, "Your Vision Map sign-in code: " + code, """
+        // V114 (FR-114-15): in the language of the account.
+        send(to, khmer ? "លេខកូដចូល Vision Map របស់អ្នក៖ " + code : "Your Vision Map sign-in code: " + code, (khmer ? """
+                សួស្តី
+
+                លេខកូដរបស់អ្នក ដើម្បីបញ្ចប់ការចូលប្រើ គឺ៖
+
+                %s
+
+                វាដំណើរការរយៈពេល %d នាទី ហើយប្រើបានតែម្តងប៉ុណ្ណោះ។
+
+                ប្រសិនបើអ្នកមិនទើបតែចូលប្រើទេ មាននរណាម្នាក់ដឹងពាក្យសម្ងាត់របស់អ្នក។ កុំចែករំលែកលេខកូដនេះ ហើយប្តូរពាក្យសម្ងាត់របស់អ្នកភ្លាមៗ។
+                """ : """
                 Hello,
 
                 Your code to finish signing in is:
@@ -113,7 +124,7 @@ public class StepUpMailer {
                 It works for %d minutes and only once.
 
                 If you did not just sign in, someone knows your password. Do not share this code; change your password now.
-                """.formatted(code, minutes));
+                """).formatted(code, minutes));
     }
 
     /**

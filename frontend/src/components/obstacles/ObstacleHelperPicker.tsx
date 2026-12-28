@@ -24,6 +24,8 @@ import { communicationStatusLabels } from '../../utils/enumLabels';
 import { Button } from '../common/Button';
 import { HelperActionDialog, HelperActionSummary, actionIsOpen } from './HelperAction';
 import { ICON_SIZE } from '../../design/sizes';
+import { useSaveNumber } from '../../hooks/useSaveNumber';
+import { failureText } from '../../utils/formErrors';
 
 /** BR-38-1: the most helpers one obstacle can have. */
 export const MAX_HELPERS = 10;
@@ -124,7 +126,10 @@ export function ObstacleHelperPicker({
     onChange(value.map((link) => (link.helperId === helperId ? { ...link, ...change } : link)));
   }
 
+  const saveNumber = useSaveNumber();
+
   function openNew() {
+    saveNumber.renew();
     setNewName('');
     setNewKind(DEFAULT_KIND[obstacleType]);
     setNewPartnerId('');
@@ -144,13 +149,13 @@ export function ObstacleHelperPicker({
         category: obstacleType, kind: newKind, name: newName.trim(),
         partnerId: person && newPartnerId ? Number(newPartnerId) : null,
         alsoAddAsPartner: person && !newPartnerId && newAlsoPartner,
-      });
+      }, saveNumber.of());
       onHelperCreated(created);
       setLinkedNote(created.partnerMatched ? tr('Linked to your partner {name}.', { name: created.partnerName ?? created.name }) : '');
       onChange([...value, linkFor(created)]);
       setAdding(false);
     } catch (saveError) {
-      setError(saveError instanceof Error ? tr(saveError.message) : tr('Unable to save the helper.'));
+      setError(failureText(saveError, tr('Unable to save the helper.')));
     }
   }
 

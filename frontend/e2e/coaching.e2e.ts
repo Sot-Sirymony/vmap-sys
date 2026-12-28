@@ -39,7 +39,7 @@ test('admin, coach and participant run a cohort end to end', async ({ browser })
     // A participant registers with the code from a link.
     const page = await newPage();
     await page.goto(`/register?code=${code}`);
-    await expect(page.getByLabel('Cohort join code (optional)')).toHaveValue(code);
+    await expect(page.getByLabel('Join code from your link')).toHaveValue(code);
     await page.getByLabel('Full name').fill('Pat Participant');
     await page.getByLabel('Email', { exact: true }).fill(participantEmail);
     await page.locator('input[name=password]').fill('Steady-Harbor-Lamp-42');
@@ -93,7 +93,7 @@ test('admin, coach and participant run a cohort end to end', async ({ browser })
     await expectNoAccessibilityViolations(coachPage);
 
     // Khmer on a phone.
-    await coachPage.evaluate(() => localStorage.setItem('vms.language', 'km'));
+    await coachPage.evaluate(() => { localStorage.setItem('vms.language', 'km'); localStorage.setItem('vms.languagePending', '1'); });
     await coachPage.setViewportSize({ width: 390, height: 844 });
     await coachPage.goto('/coach');
     await settle(coachPage);

@@ -11,6 +11,7 @@ import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.Review;
 import com.visionmapping.entity.TaskItem;
 import com.visionmapping.entity.VisionStep;
+import com.visionmapping.entity.enums.DreamStatus;
 import com.visionmapping.entity.enums.ReviewType;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.exception.BusinessRuleException;
@@ -25,7 +26,6 @@ import com.visionmapping.repository.VisionStepRepository;
 import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.EntityLookup;
 import java.time.Clock;
-import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -69,16 +69,16 @@ public class DailyPlanService {
     private final ReviewRhythmService reviewRhythms;
     private final DreamReviewRhythmRepository rhythmRepository;
     private final DreamRepository dreamRepository;
-    private final Clock clock;
+    private final Clock personClock;
 
     public DailyPlanResponse planFor(LocalDate date) {
         return planFor(date, null);
     }
 
     /**
-     * V52 (FR-52-22): {@code timeZone} is the browser's zone, so "Done today"
-     * covers the user's own calendar day. Without it (or when it is not a
-     * known zone) the reminder zone is used, then the server's.
+     * V111 (BR-111-1): the person's saved zone decides what "Done today" covers.
+     * {@code timeZone} is what clients before V111 send (V52, FR-52-22); they
+     * keep their answer.
      */
     public DailyPlanResponse planFor(LocalDate date, @Nullable String timeZone) {
         Long userId = lookup.userId();
@@ -93,12 +93,13 @@ public class DailyPlanService {
         TodayInMotion.Day day = inMotion.build(lookup.currentUser(), date, zone);
         return new DailyPlanResponse(date, items, attitude, habitService.listHabits(date, ArchiveFilter.ACTIVE_ONLY),
                 weeklyReviewDueFor(userId, date), lastWeeklyReview,
-                visionStepRepository.countByUser_IdAndArchivedFalseAndTargetDateIsNull(userId),
+                visionStepRepository.countOpenWithoutDate(userId),
                 streamlineReminders.dueFor(userId, date),
                 day.late(), day.dueToday(), doneOn(userId, date, zone), nextDue(userId, date),
                 dailyReviewId(userId, date), day.groups(), day.load(), day.week(), day.focusPlanned(), day.yesterdayFocus(),
                 daysSinceActivity(zone, date), planned.map(reviewLinks::topItemsOf).orElse(List.of()),
-                planned.map(Review::getNextWeekFocus).orElse(null));
+                planned.map(Review::getNextWeekFocus).orElse(null), day.dayHours(), day.comingDays(),
+                dreamRepository.countByUser_IdAndArchivedFalseAndStatus(userId, DreamStatus.PAUSED));
     }
 
     /**
@@ -178,20 +179,15 @@ public class DailyPlanService {
     }
 
     private ZoneId zoneFor(@Nullable String timeZone) {
-        String chosen = timeZone != null && !timeZone.isBlank() ? timeZone : lookup.currentUser().getReminderTimeZone();
-        if (chosen != null) {
-            try {
-                return ZoneId.of(chosen);
-            } catch (DateTimeException unknown) {
-                // Falls through to the server's zone.
-            }
+        if (timeZone != null && !timeZone.isBlank() && GrowthClock.isKnownZone(timeZone)) {
+            return ZoneId.of(timeZone);
         }
-        return clock.getZone();
+        return GrowthClock.zone(personClock, lookup.currentUser());
     }
 
     /** V87 (FR-87-04): the day's Focus items that are still open, in the person's order, for the morning reminder. */
     public List<Item> openFocusFor(AppUser user, LocalDate date) {
-        return inMotion.openFocus(user.getId(), date, clock.getZone());
+        return inMotion.openFocus(user.getId(), date, GrowthClock.zone(personClock, user));
     }
 
     /** Takes the user explicitly because the reminder job runs with nobody signed in. */
@@ -230,7 +226,7 @@ public class DailyPlanService {
     @Nullable
     private LocalDate firstDreamSaved(Long userId) {
         return dreamRepository.findFirstByUser_IdOrderByCreatedAtAsc(userId)
-                .map(dream -> LocalDate.ofInstant(dream.getCreatedAt(), clock.getZone()))
+                .map(dream -> LocalDate.ofInstant(dream.getCreatedAt(), GrowthClock.zone(personClock, dream.getUser())))
                 .orElse(null);
     }
 
@@ -251,14 +247,16 @@ public class DailyPlanService {
         Dream dream = step.getGoal().getDream();
         return new Item(Kind.STEP, step.getId(), step.getCode(), step.getTitle(), step.getOwner(), step.getPriority(),
                 step.getTargetDate(), step.getStatus(), isBefore(step.getTargetDate(), date), dream.getId(), dream.getTitle(),
-                step.getProgressPercent(), null);
+                step.getProgressPercent(), null, step.getPlannedWeek(), TodayInMotion.isPlanned(step.getPlannedWeek(), date),
+                step.getGoal().getId(), step.getGoal().getTitle());
     }
 
     private Item toItem(TaskItem task, LocalDate date) {
         Dream dream = task.getStep().getGoal().getDream();
         return new Item(Kind.TASK, task.getId(), task.getCode(), task.getTitle(), task.getOwner(), task.getPriority(),
                 task.getDueDate(), task.getStatus(), isBefore(task.getDueDate(), date), dream.getId(), dream.getTitle(),
-                task.getProgressPercent(), null);
+                task.getProgressPercent(), null, task.getPlannedWeek(), TodayInMotion.isPlanned(task.getPlannedWeek(), date),
+                task.getStep().getGoal().getId(), task.getStep().getGoal().getTitle());
     }
 
     /** A done step may have no date (V52 Done today); it is never late. */

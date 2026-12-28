@@ -21,6 +21,16 @@
   unicode-range: U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC;
 }
 
+/* V114 (NFR-114-05): only the word ខ្មែរ of the language switch, cut from the same font (SIL Open Font License 1.1), so
+   that an English page does not fetch all of Khmer for one word. A file, not inline: the page allows fonts from itself. */
+@font-face {
+  font-family: 'Khmer Word';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../assets/khmer-word.woff2?no-inline') format('woff2');
+}
+
 /* Khmer stacks subscript consonants below the line, so it needs about 25% more
    line height than Latin, and it must never be letter-spaced (BRD 25 §4). */
 :root:lang(km) h1,
@@ -2291,7 +2301,7 @@ button:focus-visible,
   background: var(--border-soft);
 }
 
-@media (max-width: 599.95px) {
+@media (pointer: coarse), (max-width: 599.95px) {
   .filter-chip,
   .filter-chips .MuiButton-root {
     min-height: 44px;
@@ -2602,7 +2612,6 @@ button:focus-visible,
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
-  gap: 8px;
   align-items: flex-start;
   max-width: min(440px, calc(100vw - 40px));
 }
@@ -2656,6 +2665,8 @@ button:focus-visible,
 
 .toast-message {
   flex: 1;
+  /* V115: a move says each thing that changed on its own line. */
+  white-space: pre-line;
 }
 
 .toast-close {
@@ -2688,6 +2699,27 @@ button:focus-visible,
   border: none;
   border-radius: var(--radius-sm);
   cursor: pointer;
+}
+
+/* V116 (FR-116-01): both places stay while they are empty, and add nothing to the look. */
+.toast-place {
+  display: flex;
+  flex-direction: column;
+  align-items: inherit;
+  gap: 8px;
+}
+
+.toast-place:not(:empty) + .toast-place:not(:empty) {
+  margin-top: 8px;
+}
+
+/* V116 (FR-116-06) */
+@media (pointer: coarse), (max-width: 599.95px) {
+  .toast-action,
+  .toast-close {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 @keyframes toast-in {
@@ -3290,6 +3322,58 @@ button:focus-visible,
   box-shadow: var(--shadow-8);
 }
 
+/* V114 (FR-114-01): English and ខ្មែរ on every page before sign-in and on Allow Claude. The present one is
+   underlined and bold, so it is not marked by colour alone. */
+.language-switch {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin: -12px -8px -8px 0;
+}
+
+.language-switch button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--accent-foreground);
+  font: inherit;
+  font-size: var(--font-body-sm);
+  text-underline-offset: 0.35em;
+  cursor: pointer;
+}
+
+.language-switch button[lang="km"] {
+  font-family: 'Khmer Word', sans-serif;
+}
+
+.language-switch button[aria-pressed="true"] {
+  color: var(--foreground);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.language-switch button:hover {
+  background: var(--accent);
+}
+
+.language-switch-problem {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: var(--font-body-sm);
+}
+
+/* V114 (FR-114-10): the English of the server, below the Khmer sentence for what failed. */
+.problem-original {
+  display: block;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  font-size: var(--font-caption);
+}
+
 .auth-head {
   display: flex;
   flex-direction: column;
@@ -3373,6 +3457,16 @@ button:focus-visible,
   font-size: var(--font-meta);
   font-weight: 600;
   color: var(--text-label);
+}
+
+.auth-hint {
+  margin: 0;
+  font-size: var(--font-meta);
+  color: var(--text-soft);
+}
+
+.auth-hint--problem {
+  color: color-mix(in srgb, var(--destructive) 80%, var(--foreground));
 }
 
 .auth-forgot {
@@ -3935,7 +4029,7 @@ button:focus-visible,
   font-size: var(--font-caption);
 }
 
-/* V38.13: the Custom / Auto buttons and the Custom mark on a parent row. */
+/* V38.13, V115: the buttons to type a progress, and to go back to the one worked out, on a parent row. */
 .map-rail-action {
   padding: 0 4px;
   font: inherit;
@@ -3956,16 +4050,6 @@ button:focus-visible,
 .map-rail-action:disabled {
   opacity: 0.6;
   cursor: default;
-}
-
-.map-rail-custom {
-  padding: 0 4px;
-  font-size: var(--font-caption);
-  font-weight: 600;
-  color: var(--text-label);
-  background: var(--surface);
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--style-radius-control);
 }
 
 .map-rail-input {
@@ -4662,7 +4746,7 @@ button:focus-visible,
   color: var(--accent-foreground);
 }
 
-@media (max-width: 599.95px) {
+@media (pointer: coarse), (max-width: 599.95px) {
   .palette-item {
     min-height: 44px;
   }
@@ -4708,12 +4792,17 @@ button:focus-visible,
   white-space: nowrap;
 }
 
+/* V117 (FR-117-07): the word a page was found by. */
+.palette-word {
+  color: var(--text-soft);
+}
+
 .palette-item--all .palette-label {
   color: var(--primary);
 }
 
 /* The soft grey fails contrast on the active row's accent wash. */
-.palette-item--active :is(.palette-code, .palette-hint, .palette-label) {
+.palette-item--active :is(.palette-code, .palette-hint, .palette-label, .palette-word) {
   color: inherit;
 }
 
@@ -4726,6 +4815,7 @@ button:focus-visible,
 }
 
 .palette-empty {
+  margin: 0;
   padding: 10px;
   color: var(--text-soft);
 }
@@ -5735,57 +5825,6 @@ button.inline-edit:focus-visible .inline-edit-hint {
   text-decoration: underline;
 }
 
-/* BRD 41 §5.3 — the system banner: full width at the top, one at a time.
- * Warning (yellow) or error (red) fills from the status tones, text at 4.5:1. */
-.system-banner {
-  position: sticky;
-  top: 0;
-  z-index: var(--z-toast);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  font-size: var(--font-caption);
-  font-weight: 600;
-}
-
-.system-banner--warning {
-  background: var(--lz-yellow-bg, var(--palette-warning-lighter));
-  color: var(--lz-yellow-fg, var(--palette-warning-darker));
-}
-
-.system-banner--error {
-  background: var(--lz-red-bg, var(--palette-error-lighter));
-  color: var(--lz-red-fg, var(--palette-error-darker));
-}
-
-.system-banner-message {
-  flex: 1;
-}
-
-.system-banner-action,
-.system-banner-close {
-  border: 1px solid currentColor;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.system-banner-action {
-  padding: 2px 10px;
-}
-
-.system-banner-close {
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border-color: transparent;
-}
-
 /* BRD 42 (D-42-7) — what a follow-up task or step acts on. */
 .follow-up-source {
   display: inline-grid;
@@ -6200,8 +6239,9 @@ h4 {
 }
 
 .map-marker--blocked {
-  color: var(--palette-warning-darker);
-  background: var(--palette-warning-lighter);
+  /* Rose, as on a blocked bar and status chip (DESIGN.md); amber means Waiting. */
+  color: var(--level-blocked-text);
+  background: var(--level-blocked-bg);
 }
 
 .map-marker--soft {
@@ -6378,7 +6418,7 @@ td :is(.link-button, .record-open, .blocker-rollup, .MuiLink-button) {
 }
 
 /* V98 (FR-98-29): the Timeline on a phone, large enough to touch. */
-@media (max-width: 599.95px) {
+@media (pointer: coarse), (max-width: 599.95px) {
   .vision-map-tabs a {
     min-height: 44px;
   }
@@ -6651,6 +6691,39 @@ td :is(.link-button, .record-open, .blocker-rollup, .MuiLink-button) {
   gap: 4px;
 }
 
+/* V111 (FR-111-19): a row's two actions stay together, at the end of the row. */
+.week-plan-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  margin-inline-start: auto;
+}
+
+/* V111: a row's name with its facts under it, so nothing breaks in the middle on a phone. */
+.week-plan-item {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.week-plan-facts {
+  color: var(--muted-foreground);
+  display: block;
+  font-size: var(--font-caption);
+}
+
+.week-plan h3 {
+  font-weight: 600;
+  margin-top: 12px;
+}
+
+.week-plan h4 {
+  color: var(--muted-foreground);
+}
+
+.week-plan-top:focus {
+  outline: none;
+}
+
 /* FR-70-12: a record's name with its code in small text underneath. */
 .name-with-code {
   display: inline-flex;
@@ -6717,7 +6790,9 @@ td :is(.link-button, .record-open, .blocker-rollup, .MuiLink-button) {
     background: var(--style-card-bg, #fff);
     border-top: 1px solid var(--mui-palette-divider, rgba(0, 0, 0, 0.12));
   }
+}
 
+@media (pointer: coarse), (max-width: 599.95px) {
   .record-phone-bar .MuiButton-root {
     min-height: 44px;
     min-width: 44px;
@@ -6971,6 +7046,22 @@ body:has(.dream-coach-fab) .assistant-slot {
 }
 
 @media (max-width: 599.95px) {
+
+  /* FR-85-18: the selection bar stays just above the bottom bar. */
+  .map-select-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    z-index: 4;
+    padding: 8px 12px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    margin: 0;
+  }
+}
+
+@media (pointer: coarse), (max-width: 599.95px) {
   /* Every tool in the tree and its toolbar is at least 44 x 44 px to touch. */
   .map-toolbar .map-tool,
   .map-toolbar .MuiIconButton-root,
@@ -6986,19 +7077,6 @@ body:has(.dream-coach-fab) .assistant-slot {
   .map-toolbar .map-find-input {
     min-height: 44px;
     box-sizing: border-box;
-  }
-
-  /* FR-85-18: the selection bar stays just above the bottom bar. */
-  .map-select-bar {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
-    z-index: 4;
-    padding: 8px 12px;
-    background: var(--card);
-    border-top: 1px solid var(--border);
-    margin: 0;
   }
 
   .map-select-bar .MuiButton-root {
@@ -7154,7 +7232,7 @@ button.phone-card-title:focus-visible {
 }
 
 /* FR-86-04: the drag handle is 44 px wide to touch. */
-@media (max-width: 599.95px) {
+@media (pointer: coarse), (max-width: 599.95px) {
   .table-card .reorder-handle {
     width: 44px;
     margin-left: -8px;
@@ -7196,11 +7274,6 @@ button.phone-card-title:focus-visible {
   .page-section--phone-compact > .page-heading > div:first-child > p,
   .page-section--phone-compact .page-heading-summary > p {
     display: none;
-  }
-
-  .page-heading-title-row button.page-create-plus {
-    flex: 0 0 auto;
-    width: 44px;
   }
 
   .page-section--phone-compact .page-notices__line > span {
@@ -7254,12 +7327,6 @@ button.phone-card-title:focus-visible {
     padding: 0;
   }
 
-  .page-create-plus.MuiIconButton-root {
-    width: 44px;
-    height: 44px;
-    border: 1px solid var(--primary);
-  }
-
   /* The count chips: one line that scrolls inside itself, never the page. */
   .page-section--phone-compact .summary-strip {
     flex-wrap: nowrap;
@@ -7271,6 +7338,42 @@ button.phone-card-title:focus-visible {
 
   .page-section--phone-compact .summary-strip::-webkit-scrollbar {
     display: none;
+  }
+
+  .page-section--phone-compact .page-heading-actions a {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* "Rows per page" and the page arrows take two lines when one is too narrow, so a list never widens its page. */
+  .MuiTablePagination-toolbar.MuiToolbar-root {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    padding-inline: 0;
+  }
+
+  .MuiTablePagination-toolbar .MuiTablePagination-spacer {
+    display: none;
+  }
+
+  /* FR-86-19 (D-86-5): on a phone the button stands left of the header's own buttons, three of 44px since V117. */
+  .dream-coach-fab.MuiFab-root,
+  :root:is([data-style="classic"], [data-style="tracker"]) .dream-coach-fab.MuiFab-root {
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    right: 148px;
+  }
+}
+
+@media (pointer: coarse), (max-width: 599.95px) {
+  .page-heading-title-row button.page-create-plus {
+    flex: 0 0 auto;
+    width: 44px;
+  }
+
+  .page-create-plus.MuiIconButton-root {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--primary);
   }
 
   .page-section--phone-compact .summary-strip .MuiChip-root {
@@ -7297,11 +7400,6 @@ button.phone-card-title:focus-visible {
   .page-section--phone-compact .page-notices button {
     min-height: 44px;
     box-sizing: border-box;
-  }
-
-  .page-section--phone-compact .page-heading-actions a {
-    display: inline-flex;
-    align-items: center;
   }
 
   /* The list's page controls under the cards. */
@@ -7333,27 +7431,13 @@ button.phone-card-title:focus-visible {
     display: inline-flex;
     align-items: center;
   }
+}
 
-  /* "Rows per page" and the page arrows take two lines when one is too narrow, so a list never widens its page. */
-  .MuiTablePagination-toolbar.MuiToolbar-root {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    padding-inline: 0;
-  }
-
-  .MuiTablePagination-toolbar .MuiTablePagination-spacer {
-    display: none;
-  }
-
-  /* FR-86-19 (D-86-5): on a phone the button stands left of the header's own buttons. */
-  .dream-coach-fab.MuiFab-root,
-  :root:is([data-style="classic"], [data-style="tracker"]) .dream-coach-fab.MuiFab-root {
-    top: calc(10px + env(safe-area-inset-top, 0px));
-    right: 100px;
-  }
-
-  body:has(.dream-coach-fab) .assistant-slot {
-    display: none;
+/* V117 (FR-117-23): the buttons of the top bar are easy to press with a thumb. */
+@media (max-width: 899.98px), (pointer: coarse) {
+  .app-header .MuiIconButton-root {
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 
@@ -7390,6 +7474,42 @@ button.phone-card-title:focus-visible {
 }
 
 @media (max-width: 599.95px) {
+  .today-dream-head {
+    list-style: none;
+    margin: 4px 0 0;
+    font-size: var(--font-caption);
+    font-weight: 600;
+    color: var(--text-soft);
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Seven days fit at 44 px each on a 320 px screen. */
+  [data-testid='week-strip'] > .MuiCardContent-root {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  [data-testid='week-strip'] ul {
+    gap: 0 !important;
+  }
+
+  .today-row-line {
+    margin-top: -6px;
+  }
+
+  .today-row-clamp {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+@media (pointer: coarse), (max-width: 599.95px) {
   .today-summary p {
     column-gap: 2px !important;
     align-items: center;
@@ -7406,34 +7526,11 @@ button.phone-card-title:focus-visible {
     padding-left: 0;
   }
 
-  .today-dream-head {
-    list-style: none;
-    margin: 4px 0 0;
-    font-size: var(--font-caption);
-    font-weight: 600;
-    color: var(--text-soft);
-    overflow-wrap: anywhere;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
   .today-dream-head a {
     display: flex;
     align-items: center;
     min-height: 44px;
     color: inherit;
-  }
-
-  /* Seven days fit at 44 px each on a 320 px screen. */
-  [data-testid='week-strip'] > .MuiCardContent-root {
-    padding-left: 6px;
-    padding-right: 6px;
-  }
-
-  [data-testid='week-strip'] ul {
-    gap: 0 !important;
   }
 
   [data-testid='week-strip'] li > button {
@@ -7466,18 +7563,6 @@ button.phone-card-title:focus-visible {
   .page-section button:not(.MuiButtonBase-root) {
     min-height: 44px;
   }
-
-  .today-row-line {
-    margin-top: -6px;
-  }
-
-  .today-row-clamp {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
 }
 
 /* FR-86-16 to FR-86-18: Build my plan on a phone. */
@@ -8510,7 +8595,7 @@ tr:has([data-out-of-view]) td,
   color: var(--text-label);
 }
 
-@media (max-width: 599.95px) {
+@media (pointer: coarse), (max-width: 599.95px) {
   .hidden-show,
   .visibility-eye {
     min-width: 44px;
@@ -8547,14 +8632,69 @@ tr:has([data-out-of-view]) td,
   display: none;
 }
 
-.record-detail > .hidden-banner,
-.record-visibility {
+.record-detail > .hidden-banner {
   display: flex;
   padding: 8px 24px 0;
 }
 
-.record-visibility {
-  justify-content: flex-end;
+/* V115 (FR-115-15, FR-115-17): the way on from a record, under its path. */
+.record-way {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  padding: 4px 16px 0;
+}
+
+.record-way-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.record-way-steps {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.record-way-place {
+  color: var(--muted-foreground);
+  font-size: var(--font-meta);
+}
+
+.record-way-map {
+  padding: 4px 8px;
+  color: var(--primary);
+  font-size: var(--font-body-sm);
+  text-decoration: underline;
+}
+
+@media (max-width: 599.95px) {
+  .record-way-end {
+    flex: 1;
+    justify-content: space-between;
+  }
+}
+
+@media (pointer: coarse), (max-width: 599.95px) {
+  .record-way .MuiButton-root,
+  .record-way-map {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+.inline-edit-kept {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--muted-foreground);
+  font-size: var(--font-meta);
 }
 
 /* V76 (FR-76-48): the older answer is greyed while the plan is checked again. Colour is taken
@@ -8901,4 +9041,111 @@ tr:has([data-out-of-view]) td,
   padding: 12px 0;
   border-top: 1px solid var(--border);
   background: var(--surface);
+}
+
+/* BRD 109: the page of a person. Plain sections divided by space and a line, no card inside a card. */
+.person-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 12px 0;
+}
+.person-bar .MuiButton-root,
+.person-bar .MuiInputBase-root {
+  min-height: 44px;
+}
+.person-section {
+  border-top: 1px solid var(--border);
+  padding: 16px 0;
+  min-width: 0;
+}
+.person-section h2 {
+  font-size: var(--font-title-panel);
+  font-weight: 600;
+  margin: 0;
+}
+.person-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.person-now,
+.person-drafts {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+/* V115 (FR-115-28): both numbers of a typed percentage, under its bar. */
+.record-progress-typed {
+  flex-basis: 100%;
+  color: var(--muted-foreground);
+  font-size: var(--font-meta);
+}
+
+/* V116 (FR-116-22, FR-116-23): on every device whose main pointer is a finger, what the pages leave small
+   takes a press of 44 x 44 px. The row or line grows, so that no two areas lie over each other. */
+@media (pointer: coarse), (max-width: 599.95px) {
+  .page-shell .MuiIconButton-root,
+  .MuiDrawer-paper .MuiIconButton-root,
+  .page-shell .MuiToggleButton-root,
+  .page-shell .MuiCheckbox-root,
+  .data-table .MuiTableSortLabel-root,
+  .page-shell .blocker-rollup,
+  .page-shell .worked-out-button,
+  .page-shell .touch-link,
+  .record-breadcrumbs a,
+  .record-quick-add-link,
+  .record-status-button,
+  .record-panel-toggle,
+  .record-tab,
+  .record-field-input,
+  .MuiDrawer-paper .MuiInputBase-root:not(.MuiInputBase-multiline) > input,
+  .inline-edit,
+  .MuiDrawer-paper .MuiSelect-select.MuiSelect-select,
+  .table-title-link,
+  .today-dream-head a,
+  .crumbs a {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .page-shell .blocker-rollup,
+  .page-shell .touch-link,
+  .record-breadcrumbs a,
+  .MuiDrawer-paper .MuiSelect-select.MuiSelect-select,
+  .table-title-link,
+  .crumbs a {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .MuiDrawer-paper .MuiSelect-select.MuiSelect-select,
+  .MuiDrawer-paper .MuiInputBase-root:not(.MuiInputBase-multiline) > input {
+    box-sizing: border-box;
+  }
+
+  .page-shell .blocker-rollup {
+    margin-block: 0;
+  }
+}
+
+/* The way to a record stays one line above it on a phone, and is pushed sideways when it is longer. */
+@media (max-width: 599.95px) {
+  .MuiDrawer-paper .record-breadcrumbs {
+    min-width: 0;
+    overflow-x: auto;
+  }
+
+  .MuiDrawer-paper .record-breadcrumbs ol {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
 }

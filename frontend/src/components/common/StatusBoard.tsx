@@ -7,6 +7,9 @@ import MenuItem from '@mui/material/MenuItem';
 import { EmptyState } from './EmptyState';
 import { tr } from '../../i18n/translate';
 import { usePointerReorder } from './usePointerReorder';
+import { useMoveByOne, type OnReorder } from './useMoveByOne';
+import { moveKey } from '../../utils/reorder';
+import type { RowTools } from './DataTable';
 import { BoardEdgeButton, BoardFoldedColumn, BoardFoldButton } from './StatusBoardParts';
 import { useBoardEdges, useRevealMovedCard } from './useBoardScroll';
 import { Button } from './Button';
@@ -40,7 +43,7 @@ type StatusBoardProps<T extends { id: number; archived: boolean }, S extends str
   /** Extra class for a card, e.g. "list-card--overdue". Archived styling is applied automatically. */
   cardClassName?: (item: T) => string;
   /** Row actions (edit/archive menu), rendered next to the move dropdown. */
-  cardActions?: (item: T) => ReactNode;
+  cardActions?: (item: T, tools: RowTools) => ReactNode;
   /** Enables drag-and-drop between columns and the per-card status dropdown. */
   /** V120 (FR-120-11): return the promise of a server call, and the card shows that it is moving. */
   onMove?: (item: T, status: S) => unknown;
@@ -52,7 +55,7 @@ type StatusBoardProps<T extends { id: number; archived: boolean }, S extends str
    * another column, the card also moves there. On a phone each card gets a
    * drag handle for this, since native drag needs a mouse.
    */
-  onReorder?: (draggedId: number, targetId: number) => void;
+  onReorder?: OnReorder;
   /** Plural noun for empty columns, e.g. "tasks". */
   entityLabel: string;
   /** Extra class on the board, for a page's own card rules. */
@@ -67,6 +70,8 @@ type StatusBoardProps<T extends { id: number; archived: boolean }, S extends str
   defaultFolded?: S[];
   /** Wider than a phone only; the phone board shows every card. */
   columnLimit?: StatusBoardColumnLimit<T, S>;
+  /** V116 (FR-116-02): the page's own message says each move, so the board does not say it a second time. */
+  movesHaveMessage?: boolean;
 };
 
 export function StatusBoard<T extends { id: number; archived: boolean }, S extends string>({
@@ -85,6 +90,7 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
   boardKey,
   defaultFolded = [],
   columnLimit,
+  movesHaveMessage = false,
 }: StatusBoardProps<T, S>) {
   const { settings, resolvedMode } = useThemeSettings();
   const statusShape = styleTokens[settings.interfaceStyle][resolvedMode].statusShape;
@@ -151,6 +157,7 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
   }, [allShown]);
 
   function announceMove(status: S) {
+    if (movesHaveMessage) return;
     const label = columns.find((column) => column.value === status)?.label ?? status;
     setAnnouncement(tr('Moved to {status}.', { status: label }));
   }
@@ -206,7 +213,7 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
       sendMove(item, targetStatus);
       announceMove(targetStatus);
     }
-    onReorder(item.id, target.id);
+    void onReorder(item.id, target.id);
   }
 
   function handleColumnDragOver(event: DragEvent<HTMLElement>, column: S) {
@@ -263,10 +270,40 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
   const pointerReorder = usePointerReorder({
     enabled: Boolean(onReorder) && isNarrow,
     orderedIds: shownItems.filter((item) => !item.archived).map((item) => item.id),
-    onReorder: (draggedItemId, targetId) => onReorder?.(draggedItemId, targetId),
+    onReorder: (draggedItemId, targetId) => void onReorder?.(draggedItemId, targetId),
+    onStep: (id, delta) => {
+      const item = items.find((candidate) => candidate.id === id);
+      if (item) moveCard(item, delta);
+    },
     canDrag: (id) => !items.find((item) => item.id === id)?.archived,
     canDrop: (_draggedItemId, targetId) => !items.find((item) => item.id === targetId)?.archived,
   });
+
+  // V116 (FR-116-16, FR-116-17): one place up or down among the cards of its column.
+  const moveByOne = useMoveByOne(onReorder);
+  /** The cards of its column in order, or none where the order is not the person's own. */
+  function ownOrder(item: T): number[] {
+    if (!onReorder || item.archived || moving.has(item.id) || limitFor(statusOf(item))) return [];
+    return items.filter((other) => !other.archived && statusOf(other) === statusOf(item)).map((other) => other.id);
+  }
+
+  function moveCard(item: T, delta: 1 | -1) {
+    const ids = ownOrder(item);
+    const to = ids.indexOf(item.id) + delta;
+    if (to < 0 || to >= ids.length) return;
+    void moveByOne(item.id, ids[to], delta, { position: to + 1, count: ids.length });
+  }
+
+  function toolsFor(item: T): RowTools {
+    const ids = ownOrder(item);
+    const at = ids.indexOf(item.id);
+    return {
+      moveActions: [
+        ...(at > 0 ? [{ label: tr('Move up'), onClick: () => moveCard(item, -1) }] : []),
+        ...(at !== -1 && at < ids.length - 1 ? [{ label: tr('Move down'), onClick: () => moveCard(item, 1) }] : []),
+      ],
+    };
+  }
 
   /** Where this card may go; a card that may go nowhere has no dropdown. */
   function movesOf(item: T) {
@@ -283,10 +320,17 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
         key={item.id}
         data-row-id={item.id}
         data-nav-item=""
+        data-keep-row={item.id}
         aria-busy={moving.has(item.id) || undefined}
         tabIndex={-1}
         style={pointerReorder.cardStyle(item.id)}
         draggable={!isNarrow && (canChangeStatus || Boolean(onReorder)) && !item.archived && !moving.has(item.id)}
+        onKeyDown={(event) => {
+          const delta = onReorder ? moveKey(event) : null;
+          if (delta === null) return;
+          event.preventDefault();
+          moveCard(item, delta);
+        }}
         onDragStart={(event) => handleDragStart(event, item.id)}
         onDragEnd={handleDragEnd}
         onDragOver={(event) => handleCardDragOver(event, item)}
@@ -319,7 +363,7 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
               </Select>
             </FormControl>
           )}
-          {cardActions?.(item)}
+          {cardActions?.(item, toolsFor(item))}
         </div>
       </article>
     );
@@ -344,6 +388,7 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
         className={`kanban-column${isFolded ? ' kanban-column--folded' : ''}${dragOverColumn === column.value ? ' kanban-column--over' : ''}`}
         key={column.value}
         data-column={column.value}
+        data-keep-scope={column.value}
         onDragOver={(event) => handleColumnDragOver(event, column.value)}
         onDragLeave={() => setDragOverColumn((current) => (current === column.value ? null : current))}
         onDrop={(event) => handleColumnDrop(event, column.value)}
@@ -381,6 +426,7 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
       {edges.left && <BoardEdgeButton side="left" onStep={step} />}
       <div
         ref={boardRef}
+        data-keep-list={`board-${boardKey ?? entityLabel}`}
         className={`kanban${isNarrow ? ' kanban--mobile' : ''}${edges.left ? ' kanban--more-left' : ''}${edges.right ? ' kanban--more-right' : ''}`}
         style={{ '--kanban-cols': shownColumns.length, ...(isNarrow ? {} : { '--kanban-template': template }) } as CSSProperties}
       >

@@ -72,6 +72,31 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
     expect(currentLocation()).toBe('/dreams/2');
   });
 
+  describe('?show= brings one item into view (V115, FR-115-17)', () => {
+    const row = () => screen.getByText('Search PubMed').closest('[role="treeitem"]');
+
+    it('opens the tree, also when the Timeline was used last, and leaves the address as it is', async () => {
+      localStorage.setItem('vision-map:dream-view', JSON.stringify('timeline'));
+      localStorage.setItem('vms-map-collapsed-1', JSON.stringify(['g10', 's20']));
+      renderMap('/dreams/1?show=task-30');
+      await waitFor(() => expect(row()).toHaveFocus());
+      expect(row()).toHaveClass('map-row--shown');
+      expect(currentLocation()).toBe('/dreams/1?show=task-30');
+    });
+
+    it('goes to the dream the item is in now', async () => {
+      renderMap('/dreams/2?show=step-20');
+      await waitFor(() => expect(currentLocation()).toBe('/dreams/1?show=step-20'));
+      expect(await screen.findByText('Search literature')).toBeInTheDocument();
+    });
+
+    it('looks among the archived ones when it is not there, once', async () => {
+      renderMap('/dreams/1?show=goal-99');
+      await waitFor(() => expect(goalApi.listGoals).toHaveBeenLastCalledWith(expect.anything(), true));
+      expect(goalApi.listGoals).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it('shows the dreams as a table, kept for next time (V38.16)', async () => {
     renderMap('/vision-map');
     await screen.findByText('Become a researcher');
@@ -151,7 +176,7 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
       await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Continue' }));
       vi.mocked(dreamApi.listDreams).mockResolvedValue([researcher, marathon, created]);
       await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Create dream' }));
-      await waitFor(() => expect(dreamApi.createDream).toHaveBeenCalledWith('token', expect.objectContaining({ title: 'Write a book', visionAreaId: 1 })));
+      await waitFor(() => expect(dreamApi.createDream).toHaveBeenCalledWith('token', expect.objectContaining({ title: 'Write a book', visionAreaId: 1 }), expect.any(String)));
 
       await userEvent.click(within(await screen.findByRole('dialog', { name: 'Break it into goals' })).getByRole('button', { name: 'Done' }));
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -246,20 +271,20 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
   it('keeps the plan assistant hidden until the user turns it on, and remembers the choice', async () => {
     renderMap('/dreams/1');
     await screen.findByRole('tree', { name: 'Vision map for Become a researcher' });
-    expect(screen.queryByText('Plan assistant')).not.toBeInTheDocument();
+    expect(screen.queryByText('AI suggestions')).not.toBeInTheDocument();
     // The rest of the dream's tools stay.
     expect(screen.getByText('Commit to this dream')).toBeInTheDocument();
 
     const toggle = await inView('Show assistant');
     expect(toggle).toHaveAttribute('aria-checked', 'false');
     await userEvent.click(toggle);
-    expect(await screen.findByText('Plan assistant')).toBeInTheDocument();
+    expect(await screen.findByText('AI suggestions')).toBeInTheDocument();
     expect(await inView('Show assistant')).toHaveAttribute('aria-checked', 'true');
     await userEvent.keyboard('{Escape}');
     expect(localStorage.getItem('vision-map:assistant-on')).toBe('true');
 
     await userEvent.click(await screen.findByRole('button', { name: 'Turn off: Show assistant' }));
-    expect(screen.queryByText('Plan assistant')).not.toBeInTheDocument();
+    expect(screen.queryByText('AI suggestions')).not.toBeInTheDocument();
     expect(localStorage.getItem('vision-map:assistant-on')).toBe('false');
   });
 
@@ -280,7 +305,7 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
       await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Show assistant' }));
       const panel = await screen.findByRole('complementary', { name: 'Dream panel' });
       expect(within(panel).getByText('Commit to this dream')).toBeInTheDocument();
-      expect(await within(panel).findByText('Plan assistant')).toBeInTheDocument();
+      expect(await within(panel).findByText('AI suggestions')).toBeInTheDocument();
       first.unmount();
 
       renderMap('/dreams/1');

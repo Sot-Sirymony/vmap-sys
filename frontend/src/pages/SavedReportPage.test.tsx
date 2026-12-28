@@ -275,13 +275,31 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     expect(savedReportApi.createReportShare).toHaveBeenCalledWith('token', 3, 90, ['COMMENTARY', 'GOAL_HEALTH', 'DETAILS', 'CHANGES']);
     const ready = await screen.findByRole('dialog', { name: 'Link ready' });
     expect(within(ready).getByRole('textbox', { name: 'Share link' })).toHaveValue(`${window.location.origin}/shared-report/tok123`);
+    // V110 (FR-110-30): Esc does not close it before the link was copied.
+    await userEvent.keyboard('{Escape}');
+    expect(screen.getByRole('dialog', { name: 'Link ready' })).toBeInTheDocument();
+    // V110 (FR-110-31): a copy that fails says so and selects the link.
+    Object.defineProperty(navigator, 'clipboard', { configurable: true,
+      value: { writeText: vi.fn().mockRejectedValueOnce(new Error('Not allowed')).mockResolvedValue(undefined) } });
+    await userEvent.click(within(ready).getByRole('button', { name: 'Copy link' }));
+    expect(await within(ready).findByRole('alert')).toHaveTextContent('The link was not copied. Select it in the field and copy it yourself.');
+    expect(within(ready).getByRole('textbox', { name: 'Share link' })).toHaveFocus();
+    await userEvent.click(within(ready).getByRole('button', { name: 'Copy link' }));
+    expect(await within(ready).findByText('Copied.')).toBeInTheDocument();
+    expect(within(ready).queryByRole('alert')).not.toBeInTheDocument();
     await userEvent.click(within(ready).getByRole('button', { name: 'Done' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     expect(await within(card).findByText(/3 views · last viewed Nov 19/)).toBeInTheDocument();
     expect(within(who).getByText('Anyone with one of your 1 open link.')).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('button', { name: 'Stop link made Nov 18, 2026' }));
-    expect(savedReportApi.revokeReportShare).toHaveBeenCalledWith('token', 3, 21);
+    // V110 (FR-110-32): Stop asks first.
+    const stop = screen.getByRole('dialog', { name: 'Stop this link?' });
+    expect(stop).toHaveTextContent('Made Nov 18, 2026 · 3 views. People with this link lose access at once. It cannot be opened again.');
+    expect(savedReportApi.revokeReportShare).not.toHaveBeenCalled();
+    await userEvent.click(within(stop).getByRole('button', { name: 'Stop the link' }));
+    await waitFor(() => expect(savedReportApi.revokeReportShare).toHaveBeenCalledWith('token', 3, 21));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     // RM-FR-51: archiving warns that open links stop.
     vi.mocked(savedReportApi.archiveSavedReport).mockResolvedValue({ ...final, archived: true });
@@ -338,8 +356,7 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     expect(within(panel).getByRole('listitem', { name: 'Step 1: What it covers, done' })).toBeInTheDocument();
     expect(within(panel).getByText('2 of 4 steps done')).toBeInTheDocument();
     // Sharing needs the figures fixed first.
-    expect(within(panel).getByRole('button', { name: 'Share link' })).toBeDisabled();
-    expect(within(panel).getByText('Finalise first to share a link or with your coach.')).toBeInTheDocument();
+    expect(within(panel).getByText('A share link and your coach need a final report. A file you can have now, marked DRAFT.')).toBeInTheDocument();
     await userEvent.click(within(panel).getByRole('button', { name: 'Suggest a draft' }));
     // The Summary shows the words read-only (FR-51-08).
     expect(await screen.findByText('- Completed 2 tasks')).toBeInTheDocument();
@@ -351,22 +368,45 @@ describe('SavedReportPage (V19 RM-FR-16 to RM-FR-31)', () => {
     expect(screen.getByRole('complementary', { name: 'Prepare a report' })).toBeInTheDocument();
   });
 
-  it('fr50_09: Send → PDF finalises first, then downloads, and the step is done (AC-50-05)', async () => {
-    const final = saved({ status: 'FINAL', finalizedAt: '2026-11-17T09:00:00Z', verified: true, sections: ['COMMENTARY'] });
-    vi.mocked(savedReportApi.finalizeSavedReport).mockResolvedValue(final);
+  it('gives a draft copy from Share and download, and says what a link needs (V110 AC-110-25)', async () => {
     vi.mocked(savedReportApi.downloadSavedReport).mockResolvedValue({ blob: new Blob(['%PDF']), fileName: 'November_progress.pdf' });
     open();
     const panel = await screen.findByRole('complementary', { name: 'Prepare a report' });
-    await userEvent.click(within(panel).getByRole('button', { name: 'PDF' }));
-    const dialog = screen.getByRole('dialog', { name: 'Finalise and fix the figures?' });
-    expect(dialog).toHaveTextContent('Finalise first, then the file downloads. The figures will be fixed on Nov 17, 2026.');
-    expect(savedReportApi.downloadSavedReport).not.toHaveBeenCalled();
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Finalise anyway' }));
-    await waitFor(() => expect(savedReportApi.downloadSavedReport).toHaveBeenCalledWith('token', 3, 'pdf', 'en', { sections: ['COMMENTARY'] }));
-    expect(saveBlob).toHaveBeenCalledWith(expect.any(Blob), 'November_progress.pdf');
+    await userEvent.click(within(panel).getByRole('button', { name: 'Download a draft copy' }));
+    expect(await screen.findByRole('tab', { name: 'Share and download', selected: true })).toBeInTheDocument();
+    const files = screen.getByRole('region', { name: 'Download a draft copy' });
+    expect(within(files).getByText('These files show the live figures of a report in progress and are marked DRAFT.')).toBeInTheDocument();
+    expect(screen.getByText('A share link and your coach need a final report.')).toBeInTheDocument();
+    await userEvent.click(within(files).getByRole('button', { name: /PDF/ }));
+    await waitFor(() => expect(savedReportApi.downloadSavedReport).toHaveBeenCalledWith('token', 3, 'pdf', 'en', expect.anything()));
+    // A draft copy is not yet sending the report.
     expect(await screen.findByText('Downloaded November_progress.pdf.')).toBeInTheDocument();
-    // A final report's main action is Share or download; the four steps are for a report in progress.
-    expect(screen.getByRole('button', { name: 'Share or download' })).toBeInTheDocument();
+    expect(within(panel).getByRole('listitem', { name: 'Step 4: Send, to do' })).toBeInTheDocument();
+    // Nothing was finalised to get it.
+    expect(savedReportApi.finalizeSavedReport).not.toHaveBeenCalled();
+  });
+
+  it('uses the chosen sections and language for every file, also after another tab, and says when they are not kept (V110 AC-110-24)', async () => {
+    vi.mocked(savedReportApi.getSavedReport).mockResolvedValue(saved({ status: 'FINAL', finalizedAt: '2026-11-17T09:00:00Z',
+      verified: true, sections: ['SUMMARY', 'DETAILS'] }));
+    vi.mocked(savedReportApi.saveReportSections).mockRejectedValue(new Error('No connection'));
+    vi.mocked(savedReportApi.downloadSavedReport).mockResolvedValue({ blob: new Blob(['%PDF']), fileName: 'November_progress.pdf' });
+    open('?tab=share');
+    const include = await screen.findByRole('region', { name: 'What the files include' });
+    await userEvent.click(within(include).getByRole('checkbox', { name: 'Details / Report rows' }));
+    await userEvent.selectOptions(within(include).getByRole('combobox', { name: 'File language' }), 'km');
+    expect(await screen.findByText('Your choice of sections could not be saved. It counts until you leave this page.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Summary' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Share and download' }));
+    await userEvent.click(within(await screen.findByRole('region', { name: 'Files' })).getByRole('button', { name: /PDF/ }));
+    await waitFor(() => expect(savedReportApi.downloadSavedReport).toHaveBeenCalledWith('token', 3, 'pdf', 'km',
+      expect.objectContaining({ sections: ['SUMMARY'] })));
+  });
+
+  it.each(['export', 'sharing', 'share'])('opens Share and download for ?tab=%s (V110 FR-110-27)', async (tab) => {
+    open(`?tab=${tab}`);
+    expect(await screen.findByRole('tab', { name: 'Share and download', selected: true })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Export' })).not.toBeInTheDocument();
   });
 
   it('fr50_10: Preview as reader shows the reviewer\'s view and makes no link (AC-50-06)', async () => {
@@ -481,11 +521,11 @@ describe('SavedReportPage V51 (BRD 51.0.0)', () => {
     window.dispatchEvent(leaving);
     expect(leaving.defaultPrevented).toBe(true);
     // And so does a link inside the app.
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     await userEvent.click(screen.getAllByRole('link')[0]);
-    expect(confirm).toHaveBeenCalledWith('Your latest words are not saved yet. Leave anyway?');
+    const question = screen.getByRole('dialog', { name: 'Your latest words are not saved yet.' });
     expect(currentLocation()).toBe('/vision-map/reports/3?tab=commentary');
-    confirm.mockRestore();
+    await userEvent.click(within(question).getByRole('button', { name: 'Stay on this page' }));
+    await waitFor(() => expect(question).not.toBeInTheDocument());
     await userEvent.click(within(commentary).getByRole('button', { name: 'Try again' }));
     expect(await within(commentary).findByText(/^Saved \d\d:\d\d$/)).toBeInTheDocument();
     const after = new Event('beforeunload', { cancelable: true });

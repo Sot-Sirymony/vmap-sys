@@ -9,6 +9,7 @@ import com.visionmapping.entity.enums.ReminderPlace;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.exception.ResourceNotFoundException;
 import com.visionmapping.repository.PushDeviceRepository;
+import com.visionmapping.service.reminder.ReminderHistory;
 import com.visionmapping.util.UserScope;
 import java.security.GeneralSecurityException;
 import java.util.List;
@@ -27,6 +28,7 @@ public class PushDeviceService {
     private final PushDeviceRepository devices;
     private final WebPushKeys keys;
     private final UserScope userScope;
+    private final ReminderHistory history;
 
     @Transactional(readOnly = true)
     public ReminderDevicesResponse list() {
@@ -44,7 +46,11 @@ public class PushDeviceService {
         }
         // The same browser again, or another person who used it before.
         devices.deleteByAddress(request.endpoint());
-        if (devices.countByUser_Id(user.getId()) >= MAX_DEVICES) {
+        if (request.replaces() != null) {
+            // V118 (FR-118-20): turned on again; the row that stopped goes. Somebody else's id removes nothing.
+            devices.deleteOwn(request.replaces(), user.getId());
+        }
+        if (devices.countByUser_IdAndStoppedAtIsNull(user.getId()) >= MAX_DEVICES) {
             throw new BusinessRuleException("You can have up to 10 devices. Remove one first.");
         }
         devices.save(PushDevice.builder().user(user).endpoint(request.endpoint()).p256dh(request.p256dh()).auth(request.auth())
@@ -65,9 +71,10 @@ public class PushDeviceService {
 
     private ReminderDevicesResponse response(AppUser user) {
         List<Device> own = devices.findByUser_IdOrderByCreatedAtAscIdAsc(user.getId()).stream()
-                .map(device -> new Device(device.getId(), device.getLabel(), device.getCreatedAt())).toList();
-        boolean nowhere = user.isAnyReminderOn() && !user.getReminderPlace().email() && (own.isEmpty() || !keys.isConfigured());
-        return new ReminderDevicesResponse(keys.isConfigured(), keys.publicKey(), user.getReminderPlace().name(), nowhere, own);
+                .map(device -> new Device(device.getId(), device.getLabel(), device.getCreatedAt(), device.getStoppedAt())).toList();
+        boolean nowhere = user.isAnyReminderOn() && !user.getReminderPlace().email() && (own.stream().allMatch(device -> device.stoppedAt() != null) || !keys.isConfigured());
+        return new ReminderDevicesResponse(keys.isConfigured(), keys.publicKey(), user.getReminderPlace().name(), nowhere, own,
+                history.notArriving(user));
     }
 
     private static boolean readable(PushDeviceRequest request) {

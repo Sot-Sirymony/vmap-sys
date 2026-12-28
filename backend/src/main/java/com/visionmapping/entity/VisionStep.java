@@ -282,4 +282,9 @@ public class VisionStep extends HideableEntity {
     public HideableEntity visibilityParent() {
         return getGoal();
     }
+
+    /** V112 (FR-112-30): under a paused dream. */
+    public boolean isResting() {
+        return getGoal().getDream().isResting();
+    }
 }

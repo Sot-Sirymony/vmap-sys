@@ -1,3 +1,4 @@
+import { listCommunicationMessages } from '../api/communicationApi';
 import { listFollowUps } from '../api/followUpApi';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -10,6 +11,7 @@ import { listMyCoachComments } from '../api/cohortApi';
 import { markBlocked } from '../api/blockApi';
 import { archiveObstacle, getObstacle } from '../api/obstacleApi';
 import { archiveHabit, restoreHabit } from '../api/habitApi';
+import { getReminderDevices } from '../api/reminderDeviceApi';
 import { createReview } from '../api/reviewApi';
 import { getStep, updateStep, updateStepStatus } from '../api/stepApi';
 import { getTask, updateTask, updateTaskStatus } from '../api/taskApi';
@@ -39,10 +41,12 @@ vi.mock('../api/aiPlanApi', () => ({ listSlippingSteps: vi.fn() }));
 vi.mock('../api/cohortApi', () => ({ listMyCoachComments: vi.fn() }));
 vi.mock('../api/blockApi', () => ({ markBlocked: vi.fn() }));
 vi.mock('../api/obstacleApi', () => ({ getObstacle: vi.fn(), archiveObstacle: vi.fn() }));
+vi.mock('../api/reminderDeviceApi', () => ({ getReminderDevices: vi.fn() }));
 vi.mock('../api/reviewApi', () => ({ createReview: vi.fn(), getReview: vi.fn(), updateReview: vi.fn() }));
-vi.mock('../components/obstacles/GetHelpDialog', () => ({
-  GetHelpDialog: ({ obstacle }: { obstacle: { obstacleType: string } }) => <div data-testid="get-help">Get help for {obstacle.obstacleType}</div>,
+vi.mock('../components/obstacles/GetHelpWindow', () => ({
+  GetHelpWindow: ({ obstacle }: { obstacle: { obstacleType: string } }) => <div data-testid="get-help">Get help for {obstacle.obstacleType}</div>,
 }));
+vi.mock('../api/communicationApi', () => ({ listCommunicationMessages: vi.fn() }));
 vi.mock('../components/ai/NextStepCard', () => ({
   NextStepCard: ({ onPick }: { onPick: (kind: string, id: number) => void }) => (
     <button type="button" onClick={() => onPick('TASK', 7)}>Pick Call the bank</button>
@@ -88,6 +92,7 @@ describe('TodayPage (V52)', () => {
     vi.mocked(listFollowUps).mockResolvedValue([]);
     vi.mocked(getAiStatus).mockResolvedValue({ reason: 'OFF' } as never);
     vi.mocked(listSlippingSteps).mockResolvedValue([]);
+    vi.mocked(getReminderDevices).mockResolvedValue({ nowhere: false, notArriving: false } as never);
     vi.mocked(listMyCoachComments).mockResolvedValue([]);
     vi.mocked(getTodayPreferences).mockResolvedValue({ hiddenBlocks: [], startOnToday: false });
   });
@@ -216,6 +221,8 @@ describe('TodayPage (V52)', () => {
     renderPage();
 
     await userEvent.click(await screen.findByRole('button', { name: 'More actions for Compare loans' }));
+    // V111: the day is read again after a move, so the coming days are right.
+    vi.mocked(getDailyPlan).mockResolvedValueOnce({ ...plan, late: [] });
     await userEvent.click(screen.getByRole('menuitem', { name: 'Move to next week' }));
 
     await waitFor(() => expect(updateStep).toHaveBeenCalledWith('token', 3, expect.objectContaining({ targetDate: nextMondayIso(TODAY) })));
@@ -313,9 +320,10 @@ describe('TodayPage (V52)', () => {
   });
 
   /** Marks "Call the bank" as blocked on Today, then presses Undo. */
-  async function blockThenUndo(obstacleCreated: boolean) {
+  async function blockThenUndo(obstacleCreated: boolean, helpers: unknown[] = []) {
+    vi.mocked(listCommunicationMessages).mockResolvedValue({ totalElements: 0 } as never);
     vi.mocked(markBlocked).mockResolvedValue({ itemType: 'TASK', itemId: 7, obstacleId: 55, obstacleCreated });
-    vi.mocked(getObstacle).mockRejectedValue(new Error('not needed here'));
+    vi.mocked(getObstacle).mockResolvedValue({ id: 55, title: 'No guarantor', obstacleType: 'PARTNER', helpers } as never);
     vi.mocked(archiveObstacle).mockResolvedValue(undefined);
     const open = { id: 7, stepId: 2, title: 'Call the bank', status: 'NOT_STARTED', progressPercent: 40 } as TaskItem;
     vi.mocked(getTask).mockResolvedValueOnce(open).mockResolvedValue({ ...open, status: 'BLOCKED', blockerReason: 'No guarantor' });
@@ -338,6 +346,12 @@ describe('TodayPage (V52)', () => {
 
   it("Undo of I'm blocked keeps an obstacle that was there before", async () => {
     await blockThenUndo(false);
+    expect(await screen.findByText('Undone: Call the bank')).toBeInTheDocument();
+    expect(archiveObstacle).not.toHaveBeenCalled();
+  });
+
+  it("Undo of I'm blocked keeps an obstacle that has a request on it by now (V106 FR-106-20)", async () => {
+    await blockThenUndo(true, [{ helperId: 8 }]);
     expect(await screen.findByText('Undone: Call the bank')).toBeInTheDocument();
     expect(archiveObstacle).not.toHaveBeenCalled();
   });
@@ -374,6 +388,33 @@ describe('TodayPage (V52)', () => {
     } finally {
       window.history.replaceState(null, '', '/');
     }
+  });
+
+  it('says that the reminders do not arrive, in place of nowhere to go, and Not now hides it for a week (V118 FR-118-21)', async () => {
+    vi.mocked(getReminderDevices).mockResolvedValue({ nowhere: true, notArriving: true } as never);
+    const first = renderPage();
+    expect(await screen.findByText('Your reminders do not arrive')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /See why/ })).toBeInTheDocument();
+    expect(screen.queryByText(/nowhere to go/)).not.toBeInTheDocument();
+    const notice = screen.getByText('Your reminders do not arrive').closest('li, [role=listitem], .MuiCardContent-root, div')!;
+    const buttons = screen.getAllByRole('button', { name: /Not now/ });
+    await userEvent.click(buttons.find((button) => notice.parentElement!.contains(button)) ?? buttons.at(-1)!);
+    expect(screen.queryByText('Your reminders do not arrive')).not.toBeInTheDocument();
+    first.unmount();
+
+    const day = 24 * 60 * 60_000;
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 6 * day);
+    window.localStorage.removeItem('vms.today.hiddenNotices');
+    vi.mocked(getReminderDevices).mockResolvedValue({ nowhere: false, notArriving: true } as never);
+    const second = renderPage();
+    await screen.findAllByText('Call the bank');
+    expect(screen.queryByText('Your reminders do not arrive')).not.toBeInTheDocument();
+    second.unmount();
+    clock.mockReturnValue(now + 8 * day);
+    renderPage();
+    expect(await screen.findByText('Your reminders do not arrive')).toBeInTheDocument();
+    clock.mockRestore();
   });
 
   it('does not offer Catch up for one late item on an active day (Q-71-02)', async () => {
@@ -451,7 +492,7 @@ describe('TodayPage (V52)', () => {
     expect(within(dialog).getByRole('textbox', { name: 'What is delayed?' })).toHaveValue('- Compare loans (S-003)');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save and close the day' }));
 
-    await waitFor(() => expect(createReview).toHaveBeenCalledWith('token', expect.objectContaining({ reviewType: 'DAILY', completedTasks: '- Open an account (T-009)' })));
+    await waitFor(() => expect(createReview).toHaveBeenCalledWith('token', expect.objectContaining({ reviewType: 'DAILY', completedTasks: '- Open an account (T-009)' }), expect.any(String)));
     expect(await screen.findByText('Day closed.')).toBeInTheDocument();
     await waitFor(() => expect(getDailyPlan).toHaveBeenCalledWith('token', addDaysIso(TODAY, 1)));
   });

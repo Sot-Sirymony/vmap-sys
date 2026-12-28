@@ -15,3 +15,8 @@ export function createContactLog(token: string, request: ContactLogRequest) {
 export function archiveContactLog(token: string, id: number) {
   return apiClient<void>(`/contact-logs/${id}`, { method: 'DELETE', token });
 }
+
+/** V109 (FR-109-16): brings an archived contact back, with its points. */
+export function restoreContactLog(token: string, id: number) {
+  return apiClient<void>(`/contact-logs/${id}/restore`, { method: 'POST', token });
+}

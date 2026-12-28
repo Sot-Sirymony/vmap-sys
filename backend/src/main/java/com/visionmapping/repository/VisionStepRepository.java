@@ -17,6 +17,14 @@ public interface VisionStepRepository extends JpaRepository<VisionStep, Long>, C
     @EntityGraph(attributePaths = "goal.dream.visionArea")
     List<VisionStep> findByGoal_IdAndUser_IdAndArchivedFalse(Long goalId, Long userId);
 
+    /** V115 (FR-115-04): the last place used under this parent, archived records included; 0 when it has none. */
+    @org.springframework.data.jpa.repository.Query("select coalesce(max(r.sequenceNumber), 0) from VisionStep r where r.goal.id = :parentId and r.user.id = :userId")
+    int lastSequenceNumber(@org.springframework.data.repository.query.Param("parentId") Long parentId,
+                      @org.springframework.data.repository.query.Param("userId") Long userId);
+
+    /** V115: the steps that start after this one. */
+    List<VisionStep> findByStartsAfter_IdAndUser_Id(Long stepId, Long userId);
+
     /** V38.6: whether a goal's progress comes from its steps. */
     long countByGoal_IdAndUser_IdAndArchivedFalse(Long goalId, Long userId);
 
@@ -33,7 +41,7 @@ public interface VisionStepRepository extends JpaRepository<VisionStep, Long>, C
     /** FR-67: work due on the date or already overdue, with the dream it serves. */
     @Query("""
             select i from VisionStep i join fetch i.goal g join fetch g.dream
-            where i.user.id = :userId and i.archived = false
+            where i.user.id = :userId and i.archived = false and g.dream.status <> com.visionmapping.entity.enums.DreamStatus.PAUSED
               and i.targetDate <= :date and i.status not in :excluded
             """)
     List<VisionStep> findDueForDailyPlan(@Param("userId") Long userId, @Param("date") LocalDate date, @Param("excluded") List<WorkStatus> excluded);
@@ -50,6 +58,14 @@ public interface VisionStepRepository extends JpaRepository<VisionStep, Long>, C
     /** Steps from before FR-64 that still have no date, shown as a prompt on Today. */
     long countByUser_IdAndArchivedFalseAndTargetDateIsNull(Long userId);
 
+    /** V112 (FR-112-22, FR-112-30): the undated steps Today names; finished ones and paused dreams are left out. */
+    @Query("""
+            select count(s) from VisionStep s where s.user.id = :userId and s.archived = false and s.targetDate is null
+              and s.status <> com.visionmapping.entity.enums.WorkStatus.COMPLETED
+              and s.goal.dream.status <> com.visionmapping.entity.enums.DreamStatus.PAUSED
+            """)
+    long countOpenWithoutDate(@Param("userId") Long userId);
+
     /** V52 (FR-52-22): work completed within a day (from inclusive, to exclusive), for "Done today". */
     @Query("""
             select i from VisionStep i join fetch i.goal g join fetch g.dream
@@ -62,7 +78,7 @@ public interface VisionStepRepository extends JpaRepository<VisionStep, Long>, C
     /** V52 (FR-52-16): the first open work due after a date, for an empty day's "Next due". */
     @Query("""
             select i from VisionStep i join fetch i.goal g join fetch g.dream
-            where i.user.id = :userId and i.archived = false
+            where i.user.id = :userId and i.archived = false and g.dream.status <> com.visionmapping.entity.enums.DreamStatus.PAUSED
               and i.targetDate > :date and i.status not in :excluded and
             """ + InView.OWN_STEP_I + """
 
@@ -74,13 +90,14 @@ public interface VisionStepRepository extends JpaRepository<VisionStep, Long>, C
     /**
      * V55 (FR-55-01 to 05): open work in motion: due by {@code until} (late, due,
      * waiting, stuck or coming up), or In progress whatever its date.
+     * V111 (FR-111-09): or planned for {@code week}.
      */
     @Query("""
             select i from VisionStep i join fetch i.goal g join fetch g.dream
-            where i.user.id = :userId and i.archived = false and i.status not in :excluded
-              and (i.targetDate <= :until or i.status = com.visionmapping.entity.enums.WorkStatus.IN_PROGRESS)
+            where i.user.id = :userId and i.archived = false and g.dream.status <> com.visionmapping.entity.enums.DreamStatus.PAUSED and i.status not in :excluded
+              and (i.targetDate <= :until or i.status = com.visionmapping.entity.enums.WorkStatus.IN_PROGRESS or i.plannedWeek = :week)
             """)
-    List<VisionStep> findInMotion(@Param("userId") Long userId, @Param("until") LocalDate until,
+    List<VisionStep> findInMotion(@Param("userId") Long userId, @Param("until") LocalDate until, @Param("week") LocalDate week,
                                 @Param("excluded") List<WorkStatus> excluded);
 
     /** V55 (FR-55-07): the user's own items by id, with the dream they serve, for Focus. */
@@ -97,6 +114,9 @@ public interface VisionStepRepository extends JpaRepository<VisionStep, Long>, C
 
     /** V66 (BR-08): the steps planned for one week. */
     List<VisionStep> findByUser_IdAndArchivedFalseAndPlannedWeek(Long userId, java.time.LocalDate plannedWeek);
+
+    /** V111 (FR-111-22): the steps planned for any of these weeks, read at once. */
+    List<VisionStep> findByUser_IdAndArchivedFalseAndPlannedWeekIn(Long userId, java.util.Collection<java.time.LocalDate> plannedWeeks);
 
     /** V81 (FR-81-02): the user's steps in one status, for the review's "What is stuck". */
     List<VisionStep> findByUser_IdAndArchivedFalseAndStatus(Long userId, com.visionmapping.entity.enums.WorkStatus status);

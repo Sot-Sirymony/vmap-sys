@@ -598,6 +598,15 @@
   display: none;
 }
 
+.map-rail-action svg {
+  display: block;
+}
+
+/* With words beside it the pencil is not needed; a phone has room for the pencil alone. */
+.map-rail-action-words + svg {
+  display: none;
+}
+
 .map-rail-value {
   min-width: 3em;
   font-size: var(--font-meta);
@@ -610,7 +619,7 @@
   min-height: 24px;
 }
 
-/* Custom and Auto show when the row is in use, so the column stays calm. */
+/* The buttons for a typed progress show when the row is in use, so the column stays calm. */
 @media (hover: hover) {
   .map-goals .map-row:not(:hover, :focus-within) .map-rail-action {
     opacity: 0;
@@ -689,6 +698,12 @@
 
   .map-goals .map-rail-action {
     padding: 0 2px;
+  }
+
+  /* "Typed" goes on a line of its own when it does not fit beside the number. */
+  .map-goals .map-rail-edit {
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 
   .map-goals .map-rail-value {
@@ -793,10 +808,6 @@
     border-radius: var(--radius-md);
   }
 
-  .map-tree-area .map-rail-input {
-    width: 44px;
-  }
-
   .map-goals .map-row {
     display: flex;
     flex-wrap: wrap;
@@ -819,24 +830,8 @@
     padding-top: 4px;
   }
 
-  .map-goals .map-actions {
-    align-self: flex-start;
-    width: 44px;
-  }
-
   .map-goals .map-level-icon {
     margin-top: 9px;
-  }
-
-  .map-chevron,
-  .map-card .map-chevron,
-  .map-tick.MuiCheckbox-root,
-  .map-select.MuiCheckbox-root,
-  .map-tick-space,
-  .map-actions .MuiIconButton-root,
-  .map-card-head .MuiIconButton-root {
-    width: 44px;
-    height: 44px;
   }
 
   .map-chevron {
@@ -860,18 +855,21 @@
     padding: 0;
   }
 
-  .map-cell .row-value-button {
-    min-width: 44px;
-    min-height: 44px;
-    margin: 0;
-  }
-
   .map-goals .map-cell .row-value-button > svg {
     display: none;
   }
 
   .map-goals .map-rail-edit {
+    flex-wrap: nowrap;
     gap: 0;
+  }
+
+  .map-rail-action-words {
+    display: none;
+  }
+
+  .map-rail-action-words + svg {
+    display: inline;
   }
 
   .map-rail-value {
@@ -895,16 +893,6 @@
     border-radius: 0;
   }
 
-  .map-rail-action,
-  .map-rail-input,
-  .map-add-link,
-  .map-link-button,
-  .map-tree-area .blocker-rollup,
-  .map-card-path a {
-    min-width: 44px;
-    min-height: 44px;
-  }
-
   .map-tree-area .blocker-rollup,
   .map-add-link {
     display: inline-flex;
@@ -925,17 +913,6 @@
     min-width: 0;
     flex: 1 1 auto;
     overflow-wrap: break-word;
-  }
-
-  .map-goals .map-title-open {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    overflow: hidden;
-    min-height: 44px;
-    padding: 10px 0;
-    margin: -7px 0 -10px;
   }
 
   .map-goals .map-blocker {
@@ -964,11 +941,6 @@
     padding: 4px 8px;
   }
 
-  .map-card .map-dream-title {
-    min-height: 44px;
-    font-size: var(--font-title-card);
-  }
-
   .map-card-values {
     flex-wrap: nowrap;
     gap: 4px;
@@ -992,8 +964,74 @@
     justify-content: space-between;
     gap: 0 8px;
   }
+}
+
+@media (pointer: coarse), (max-width: 599.95px) {
+  .map-tree-area .map-rail-input {
+    width: 44px;
+  }
+
+  .map-goals .map-actions {
+    align-self: flex-start;
+    width: 44px;
+  }
+
+  .map-chevron,
+  .map-card .map-chevron,
+  .map-tick.MuiCheckbox-root,
+  .map-select.MuiCheckbox-root,
+  .map-tick-space,
+  .map-actions .MuiIconButton-root,
+  .map-card-head .MuiIconButton-root {
+    width: 44px;
+    height: 44px;
+  }
+
+  .map-cell .row-value-button {
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0;
+  }
+
+  .map-rail .worked-out-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .map-rail-action,
+  .map-rail-input,
+  .map-add-link,
+  .map-link-button,
+  .map-tree-area .blocker-rollup,
+  .map-card-path a {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .map-goals .map-title-open {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+    min-height: 44px;
+    padding: 10px 0;
+    margin: -7px 0 -10px;
+  }
+
+  .map-card .map-dream-title {
+    min-height: 44px;
+    font-size: var(--font-title-card);
+  }
 
   .map-card-facts .MuiButton-root {
     min-height: 44px;
   }
+}
+
+/* V115 (FR-115-17): the row that was asked for, for three seconds. */
+.map-goals .map-row.map-row--shown {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--primary) 16%, var(--card));
 }

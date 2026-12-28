@@ -1,5 +1,6 @@
 package com.visionmapping.service.report;
 
+import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.Goal;
 import com.visionmapping.entity.Obstacle;
 import com.visionmapping.entity.TaskItem;
@@ -28,18 +29,18 @@ public final class PlanNodes {
 
     public static GoalInfo goal(Goal goal, ZoneId zone) {
         return new GoalInfo(goal.getId(), goal.getCode(), goal.getTitle(), goal.getStatus(), goal.getPriority(),
-                orZero(goal.getProgressPercent()), goal.getTargetDate(), day(goal.getCreatedAt(), zone));
+                orZero(goal.getProgressPercent()), goal.getTargetDate(), day(goal.getCreatedAt(), zone), resting(goal.getDream()));
     }
 
     public static StepInfo step(VisionStep step) {
         return new StepInfo(step.getId(), step.getTitle(), step.getStatus(), step.getPriority(), orZero(step.getProgressPercent()),
-                step.getTargetDate(), step.getGapKind());
+                step.getTargetDate(), step.getGapKind(), resting(step.getGoal().getDream()));
     }
 
     public static TaskInfo task(TaskItem task, ZoneId zone) {
         return new TaskInfo(task.getId(), task.getTitle(), task.getStatus(), task.getPriority(), orZero(task.getProgressPercent()),
                 task.getDueDate(), task.getOwner(), task.getNextAction(), task.getBlockerReason(), day(task.getUpdatedAt(), zone),
-                day(task.getCompletedAt(), zone));
+                day(task.getCompletedAt(), zone), resting(task.getStep().getGoal().getDream()));
     }
 
     /** Title, kind, severity, status, solution and helpers only (MR-NFR-02); never conflict or criticism notes. */
@@ -52,6 +53,12 @@ public final class PlanNodes {
         }
         return new BlockerInfo(obstacle.getId(), obstacle.getTitle(), obstacle.getObstacleType(), obstacle.getSeverity(),
                 obstacle.getStatus(), obstacle.getSolution(), day(obstacle.getCreatedAt(), zone), context, helpers);
+    }
+
+    /** V112 (FR-112-31): true for a paused dream, else null so that a saved report reads as before. */
+    @Nullable
+    private static Boolean resting(Dream dream) {
+        return dream.isResting() ? Boolean.TRUE : null;
     }
 
     @Nullable

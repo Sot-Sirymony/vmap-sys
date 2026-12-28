@@ -74,11 +74,11 @@ public class HelperService {
     @Transactional(readOnly = true)
     public PagedResponse<HelperResponse> pageHelpers(Pageable pageable, ArchiveFilter archiveFilter,
                                                      @Nullable ObstacleType category, @Nullable Long obstacleId,
-                                                     @Nullable String search) {
+                                                     @Nullable String search, boolean resourcesOnly) {
         Long ownObstacleId = obstacleId == null ? null : lookup.obstacle(obstacleId).getId();
         boolean includeArchived = ownObstacleId != null || archiveFilter.includesArchived();
         Page<Helper> page = helperRepository.findFiltered(lookup.userId(), includeArchived, category, ownObstacleId,
-                likeTerm(search).orElse(null), Pageables.whitelist(pageable, HELPER_SORTS));
+                likeTerm(search).orElse(null), resourcesOnly, Pageables.whitelist(pageable, HELPER_SORTS));
         Map<Long, List<ObstacleHelper>> links = linksByHelper(page.getContent());
         return PagedResponse.from(page, helper -> toResponse(helper, links.getOrDefault(helper.getId(), List.of()), false));
     }
@@ -90,14 +90,17 @@ public class HelperService {
         return toResponse(helper, linkRepository.findActiveByHelperId(helper.getId()), true);
     }
 
-    /** D-38-8: how many active helpers the user has in each of the nine categories, zeros included. */
+    /**
+     * D-38-8: how many helpers the user has in each of the nine categories, zeros included; active ones unless
+     * {@code archiveFilter} includes archived. V109 (FR-109-03): {@code resourcesOnly} counts no people or organizations.
+     */
     @Transactional(readOnly = true)
-    public Map<ObstacleType, Long> summary() {
+    public Map<ObstacleType, Long> summary(ArchiveFilter archiveFilter, boolean resourcesOnly) {
         Map<ObstacleType, Long> counts = new LinkedHashMap<>();
         for (ObstacleType type : ObstacleType.values()) {
             counts.put(type, 0L);
         }
-        for (Object[] row : helperRepository.countActiveByCategory(lookup.userId())) {
+        for (Object[] row : helperRepository.countByCategory(lookup.userId(), archiveFilter.includesArchived(), resourcesOnly)) {
             counts.put((ObstacleType) row[0], ((Number) row[1]).longValue());
         }
         return counts;
@@ -383,6 +386,7 @@ public class HelperService {
                 .asked(count.apply(HelpStatus.ASKED))
                 .helping(count.apply(HelpStatus.HELPING))
                 .done(count.apply(HelpStatus.DONE))
+                .cannotHelp(count.apply(HelpStatus.CANNOT_HELP))
                 .obstacles(withObstacles ? links.stream().map(HelperService::toLinked).toList() : null)
                 .createdAt(helper.getCreatedAt())
                 .updatedAt(helper.getUpdatedAt())

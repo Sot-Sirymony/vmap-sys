@@ -1,11 +1,4 @@
 import { useEffect, useState } from 'react';
-import Alert from '@mui/material/Alert';
-import Box from '@mui/material/Box';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import CardHeader from '@mui/material/CardHeader';
-import MenuItem from '@mui/material/MenuItem';
-import Select from '@mui/material/Select';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -15,7 +8,7 @@ import Typography from '@mui/material/Typography';
 import { getPlanMetrics } from '../../api/aiPlanApi';
 import { tr } from '../../i18n/translate';
 import type { PlanMetrics } from '../../types/vision';
-import { Loading } from '../common/Loading';
+import { ReportCard, TableFrame } from './ReportCard';
 
 const FEATURE_LABELS: Record<string, string> = {
   AREA_BUILDER: 'Vision areas',
@@ -33,8 +26,8 @@ const FEATURE_LABELS: Record<string, string> = {
   PLAN_ASSISTANT: 'Plan assistant',
   PLAN_ASSISTANT_CHAT: 'Plan assistant chat',
   // V31 v1: the Dream Coach's area and dream stages.
-  COACH_AREA: 'Dream Coach: vision statement',
-  COACH_DREAM: 'Dream Coach: dream',
+  COACH_AREA: 'Start a dream: vision statement',
+  COACH_DREAM: 'Start a dream: dream',
 };
 
 const percent = (value?: number | null) => (value === null || value === undefined ? '–' : `${Math.round(value * 100)}%`);
@@ -45,8 +38,7 @@ const dollars = (value: number) => `$${Number(value).toFixed(4)}`;
  * Accepted = added as suggested or after editing, out of all suggested
  * (BO-08 target: 50%). Counts only; no suggestion text is stored.
  */
-export function PlanMetricsCard({ token }: { token: string }) {
-  const [days, setDays] = useState(30);
+export function PlanMetricsCard({ token, days = 30 }: Readonly<{ token: string; days?: number }>) {
   const [metrics, setMetrics] = useState<PlanMetrics | null>(null);
   const [error, setError] = useState('');
 
@@ -59,22 +51,13 @@ export function PlanMetricsCard({ token }: { token: string }) {
   }, [token, days]);
 
   return (
-    <Card>
-      <CardHeader
-        title={tr('Plan builder quality')}
-        subheader={tr('How many AI suggestions people keep, how they rate them, and what they cost.')}
-        action={
-          <Select size="small" value={days} onChange={(event) => setDays(Number(event.target.value))}
-            SelectDisplayProps={{ 'aria-label': tr('Period') }}>
-            <MenuItem value={7}>{tr('Last 7 days')}</MenuItem>
-            <MenuItem value={30}>{tr('Last 30 days')}</MenuItem>
-            <MenuItem value={90}>{tr('Last 90 days')}</MenuItem>
-          </Select>
-        }
-      />
-      <CardContent>
-        {error && <Alert severity="error">{error}</Alert>}
-        {!metrics && !error && <Loading />}
+    <ReportCard
+      title={tr('Plan builder quality')}
+      subheader={tr('How many AI suggestions people keep, how they rate them, and what they cost.')}
+      error={error}
+      loading={!metrics}
+      empty={metrics && (metrics.finishedPlans ?? 0) === 0 && metrics.features.length === 0 ? tr('No plan builder suggestions in this period.') : null}
+    >
         {metrics && (
           <Typography variant="body2" sx={{ mb: 1.5 }}>
             {(metrics.finishedPlans ?? 0) === 0
@@ -90,8 +73,8 @@ export function PlanMetricsCard({ token }: { token: string }) {
           <Typography variant="body2" color="text.secondary">{tr('No plan builder suggestions in this period.')}</Typography>
         )}
         {metrics && metrics.features.length > 0 && (
-          <Box sx={{ overflowX: 'auto' }}>
-            <Table size="small">
+          <TableFrame label={tr('Plan builder quality')}>
+            <Table size="small" aria-label={tr('Plan builder quality')}>
               <TableHead>
                 <TableRow>
                   <TableCell>{tr('Feature')}</TableCell>
@@ -125,9 +108,8 @@ export function PlanMetricsCard({ token }: { token: string }) {
                 ))}
               </TableBody>
             </Table>
-          </Box>
+          </TableFrame>
         )}
-      </CardContent>
-    </Card>
+    </ReportCard>
   );
 }

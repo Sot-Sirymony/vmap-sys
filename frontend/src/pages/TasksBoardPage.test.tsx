@@ -27,8 +27,8 @@ vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
 vi.mock('../api/visionAreaApi');
 // V39: the Get help dialog has its own tests; here only that a Blocked task opens it, filled from the task.
-vi.mock('../components/obstacles/GetHelpDialog', () => ({
-  GetHelpDialog: ({ fromTask, onClose }: { fromTask?: { title: string; blockerReason?: string } | null; onClose: () => void }) => (
+vi.mock('../components/obstacles/GetHelpWindow', () => ({
+  GetHelpWindow: ({ fromTask, onClose }: { fromTask?: { title: string; blockerReason?: string } | null; onClose: () => void }) => (
     <div role="dialog" aria-label="Get help">
       <p>{`From task: ${fromTask?.title} (${fromTask?.blockerReason})`}</p>
       <button type="button" onClick={onClose}>Close get help</button>
@@ -105,7 +105,7 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     await userEvent.click(within(dialog).getAllByRole('button', { name: 'Create task' }).at(-1)!);
     await waitFor(() => expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({
       stepId: 1, title: 'Save 15 articles', owner: 'Sok Dara', dueDate: '2027-02-15', priority: 'HIGH', status: 'NOT_STARTED', energyDemand: 'NEUTRAL',
-    })));
+    }), expect.any(String)));
   });
 
   it('needs a blocker reason for a blocked task, and suggests who could help by what is missing (BR-6)', async () => {
@@ -132,7 +132,7 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
 
     await userEvent.type(reason, 'No budget for the licence');
     await userEvent.click(within(dialog).getAllByRole('button', { name: 'Create task' }).at(-1)!);
-    await waitFor(() => expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({ status: 'BLOCKED', blockerReason: 'No budget for the licence' })));
+    await waitFor(() => expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({ status: 'BLOCKED', blockerReason: 'No budget for the licence' }), expect.any(String)));
   });
 
   it('opens a new task under a step from a link, with a suggested title', async () => {
@@ -163,7 +163,7 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({
       stepId: 1, title: 'Summarize findings', owner: 'Sok Dara', dueDate: '2027-03-01',
-    })));
+    }), expect.any(String)));
   });
 
   it('edits a task, and suggests completing its step when its last task is completed (BR-11)', async () => {
@@ -260,7 +260,7 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     await waitFor(() => expect(taskApi.planTasksWeek).toHaveBeenLastCalledWith('token', [10], ''));
 
     await userEvent.click(screen.getByRole('button', { name: "This week's plan" }));
-    expect(await screen.findByText('No tasks planned for this week. Select tasks on Tasks and choose Plan for this week.')).toBeInTheDocument();
+    expect(await screen.findByText(/^(Nothing is planned for that week|Nothing is planned for this week yet)\./)).toBeInTheDocument();
     expect(currentLocation()).toContain('view=week');
   });
 

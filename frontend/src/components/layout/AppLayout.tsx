@@ -16,16 +16,23 @@ import { ReleaseWatcher } from './ReleaseWatcher';
 import { Sidebar } from './Sidebar';
 import { SidebarStateProvider } from './sidebar-context';
 import { CommandPaletteProvider } from './command-palette-context';
-import { BannerProvider, SystemBanner } from '../../context/BannerContext';
+import { BannerProvider } from '../../context/BannerContext';
+import { SystemBanner } from './SystemBanner';
 import { useToast } from '../../context/ToastContext';
 import { NextActionPromptProvider } from '../../context/NextActionPromptContext';
 import { useOfflineBanner } from '../../hooks/useOfflineBanner';
+import { useReachBanner } from '../../hooks/useReachBanner';
+import { SaveNews } from './SaveNews';
 import { useNavAttentionLoader } from '../../hooks/useNavAttention';
+import { useFirstZone } from '../../hooks/usePersonZone';
 import { useAuth } from '../../context/AuthContext';
 import { BiometricSignInOffer } from '../security/BiometricSignInOffer';
+import { ResumeDreamOffer } from '../move/ResumeDreamOffer';
+import './AppLayout.css';
 
 /** BRD 41 §5.3: watches for system-level conditions that need a banner. */
 function SystemBannerWatchers() {
+  useReachBanner();
   useOfflineBanner();
   return null;
 }
@@ -38,7 +45,9 @@ function NavAttentionLoader() {
 }
 
 export function AppLayout() {
-  const { restoring } = useAuth();
+  const { restoring, token } = useAuth();
+  // V111 (FR-111-02): the first zone comes from the browser, before the first page asks for a day.
+  const savingZone = useFirstZone(token, restoring);
   const { pageChanged } = useToast();
   const { pathname } = useLocation();
   // V100 (D-100-5): Undo belongs to the page it was pressed on.
@@ -53,11 +62,15 @@ export function AppLayout() {
       <CommandPaletteProvider>
         <GlobalShortcuts />
         <SystemBannerWatchers />
+        {/* V118: a save that takes long, or that was done before. */}
+        <SaveNews />
         <NavAttentionLoader />
         {/* V100 (FR-100-08): loads a new release at a change of page. */}
         <ReleaseWatcher />
         {/* V91 (FR-91-24): the one-time offer after a password sign-in. */}
         <BiometricSignInOffer />
+        {/* V112 (FR-112-33): the offer to move dates after a pause. */}
+        <ResumeDreamOffer />
         <Box sx={{ display: 'flex', minHeight: '100vh' }}>
           <Sidebar />
           <Box sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
@@ -69,7 +82,7 @@ export function AppLayout() {
               <LessonBarSlot />
               <PageErrorBoundary>
                 {/* V100 (FR-100-17): no page before the session is renewed; its questions would be refused. */}
-                {restoring ? <Loading /> : <Suspense fallback={<Loading />}><Outlet /></Suspense>}
+                {restoring || savingZone ? <Loading /> : <Suspense fallback={<Loading />}><Outlet /></Suspense>}
               </PageErrorBoundary>
             </Box>
           </Box>
@@ -79,7 +92,7 @@ export function AppLayout() {
         <TwoFactorRequirementGate />
         {/* V92 (AN-F05): the behaviour check, for people who agreed. */}
         <BehaviourGate />
-        {/* V9 (AI-FR-01): the Dream Coach on every screen. */}
+        {/* V9 (AI-FR-01): the assistant on every screen. */}
         <PartErrorBoundary><DreamCoachLauncher /></PartErrorBoundary>
       </CommandPaletteProvider>
     </SidebarStateProvider>

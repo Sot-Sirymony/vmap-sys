@@ -63,6 +63,7 @@ public class ReviewPeriodService {
     private final com.visionmapping.repository.ReviewRepository reviews;
     private final ReviewLinks links;
     private final com.visionmapping.mapper.VisionMappingMapper mapper;
+    private final com.visionmapping.service.support.WaitingRequests waitingRequests;
 
     /** The period of a weekly or monthly review that holds {@code date} (today when left out). */
     public ReviewPeriodResponse period(ReviewType type, @Nullable LocalDate date) {
@@ -126,7 +127,7 @@ public class ReviewPeriodService {
 
     private List<ReviewPeriodItem> overdue(Long userId, LocalDate today) {
         return inView(tasks.findByUser_IdAndArchivedFalseAndDueDateBeforeAndStatusNotOrderByDueDateAscIdAsc(userId, today, WorkStatus.COMPLETED))
-                .stream().map(task -> item(task, null, null)).toList();
+                .stream().filter(task -> !task.isResting()).map(task -> item(task, null, null)).toList();
     }
 
     /** FR-81-19: important gaps with no way to cover them, then open obstacles with no helper. */
@@ -143,16 +144,22 @@ public class ReviewPeriodService {
         return missing;
     }
 
+    /** V106 (FR-106-12): one line for each request that waits, on its latest message. */
     private List<ReviewWaitingRequest> waiting(Long userId, LocalDate today) {
-        return messages.findWaitingForReply(userId).stream().map(message -> waiting(message, today)).toList();
-    }
-
-    private static ReviewWaitingRequest waiting(CommunicationMessage message, LocalDate today) {
-        LocalDate followUp = message.getFollowUpDate();
-        return new ReviewWaitingRequest(message.getId(), message.getSubject(),
-                message.getPartner() == null ? null : message.getPartner().getId(),
-                message.getPartner() == null ? null : message.getPartner().getName(),
-                message.getStatus().name(), followUp, followUp != null && !followUp.isAfter(today));
+        return waitingRequests.all(userId).stream()
+                .filter(request -> request.waiting() && request.message() != null)
+                .sorted(java.util.Comparator
+                        .comparing((com.visionmapping.service.support.WaitingRequests.Request request) -> request.dueOn(),
+                                java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder()))
+                        .thenComparing(request -> request.message().getId()))
+                .map(request -> {
+                    CommunicationMessage message = request.message();
+                    return new ReviewWaitingRequest(message.getId(), message.getSubject(),
+                            message.getPartner() == null ? null : message.getPartner().getId(),
+                            message.getPartner() == null ? null : message.getPartner().getName(),
+                            message.getStatus().name(), request.dueOn(), request.isDue(today));
+                })
+                .toList();
     }
 
     private static boolean isOpen(boolean archived, @Nullable WorkStatus status) {
@@ -160,8 +167,8 @@ public class ReviewPeriodService {
     }
 
     /** FR-81-10 with V80: the stuck line says the obstacle's one next step, as the Obstacles page does. */
-    private static ReviewPeriodItem withNextStep(ReviewPeriodItem item, Obstacle obstacle, LocalDate today) {
-        ObstacleNextStep.Step next = ObstacleNextStep.of(obstacle, today);
+    private ReviewPeriodItem withNextStep(ReviewPeriodItem item, Obstacle obstacle, LocalDate today) {
+        ObstacleNextStep.Step next = ObstacleNextStep.of(obstacle, today, waitingRequests.on(obstacle));
         if (next == null) {
             return item;
         }

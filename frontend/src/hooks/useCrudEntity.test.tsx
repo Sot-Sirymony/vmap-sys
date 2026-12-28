@@ -67,7 +67,7 @@ describe('useCrudEntity', () => {
   it('creates a new record, or updates the one being edited, then reloads and confirms', async () => {
     const { result, calls } = renderCrud();
     await act(async () => expect(await result.current.save({ title: 'New' })).toBe(true));
-    expect(calls.create).toHaveBeenCalledWith('token', { title: 'New' });
+    expect(calls.create).toHaveBeenCalledWith('token', { title: 'New' }, expect.any(String));
     expect(await screen.findByText('Saved.')).toBeInTheDocument();
 
     act(() => result.current.startEdit(1));

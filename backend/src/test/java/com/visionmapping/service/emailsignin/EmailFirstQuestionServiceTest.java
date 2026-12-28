@@ -55,7 +55,7 @@ class EmailFirstQuestionServiceTest {
 
     private final AppUser user = AppUser.builder().id(4L).email("owner@example.com").fullName("Owner").build();
     private final AuthResponse session = new AuthResponse("t", "Bearer", 4L, "Owner", "owner@example.com", "USER",
-            java.util.List.of(), null, "r", 900, null, false);
+            java.util.List.of(), null, "r", 900, null, null, null, null);
     private EmailSignInRequest request;
     private String token;
 

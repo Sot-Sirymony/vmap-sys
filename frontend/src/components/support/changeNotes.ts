@@ -1,6 +1,8 @@
+import { stageChoices } from '../../utils/growthContent';
+import type { PartnerStatus } from '../../types/vision';
 import { tr } from '../../i18n/translate';
 import type { MessageSentResult } from '../../types/vision';
-import { communicationStatusLabels, partnerStatusLabels } from '../../utils/enumLabels';
+import { communicationStatusLabels } from '../../utils/enumLabels';
 import { HELP_STATUS_LABELS } from '../../utils/helperCategories';
 
 /**
@@ -14,7 +16,7 @@ export function changeNote(changes: MessageSentResult['changes']): string {
     }
     const status = change.kind === 'HELPER'
       ? HELP_STATUS_LABELS[change.to as keyof typeof HELP_STATUS_LABELS] ?? change.to
-      : partnerStatusLabels[change.to as keyof typeof partnerStatusLabels] ?? change.to;
+      : stageChoices()[change.to as PartnerStatus] ?? change.to;
     return tr('{name} is now {status}.', { name: change.name ?? '', status });
   }).join(' ');
 }

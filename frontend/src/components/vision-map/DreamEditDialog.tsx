@@ -1,3 +1,4 @@
+import { announceResume } from '../move/resumeOffer';
 import { FormEvent, useMemo, useState } from 'react';
 import Checkbox from '@mui/material/Checkbox';
 import FormControl from '@mui/material/FormControl';
@@ -112,7 +113,7 @@ export function DreamEditDialog({ token, dream, initialStatus, onClose, onSaved 
         decisionChasedEasyReward: dreamDecisionAnswers.decisionChasedEasyReward ?? undefined,
         decisionDismissedDisagreeingAdvice: dreamDecisionAnswers.decisionDismissedDisagreeingAdvice ?? undefined,
       };
-      await updateDream(token, dream.id, request);
+      announceResume(dream, await updateDream(token, dream.id, request));
       await onSaved();
       onClose();
     }, tr('Unable to save dream.'));
@@ -189,7 +190,7 @@ export function DreamEditDialog({ token, dream, initialStatus, onClose, onSaved 
         </Field>
       )}
       <Field name="imageUrl" className="field-full">
-        Visual anchor (image link)
+        {tr('Visual anchor (image link)')}
         <Input type="url" value={values.imageUrl} onChange={(event) => change({ imageUrl: event.target.value })} placeholder="https://..." />
       </Field>
       <Field name="scheduleMode" className="field-full">

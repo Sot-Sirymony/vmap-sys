@@ -390,6 +390,9 @@ export type ReminderWeek = {
   used?: number | null;
   cameBack?: number | null;
   turnedOff?: number | null;
+  /** V118 (BO-118-5): people who chose fewer kinds, or a pause. */
+  less?: number | null;
+  paused?: number | null;
 };
 
 export type SetupItem = { key: string; done: boolean; link: string };

@@ -25,7 +25,7 @@ test('a next action of last week\'s review becomes a task, in the top 3, and sho
   await page.goto(`/reviews?type=WEEKLY&week=${monday(1)}`);
   await settle(page);
   await page.getByRole('button', { name: /^Write/ }).first().click();
-  const dialog = page.getByRole('dialog', { name: /Weekly review: week of/ });
+  const dialog = page.getByRole('dialog', { name: /^Weekly review: / });
   for (let section = 0; section < 3; section += 1) await dialog.getByRole('button', { name: 'Next' }).click();
   await dialog.getByLabel('Next week\'s focus').fill('Finish the loan papers');
   await dialog.getByRole('textbox', { name: 'Next action 1' }).fill('Call the printer');
@@ -60,7 +60,7 @@ test('a next action of last week\'s review becomes a task, in the top 3, and sho
   // The review of this week starts with it.
   await page.goto('/reviews?type=WEEKLY');
   await settle(page);
-  await page.getByRole('button', { name: 'Write this week\'s review' }).click();
+  await page.getByRole('button', { name: /^Write the review of/ }).click();
   await expect(dialog.getByRole('region', { name: 'What you planned last week' })).toContainText('Call the printer');
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/lastweek.png` });
 });
@@ -70,7 +70,7 @@ test('the review in Khmer on a phone fits and passes the accessibility check (NF
   const tasks = await api<{ content: { id: number }[] }>(seed.token, '/tasks?page=0&size=1');
   expect(tasks.content).toHaveLength(1);
   await signIn(page, seed.email);
-  await page.evaluate(() => localStorage.setItem('vms.language', 'km'));
+  await page.evaluate(() => { localStorage.setItem('vms.language', 'km'); localStorage.setItem('vms.languagePending', '1'); });
   await page.goto('/reviews?type=WEEKLY');
   await settle(page);
   await page.getByRole('button', { name: /សរសេរ/ }).first().click();

@@ -1,5 +1,9 @@
 import { tr } from '../i18n/translate';
 import { whileWriting } from '../utils/unsavedWork';
+import { trackSave } from '../utils/slowSaves';
+import { ANSWER_WITHIN_MS, hasOwnLimit, NoAnswerError, noAnswerInTime, NOT_READY, notReached, timeLimit, wasStopped } from './noAnswer';
+import { answered, notAnswered } from './reach';
+import { tellAlreadySaved } from './saveNumber';
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api';
 
@@ -33,7 +37,7 @@ type ApiErrorResponse = {
 export type FieldError = { field: string; message: string; rule?: string; min?: number; max?: number };
 
 /** V94 (FR-94-19): what else the server said about a refusal. */
-type ErrorDetails = { fieldErrors?: FieldError[]; reference?: string };
+type ErrorDetails = { fieldErrors?: FieldError[]; reference?: string; serverMessage?: string; bare?: boolean };
 
 /** A request the server refused. `status` lets callers tell 401, 409 and the rest apart. */
 export class ApiError extends Error {
@@ -50,6 +54,10 @@ export class ApiError extends Error {
   readonly fieldErrors: FieldError[];
   /** V94 (FR-94-19): matches the server log line for this error. */
   readonly reference?: string;
+  /** V114 (FR-114-10): the message as the server wrote it, in English, without the reference. */
+  readonly serverMessage: string;
+  /** V114 (FR-114-10): the answer carried no message of VMS, for example a gateway's own page. */
+  readonly bare: boolean;
 
   constructor(message: string, status: number, code?: string, triesLeft?: number, action?: string, openReviewId?: number, details: ErrorDetails = {}) {
     super(message);
@@ -61,6 +69,8 @@ export class ApiError extends Error {
     this.openReviewId = openReviewId;
     this.fieldErrors = details.fieldErrors ?? [];
     this.reference = details.reference;
+    this.serverMessage = details.serverMessage ?? message;
+    this.bare = details.bare ?? false;
   }
 }
 
@@ -85,8 +95,8 @@ export function behaviourCheckSettled(verified: boolean) {
 
 /** V20: the ApiError for a refused file download, so pages can act on its code like any other request. */
 export async function apiErrorFrom(response: Response): Promise<ApiError> {
-  const { message, code, triesLeft, action, openReviewId, fieldErrors, reference } = await readError(response);
-  return new ApiError(message, response.status, code, triesLeft, action, openReviewId, { fieldErrors, reference });
+  const { message, code, triesLeft, action, openReviewId, ...details } = await readError(response);
+  return new ApiError(message, response.status, code, triesLeft, action, openReviewId, details);
 }
 
 /**
@@ -144,6 +154,30 @@ async function renewedToken(response: Response, token: string | null | undefined
   }
 }
 
+/** V33: the server's address for the question whether it answers, whatever version the API address has. */
+const HEALTH = `${API_BASE_URL.replace(/\/v\d+$/, '')}/health`;
+
+/** Something between the browser and VMS answered in its place. */
+function isGateway(status: number) {
+  return status >= 502 && status <= 504;
+}
+
+/**
+ * V118 (FR-118-08, FR-118-17): fetch, with the sentence of VMS in place of the browser's words when nothing arrived.
+ * Every call to VMS goes through here, so it also knows when VMS is away.
+ */
+export async function reach(path: string, init: RequestInit): Promise<Response> {
+  try {
+    const response = await fetch(`${API_BASE_URL}${path}`, init);
+    if (!isGateway(response.status)) answered();
+    return response;
+  } catch (error) {
+    if (wasStopped(error)) throw error;
+    notAnswered(HEALTH);
+    throw notReached();
+  }
+}
+
 /**
  * fetch with the bearer token, renewing it once on a 401, for the few calls
  * that need the raw Response (downloads, the Dream Coach stream). The caller
@@ -154,7 +188,7 @@ export async function authorizedFetch(path: string, init: RequestInit, token: st
   const send = (bearer: string) => {
     const headers = new Headers(init.headers);
     headers.set('Authorization', `Bearer ${bearer}`);
-    return fetch(`${API_BASE_URL}${path}`, { ...init, headers });
+    return reach(path, { ...init, headers });
   };
   const current = tokenResolver(token);
   const response = await send(current);
@@ -233,7 +267,7 @@ export async function apiClient<T>(path: string, options: RequestOptions = {}): 
 
   try {
     // V100 (BR-100-2): VMS does not reload by itself while something is being saved.
-    return await whileWriting(() => sendRequest<T>(path, options));
+    return await whileWriting(() => trackSave(path, sendRequest<T>(path, options)));
   } finally {
     // Anything that is not a GET may have changed what the GETs would return,
     // and a write that failed part-way may have changed some of it. Clearing
@@ -308,7 +342,50 @@ export function reportSessionEnded(response: Response, token: string | null | un
   }
 }
 
-async function sendRequest<T>(path: string, options: RequestOptions = {}, behaviourRetried = false): Promise<T> {
+async function sendRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const answer = await askOnce<T>(path, options);
+  if (!('waitFor' in answer)) return answer.payload;
+  // V92 (FR-92-34): wait for "Verify it's you", then send the same call once more. That wait has no limit.
+  if (!await answer.waitFor) throw answer.refusal();
+  const again = await askOnce<T>(path, options, true);
+  if ('waitFor' in again) throw again.refusal();
+  return again.payload;
+}
+
+type Answer<T> = { payload: T } | { waitFor: Promise<boolean>; refusal: () => ApiError };
+
+/** V118 (FR-118-15, FR-118-16): one try, with an answer or an error of its own within 30 seconds. */
+async function askOnce<T>(path: string, options: RequestOptions, behaviourRetried = false): Promise<Answer<T>> {
+  const method = (options.method ?? 'GET').toUpperCase();
+  if (hasOwnLimit(path)) return exchange<T>(path, options, behaviourRetried);
+
+  const stop = method === 'GET' && !options.signal ? new AbortController() : null;
+  const limit = timeLimit(ANSWER_WITHIN_MS, () => noAnswerInTime(method, new Headers(options.headers).has('Idempotency-Key')));
+  const work = exchange<T>(path, stop ? { ...options, signal: stop.signal } : options, behaviourRetried);
+  let late = false;
+  // A save whose answer comes after all: what is on screen may be old now.
+  work.then(() => {
+    if (late && method !== 'GET') {
+      clearApiCache();
+      window.dispatchEvent(new Event(WRITTEN));
+    }
+  }, () => undefined);
+  try {
+    return await limit.within(work);
+  } catch (error) {
+    if (error instanceof NoAnswerError && error.kind === 'slow') {
+      late = true;
+      stop?.abort();
+      notAnswered(HEALTH);
+      reportFailure({ method, path, status: 0, message: error.message });
+    }
+    throw error;
+  } finally {
+    limit.end();
+  }
+}
+
+async function exchange<T>(path: string, options: RequestOptions, behaviourRetried: boolean): Promise<Answer<T>> {
   const send = (token: string | null | undefined) => {
     const headers = new Headers(options.headers);
     if (!(options.body instanceof FormData)) {
@@ -317,48 +394,78 @@ async function sendRequest<T>(path: string, options: RequestOptions = {}, behavi
     if (token) {
       headers.set('Authorization', `Bearer ${token}`);
     }
-    return fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+    return reach(path, { ...options, headers });
   };
 
   const method = (options.method ?? 'GET').toUpperCase();
   const current = options.token ? tokenResolver(options.token) : options.token;
   let response: Response;
+  let retryToken: string | null;
   try {
     response = await send(current);
+    // V10 (SEC-07-04): the access token is short-lived. A 401 on a signed-in
+    // request is first answered by renewing it and trying once more; only if
+    // that fails too is the session over.
+    retryToken = await renewedToken(response, current);
+    if (retryToken) {
+      response = await send(retryToken);
+    }
   } catch (networkError) {
-    reportFailure({ method, path, status: 0, message: networkError instanceof Error ? networkError.message : String(networkError) });
+    if (!wasStopped(networkError)) {
+      reportFailure({ method, path, status: 0, message: networkError instanceof Error ? networkError.message : String(networkError) });
+    }
     throw networkError;
-  }
-  // V10 (SEC-07-04): the access token is short-lived. A 401 on a signed-in
-  // request is first answered by renewing it and trying once more; only if
-  // that fails too is the session over.
-  const retryToken = await renewedToken(response, current);
-  if (retryToken) {
-    response = await send(retryToken);
   }
 
   if (!response.ok) {
     reportSessionEnded(response, retryToken ?? current);
-    const { message, reference, code, triesLeft, action, openReviewId, fieldErrors } = await readError(response);
+    const { message, code, triesLeft, action, openReviewId, ...details } = await readError(response);
+    const refusal = () => {
+      reportFailure({ method, path, status: response.status, message: details.raw ?? message, reference: details.reference });
+      return new ApiError(message, response.status, code, triesLeft, action, openReviewId, details);
+    };
     if (code === BEHAVIOUR_CHECK_REQUIRED && !behaviourRetried) {
-      // V92 (FR-92-34): wait for "Verify it's you", then send the same call once more.
-      const settled = new Promise<boolean>((resolve) => { behaviourWaiters.push(resolve); });
+      const waitFor = new Promise<boolean>((resolve) => { behaviourWaiters.push(resolve); });
       window.dispatchEvent(new Event(BEHAVIOUR_CHECK_REQUIRED));
-      if (await settled) return sendRequest<T>(path, options, true);
+      return { waitFor, refusal };
     }
-    reportFailure({ method, path, status: response.status, message, reference });
     if (code === TWO_FACTOR_SETUP_REQUIRED) {
       // V21 (TF-FR-34): an admin or coach past their date; the app opens the setup page.
       window.dispatchEvent(new Event(TWO_FACTOR_SETUP_REQUIRED));
     }
-    throw new ApiError(message, response.status, code, triesLeft, action, openReviewId, { fieldErrors, reference });
+    throw refusal();
   }
 
   if (response.status === 204) {
-    return undefined as T;
+    return { payload: undefined as T };
   }
 
-  return response.json() as Promise<T>;
+  const payload = await readPayload<T>(response, method, path);
+  tellWhenChanged(response, path, payload);
+  return { payload };
+}
+
+/** V118 (FR-118-06): this save was made before, and the form was changed since. */
+function tellWhenChanged(response: Response, path: string, payload: unknown) {
+  const at = response.headers?.get('Idempotency-Saved-At');
+  if (at && response.headers.get('Idempotency-Changed') === 'true') {
+    tellAlreadySaved({ path: path.replace(/\?.*$/, ''), id: (payload as { id: number }).id, at });
+  }
+}
+
+/** V118 (FR-118-11): an answer that is not JSON is not from VMS, also when it says 200. */
+async function readPayload<T>(response: Response, method: string, path: string): Promise<T> {
+  let text = '';
+  try {
+    if (!(response instanceof Response)) return await (response as Response).json() as T;
+    text = await response.text();
+    return JSON.parse(text) as T;
+  } catch (error) {
+    if (wasStopped(error)) throw error;
+    if (!(error instanceof SyntaxError)) throw notReached();
+    reportFailure({ method, path, status: response.status, message: shortened(text) });
+    throw new ApiError(tr(NOT_READY), response.status, undefined, undefined, undefined, undefined, { bare: true });
+  }
 }
 
 /** V33 (D-33-9): the largest page the server sends; asking for more still gets this many. */
@@ -400,30 +507,50 @@ function fieldErrorsOf(errors: unknown): FieldError[] {
     : [];
 }
 
-/** The message to show, and the server's reference for this error when it sent one. */
-async function readError(response: Response): Promise<{ message: string; reference?: string; code?: string; triesLeft?: number; action?: string; openReviewId?: number; fieldErrors?: FieldError[] }> {
-  const fallback = `Request failed with status ${response.status}`;
-  const text = await response.text();
-  if (!text) {
-    return { message: fallback };
-  }
+/** V118 (FR-118-11): what a stranger answered, short enough for the list of problems. */
+function shortened(text: string) {
+  return text.trim().slice(0, 300);
+}
 
+/** The message to show, and the server's reference for this error when it sent one. */
+async function readError(response: Response): Promise<ErrorDetails & {
+  message: string; code?: string; triesLeft?: number; action?: string; openReviewId?: number;
+  /** V118: the words that came in place of an answer of VMS, for support only. */
+  raw?: string;
+}> {
+  let text: string;
   try {
-    const error = JSON.parse(text) as ApiErrorResponse;
-    const message = problemMessage(error) || fallback;
-    // A server fault has nothing the user can fix, so give them the reference
-    // to quote when they report it. Other errors keep their message as is, so
-    // it can still be translated.
-    return {
-      message: response.status >= 500 && error.reference ? tr('{message} (Reference: {reference})', { message: tr(message), reference: error.reference }) : message,
-      reference: error.reference,
-      code: error.code,
-      triesLeft: error.triesLeft,
-      action: error.action,
-      openReviewId: error.openReviewId,
-      fieldErrors: fieldErrorsOf(error.errors),
-    };
-  } catch {
-    return { message: text };
+    text = await response.text();
+  } catch (error) {
+    if (wasStopped(error)) throw error;
+    throw notReached();
   }
+  let error: ApiErrorResponse | null = null;
+  try {
+    error = JSON.parse(text) as ApiErrorResponse | null;
+  } catch {
+    // Not JSON, so not from VMS.
+  }
+  const message = typeof error === 'object' ? problemMessage(error) : undefined;
+  if (!message) {
+    if (isGateway(response.status)) notAnswered(HEALTH);
+    return {
+      message: tr(NOT_READY), bare: true, code: error?.code, raw: shortened(text) || `Request failed with status ${response.status}`,
+    };
+  }
+  if (isGateway(response.status)) answered();
+  // A server fault has nothing the user can fix, so give them the reference
+  // to quote when they report it. Other errors keep their message as is, so
+  // it can still be translated.
+  return {
+    message: response.status >= 500 && error?.reference ? tr('{message} (Reference: {reference})', { message: tr(message), reference: error.reference }) : message,
+    serverMessage: message,
+    bare: false,
+    reference: error?.reference,
+    code: error?.code,
+    triesLeft: error?.triesLeft,
+    action: error?.action,
+    openReviewId: error?.openReviewId,
+    fieldErrors: fieldErrorsOf(error?.errors),
+  };
 }

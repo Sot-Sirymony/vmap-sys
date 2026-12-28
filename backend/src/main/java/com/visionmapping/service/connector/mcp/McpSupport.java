@@ -27,11 +27,11 @@ import com.visionmapping.service.VisionStepService;
 import com.visionmapping.service.connector.ConnectorProperties;
 import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.EntityLookup;
+import com.visionmapping.service.support.GrowthClock;
 import com.visionmapping.service.support.UserCacheEvictor;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import java.time.Clock;
-import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Comparator;
@@ -154,9 +154,19 @@ public class McpSupport {
         Object after = records.update(kind, id, request);
         McpRecordMerge.Diff diff = merge.diff(current, after, McpRecordMerge.fields(type));
         if (!diff.isEmpty()) {
-            recordChange(tool, kind.name(), id, records.code(after), "updated", diff, batchId);
+            recordChange(tool, kind.name(), id, records.code(after), "updated", withPlace(kind, current, diff), batchId);
         }
         return new Edit(after, diff);
+    }
+
+    /** V115 (FR-115-04): a goal or task moved to another parent goes to the end there, so its undo needs the old place. */
+    private McpRecordMerge.Diff withPlace(McpKind kind, Object current, McpRecordMerge.Diff diff) {
+        if ((kind != McpKind.GOAL && kind != McpKind.TASK) || !diff.after().containsKey(McpPlanOps.parentField(kind))) {
+            return diff;
+        }
+        Map<String, JsonNode> before = new LinkedHashMap<>(diff.before());
+        before.put(McpPlanOps.PLACE, merge.value(current, "sortOrder"));
+        return new McpRecordMerge.Diff(before, diff.after());
     }
 
     /** FR-72.1-11: the new values, the fields that changed and the app link. */
@@ -464,7 +474,7 @@ public class McpSupport {
 
     @Nullable
     String zoneName() {
-        return lookup.currentUser().getReminderTimeZone();
+        return lookup.currentUser().getTimeZone();
     }
 
     LocalDate today() {
@@ -473,12 +483,7 @@ public class McpSupport {
 
     /** The user's time zone; the server's when none is set or the stored one is not valid. */
     ZoneId zone() {
-        String zone = zoneName();
-        try {
-            return zone == null || zone.isBlank() ? clock.getZone() : ZoneId.of(zone);
-        } catch (DateTimeException badZone) {
-            return clock.getZone();
-        }
+        return GrowthClock.zone(clock, lookup.currentUser());
     }
 
     static Priority priority(JsonNode args) {

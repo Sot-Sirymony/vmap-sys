@@ -141,7 +141,7 @@ test('a final report downloads as one web page that opens without a connection (
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/vision-map/reports/${saved.id}?tab=sharing`);
   const download = page.waitForEvent('download');
-  await page.getByRole('group', { name: 'Download a file' }).getByRole('button', { name: 'HTML' }).click();
+  await page.getByRole('region', { name: 'Files' }).getByRole('button', { name: 'Export to HTML' }).click();
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/\.html$/);
   await expect(page.getByText(/^HTML · English/)).toBeVisible();

@@ -4,23 +4,22 @@ import { useTheme } from '@mui/material/styles';
 import { useSidebarVisibility } from '../../hooks/useSidebarVisibility';
 
 type SidebarContextValue = {
-  /** Whether the desktop sidebar is at full width (icon-only rail when false). Kept on this device. */
+  /** Whether the desktop sidebar is at full width (icon-only rail when false). Kept on the account. */
   open: boolean;
-  /** V126: whether the person hid the desktop sidebar. Kept on their account. */
-  hidden: boolean;
   /** Whether the mobile overlay drawer is open. */
   mobileOpen: boolean;
   isMobile: boolean;
-  /** The header button: shows or hides the desktop sidebar, or opens or closes the mobile drawer. */
+  /** The header button: full width or icons on a computer, or opens or closes the mobile drawer. */
   toggle: () => void;
-  /** V126 (FR-126-06): switches the desktop sidebar between full width and the icon rail. */
-  toggleRail: () => void;
   closeMobile: () => void;
+  /** V117 (FR-117-10): Customise sidebar is open. The menu, the account menu and Search open it. */
+  customising: boolean;
+  setCustomising: (open: boolean) => void;
 };
 
 const SidebarContext = createContext<SidebarContextValue | null>(null);
 
-// V77 (FR-77-26): the rail's open or closed state is remembered on this device.
+// V77 (FR-77-26) kept the choice on the device; V126.1 keeps it on the account and only reads this as a fallback.
 const COLLAPSED_KEY = 'vms.sidebar.collapsed';
 
 function readStoredOpen(): boolean | null {
@@ -32,29 +31,21 @@ function readStoredOpen(): boolean | null {
   }
 }
 
-function storeOpen(open: boolean) {
-  try {
-    localStorage.setItem(COLLAPSED_KEY, String(!open));
-  } catch {
-    // Without storage the choice lasts for this visit.
-  }
-}
-
 export function SidebarStateProvider({ children }: { children: ReactNode }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   // Small laptops (13-14 inch screens are often 1280-1366px wide) start with
-  // the icon-only rail so the page keeps its room. Once the person opens or
-  // closes the rail, their choice wins, and V77 remembers it on this device.
+  // the icon-only rail so the page keeps its room. Once the person collapses or
+  // expands it, their choice wins (V126.1: kept on their account).
   const isNarrowDesktop = useMediaQuery('(max-width: 1279.95px)');
-  const [userOpen, setUserOpen] = useState<boolean | null>(readStoredOpen);
-  const open = userOpen ?? !isNarrowDesktop;
+  const [deviceOpen] = useState<boolean | null>(readStoredOpen);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [customising, setCustomising] = useState(false);
   const { hidden, setHidden } = useSidebarVisibility();
+  const open = hidden === undefined ? deviceOpen ?? !isNarrowDesktop : !hidden;
 
   const value = useMemo<SidebarContextValue>(() => ({
     open,
-    hidden,
     mobileOpen,
     isMobile,
     toggle: () => {
@@ -62,15 +53,13 @@ export function SidebarStateProvider({ children }: { children: ReactNode }) {
       if (isMobile) {
         setMobileOpen((current) => !current);
       } else {
-        setHidden(!hidden);
+        setHidden(open);
       }
     },
-    toggleRail: () => {
-      setUserOpen(!open);
-      storeOpen(!open);
-    },
     closeMobile: () => setMobileOpen(false),
-  }), [open, hidden, setHidden, mobileOpen, isMobile]);
+    customising,
+    setCustomising,
+  }), [open, setHidden, mobileOpen, isMobile, customising]);
 
   return <SidebarContext.Provider value={value}>{children}</SidebarContext.Provider>;
 }

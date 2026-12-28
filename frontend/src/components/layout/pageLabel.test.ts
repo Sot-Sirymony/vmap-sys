@@ -11,8 +11,8 @@ const addresses = [...app.matchAll(/path="(\/[^"]*)"/g)].map((match) => match[1]
 const inside = addresses.slice(addresses.indexOf('/today'));
 
 describe('the name in the top bar (V98 FR-98-30)', () => {
-  // V102: /dashboard only sends on to /, so it is the Dashboard.
-  it.each(inside.filter((path) => path !== '/' && path !== '/dashboard'))('%s has a name of its own, never Dashboard', (path) => {
+  // V102: /dashboard only sends on to /, so it is the Dashboard. V118: /reports only sends on to the saved reports.
+  it.each(inside.filter((path) => path !== '/' && !['/dashboard', '/reports'].includes(path)))('%s has a name of its own, never Dashboard', (path) => {
     expect(['Dashboard', 'Page not found']).not.toContain(pageLabel(t, path));
   });
 
@@ -30,8 +30,8 @@ describe('the name in the top bar (V98 FR-98-30)', () => {
     ['/who-can-help', '', 'Who can help'],
     ['/partners', '', 'Who can help'],
     ['/helpers', '?category=KNOWLEDGE', 'Who can help'],
-    ['/partners/12', '', 'Partner'],
-    ['/dreams/12', '', 'Dream'],
+    ['/partners/12', '', 'Person'],
+    ['/dreams/12', '', 'Vision Map'],
     ['/plan', '', 'Plan checklist'],
     ['/plan/new', '', 'Build my plan'],
     ['/dreams/4/build', '', 'Build my plan'],

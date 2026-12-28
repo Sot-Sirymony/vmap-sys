@@ -7,15 +7,14 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { tr } from '../../i18n/translate';
 import type { Dream, Goal, OfferType, PartnerMotivator, PartnerStatus, PartnerSupportType, TaskItem, VisionArea, VisionStep, WorkStyleArchetype } from '../../types/vision';
-import { INTEGRITY_CHECKLIST_QUESTIONS, offerTypeLabels, partnerMotivatorLabels, partnerStatusLabels, partnerSupportTypeLabels } from '../../utils/enumLabels';
+import { INTEGRITY_CHECKLIST_QUESTIONS, offerTypeLabels, partnerMotivatorLabels, partnerSupportTypeLabels } from '../../utils/enumLabels';
+import { stageChoices } from '../../utils/growthContent';
 import { workStyleArchetypeLabels } from '../../utils/workStyleAssessment';
 import { Disclosure } from '../common/Disclosure';
 import { Field } from '../common/Field';
 import { Input } from '../common/Input';
 import { Textarea } from '../common/Textarea';
 import { SUPPORT_TYPES, type PartnerForm, type PartnerTextField } from './usePartnerForm';
-
-const STATUSES: PartnerStatus[] = ['TO_CONTACT', 'CONTACTED', 'IN_TALKS', 'AGREED', 'ACTIVE', 'WAITING', 'DECLINED', 'COMPLETED'];
 
 /** V94 (FR-94-16): the fields under More about them, which opens when a failed save marks one. */
 const MORE_FIELDS = ['offerType', 'primaryMotivator', 'workStyleType', 'strength', 'relatedVisionAreaId', 'relatedDreamId',
@@ -85,16 +84,17 @@ export function PartnerFormFields({ form, visionAreas, dreams, goals, steps, tas
           options={SUPPORT_TYPES.map((value) => ({ value, label: partnerSupportTypeLabels[value] }))} />
       </Field>
       <Field name="status">
-        {tr('Status')}
-        <Choice<PartnerStatus> label={tr('Status')} empty={false} value={form.status} onChange={(value) => form.setStatus(value as PartnerStatus)}
-          options={STATUSES.map((value) => ({ value, label: partnerStatusLabels[value] }))} />
+        {tr('Stage')}
+        {/* V109 (FR-109-26): the stages, each followed by its finer statuses. */}
+        <Choice<PartnerStatus> label={tr('Stage')} empty={false} value={form.status} onChange={(value) => form.setStatus(value as PartnerStatus)}
+          options={Object.entries(stageChoices()).map(([value, label]) => ({ value, label }))} />
       </Field>
       {/* V66 (GS-FR-21): the exchange, in a few words each. */}
       {text('brings', 'What they bring')}
       {text('iOffer', 'What I offer them')}
       {form.showIntegrityChecklist && (
         <div className="field-full diligence-checklist">
-          <strong>{tr('Before you move this partner to Active…')}</strong>
+          <strong>{tr('Before you move this person to Active…')}</strong>
           <p>
             {tr('Check anything that concerns you. If nothing does, moving to Active needs no extra step. If something does, you\'ll need to record why you\'re proceeding anyway.')}
           </p>
@@ -120,13 +120,13 @@ export function PartnerFormFields({ form, visionAreas, dreams, goals, steps, tas
           {tr('Offer type')}
           <Choice<OfferType> label={tr('Offer type')} value={form.offerType} onChange={form.setOfferType}
             options={(['MONEY', 'SHARED_VISION', 'RECOGNITION', 'EXPERIENCE', 'OTHER'] as const).map((value) => ({ value, label: offerTypeLabels[value] }))} />
-          <span className="field-hint">{tr('What this partner most likely responds to in exchange for their help.')}</span>
+          <span className="field-hint">{tr('What this person most likely responds to in exchange for their help.')}</span>
         </Field>
         <Field name="primaryMotivator">
           {tr('Primary motivator')}
           <Choice<PartnerMotivator> label={tr('Primary motivator')} value={form.primaryMotivator} onChange={form.setPrimaryMotivator}
             options={(['FINANCIAL_GAIN', 'AVOIDING_LOSS', 'SHARED_VISION', 'RECOGNITION', 'OTHER'] as const).map((value) => ({ value, label: partnerMotivatorLabels[value] }))} />
-          <span className="field-hint">{tr('What drives this partner, as distinct from what you\'re offering them.')}</span>
+          <span className="field-hint">{tr('What drives this person, as distinct from what you\'re offering them.')}</span>
         </Field>
         <Field name="workStyleType">
           {tr('Work style')}

@@ -81,7 +81,7 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
     await userEvent.click(within(dialog).getAllByRole('button', { name: 'Create goal' }).at(-1)!);
     expect(goalApi.createGoal).toHaveBeenCalledWith('token', expect.objectContaining({
       dreamId: 2, title: 'Finish a half marathon', targetDate: '2027-04-01', status: 'NOT_STARTED', moonshot: false, scheduleMode: 'BOTTOM_UP',
-    }));
+    }), expect.any(String));
   });
 
   it('opens a new goal under a dream from a link, then cleans the address', async () => {
@@ -131,7 +131,7 @@ describe('GoalsPage (CLAUDE.md page 5)', () => {
     renderPage(<GoalsPage />);
     await screen.findByText('Prepare one concept note');
     await userEvent.type(screen.getByPlaceholderText('New goal title — Enter to add'), 'Find a mentor{Enter}');
-    await waitFor(() => expect(goalApi.createGoal).toHaveBeenCalledWith('token', expect.objectContaining({ dreamId: 1, title: 'Find a mentor', priority: 'MEDIUM', status: 'NOT_STARTED' })));
+    await waitFor(() => expect(goalApi.createGoal).toHaveBeenCalledWith('token', expect.objectContaining({ dreamId: 1, title: 'Find a mentor', priority: 'MEDIUM', status: 'NOT_STARTED' }), expect.any(String)));
   });
 
   it('filters to overdue goals, by dream, and by search', async () => {

@@ -224,7 +224,7 @@ export function CommunicationHelpers({
   const practicePitch = [form.request, form.benefitToPartner].filter(Boolean).join(' ');
 
   return (
-    <Box className="field-full coaching-panel" component="section" aria-label={tr('Message helpers')}>
+    <Box className="field-full coaching-panel" component="section" aria-label={tr('Message tools')}>
       <div className="helper-line">
         {children}
         <Button variant="secondary" disabled={busy} onClick={() => void checkMessage()}>{tr('Check my message')}</Button>
@@ -235,7 +235,7 @@ export function CommunicationHelpers({
           </Button>
         )}
         {(partnerStyle || partnerMotivator) && (
-          <Button variant="secondary" disabled={busy} onClick={adapt}>{tr('Adapt to this partner')}</Button>
+          <Button variant="secondary" disabled={busy} onClick={adapt}>{tr('Adapt to this person')}</Button>
         )}
         {helped && (
           <Button variant="secondary" disabled={busy} onClick={() => (aiOn ? void run('THANK_YOU') : fromTemplate('THANK_YOU'))}>
@@ -294,14 +294,14 @@ export function CommunicationHelpers({
         </Box>
       )}
 
-      {busy && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{tr('The Dream Coach is thinking…')}</Typography>}
+      {busy && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{tr('The assistant is thinking…')}</Typography>}
       {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}
 
       <Box aria-live="polite" sx={{ '&:not(:empty)': { mt: 1 } }}>
         {applied && <Alert severity="success" sx={{ mb: 1 }}>{applied}</Alert>}
 
         {fixedTips && (
-          <Box component="ul" sx={{ m: 0, pl: 2.5 }} aria-label={tr('Tips for this partner')}>
+          <Box component="ul" sx={{ m: 0, pl: 2.5 }} aria-label={tr('Tips for this person')}>
             {fixedTips.map((tip) => <li key={tip}><Typography variant="body2">{tip}</Typography></li>)}
           </Box>
         )}

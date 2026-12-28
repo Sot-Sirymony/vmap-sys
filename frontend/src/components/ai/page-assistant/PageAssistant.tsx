@@ -19,10 +19,12 @@ import { checkPageArea, proposePageChanges, recordPageOutcome } from '../../../a
 import { useAuth } from '../../../context/AuthContext';
 import { useI18n } from '../../../i18n/I18nContext';
 import { tr } from '../../../i18n/translate';
-import type { AiFocus, AiStatus, AssistantPage, PageCheck, PageChange, PageProposals } from '../../../types/vision';
-import { AiConsentCard } from '../../common/AiConsentCard';
+import type { AiFocus, AssistantPage, PageCheck, PageChange, PageProposals } from '../../../types/vision';
 import { Button } from '../../common/Button';
+import { ErrorMessage } from '../../common/ErrorMessage';
 import { AiStatusNotice } from '../AiStatusNotice';
+import { AiFailed } from '../AiStateLine';
+import { aiFailureText, useAiState } from '../aiState';
 import { DreamCoachChat } from '../DreamCoachChat';
 import { SuggestionRating } from '../SuggestionRating';
 import { aiOnFor, basedOn } from '../aiFocus';
@@ -84,6 +86,8 @@ export function PageAssistantProvider({ page, itemId = null, current = null, for
   const [open, setOpen] = useState(false);
   const [topic, setTopic] = useState<PageTopic>(current ?? PAGE_TOPIC);
   const [keepTopic, setKeepTopic] = useState(false);
+  // V113 (BR-3): the cards of each area stay while the page is open; the panel itself goes when it is closed.
+  const [kept, setKept] = useState<Record<string, KeptProposals | null>>({});
   const returnFocus = useRef<HTMLElement | null>(null);
   const formRef = useRef<PageFormSource | null>(form);
   formRef.current = form;
@@ -150,15 +154,17 @@ export function PageAssistantProvider({ page, itemId = null, current = null, for
             // Over any open form dialog. On wide screens there is no backdrop, so the form stays in view beside it.
             hideBackdrop={wide}
             sx={{ zIndex: (muiTheme) => muiTheme.zIndex.modal + 2 }}
-            slotProps={{ paper: { sx: { width: { xs: '100%', sm: 440 }, p: 2, boxShadow: 'var(--style-shadow-overlay)' }, 'aria-label': tr('Page assistant') } }}
+            slotProps={{ paper: { sx: { width: { xs: '100%', sm: 440 }, p: 2, boxShadow: 'var(--style-shadow-overlay)' }, 'aria-label': tr('Assistant') } }}
           >
             {open && (
               <AssistantPanel token={token} page={page} pageItemId={itemId} topic={topic} formRef={formRef}
-                keepTopic={keepTopic} onKeepTopic={setKeepTopic} onClose={close} />
+                keepTopic={keepTopic} onKeepTopic={setKeepTopic} onClose={close}
+                proposals={kept[pageTopicKey(topic)] ?? null}
+                onProposals={(key, change) => setKept((all) => ({ ...all, [key]: change(all[key] ?? null) }))} />
             )}
           </Drawer>
           {!open && (
-            <Fab className="dream-coach-fab" color="primary" aria-label={tr('Open the page assistant')} onClick={() => openFor(current ?? PAGE_TOPIC)}
+            <Fab className="dream-coach-fab" color="primary" aria-label={tr('Open the assistant')} onClick={() => openFor(current ?? PAGE_TOPIC)}
               sx={{ zIndex: (muiTheme) => muiTheme.zIndex.modal + 1 }}>
               <CoachIcon size={ICON_SIZE.bar} />
             </Fab>
@@ -223,22 +229,27 @@ type PanelProps = {
   keepTopic: boolean;
   onKeepTopic: (keep: boolean) => void;
   onClose: () => void;
+  proposals: KeptProposals | null;
+  onProposals: (key: string, change: (current: KeptProposals | null) => KeptProposals | null) => void;
 };
 
 type ShownCard = PageChange & { id: number };
+type KeptProposals = PageProposals & { cards: ShownCard[] };
+const pageTopicKey = (topic: PageTopic) => `${topic.area}:${topic.itemId ?? ''}`;
 
-function AssistantPanel({ token, page, pageItemId, topic, formRef, keepTopic, onKeepTopic, onClose }: Readonly<PanelProps>) {
+function AssistantPanel({ token, page, pageItemId, topic, formRef, keepTopic, onKeepTopic, onClose, proposals, onProposals }: Readonly<PanelProps>) {
   const { language } = useI18n();
   const { pathname } = useLocation();
   const help = helpFor(page, topic.area);
   const itemId = topic.itemId ?? formRef.current?.itemId ?? pageItemId;
-  const [status, setStatus] = useState<AiStatus | null>(null);
+  const aiState = useAiState(token);
+  const { status, setStatus } = aiState;
   const [check, setCheck] = useState<PageCheck | null>(null);
   const [checkFailed, setCheckFailed] = useState(false);
   const [conversationId, setConversationId] = useState<number | null>(null);
-  const [proposals, setProposals] = useState<(PageProposals & { cards: ShownCard[] }) | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [suggestFailed, setSuggestFailed] = useState(false);
   const [applied, setApplied] = useState('');
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -252,8 +263,7 @@ function AssistantPanel({ token, page, pageItemId, topic, formRef, keepTopic, on
   useEffect(() => {
     // AH-NFR-09: focus moves into the panel when it opens.
     headingRef.current?.focus();
-    getAiStatus(token).then(setStatus).catch(() => setStatus(null));
-  }, [token]);
+  }, []);
 
   const runCheck = useCallback(() => {
     setCheckFailed(false);
@@ -268,9 +278,8 @@ function AssistantPanel({ token, page, pageItemId, topic, formRef, keepTopic, on
     runCheck();
   }, [runCheck]);
 
-  // A new topic starts with no cards, and picks up its own conversation (AH-FR-11).
+  // A new topic shows its own cards (V113, BR-3), and picks up its own conversation (AH-FR-11).
   useEffect(() => {
-    setProposals(null);
     setError('');
     setApplied('');
     setConversationId(null);
@@ -287,20 +296,20 @@ function AssistantPanel({ token, page, pageItemId, topic, formRef, keepTopic, on
   }, [token, page, itemId, topic.area, status?.available]);
 
   async function suggest() {
+    const key = pageTopicKey(topic);
     setBusy(true);
+    setSuggestFailed(false);
     setError('');
     setApplied('');
     try {
       const answer = await proposePageChanges(token, language, request());
-      setProposals({ ...answer, cards: answer.changes.map((change, index) => ({ ...change, id: index })) });
-      if (status) {
-        setStatus({ ...status, messagesLeftToday: Math.max(0, status.messagesLeftToday - 1) });
-      }
+      onProposals(key, () => ({ ...answer, cards: answer.changes.map((change, index) => ({ ...change, id: index })) }));
     } catch (suggestError) {
-      setError(suggestError instanceof Error ? tr(suggestError.message) : tr('AI help is temporarily unavailable.'));
-      getAiStatus(token).then(setStatus).catch(() => undefined);
+      setSuggestFailed(true);
+      setError(aiFailureText(suggestError));
     } finally {
       setBusy(false);
+      void aiState.refresh();
     }
   }
 
@@ -321,7 +330,7 @@ function AssistantPanel({ token, page, pageItemId, topic, formRef, keepTopic, on
   }
 
   function dismiss(id: number) {
-    setProposals((current) => (current ? { ...current, cards: current.cards.filter((card) => card.id !== id) } : current));
+    onProposals(pageTopicKey(topic), (current) => (current ? { ...current, cards: current.cards.filter((card) => card.id !== id) } : current));
   }
 
   function fieldLabel(field: string) {
@@ -346,7 +355,7 @@ function AssistantPanel({ token, page, pageItemId, topic, formRef, keepTopic, on
   return (
     <Stack spacing={2}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-        <Typography variant="h6" component="h2" tabIndex={-1} ref={headingRef} sx={{ outline: 'none' }}>{tr('Page assistant')}</Typography>
+        <Typography variant="h6" component="h2" tabIndex={-1} ref={headingRef} sx={{ outline: 'none' }}>{tr('Assistant')}</Typography>
         <IconButton aria-label={tr('Close')} onClick={onClose} sx={{ minWidth: 40, minHeight: 40 }}><X size={ICON_SIZE.nav} /></IconButton>
       </Box>
       <Box>
@@ -385,24 +394,21 @@ function AssistantPanel({ token, page, pageItemId, topic, formRef, keepTopic, on
       {check && check.issues.length === 0 && check.canPropose && (
         <Typography variant="body2" color="text.secondary">{tr('No problems found.')}</Typography>
       )}
-      {checkFailed && <Alert severity="warning">{tr('The checks could not be loaded.')}</Alert>}
+      {checkFailed && <ErrorMessage message={tr('The checks could not be loaded.')} tryAgain onRetry={runCheck} />}
 
-      {status?.reason === 'NO_CONSENT' && <AiConsentCard token={token} onChange={setStatus} />}
-      {status && <AiStatusNotice status={status} />}
-      {status && !aiOn && status.reason !== 'NO_CONSENT' && (
-        <Alert severity="info">
-          {pageOff
-            ? tr('AI help is switched off on this page. The help and checks above still work.')
-            : tr('AI help is not available right now. The help and checks above still work.')}
-        </Alert>
-      )}
+      <AiStatusNotice token={token} state={aiState} />
+      {pageOff && <Typography variant="caption" color="text.secondary" component="p">{tr('AI suggestions are off on this page.')}</Typography>}
 
-      {aiOn && check?.canPropose && (
+      {(proposals || applied || (aiOn && check?.canPropose)) && (
         <Box component="section" aria-label={tr('Suggested changes')}>
-          <Button variant="secondary" disabled={busy} onClick={() => void suggest()}>
-            {busy ? tr('The Dream Coach is thinking…') : tr('Suggest changes')}
-          </Button>
-          {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}
+          {aiOn && check?.canPropose && (
+            <Button variant="secondary" disabled={busy} onClick={() => void suggest()}>
+              {busy ? tr('The assistant is thinking…') : tr('Suggest changes')}
+            </Button>
+          )}
+          {error && (aiOn || !suggestFailed) && (
+            <Box sx={{ mt: 1 }}><AiFailed message={error} onRetry={suggestFailed ? () => void suggest() : undefined} busy={busy} /></Box>
+          )}
           {/* AH-NFR-09: new answers are announced. */}
           <Box aria-live="polite">
             {applied && <Alert severity="success" sx={{ mt: 1 }}>{applied}</Alert>}

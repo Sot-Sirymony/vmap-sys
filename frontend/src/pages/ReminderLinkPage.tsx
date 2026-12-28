@@ -3,33 +3,44 @@ import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useLocation, useNavigate } from 'react-router';
-import { getReminderLink, pressReminderLink, undoReminderLink, type ReminderLink, type ReminderLinkState } from '../api/reminderLinkApi';
+import { getReminderLink, pressReminderLink, undoReminderLink, type ReminderChoice, type ReminderLink, type ReminderLinkState } from '../api/reminderLinkApi';
 import { Button } from '../components/common/Button';
 import { Loading } from '../components/common/Loading';
 import { usePrivatePage } from '../hooks/usePrivatePage';
+import { formatDate } from '../i18n/formatDate';
 import { loadKhmerTexts } from '../i18n/khmerTexts';
 import { currentLanguage, translate, type Language } from '../i18n/translate';
 import { AuthLayout } from '../layouts/AuthLayout';
+import { failureText } from '../utils/formErrors';
 
 /** FR-87-13: how long Undo is offered; the server keeps the same limit. */
 const UNDO_MS = 10 * 60_000;
 
 type Say = (text: string, values?: Record<string, string>) => string;
 
+const KIND_NAMES = { MORNING: 'Morning message', EVENING: 'Evening message', REPORT: 'Report reminder' } as const;
+
 function question(link: ReminderLink, t: Say): string {
-  if (link.action === 'TURN_OFF') return t('Turn off all your reminders?');
+  if (link.action === 'TURN_OFF') return t('Fewer or no reminders?');
   return link.action === 'MOVE' ? t('Move this to tomorrow?') : t('Mark this as done?');
 }
 
 function confirmLabel(link: ReminderLink, t: Say): string {
-  if (link.action === 'TURN_OFF') return t('Turn off');
   return link.action === 'MOVE' ? t('Move to tomorrow') : t('Mark as done');
 }
 
-function result(link: ReminderLink, t: Say): string {
+function result(link: ReminderLink, t: Say, nextMonday: boolean): string {
   const title = link.title ?? '';
-  if (link.action === 'TURN_OFF') return t('Your reminders are off. You can turn them on again in your account.');
-  return link.action === 'MOVE' ? t('Moved to tomorrow: {title}', { title }) : t('Done: {title}', { title });
+  if (link.action === 'TURN_OFF') {
+    if (link.choice === 'KIND' && link.kind) return t('Off: {kind}. Your other reminders still come.', { kind: t(KIND_NAMES[link.kind]) });
+    if (link.choice === 'PAUSE' && link.pausedUntil) {
+      return t('Your reminders are paused until {date}. Then they start again by themselves.',
+        { date: formatDate(new Date(`${link.pausedUntil}T00:00:00`), { language: link.language }) });
+    }
+    return t('Your reminders are off. You can turn them on again in your account.');
+  }
+  if (link.action !== 'MOVE') return t('Done: {title}', { title });
+  return nextMonday ? t('Moved to next Monday: {title}', { title }) : t('Moved to tomorrow: {title}', { title });
 }
 
 /** FR-87-15: why there is nothing to press, in words. */
@@ -60,6 +71,7 @@ export function ReminderLinkPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [undoOpen, setUndoOpen] = useState(true);
+  const [movedToMonday, setMovedToMonday] = useState(false);
   usePrivatePage();
 
   const language: Language = link?.language ?? currentLanguage();
@@ -73,7 +85,7 @@ export function ReminderLinkPage() {
         if (next.language === 'km') await loadKhmerTexts().catch(() => undefined);
         setLink(next);
       })
-      .catch((failure: unknown) => setError(failure instanceof Error ? failure.message : 'Unable to open this link.'));
+      .catch((failure: unknown) => setError(failureText(failure, 'Unable to open this link.')));
   }, [token]);
   useEffect(load, [load]);
 
@@ -91,11 +103,17 @@ export function ReminderLinkPage() {
     try {
       setLink(await action(token));
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Unable to save this.');
+      setError(failureText(failure, 'Unable to save this.'));
     } finally {
       setBusy(false);
     }
   }
+
+  const choose = (choice: ReminderChoice) => void run((pressed) => pressReminderLink(pressed, choice));
+  const press = (nextMonday: boolean) => {
+    setMovedToMonday(nextMonday);
+    void run((pressed) => (nextMonday ? pressReminderLink(pressed, undefined, true) : pressReminderLink(pressed)));
+  };
 
   const openToday = <Button onClick={() => navigate('/today')}>{t('Open today')}</Button>;
 
@@ -107,13 +125,23 @@ export function ReminderLinkPage() {
       <>
         <Typography variant="h3" component="h2">{question(link, t)}</Typography>
         {link.title && <Typography sx={{ overflowWrap: 'anywhere' }}>{link.title}</Typography>}
-        <Button disabled={busy} onClick={() => void run(pressReminderLink)}>{confirmLabel(link, t)}</Button>
+        {link.action === 'TURN_OFF' ? (
+          <>
+            {/* V118 (FR-118-27): each choice is one press, and each has Undo. */}
+            {link.kind && (
+              <Button disabled={busy} onClick={() => choose('KIND')}>{t('Turn off only this kind: {kind}', { kind: t(KIND_NAMES[link.kind]) })}</Button>
+            )}
+            <Button variant={link.kind ? 'secondary' : 'primary'} disabled={busy} onClick={() => choose('PAUSE')}>{t('Pause for a week')}</Button>
+            <Button variant="secondary" disabled={busy} onClick={() => choose('ALL')}>{t('Turn off all')}</Button>
+          </>
+        ) : <Button disabled={busy} onClick={() => press(false)}>{confirmLabel(link, t)}</Button>}
+        {link.action === 'MOVE' && <Button variant="secondary" disabled={busy} onClick={() => press(true)}>{t('Next Monday')}</Button>}
       </>
     );
   } else if (link.state === 'DONE') {
     body = (
       <>
-        <Typography role="status" sx={{ overflowWrap: 'anywhere' }}>{result(link, t)}</Typography>
+        <Typography role="status" sx={{ overflowWrap: 'anywhere' }}>{result(link, t, movedToMonday)}</Typography>
         {link.pastStepDate && <Typography>{t("This is now after its step's date.")}</Typography>}
         {openToday}
         {undoOpen && <Button variant="secondary" disabled={busy} onClick={() => void run(undoReminderLink)}>{t('Undo')}</Button>}

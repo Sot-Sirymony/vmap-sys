@@ -79,7 +79,8 @@ describe("This week's plan (V68 GM-FR-03)", () => {
     weekStart: '2026-12-14', weekEnd: '2026-12-20', thisWeek: '2026-12-14',
     tasksDone: { planned: 2, done: 0, percent: 0 },
     tasks: [row({}), row({ id: 2, title: 'Visit the shop', reason: 'DUE', goalId: 4, goalTitle: 'Find a place' })],
-    steps: [{ id: 3, code: 'S-001', title: 'Ask for a loan', goalTitle: 'Fund the shop', status: 'IN_PROGRESS' }],
+    steps: [{ id: 3, code: 'S-001', title: 'Ask for a loan', goalId: 2, goalTitle: 'Fund the shop', dreamId: 1, dreamTitle: 'Open a shop',
+      status: 'IN_PROGRESS', taskCount: 2, progressPercent: 40 }],
     ...overrides,
   });
 
@@ -95,15 +96,17 @@ describe("This week's plan (V68 GM-FR-03)", () => {
     expect(await screen.findByText('Week of 2026-12-14')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Open a shop' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Find a place' })).toBeInTheDocument();
-    expect(screen.getByText('Planned')).toBeInTheDocument();
+    expect(screen.getAllByText('Planned')).toHaveLength(2);
     expect(screen.getByText('By due date')).toBeInTheDocument();
     expect(screen.getByText('Tasks done: 0 of 2 · 0%')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'This week' })).not.toBeInTheDocument();
-    expect(screen.getByText('Steps planned this week (1)')).toBeInTheDocument();
+    // V111 (FR-111-20): a planned step is a row of its goal; one with tasks shows how far they are.
+    expect(screen.getByText(/Ask for a loan/).closest('li')).toHaveTextContent('Ask for a loanStep · 40% of its tasks done · In progress');
+    expect(screen.queryByRole('checkbox', { name: 'Mark Ask for a loan done' })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Mark Call the bank done' }));
     expect(taskApi.updateTaskStatus).toHaveBeenCalledWith('token', 1, 'COMPLETED');
-    expect(onCompleted).toHaveBeenCalledWith(1);
+    expect(onCompleted).toHaveBeenCalledWith('TASK', 1);
     expect(await screen.findByText('Marked "Call the bank" done.')).toBeInTheDocument();
     expect(screen.getByText('Tasks done: 1 of 1 · 100%')).toBeInTheDocument();
 
@@ -120,7 +123,7 @@ describe("This week's plan (V68 GM-FR-03)", () => {
     renderPage(<WeekPlanView token="token" />);
     await screen.findByText('Week of 2026-12-14');
     await userEvent.click(screen.getByRole('button', { name: 'Next week' }));
-    expect(await screen.findByText('No tasks planned for this week. Select tasks on Tasks and choose Plan for this week.')).toBeInTheDocument();
+    expect(await screen.findByText('Nothing is planned for that week.')).toBeInTheDocument();
     expect(screen.getByText('No tasks planned')).toBeInTheDocument();
     expect(taskApi.getWeekPlan).toHaveBeenLastCalledWith('token', '2026-12-21');
     await userEvent.click(screen.getByRole('button', { name: 'This week' }));
@@ -171,15 +174,15 @@ describe('Weekly summary additions (V68 GM-FR-08)', () => {
       tasksPlanned: 10, tasksDone: 7, tasksDonePercent: 70,
       stageChanges: [{ partnerId: 1, partnerName: 'Dara', fromStage: 'IN_TALKS', toStage: 'AGREED', changedAt: '2026-12-16T10:00:00Z' }],
     }));
-    renderPage(<WeeklySummaryPanel token="token" onWeekChange={vi.fn()} onStartReview={vi.fn()} />);
+    renderPage(<WeeklySummaryPanel token="token" onWeekChange={vi.fn()} reviewAction={() => null} />);
     expect(await screen.findByText('7 of 10 · 70%')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Partners and gaps/ }));
-    expect(screen.getByText('Dara: In talks → Agreed, 2026-12-16')).toBeInTheDocument();
+    expect(screen.getByText('Dara: In talks → Agreed, Dec 16')).toBeInTheDocument();
   });
 
   it('says No tasks planned and no stage changes (AC-68-13)', async () => {
     vi.mocked(growthApi.getWeeklySummary).mockResolvedValue(summary({ tasksPlanned: 0, tasksDone: 0, tasksDonePercent: null, stageChanges: [] }));
-    renderPage(<WeeklySummaryPanel token="token" onWeekChange={vi.fn()} onStartReview={vi.fn()} />);
+    renderPage(<WeeklySummaryPanel token="token" onWeekChange={vi.fn()} reviewAction={() => null} />);
     expect(await screen.findByText('No tasks planned')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Partners and gaps/ }));
     expect(screen.getByText('No stage changes this week.')).toBeInTheDocument();
@@ -233,7 +236,8 @@ describe('Growth metrics → Reminders (V87 FR-87-32)', () => {
     const reminders = await screen.findByRole('region', { name: 'Reminders' });
     expect(within(reminders).getByRole('cell', { name: '84' })).toBeInTheDocument();
     expect(within(reminders).getByRole('cell', { name: 'Device' })).toBeInTheDocument();
-    expect(within(reminders).getAllByRole('cell', { name: 'Too few users' })).toHaveLength(6);
+    // V118: also how many chose fewer reminders or a pause.
+    expect(within(reminders).getAllByRole('cell', { name: 'Too few users' })).toHaveLength(10);
   });
 
   it('says when a month has no reminders', async () => {
@@ -280,7 +284,7 @@ describe('Goal gaps: one source, close, resource type (V68 GM-FR-04 to GM-FR-06)
     await userEvent.click(await screen.findByRole('button', { name: 'Add as a new partner' }));
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Dara, accountant');
     await userEvent.click(screen.getByRole('button', { name: 'Save partner' }));
-    expect(partnerApi.createPartner).toHaveBeenCalledWith('token', { name: 'Dara, accountant', supportType: 'OTHER', status: 'TO_CONTACT' });
+    expect(partnerApi.createPartner).toHaveBeenCalledWith('token', { name: 'Dara, accountant', supportType: 'OTHER', status: 'TO_CONTACT' }, expect.any(String));
     expect(growthApi.updateGoalGap).toHaveBeenCalledWith('token', 9, expect.objectContaining({ partnerId: 8, source: null }));
   });
 

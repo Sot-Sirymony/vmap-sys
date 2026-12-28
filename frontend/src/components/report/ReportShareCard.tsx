@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -14,9 +14,11 @@ import { Link2 } from 'lucide-react';
 import { createReportShare, listReportShares, revokeReportShare } from '../../api/savedReportApi';
 import { tr } from '../../i18n/translate';
 import type { ReportSection, ReportShare } from '../../types/vision';
-import { ALL_SECTIONS, SECTION_LABELS, reportDate } from '../../utils/managementReport';
+import { localDateIso, personNow } from '../../utils/localDate';
+import { ALL_SECTIONS, SECTION_LABELS, reportDate, reportDay } from '../../utils/managementReport';
 import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
+import { ConfirmDialog } from '../common/ConfirmDialog';
 import { Input } from '../common/Input';
 import { Select } from '../common/Select';
 
@@ -30,10 +32,11 @@ export function shareUrl(token: string) {
   return `${window.location.origin}/shared-report/${token}`;
 }
 
+/** The last day of a link made now, on the person's own calendar. */
 function dayAfter(days: number) {
-  const date = new Date();
+  const date = personNow();
   date.setDate(date.getDate() + days);
-  return date.toISOString().slice(0, 10);
+  return localDateIso(date);
 }
 
 function linkState(link: ReportShare) {
@@ -64,6 +67,9 @@ export function ReportShareCard({ token, reportId, disabledReason, onOpenLinks, 
   const [created, setCreated] = useState<ReportShare | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const [stopping, setStopping] = useState<ReportShare | null>(null);
+  const linkField = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     try {
@@ -84,8 +90,14 @@ export function ReportShareCard({ token, reportId, disabledReason, onOpenLinks, 
     setSections(DEFAULT_SHARE_SECTIONS);
     setCreated(null);
     setCopied(false);
+    setCopyFailed(false);
     setError('');
     setDialog(true);
+  }
+
+  /** V110 (FR-110-30): the link is shown once, so Esc and a click outside do nothing until it was copied. */
+  function leaveDialog() {
+    if (!created?.token || copied) setDialog(false);
   }
 
   async function create() {
@@ -101,22 +113,23 @@ export function ReportShareCard({ token, reportId, disabledReason, onOpenLinks, 
     }
   }
 
+  /** V110 (FR-110-32): the question waits for the answer and shows a refusal itself. */
   async function revoke(link: ReportShare) {
-    setError('');
-    try {
-      await revokeReportShare(token, reportId, link.id);
-      await load();
-    } catch (revokeError) {
-      setError(revokeError instanceof Error ? revokeError.message : tr('Unable to stop the link.'));
-    }
+    await revokeReportShare(token, reportId, link.id);
+    await load();
   }
 
   async function copy(url: string) {
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
+      setCopyFailed(false);
     } catch {
+      // V110 (FR-110-31): it says so, and the link is ready to be copied by hand.
       setCopied(false);
+      setCopyFailed(true);
+      linkField.current?.focus();
+      linkField.current?.select();
     }
   }
 
@@ -141,19 +154,19 @@ export function ReportShareCard({ token, reportId, disabledReason, onOpenLinks, 
                 sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap', borderBottom: 1, borderColor: 'divider', pb: 1 }}>
                 <Box sx={{ flex: 1, minWidth: 240 }}>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                    {`${linkState(link)} · ${tr('made {date}', { date: reportDate(link.createdAt.slice(0, 10)) })}`}
+                    {`${linkState(link)} · ${tr('made {date}', { date: reportDay(link.createdAt) })}`}
                   </Typography>
                   <Typography variant="caption" color="text.secondary" component="p">
-                    {tr('Ends {date} · {count} view(s)', { date: reportDate(link.expiresAt.slice(0, 10)), count: link.viewCount })}
-                    {link.lastViewedAt ? ` · ${tr('last viewed {date}', { date: reportDate(link.lastViewedAt.slice(0, 10)) })}` : ''}
+                    {tr('Ends {date} · {count} view(s)', { date: reportDay(link.expiresAt), count: link.viewCount })}
+                    {link.lastViewedAt ? ` · ${tr('last viewed {date}', { date: reportDay(link.lastViewedAt) })}` : ''}
                   </Typography>
                   <Typography variant="caption" color="text.secondary" component="p">
                     {tr('Sections: {sections}', { sections: link.sections.map((section) => tr(SECTION_LABELS[section])).join(', ') })}
                   </Typography>
                 </Box>
                 {link.open && (
-                  <Button variant="secondary" onClick={() => void revoke(link)} aria-label={tr('Stop link made {date}', {
-                    date: reportDate(link.createdAt.slice(0, 10)),
+                  <Button variant="secondary" onClick={() => setStopping(link)} aria-label={tr('Stop link made {date}', {
+                    date: reportDay(link.createdAt),
                   })}>{tr('Stop')}</Button>
                 )}
               </Box>
@@ -162,13 +175,19 @@ export function ReportShareCard({ token, reportId, disabledReason, onOpenLinks, 
         )}
       </CardContent>
 
-      <Dialog open={dialog} onClose={() => setDialog(false)} aria-labelledby="share-dialog-title" fullWidth maxWidth="sm">
+      {stopping && (
+        <ConfirmDialog danger title={tr('Stop this link?')}
+          message={`${tr('Made {date} · {count} view(s).', { date: reportDay(stopping.createdAt), count: stopping.viewCount })} ${tr('People with this link lose access at once. It cannot be opened again.')}`}
+          confirmLabel={tr('Stop the link')} onConfirm={() => revoke(stopping)} onClose={() => setStopping(null)} />
+      )}
+      <Dialog open={dialog} onClose={leaveDialog} aria-labelledby="share-dialog-title" fullWidth maxWidth="sm">
         <DialogTitle id="share-dialog-title">{created ? tr('Link ready') : tr('Share this report?')}</DialogTitle>
         <DialogContent sx={{ display: 'grid', gap: 2 }}>
           {created?.token ? (
             <>
               <Typography variant="body2">{tr('Copy the link now. For your security it is not shown again.')}</Typography>
-              <Input aria-label={tr('Share link')} value={shareUrl(created.token)} readOnly onFocus={(event) => event.target.select()} />
+              <Input aria-label={tr('Share link')} value={shareUrl(created.token)} readOnly inputRef={linkField} onFocus={(event) => event.target.select()} />
+              {copyFailed && <Typography variant="body2" color="error" role="alert">{tr('The link was not copied. Select it in the field and copy it yourself.')}</Typography>}
               {copied && <Typography variant="body2" role="status">{tr('Copied.')}</Typography>}
             </>
           ) : (

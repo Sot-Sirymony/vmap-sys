@@ -21,6 +21,7 @@ import { useHelpChoices } from './helpChoices';
 import { type Problem, goalProblemCount } from './problems';
 import { StepSwitcher } from './StepSwitcher';
 import { StepTasks } from './StepTasks';
+import { AiFailed } from '../ai/AiStateLine';
 import { useAiAction } from './useAiAction';
 import { useUndo } from './useUndo';
 
@@ -188,7 +189,7 @@ export function TasksStage({ dream, content, onChange: save, existingSteps, exis
         {aiReady && waiting.length > 1 && (
           <Box>
             <Button variant="secondary" disabled={ai.busy !== null} onClick={() => void suggestAll(waiting)}>
-              {tr('Suggest tasks for {count} steps without tasks', { count: waiting.length })}
+              {tr('Suggest tasks for {count} steps without tasks · uses up to {count} requests', { count: waiting.length })}
             </Button>
           </Box>
         )}
@@ -199,7 +200,7 @@ export function TasksStage({ dream, content, onChange: save, existingSteps, exis
           <Button variant="text" onClick={() => { ai.cancel(); setProgress(null); }}>{tr('Cancel')}</Button>
         </Box>
       )}
-      {ai.error && <Alert severity="error">{ai.error}</Alert>}
+      {ai.error && aiReady && <AiFailed message={ai.error} onRetry={() => void (ai.failedId() === ALL ? suggestAll(waiting) : ai.retry())} />}
       <SuggestionRating key={ai.requestId ?? 'none'} token={token} requestId={ai.requestId} />
       {!breakable && <Typography variant="body2">{tr('No step needs tasks yet. Any step can be broken into tasks.')}</Typography>}
       <StepSwitcher rows={rows} activeId={row?.id ?? ''} onChoose={choose} />

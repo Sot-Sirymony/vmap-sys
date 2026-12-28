@@ -3,10 +3,15 @@ package com.visionmapping.controller;
 import com.visionmapping.dto.request.PartnerRequest;
 import com.visionmapping.dto.request.StatusUpdateRequest;
 import com.visionmapping.dto.response.PartnerResponse;
+import com.visionmapping.entity.enums.HelpFilter;
+import com.visionmapping.entity.enums.ObstacleType;
+import com.visionmapping.entity.enums.PartnerStage;
 import com.visionmapping.entity.enums.PartnerStatus;
 import com.visionmapping.entity.enums.PartnerSupportType;
+import com.visionmapping.entity.enums.SavedKind;
 import com.visionmapping.service.PartnerService;
 import com.visionmapping.service.support.ArchiveFilter;
+import com.visionmapping.web.SavedOnce;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -58,12 +63,17 @@ public class PartnerController {
             @RequestParam(required = false) String search,
             @RequestParam(required = false) PartnerSupportType supportType,
             @RequestParam(required = false) PartnerStatus status,
-            @RequestParam(required = false) Long dreamId) {
-        return ResponseEntity.ok(service.pagePartners(pageable, ArchiveFilter.of(includeArchived), search, supportType, status, dreamId));
+            @RequestParam(required = false) Long dreamId,
+            @RequestParam(required = false) ObstacleType helpsWith,
+            @RequestParam(required = false) HelpFilter help,
+            @RequestParam(required = false) PartnerStage stage) {
+        return ResponseEntity.ok(service.pagePartners(pageable, ArchiveFilter.of(includeArchived), search, supportType, status, dreamId,
+                helpsWith, help, stage));
     }
 
     @Operation(summary = "Create a partner")
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @SavedOnce(SavedKind.PARTNER)
     public ResponseEntity<PartnerResponse> create(@Valid @RequestBody PartnerRequest request) {
         PartnerResponse created = service.createPartner(request);
         return ApiResponses.created(created.id(), created);

@@ -69,6 +69,9 @@
     "name" : "Plan status",
     "description" : "A dream plan's status"
   }, {
+    "name" : "Date moves",
+    "description" : "Move dates of a dream, goal, step or task, all or nothing"
+  }, {
     "name" : "Admin: AI",
     "description" : "AI metrics, approved resources, module drafts and translations"
   }, {
@@ -95,6 +98,9 @@
   }, {
     "name" : "Visibility",
     "description" : "Show or hide a plan record; the work is not changed"
+  }, {
+    "name" : "Plan moves",
+    "description" : "Move a goal, step or task to another parent, with Undo"
   }, {
     "name" : "Streamline reviews",
     "description" : "The five-stage Streamline review and its AI help"
@@ -13144,6 +13150,153 @@
         }
       }
     },
+    "/api/v1/account/time-zone" : {
+      "get" : {
+        "tags" : [ "Account" ],
+        "summary" : "Get my time zone",
+        "operationId" : "timeZone",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TimeZoneResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "Account" ],
+        "summary" : "Change my time zone",
+        "description" : "My days and my reminders follow it. No date in the plan changes.",
+        "operationId" : "saveTimeZone_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveTimeZoneRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TimeZoneResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/account/reminders" : {
       "get" : {
         "tags" : [ "Account" ],
@@ -16809,6 +16962,78 @@
         }
       }
     },
+    "/api/v1/streamline-reviews/candidate-dismissals/undo" : {
+      "post" : {
+        "tags" : [ "Streamline reviews" ],
+        "summary" : "Take back dismissed candidates",
+        "operationId" : "undoCandidateDismissals",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Dismissals"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/streamline-reviews/ai-candidates" : {
       "post" : {
         "tags" : [ "Streamline reviews" ],
@@ -18872,6 +19097,23 @@
             "maxLength" : 100,
             "minLength" : 0
           }
+        }, {
+          "name" : "choice",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "ALL",
+            "enum" : [ "ALL", "KIND", "PAUSE" ]
+          }
+        }, {
+          "name" : "nextMonday",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "200" : {
@@ -19629,6 +19871,164 @@
         }
       }
     },
+    "/api/v1/plan-moves" : {
+      "post" : {
+        "tags" : [ "Plan moves" ],
+        "summary" : "Move a goal to another dream, a step to another goal or a task to another step, at the end",
+        "operationId" : "movePlanItem",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanMove"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanMoveResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan-moves/undo" : {
+      "post" : {
+        "tags" : [ "Plan moves" ],
+        "summary" : "Undo a move: the old parent, the old place and the removed links come back",
+        "operationId" : "undoPlanMove",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanMoveUndo"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanMoveResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/partners" : {
       "get" : {
         "tags" : [ "Partners" ],
@@ -19679,6 +20079,30 @@
           "schema" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        }, {
+          "name" : "helpsWith",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ]
+          }
+        }, {
+          "name" : "help",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE", "NOT_LINKED" ]
+          }
+        }, {
+          "name" : "stage",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "IDENTIFIED", "CONTACTED", "IN_TALKS", "AGREED", "DECLINED" ]
           }
         } ],
         "responses" : {
@@ -20098,6 +20522,195 @@
                 }
               }
             }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/obstacles/{obstacleId}/helpers/{helperId}/answer" : {
+      "post" : {
+        "tags" : [ "Obstacles" ],
+        "summary" : "Write down the answer of a person on an obstacle",
+        "operationId" : "answer",
+        "parameters" : [ {
+          "name" : "obstacleId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        }, {
+          "name" : "helperId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AnswerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AnswerResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/obstacles/{obstacleId}/helpers/{helperId}/answer/undo" : {
+      "post" : {
+        "tags" : [ "Obstacles" ],
+        "summary" : "Undo the answer of a person on an obstacle",
+        "operationId" : "undo_1",
+        "parameters" : [ {
+          "name" : "obstacleId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        }, {
+          "name" : "helperId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AnswerUndo"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
           },
           "400" : {
             "description" : "The request is not valid; errors lists the fields",
@@ -21763,6 +22376,14 @@
           "required" : false,
           "schema" : {
             "type" : "string"
+          }
+        }, {
+          "name" : "resourcesOnly",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
           }
         } ],
         "responses" : {
@@ -24586,7 +25207,7 @@
       "post" : {
         "tags" : [ "Follow-ups" ],
         "summary" : "Record the answer to \"Is it resolved?\" for a follow-up (V44 FR-30, NFR-07)",
-        "operationId" : "answer",
+        "operationId" : "answer_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -25786,6 +26407,322 @@
         }
       }
     },
+    "/api/v1/date-moves" : {
+      "post" : {
+        "tags" : [ "Date moves" ],
+        "summary" : "Save a move, all of it or nothing",
+        "operationId" : "moveDates",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Move"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DateMoveResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/date-moves/undo" : {
+      "post" : {
+        "tags" : [ "Date moves" ],
+        "summary" : "Undo a move; a date changed again since is left as it is and named",
+        "operationId" : "undoDateMove",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UndoMove"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MoveUndone"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/date-moves/preview" : {
+      "post" : {
+        "tags" : [ "Date moves" ],
+        "summary" : "Show what a move would change; nothing is saved",
+        "operationId" : "previewDateMove",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Move"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DateMoveResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/date-moves/dates" : {
+      "post" : {
+        "tags" : [ "Date moves" ],
+        "summary" : "Set several dates at once, all of them or none",
+        "operationId" : "setDates",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Dates"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DateMoveResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/contact-logs" : {
       "get" : {
         "tags" : [ "Contact logs" ],
@@ -25891,6 +26828,78 @@
                 }
               }
             }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contact-logs/{id}/restore" : {
+      "post" : {
+        "tags" : [ "Contact logs" ],
+        "summary" : "Restore an archived contact",
+        "operationId" : "restore_19",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
           },
           "400" : {
             "description" : "The request is not valid; errors lists the fields",
@@ -26117,7 +27126,7 @@
       "post" : {
         "tags" : [ "Connected apps" ],
         "summary" : "Undo a change made through a connected app in the last 7 days (a saved timeline as a whole)",
-        "operationId" : "undo_1",
+        "operationId" : "undo_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -26567,7 +27576,7 @@
       "post" : {
         "tags" : [ "Communication messages" ],
         "summary" : "Restore an archived message",
-        "operationId" : "restore_19",
+        "operationId" : "restore_20",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -26669,6 +27678,177 @@
                 }
               }
             }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/communication-messages/{id}/answer" : {
+      "post" : {
+        "tags" : [ "Communication messages" ],
+        "summary" : "Write down the answer to a sent message",
+        "operationId" : "answer_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AnswerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AnswerResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/communication-messages/{id}/answer/undo" : {
+      "post" : {
+        "tags" : [ "Communication messages" ],
+        "summary" : "Undo an answer to a message",
+        "operationId" : "undoAnswer",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AnswerUndo"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
           },
           "400" : {
             "description" : "The request is not valid; errors lists the fields",
@@ -28035,6 +29215,86 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/api/v1/auth/reset-password/check" : {
+      "post" : {
+        "tags" : [ "Sign-in" ],
+        "summary" : "Check a password reset link",
+        "operationId" : "checkResetLink",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResetLinkCheckRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResetLinkCheckResponse"
+                }
+              }
+            }
           },
           "400" : {
             "description" : "The request is not valid; errors lists the fields",
@@ -29871,7 +31131,7 @@
       "post" : {
         "tags" : [ "Archive" ],
         "summary" : "Restore records with what was archived with them, or whole groups, and answer what came back",
-        "operationId" : "restore_20",
+        "operationId" : "restore_21",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -30303,7 +31563,7 @@
       "post" : {
         "tags" : [ "AI plan building" ],
         "summary" : "Undo AI suggestions added to the plan",
-        "operationId" : "undo_2",
+        "operationId" : "undo_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -32266,6 +33526,174 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/DreamIntake"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/plan/drafts/{dreamId}/restore" : {
+      "post" : {
+        "tags" : [ "AI plan building" ],
+        "summary" : "Bring back a plan draft that was just discarded",
+        "operationId" : "restoreDraft",
+        "parameters" : [ {
+          "name" : "dreamId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanDraftRestoreRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanDraftResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/plan/drafts/{dreamId}/keep" : {
+      "post" : {
+        "tags" : [ "AI plan building" ],
+        "summary" : "Keep a plan draft for longer",
+        "operationId" : "keepDraft",
+        "parameters" : [ {
+          "name" : "dreamId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanDraftResponse"
                 }
               }
             }
@@ -34931,6 +36359,15 @@
             "exclusiveMinimum" : 0
           }
         } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InvitationEmailRequest"
+              }
+            }
+          }
+        },
         "responses" : {
           "200" : {
             "description" : "OK"
@@ -35345,6 +36782,102 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/RoleResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/modules/{number}/content/{language}/restore" : {
+      "post" : {
+        "tags" : [ "Admin: modules" ],
+        "summary" : "Bring back a module's text from before the last change, in one language",
+        "operationId" : "bringBackText",
+        "parameters" : [ {
+          "name" : "number",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "exclusiveMinimum" : 0
+          }
+        }, {
+          "name" : "language",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ModuleRestoreRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ModuleContentResponse"
                 }
               }
             }
@@ -35871,7 +37404,7 @@
       "post" : {
         "tags" : [ "Admin: cohorts" ],
         "summary" : "Restore an archived cohort",
-        "operationId" : "restore_21",
+        "operationId" : "restore_22",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -39410,7 +40943,7 @@
       "patch" : {
         "tags" : [ "Saved reports" ],
         "summary" : "Restore an archived report",
-        "operationId" : "restore_22",
+        "operationId" : "restore_23",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -44781,6 +46314,14 @@
             "maxLength" : 200,
             "minLength" : 0
           }
+        }, {
+          "name" : "language",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "en|km"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -46671,8 +48212,25 @@
     "/api/v1/helpers/summary" : {
       "get" : {
         "tags" : [ "Helpers" ],
-        "summary" : "Count active helpers in each category",
+        "summary" : "Count helpers in each category, optionally resources only",
         "operationId" : "summary_3",
+        "parameters" : [ {
+          "name" : "includeArchived",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "name" : "resourcesOnly",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -47664,6 +49222,78 @@
         "tags" : [ "Follow-ups due" ],
         "summary" : "List what is due a follow-up, the longest waiting first",
         "operationId" : "due_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FollowUpDueRow"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/follow-ups-due/waiting" : {
+      "get" : {
+        "tags" : [ "Follow-ups due" ],
+        "summary" : "List every request that waits for an answer",
+        "operationId" : "waiting",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -50864,6 +52494,78 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/LastAdd"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/plan/drafts" : {
+      "get" : {
+        "tags" : [ "AI plan building" ],
+        "summary" : "List my unfinished plan drafts",
+        "operationId" : "drafts_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PlanDraftSummary"
+                  }
                 }
               }
             }
@@ -54251,7 +55953,7 @@
       "delete" : {
         "tags" : [ "Follow-ups" ],
         "summary" : "Undo a follow-up just made: deletes its task or step and restores the source (V44 FR-08)",
-        "operationId" : "undo_3",
+        "operationId" : "undo_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -58276,6 +59978,26 @@
           }
         }
       },
+      "OpenObstacle" : {
+        "type" : "object",
+        "properties" : {
+          "obstacleId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "helpStatus" : {
+            "type" : "string",
+            "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE", "CANNOT_HELP" ]
+          },
+          "askedOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
       "PartnerResponse" : {
         "type" : "object",
         "properties" : {
@@ -58401,6 +60123,12 @@
           },
           "stage" : {
             "type" : "string"
+          },
+          "openObstacles" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OpenObstacle"
+            }
           }
         }
       },
@@ -58414,7 +60142,7 @@
           },
           "helpStatus" : {
             "type" : "string",
-            "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE" ]
+            "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE", "CANNOT_HELP" ]
           },
           "note" : {
             "type" : "string",
@@ -58588,7 +60316,7 @@
           },
           "helpStatus" : {
             "type" : "string",
-            "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE" ]
+            "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE", "CANNOT_HELP" ]
           },
           "note" : {
             "type" : "string"
@@ -58598,6 +60326,10 @@
           },
           "action" : {
             "$ref" : "#/components/schemas/Action"
+          },
+          "askedOn" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       },
@@ -59238,6 +60970,10 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "cannotHelp" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "obstacles" : {
             "type" : "array",
             "items" : {
@@ -59281,7 +61017,7 @@
           },
           "helpStatus" : {
             "type" : "string",
-            "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE" ]
+            "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE", "CANNOT_HELP" ]
           },
           "note" : {
             "type" : "string"
@@ -61158,6 +62894,9 @@
             "type" : "string",
             "maxLength" : 1000,
             "minLength" : 0
+          },
+          "noFollowUp" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "status" ]
@@ -61276,6 +63015,9 @@
           },
           "nextStep" : {
             "type" : "string"
+          },
+          "noFollowUp" : {
+            "type" : "boolean"
           }
         }
       },
@@ -62836,6 +64578,11 @@
             "additionalProperties" : {
               "type" : "string"
             }
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 0
           }
         },
         "required" : [ "exerciseInstructions", "guidance", "summary", "title" ]
@@ -62874,6 +64621,43 @@
             "items" : {
               "$ref" : "#/components/schemas/Field"
             }
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "previous" : {
+            "$ref" : "#/components/schemas/PreviousText"
+          }
+        }
+      },
+      "PreviousText" : {
+        "type" : "object",
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          },
+          "summary" : {
+            "type" : "string"
+          },
+          "guidance" : {
+            "type" : "string"
+          },
+          "exerciseInstructions" : {
+            "type" : "string"
+          },
+          "fields" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Field"
+            }
+          },
+          "replacedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "replacedBy" : {
+            "type" : "string"
           }
         }
       },
@@ -63289,6 +65073,28 @@
         },
         "required" : [ "apiKey" ]
       },
+      "SaveTimeZoneRequest" : {
+        "type" : "object",
+        "properties" : {
+          "timeZone" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "onlyIfNone" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "timeZone" ]
+      },
+      "TimeZoneResponse" : {
+        "type" : "object",
+        "properties" : {
+          "timeZone" : {
+            "type" : "string"
+          }
+        }
+      },
       "ReminderSettingsRequest" : {
         "type" : "object",
         "properties" : {
@@ -63348,9 +65154,40 @@
           },
           "showTitles" : {
             "type" : "boolean"
+          },
+          "pausedUntil" : {
+            "type" : "string",
+            "format" : "date"
           }
-        },
-        "required" : [ "timeZone" ]
+        }
+      },
+      "LastReminder" : {
+        "type" : "object",
+        "properties" : {
+          "result" : {
+            "type" : "string"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "places" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "reasons" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "startsAgainOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
       },
       "ReminderSettingsResponse" : {
         "type" : "object",
@@ -63420,6 +65257,13 @@
           },
           "test" : {
             "$ref" : "#/components/schemas/TestResult"
+          },
+          "last" : {
+            "$ref" : "#/components/schemas/LastReminder"
+          },
+          "pausedUntil" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       },
@@ -64196,6 +66040,11 @@
             "type" : "string",
             "maxLength" : 60,
             "minLength" : 0
+          },
+          "replaces" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
           }
         },
         "required" : [ "auth", "endpoint", "label", "p256dh" ]
@@ -64211,6 +66060,10 @@
             "type" : "string"
           },
           "addedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "stoppedAt" : {
             "type" : "string",
             "format" : "date-time"
           }
@@ -64236,6 +66089,9 @@
             "items" : {
               "$ref" : "#/components/schemas/Device"
             }
+          },
+          "notArriving" : {
+            "type" : "boolean"
           }
         }
       },
@@ -64424,6 +66280,16 @@
           },
           "language" : {
             "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "choice" : {
+            "type" : "string"
+          },
+          "pausedUntil" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       },
@@ -64643,6 +66509,140 @@
           }
         }
       },
+      "PlanMove" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "TASK", "STEP", "GOAL", "DREAM", "OBSTACLE", "PARTNER" ]
+          },
+          "itemId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          },
+          "parentId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        },
+        "required" : [ "itemId", "kind", "parentId" ]
+      },
+      "LaterThanParent" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "parentDate" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "MovedParent" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "TASK", "STEP", "GOAL", "DREAM", "OBSTACLE", "PARTNER" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "progressBefore" : {
+            "type" : "number"
+          },
+          "progressAfter" : {
+            "type" : "number"
+          },
+          "reopened" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "PlanMoveResponse" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "TASK", "STEP", "GOAL", "DREAM", "OBSTACLE", "PARTNER" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "parentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "parentTitle" : {
+            "type" : "string"
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "removedLinks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RemovedLink"
+            }
+          },
+          "later" : {
+            "$ref" : "#/components/schemas/LaterThanParent"
+          },
+          "parents" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MovedParent"
+            }
+          },
+          "undo" : {
+            "type" : "string"
+          }
+        }
+      },
+      "RemovedLink" : {
+        "type" : "object",
+        "properties" : {
+          "stepId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "afterStepId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "afterTitle" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PlanMoveUndo" : {
+        "type" : "object",
+        "properties" : {
+          "undo" : {
+            "type" : "string",
+            "maxLength" : 20000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "undo" ]
+      },
       "PlanActionRequest" : {
         "type" : "object",
         "properties" : {
@@ -64678,6 +66678,106 @@
           }
         },
         "required" : [ "date", "kind", "owner", "priority", "title" ]
+      },
+      "AnswerRequest" : {
+        "type" : "object",
+        "properties" : {
+          "answer" : {
+            "type" : "string",
+            "enum" : [ "WILL_HELP", "NOT_NOW", "CANNOT_HELP" ]
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "followUpDate" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "answer" ]
+      },
+      "AnswerResponse" : {
+        "type" : "object",
+        "properties" : {
+          "changes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Change"
+            }
+          },
+          "undo" : {
+            "$ref" : "#/components/schemas/AnswerUndo"
+          }
+        }
+      },
+      "AnswerUndo" : {
+        "type" : "object",
+        "properties" : {
+          "answer" : {
+            "type" : "string",
+            "enum" : [ "WILL_HELP", "NOT_NOW", "CANNOT_HELP" ]
+          },
+          "messageId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          },
+          "messageStatus" : {
+            "type" : "string",
+            "enum" : [ "DRAFT", "SENT", "FOLLOWED_UP", "REPLIED", "CLOSED" ]
+          },
+          "result" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "followUpDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "noFollowUp" : {
+            "type" : "boolean"
+          },
+          "obstacleId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          },
+          "helperId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          },
+          "helpStatus" : {
+            "type" : "string",
+            "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE", "CANNOT_HELP" ]
+          },
+          "askedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "linkFollowUpDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "linkNote" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "partnerId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          },
+          "partnerStatus" : {
+            "type" : "string",
+            "enum" : [ "TO_CONTACT", "CONTACTED", "IN_TALKS", "AGREED", "ACTIVE", "WAITING", "DECLINED", "COMPLETED" ]
+          }
+        },
+        "required" : [ "answer" ]
       },
       "HelperActionRequest" : {
         "type" : "object",
@@ -64735,6 +66835,9 @@
             "format" : "date"
           },
           "markSent" : {
+            "type" : "boolean"
+          },
+          "noFollowUp" : {
             "type" : "boolean"
           }
         }
@@ -65430,6 +67533,294 @@
         },
         "required" : [ "firstAction", "signedName", "startDate" ]
       },
+      "Move" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "DREAM", "GOAL", "STEP", "TASK" ]
+          },
+          "itemId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          },
+          "withChildren" : {
+            "type" : "boolean"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 3660,
+            "minimum" : -3660
+          },
+          "toDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "anchorItem" : {
+            "type" : "boolean"
+          },
+          "onlyLate" : {
+            "type" : "boolean"
+          },
+          "include" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MoveRef"
+            },
+            "maxItems" : 200,
+            "minItems" : 0
+          },
+          "extend" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MoveRef"
+            },
+            "maxItems" : 200,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "itemId", "kind" ]
+      },
+      "MoveRef" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "DREAM", "GOAL", "STEP", "TASK" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        },
+        "required" : [ "id", "kind" ]
+      },
+      "Conflict" : {
+        "type" : "object",
+        "properties" : {
+          "blocking" : {
+            "type" : "boolean"
+          },
+          "parent" : {
+            "$ref" : "#/components/schemas/Side"
+          },
+          "child" : {
+            "$ref" : "#/components/schemas/Side"
+          },
+          "fixedSchedule" : {
+            "type" : "boolean"
+          },
+          "canExtend" : {
+            "type" : "boolean"
+          },
+          "canInclude" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "DateMoveResponse" : {
+        "type" : "object",
+        "properties" : {
+          "saved" : {
+            "type" : "boolean"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lastDay" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MovedItem"
+            }
+          },
+          "leftOut" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LeftOut"
+            }
+          },
+          "conflicts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Conflict"
+            }
+          },
+          "commitmentStartDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "undoToken" : {
+            "type" : "string"
+          }
+        }
+      },
+      "LeftOut" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "DREAM", "GOAL", "STEP", "TASK" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "FINISHED", "NO_DATE", "NOT_LATE" ]
+          }
+        }
+      },
+      "MovedItem" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "DREAM", "GOAL", "STEP", "TASK" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "fromStart" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "toStart" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "fromEnd" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "toEnd" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "Side" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "DREAM", "GOAL", "STEP", "TASK" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "endDate" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "UndoMove" : {
+        "type" : "object",
+        "properties" : {
+          "undoToken" : {
+            "type" : "string",
+            "maxLength" : 200000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "undoToken" ]
+      },
+      "Kept" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "DREAM", "GOAL", "STEP", "TASK" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "endDate" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "MoveUndone" : {
+        "type" : "object",
+        "properties" : {
+          "restored" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "kept" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Kept"
+            }
+          }
+        }
+      },
+      "Dates" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NewDate"
+            },
+            "maxItems" : 200,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "items" ]
+      },
+      "NewDate" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "DREAM", "GOAL", "STEP", "TASK" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "endDate" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "endDate", "id", "kind" ]
+      },
       "ContactLogRequest" : {
         "type" : "object",
         "properties" : {
@@ -65574,6 +67965,9 @@
           "followUpDate" : {
             "type" : "string",
             "format" : "date"
+          },
+          "noFollowUp" : {
+            "type" : "boolean"
           }
         }
       },
@@ -65611,7 +68005,7 @@
           },
           "helpStatus" : {
             "type" : "string",
-            "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE" ]
+            "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE", "CANNOT_HELP" ]
           },
           "partnerId" : {
             "type" : "integer",
@@ -65642,7 +68036,7 @@
           },
           "helpStatus" : {
             "type" : "string",
-            "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE" ]
+            "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE", "CANNOT_HELP" ]
           },
           "partnerId" : {
             "type" : "integer",
@@ -66021,6 +68415,12 @@
             },
             "sidebarHidden" : {
               "type" : "boolean"
+            },
+            "timeZone" : {
+              "type" : "string"
+            },
+            "language" : {
+              "type" : "string"
             }
           }
         } ]
@@ -66079,6 +68479,25 @@
           }
         },
         "required" : [ "newPassword", "token" ]
+      },
+      "ResetLinkCheckRequest" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "token" ]
+      },
+      "ResetLinkCheckResponse" : {
+        "type" : "object",
+        "properties" : {
+          "works" : {
+            "type" : "boolean"
+          }
+        }
       },
       "RegisterRequest" : {
         "type" : "object",
@@ -68433,6 +70852,21 @@
           }
         }
       },
+      "PlanDraftRestoreRequest" : {
+        "type" : "object",
+        "properties" : {
+          "draft" : {
+            "$ref" : "#/components/schemas/PlanDraftRequest"
+          },
+          "aiRequestsUsed" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : 0
+          }
+        },
+        "required" : [ "draft" ]
+      },
       "AcceptedItem" : {
         "type" : "object",
         "properties" : {
@@ -70138,6 +72572,10 @@
           "cohortId" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "emailLanguage" : {
+            "type" : "string",
+            "pattern" : "^(en|km|both)$"
           }
         },
         "required" : [ "email", "fullName" ]
@@ -70164,6 +72602,15 @@
         },
         "required" : [ "reason" ]
       },
+      "InvitationEmailRequest" : {
+        "type" : "object",
+        "properties" : {
+          "emailLanguage" : {
+            "type" : "string",
+            "pattern" : "^(en|km|both)$"
+          }
+        }
+      },
       "BiometricRemoveRequest" : {
         "type" : "object",
         "properties" : {
@@ -70188,6 +72635,17 @@
             "type" : "string"
           }
         }
+      },
+      "ModuleRestoreRequest" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : "integer",
+            "format" : "int32",
+            "exclusiveMinimum" : 0
+          }
+        },
+        "required" : [ "version" ]
       },
       "ConnectorPilotUserRequest" : {
         "type" : "object",
@@ -70990,14 +73448,24 @@
               "exclusiveMinimum" : 0
             },
             "maxItems" : 500,
-            "minItems" : 1
+            "minItems" : 0
           },
           "plannedWeek" : {
             "type" : "string",
             "pattern" : "^(|\\d{4}-\\d{2}-\\d{2})$"
+          },
+          "stepIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64",
+              "exclusiveMinimum" : 0
+            },
+            "maxItems" : 500,
+            "minItems" : 0
           }
         },
-        "required" : [ "plannedWeek", "taskIds" ]
+        "required" : [ "plannedWeek" ]
       },
       "StatusUpdateRequestWorkStatus" : {
         "type" : "object",
@@ -71417,6 +73885,24 @@
           }
         }
       },
+      "OpenItem" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "dreamTitle" : {
+            "type" : "string"
+          }
+        }
+      },
       "PlannedStep" : {
         "type" : "object",
         "properties" : {
@@ -71435,6 +73921,28 @@
           },
           "status" : {
             "type" : "string"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "progressPercent" : {
+            "type" : "number"
+          },
+          "taskCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "goalId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dreamId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dreamTitle" : {
+            "type" : "string"
           }
         }
       },
@@ -71452,6 +73960,21 @@
           "percent" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "WeekHours" : {
+        "type" : "object",
+        "properties" : {
+          "planned" : {
+            "type" : "number"
+          },
+          "unestimated" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "perWeek" : {
+            "type" : "number"
           }
         }
       },
@@ -71483,6 +74006,15 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/PlannedStep"
+            }
+          },
+          "hours" : {
+            "$ref" : "#/components/schemas/WeekHours"
+          },
+          "lastWeekOpen" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OpenItem"
             }
           }
         }
@@ -72602,6 +75134,10 @@
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "obstacleId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
@@ -72652,7 +75188,7 @@
           },
           "helpStatus" : {
             "type" : "string",
-            "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE" ]
+            "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE", "CANNOT_HELP" ]
           },
           "askedOn" : {
             "type" : "string",
@@ -73760,6 +76296,17 @@
           "helperId" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "obstacleTitle" : {
+            "type" : "string"
+          },
+          "askedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       },
@@ -74344,6 +76891,42 @@
           },
           "weekFocus" : {
             "type" : "string"
+          },
+          "dayHours" : {
+            "$ref" : "#/components/schemas/DayHours"
+          },
+          "comingDays" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DayHours"
+            }
+          },
+          "pausedDreamCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "DayHours" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "due" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "plannedHours" : {
+            "type" : "number"
+          },
+          "unestimated" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "workDay" : {
+            "type" : "boolean"
           }
         }
       },
@@ -74463,6 +77046,10 @@
             "items" : {
               "$ref" : "#/components/schemas/ItemRef"
             }
+          },
+          "due" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -74891,6 +77478,10 @@
             "items" : {
               "$ref" : "#/components/schemas/HelperResponse"
             }
+          },
+          "today" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       },
@@ -75036,6 +77627,10 @@
           },
           "email" : {
             "type" : "string"
+          },
+          "passwordResetMinutes" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
@@ -75181,6 +77776,36 @@
           },
           "coachDream" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "PlanDraftSummary" : {
+        "type" : "object",
+        "properties" : {
+          "dreamId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dreamTitle" : {
+            "type" : "string"
+          },
+          "currentDream" : {
+            "type" : "boolean"
+          },
+          "stage" : {
+            "type" : "string"
+          },
+          "newItems" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },

@@ -1,3 +1,4 @@
+import { formatDateTime } from '../../i18n/formatDate';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -29,7 +30,7 @@ function likelyCause(failure: LoggedFailure, t: ReturnType<typeof useI18n>['t'])
 
 function timeOf(iso: string) {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? iso : formatDateTime(date);
 }
 
 /**

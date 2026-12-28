@@ -1,4 +1,5 @@
-import { currentLanguage } from './translate';
+import { currentLanguage, type Language } from './translate';
+import { personNow } from '../utils/localDate';
 
 const KM_WEEKDAYS = ['អាទិត្យ', 'ច័ន្ទ', 'អង្គារ', 'ពុធ', 'ព្រហស្បតិ៍', 'សុក្រ', 'សៅរ៍'];
 const KM_MONTHS = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
@@ -7,15 +8,15 @@ const KM_MONTHS = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេ
  * `weekday: 'short'` gives "Fri, Dec 20" (V49, FR-49-11).
  * V102 (FR-102-25): without `year` the year shows only when it is not the present one; `year: true` always shows it, `false` never.
  */
-type DateParts = { weekday?: boolean | 'short'; year?: boolean };
+type DateParts = { weekday?: boolean | 'short'; year?: boolean; /** V118: for a page in another language than this browser's. */ language?: Language };
 
 /**
  * NFR-03: a date in the current language. Browsers often ship without Khmer
  * date names (Chrome falls back to English), so Khmer is built here instead
  * of relying on toLocaleDateString('km-KH').
  */
-export function formatDate(date: Date, { weekday = false, year = date.getFullYear() !== new Date().getFullYear() }: DateParts = {}) {
-  if (currentLanguage() === 'km') {
+export function formatDate(date: Date, { weekday = false, year = date.getFullYear() !== personNow().getFullYear(), language = currentLanguage() }: DateParts = {}) {
+  if (language === 'km') {
     const parts = [`${date.getDate()}`, KM_MONTHS[date.getMonth()]];
     if (year) {
       parts.push(`${date.getFullYear()}`);
@@ -38,9 +39,14 @@ export function shortDate(iso: string) {
   return formatDate(new Date(iso.length === 10 ? `${iso}T00:00:00` : iso));
 }
 
+/** V114 (FR-114-12): "10:15", the same in both languages. */
+export function formatTime(date: Date) {
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
 /** V108 (FR-108-25): "Dec 24, 2026, 10:15", always with the year. */
 export function formatDateTime(date: Date) {
-  return `${formatDate(date, { year: true })}, ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  return `${formatDate(date, { year: true })}, ${formatTime(date)}`;
 }
 
 /**

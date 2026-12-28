@@ -14,7 +14,7 @@ vi.mock('../api/aiAdminApi');
 
 const beliefs: ModuleContent = {
   number: 1, position: 1, language: 'km', translated: true, title: 'សរសេរជំនឿឡើងវិញ', summary: 'Summary one', guidance: 'Guidance one',
-  exerciseInstructions: 'Instructions one', fields: [{ key: 'belief', label: 'ជំនឿ', type: 'text' }],
+  version: 3, exerciseInstructions: 'Instructions one', fields: [{ key: 'belief', label: 'ជំនឿ', type: 'text' }],
 } as ModuleContent;
 const partners: ModuleContent = {
   number: 2, position: 2, language: 'km', translated: false, title: 'Find your partners', summary: 'Summary two', guidance: 'Guidance two',
@@ -51,11 +51,11 @@ describe('ModuleContentPage (FR-78)', () => {
     const label = screen.getByRole('textbox', { name: 'Label for belief' });
     await userEvent.clear(label);
     await userEvent.type(label, 'ជំនឿដែលរារាំង');
-    await userEvent.click(screen.getByRole('button', { name: 'Save module' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save the Khmer text of module 1' }));
 
     await waitFor(() => expect(moduleContentApi.updateModuleContent).toHaveBeenCalledWith('token', 1, 'km', {
       title: 'ជំនឿថ្មី', summary: 'Summary one', guidance: 'Guidance one', exerciseInstructions: 'Instructions one',
-      fieldLabels: { belief: 'ជំនឿដែលរារាំង' },
+      fieldLabels: { belief: 'ជំនឿដែលរារាំង' }, version: 3,
     }));
     expect(await screen.findByText('Saved.')).toBeInTheDocument();
   });
@@ -82,6 +82,8 @@ describe('ModuleContentPage (FR-78)', () => {
     expect(screen.getByRole('button', { name: 'Move សរសេរជំនឿឡើងវិញ up' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Move Find your partners down' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Move សរសេរជំនឿឡើងវិញ down' }));
+    expect(moduleContentApi.reorderModules).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Save order' }));
     expect(moduleContentApi.reorderModules).toHaveBeenCalledWith('token', [2, 1]);
   });
 
@@ -90,9 +92,11 @@ describe('ModuleContentPage (FR-78)', () => {
     vi.mocked(moduleContentApi.reorderModules).mockRejectedValue(new Error('Order is out of date'));
     renderPage(<ModuleContentPage />, { role: 'ADMIN' });
     await screen.findByRole('textbox', { name: 'Title' });
-    await userEvent.click(screen.getByRole('button', { name: 'Save module' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Title' }), ' ថ្មី');
+    await userEvent.click(screen.getByRole('button', { name: 'Save the Khmer text of module 1' }));
     expect(await screen.findByText('Title is too long')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Move Find your partners up' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save order' }));
     expect(await screen.findByText('Order is out of date')).toBeInTheDocument();
   });
 

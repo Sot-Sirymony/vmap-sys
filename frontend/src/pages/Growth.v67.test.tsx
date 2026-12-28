@@ -294,7 +294,7 @@ describe('Update your vision and Focus next month (V67 GW-FR-11, GW-FR-16)', () 
     vi.mocked(growthApi.getMonthlySummary).mockResolvedValue(month(check));
     vi.mocked(growthApi.checkVision).mockResolvedValue(month({ ...check, stillFits: true, checkedOn: '2027-04-30' }));
     vi.mocked(growthApi.saveMonthFocus).mockResolvedValue(month({ ...check, stillFits: true, checkedOn: '2027-04-30', nextMonthFocus: 'Find a site' }));
-    renderPage(<MonthlySummaryPanel token="token" onStartReview={vi.fn()} />);
+    renderPage(<MonthlySummaryPanel token="token" reviewAction={() => null} />);
     const card = await screen.findByRole('region', { name: 'Update your vision' });
     expect(within(card).getByText('Success looks like: 50 patients a week')).toBeInTheDocument();
     expect(within(card).getByText('Target date: 1 Jan 2028')).toBeInTheDocument();
@@ -314,7 +314,7 @@ describe('Update your vision and Focus next month (V67 GW-FR-11, GW-FR-16)', () 
     vi.mocked(dreamApi.listDreams).mockResolvedValue([aDream({ id: 7, title: 'Open a clinic' })]);
     vi.mocked(dreamApi.updateDream).mockResolvedValue(aDream({ id: 7 }));
     vi.mocked(growthApi.checkVision).mockResolvedValue(month({ ...check, stillFits: false, checkedOn: '2027-04-30' }));
-    renderPage(<MonthlySummaryPanel token="token" onStartReview={vi.fn()} />);
+    renderPage(<MonthlySummaryPanel token="token" reviewAction={() => null} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Edit the dream' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
     expect(growthApi.checkVision).not.toHaveBeenCalled();
@@ -331,14 +331,14 @@ describe('Update your vision and Focus next month (V67 GW-FR-11, GW-FR-16)', () 
 
   it('waits for the last day, and asks for a current dream', async () => {
     vi.mocked(growthApi.getMonthlySummary).mockResolvedValueOnce(month({ ...check, open: false }));
-    const { unmount } = renderPage(<MonthlySummaryPanel token="token" onStartReview={vi.fn()} />);
+    const { unmount } = renderPage(<MonthlySummaryPanel token="token" reviewAction={() => null} />);
     expect(await screen.findByRole('button', { name: 'It still fits' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Edit the dream' })).toBeDisabled();
     expect(screen.getAllByText('Opens on 30 Apr 2027')).toHaveLength(2);
     expect(screen.getByRole('textbox', { name: 'Focus next month (optional)' })).toBeDisabled();
     unmount();
     vi.mocked(growthApi.getMonthlySummary).mockResolvedValueOnce(month({ ...check, dreamId: null }));
-    renderPage(<MonthlySummaryPanel token="token" onStartReview={vi.fn()} />);
+    renderPage(<MonthlySummaryPanel token="token" reviewAction={() => null} />);
     expect(await screen.findByText(/Choose a current dream to review your vision\./)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go to Dreams' })).toHaveAttribute('href', '/dreams');
   });
@@ -346,7 +346,7 @@ describe('Update your vision and Focus next month (V67 GW-FR-11, GW-FR-16)', () 
   it('shows a save error and keeps the focus to 500 characters', async () => {
     vi.mocked(growthApi.getMonthlySummary).mockResolvedValue(month(check));
     vi.mocked(growthApi.checkVision).mockRejectedValue(new Error('Choose a current dream to review your vision.'));
-    renderPage(<MonthlySummaryPanel token="token" onStartReview={vi.fn()} />);
+    renderPage(<MonthlySummaryPanel token="token" reviewAction={() => null} />);
     await userEvent.click(await screen.findByRole('button', { name: 'It still fits' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Choose a current dream to review your vision.');
     fireEvent.change(screen.getByRole('textbox', { name: 'Focus next month (optional)' }), { target: { value: 'x'.repeat(501) } });

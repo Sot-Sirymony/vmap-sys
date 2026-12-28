@@ -116,7 +116,7 @@ describe('GetHelpDialog (BRD 39)', { timeout: 30000 }, () => {
     expect(createObstacle).toHaveBeenCalledWith('token', expect.objectContaining({
       title: 'Not sure how to write methods', obstacleType: 'KNOWLEDGE', severity: 'MEDIUM', status: 'OPEN', relatedStepId: 7, relatedTaskId: 70,
       helpers: [{ helperId: 60, helpStatus: 'TO_ASK', note: null }],
-    }));
+    }), expect.any(String));
     expect(onChanged).toHaveBeenCalled();
 
     expect(await screen.findByRole('heading', { name: 'Ask for help' })).toBeInTheDocument();
@@ -129,8 +129,12 @@ describe('GetHelpDialog (BRD 39)', { timeout: 30000 }, () => {
 
     expect(await screen.findByRole('heading', { name: 'When will you follow up?' })).toBeInTheDocument();
     const due = new Date();
-    due.setDate(due.getDate() + 3);
+    due.setDate(due.getDate() + 7);
     expect(screen.getByLabelText(/Follow up on/)).toHaveValue(localDateIso(due));
+    // V106 (D-106-5): the follow-up task is offered, unticked.
+    const task = screen.getByRole('checkbox', { name: /Add a follow-up task/ });
+    expect(task).not.toBeChecked();
+    await userEvent.click(task);
     await userEvent.click(screen.getByRole('radio', { name: 'I have sent it' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save message' }));
 
@@ -138,7 +142,7 @@ describe('GetHelpDialog (BRD 39)', { timeout: 30000 }, () => {
       partnerId: 9, relatedObstacleId: 44, relatedHelperId: 60, audience: 'Dr Lina',
       subject: 'Could you help with Not sure how to write methods?', request: '30 minutes to review my draft', status: 'SENT',
       followUpDate: localDateIso(due),
-    })));
+    }), expect.any(String)));
     expect(updateObstacle).toHaveBeenCalledWith('token', 44, expect.objectContaining({ helpers: [{ helperId: 60, helpStatus: 'ASKED', note: null }] }));
     expect(updatePartnerStatus).toHaveBeenCalledWith('token', 9, 'CONTACTED');
     // V42 (D-42-6): the follow-up date became a task linked to the message.
@@ -197,7 +201,7 @@ describe('GetHelpDialog (BRD 39)', { timeout: 30000 }, () => {
     await choose('Kind', 'Person');
     expect(within(group).getByRole('checkbox', { name: 'Also add as a partner' })).toBeChecked();
     await userEvent.click(within(group).getByRole('button', { name: 'Save helper' }));
-    expect(createHelper).toHaveBeenCalledWith('token', { category: 'KNOWLEDGE', kind: 'PERSON', name: 'Ms Chan', alsoAddAsPartner: true });
+    expect(createHelper).toHaveBeenCalledWith('token', { category: 'KNOWLEDGE', kind: 'PERSON', name: 'Ms Chan', alsoAddAsPartner: true }, expect.any(String));
     expect(await screen.findByRole('checkbox', { name: /Ms Chan · Person/ })).toBeChecked();
   });
 
@@ -209,7 +213,7 @@ describe('GetHelpDialog (BRD 39)', { timeout: 30000 }, () => {
     open({ obstacle: anObstacle({ id: 44, title: 'Cannot define the gap', obstacleType: 'KNOWLEDGE', helpers: [] }) });
     await userEvent.click(await screen.findByRole('checkbox', { name: /Mr Dara · Statistician/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
-    await waitFor(() => expect(createHelper).toHaveBeenCalledWith('token', { category: 'KNOWLEDGE', kind: 'PERSON', name: 'Mr Dara', partnerId: 11 }));
+    await waitFor(() => expect(createHelper).toHaveBeenCalledWith('token', { category: 'KNOWLEDGE', kind: 'PERSON', name: 'Mr Dara', partnerId: 11 }, expect.any(String)));
     expect(updateObstacle).toHaveBeenCalledWith('token', 44, expect.objectContaining({ helpers: [{ helperId: 81, helpStatus: 'TO_ASK', note: null }] }));
   });
 
@@ -265,7 +269,7 @@ describe('GetHelpDialog (BRD 39)', { timeout: 30000 }, () => {
     await userEvent.clear(date);
     await userEvent.type(date, localDateIso());
     await userEvent.click(screen.getByRole('button', { name: 'Save message' }));
-    await waitFor(() => expect(createCommunicationMessage).toHaveBeenCalledWith('token', expect.objectContaining({ status: 'DRAFT' })));
+    await waitFor(() => expect(createCommunicationMessage).toHaveBeenCalledWith('token', expect.objectContaining({ status: 'DRAFT' }), expect.any(String)));
     expect(updateObstacle).toHaveBeenCalledTimes(1);
     expect(updatePartnerStatus).not.toHaveBeenCalled();
     expect(await screen.findByText(/Draft/)).toBeInTheDocument();

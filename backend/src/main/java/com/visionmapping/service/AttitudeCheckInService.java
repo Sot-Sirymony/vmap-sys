@@ -28,7 +28,7 @@ public class AttitudeCheckInService {
     private final EntityLookup lookup;
     private final VisionMappingMapper mapper;
     private final AttitudeCheckInRepository attitudeCheckInRepository;
-    private final Clock clock;
+    private final Clock personClock;
 
     @Transactional(readOnly = true)
     public List<AttitudeCheckInResponse> listRecent() {
@@ -48,7 +48,7 @@ public class AttitudeCheckInService {
     }
 
     public AttitudeCheckInResponse saveForDate(LocalDate date, AttitudeCheckInRequest request) {
-        requireNotFutureDay(date, clock);
+        requireNotFutureDay(date, personClock);
         AttitudeCheckIn entity = attitudeCheckInRepository.findByUser_IdAndCheckInDate(lookup.userId(), date)
                 .orElseGet(() -> AttitudeCheckIn.builder().user(lookup.currentUser()).checkInDate(date).build());
         entity.setScore(request.score());

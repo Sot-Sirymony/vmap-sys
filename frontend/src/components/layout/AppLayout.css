@@ -1,0 +1,150 @@
+/* Loaded with the frame of the app, not with the sign-in page (NFR-100-01). */
+
+/* BRD 41 §5.3 — the system banner: full width at the top, one at a time.
+ * Warning (yellow) or error (red) fills from the status tones, text at 4.5:1. */
+.system-banner {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-toast);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  font-size: var(--font-caption);
+  font-weight: 600;
+}
+
+.system-banner--warning {
+  background: var(--lz-yellow-bg, var(--palette-warning-lighter));
+  color: var(--lz-yellow-fg, var(--palette-warning-darker));
+}
+
+.system-banner--error {
+  background: var(--lz-red-bg, var(--palette-error-lighter));
+  color: var(--lz-red-fg, var(--palette-error-darker));
+}
+
+.system-banner--success {
+  background: var(--lz-green-bg, var(--palette-success-lighter));
+  color: var(--lz-green-fg, var(--palette-success-darker));
+}
+
+.system-banner-message {
+  flex: 1;
+}
+
+.system-banner-action,
+.system-banner-close {
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.system-banner-action {
+  padding: 2px 10px;
+}
+
+.system-banner-close {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-color: transparent;
+}
+
+/* V116 (FR-116-15): a control that gets the focus comes to rest clear of the top bar and the bottom bar. */
+main :is(a, button, input, select, textarea, [tabindex]):not(.vm-timeline *) {
+  scroll-margin-block: 72px 16px;
+}
+
+@media (max-width: 899.98px) {
+  main :is(a, button, input, select, textarea, [tabindex]):not(.vm-timeline *) {
+    scroll-margin-bottom: 84px;
+  }
+}
+
+/*
+ * V116 (WP3, D-116-5): a window lower than 480 px, such as a page enlarged to 400%. The bars take their place in the
+ * page and scroll with it: the top bar at the top, the menu at the end. The limit is the same in Modal.css.
+ */
+@media (max-height: 479.95px) {
+  :root {
+    --bottom-nav-height: 0px !important;
+  }
+
+  .app-header.MuiAppBar-root,
+  nav.bottom-nav,
+  .system-banner,
+  main .map-toolbar-wrap,
+  main .map-dream-panel,
+  main .today-summary,
+  main .daily-step__bar,
+  main .check-footer,
+  main .settings-preview-bar,
+  main .settings-layout__preview,
+  main .map-select-bar,
+  .bulk-actions-bar--phone.bulk-actions-bar {
+    position: static;
+  }
+
+  main .map-dream-panel,
+  main .MuiTableContainer-root,
+  .bulk-actions-bar--phone.bulk-actions-bar {
+    max-height: none;
+  }
+
+  .dream-coach-fab.MuiFab-root {
+    position: absolute;
+  }
+
+  main.page-shell {
+    padding-bottom: 18px;
+  }
+
+  .bulk-actions-space {
+    display: none;
+  }
+
+  body .toast-stack,
+  body:has(.bulk-actions-bar--phone) .toast-stack {
+    bottom: 8px;
+  }
+
+  main :is(a, button, input, select, textarea, [tabindex]):not(.vm-timeline *) {
+    scroll-margin-block: 8px;
+  }
+}
+
+/* V118 (FR-118-14): "Still saving…" beside a button, and at the foot of the page for a control without its own line. */
+.still-saving {
+  align-self: center;
+  color: var(--muted-foreground);
+  font-size: var(--font-caption);
+}
+
+.still-saving:empty {
+  display: none;
+}
+
+.slow-save-line {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: var(--z-toast);
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: var(--font-caption);
+}
+
+@media (max-width: 899.95px) {
+  .slow-save-line {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}

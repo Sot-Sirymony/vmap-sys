@@ -146,6 +146,7 @@ export type Dream = {
   commitmentStartDate?: string | null;
   /** When the dream was created (ISO instant). The timeline's last-resort start date. */
   createdAt?: string;
+  updatedAt?: string;
   commitmentFirstAction?: string | null;
   committedAt?: string | null;
   // Display order among this vision area's dreams, for drag-and-drop
@@ -411,6 +412,9 @@ export type TaskSplitRequest = { rows: TaskSplitRow[]; originalOutcome: TaskSpli
 
 export type TaskSplitResult = { created: TaskItem[]; original: TaskItem };
 
+/** V109: one open obstacle a person is on, and how far the help is. */
+export type OpenObstacle = { obstacleId: number; title: string; helpStatus: HelpStatus; askedOn?: string | null };
+
 export type Partner = {
   /** V66 (GS-FR-21, D-66-5): what they bring, what I offer, and the stage shown over the status. */
   brings?: string | null;
@@ -418,6 +422,8 @@ export type Partner = {
   stage?: PartnerStage | null;
   /** V38.10: the task or step made to act on it; its status follows that action. */
   action?: HelperAction | null;
+  /** V109 (FR-109-18): the open obstacles this person helps with; the list sends them. */
+  openObstacles?: OpenObstacle[] | null;
   /** V44 (FR-22): the last time the user was in touch, from the contact log. */
   lastContactOn?: string | null;
   id: number;
@@ -551,6 +557,8 @@ export type CommunicationMessage = {
   messageBody?: string;
   status: CommunicationStatus;
   followUpDate?: string;
+  /** V106 (FR-106-16): "No follow-up" was chosen. */
+  noFollowUp?: boolean;
   /** V48 (FR-48-03): the day it was first sent; null while a draft. */
   sentOn?: string | null;
   /** V48 (FR-48-13): the message this one follows up. */
@@ -767,7 +775,7 @@ export type Obstacle = {
 };
 
 /** V80 (FR-80-03): what to do next with an open obstacle. */
-export type ObstacleNextStep = 'FIND_HELP' | 'ASK' | 'WAITING' | 'FOLLOW_UP' | 'CLOSE';
+export type ObstacleNextStep = 'FIND_HELP' | 'ASK' | 'WAITING' | 'FOLLOW_UP' | 'WRITE_ANSWER' | 'CLOSE';
 
 export type ObstacleRequest = Omit<Obstacle, 'id' | 'archived' | 'expectationReleasedAt' | 'placement' | 'placementExempt' | 'anchorArchived' | 'helpers'
   | 'nextStep' | 'nextStepHelperId' | 'obstacleType' | 'severity' | 'status'> & {
@@ -785,6 +793,7 @@ export type AskForHelpRequest = {
   subject?: string;
   messageBody: string;
   followUpDate?: string;
+  noFollowUp?: boolean;
   markSent: boolean;
 };
 
@@ -792,7 +801,7 @@ export type AskForHelpResult = { obstacle: Obstacle; message: CommunicationMessa
 
 // V38 (BRD 38): obstacle helpers.
 export type HelperKind = 'PERSON' | 'ORGANIZATION' | 'BOOK' | 'COURSE' | 'TOOL' | 'PROCESS' | 'RULE' | 'ACCESS' | 'FUNDING' | 'OTHER';
-export type HelpStatus = 'TO_ASK' | 'ASKED' | 'HELPING' | 'DONE';
+export type HelpStatus = 'TO_ASK' | 'ASKED' | 'HELPING' | 'DONE' | 'CANNOT_HELP';
 
 /** D-38-3: one helper as the obstacle shows it; archived marks an archived helper (BR-38-4). */
 export type ObstacleHelperLink = {
@@ -807,6 +816,8 @@ export type ObstacleHelperLink = {
   archived: boolean;
   /** V38.9: the task or step made to act on this help. */
   action?: HelperAction | null;
+  /** V109: the day this help was asked for. */
+  askedOn?: string | null;
 };
 
 /** V38.9: a task or step that acts on one helper of an obstacle; the help status follows its status. */
@@ -852,6 +863,8 @@ export type Helper = {
   asked: number;
   helping: number;
   done: number;
+  /** V106: obstacles this person cannot help with. */
+  cannotHelp?: number;
   obstacles?: HelperLinkedObstacle[] | null;
   /** V80 (FR-80-02): this save linked it to a partner the user already had, by name. */
   partnerMatched?: boolean;
@@ -971,9 +984,25 @@ export type ModuleContent = {
   guidance: string;
   exerciseInstructions: string;
   fields: ModuleField[];
+  /** V119 (NFR-119-02): the text a save starts from; 0 while the language has no text of its own. */
+  version?: number;
+  /** V119 (FR-119-10): the text from before the last save. */
+  previous?: ModuleContentBefore | null;
+};
+
+export type ModuleContentBefore = {
+  title: string;
+  summary: string;
+  guidance: string;
+  exerciseInstructions: string;
+  fields: ModuleField[];
+  replacedAt?: string | null;
+  replacedBy?: string | null;
 };
 
 export type ModuleContentRequest = {
+  /** The version the text was changed from; the server refuses a save when someone else was faster. */
+  version?: number;
   title: string;
   summary: string;
   guidance: string;
@@ -1120,6 +1149,8 @@ export type CoachParticipantDetail = {
   innerBlockers?: InnerBlocker[] | null;
   // V38 (D-38-9): the participant's active helpers with counts, read-only.
   helpers?: Helper[] | null;
+  // V111 (FR-111-08): which day it is for the participant.
+  today?: string;
 };
 
 // V9 (v0.1 FR-11): a participant's saved pitch (module 11) and the coach's rating.
@@ -1229,6 +1260,20 @@ export type ReminderSettings = {
   showTitles?: boolean;
   /** V87 (FR-87-24): only in the answer to Send a test. */
   test?: { email?: ReminderTestState | null; device?: ReminderTestState | null } | null;
+  /** V118 (FR-118-18, FR-118-19): what became of the last reminder. */
+  last?: LastReminder | null;
+  /** V118 (FR-118-28): the day the reminders start again. */
+  pausedUntil?: string | null;
+};
+
+export type ReminderReason = 'NOTHING_TO_SAY' | 'NO_MAIL_SERVER' | 'MAIL_NOT_TAKEN' | 'NO_DEVICE' | 'DEVICE_STOPPED' | 'DEVICE_NOT_REACHED';
+
+export type LastReminder = {
+  result: 'SENT' | 'FAILED' | 'NOTHING_TO_SAY' | 'RESTING';
+  at?: string | null;
+  places: ('EMAIL' | 'PUSH')[];
+  reasons: ReminderReason[];
+  startsAgainOn?: string | null;
 };
 
 export type ReminderTestState = 'SENT' | 'FAILED' | 'ON_ITS_WAY' | 'NOT_SET_UP' | 'NO_DEVICE';
@@ -1343,6 +1388,12 @@ export type DailyPlanItem = {
   progressPercent?: number;
   /** V55: the row's extra facts; null on a done item. */
   details?: DailyPlanItemDetails | null;
+  /** V111 (FR-111-09): the Monday it was planned for, and whether that is this week. */
+  plannedWeek?: string | null;
+  plannedThisWeek?: boolean;
+  /** V112 (FR-112-17): the goal, so Catch up can group late items. */
+  goalId?: number;
+  goalTitle?: string;
 };
 
 /** V55: hours and the dream's why for every row; started date, blocker and follow-up where they apply. */
@@ -1378,7 +1429,10 @@ export type DailyPlanGroups = {
 export type DailyPlanLoad = { plannedHours: number; unestimated: number; dailyHours?: number | null };
 
 /** V55 (FR-55-11): one day of the week strip. */
-export type DailyPlanWeekDay = { date: string; done: number; closed: boolean; items: DailyPlanItemRef[] };
+export type DailyPlanWeekDay = { date: string; done: number; closed: boolean; items: DailyPlanItemRef[]; due?: number };
+
+/** V111 (FR-111-14 to FR-111-17): the open work due on one day. */
+export type DayHours = { date: string; due: number; plannedHours: number; unestimated: number; workDay: boolean };
 
 /** V55 (FR-55-12): the Today blocks that can be hidden. */
 // V71 (FR-71-03): DAILY_LOG is the Daily Log card.
@@ -1389,12 +1443,17 @@ export type TodayPreferences = { hiddenBlocks: TodayBlock[]; startOnToday: boole
 
 export type DailyPlan = {
   date: string;
+  /** V111: the open work due on the date itself, and on each of the seven days after it. */
+  dayHours?: DayHours | null;
+  comingDays?: DayHours[];
   items: DailyPlanItem[];
   attitude?: AttitudeCheckIn | null;
   habits: Habit[];
   weeklyReviewDue: boolean;
   lastWeeklyReviewDate?: string | null;
   undatedStepCount: number;
+  /** V112 (FR-112-30): dreams that are paused; their work is not listed here. */
+  pausedDreamCount?: number;
   /** V32 D-32-9: Streamline "Remind me" items due today. */
   streamlineReminders?: { kind: 'STEP' | 'TASK'; id: number; code: string; title: string; cadence: 'DAILY' | 'WEEKLY' | 'MONTHLY' }[];
   /** V52 (FR-52-04): due before the date, oldest first. */
@@ -3350,6 +3409,8 @@ export type Story = {
   actions: {
     id: number; sourceType: FollowUpSourceType; sourceId: number; sourceLabel?: string | null; kind: string; recordId: number;
     title: string; status: WorkStatus; date?: string | null; open: boolean; createdAt?: string | null;
+    /** V109: the obstacle an action on an obstacle, or on a helper of one, belongs to. */
+    obstacleId?: number | null;
   }[];
 };
 
@@ -3378,7 +3439,17 @@ export type FollowUpDueRow = {
   messageId?: number | null;
   obstacleId?: number | null;
   helperId?: number | null;
+  /** V106: the obstacle's title, the day asked, and the day a follow-up is due (null: none wanted). */
+  obstacleTitle?: string | null;
+  askedOn?: string | null;
+  dueOn?: string | null;
 };
+
+/** V106 (FR-106-02): what the other person answered. */
+export type RequestAnswer = 'WILL_HELP' | 'NOT_NOW' | 'CANNOT_HELP';
+
+/** V106: what an answer changed, and what Undo sends back as it is. */
+export type AnswerResult = { changes: MessageSentResult['changes']; undo: Record<string, unknown> };
 
 /** V68 GM-FR-04: one row of This week's plan. */
 export type WeekPlanTask = {
@@ -3401,7 +3472,38 @@ export type WeekPlan = {
   thisWeek: string;
   tasksDone: { planned: number; done: number; percent?: number | null };
   tasks: WeekPlanTask[];
-  steps: { id: number; code: string; title: string; goalTitle: string; status: WorkStatus }[];
+  steps: WeekPlanStep[];
+  /** V111 (FR-111-21): the estimated hours of the week, and the person's hours a week. */
+  hours?: { planned: number; unestimated: number; perWeek?: number | null } | null;
+  /** V111 (FR-111-22): planned for the week before and still open; only for the present week. */
+  lastWeekOpen?: { kind: 'STEP' | 'TASK'; id: number; title: string; dreamTitle?: string | null }[];
+};
+
+/** V111 (FR-111-20): a step planned for the week. */
+export type WeekPlanStep = {
+  id: number;
+  code: string;
+  title: string;
+  goalTitle: string;
+  status: WorkStatus;
+  dueDate?: string | null;
+  progressPercent?: number | null;
+  taskCount: number;
+  goalId: number;
+  dreamId: number;
+  dreamTitle: string;
+};
+
+/** V111 (FR-111-24): an unfinished plan of the plan builder, without its content. */
+export type PlanDraftSummary = {
+  dreamId: number;
+  dreamTitle: string;
+  currentDream: boolean;
+  stage: string;
+  newItems: number;
+  updatedAt: string;
+  /** V113 (FR-113-02): the day the draft goes. */
+  expiresAt: string;
 };
 
 /** V102.1: the highest hidden record above, or the record itself. */

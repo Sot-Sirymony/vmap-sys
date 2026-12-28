@@ -58,7 +58,7 @@ describe('JournalPage (FR-65)', () => {
 
     await waitFor(() => expect(fearEntryApi.createFearEntry).toHaveBeenCalledWith('token', {
       fear: 'Launching the course', worstCase: 'Nobody signs up', likelihood: 'HIGH', firstTest: 'Ask ten people',
-    }));
+    }, expect.any(String)));
     await waitFor(() => expect(screen.queryByRole('textbox', { name: /What are you afraid of/ })).not.toBeInTheDocument());
   });
 

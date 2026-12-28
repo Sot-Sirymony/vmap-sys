@@ -1,3 +1,4 @@
+import { Sentence } from '../common/Sentence';
 import { FormEvent, useEffect, useState } from 'react';
 import { offered } from '../../utils/visibility';
 import { useNavigate } from 'react-router';
@@ -19,6 +20,7 @@ import { useFormDraft } from '../../hooks/useFormDraft';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
 import { toFailure, type FormFailure } from '../../utils/formErrors';
+import { useSaveNumber } from '../../hooks/useSaveNumber';
 
 type DreamWizardProps = {
   token: string;
@@ -80,6 +82,8 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
     counts: ({ visionAreaId: _filledIn, ...typed }) => typed,
   });
 
+  const saveNumber = useSaveNumber();
+
   async function handleCreateDream() {
     setSaving(true);
     setError('');
@@ -97,7 +101,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
         status: 'ACTIVE',
         moonshot: false,
         scheduleMode: 'BOTTOM_UP',
-      });
+      }, saveNumber.of('dream'));
       forgetDraft();
       setCreatedDream(dream);
       setStep(3);
@@ -134,7 +138,8 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
         status: 'NOT_STARTED',
         moonshot: false,
         scheduleMode: 'BOTTOM_UP',
-      });
+      }, saveNumber.of('goal'));
+      saveNumber.renew('goal');
       setAddedGoals((goals) => [...goals, goalTitle.trim()]);
       setGoalTitle('');
     } catch (goalError) {
@@ -157,9 +162,9 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
   const stepTitles = ['New dream — the what', 'New dream — the why', 'New dream — the when', 'Break it into goals'];
 
   return (
-    <Modal title={stepTitles[step]} onClose={handleClose}>
+    <Modal title={tr(stepTitles[step])} onClose={handleClose}>
       {draft.offered && <DraftRestoreBar onRestore={draft.restore} onDiscard={draft.discard} />}
-      {step < 3 && <p className="wizard-progress">Step {step + 1} of 3</p>}
+      {step < 3 && <p className="wizard-progress">{tr('Step {number} of {total}', { number: step + 1, total: 3 })}</p>}
 
       {step === 0 && (
         <form className="form-grid" onSubmit={handleStepSubmit}>
@@ -171,7 +176,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
           <label>
             {tr('Which area of life or work does this belong to?')}
             <FormControl fullWidth size="small" required>
-              <Select SelectDisplayProps={{ 'aria-label': "Which area of life or work does this belong to?" }} displayEmpty value={visionAreaId} onChange={(event) => setVisionAreaId(event.target.value)}>
+              <Select SelectDisplayProps={{ 'aria-label': tr('Which area of life or work does this belong to?') }} displayEmpty value={visionAreaId} onChange={(event) => setVisionAreaId(event.target.value)}>
                 <MenuItem value="" disabled><em>{tr('Select a vision area')}</em></MenuItem>
                 {offered(visionAreas, visionAreaId).map((area) => <MenuItem value={String(area.id)} key={area.id}>{area.name}</MenuItem>)}
               </Select>
@@ -180,7 +185,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
           <label>
             {tr('How far out does it reach?')}
             <FormControl fullWidth size="small">
-              <Select SelectDisplayProps={{ 'aria-label': "How far out does it reach?" }} value={dreamType} onChange={(event) => setDreamType(event.target.value as DreamType)}>
+              <Select SelectDisplayProps={{ 'aria-label': tr('How far out does it reach?') }} value={dreamType} onChange={(event) => setDreamType(event.target.value as DreamType)}>
                 <MenuItem value="SHORT_TERM">{tr('Short Term')}</MenuItem>
                 <MenuItem value="LONG_TERM">{tr('Long Term')}</MenuItem>
                 <MenuItem value="LIFETIME">{tr('Lifetime')}</MenuItem>
@@ -223,7 +228,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
           <label>
             {tr('How important is it right now?')}
             <FormControl fullWidth size="small">
-              <Select SelectDisplayProps={{ 'aria-label': "How important is it right now?" }} value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>
+              <Select SelectDisplayProps={{ 'aria-label': tr('How important is it right now?') }} value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>
                 <MenuItem value="LOW">{tr('Low')}</MenuItem>
                 <MenuItem value="MEDIUM">{tr('Medium')}</MenuItem>
                 <MenuItem value="HIGH">{tr('High')}</MenuItem>
@@ -242,7 +247,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
       {step === 3 && createdDream && (
         <div className="form-grid">
           <p className="field-full wizard-created">
-            <DreamsIcon size={ICON_SIZE.control} /> <strong>{createdDream.title}</strong> is on the map. What major results would make it real?
+            <DreamsIcon size={ICON_SIZE.control} /> <Sentence text="{title} is on the map. What major results would make it real?" parts={{ title: <strong>{createdDream.title}</strong> }} />
           </p>
           {addedGoals.length > 0 && (
             <ul className="field-full wizard-goal-list">

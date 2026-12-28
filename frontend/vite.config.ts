@@ -76,14 +76,22 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         codeSplitting: {
-          // Two chunks of libraries, whose files change on our own release
+          // Three chunks of libraries, whose files change on our own release
           // cadence. The first group that matches takes a module, and with it
           // everything it needs that no group has taken yet.
           //
-          // vendor: React, the router, MUI and Emotion, which every page
-          // needs. One chunk, not one each: MUI and Emotion use React while
-          // their modules load, and chunks that depend on each other in a
-          // circle fail with "Cannot access 'X' before initialization".
+          // vendor: React, the router, Emotion and MUI's styling engine, which
+          // every page needs.
+          //
+          // ui: the MUI parts that many pages share (buttons, layout, fields).
+          // The rest of MUI is left to the pages that use it, so the sign-in
+          // page does not load it: with all of MUI in vendor the page stood at
+          // its 350 KB limit (NFR-100-01). A lower minShareCount puts more into
+          // this chunk and onto the sign-in page; a much higher one splits it
+          // into more files, which is slower on a slow connection
+          // (`node scripts/check-sign-in-size.mjs --slow` shows both).
+          // Chunks that use each other in a circle fail with "Cannot access 'X'
+          // before initialization": after a change here, open the built app.
           //
           // charts: Recharts and the d3 packages under it, only on pages with
           // a chart. V100 (FR-100-15): vendor goes first. Before, the charts
@@ -91,7 +99,8 @@ export default defineConfig({
           //
           // Everything else is left to Rolldown and the lazy routes of App.tsx.
           groups: [
-            { name: 'vendor', priority: 2, test: /[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-is|clsx|use-sync-external-store|@mui|@emotion)[\\/]/ },
+            { name: 'vendor', priority: 3, test: /[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-is|clsx|use-sync-external-store|@emotion)[\\/]|[\\/]node_modules[\\/]@mui[\\/](system|styled-engine|utils|private-theming)[\\/]/ },
+            { name: 'ui', priority: 2, minShareCount: 70, test: /[\\/]node_modules[\\/]@mui[\\/]/ },
             { name: 'charts', priority: 1, test: /[\\/]node_modules[\\/](recharts|victory-vendor|d3-[a-z-]+)[\\/]/ },
           ],
         },

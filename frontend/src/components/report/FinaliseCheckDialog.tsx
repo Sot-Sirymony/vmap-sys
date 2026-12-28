@@ -37,12 +37,10 @@ function Check({ met, text, action, onAction }: Readonly<{ met: boolean; text: s
  * reader sees it. Unmet checks are warnings only: Finalise anyway freezes the
  * report exactly as Finalise does.
  */
-export function FinaliseCheckDialog({ checks, fixedOn, sendAfter, action, onFinalise, onClose, onWrite, onCompare, onPreview }: Readonly<{
+export function FinaliseCheckDialog({ checks, fixedOn, action, onFinalise, onClose, onWrite, onCompare, onPreview }: Readonly<{
   checks: FinaliseChecks;
   /** The date the figures are fixed on, already formatted. */
   fixedOn: string;
-  /** A file downloads once the report is final (V50 AC-50-05). */
-  sendAfter: boolean;
   /** V94: the finalising request, and the reason it was refused. */
   action: DialogAction;
   onFinalise: () => void;
@@ -57,7 +55,6 @@ export function FinaliseCheckDialog({ checks, fixedOn, sendAfter, action, onFina
       <DialogTitle id="finalise-check-title">{tr('Finalise and fix the figures?')}</DialogTitle>
       <DialogContent sx={{ display: 'grid', gap: 1.5 }}>
         <Typography variant="body2">
-          {sendAfter ? `${tr('Finalise first, then the file downloads.')} ` : ''}
           {tr('The figures will be fixed on {date}. You can still archive it or make a new report from it.', { date: fixedOn })}
         </Typography>
         <Box component="ul" aria-label={tr('Before you finalise')} sx={{ listStyle: 'none', m: 0, p: 0 }}>

@@ -23,7 +23,8 @@ import { usePhoneSelect } from '../hooks/usePhoneSelect';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
-import { DataTable, type DataTableColumn, type PhoneCardTools } from '../components/common/DataTable';
+import { DataTable, type DataTableColumn, type RowTools } from '../components/common/DataTable';
+import { saveMove as saveNewPlace, type Reordered } from '../utils/reorder';
 import { EmptyState } from '../components/common/EmptyState';
 import { NEW_TASK, TaskFormFields, taskFormValues, type TaskFormValues } from '../components/forms/TaskFormFields';
 import { ListToolbar } from '../components/common/ListToolbar';
@@ -69,9 +70,9 @@ import { listChecklistCounts } from '../api/checklistApi';
 import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { useUrlFlag } from '../hooks/useUrlFilter';
 import type { ChecklistCount, Dream, Goal, IdealPartnerProfile, Priority, TaskItem, TaskItemRequest, VisionArea, VisionStep, WorkStatus } from '../types/vision';
-import { nudgeAfterTaskComplete } from '../utils/completionNudge';
+import { nudgeAfterStepComplete, nudgeAfterTaskComplete } from '../utils/completionNudge';
 import { taskRequest } from '../utils/entityRequests';
-import { localDateIso } from '../utils/localDate';
+import { localDateIso, personNow } from '../utils/localDate';
 import { isOverdue } from '../utils/overdue';
 import { priorityLabels, workStatusLabels } from '../utils/enumLabels';
 import { idOf, isDate, isFlag, isLetter, isText, oneOf } from '../utils/listFilters';
@@ -79,13 +80,13 @@ import { matchesSearch } from '../utils/search';
 import { priorityRank, workStatusRank, letterRankFilterOptions } from '../utils/sortRank';
 import { canBreakDown, isRepeatedlyBlocked, leavesBlocked } from '../utils/taskBreakdown';
 import { BreakDownDialog } from '../components/coaching/BreakDownDialog';
-import { GetHelpDialog } from '../components/obstacles/GetHelpDialog';
+import { GetHelpWindow } from '../components/obstacles/GetHelpWindow';
 import { STUCK_ACTIONS } from '../utils/terms';
 import { WhatChangedDialog } from '../components/coaching/WhatChangedDialog';
 import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
-import { fieldFailure } from '../utils/formErrors';
+import { failureText, fieldFailure } from '../utils/formErrors';
 import { byStepOrder } from '../utils/taskOrder';
 import { ICON_SIZE } from '../design/sizes';
 
@@ -224,7 +225,7 @@ export function TasksBoardPage() {
   }
 
   function applyDueThisWeek() {
-    const today = new Date();
+    const today = personNow();
     const end = new Date(today);
     end.setDate(today.getDate() + 7);
     list.setFilters({ dueFrom: localDateIso(today), dueTo: localDateIso(end) });
@@ -303,9 +304,9 @@ export function TasksBoardPage() {
 
   // FR-22.1/22.2 quick-add: owner defaults to the signed-in user; the due
   // date — which no default can supply — is asked inline (BR-16).
-  async function handleQuickAdd(title: string, dueDate?: string) {
+  async function handleQuickAdd(title: string, dueDate: string | undefined, saveNumber: string) {
     if (!token || !quickParentId || !dueDate) {
-      return;
+      return false;
     }
     // As on Goals and Steps: a failed add says why, instead of failing silently.
     try {
@@ -317,10 +318,12 @@ export function TasksBoardPage() {
         dueDate,
         status: 'NOT_STARTED',
         progressPercent: 0,
-      });
+      }, saveNumber);
       await crud.reload();
+      return true;
     } catch (addError) {
-      crud.setError(addError instanceof Error ? addError.message : tr('Unable to add task.'));
+      crud.setError(failureText(addError, tr('Unable to add task.')));
+      return false;
     }
   }
 
@@ -562,28 +565,24 @@ export function TasksBoardPage() {
   // and it takes that task's place. Separate from the per-step order the
   // Vision Map uses, so this never reshuffles a step there. Used by the List
   // view and the Board (a card dropped onto another card; see StatusBoard).
-  async function handleReorderTasks(draggedId: number, targetId: number) {
+  async function handleReorderTasks(draggedId: number, targetId: number): Promise<Reordered | false> {
     if (!token || draggedId === targetId) {
-      return;
+      return false;
     }
     const orderedIds = crud.items
       .filter(inView)
       .sort(inOrder)
       .map((item) => item.id);
-    const fromIndex = orderedIds.indexOf(draggedId);
-    const toIndex = orderedIds.indexOf(targetId);
-    if (fromIndex === -1 || toIndex === -1) {
-      return;
-    }
-    const nextOrder = [...orderedIds];
-    nextOrder.splice(fromIndex, 1);
-    nextOrder.splice(toIndex, 0, draggedId);
-    try {
-      await (filterStepId ? reorderTasks(token, Number(filterStepId), nextOrder) : reorderTaskList(token, nextOrder));
-      await crud.reload();
-    } catch (reorderError) {
-      crud.setError(reorderError instanceof Error ? reorderError.message : tr('Unable to reorder tasks.'));
-    }
+    return saveNewPlace(orderedIds, draggedId, targetId, async (order) => {
+      try {
+        await (filterStepId ? reorderTasks(token, Number(filterStepId), order) : reorderTaskList(token, order));
+        await crud.reload();
+        return true;
+      } catch (reorderError) {
+        crud.setError(reorderError instanceof Error ? reorderError.message : tr('Unable to reorder tasks.'));
+        return false;
+      }
+    });
   }
 
   // FR-23.1 acceptance: from any task row, its step, goal, dream, and area
@@ -672,7 +671,7 @@ export function TasksBoardPage() {
       key: 'actions',
       label: tr('Action'),
       className: 'row-actions',
-      render: (task) => (
+      render: (task, tools) => (
         <RowActionsMenu
           visibility={{ kind: 'TASK', record: task, onChanged: () => crud.reload() }}
           onEdit={() => startEdit(task)}
@@ -682,7 +681,7 @@ export function TasksBoardPage() {
           confirmDelete={() => deleteQuestion(token ?? '', 'TASK', task)}
           confirmArchive={false}
           archived={task.archived}
-          extraActions={breakDownActions(task)}
+          extraActions={[...breakDownActions(task), ...tools.moveActions]}
           label={tr('Task actions')}
         />
       ),
@@ -695,7 +694,7 @@ export function TasksBoardPage() {
   // and a status dropdown so a task can be moved or ticked off in one tap
   // without opening the full form.
   /** V86 (FR-86-01 to FR-86-05): the task's phone card; the status chip opens the status sheet. */
-  function taskMobileCard(task: TaskItem, tools: PhoneCardTools) {
+  function taskMobileCard(task: TaskItem, tools: RowTools) {
     const step = steps.find((item) => item.id === task.stepId);
     const goal = goals.find((item) => item.id === step?.goalId);
     const place = [goal?.title, step?.title].filter(Boolean).join(' › ');
@@ -716,7 +715,7 @@ export function TasksBoardPage() {
             confirmDelete={() => deleteQuestion(token ?? '', 'TASK', task)}
             confirmArchive={false}
             archived={task.archived}
-            extraActions={[...breakDownActions(task), ...(task.archived ? [] : tools.moveActions)]}
+            extraActions={[...breakDownActions(task), ...tools.moveActions]}
             label={tr('Task actions')}
           />
         )}
@@ -810,10 +809,10 @@ export function TasksBoardPage() {
           chips={[
             { key: 'total', label: crud.items.length === 1 ? 'task' : 'tasks', count: crud.items.length },
             { key: 'overdue', label: 'overdue', count: crud.items.filter((task) => isOverdue(task.dueDate, task.status)).length, tone: 'critical', active: Boolean(filterOverdueOnly), onClick: () => list.toggleFilter('overdue') },
-            { key: 'blocked', label: 'blocked', count: crud.items.filter((task) => task.status === 'BLOCKED').length, tone: 'warning', active: filterStatus === 'BLOCKED', onClick: () => list.toggleFilter('status', 'BLOCKED') },
+            { key: 'blocked', label: 'blocked', count: crud.items.filter((task) => task.status === 'BLOCKED').length, tone: 'blocked', active: filterStatus === 'BLOCKED', onClick: () => list.toggleFilter('status', 'BLOCKED') },
             { key: 'completed', label: 'completed', count: crud.items.filter((task) => task.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => list.toggleFilter('status', 'COMPLETED') },
             { key: 'preset-mine', label: tr('· My overdue'), count: crud.items.filter((task) => task.owner === (user?.fullName ?? '') && isOverdue(task.dueDate, task.status)).length, active: Boolean(filterOwner && filterOverdueOnly), onClick: applyMyOverdue },
-            { key: 'preset-week', label: tr('· Due this week'), count: crud.items.filter((task) => { const d = new Date(`${task.dueDate}T00:00:00`); const now = new Date(); const end = new Date(now); end.setDate(now.getDate() + 7); return d >= new Date(now.getFullYear(), now.getMonth(), now.getDate()) && d <= end && task.status !== 'COMPLETED'; }).length, active: Boolean(filterDueFrom && filterDueTo), onClick: applyDueThisWeek },
+            { key: 'preset-week', label: tr('· Due this week'), count: crud.items.filter((task) => { const d = new Date(`${task.dueDate}T00:00:00`); const now = personNow(); const end = new Date(now); end.setDate(now.getDate() + 7); return d >= new Date(now.getFullYear(), now.getMonth(), now.getDate()) && d <= end && task.status !== 'COMPLETED'; }).length, active: Boolean(filterDueFrom && filterDueTo), onClick: applyDueThisWeek },
           ]}
         />
       )}
@@ -824,7 +823,7 @@ export function TasksBoardPage() {
       <CrudModalForm
         editing={crud.editingId !== null}
         createLabel={tr('Create task')}
-        editTitle="Edit Task"
+        editTitle={tr('Edit Task')}
         form={crud.form}
         autoOpenCreate={autoOpenCreate}
         creating={createOpen && parents !== 'loading' && !parentFirst.missing}
@@ -886,9 +885,16 @@ export function TasksBoardPage() {
       {weekView && token && (
         <WeekPlanView
           token={token}
-          onOpen={(id) => recordDrawer.open(id)}
+          onOpen={(kind, id) => recordDrawer.openRecord(kind === 'STEP' ? 'step' : 'task', id)}
           onChanged={() => void crud.reload()}
-          onCompleted={(id) => nudgeAfterTaskComplete({
+          onCompleted={(kind, id) => (kind === 'STEP' ? nudgeAfterStepComplete({
+            token,
+            completedStepId: id,
+            steps,
+            goals,
+            showToast,
+            onApplied: () => void crud.reload(),
+          }) : nudgeAfterTaskComplete({
             token,
             completedTaskId: id,
             tasks: crud.items.map((item) => (item.id === id ? { ...item, status: 'COMPLETED' as WorkStatus } : item)),
@@ -896,7 +902,7 @@ export function TasksBoardPage() {
             goals,
             showToast,
             onApplied: () => void crud.reload(),
-          })}
+          }))}
         />
       )}
       {!weekView && !crud.loading && crud.items.length === 0 ? (
@@ -928,7 +934,7 @@ export function TasksBoardPage() {
               defaultSortDirection="asc"
               reorder={{
                 columnKey: 'position',
-                onReorder: (draggedId, targetId) => void handleReorderTasks(draggedId, targetId),
+                onReorder: handleReorderTasks,
                 // Any task can go anywhere; archived tasks keep no place in the order.
                 canDrag: (id) => !crud.items.find((item) => item.id === id)?.archived,
                 canDrop: (_draggedId, targetId) => !crud.items.find((item) => item.id === targetId)?.archived,
@@ -968,6 +974,7 @@ export function TasksBoardPage() {
         </Card>
       ) : (
         <StatusBoard
+          movesHaveMessage
           items={visibleTasks}
           columns={visibleColumns.map((column) => ({ value: column, label: workStatusLabels[column] }))}
           moveOptions={columns.map((column) => ({ value: column, label: workStatusLabels[column] }))}
@@ -984,7 +991,7 @@ export function TasksBoardPage() {
             onShowAll: () => setShowAllCompleted(true),
           }}
           onMove={(task, nextStatus) => handleMove(task.id, nextStatus)}
-          onReorder={(draggedId, targetId) => void handleReorderTasks(draggedId, targetId)}
+          onReorder={handleReorderTasks}
           cardClassName={taskHighlightClass}
           renderCard={(task) => (
             <>
@@ -1007,7 +1014,7 @@ export function TasksBoardPage() {
             {!isPhone && noteLine(task.id)}
             </>
           )}
-          cardActions={(task) => (
+          cardActions={(task, tools) => (
             <RowActionsMenu
               visibility={{ kind: 'TASK', record: task, onChanged: () => crud.reload() }}
               onEdit={() => startEdit(task)}
@@ -1017,14 +1024,14 @@ export function TasksBoardPage() {
               confirmDelete={() => deleteQuestion(token ?? '', 'TASK', task)}
               confirmArchive={false}
               archived={task.archived}
-              extraActions={breakDownActions(task)}
+              extraActions={[...breakDownActions(task), ...tools.moveActions]}
               label={tr('Task actions')}
             />
           )}
         />
       ))}
       {getHelpTask && token && (
-        <GetHelpDialog token={token} fromTask={getHelpTask} defaultOwner={user?.fullName ?? ''}
+        <GetHelpWindow token={token} fromTask={getHelpTask} defaultOwner={user?.fullName ?? ''}
           onClose={() => setGetHelpTask(null)} onChanged={() => void crud.reload()} />
       )}
       {breakTask && token && (

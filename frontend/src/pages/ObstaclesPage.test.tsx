@@ -184,7 +184,7 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
       title: 'Cannot read Stata output', obstacleType: 'SKILL', severity: 'CRITICAL', letterRank: 'B', relatedStepId: 7,
       relatedDreamId: undefined, relatedGoalId: undefined, status: 'OPEN',
       helpers: [{ helperId: 5, helpStatus: 'TO_ASK', note: null }],
-    })));
+    }), expect.any(String)));
   });
 
   it('shows how a past obstacle of the same type was solved', async () => {
@@ -647,7 +647,7 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
       await userEvent.click(within(form).getByRole('combobox', { name: 'Which step does it block?' }));
       await userEvent.click(await screen.findByRole('option', { name: 'Write the paper' }));
       await userEvent.type(within(form).getByRole('textbox', { name: 'What is blocking you?' }), 'No tax know-how{Enter}');
-      expect(obstacleApi.createObstacle).toHaveBeenCalledWith('token', { title: 'No tax know-how', relatedStepId: 7 });
+      expect(obstacleApi.createObstacle).toHaveBeenCalledWith('token', { title: 'No tax know-how', relatedStepId: 7 }, expect.any(String));
       expect(await screen.findByText('Added. Looks like a knowledge blocker, medium.')).toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', { name: 'Find help' }));
       expect(within(screen.getByRole('dialog', { name: 'Get help' })).getByText('For: No tax know-how')).toBeInTheDocument();
@@ -697,7 +697,7 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
       expect(askButton).toHaveTextContent('Ask Dara');
       await userEvent.click(askButton);
       const dialog = await screen.findByRole('dialog', { name: 'Ask for help' });
-      expect(within(dialog).getByRole('combobox', { name: 'Who will you ask?' })).toHaveTextContent('Dara');
+      expect(within(dialog).getByRole('button', { name: 'Dara' })).toHaveAttribute('aria-pressed', 'true');
       vi.mocked(obstacleApi.listObstacles).mockResolvedValue([{ ...toAsk, helpers: [{ ...dara, helpStatus: 'ASKED' }], nextStep: 'FOLLOW_UP' }]);
       await userEvent.click(within(dialog).getByRole('button', { name: 'Mark as sent' }));
       expect(await screen.findByText('Saved as sent. You will be reminded to follow up.')).toBeInTheDocument();

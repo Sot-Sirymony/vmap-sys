@@ -12,6 +12,7 @@ import com.visionmapping.entity.PasswordResetToken;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.repository.AppUserRepository;
 import com.visionmapping.repository.PasswordResetTokenRepository;
+import com.visionmapping.service.mail.EmailLanguage;
 import com.visionmapping.service.mail.PasswordResetMailer;
 import com.visionmapping.service.support.LoginAttemptLimiter;
 import com.visionmapping.service.support.PasswordPolicy;
@@ -134,7 +135,19 @@ public class PasswordResetService {
                 .expiresAt(now.plus(Duration.ofMinutes(ttlMinutes)))
                 .build());
 
-        mailer.sendResetLink(user.getEmail(), user.getFullName(), buildLink(token), ttlMinutes);
+        mailer.sendResetLink(user.getEmail(), user.getFullName(), buildLink(token), ttlMinutes,
+                EmailLanguage.ofAccount(user.getLanguage()));
+    }
+
+    /**
+     * V114 (FR-114-20): whether a link would still set a password. Reads only: the link works as before, and the answer
+     * names no account and no reason.
+     */
+    @Transactional(readOnly = true)
+    public boolean linkWorks(String rawToken) {
+        return tokenRepository.findByTokenHash(hash(rawToken))
+                .filter(token -> token.getUsedAt() == null && token.getExpiresAt().isAfter(clock.instant()))
+                .isPresent();
     }
 
     /**

@@ -115,7 +115,7 @@ test('heads Today with the banner and two cards', async ({ page }) => {
 for (const language of ['en', 'km']) {
   test(`fits a phone in ${language}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.addInitScript((value) => localStorage.setItem('vms.language', value), language);
+    await page.addInitScript((value) => { localStorage.setItem('vms.language', value); localStorage.setItem('vms.languagePending', '1'); }, language);
     await useOrbit();
     await signIn(page, seed.email);
     await page.goto('/today');

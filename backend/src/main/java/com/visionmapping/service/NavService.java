@@ -51,7 +51,7 @@ public class NavService {
     private final ReviewRhythmService reviewRhythmService;
     private final ObjectMapper objectMapper;
     private final com.visionmapping.service.ai.AiSafetyAlertService safetyAlerts;
-    private final Clock clock;
+    private final Clock personClock;
 
     @Transactional(readOnly = true)
     public SidebarPreferencesResponse preferences() {
@@ -92,7 +92,7 @@ public class NavService {
         AppUser user = lookup.currentUser();
         user.setSidebarHidden(hidden);
         appUserRepository.save(user);
-        return new SidebarVisibilityResponse(user.isSidebarHidden());
+        return new SidebarVisibilityResponse(user.getSidebarHidden());
     }
 
     /**
@@ -101,7 +101,7 @@ public class NavService {
     @Transactional(readOnly = true)
     public NavAttentionResponse attention() {
         Long userId = lookup.userId();
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         List<String> due = reviewRhythmService.dueFor(userId, today).stream().map(review -> review.reviewType()).toList();
         return new NavAttentionResponse(
                 dailyPlanService.itemsFor(userId, today).size(),

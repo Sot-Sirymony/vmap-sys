@@ -67,4 +67,14 @@ public interface ObstacleHelperRepository extends JpaRepository<ObstacleHelper, 
     /** V55 (FR-55-04): every helper link on these obstacles. */
     @Query("select h from ObstacleHelper h where h.obstacle.id in :obstacleIds")
     List<ObstacleHelper> findByObstacleIds(@Param("obstacleIds") Collection<Long> obstacleIds);
+
+    /** V109 (FR-109-18): the links of these people to obstacles that are still open. */
+    @Query("""
+            select l from ObstacleHelper l
+            join fetch l.obstacle o
+            join fetch l.helper h
+            where h.partner.id in :partnerIds and h.archived = false and o.archived = false and o.status in (
+              com.visionmapping.entity.enums.ObstacleStatus.OPEN, com.visionmapping.entity.enums.ObstacleStatus.IN_PROGRESS)
+            """)
+    List<ObstacleHelper> findOpenOfPartners(@Param("partnerIds") Collection<Long> partnerIds);
 }

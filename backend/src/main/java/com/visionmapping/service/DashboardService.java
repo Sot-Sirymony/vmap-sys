@@ -84,7 +84,7 @@ public class DashboardService {
     private final ObstacleRepository obstacleRepository;
     private final ProgressLogRepository progressLogRepository;
     private final GratitudeEntryRepository gratitudeEntryRepository;
-    private final Clock clock;
+    private final Clock personClock;
     private StreamlineDashboard streamlineDashboard;
 
     /** V27: optional so unit tests can build this class by hand; Spring always sets it. */
@@ -116,7 +116,7 @@ public class DashboardService {
      */
     @Cacheable(CacheConfig.DASHBOARD_CACHE)
     public DashboardSummaryResponse buildDashboardSummary(@Nullable Long visionAreaId, @Nullable LocalDate periodStart, @Nullable LocalDate periodEnd) {
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         DashboardData data = loadDashboardData(visionAreaId, today);
         LocalDate weekEnd = today.plusDays(DAYS_PER_WEEK);
         // The selectable window for the two time-based tiles. Defaults to the
@@ -124,7 +124,7 @@ public class DashboardService {
         LocalDate periodFrom = periodStart != null ? periodStart : today.withDayOfMonth(1);
         LocalDate periodTo = periodEnd != null ? periodEnd : today.withDayOfMonth(today.lengthOfMonth());
 
-        PlanSignals signals = PlanSignals.of(data.goals(), data.steps(), data.tasks(), data.obstacles(), today, clock.getZone());
+        PlanSignals signals = PlanSignals.of(data.goals(), data.steps(), data.tasks(), data.obstacles(), today, personClock.getZone());
 
         return DashboardSummaryResponse.builder()
                 .totalVisionAreas(data.areas().size())
@@ -145,14 +145,14 @@ public class DashboardService {
                 .activeObstaclesByType(activeObstaclesByType(data.obstacles()))
                 .partnersByStatus(countBy(data.partners(), partner -> partner.getStatus().name()))
                 .reviewCadence(reviewCadence(data.reviews()))
-                .progressTrend(DashboardTrend.build(data.progressLogs(), today, clock.getZone()))
+                .progressTrend(DashboardTrend.build(data.progressLogs(), today, personClock.getZone()))
                 .visionAreaProgress(buildAreaProgress(data.areas(), data.goals()))
                 .priorityTasks(topPriorityTasks(inView(data.tasks())))
                 .nextUpTasks(nextUpTasks(inView(data.tasks()), today))
                 .weeksWithDiligence(countWeeksWithDiligence(data.reviews(), today))
                 .moonshotGoals(data.goals().stream().filter(Goal::isMoonshot).count())
                 .moonshotDreams(data.dreams().stream().filter(Dream::isMoonshot).count())
-                .attention(DashboardAttention.build(data, mapper, clock.instant()))
+                .attention(DashboardAttention.build(data, mapper, personClock.instant()))
                 .energyBudget(buildEnergyBudget(data.tasks(), today))
                 .gratitude(buildGratitude(today))
                 .streamline(streamlineDashboard == null ? null : streamlineDashboard.build(lookup.userId(), data.tasks()))
@@ -167,7 +167,7 @@ public class DashboardService {
      * data computed independently of the area filter.
      */
     private DashboardSummaryResponse.Gratitude buildGratitude(LocalDate today) {
-        Instant since = today.minusDays(DAYS_PER_WEEK).atStartOfDay(clock.getZone()).toInstant();
+        Instant since = today.minusDays(DAYS_PER_WEEK).atStartOfDay(personClock.getZone()).toInstant();
         long countThisWeek = gratitudeEntryRepository
                 .countByUser_IdAndArchivedFalseAndCreatedAtAfter(lookup.userId(), since);
         List<GratitudeEntryResponse> recent = gratitudeEntryRepository
@@ -219,7 +219,7 @@ public class DashboardService {
                 // Only the trend window (plus each task's last pre-window value) —
                 // the log table is the one that grows without bound.
                 scoped(progressLogRepository.findTrendWindow(
-                        userId, DashboardTrend.start(today).atStartOfDay(clock.getZone()).toInstant()),
+                        userId, DashboardTrend.start(today).atStartOfDay(personClock.getZone()).toInstant()),
                         PlanLinked::linkedVisionAreaId, visionAreaId));
     }
 
@@ -248,7 +248,7 @@ public class DashboardService {
         return tasks.stream()
                 .filter(task -> task.getCompletedAt() != null)
                 .filter(task -> {
-                    LocalDate completed = LocalDate.ofInstant(task.getCompletedAt(), clock.getZone());
+                    LocalDate completed = LocalDate.ofInstant(task.getCompletedAt(), personClock.getZone());
                     return !completed.isBefore(from) && !completed.isAfter(to);
                 })
                 .count();
@@ -341,7 +341,7 @@ public class DashboardService {
         if (due == null) {
             return 2;
         }
-        if (due.isBefore(today)) {
+        if (due.isBefore(today) && !task.isResting()) {
             return 0;
         }
         return due.isEqual(today) ? 1 : 2;

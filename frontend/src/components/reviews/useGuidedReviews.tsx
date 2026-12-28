@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useOptionalToast } from '../../context/ToastContext';
+import { tr } from '../../i18n/translate';
 import type { DueReview, Dream, Review } from '../../types/vision';
 import { GuidedMonthlyReview } from './GuidedMonthlyReview';
 import { GuidedWeeklyReview } from './GuidedWeeklyReview';
@@ -21,6 +23,17 @@ export function useGuidedReviews({ token, reviews, dreams, onSaved }: {
 }) {
   const [week, setWeek] = useState<(Open & { weekStart: string }) | null>(null);
   const [month, setMonth] = useState<(Open & { month: string }) | null>(null);
+
+  const { showToast } = useOptionalToast();
+
+  /** V110 (FR-110-19): a review saved unfinished says where to go on with it. */
+  function saved(review: Review, finished: boolean, quietly = false) {
+    if (!finished && !quietly) {
+      showToast(review.reviewType === 'WEEKLY' ? tr('Your review is saved, not finished. Continue it on Weekly Review or in Past reviews.')
+        : tr('Your review is saved, not finished. Continue it on Monthly Review or in Past reviews.'));
+    }
+    onSaved();
+  }
 
   function startWeek(weekStart: string, dreamId?: number) {
     const areaId = dreams.find((dream) => dream.id === dreamId)?.visionAreaId;
@@ -64,18 +77,18 @@ export function useGuidedReviews({ token, reviews, dreams, onSaved }: {
         <GuidedWeeklyReview token={token} weekStart={week.weekStart} existing={week.existing}
           relatedDreamId={week.dreamId} relatedVisionAreaId={week.areaId}
           onClose={() => setWeek(null)}
-          onSaved={() => {
+          onSaved={(review, finished, quietly) => {
             setWeek(null);
-            onSaved();
+            saved(review, finished, quietly);
           }} />
       )}
       {month && (
         <GuidedMonthlyReview token={token} month={month.month} existing={month.existing}
           relatedDreamId={month.dreamId} relatedVisionAreaId={month.areaId}
           onClose={() => setMonth(null)}
-          onSaved={() => {
+          onSaved={(review, finished, quietly) => {
             setMonth(null);
-            onSaved();
+            saved(review, finished, quietly);
           }} />
       )}
     </>

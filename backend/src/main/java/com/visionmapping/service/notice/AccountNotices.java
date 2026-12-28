@@ -38,7 +38,7 @@ public class AccountNotices {
             recipients.add(extraRecipient.trim());
         }
         events.publishEvent(new AccountNotice(kind, List.copyOf(recipients), user.getFullName(), clock.instant(),
-                user.getReminderTimeZone() == null ? "UTC" : user.getReminderTimeZone(), browser(), detail));
+                user.getTimeZone() == null ? "UTC" : user.getTimeZone(), browser(), detail, user.getLanguage()));
     }
 
     /** "Chrome on Windows", from the request's User-Agent, or "an unknown browser". */

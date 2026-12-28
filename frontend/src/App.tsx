@@ -1,6 +1,7 @@
 import { Suspense, useEffect } from 'react';
 import { matchPath, Navigate, Route, Routes, useLocation } from 'react-router';
 import { lazyPart } from './components/common/lazyPart';
+import { ASKED_FOR_DASHBOARD } from './utils/tabMemory';
 import { Loading } from './components/common/Loading';
 import { PageErrorBoundary } from './components/common/PageErrorBoundary';
 import { LanguageSync } from './components/layout/LanguageSync';
@@ -9,6 +10,7 @@ import { ProtectedRoute } from './components/layout/ProtectedRoute';
 import { useAuth } from './context/AuthContext';
 import { useFailureCare } from './hooks/useFailureCare';
 import { useKhmerMissing } from './hooks/useKhmerMissing';
+import { useI18n } from './i18n/I18nContext';
 import { useLoadAhead } from './hooks/useLoadAhead';
 import { AuthLayout } from './layouts/AuthLayout';
 import { LoginPage } from './pages/LoginPage';
@@ -24,7 +26,7 @@ import { LoginPage } from './pages/LoginPage';
 // V100 (NFR-100-01): most visits to the sign-in page never create an account.
 const RegisterPage = lazyPart(() => import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })));
 const StartOnToday = lazyPart(() => import('./components/today/StartOnToday').then((m) => ({ default: m.StartOnToday })));
-const AppLayout = lazyPart(() => import('./components/layout/AppLayout').then((m) => ({ default: m.AppLayout })));
+const AppFrame = lazyPart(() => import('./components/layout/AppFrame').then((m) => ({ default: m.AppFrame })));
 const DashboardPage = lazyPart(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const RecordDetailPage = lazyPart(() => import('./pages/RecordDetailPage').then((m) => ({ default: m.RecordDetailPage })));
 const TodayPage = lazyPart(() => import('./pages/TodayPage').then((m) => ({ default: m.TodayPage })));
@@ -50,6 +52,8 @@ const PlanBuilderPage = lazyPart(() => import('./pages/PlanBuilderPage').then((m
 const DreamCoachStartPage = lazyPart(() => import('./pages/DreamCoachStartPage').then((m) => ({ default: m.DreamCoachStartPage })));
 const DreamDetailPage = lazyPart(() => import('./pages/DreamDetailPage').then((m) => ({ default: m.DreamDetailPage })));
 const VisionTimelinePage = lazyPart(() => import('./pages/VisionTimelinePage').then((m) => ({ default: m.VisionTimelinePage })));
+// V128 (BRD 128.0.0): the Roadmap under the Vision Map.
+const VisionRoadmapPage = lazyPart(() => import('./pages/VisionRoadmapPage').then((m) => ({ default: m.VisionRoadmapPage })));
 // V18 (BRD 18.0.0): the Management Report under the Vision Map.
 const ManagementReportPage = lazyPart(() => import('./pages/ManagementReportPage').then((m) => ({ default: m.ManagementReportPage })));
 const SavedReportsPage = lazyPart(() => import('./pages/SavedReportsPage').then((m) => ({ default: m.SavedReportsPage })));
@@ -126,6 +130,8 @@ const OPENED_BY_ADDRESS = [
 export function App() {
   useFailureCare();
   useKhmerMissing();
+  // V114 (FR-114-02): the language switch draws the open page again, wherever its texts come from.
+  useI18n();
   const { isAuthenticated, restoring } = useAuth();
   const { pathname } = useLocation();
   useLoadAhead(isAuthenticated, LOAD_AHEAD);
@@ -172,7 +178,7 @@ export function App() {
         </Route>
         {/* V100 (FR-100-17): the menu and title show while the session is renewed; AppLayout holds the page back until then. */}
         <Route element={<ProtectedRoute frameFirst />}>
-          <Route element={<AppLayout />}>
+          <Route element={<AppFrame />}>
             <Route path="/connect/claude" element={<ConnectClaudeHelpPage />} />
             {/* V55 (FR-55-13): Start on Today opens Today first, once per session. */}
             <Route index element={<StartOnToday><DashboardPage /></StartOnToday>} />
@@ -197,11 +203,14 @@ export function App() {
             <Route path="/dreams" element={<DreamsPage />} />
             <Route path="/dreams/:dreamId" element={<DreamDetailPage />} />
             <Route path="/dreams/:dreamId/build" element={<PlanBuilderPage />} />
-            {/* V31 v1: the Dream Coach's area and dream stages, before the dream exists. */}
+            {/* V31 v1: Start a dream, its area and dream stages, before the dream exists. */}
             <Route path="/plan/new" element={<DreamCoachStartPage />} />
             <Route path="/vision-map" element={<DreamDetailPage />} />
             <Route path="/vision-map/timeline" element={<VisionTimelinePage />} />
+            <Route path="/vision-map/roadmap" element={<VisionRoadmapPage />} />
             <Route path="/vision-map/report" element={<ManagementReportPage />} />
+            {/* V118 (FR-118-25): the address in reminders sent before V118. */}
+            <Route path="/reports" element={<Navigate to="/vision-map/reports" replace />} />
             <Route path="/vision-map/reports" element={<SavedReportsPage />} />
             <Route path="/vision-map/reports/:id" element={<SavedReportPage />} />
             <Route path="/goals" element={<GoalsPage />} />
@@ -256,7 +265,7 @@ export function App() {
             <Route path="/settings/account" element={<AccountSettingsPage />} />
             <Route path="/settings/security" element={<SecuritySettingsPage />} />
             {/* V102 (FR-102-22): the Dashboard's own name leads to it; any other unknown address says so. */}
-            <Route path="/dashboard" element={<Navigate to="/" replace />} />
+            <Route path="/dashboard" element={<Navigate to="/" replace state={ASKED_FOR_DASHBOARD} />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Route>

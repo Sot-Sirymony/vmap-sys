@@ -70,7 +70,7 @@ for (const language of ['en', 'km'] as const) {
   const en = language === 'en';
 
   test(`waiting cards come back with the conversation and Approve all takes them (${language})`, async ({ page }) => {
-    await page.addInitScript((lang) => window.localStorage.setItem('vms.language', lang), language);
+    await page.addInitScript((lang) => { localStorage.setItem('vms.language', lang); localStorage.setItem('vms.languagePending', '1'); }, language);
     await standInForClaude(page);
     await signIn(page, seed.email);
     await page.goto('/dream-coach');
@@ -90,12 +90,12 @@ for (const language of ['en', 'km'] as const) {
   });
 
   test(`Review my week with the assistant fills in the review (${language})`, async ({ page }) => {
-    await page.addInitScript((lang) => window.localStorage.setItem('vms.language', lang), language);
+    await page.addInitScript((lang) => { localStorage.setItem('vms.language', lang); localStorage.setItem('vms.languagePending', '1'); }, language);
     await standInForClaude(page);
     await signIn(page, seed.email);
     await page.goto('/reviews?type=WEEKLY');
     await settle(page);
-    await page.getByRole('button', { name: en ? 'Write this week\'s review' : 'សរសេរការពិនិត្យសប្តាហ៍នេះ' }).click();
+    await page.getByRole('button', { name: en ? /^Write the review of/ : /^សរសេរការពិនិត្យនៃ/ }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('button', { name: en ? 'Draft with AI' : 'ព្រាងជាមួយ AI' })).toHaveCount(0);
 
@@ -111,7 +111,7 @@ for (const language of ['en', 'km'] as const) {
   });
 
   test(`Work with my plan switches the tools off and on, by keyboard (${language})`, async ({ page }) => {
-    await page.addInitScript((lang) => window.localStorage.setItem('vms.language', lang), language);
+    await page.addInitScript((lang) => { localStorage.setItem('vms.language', lang); localStorage.setItem('vms.languagePending', '1'); }, language);
     await standInForClaude(page);
     const bodies: { useTools?: boolean }[] = [];
     await page.route('**/ai/chat/stream', (route) => {
@@ -131,7 +131,8 @@ for (const language of ['en', 'km'] as const) {
     await page.keyboard.press('Space');
     await expect(toggle).not.toBeChecked();
     await expect(page.getByText(en ? 'Off: just talking; your plan is not used.' : 'បិទ៖ គ្រាន់តែជជែក មិនប្រើផែនការរបស់អ្នកទេ។')).toBeVisible();
-    await expect(page.getByRole('heading', { name: en ? 'Dream Coach' : 'គ្រូបង្វឹកក្តីស្រមៃ', exact: true })).toBeVisible();
+    // V113 (FR-113-16): one name, with the tools on or off.
+    await expect(page.getByRole('heading', { name: en ? 'Assistant' : 'ជំនួយការ', exact: true })).toBeVisible();
     await expectNoAccessibilityViolations(page);
 
     const box = page.getByRole('textbox').last();

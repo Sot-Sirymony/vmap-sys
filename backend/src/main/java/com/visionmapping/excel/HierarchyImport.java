@@ -109,6 +109,10 @@ class HierarchyImport {
     private final Map<String, ImportRow> helpers = new HashMap<>();
     // Each task's step, to spot an obstacle row whose Step ID and Task ID disagree.
     private final Map<ImportRow, ImportRow> stepOfTask = new HashMap<>();
+    /** Steps this workbook adds as Completed; their unfinished tasks do not open them again. */
+    private final Set<ImportRow> addedCompleted = new HashSet<>();
+    /** Goals this workbook adds as Completed, also when a step under them is not. */
+    private final Set<ImportRow> completedGoals = new HashSet<>();
     private final Map<ImportRow, Set<Object>> helpersOnObstacle = new HashMap<>();
 
     private final List<ImportRow> rowsToAdd = new ArrayList<>();
@@ -157,6 +161,8 @@ class HierarchyImport {
     /** Adds the rows, parents first, and says which records they became. */
     AddedByImport write() {
         rowsToAdd.forEach(ImportRow::write);
+        // Unfinished steps and tasks added below them may have opened these again.
+        completedGoals.forEach(goal -> services.goals().keepCompleted(goal.id()));
         return new AddedByImport(added(Kind.AREA), added(Kind.DREAM), added(Kind.GOAL), added(Kind.STEP), added(Kind.TASK), added(Kind.OBSTACLE),
                 added(Kind.HELPER), addedPartners, addedLinks);
     }
@@ -233,6 +239,9 @@ class HierarchyImport {
         requireDatesInOrder(checked.startDate(), checked.targetDate());
         ImportRow row = item(Kind.GOAL, dream.place(), title, reader, () -> services.goals().createGoal(request.apply(dream.id())).id());
         remember(reader, goals, row);
+        if (!row.alreadyThere() && checked.status() == WorkStatus.COMPLETED) {
+            completedGoals.add(row);
+        }
         return row;
     }
 
@@ -256,6 +265,9 @@ class HierarchyImport {
         requireDatesInOrder(checked.startDate(), checked.targetDate());
         ImportRow row = item(Kind.STEP, goal.place(), title, reader, () -> services.steps().createStep(request.apply(goal.id())).id());
         remember(reader, steps, row);
+        if (!row.alreadyThere() && checked.status() == WorkStatus.COMPLETED) {
+            addedCompleted.add(row);
+        }
         return row;
     }
 
@@ -290,7 +302,8 @@ class HierarchyImport {
                 // an in-app tag; existing rows read as NEUTRAL (BR-27).
                 null);
         valid(request.apply(step.idToCheck()));
-        ImportRow row = item(Kind.TASK, step.place(), title, reader, () -> services.tasks().createTask(request.apply(step.id())).id());
+        ImportRow row = item(Kind.TASK, step.place(), title, reader,
+                () -> services.tasks().createTask(request.apply(step.id()), addedCompleted.contains(step)).id());
         remember(reader, tasks, row);
         stepOfTask.put(row, step);
         return row;

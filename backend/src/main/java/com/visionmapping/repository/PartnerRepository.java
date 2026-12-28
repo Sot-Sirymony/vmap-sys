@@ -1,6 +1,8 @@
 package com.visionmapping.repository;
 
 import com.visionmapping.entity.Partner;
+import com.visionmapping.entity.enums.HelpStatus;
+import com.visionmapping.entity.enums.ObstacleType;
 import com.visionmapping.entity.enums.PartnerStatus;
 import com.visionmapping.entity.enums.PartnerSupportType;
 import java.util.List;
@@ -85,6 +87,17 @@ public interface PartnerRepository extends JpaRepository<Partner, Long>, CodedRe
               and (:supportType is null or p.supportType = :supportType)
               and (:status is null or p.status = :status)
               and (:dreamId is null or p.relatedDream.id = :dreamId)
+              and (:anyStage = true or p.status in :stageStatuses)
+              and (:helpsWith is null or exists (
+                select 1 from Helper h where h.partner = p and h.archived = false and h.category = :helpsWith))
+              and (:helpStatus is null or exists (
+                select 1 from ObstacleHelper l where l.helper.partner = p and l.helper.archived = false
+                  and l.helpStatus = :helpStatus and l.obstacle.archived = false and l.obstacle.status in (
+                    com.visionmapping.entity.enums.ObstacleStatus.OPEN, com.visionmapping.entity.enums.ObstacleStatus.IN_PROGRESS)))
+              and (:notLinked = false or not exists (
+                select 1 from ObstacleHelper n where n.helper.partner = p and n.helper.archived = false
+                  and n.obstacle.archived = false and n.obstacle.status in (
+                    com.visionmapping.entity.enums.ObstacleStatus.OPEN, com.visionmapping.entity.enums.ObstacleStatus.IN_PROGRESS)))
               and (:term is null
                 or lower(coalesce(p.code, '')) like :term
                 or lower(coalesce(p.name, '')) like :term
@@ -102,6 +115,11 @@ public interface PartnerRepository extends JpaRepository<Partner, Long>, CodedRe
             @Param("status") PartnerStatus status,
             @Param("dreamId") Long dreamId,
             @Param("term") String term,
+            @Param("helpsWith") ObstacleType helpsWith,
+            @Param("helpStatus") HelpStatus helpStatus,
+            @Param("notLinked") boolean notLinked,
+            @Param("anyStage") boolean anyStage,
+            @Param("stageStatuses") List<PartnerStatus> stageStatuses,
             Pageable pageable);
 
     boolean existsByUser_IdAndArchivedFalse(Long userId);

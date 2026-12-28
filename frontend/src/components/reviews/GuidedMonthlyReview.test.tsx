@@ -32,7 +32,7 @@ const onClose = vi.fn();
 
 function open(existing = null as ReturnType<typeof aReview> | null) {
   renderPage(<GuidedMonthlyReview token="token" month="2026-11" existing={existing} onClose={onClose} onSaved={onSaved} />);
-  return screen.findByRole('dialog', { name: 'Monthly review: 2026-11' });
+  return screen.findByRole('dialog', { name: 'Monthly review: November 2026' });
 }
 
 async function next(dialog: HTMLElement, times = 1) {
@@ -116,7 +116,7 @@ describe('GuidedMonthlyReview (V81 phase 4)', { timeout: 30000 }, () => {
       dreamDecisions: [{ dreamId: 1, decision: 'KEEP', note: 'Still the one' }, { dreamId: 2, decision: 'PAUSE', note: undefined }],
       blockedTasks: 'Gap: Statistics (Become a researcher)\nObstacle with no helper: No access to the data\nA statistician',
       nextActions: 'Streamline: G-007 Publish the paper',
-    })));
+    }), expect.any(String)));
     // The Streamline review is offered once the review is saved.
     expect(await within(dialog).findByRole('heading', { name: 'Review finished' })).toBeInTheDocument();
     expect(onSaved).not.toHaveBeenCalled();
@@ -177,6 +177,19 @@ describe('GuidedMonthlyReview (V81 phase 4)', { timeout: 30000 }, () => {
     })));
     expect(vi.mocked(reviewApi.updateReview).mock.calls[0][2]).not.toHaveProperty('reviewDate');
     expect(onSaved).toHaveBeenCalledWith(expect.anything(), false);
+  });
+
+  it('offers unsaved decisions back after a reload (V110 AC-110-19)', async () => {
+    const keep = async (dialog: HTMLElement) => within(decisionGroup(
+      await within(dialog).findByRole('list', { name: 'Your dreams' }), 'D-001 Become a researcher')).getByRole('button', { name: 'Keep' });
+    const view = renderPage(<GuidedMonthlyReview token="token" month="2026-11" existing={null} onClose={onClose} onSaved={onSaved} />);
+    await userEvent.click(await keep(await screen.findByRole('dialog', { name: 'Monthly review: November 2026' })));
+    window.dispatchEvent(new Event('pagehide'));
+    view.unmount();
+    const dialog = await open();
+    expect(await keep(dialog)).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Restore what you typed' }));
+    expect(await keep(dialog)).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('asks before closing with unsaved answers', async () => {

@@ -6,6 +6,7 @@ import type { ReminderDevices } from '../../api/reminderDeviceApi';
 import { formatDate } from '../../i18n/formatDate';
 import { useI18n } from '../../i18n/I18nContext';
 import { deviceState, removeDevice, thisDeviceId, turnOnThisDevice } from '../../utils/deviceNotifications';
+import { failureText } from '../../utils/formErrors';
 import { Button } from '../common/Button';
 
 type ReminderDevicesListProps = {
@@ -22,6 +23,8 @@ export function ReminderDevicesList({ token, userId, devices, onChange }: Remind
   const [error, setError] = useState('');
   const [refused, setRefused] = useState(false);
   const state = deviceState(devices.devices);
+  const stopped = devices.devices.find((device) => device.stoppedAt && device.id === thisDeviceId());
+  const turnOn = () => void run(() => turnOnThisDevice(token, userId, devices.publicKey), t('Unable to turn on notifications.'));
 
   async function run(action: () => Promise<ReminderDevices | null>, failure: string) {
     setBusy(true);
@@ -32,7 +35,7 @@ export function ReminderDevicesList({ token, userId, devices, onChange }: Remind
       if (next) onChange(next);
       else setRefused(true);
     } catch (problem) {
-      setError(problem instanceof Error && problem.message ? t(problem.message) : failure);
+      setError(failureText(problem, failure));
     } finally {
       setBusy(false);
     }
@@ -43,10 +46,9 @@ export function ReminderDevicesList({ token, userId, devices, onChange }: Remind
       <Typography variant="body2">{t('Notifications on this device')}</Typography>
       {error && <Alert severity="error">{error}</Alert>}
       {state === 'on' && <Typography variant="body2" color="text.secondary">{t('On. Reminders show on this device.')}</Typography>}
-      {state === 'off' && (
+      {state === 'off' && !stopped && (
         <Box>
-          <Button variant="secondary" disabled={busy}
-            onClick={() => void run(() => turnOnThisDevice(token, userId, devices.publicKey), t('Unable to turn on notifications.'))}>
+          <Button variant="secondary" disabled={busy} onClick={turnOn}>
             {t('Turn on notifications')}
           </Button>
         </Box>
@@ -75,11 +77,14 @@ export function ReminderDevicesList({ token, userId, devices, onChange }: Remind
       {devices.devices.length > 0 && (
         <Box component="ul" aria-label={t('Your devices')} sx={{ listStyle: 'none', m: 0, p: 0 }}>
           {devices.devices.map((device) => (
-            <Box component="li" key={device.id} sx={{ display: 'flex', gap: 1, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+            <Box component="li" key={device.id} sx={{ display: 'flex', gap: 1, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', minHeight: 44 }}>
               <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
                 {t(device.id === thisDeviceId() ? '{device}, added {date} (this device)' : '{device}, added {date}',
                   { device: device.label, date: formatDate(new Date(device.addedAt)) })}
+                {device.stoppedAt && <Box component="span" sx={{ display: 'block', color: 'warning.dark' }}>{t('Stopped on {date}', { date: formatDate(new Date(device.stoppedAt)) })}</Box>}
               </Typography>
+              {/* V118 (FR-118-20): only the browser itself can turn its notifications on again. */}
+              {device === stopped && state === 'off' && <Button variant="secondary" disabled={busy} onClick={turnOn}>{t('Turn on again')}</Button>}
               <Button variant="text" disabled={busy} aria-label={t('Remove {name}', { name: device.label })}
                 onClick={() => void run(() => removeDevice(token, device.id), t('Unable to remove the device.'))}>
                 {t('Remove')}

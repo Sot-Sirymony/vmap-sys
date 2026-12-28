@@ -50,7 +50,7 @@ public class ContactLogService {
     private final ContactLogRepository repository;
     private final TaskItemService taskItemService;
     private final FollowUpRecorder followUps;
-    private final Clock clock;
+    private final Clock personClock;
 
     public ContactLogResponse create(ContactLogRequest request) {
         Partner partner = lookup.partner(request.partnerId());
@@ -106,6 +106,13 @@ public class ContactLogService {
                 .setArchived(true);
     }
 
+    /** V109 (FR-109-16): brings an archived contact back, with its points and their tasks. */
+    public void restore(Long id) {
+        repository.findByIdAndUser_Id(id, lookup.userId())
+                .orElseThrow(() -> new ResourceNotFoundException("Contact " + id + " was not found."))
+                .setArchived(false);
+    }
+
     /** Where the tasks go: the step chosen, else the partner's own step or its task's step. */
     private VisionStep place(@Nullable Long stepId, Partner partner) {
         VisionStep step = stepId != null ? lookup.step(stepId)
@@ -123,7 +130,7 @@ public class ContactLogService {
 
     private TaskItem makeTask(ContactPoint point, VisionStep step, String owner, Partner partner, ContactLog contact) {
         String title = point.getText().length() > MAX_TITLE ? point.getText().substring(0, MAX_TITLE) : point.getText();
-        LocalDate due = point.getDueDate() != null ? point.getDueDate() : LocalDate.now(clock).plusDays(DEFAULT_DUE_DAYS);
+        LocalDate due = point.getDueDate() != null ? point.getDueDate() : LocalDate.now(personClock).plusDays(DEFAULT_DUE_DAYS);
         String description = "Agreed with " + partner.getName() + " on " + contact.getOccurredOn() + ".";
         Long taskId = taskItemService.createTask(new TaskItemRequest(step.getId(), title, description, owner, Priority.MEDIUM,
                 null, null, due, WorkStatus.NOT_STARTED, BigDecimal.ZERO, null, null, null, null, null)).id();

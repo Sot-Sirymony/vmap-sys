@@ -48,7 +48,7 @@ public class StrengthsProfileService {
     private final EntityLookup lookup;
     private final VisionMappingMapper mapper;
     private final ObjectMapper objectMapper;
-    private final Clock clock;
+    private final Clock personClock;
     private final SelfAssessmentItemRepository itemRepository;
     private final SelfAssessmentSnapshotRepository snapshotRepository;
 
@@ -57,7 +57,7 @@ public class StrengthsProfileService {
         Long userId = lookup.userId();
         List<SelfAssessmentItem> items = SelfAssessmentService.sorted(
                 itemRepository.findByUser_IdAndDream_IdAndArchivedFalse(userId, dream.getId()));
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         List<SelfAssessmentSnapshot> saves = snapshotRepository.findByUser_IdAndDream_IdOrderByTakenOnDesc(userId, dream.getId());
         Optional<SelfAssessmentSnapshot> latest = saves.stream().findFirst();
         Optional<SelfAssessmentSnapshot> earlier = saves.stream()
@@ -93,7 +93,7 @@ public class StrengthsProfileService {
         if (items.isEmpty()) {
             throw new BusinessRuleException("Add at least one strength or gap before saving the profile.");
         }
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         SelfAssessmentSnapshot snapshot = snapshotRepository.findByUser_IdAndDream_IdAndTakenOn(userId, dream.getId(), today)
                 .orElseGet(() -> SelfAssessmentSnapshot.builder().user(lookup.currentUser()).dream(dream).takenOn(today).build());
         snapshot.setItemsJson(write(items.stream().map(SavedItem::of).toList()));

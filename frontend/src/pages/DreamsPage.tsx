@@ -1,7 +1,8 @@
+import { announceResume } from '../components/move/resumeOffer';
 import { useGo } from '../components/in-place/useGo';
 import { useRecordsChanged } from '../components/in-place/recordsChanged';
 import { usePageParams } from '../components/in-place/formLayer';
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState, useRef } from 'react';
 import { isInView } from '../utils/visibility';
 import { RecordCode } from '../components/common/RecordCode';
 import { Link, useNavigate, } from 'react-router';
@@ -26,7 +27,8 @@ import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { EmptyState } from '../components/common/EmptyState';
 import { DreamFormFields, dreamFormValues, NEW_DREAM } from '../components/forms/DreamFormFields';
-import { DataTable, type DataTableColumn } from '../components/common/DataTable';
+import { DataTable, type DataTableColumn, type RowTools } from '../components/common/DataTable';
+import { bySortOrder, orderWithin, saveMove, type Reordered } from '../utils/reorder';
 import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
@@ -74,16 +76,23 @@ export function DreamsPage() {
   const navigate = useNavigate();
   const go = useGo();
   const { showToast } = useToast();
+  const known = useRef<Dream[]>([]);
   const crud = useCrudEntity<Dream, DreamRequest>({
     token,
     entityLabel: 'dreams',
     list: listDreams,
     create: createDream,
-    update: updateDream,
+    update: async (authToken, id, request) => {
+      const before = known.current.find((dream) => dream.id === id);
+      const after = await updateDream(authToken, id, request);
+      announceResume(before, after);
+      return after;
+    },
     archive: archiveDream,
     permanentlyDelete: permanentlyDeleteDream,
     planKind: 'DREAM',
   });
+  known.current = crud.items;
   const [visionAreas, setVisionAreas] = useState<VisionArea[]>([]);
   const [parents, setParents] = useState<ParentsState>('loading');
   // Count of live goals per dream, for the Goals column.
@@ -294,30 +303,22 @@ export function DreamsPage() {
   // are the dragged dream's own vision area's non-archived dreams, ordered
   // by current position. Dropping onto a dream from a different vision area
   // is a no-op — reordering only makes sense within the same parent.
-  async function handleReorderDreams(draggedId: number, targetId: number) {
-    const dragged = crud.items.find((item) => item.id === draggedId);
-    const target = crud.items.find((item) => item.id === targetId);
-    if (!token || !dragged || !target || dragged.visionAreaId !== target.visionAreaId) {
-      return;
+  const order = orderWithin(crud.items, (dream) => dream.visionAreaId, bySortOrder);
+  async function handleReorderDreams(draggedId: number, targetId: number): Promise<Reordered | false> {
+    const parentId = crud.items.find((item) => item.id === draggedId)?.visionAreaId;
+    if (!token || parentId === undefined) {
+      return false;
     }
-    const orderedIds = crud.items
-      .filter((item) => item.visionAreaId === dragged.visionAreaId && !item.archived)
-      .sort((a, b) => (a.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.sortOrder ?? Number.MAX_SAFE_INTEGER) || a.id - b.id)
-      .map((item) => item.id);
-    const fromIndex = orderedIds.indexOf(draggedId);
-    const toIndex = orderedIds.indexOf(targetId);
-    if (fromIndex === -1 || toIndex === -1) {
-      return;
-    }
-    const nextOrder = [...orderedIds];
-    nextOrder.splice(fromIndex, 1);
-    nextOrder.splice(toIndex, 0, draggedId);
-    try {
-      await reorderDreams(token, dragged.visionAreaId, nextOrder);
-      await crud.reload();
-    } catch (reorderError) {
-      crud.setError(reorderError instanceof Error ? reorderError.message : tr('Unable to reorder dreams.'));
-    }
+    return saveMove(order.siblings(draggedId), draggedId, targetId, async (ids) => {
+      try {
+        await reorderDreams(token, parentId, ids);
+        await crud.reload();
+        return true;
+      } catch (reorderError) {
+        crud.setError(reorderError instanceof Error ? reorderError.message : tr('Unable to reorder dreams.'));
+        return false;
+      }
+    });
   }
 
   // Only the Archive action archives, so no card can be moved into "Archived". The column shows with
@@ -430,7 +431,7 @@ export function DreamsPage() {
 
   // Shared by the table's action column and the board's cards, so both offer
   // the same row actions.
-  function renderDreamActions(dream: Dream) {
+  function renderDreamActions(dream: Dream, more: RowTools['moveActions'] = []) {
     return (
       <RowActionsMenu
         visibility={{ kind: 'DREAM', record: dream, onChanged: () => crud.reload() }}
@@ -447,6 +448,7 @@ export function DreamsPage() {
           { label: tr('Add goal'), onClick: () => go(`/goals?create=goal&parent=${dream.id}`) },
           // V66 (GS-FR-04, D-66-3): one current dream; marking this one moves the mark.
           ...(!dream.current && !dream.archived ? [{ label: tr('Make this my current dream'), onClick: () => void makeCurrent(dream) }] : []),
+          ...more,
         ]}
         label={tr('Dream actions')}
       />
@@ -538,7 +540,7 @@ export function DreamsPage() {
       key: 'actions',
       label: tr('Action'),
       className: 'row-actions',
-      render: (dream) => renderDreamActions(dream),
+      render: (dream, tools) => renderDreamActions(dream, tools.moveActions),
     },
   ];
   const hiddenColumns = useHiddenColumns('dreams', columns);
@@ -560,7 +562,7 @@ export function DreamsPage() {
       actions={
         <>
           {/* V31 v1 (DC-FR-02): the guided path from a dream in your own words to a plan. */}
-          {!nothingYet && <Button type="button" variant="secondary" onClick={() => navigate('/plan/new')}>{tr('Plan a new dream with the Dream Coach')}</Button>}
+          {!nothingYet && <Button type="button" variant="secondary" onClick={() => navigate('/plan/new')}>{tr('Start a dream')}</Button>}
           <Button type="button" onClick={openCreateFlow}>
             {tr('Create dream')}
           </Button>
@@ -581,7 +583,7 @@ export function DreamsPage() {
       <CrudModalForm
         editing={crud.editingId !== null}
         createLabel={tr('Create dream')}
-        editTitle="Edit Dream"
+        editTitle={tr('Edit Dream')}
         form={crud.form}
         creating={flatCreateOpen && parents !== 'loading' && !parentFirst.missing}
         onCreatingChange={setFlatCreateOpen}
@@ -649,7 +651,7 @@ export function DreamsPage() {
             emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : hasFilters ? tr('No dreams match these filters.') : tr('No dreams yet.')}
             defaultSortKey="position"
             defaultSortDirection="asc"
-            reorder={{ columnKey: 'position', onReorder: (draggedId, targetId) => void handleReorderDreams(draggedId, targetId) }}
+            reorder={{ columnKey: 'position', onReorder: handleReorderDreams, canDrag: order.canDrag, canDrop: order.canDrop }}
             address={list.table}
             rowNote={(dream) => noteLine(dream.id)}
             rowClassName={(dream) => (dream.archived ? 'row-archived' : '')}
@@ -681,6 +683,7 @@ export function DreamsPage() {
         </Card>
       ) : (
         <StatusBoard
+          movesHaveMessage
           boardKey="dreams"
           items={filteredDreams}
           columns={boardColumns}
@@ -711,7 +714,7 @@ export function DreamsPage() {
               <p><RecordCode code={dream.code} /> · {countOf('goals', goalCounts.get(dream.id) ?? 0)} {tr('· Target')} {targetCell(dream)}</p>
               <div className="inline-meta">
                 {priorityCell(dream)}
-                {dream.letterRank && <span>Rank {dream.letterRank}</span>}
+                {dream.letterRank && <span>{tr('Rank {rank}', { rank: dream.letterRank })}</span>}
                 <span>{dreamTypeLabels[dream.dreamType]}</span>
               </div>
               {noteLine(dream.id)}

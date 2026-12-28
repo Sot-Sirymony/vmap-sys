@@ -35,6 +35,11 @@ export function spanWords({ type, start, end }: ReviewSpan): string {
   return start === end ? formatDate(first, { year: true }) : formatDateRange(start, end);
 }
 
+/** V110 (FR-110-36): a month as YYYY-MM in words, "December 2026". */
+export function monthWords(month: string): string {
+  return spanWords({ type: 'MONTHLY', start: `${month}-01`, end: `${month}-01` });
+}
+
 export function reviewTime(review: Pick<Review, 'reviewType' | 'reviewDate' | 'weekStart'>): string {
   return spanWords(spanOf(review));
 }

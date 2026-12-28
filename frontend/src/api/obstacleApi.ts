@@ -1,4 +1,5 @@
 import { apiClient, fetchAllPages } from './apiClient';
+import { createOnce } from './createOnce';
 import type { AskForHelpRequest, AskForHelpResult, GapStepRequest, GapStepResult, HelperActionRequest, Obstacle, ObstacleRequest } from '../types/vision';
 
 export function listObstacles(token: string, includeArchived = false) {
@@ -16,12 +17,8 @@ export function listRelatedObstacles(token: string, id: number) {
   return apiClient<Obstacle[]>(`/obstacles/${id}/related`, { token });
 }
 
-export function createObstacle(token: string, request: ObstacleRequest) {
-  return apiClient<Obstacle>('/obstacles', {
-    method: 'POST',
-    token,
-    body: JSON.stringify(request),
-  });
+export function createObstacle(token: string, request: ObstacleRequest, saveNumber?: string) {
+  return createOnce<Obstacle>('/obstacles', token, request, saveNumber);
 }
 
 export function updateObstacle(token: string, id: number, request: ObstacleRequest) {

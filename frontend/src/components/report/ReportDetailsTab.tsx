@@ -9,6 +9,7 @@ import { CircleCheck, CircleX, Clock, TriangleAlert } from 'lucide-react';
 import { Link } from 'react-router';
 import type { ReportRow } from '../../types/vision';
 import { priorityLabels } from '../../utils/enumLabels';
+import { shortDate } from '../../i18n/formatDate';
 import { useI18n } from '../../i18n/I18nContext';
 import { DataTable, type DataTableColumn } from '../common/DataTable';
 import { ErrorMessage } from '../common/ErrorMessage';
@@ -108,7 +109,7 @@ export function ReportDetailsTab({ loadRows, showDream, reloadKey, noLinks = fal
       render: (row) => `${Math.round(Number(row.progress))}%` },
     { key: 'priority', label: tr('Priority'), sortValue: (row) => ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].indexOf(row.priority ?? ''),
       render: (row) => (row.priority ? tr(priorityLabels[row.priority]) : '—') },
-    { key: 'due', label: tr('Due Date'), sortValue: (row) => row.due ?? '9999', render: (row) => row.due ?? '—' },
+    { key: 'due', label: tr('Due Date'), sortValue: (row) => row.due ?? '9999', render: (row) => (row.due ? shortDate(row.due) : '—') },
     { key: 'next', label: tr('Next Action'), render: (row) => row.nextAction || '—' },
   ];
 

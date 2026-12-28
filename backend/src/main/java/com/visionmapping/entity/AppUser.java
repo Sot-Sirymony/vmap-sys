@@ -24,13 +24,16 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.jspecify.annotations.Nullable;
 
 @Getter
 @Setter
@@ -120,7 +123,7 @@ public class AppUser extends BaseAuditableEntity {
     @Builder.Default
     private boolean startOnToday = true;
 
-    /** V66 (BR-01): the user's own time zone, which decides "today" for the Daily Log. */
+    /** V66 (BR-01), V111 (BR-111-1): the person's time zone. It decides which day it is everywhere. */
     @Column(name = "time_zone", length = 60)
     private String timeZone;
 
@@ -140,6 +143,10 @@ public class AppUser extends BaseAuditableEntity {
     /** V87 (FR-87-28): the first day of reminders after a quiet spell. */
     @Column(name = "reminder_restart_on")
     private LocalDate reminderRestartOn;
+
+    /** V118 (FR-118-28): the day the reminders start again after a pause; it stays after that day and then means nothing. */
+    @Column(name = "reminders_paused_until")
+    private LocalDate remindersPausedUntil;
 
     /** V87 (FR-87-20): where reminders go. */
     @Enumerated(EnumType.STRING)
@@ -185,10 +192,9 @@ public class AppUser extends BaseAuditableEntity {
     @Column(name = "sidebar_preferences", columnDefinition = "TEXT")
     private String sidebarPreferences;
 
-    /** V126 (FR-126-10): the sidebar is hidden on computer screens. */
-    @Column(name = "sidebar_hidden", nullable = false)
-    @Builder.Default
-    private boolean sidebarHidden = false;
+    /** V126.1: the sidebar shows as icons on computer screens; null means never chosen. */
+    @Column(name = "sidebar_hidden")
+    private Boolean sidebarHidden;
 
     /** V68 (GM-FR-12): the Monday "Plan your week" reminder, off by default. */
     @Column(name = "reminder_plan_week", nullable = false)
@@ -390,10 +396,43 @@ public class AppUser extends BaseAuditableEntity {
         }
     }
 
+    /** V118 (FR-118-28): a pause stops every kind, also the report. */
+    public boolean remindersPausedOn(LocalDate day) {
+        return remindersPausedUntil != null && day.isBefore(remindersPausedUntil);
+    }
+
     /** V87 (FR-87-23): true while at least one reminder is on. */
     public boolean isAnyReminderOn() {
         return remindersEnabled || reminderMorning || reminderEvening || reminderWeeklyReview || reminderPlanWeek
                 || reportReminder != com.visionmapping.entity.enums.ReportReminder.NONE;
+    }
+
+    /**
+     * V111 (FR-111-01): one time zone for the person. The reminder zone follows it,
+     * so older clients and the reminder job go on reading the same value.
+     */
+    public void setTimeZone(String zone) {
+        this.timeZone = zone;
+        this.reminderTimeZone = zone;
+    }
+
+    /** V111: kept for older callers; it is the same one zone. */
+    public void setReminderTimeZone(String zone) {
+        setTimeZone(zone);
+    }
+
+    /** The person's time zone, or the fallback when none is saved or Java does not know it. */
+    @Nullable
+    public ZoneId zoneOr(@Nullable ZoneId fallback) {
+        String saved = timeZone != null && !timeZone.isBlank() ? timeZone : reminderTimeZone;
+        if (saved == null || saved.isBlank()) {
+            return fallback;
+        }
+        try {
+            return ZoneId.of(saved);
+        } catch (DateTimeException unknown) {
+            return fallback;
+        }
     }
 
     /** Where this person's reminder emails go: the address they chose, or their login email. */

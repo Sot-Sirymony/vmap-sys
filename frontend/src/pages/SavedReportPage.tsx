@@ -16,7 +16,7 @@ import { MoreHorizontal, X } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { getAiStatus } from '../api/aiApi';
 import { listDreams } from '../api/dreamApi';
-import type { ReportFilter, ReportFormat } from '../api/reportApi';
+import type { ReportFilter } from '../api/reportApi';
 import {
   archiveSavedReport, copySavedReport, deleteSavedReport, downloadSavedReport, draftReportCommentary, finalizeSavedReport,
   getSavedReport, getSavedReportRows, listSavedReports, moveReportToSeries, renameSavedReport, restoreSavedReport, saveReportCommentary,
@@ -42,25 +42,27 @@ import { MoveToSeriesDialog } from '../components/report/MoveToSeriesDialog';
 import { PrepareReportPanel, type PrepareSteps } from '../components/report/PrepareReportPanel';
 import { ReportPreviewDialog } from '../components/report/ReportPreviewDialog';
 import { ReportScopeLine } from '../components/report/ReportScopeLine';
-import { WhoCanSeeThisPanel } from '../components/report/WhoCanSeeThisPanel';
+import { ReportExportTab } from '../components/report/ReportExportTab';
+import { ShareAndDownloadPanel } from '../components/report/ShareAndDownloadPanel';
 import { timeOf } from '../components/report/ReportExportHistory';
 import { usePlanRecordDrawer } from '../components/record-detail/usePlanRecordDrawer';
 import { useDialogAction } from '../hooks/useDialogAction';
 import { useStoredState } from '../hooks/useStoredState';
 import { useUnsavedChangesPrompt } from '../hooks/useUnsavedChangesPrompt';
-import { saveBlob } from '../utils/saveBlob';
+import { localDateIso } from '../utils/localDate';
 import { PREPARE_PARAM } from '../utils/prepareReport';
 import { ReportTabs, reportTabFrom, type ReportTab } from '../components/report/ReportTabs';
 import { useAuth } from '../context/AuthContext';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useI18n } from '../i18n/I18nContext';
 import type { Dream, ManagementReport, ReportSection, SavedReport, SavedReportCommentary, VisionArea } from '../types/vision';
-import { periodLabel, reportDate } from '../utils/managementReport';
+import { periodLabel, reportDate, reportDay } from '../utils/managementReport';
 import { PageSection } from './PageSection';
 import { ReportStatusChip } from './SavedReportsPage';
 import { tr } from '../i18n/translate';
 import { VisionMapTabs } from '../components/vision-map/VisionMapTabs';
 import { ICON_SIZE } from '../design/sizes';
+import { scrollToPart } from '../utils/scroll';
 
 /** RM-FR-27: commentary is saved at most this often while typing. */
 export const AUTOSAVE_MS = 2000;
@@ -138,15 +140,14 @@ export function SavedReportPage() {
   const { id: idParam } = useParams();
   const id = Number(idParam);
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab = reportTabFrom(searchParams.get('tab'), true, true);
+  const tab = reportTabFrom(searchParams.get('tab'), true);
   const phone = useMediaQuery('(max-width:599.95px)');
   const [storedSteps, setStoredSteps] = useStoredState<StoredSteps>(`vision-map:report-steps:${id}`, {});
   const [stepsHidden, setStepsHidden] = useStoredState<boolean>(STEPS_HIDDEN_KEY, false);
   const [stepsOpenOnPhone, setStepsOpenOnPhone] = useState(false);
-  const [sharingOpenOnPhone, setSharingOpenOnPhone] = useState(false);
   const [previewing, setPreviewing] = useState(false);
-  const [downloading, setDownloading] = useState<ReportFormat | null>(null);
-  const [sendAfterFinalise, setSendAfterFinalise] = useState<ReportFormat | null>(null);
+  // V110 (FR-110-28): the language chosen for this report's files; empty until one was chosen.
+  const [fileLanguage, setFileLanguage] = useStoredState<string>(`vision-map:report-language:${id}`, '');
   const [notice, setNotice] = useState('');
   const recordDrawer = usePlanRecordDrawer();
 
@@ -179,7 +180,7 @@ export function SavedReportPage() {
   const isDraft = saved?.status === 'DRAFT';
   // FR-51-12: typed words not yet stored.
   const dirty = Boolean(isDraft && commentary && JSON.stringify(commentary) !== lastSaved.current);
-  const confirmLeave = useUnsavedChangesPrompt(dirty, tr('Your latest words are not saved yet. Leave anyway?'));
+  const { askToLeave, question: leaveQuestion } = useUnsavedChangesPrompt(dirty ? tr('Your latest words are not saved yet.') : null);
 
   function show(report: SavedReport) {
     setSaved(report);
@@ -286,16 +287,18 @@ export function SavedReportPage() {
     }));
   }
 
-  /** RM-FR-39: remembered for the next download; a failure only means the choice is not kept. */
+  /** RM-FR-39, V110 (FR-110-28): they count for every file from now on. When they cannot be stored, it says so. */
   function changeSections(sections: ReportSection[]) {
     if (!token) return;
-    void saveReportSections(token, id, sections).catch(() => undefined);
+    setSaved((current) => (current ? { ...current, sections } : current));
+    setError('');
+    saveReportSections(token, id, sections)
+      .catch(() => setError(tr('Your choice of sections could not be saved. It counts until you leave this page.')));
   }
 
   function closeDialog() {
     dialog.close();
     setPending(null);
-    setSendAfterFinalise(null);
   }
 
   /** V94: the dialog waits for the answer, shows a refusal and closes only once the change is made. */
@@ -312,45 +315,10 @@ export function SavedReportPage() {
 
   async function finalize() {
     if (!token || !commentary) return;
-    const then = sendAfterFinalise;
-    let finalised: SavedReport | null = null;
-    if (await runInDialog(async () => {
+    await runInDialog(async () => {
       await saveCommentary(commentary);
-      finalised = await finalizeSavedReport(token, id, language);
-      show(finalised);
-    })) {
-      setSendAfterFinalise(null);
-      // AC-50-05: the file asked for before finalising downloads once the figures are fixed.
-      if (then) await download(then, finalised);
-    }
-  }
-
-  /** V50 FR-50-09 step 4: a file with the report's sections and language; a report in progress is finalised first (AC-50-05). */
-  async function download(format: ReportFormat, report: SavedReport | null = saved) {
-    if (!token || !report) return;
-    setDownloading(format);
-    setError('');
-    setNotice('');
-    try {
-      const { blob, fileName } = await downloadSavedReport(token, id, format, report.language, { sections: report.sections });
-      saveBlob(blob, fileName);
-      setNotice(tr('Downloaded {file}.', { file: fileName }));
-      setDownloads((count) => count + 1);
-      markStep({ sent: true });
-    } catch (downloadError) {
-      setError(downloadError instanceof Error ? downloadError.message : tr('Unable to download the report.'));
-    } finally {
-      setDownloading(null);
-    }
-  }
-
-  function send(format: ReportFormat) {
-    if (isDraft) {
-      setSendAfterFinalise(format);
-      setPending('finalize');
-      return;
-    }
-    void download(format);
+      show(await finalizeSavedReport(token, id, language));
+    });
   }
 
   function markStep(changes: StoredSteps) {
@@ -369,27 +337,23 @@ export function SavedReportPage() {
     if (onTab && onTab !== tab) goToTab(onTab);
     setTimeout(() => {
       const element = document.getElementById(elementId);
-      element?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+      scrollToPart(element);
       element?.querySelector<HTMLElement>('textarea, button, input')?.focus();
     }, 0);
   }
 
-  function openSharing() {
-    if (phone) setSharingOpenOnPhone(true);
-    else reveal('report-panel-sharing', 'sharing');
-  }
 
   function continuePreparing() {
     if (phone) setStepsOpenOnPhone(true);
     else {
       setStepsHidden(false);
-      setTimeout(() => document.getElementById('prepare-report-title')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 0);
+      setTimeout(() => scrollToPart(document.getElementById('prepare-report-title')), 0);
     }
   }
 
   function copy() {
-    if (!token || !confirmLeave()) return;
-    void run(async () => navigate(`/vision-map/reports/${(await copySavedReport(token, id)).id}`));
+    if (!token) return;
+    askToLeave(() => void run(async () => navigate(`/vision-map/reports/${(await copySavedReport(token, id)).id}`)));
   }
 
   /** RM-FR-51, V51 FR-51-19: archiving says what stops and that the report stays in its series. */
@@ -503,7 +467,6 @@ export function SavedReportPage() {
     checked: Boolean(storedSteps.checked),
     sent: Boolean(storedSteps.sent) || openLinks > 0 || coachShared,
   };
-  const canShare: true | string = isDraft ? tr('Finalise first to share a link or with your coach.') : shareBlock || true;
   // FR-51-13: whether the series has a final report to compare with (null: nothing to check).
   const seriesHasFinal = others.some((other) => other.id !== saved.id && other.status === 'FINAL'
     && (other.seriesId ?? other.id) === (saved.seriesId ?? saved.id));
@@ -511,11 +474,8 @@ export function SavedReportPage() {
     <PrepareReportPanel
       steps={steps}
       coversText={tr('{scope} · {period}', { scope: scopeName, period })}
-      isDraft={isDraft}
       archived={saved.archived}
       busy={busy}
-      downloading={downloading}
-      canShare={canShare}
       suggesting={suggesting}
       onCoversConfirmed={() => markStep({ covers: true })}
       onWrite={() => reveal('report-commentary', 'commentary')}
@@ -526,20 +486,29 @@ export function SavedReportPage() {
         markStep({ checked: true });
       }}
       onFinalise={() => setPending('finalize')}
-      onDownload={send}
-      onShareLink={() => (phone ? setSharingOpenOnPhone(true) : reveal('report-share-link', 'sharing'))}
-      onShareCoach={() => (phone ? setSharingOpenOnPhone(true) : reveal('report-share-coach', 'sharing'))}
+      onDraftCopy={() => reveal('report-files', 'share')}
       onHide={phone ? () => setStepsOpenOnPhone(false) : () => setStepsHidden(true)}
     />
   );
   const showPanel = !saved.archived && isDraft;
-  const whoCanSee = (
-    <WhoCanSeeThisPanel token={token} reportId={saved.id} isDraft={isDraft} archived={saved.archived} blockReason={shareBlock}
+  const sharePanel = (
+    <ShareAndDownloadPanel token={token} reportId={saved.id} isDraft={isDraft} archived={saved.archived} blockReason={shareBlock}
       openLinks={openLinks} coachShared={coachShared} onOpenLinks={countOpenLinks} onCoachShared={setCoachShared}
-      downloadsKey={String(downloads)} onDownload={(format) => void download(format)} downloading={downloading} onFinalise={() => {
-        setSharingOpenOnPhone(false);
-        setPending('finalize');
-      }} busy={busy} />
+      downloadsKey={String(downloads)} onFinalise={() => setPending('finalize')} busy={busy}
+      files={(
+        <ReportExportTab token={token} filter={filter} webPage={!isDraft}
+          download={(format, fileLanguage, deck) => downloadSavedReport(token, id, format, fileLanguage, deck)}
+          note={isDraft ? tr('These files show the live figures of a report in progress and are marked DRAFT.')
+            : tr('These files show the figures fixed on {date}.', { date: reportDay(saved.finalizedAt ?? saved.updatedAt) })}
+          sections={saved.sections} onSectionsChange={changeSections}
+          defaultLanguage={fileLanguage || (isDraft ? undefined : saved.language)} onLanguageChange={setFileLanguage}
+          onDownloaded={() => {
+            setDownloads((count) => count + 1);
+            // A draft copy is for the writer; only a final report counts as sent.
+            if (!isDraft) markStep({ sent: true });
+          }}
+          disabledReason={report?.goals.length === 0 ? tr('Add goals to a dream first; there is nothing to export yet.') : ''} />
+      )} />
   );
   const editor = (
     <Box id="report-commentary" sx={{ scrollMarginTop: 80 }}>
@@ -595,19 +564,20 @@ export function SavedReportPage() {
       subtitle={`${saved.code} · ${scopeName}${period ? ` · ${period}` : ''}`}
       actions={(
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          {!phone && <Button variant="text" onClick={() => confirmLeave() && navigate('/vision-map/reports')}>{tr('All reports')}</Button>}
+          {!phone && <Button variant="text" onClick={() => void navigate('/vision-map/reports')}>{tr('All reports')}</Button>}
           {/* FR-51-05: one main action. */}
           {isDraft ? (
-            !saved.archived && <Button onClick={continuePreparing}>{tr('Continue preparing')}</Button>
+            // V110 (FR-110-34): beside the open steps, Finalise is the one solid button.
+            !saved.archived && <Button variant={stepsHidden || phone ? 'primary' : 'secondary'} onClick={continuePreparing}>{tr('Continue preparing')}</Button>
           ) : (
-            <Button variant="secondary" onClick={openSharing}>{tr('Share or download')}</Button>
+            <Button variant="secondary" onClick={() => reveal('report-panel-share', 'share')}>{tr('Share or download')}</Button>
           )}
           <IconButton aria-label={tr('More actions')} aria-haspopup="menu" aria-expanded={Boolean(menu)} onClick={(event) => setMenu(event.currentTarget)}
             disabled={busy}>
             <MoreHorizontal size={ICON_SIZE.bar} aria-hidden="true" />
           </IconButton>
           <Menu anchorEl={menu} open={Boolean(menu)} onClose={() => setMenu(null)}>
-            {phone && <MenuItem onClick={menuAction(() => confirmLeave() && navigate('/vision-map/reports'))}>{tr('All reports')}</MenuItem>}
+            {phone && <MenuItem onClick={menuAction(() => void navigate('/vision-map/reports'))}>{tr('All reports')}</MenuItem>}
             <MenuItem onClick={menuAction(() => {
               setName(saved.name);
               setPending('rename');
@@ -636,7 +606,7 @@ export function SavedReportPage() {
             {saved.archived && <Typography variant="body2" component="span">{tr('Archived')}</Typography>}
             {saved.status === 'FINAL' && saved.finalizedAt ? (
               <Typography variant="body2" role="status">
-                {tr('Final · figures fixed on {date}', { date: reportDate(saved.finalizedAt.slice(0, 10)) })}
+                {tr('Final · figures fixed on {date}', { date: reportDay(saved.finalizedAt) })}
               </Typography>
             ) : (
               <Typography variant="body2" role="status">{tr('In progress · figures update until you finalise')}</Typography>
@@ -646,7 +616,7 @@ export function SavedReportPage() {
             // FR-51-18: what happened, what stays off, and what to do next.
             <Alert severity="warning" action={<Button variant="text" onClick={copy} disabled={busy}>{tr('New report from this')}</Button>}>
               {tr('We could not confirm these figures are unchanged since {date}. Sharing is off for this report. Make a new report from your plan to share current figures.', {
-                date: reportDate((saved.finalizedAt ?? saved.updatedAt).slice(0, 10)),
+                date: reportDay(saved.finalizedAt ?? saved.updatedAt),
               })}
             </Alert>
           )}
@@ -678,22 +648,11 @@ export function SavedReportPage() {
             onTabChange={goToTab}
             loadRows={(rowsLanguage) => getSavedReportRows(token, id, rowsLanguage)}
             reloadKey={`${saved.id}|${saved.updatedAt}|${saved.status}`}
-            token={token}
-            webPage={!isDraft} download={(format, fileLanguage, deck) => downloadSavedReport(token, id, format, fileLanguage, deck)}
-            onDownloaded={() => {
-              setDownloads((count) => count + 1);
-              markStep({ sent: true });
-            }}
-            sections={saved.sections}
-            onSectionsChange={changeSections}
-            defaultLanguage={isDraft ? undefined : saved.language}
             comparisonHint={isDraft ? tr('Finalise this report to compare the next one with it.') : undefined}
             onOpenRecord={(kind, recordId) => recordDrawer.open(kind, recordId)}
-            exportNote={isDraft ? tr('These files show the live figures of a report in progress and are marked DRAFT.')
-              : tr('These files show the figures fixed on {date}.', { date: reportDate((saved.finalizedAt ?? '').slice(0, 10) || saved.updatedAt.slice(0, 10)) })}
             aboveSummary={summaryWords}
             commentaryPanel={editor}
-            sharingPanel={whoCanSee}
+            sharePanel={sharePanel}
           />
         </Stack>
         {showPanel && !stepsHidden && !phone && <Box sx={{ position: { lg: 'sticky' }, top: { lg: 16 } }}>{panel}</Box>}
@@ -705,25 +664,13 @@ export function SavedReportPage() {
           <Box sx={{ p: 1 }}>{panel}</Box>
         </Dialog>
       )}
-      {/* FR-51-20: on a phone Who can see this opens full screen. */}
-      {phone && (
-        <Dialog open={sharingOpenOnPhone} onClose={() => setSharingOpenOnPhone(false)} fullScreen aria-labelledby="who-can-see-title">
-          <Box sx={{ p: 1, display: 'grid', gap: 1 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <IconButton aria-label={tr('Close')} onClick={() => setSharingOpenOnPhone(false)}><X size={ICON_SIZE.bar} aria-hidden="true" /></IconButton>
-            </Box>
-            {sharingOpenOnPhone && whoCanSee}
-          </Box>
-        </Dialog>
-      )}
       {previewing && <ReportPreviewDialog token={token} reportId={saved.id} onClose={() => setPreviewing(false)} />}
       {recordDrawer.drawer}
 
       {pending === 'finalize' && (
         <FinaliseCheckDialog
           checks={{ words: hasWords(commentary), comparison: seriesHasFinal ? Boolean(report?.comparison) : null, previewed: steps.checked }}
-          fixedOn={reportDate(report?.asOf ?? new Date().toISOString().slice(0, 10))}
-          sendAfter={Boolean(sendAfterFinalise)}
+          fixedOn={reportDate(report?.asOf ?? localDateIso())}
           action={dialog}
           onFinalise={() => void finalize()}
           onClose={closeDialog}
@@ -797,6 +744,7 @@ export function SavedReportPage() {
           onClose={() => setPending(null)}
         />
       )}
+      {leaveQuestion}
     </PageSection>
   );
 }

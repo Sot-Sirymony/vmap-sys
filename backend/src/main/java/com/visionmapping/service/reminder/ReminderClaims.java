@@ -4,6 +4,7 @@ import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.ReminderSend;
 import com.visionmapping.entity.enums.ReminderChannel;
 import com.visionmapping.entity.enums.ReminderKind;
+import com.visionmapping.entity.enums.ReminderReason;
 import com.visionmapping.entity.enums.ReminderSendState;
 import com.visionmapping.entity.enums.UserStatus;
 import com.visionmapping.repository.AppUserRepository;
@@ -12,7 +13,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -54,7 +54,10 @@ class ReminderClaims {
         if (user == null || user.getReminderTimeZone() == null || user.getStatus() != UserStatus.ACTIVE) {
             return List.of();
         }
-        ZonedDateTime local = now.atZone(ZoneId.of(user.getReminderTimeZone()));
+        ZonedDateTime local = now.atZone(ReminderLinkActions.zone(user));
+        if (user.remindersPausedOn(local.toLocalDate())) {
+            return List.of();
+        }
         List<Due> due = due(user, local);
         if (due.isEmpty()) {
             return List.of();
@@ -77,11 +80,13 @@ class ReminderClaims {
         return claims;
     }
 
+    /** V118 (FR-118-18): with the reason when it was not sent, so the Reminders card can say it. */
     @Transactional
-    public void finish(Long sendId, ReminderSendState state) {
+    public void finish(Long sendId, ReminderSendState state, @Nullable ReminderReason reason) {
         // The account may have been deleted while the email was on its way.
         sends.findById(sendId).ifPresent(send -> {
             send.setState(state);
+            send.setReason(state == ReminderSendState.SENT ? null : reason);
             send.setSentAt(state == ReminderSendState.SENT ? Instant.now(clock) : null);
         });
     }

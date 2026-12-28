@@ -49,16 +49,26 @@ import org.springframework.stereotype.Component;
 public class VisionMappingMapper {
 
     /** V80 (FR-80-03): today, for an obstacle's next step. */
-    private final java.time.Clock clock;
+    private final java.time.Clock personClock;
+
+    /** V106: absent in unit tests that make the mapper by hand; then only the helper links count. */
+    private final com.visionmapping.service.support.@org.jspecify.annotations.Nullable WaitingRequests waitingRequests;
 
     /** For unit tests that build the mapper by hand: the system clock. */
     public VisionMappingMapper() {
         this(java.time.Clock.systemDefaultZone());
     }
 
+    /** For unit tests that need their own clock. */
+    public VisionMappingMapper(java.time.Clock personClock) {
+        this.personClock = personClock;
+        this.waitingRequests = null;
+    }
+
     @org.springframework.beans.factory.annotation.Autowired
-    public VisionMappingMapper(java.time.Clock clock) {
-        this.clock = clock;
+    public VisionMappingMapper(java.time.Clock personClock, com.visionmapping.service.support.WaitingRequests waitingRequests) {
+        this.personClock = personClock;
+        this.waitingRequests = waitingRequests;
     }
 
     /** V66 (D-66-5): the five partner stages shown over the stored statuses. */
@@ -273,6 +283,8 @@ public class VisionMappingMapper {
                 .brings(entity.getBrings())
                 .iOffer(entity.getIOffer())
                 .stage(PartnerStage.of(entity.getStatus()))
+                // V109: the list fills this in.
+                .openObstacles(null)
                 .build();
     }
 
@@ -331,6 +343,7 @@ public class VisionMappingMapper {
                 .messageBody(entity.getMessageBody())
                 .status(entity.getStatus())
                 .followUpDate(entity.getFollowUpDate())
+                .noFollowUp(entity.isNoFollowUp())
                 .sentOn(entity.getSentOn())
                 .replyToMessageId(entity.getReplyTo() == null ? null : entity.getReplyTo().getId())
                 .archived(entity.isArchived())
@@ -383,9 +396,20 @@ public class VisionMappingMapper {
                 .build();
     }
 
+    /** V106: only an obstacle with someone Asked has requests that change its next step. */
+    private java.util.List<com.visionmapping.service.support.WaitingRequests.Request> requestsOn(Obstacle entity) {
+        if (entity.getHelperLinks().stream()
+                .noneMatch(link -> link.getHelpStatus() == com.visionmapping.entity.enums.HelpStatus.ASKED)) {
+            return java.util.List.of();
+        }
+        return waitingRequests == null
+                ? com.visionmapping.service.support.WaitingRequests.group(java.util.List.of(), entity.getHelperLinks())
+                : waitingRequests.on(entity);
+    }
+
     public ObstacleResponse toResponse(Obstacle entity) {
         // V80 (FR-80-03): worked out from the obstacle itself, so every caller gets it.
-        ObstacleNextStep.Step nextStep = ObstacleNextStep.of(entity, java.time.LocalDate.now(clock));
+        ObstacleNextStep.Step nextStep = ObstacleNextStep.of(entity, java.time.LocalDate.now(personClock), requestsOn(entity));
         return ObstacleResponse.builder()
                 .id(entity.getId())
                 .relatedDreamId(id(entity.getRelatedDream()))
@@ -437,7 +461,7 @@ public class VisionMappingMapper {
         // V48 (FR-48-08): a helper that stands for a partner shows the partner's current name.
         return new ObstacleHelperLinkResponse(helper.getId(), helper.getCode(), partner == null ? helper.getName() : partner.getName(), helper.getKind(),
                 helper.getCategory(), partner == null ? null : partner.getId(), link.getHelpStatus(), link.getNote(),
-                helper.isArchived(), actionOf(link));
+                helper.isArchived(), actionOf(link), link.getAskedOn());
     }
 
     /** V38.9: the task or step acting on a helper link, or null. */

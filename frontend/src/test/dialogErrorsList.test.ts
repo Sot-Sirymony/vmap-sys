@@ -16,6 +16,9 @@ const SHARED = 'components/common/dialogErrors.test.tsx';
 
 /** Groups A, B and C: the action's error used to show behind the dialog. File → the test that refuses its request. */
 const TESTED: Record<string, string> = {
+  'components/communication/FollowUpDialog.tsx': 'components/support/answering.test.tsx',
+  'components/support/useAnswerDialog.tsx': 'components/support/answering.test.tsx',
+  'components/admin/ClaudeConnectorAdminCard.tsx': 'components/admin/ClaudeConnectorAdminCard.test.tsx',
   'components/common/BulkArchiveAction.tsx': 'components/common/BulkArchiveAction.test.tsx',
   'components/cohorts/CohortRow.tsx': 'pages/CohortsPage.test.tsx',
   'components/common/ConfirmDialog.tsx': SHARED,
@@ -26,6 +29,8 @@ const TESTED: Record<string, string> = {
   'components/excel/UndoImport.tsx': 'pages/ImportExportPage.test.tsx',
   'components/growth/LifeAreaSelect.tsx': GROUPS,
   'components/inner-blockers/InnerBlockerList.tsx': GROUPS,
+  'components/move/MoveDatesDialog.tsx': GROUPS,
+  'components/progress/WorkedOut.tsx': 'components/progress/WorkedOut.test.tsx',
   'components/plan-builder/DatePreview.tsx': 'components/plan-builder/PlanBuilderV76When.test.tsx',
   'components/plan-builder/UndoLastAdd.tsx': GROUPS,
   'components/record-detail/BlockerReasonDialog.tsx': 'components/record-detail/RecordDetail.test.tsx',
@@ -36,7 +41,8 @@ const TESTED: Record<string, string> = {
   'components/security/BehaviourCheckCard.tsx': GROUPS,
   'components/streamline/StreamlineGround.tsx': GROUPS,
   'components/today/HabitsBlock.tsx': GROUPS,
-  'components/today/TodayRow.tsx': GROUPS,
+  'components/tasks/AddToWeekDialog.tsx': 'components/tasks/WeekPlanView.v111.test.tsx',
+  'components/today/TodayRow.tsx': 'components/today/TodayRow.v71.test.tsx',
   'components/vision-map/PlanShareCard.tsx': 'pages/sharingV108.test.tsx',
   'components/vision-map/timeline/MoveWholeDialog.tsx': 'components/vision-map/VisionMapTimeline.v49.test.tsx',
   'components/vision-map/tree/TreeSelectionBar.tsx': 'components/vision-map/VisionMapTree.flows.test.tsx',
@@ -45,6 +51,7 @@ const TESTED: Record<string, string> = {
   'hooks/useTimelineActions.tsx': 'hooks/useTimelineActions.test.tsx',
   'pages/CohortsPage.tsx': 'pages/CohortsPage.test.tsx',
   'pages/CommunicationBuilderPage.tsx': PAGES,
+  'pages/DreamCoachPage.tsx': 'pages/DreamCoachPage.test.tsx',
   'pages/DreamsPage.tsx': PAGES,
   'pages/GoalsPage.tsx': PAGES,
   'pages/HelpersPage.tsx': GROUPS,
@@ -64,7 +71,7 @@ const TESTED: Record<string, string> = {
 
 /** Group D: showed its error inside before V94 and now uses the shared FormError. */
 const SHARED_LOOK = [
-  'components/admin/RoleEditor.tsx', 'components/admin/UserDialogs.tsx', 'components/ai/MarkBlockedDialog.tsx',
+  'components/admin/RoleEditor.tsx', 'components/admin/UserDialogs.tsx', 'components/ai/MarkBlockedDialog.tsx', 'components/modules/BringBackTextDialog.tsx',
   'components/coaching/BreakDownDialog.tsx', 'components/coaching/GapStepDialog.tsx', 'components/common/ReportIssueModal.tsx',
   'components/forms/DreamWizard.tsx', 'components/forms/VisionAreaWizard.tsx', 'components/growth/EditDreamDialog.tsx',
   'components/growth/StepPathDialog.tsx', 'components/obstacles/AskForHelpDialog.tsx', 'components/obstacles/CloseObstacleDialog.tsx',
@@ -79,8 +86,9 @@ const OWN_LOOK: Record<string, string> = {
   'components/common/BulkDialogs.tsx': 'asks before anything is sent; nothing can be refused yet',
   'components/settings/AppearancePreview.tsx': 'deletes the example on the page only; nothing is sent',
   'components/common/RowValue.tsx': 'the date window only picks; a refusal stands under the row (V103)',
-  'components/admin/BehaviourAccessCard.tsx': 'the save dialog shows its own error',
+  'components/admin/SecuritySaveDialog.tsx': 'each part shows its own result (V119)',
   'components/admin/UserDetailPanel.tsx': 'the side panel shows its own error',
+  'components/modules/ModuleTextForm.tsx': 'only asks about the language; the form shows its own error (V119)',
   'components/common/GoalSynergyDialog.tsx': 'each link shows its own error',
   'components/reminders/ReminderExampleDialog.tsx': 'only reads the example',
   'components/report/ReportPreviewDialog.tsx': 'only reads the preview',
@@ -96,7 +104,7 @@ const OWN_LOOK: Record<string, string> = {
   'components/today/CustomiseTodayDialog.tsx': 'the choices show their own error',
   'components/today/DayLoad.tsx': 'the hours form shows its own error',
   'context/NextActionPromptContext.tsx': 'the question shows its own error',
-  'pages/SecurityAccessPage.tsx': 'the save dialog shows its own error',
+  'components/common/LeaveQuestion.tsx': 'only asks; nothing is sent (V119)',
 };
 
 /** Opens a panel around other parts, or changes only what is on the screen: no request of its own. */
@@ -106,10 +114,10 @@ const NO_REQUEST = [
   'components/common/EnergyOvercommitDialog.tsx', 'components/common/Modal.tsx', 'components/common/ParentFirstDialog.tsx',
   'components/common/ShortcutHelp.tsx',
   'components/dashboard/BlockedDialog.tsx', 'components/dashboard/PhoneFilters.tsx', 'components/follow-ups/FollowUpHistory.tsx', 'components/report/HealthDefinitionsDialog.tsx', 'components/layout/CustomiseSidebarDialog.tsx',
-  'components/layout/Sidebar.tsx', 'components/plan-builder/BuilderNav.tsx',
+  'components/layout/Sidebar.tsx', 'components/move/ResumeDreamOffer.tsx', 'components/plan-builder/BuilderNav.tsx',
   'components/plan-builder/GapSheet.tsx', 'components/plan-builder/Sheet.tsx', 'components/plan-builder/StepNeeds.tsx',
   'components/plan-builder/parts.tsx', 'components/plan-checklist/NothingNeededDialog.tsx', 'components/in-place/RecordDrawer.tsx',
-  'components/vision-map/tree/PhoneControls.tsx', 'pages/DreamDetailPage.tsx', 'pages/TodayPage.tsx',
+  'components/move/MoveToDialog.tsx', 'components/vision-map/tree/PhoneControls.tsx', 'pages/DreamDetailPage.tsx', 'pages/TodayPage.tsx',
 ];
 
 const OPENS_DIALOG = /<(Modal|Dialog|Drawer|SwipeableDrawer|Sheet|BottomSheet|ConfirmDialog|CrudModalForm)\b/;
@@ -132,7 +140,7 @@ describe('every dialog says where its errors go (V94, FR-94-40)', () => {
     expect(read(test)).toMatch(/expectErrorInDialog\(|refusedFields\(/);
     if (test === PAGES || test === GROUPS) {
       const name = file.split('/').at(-1)!.replace('.tsx', '');
-      const opened = { FinaliseCheckDialog: 'SavedReportPage', MoveToSeriesDialog: 'SavedReportPage', UndoLastAdd: 'useLastPlanNotice', HabitsBlock: 'TodayPage', TodayRow: 'TodayPage', CohortRow: 'CohortsPage' }[name] ?? name;
+      const opened = { FinaliseCheckDialog: 'SavedReportPage', MoveToSeriesDialog: 'SavedReportPage', UndoLastAdd: 'useLastPlanNotice', HabitsBlock: 'TodayPage', MoveDatesDialog: 'TodayPage', CohortRow: 'CohortsPage' }[name] ?? name;
       expect(read(test)).toContain(opened);
     }
   });

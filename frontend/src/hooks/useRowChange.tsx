@@ -6,6 +6,7 @@ import {
 import { TextQuestion } from '../components/common/BulkDialogs';
 import { useToast } from '../context/ToastContext';
 import { tr } from '../i18n/translate';
+import { failureText } from '../utils/formErrors';
 import { formatDay } from '../utils/formatDay';
 import { refusalText, type BulkRecord, type ValueOption } from '../utils/recordChanges';
 
@@ -139,7 +140,7 @@ export function useRowChange(config: RowChangeConfig) {
       setPhases((current) => setIn(current, key, undefined));
       if (options.throwOnRefusal) throw error;
       note(id, {
-        tone: 'error', text: error instanceof Error ? tr(error.message) : tr('It could not be changed.'),
+        tone: 'error', text: failureText(error, tr('It could not be changed.')),
         retry: () => void change(id, field, to, options),
       });
       return undefined;
@@ -192,7 +193,7 @@ export function useRowChange(config: RowChangeConfig) {
       if (result.saved) showToast(tr('Undone: {title}', { title }), { kind: 'info' });
       else showToast(tr('"{title}" was changed elsewhere, so nothing was undone.', { title }), { kind: 'warning' });
     } catch (error) {
-      showToast(error instanceof Error ? tr(error.message) : tr('Unable to undo this.'), {
+      showToast(failureText(error, tr('Unable to undo this.')), {
         kind: 'error', untilPageChange: true, action: { label: tr('Try again'), onClick: () => void undo(entry, title) },
       });
     }

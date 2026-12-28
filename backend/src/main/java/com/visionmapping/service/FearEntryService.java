@@ -50,6 +50,12 @@ public class FearEntryService {
                 Pageables.whitelist(pageable, FEAR_SORTS)), mapper::toResponse);
     }
 
+    /** V118 (FR-118-02). */
+    @Transactional(readOnly = true)
+    public FearEntryResponse getFearEntry(Long id) {
+        return mapper.toResponse(entry(id));
+    }
+
     public FearEntryResponse createFearEntry(FearEntryRequest request) {
         FearEntry entity = FearEntry.builder()
                 .user(lookup.currentUser())

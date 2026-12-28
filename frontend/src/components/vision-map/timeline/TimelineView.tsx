@@ -42,6 +42,7 @@ import { DateProblemsButton, MoveDatesBar, TimelineKeys, TimelineToolbar } from 
 import { DEFAULT_ZOOM, ROW_HEIGHTS, TOUCH_ROW, weekEndDay, zoomStep, type TimelineZoom } from './timelineScale';
 import { barDay, daysInViewText } from './timelineText';
 import { UndatedBanner } from './UndatedBanner';
+import { singleKeysOn } from '../../../utils/singleKeys';
 import { shiftedSpan, useBarShift, type Shift } from './useBarShift';
 import { useCalendar } from './useCalendar';
 import type { TimelineWork } from './useTimelineWork';
@@ -94,6 +95,8 @@ export type TimelineViewProps = {
   printable?: boolean;
   /** When given, dates can be changed: Move dates, the undated banner and Date problems fixes. */
   onReschedule?: (change: DateChange) => Promise<void>;
+  /** V112 (FR-112-12): opens the window "Move dates" for a row. */
+  onMoveDates?: (row: TimelineRow) => void;
   /** V124 (FR-124-22, FR-124-23): when given, tasks have a tick circle and the Table is changed in its cells. */
   work?: TimelineWork;
   /** TL-FR-31: when given, dream, goal and step rows offer to add a child. */
@@ -161,7 +164,7 @@ export function TimelineView({
   timeline, label, priorityFilter = '', statusFilter = '', initialExpanded, expanded: expandedProp, onExpandedChange,
   zoom: zoomProp, onZoomChange, find: findProp, onFindChange, quick: quickProp, onQuickChange, density: densityProp, onDensityChange, filters,
   asTable: asTableProp, onAsTableChange, initialCentre, onCentreChange, focusKey, onOpen, markers = NO_MARKERS, hiddenMarkers: hiddenMarkersProp,
-  onHiddenMarkersChange, printable = false, onReschedule, work: givenWork, onQuickAdd, onArchive, onRestore, readOnly = false, today: todayOverride,
+  onHiddenMarkersChange, printable = false, onReschedule, onMoveDates, work: givenWork, onQuickAdd, onArchive, onRestore, readOnly = false, today: todayOverride,
 }: TimelineViewProps) {
   const { t } = useI18n();
   const { settings: themeSettings } = useThemeSettings();
@@ -447,7 +450,7 @@ export function TimelineView({
 
   /** FR-49-16: T today, + and - zoom, M Move dates, F the quick filters. V124: / goes to Find. */
   function onTimelineKey(event: KeyboardEvent<HTMLElement>) {
-    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || typingIn(event.target)) return;
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || typingIn(event.target) || !singleKeysOn()) return;
     const key = event.key.toLowerCase();
     if (key === 't' && showsCalendar) calendar.goToToday();
     else if ((key === '+' || key === '=') && showsCalendar) changeZoom(zoomStep(zoom, 1));
@@ -477,9 +480,10 @@ export function TimelineView({
     restore: (row: TimelineRow) => onRestore?.(row),
   });
   const [canAdd, canArchive, canRestore] = [Boolean(onQuickAdd), Boolean(onArchive), Boolean(onRestore)];
-  const actions = useMemo<RowActions | undefined>(() => (readOnly || !(canAdd || canArchive || canRestore) ? undefined : {
+  const actions = useMemo<RowActions | undefined>(() => (readOnly || !(canAdd || canArchive || canRestore || onMoveDates) ? undefined : {
     onAdd: canAdd ? calls.add : undefined, onEdit: calls.open, onArchive: canArchive ? calls.archive : undefined, onRestore: canRestore ? calls.restore : undefined,
-  }), [readOnly, canAdd, canArchive, canRestore, calls]);
+    onMoveDates,
+  }), [readOnly, canAdd, canArchive, canRestore, onMoveDates, calls]);
   const renderActions = actions ? (row: TimelineRow) => <TimelineRowMenu row={row} actions={actions} /> : undefined;
   const canChangeDates = Boolean(onReschedule) && !readOnly;
 
@@ -536,7 +540,7 @@ export function TimelineView({
       {moveDates && <MoveDatesBar onDone={toggleMoveDates} />}
       {problemsOpen && problems.length > 0 && (
         <DateProblemsPanel problems={problems} today={today} readOnly={readOnly} onOpen={onOpen}
-          onFix={canChangeDates ? onReschedule : undefined} />
+          onFix={canChangeDates ? onReschedule : undefined} onMoveDates={onMoveDates} />
       )}
       {!isPhone && (
         <UndatedBanner undated={timeline.undated} readOnly={readOnly} onOpen={onOpen}
@@ -555,7 +559,8 @@ export function TimelineView({
       )}
       {isPhone && (
         <TimelineAgenda rows={filtered} markers={shownMarkers} markerText={markerText} today={today} onOpen={onOpen}
-          renderActions={renderActions} undated={timeline.undated} work={work} readOnly={readOnly} />
+          renderActions={renderActions} undated={timeline.undated} work={work} readOnly={readOnly}
+          onSetDate={canChangeDates ? (item, date) => onReschedule!({ kind: item.kind as 'dream' | 'goal' | 'step', id: item.id, targetDate: date }) : undefined} />
       )}
       {!isPhone && asTable && (
         <TimelineTable rows={rows} caption={label} expanded={expanded} onToggle={toggle} find={find} currentKey={matchKeys[matchIndex]}

@@ -423,6 +423,9 @@ class GrowthSystemFlowTests {
         assertThat(setup.get("items").get(2).get("done").asBoolean()).isTrue();
         assertThat(setup.get("items").get(3).get("done").asBoolean()).isTrue();
         assertThat(setup.get("items").get(4).get("done").asBoolean()).isTrue();
+        // V113 (FR-113-06): with a current dream, goals and steps open the plan builder at their stage.
+        assertThat(setup.get("items").get(3).get("link").asString()).matches("/dreams/\\d+/build\\?stage=GOALS");
+        assertThat(setup.get("items").get(4).get("link").asString()).matches("/dreams/\\d+/build\\?stage=STEPS");
 
         JsonNode export = read(send(get("/api/account/export"), token, null).andExpect(status().isOk()));
         assertThat(export.get("growth").get("goalGaps").size()).isEqualTo(1);

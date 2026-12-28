@@ -13,6 +13,7 @@ import { ObstacleCard, OPTIONAL_OBSTACLE_COLUMNS, hasNoNextAction, helperSummary
 import { useObstacleForm, OBSTACLE_STATUSES } from '../components/obstacles/useObstacleForm';
 import { AskForHelpDialog, type AskMode } from '../components/obstacles/AskForHelpDialog';
 import { CloseObstacleDialog } from '../components/obstacles/CloseObstacleDialog';
+import { useAnswerDialog } from '../components/support/useAnswerDialog';
 import { ObstacleNextStepAction } from '../components/obstacles/ObstacleNextStepAction';
 import { ObstacleQuickAdd } from '../components/obstacles/ObstacleQuickAdd';
 import { obstacleRequestFrom } from '../components/obstacles/obstacleRequest';
@@ -69,7 +70,7 @@ import { severityRank, letterRankFilterOptions } from '../utils/sortRank';
 import { PageSection } from './PageSection';
 import { GapStepDialog } from '../components/coaching/GapStepDialog';
 import { tr } from '../i18n/translate';
-import { toFailure } from '../utils/formErrors';
+import { failureText, toFailure } from '../utils/formErrors';
 import { useFormDraft } from '../hooks/useFormDraft';
 
 export { hasNoNextAction, helperSummary };
@@ -91,8 +92,8 @@ export function ObstaclesPage() {
     entityLabel: 'obstacles',
     list: listObstacles,
     // FR-70-04: keep the new obstacle, so the page can offer help with it.
-    create: async (token: string, request: ObstacleRequest) => {
-      const created = await createObstacle(token, request);
+    create: async (token: string, request: ObstacleRequest, saveNumber?: string) => {
+      const created = await createObstacle(token, request, saveNumber);
       lastCreated.current = created;
       return created;
     },
@@ -104,6 +105,7 @@ export function ObstaclesPage() {
     undoableArchive: true,
   });
   const form = useObstacleForm();
+  const answering = useAnswerDialog(token, () => void crud.reload());
   const [dreams, setDreams] = useState<Dream[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [steps, setSteps] = useState<VisionStep[]>([]);
@@ -143,6 +145,20 @@ export function ObstaclesPage() {
     },
   });
 
+  // V110 (FR-110-05): a link from another page names an obstacle that was archived or deleted meanwhile: the list says so.
+  const [askedFor] = useState(() => (searchParams.get('openKind') === 'obstacle' ? Number(searchParams.get('open')) : 0));
+  const [gone, setGone] = useState(false);
+  const checked = useRef(false);
+  useEffect(() => {
+    if (!askedFor || checked.current || crud.loading || crud.loadError) return;
+    checked.current = true;
+    if (!crud.items.some((item) => item.id === askedFor)) {
+      setGone(true);
+      stripParams(['open', 'openKind']);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askedFor, crud.loading, crud.loadError, crud.items]);
+
   // Opened by the command palette / 'n' shortcut (FR-29); the params are stripped so a refresh doesn't reopen it.
   useEffect(() => {
     if (searchParams.get('create') !== 'obstacle') {
@@ -169,6 +185,8 @@ export function ObstaclesPage() {
   const editParam = searchParams.get('edit');
   const actParam = searchParams.get('act');
   const getHelpParam = searchParams.get('getHelp');
+  // V106 (FR-106-07): ?close={id} opens Close on that obstacle, from "They answered".
+  const closeParam = searchParams.get('close');
   useEffect(() => {
     if (getHelpParam === 'new') {
       setGetHelp({ obstacle: null });
@@ -186,13 +204,18 @@ export function ObstaclesPage() {
       setActingObstacle({ obstacle: acting, kind: 'TASK' });
       stripParams(['act']);
     }
+    const toClose = find(closeParam);
+    if (toClose) {
+      setClosing(toClose);
+      stripParams(['close']);
+    }
     const helping = find(getHelpParam);
     if (helping) {
       setGetHelp({ obstacle: helping });
       stripParams(['getHelp']);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editParam, actParam, getHelpParam, crud.items]);
+  }, [editParam, actParam, getHelpParam, closeParam, crud.items]);
 
   function stripParams(keys: string[]) {
     setSearchParams((current) => {
@@ -263,19 +286,19 @@ export function ObstaclesPage() {
   }
 
   /** V80 (FR-80-06): one line and a step; the server guesses the type and makes it Medium and Open. */
-  async function quickAdd(title: string, stepId: number): Promise<boolean> {
+  async function quickAdd(title: string, stepId: number, saveNumber: string): Promise<boolean> {
     if (!token) {
       return false;
     }
     setQuickSaving(true);
     try {
-      const created = await createObstacle(token, { title, relatedStepId: stepId });
+      const created = await createObstacle(token, { title, relatedStepId: stepId }, saveNumber);
       setQuickAdded(created);
       setOfferHelp(null);
       await crud.reload();
       return true;
     } catch (addError) {
-      crud.setError(addError instanceof Error ? addError.message : tr('Unable to add this obstacle.'));
+      crud.setError(failureText(addError, tr('Unable to add this obstacle.')));
       return false;
     } finally {
       setQuickSaving(false);
@@ -329,6 +352,17 @@ export function ObstaclesPage() {
   }
 
   // Shared by the table's action column, the board's cards and the phone cards.
+  /** V106 (FR-106-01): "They answered" for one person asked on this obstacle. */
+  function answerAbout(obstacle: Obstacle, helperId?: number | null) {
+    const link = obstacle.helpers?.find((item) => item.helperId === helperId);
+    if (link) {
+      answering.answer({
+        target: { obstacleId: obstacle.id, helperId: link.helperId }, who: link.name, about: obstacle.title,
+        partnerId: link.partnerId, obstacleId: obstacle.id,
+      });
+    }
+  }
+
   /** V80 (FR-80-03, BO-80-5): the one next step in words, replacing FR-70-11's Get help on every row. */
   function renderNextStep(obstacle: Obstacle) {
     if (obstacle.archived || !isOpenObstacle(obstacle)) {
@@ -337,7 +371,7 @@ export function ObstaclesPage() {
     return (
       <ObstacleNextStepAction obstacle={obstacle} onFindHelp={() => setGetHelp({ obstacle })}
         onAsk={() => setAsking({ obstacle, mode: 'ASK' })} onFollowUp={() => setAsking({ obstacle, mode: 'FOLLOW_UP' })}
-        onClose={() => setClosing(obstacle)} />
+        onAnswer={() => answerAbout(obstacle, obstacle.nextStepHelperId)} onClose={() => setClosing(obstacle)} />
     );
   }
 
@@ -376,6 +410,9 @@ export function ObstaclesPage() {
       <RowActionsMenu
         onEdit={() => startEdit(obstacle)}
         extraActions={[
+          // V106 (FR-106-01): an answer from anyone who is still Asked.
+          ...(open ? (obstacle.helpers ?? []).filter((link) => link.helpStatus === 'ASKED' && !link.archived)
+            .map((link) => ({ label: tr('{name} answered', { name: link.name }), onClick: () => answerAbout(obstacle, link.helperId) })) : []),
           // V80 (FR-80-15, FR-80-20): asking and closing are always one click away on an open obstacle.
           ...(open ? [
             { label: tr('Ask for help'), onClick: () => setAsking({ obstacle, mode: 'ASK' }) },
@@ -583,6 +620,7 @@ export function ObstaclesPage() {
       )}
       {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
+      {gone && <Alert severity="info" role="status" onClose={() => setGone(false)}>{tr('This obstacle is not there any more.')}</Alert>}
       {/* V78 (FR-78-05): one notice area: blockers not on a step, and blocked tasks with no obstacle. */}
       {token && (
         <ObstacleNotices token={token} reloadKey={crud.items.length} unplacedCount={unplacedCount}
@@ -612,6 +650,7 @@ export function ObstaclesPage() {
       />
       {viewMode === 'board' && !nothingYet && (
         <StatusBoard
+          movesHaveMessage
           boardKey="obstacles"
           items={filteredObstacles}
           columns={OBSTACLE_STATUSES.map((value) => ({ value, label: obstacleStatusLabels[value] }))}
@@ -674,6 +713,7 @@ export function ObstaclesPage() {
       {nothingYet && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       {/* V78 (FR-78-05): the sort-order helper sits under the list, so the list starts higher. */}
       {token && <ObstaclePriorityCard token={token} />}
+      {answering.dialog}
       {drawer.drawer}
       {convertObstacle && token && (
         <GapStepDialog

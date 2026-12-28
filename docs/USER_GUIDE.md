@@ -245,7 +245,7 @@ Instead of the pages above, you can build the plan for one dream in a single gui
 9. Problems show only once you reach their stage. **{count} to fix** opens **Things to fix**. Choose **Show me** to go
    straight to the field.
 10. Your draft saves as you work: the line says "Saving…", "Saved 10:42" or "Not saved." with **Try again**. If a save is
-   still pending, leaving the page asks first. Leave and come back on any device within 14 days and it is still there.
+   still pending, leaving the page asks first. Leave and come back on any device within 90 days and it is still there (V113).
    **⋯ → Discard draft** says exactly what will be removed and never touches your saved plan.
 11. **Check and add** says what will be created and changed, and lists what to look at before you add. See "Check and add
    (V76)" at the end of this guide. Everything is added together, or nothing is.
@@ -1823,10 +1823,8 @@ links, pin up to 5 pages to the top, and turn the numbers off. Your choices are 
 shows the same sidebar. Search (Ctrl K or ⌘ K) still finds hidden pages. **Reset to default** brings everything back,
 and **Undo** puts your choices back for 10 seconds.
 
-**Show or hide the sidebar** with the button at the left of the header, or the `[` key. Hidden, the page takes the full
-width; the same button brings the sidebar back. Your choice is saved to your account, so it is the same after you sign
-in again and on your other computers. To keep the sidebar but make it narrow, use **Collapse to icons** at its foot
-(**Expand sidebar** brings the words back); that choice stays on this device.
+**Collapse the sidebar to icons** with the button at the left of the header, or the `[` key; the same button brings the
+words back. Your choice is saved to your account, so it is the same after you sign in again and on your other computers.
 
 On a phone, the bar at the bottom reads Today, Tasks, Map, Dashboard and More.
 
@@ -2000,6 +1998,31 @@ Today's weekly review notice now comes on the day you chose. Without a chosen da
 plan. It archives what was added and puts back what was changed. Once something in that plan has changed, Undo is refused, and
 you can archive items one by one on the vision map. If the Dream Coach made the dream for this plan, choose **Undo all** to
 archive the dream too, or **Undo plan only** to keep it.
+
+## Move dates (V112)
+
+**Move dates…** is in the menu of a row on the Timeline, under **⋯** of a task, step or goal, beside **Build my plan**
+on a dream, in Date problems (**Other date…**) and on Today (**Move to… pick a date**).
+
+1. Choose **This and everything under it** or **Only this**.
+2. Choose how far: **Tomorrow**, **Next Monday**, **1 week later**, **2 weeks later** or **Pick a date**.
+3. Read the sentence: what moves, by how many days, and the last day. **Show all dates** lists each one.
+4. If a date does not fit, choose **Move it too**, **Extend … to …** or **Choose another date**.
+5. Press **Move**. **Undo** stays for 10 seconds and brings back every date.
+
+Finished items keep their dates. Tick **Only what is late** to leave the rest where it is.
+
+In **Catch up**, late items are listed by goal first. **Move them together** opens this window for that goal,
+**One by one** goes through its items, and **Skip** leaves them for later.
+
+## Items with no date and paused dreams (V112)
+
+**Items with no date** (the line on Today, or the Timeline) lists dreams, goals and steps without a date. Each line may
+hold a suggested date with its reason. Nothing is saved until you press **Save** or **Save all**; both can be undone.
+**Not now** hides a line for 30 days on this device.
+
+A **paused** dream rests: its steps and tasks are not on Today, not in reminders and not called late. When you make it
+active again, you are offered once to move its open dates later.
 
 ## Reminders (V87)
 
@@ -2525,3 +2548,216 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
 - Finish a lesson with its action step **or** its exercise. Then press **Next lesson**.
 - Some lessons are done on another page. There, a bar at the top says what to do and leads **Back to the lesson**.
 - Press **When do I use this?** at the top of a page to see when it helps, how long it takes and what comes after.
+
+## Looking back and sharing (V110)
+
+- **Weekly Review** and **Monthly Review** have one button for the time you look at. It says **Write**, **Continue** or **Open**
+  the review of those days. **Write another** makes a second one.
+- Text you did not save in a review is kept for the browser tab. Open the review again and take it back.
+- In **Insights**, press the name under a lesson to open the review or obstacle it came from.
+- **Past reviews**, **Insights** and **Reports** keep your search and filters. Come back and the list is as you left it.
+- A saved report has the tab **Share and download**. Choose the language and the sections once; every file uses them.
+- While a report is in progress you can take a **draft copy**. Links and your coach need a final report.
+- Copy a new link before you press **Done**: it is shown only once. **Stop** asks first, and a stopped link never opens again.
+- Someone who opens your report reads it in the language of the report and can change it at the top.
+## Unfinished plans and the Assistant (V113)
+
+- **Build my plan** lists your **Plans in progress**. A draft is kept for 90 days after its last change. In the last 14 days it
+  says when it will be deleted; press **Keep it** for another 90 days.
+- Choose any dream in **Dream to plan**. Your current dream does not change.
+- **Discard draft** can be taken back with **Undo**, until you leave the page.
+- **Start a dream** and the message box of the **Assistant** keep what you typed for the browser tab. Suggested changes stay
+  while you look at another stage.
+- The helper has one name, **Assistant**. It was called Dream Coach.
+- When AI cannot help, a small line says why. **Allow AI** turns it on there. **Hide** takes the line away on this device; the
+  switch is always in **Account**.
+- AI is asked only when you press a button. **AI requests left** shows the smaller number of the draft and the day; press it to see
+  both.
+- When something fails, press **Try again**. After an AI error, nothing in your plan has changed.
+- **Not now** on a Streamline suggestion hides it for 90 days. Press **Undo** to bring it back.
+
+
+## Who can help: finding the right one (V109)
+
+- The **board** of People and of Requests shows everything that matches, not one page of the list. With more than 200
+  records it says so; use the filters to see the rest.
+- The numbers under **Helps with** on **Resources** count resources only. When only people help with a category, the
+  page says so and links to them.
+
+## The page of a person (V109)
+
+Open a person from the list to see where you stand with them.
+
+- At the top: their stage, which you can change there (**Undo** takes it back), and the next thing to do. **Ask
+  {name}** shows when you have not asked them yet about an obstacle; otherwise **Write a message**.
+- **Now** lists the open obstacles they can help with, how far the help is, and what comes next.
+- **What happened** shows messages, contacts and stage changes together, newest first. Choose **Messages** or
+  **Contacts** to see one kind. Drafts stand above the list until you send them.
+- **About** shows the details you filled in. **Integrity check** and **Linked work** open when you press them.
+- An archived contact can be brought back with **Undo**. An archived person's page offers **Restore** only.
+
+## Finding who can help (V109)
+
+- **Helps with** in the list of People shows the first open obstacle a person is on and how far the help is. Press
+  the obstacle to open it.
+- **Filters** has **Helps with** (the kind of obstacle) and **Help** (where it stands).
+- Adding someone you have already entered offers **Open** (or **Restore**) instead of a second person.
+- Under **Ideal partner profiles**, **Add a person** starts with that step chosen.
+
+## Stages and words (V109)
+
+A person is at one of five stages: **Identified**, **Contacted**, **In talks**, **Agreed** or **Declined**. When you
+choose a stage you may also say **Waiting for them** (under In talks), **Active now** or **Completed** (under Agreed).
+You do not have to.
+
+VMS says **person** and **resource**. A **partner** in an Excel file is a person in VMS, and keeps that name there and
+in the connector for Claude.
+
+## Your day and your week (V111)
+
+**Your time zone.** VMS keeps one time zone for you. It decides which day it is on every page and when reminders are sent. The
+first time, it comes from your browser. On a trip Today says that your device shows another time: press **Use … time** to let
+your days follow it, or **Keep** to leave them. You can change it any time in **Settings → Account → Reminders → When**. No date
+in your plan changes.
+
+**What you planned for this week is on Today.** It stands first in **Coming up**, marked **Planned this week**. Use the menu of a
+row for **Plan for this week** or **Take out of this week**. Planning for a week never changes a due date.
+
+**See the coming days.** Under **This week** each coming day shows how much is due. Press it to see the items, about how many
+hours they are, and to move some. In **Move some**, **Pick a day** shows the next seven days with their hours.
+
+**Plan your week.** Open **Tasks → This week's plan**.
+
+1. Press **Add to this week**, tick what you want to work on and press **Add**. Late work comes first; you can search or choose
+   a dream.
+2. Read the line at the top: "About 9 h planned · you have 6 h a week".
+3. Use **Next week** or **Take out of this week** on a row until it fits. Work marked **By due date** is there because of its
+   date; change the date to move it.
+4. At the start of a week, take along what is not done with **Plan for this week**, or press **Leave them**.
+
+**Go on where you stopped.** **Build my plan** lists your **Plans in progress**; **Continue** opens one where you left it. The Dream
+Coach, Close the day and Plan my day offer back what you had written or picked in the same tab.
+
+## Your language from the first page (V114)
+
+- Press **English** or **ខ្មែរ** at the top of any page before you sign in. What you typed stays, except passwords and codes.
+- After you sign in, VMS uses the language of your account on every device. To change it, press the switch before you sign in,
+  or choose it in **Account**.
+- Emails about your password and your account come in that language.
+- **Admins:** in **Add user** choose the **Language of the email**. Not sure? Leave **English and Khmer**.
+- **Forgot password?** keeps the address you typed. When a link in an email is too old, the page says so and gives you the way to
+  a new one.
+- When Vision Map cannot be reached, you stay signed in on your device. Wait, or press **Try again**.
+- When you connect Claude and have to sign in or make an account first, VMS brings you back to **Allow Claude?** by itself. Wrong
+  account? Press **Use another account** there. Answer within 10 minutes; after that, choose Connect again in Claude.
+- **Use VMS in Claude** has examples to copy: press **Copy** and paste into Claude.
+
+## Roadmap (V128)
+
+**Vision Map → Roadmap** shows the path of one dream, from top to bottom. It draws the goals and steps you already
+entered; nothing new has to be typed.
+
+- **Dream** chooses which dream. On a dream's own page, the Roadmap tab opens that dream.
+- Goals run down the middle in your order. The steps of each goal stand beside it. On a phone they are under it.
+- Each box shows its status and progress. Press a box to open the record and change it.
+- **Next** marks the first step you can do now: not finished, Blocked or Paused, and not waiting for another step.
+- **Starts after** names the step another one waits for. A step on its backup path says so.
+- Press **1 task** (or the number of tasks) to see a step's tasks. Press the number of steps to close a goal.
+- Archived records are not shown. Tick **Show hidden** to see hidden ones.
+
+The page is for reading. Add and order goals and steps on the Vision Map.
+
+## Moving and following your plan (V115)
+
+- **Move something to another place:** open ⋮ on a goal, step or task and choose **Move to…**. Type a few letters to find the
+  place, and tap it. It goes to the end there. The same is in ⋮ on the page of the record.
+- The message says where it stands now and what changed with it. **Undo** puts it back, **Show** takes you to its row.
+- **Change the order:** drag the dots at the left edge of a row, or choose **Move up** and **Move down** in ⋮. Dragging never
+  moves an item to another goal or step.
+- **Go through a step or goal:** open a task and press **Next** or **Previous** at the top. "Task 2 of 4" says where you are.
+- **Find it on the map:** **Show on the map** at the top of a goal, step or task takes you to its row. You can share that address.
+- Text you typed in a field and did not save is still there when you come back: press **Restore what you typed**.
+- **See where a percentage comes from:** press it. A window lists what it is the average of. Each goal, step or task counts the
+  same, and one with nothing under it yet counts with its own number, so a new goal pulls the dream down until it has steps.
+- **Type a percentage yourself:** press **Type my own** (the pencil in a row). It is then marked **Typed**; press that to see
+  the worked-out number and to go back to it with **Use 45%**.
+
+
+
+## Getting help from other people (V106)
+
+- **Ask:** on a blocked task or step press **Get help**. Say what is blocking you if asked, choose a person (or
+  **Someone new**), then **Copy message**, **Open in email** or **Share**. Send it yourself, then press **Mark as sent**.
+  VMS sends nothing.
+- **Language:** choose **English** or **ខ្មែរ** above the message.
+- **When they answer:** press **They answered**, then **Will help**, **Not now** or **Cannot help**. **Undo** takes it back.
+- **Follow up:** Today shows one line when a follow-up is due. **Write follow-up** saves nothing until you copy it, save it
+  as a draft or mark it as sent.
+
+## Changing VMS for everybody (V119)
+
+For admins. These pages change what every person sees.
+
+- **Before you leave:** when something is not saved, VMS asks. **Stay on this page** keeps every letter.
+- **Saves at once** means a choice works as soon as you press it. **Waits for Save** means nothing changes until you save.
+- **AI settings:** the first line says whether AI is on, and what it cost this month. The figures are on the tab **Reports**.
+- **Security access:** change what you need, then press **Save changes** once. The window lists everything by section. If one
+  part is refused, it says which; the others are saved.
+- **Interface text:** press a line to open it. **No Khmer yet** lists the texts without Khmer. Keep the parts in braces, such as
+  `{count}`. After a save, **Undo** takes it back.
+- **Module content:** choose the language first. The button names what it saves, such as **Save the English text of module 3**.
+  **Bring back the text from before** shows both texts and swaps them. Move modules by dragging, with the arrows, or by
+  choosing a place, then press **Save order**. Saved progress is kept.
+
+## For every person and device (V116)
+
+### With the keyboard
+
+- **Undo with one key:** press **u** to undo the newest change, also in an open window or drawer. While you type, `u` is only
+  a letter.
+- **Your place is kept:** after you archive a row or tick a task, you are on the next one. After **Undo** you are on the one
+  that came back.
+- **Change the order:** choose **Move up** or **Move down** in ⋮, or press **Alt + ↑** or **Alt + ↓** on a row or card. If the
+  list is sorted by another column, choose **Sort by Order to change the order** in ⋮ first.
+- **Turn off single letters:** press **?** and switch off **Single-letter keys**. This helps if you speak to your computer.
+  **Ctrl/⌘ + K** still opens Search. The choice is kept on this device.
+
+### With a screen reader
+
+- Each message is read once: a confirmation when the reader is free, an error at once.
+- The progress chart says its latest figures. **View as table** shows all of them.
+
+### On a tablet, a phone or an enlarged page
+
+- On a touch screen every button, tick box and value is large enough for a finger, also on a tablet held sideways.
+- When you enlarge the page a lot, the bars and the buttons of a form move with the page, so the fields have room.
+- Turn on **Reduce motion** on your device or in **Appearance**, and the page jumps instead of sliding.
+
+## Finding your way (V117)
+
+- **Search from any page:** press **Search** in the top bar, or Ctrl K (⌘ K on a Mac). Before you type, it shows the pages
+  you opened last. They are kept in this tab only, and are gone when you log out.
+- **Use your own words:** "calendar" finds the Timeline, "to do" finds Tasks, "password" finds Security. English and Khmer
+  words both work, whatever language is on. If nothing fits, press **Show all pages**.
+- **Do something from Search:** type "log out", "customise" or "blocked".
+- **What waits for you:** a folded group of the menu still shows its links that have a number, such as **Obstacles 1**. They
+  change when you go to another page. You can switch each number off.
+- **Customise the menu:** press **Customise** at the end of the menu. **Pinned** puts your pins in order with the arrows,
+  **Groups and links** hides or pins, and **Numbers** switches the numbers on and off. Your phone's menu shows the same.
+- **Shortcuts:** `g` then `y` opens Today, `g` then `p` Who can help, `g` then `r` the Weekly Review. `n` on Today adds a task,
+  and on Who can help a person or resource. Press `?` for the whole list.
+- Your partners and Export are no longer in the top bar. Find them under **Who can help**, and **Import / Export** in the
+  account menu, or with Search.
+
+## When the connection is weak, and your reminders (V118)
+
+- **Nothing is saved twice:** when you read "VMS could not be reached" or "No answer yet", press the button again. If the
+  first save did arrive, you still have one record. If you changed the text in between, VMS says so, and **Open it** shows
+  the record that was saved.
+- **Still saving…** means that VMS has not answered for 5 seconds. Wait, or go on when **Try again** appears.
+- **A yellow line at the top** says that VMS cannot be reached. It goes away by itself when VMS is back.
+- **Did my reminder arrive?** The first line of **Reminders** in your account settings says when the last one was sent and
+  where, or why it did not arrive. A device that stopped has **Turn on again**; press it on that device.
+- **Pause:** press **Pause for a week** on that card, or **Fewer or no reminders** at the foot of a message. Everything you had
+  on comes back by itself. **Start again now** ends the pause.
+- **Evening message:** it does not come when you have closed your day or answered the reflection.

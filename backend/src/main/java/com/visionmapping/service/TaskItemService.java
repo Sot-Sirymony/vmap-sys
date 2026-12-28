@@ -31,6 +31,7 @@ import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.service.support.ObstacleAnchorSync;
 import com.visionmapping.service.support.PermanentDeleteCascade;
 import com.visionmapping.service.support.ProgressCalculator;
+import com.visionmapping.service.support.SiblingPlaces;
 import com.visionmapping.service.support.TaskStatusHistory;
 import com.visionmapping.util.Pageables;
 import java.math.BigDecimal;
@@ -103,6 +104,14 @@ public class TaskItemService {
 
     /** CLAUDE.md Core Business Rule 4: the new record belongs to one step, which must be the caller's own. */
     public TaskItemResponse createTask(TaskItemRequest request) {
+        return createTask(request, false);
+    }
+
+    /**
+     * The same for a row of a workbook. {@code keepStepStatus}: the workbook says that the step is
+     * Completed, so an unfinished task under it does not open it again.
+     */
+    public TaskItemResponse createTask(TaskItemRequest request, boolean keepStepStatus) {
         AppUser user = lookup.currentUser();
         VisionStep step = lookup.step(request.stepId());
         TaskItem entity = TaskItem.builder()
@@ -129,8 +138,12 @@ public class TaskItemService {
         applyPlannedWeek(entity, request.plannedWeek());
         TaskItem saved = taskItemRepository.save(entity);
         statusHistory.record(saved, null);
-        progress.recalculateStep(step);
+        progress.recalculateStepAfterOpening(step, keepStepStatus || !isOpen(saved) ? 0 : 1);
         return mapper.toResponse(saved);
+    }
+
+    private static boolean isOpen(TaskItem task) {
+        return !task.isArchived() && task.getStatus() != WorkStatus.COMPLETED;
     }
 
     @Cacheable(CacheConfig.TASK_CACHE)
@@ -144,13 +157,19 @@ public class TaskItemService {
         BigDecimal progressBefore = entity.getProgressPercent();
         WorkStatus statusBefore = entity.getStatus();
         VisionStep oldStep = entity.getStep();
-        entity.update(new TaskItem.Details(lookup.step(request.stepId()), request.title(), request.description(),
+        VisionStep newStep = lookup.step(request.stepId());
+        // V115 (FR-115-04): under another step it goes to the end; read before it stands there itself.
+        Integer place = oldStep.getId().equals(newStep.getId()) ? entity.getSortOrder()
+                : Integer.valueOf(SiblingPlaces.endOfStep(taskItemRepository, newStep));
+        entity.update(new TaskItem.Details(newStep, request.title(), request.description(),
                 request.owner(), request.priority(), request.letterRank(), request.startDate(), request.dueDate(),
                 request.status(), progress.normalizeProgress(request.progressPercent()), request.estimatedHours(),
                 request.actualHours(), request.blockerReason(), request.nextAction(), request.energyDemand()), clock);
+        entity.setSortOrder(place);
         statusHistory.record(entity, statusBefore);
+        boolean arrived = statusBefore == WorkStatus.COMPLETED || !oldStep.getId().equals(entity.getStep().getId());
         progress.recalculateStep(oldStep);
-        progress.recalculateStep(entity.getStep());
+        progress.recalculateStepAfterOpening(entity.getStep(), arrived && isOpen(entity) ? 1 : 0);
         if (!oldStep.getId().equals(entity.getStep().getId())) {
             obstacleAnchorSync.afterTaskMoved(entity);
         }
@@ -175,7 +194,7 @@ public class TaskItemService {
         WorkStatus statusBefore = entity.getStatus();
         entity.changeStatus(status, progressPercent == null ? null : progress.normalizeProgress(progressPercent), clock);
         statusHistory.record(entity, statusBefore);
-        progress.recalculateStep(entity.getStep());
+        progress.recalculateStepAfterOpening(entity.getStep(), statusBefore == WorkStatus.COMPLETED && isOpen(entity) ? 1 : 0);
         logChange(entity, progressBefore, changeNoteFor(statusBefore, entity, changeNote));
         return mapper.toResponse(entity);
     }
@@ -243,7 +262,7 @@ public class TaskItemService {
             archiveCascade.archiveTask(original, null);
             saveLog(original, original.getProgressPercent(), note);
         }
-        progress.recalculateStep(step);
+        progress.recalculateStepAfterOpening(step, count);
         return new TaskSplitResponse(created.stream().map(mapper::toResponse).toList(), mapper.toResponse(original));
     }
 
@@ -335,6 +354,11 @@ public class TaskItemService {
         for (TaskItem task : rest) {
             task.setListOrder(position++);
         }
+    }
+
+    /** V115: only for undoing a move made through Claude. */
+    public void putBackPlace(Long id, @Nullable Integer place) {
+        lookup.task(id).setSortOrder(place);
     }
 
     public void archiveTask(Long id) {

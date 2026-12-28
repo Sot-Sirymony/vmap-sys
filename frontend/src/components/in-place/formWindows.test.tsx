@@ -80,13 +80,13 @@ describe('what opens over the page (V121)', { timeout: 30000 }, () => {
     const user = show();
     await user.click(screen.getByRole('button', { name: 'Add partner here' }));
     // The first opening loads the window and the page on demand, which can outlast the default second on a busy runner.
-    const form = await screen.findByRole('dialog', { name: 'Add partner' }, { timeout: 10000 });
+    const form = await screen.findByRole('dialog', { name: 'Add person' }, { timeout: 10000 });
     expect(currentLocation()).toBe('/today');
 
     await user.type(within(form).getByRole('textbox', { name: /^Name/ }), 'Dr Mentor');
-    await user.click(within(form).getByRole('button', { name: 'Add partner' }));
-    await waitFor(() => expect(partnerApi.createPartner).toHaveBeenCalledWith('token', expect.objectContaining({ relatedTaskId: 9 })));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add partner' })).not.toBeInTheDocument());
+    await user.click(within(form).getByRole('button', { name: 'Add person' }));
+    await waitFor(() => expect(partnerApi.createPartner).toHaveBeenCalledWith('token', expect.objectContaining({ relatedTaskId: 9 }), expect.any(String)));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add person' })).not.toBeInTheDocument());
 
     await user.click(await screen.findByRole('button', { name: 'Show' }));
     expect(currentLocation()).toBe('/today?open=5&openKind=partner');

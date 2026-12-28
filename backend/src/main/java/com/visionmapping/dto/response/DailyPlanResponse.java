@@ -43,7 +43,13 @@ public record DailyPlanResponse(
         // V81 (FR-81-22, D-81-3): this week's top three, chosen in last week's finished weekly review; empty without one.
         List<ReviewResponse.ReviewTopItemResponse> weekTopItems,
         // V108 (FR-108-07): the focus written in that same review, for this week; null without one.
-        String weekFocus
+        String weekFocus,
+        // V111 (FR-111-15, FR-111-16): the open work due on the date itself, with its hours.
+        DayHours dayHours,
+        // V111 (FR-111-14, FR-111-17): the same for each of the seven days after the date, for the strip and Pick a day.
+        List<DayHours> comingDays,
+        // V112 (FR-112-30): dreams that are paused, so Today can say so in one quiet line.
+        long pausedDreamCount
 ) {
 
     public DailyPlanResponse {
@@ -56,6 +62,7 @@ public record DailyPlanResponse(
         week = Copies.list(week);
         yesterdayFocus = Copies.list(yesterdayFocus);
         weekTopItems = Copies.list(weekTopItems);
+        comingDays = Copies.list(comingDays);
     }
 
     /** V55 (FR-55-03): the groups beyond Late, Due today and Done today, plus Focus's done count. */
@@ -79,8 +86,18 @@ public record DailyPlanResponse(
     public record Load(java.math.BigDecimal plannedHours, int unestimated, java.math.BigDecimal dailyHours) {
     }
 
-    /** V55 (FR-55-11): one day of the week strip: what was done, and whether the day was closed. */
-    public record WeekDay(LocalDate date, int done, boolean closed, List<ItemRef> items) {
+    /**
+     * V111 (FR-111-14 to FR-111-17): the open items due on one day, their estimated hours, how many have no estimate,
+     * and whether the person works on that day of the week.
+     */
+    public record DayHours(LocalDate date, int due, java.math.BigDecimal plannedHours, int unestimated, boolean workDay) {
+    }
+
+    /**
+     * V55 (FR-55-11): one day of the week strip: what was done, and whether the day was closed.
+     * V111 (FR-111-14): and, for a day after the plan's date, how many open items are due.
+     */
+    public record WeekDay(LocalDate date, int done, boolean closed, List<ItemRef> items, int due) {
 
         public WeekDay {
             items = Copies.list(items);
@@ -127,11 +144,18 @@ public record DailyPlanResponse(
             // V52 (FR-52-06): what Undo puts back after a tick.
             java.math.BigDecimal progressPercent,
             // V55: the row's extra facts; null on a done item.
-            Details details
+            Details details,
+            // V111 (FR-111-09): the week the person planned it for, or null, and whether that is the week of the date.
+            LocalDate plannedWeek,
+            boolean plannedThisWeek,
+            // V112 (FR-112-17): the goal, so Catch up can group late items.
+            Long goalId,
+            String goalTitle
     ) {
 
         public Item withDetails(Details next) {
-            return new Item(kind, id, code, title, owner, priority, dueDate, status, overdue, dreamId, dreamTitle, progressPercent, next);
+            return new Item(kind, id, code, title, owner, priority, dueDate, status, overdue, dreamId, dreamTitle, progressPercent, next,
+                    plannedWeek, plannedThisWeek, goalId, goalTitle);
         }
     }
 }

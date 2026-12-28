@@ -41,14 +41,16 @@ public class PublicReportController {
 
     private final ReportActionsService reports;
 
+    /** V110 (FR-110-16): the opening sentences and the rows in the language asked for; the report's own when none is. */
     @Operation(summary = "Open a shared report through its link")
     @GetMapping("/{token}")
-    public ResponseEntity<SharedReportResponse> view(@PathVariable @Size(max = 200) String token) {
+    public ResponseEntity<SharedReportResponse> view(@PathVariable @Size(max = 200) String token,
+                                                     @RequestParam(required = false) @Pattern(regexp = "en|km") String language) {
         return ResponseEntity.ok()
                 .header(ROBOTS, NO_INDEX)
                 .header(REFERRER_POLICY, NO_REFERRER)
                 .cacheControl(CacheControl.noStore())
-                .body(reports.publicView(token));
+                .body(reports.publicView(token, language));
     }
 
     @Operation(summary = "Download a shared report as a PDF")

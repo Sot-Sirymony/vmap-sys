@@ -4,7 +4,6 @@ import Typography from '@mui/material/Typography';
 import { CircleCheck, Circle } from 'lucide-react';
 import { surface } from '../../design/surface';
 import { tr } from '../../i18n/translate';
-import type { ReportFormat } from '../../api/reportApi';
 import { Button } from '../common/Button';
 import { ICON_SIZE } from '../../design/sizes';
 
@@ -32,40 +31,28 @@ function Step({ number, title, done, children }: Readonly<{ number: number; titl
   );
 }
 
-const FORMATS: { format: ReportFormat; label: string }[] = [
-  { format: 'pdf', label: 'PDF' },
-  { format: 'pptx', label: 'PowerPoint' },
-  { format: 'xlsx', label: 'Excel' },
-  { format: 'html', label: 'HTML' },
-];
-
 /**
  * V50 FR-50-09: Prepare a report, in four steps: 1 What it covers, 2 Your
  * words, 3 Check (Preview as reader), 4 Send. Each step says done or to do
- * in words (NFR-50-02). Steps go in any order, except that sending a file or
- * a link needs the report finalised first, as before (RM-FR-46).
+ * in words (NFR-50-02). Steps go in any order. V110 (FR-110-29): a file can
+ * be had as a draft copy, from the Share and download tab; a link and the
+ * coach need the report finalised first, as before (RM-FR-46).
  */
 export function PrepareReportPanel({
-  steps, coversText, isDraft, archived, busy, downloading, canShare, suggesting, onCoversConfirmed, onWrite, onSuggest, onPreview,
-  onFinalise, onDownload, onShareLink, onShareCoach, onHide,
+  steps, coversText, archived, busy, suggesting, onCoversConfirmed, onWrite, onSuggest, onPreview, onFinalise, onDraftCopy, onHide,
 }: Readonly<{
   steps: PrepareSteps;
   coversText: string;
-  isDraft: boolean;
   archived: boolean;
   busy: boolean;
-  downloading: ReportFormat | null;
-  /** False with the reason as text when links and coach sharing cannot be made. */
-  canShare: true | string;
   suggesting: boolean;
   onCoversConfirmed: () => void;
   onWrite: () => void;
   onSuggest?: () => void;
   onPreview: () => void;
   onFinalise: () => void;
-  onDownload: (format: ReportFormat) => void;
-  onShareLink: () => void;
-  onShareCoach: () => void;
+  /** Leads to the files, on the Share and download tab. */
+  onDraftCopy: () => void;
   onHide?: () => void;
 }>) {
   const done = stepsDone(steps);
@@ -82,16 +69,16 @@ export function PrepareReportPanel({
       <Box component="ol" sx={{ listStyle: 'none', m: 0, p: 0 }}>
         <Step number={1} title={tr('What it covers')} done={steps.covers}>
           <Typography variant="body2">{coversText}</Typography>
-          {!steps.covers && isDraft && (
+          {!steps.covers && (
             <Box><Button variant="secondary" onClick={onCoversConfirmed}>{tr('This is right')}</Button></Box>
           )}
-          {isDraft && <Typography variant="caption" color="text.secondary">{tr('To change it, use Change above the report.')}</Typography>}
+          <Typography variant="caption" color="text.secondary">{tr('To change it, use Change above the report.')}</Typography>
         </Step>
         <Step number={2} title={tr('Your words')} done={steps.words}>
           <Typography variant="body2">{tr('Say what went well, what is at risk and what you need. A short note is enough.')}</Typography>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-            <Button variant="secondary" onClick={onWrite}>{isDraft ? tr('Write your words') : tr('Read your words')}</Button>
-            {isDraft && onSuggest && (
+            <Button variant="secondary" onClick={onWrite}>{tr('Write your words')}</Button>
+            {onSuggest && (
               <Button variant="text" onClick={onSuggest} disabled={suggesting}>{suggesting ? tr('Suggesting…') : tr('Suggest a draft')}</Button>
             )}
           </Box>
@@ -101,24 +88,10 @@ export function PrepareReportPanel({
           <Box><Button variant="secondary" onClick={onPreview}>{tr('Preview as reader')}</Button></Box>
         </Step>
         <Step number={4} title={tr('Send')} done={steps.sent}>
-          {isDraft && (
-            <>
-              <Typography variant="body2">{tr('Finalise first: the figures are then fixed, so your reader sees what you checked.')}</Typography>
-              <Box><Button onClick={onFinalise} disabled={busy || archived}>{tr('Finalise and fix the figures')}</Button></Box>
-            </>
-          )}
-          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }} role="group" aria-label={tr('Download a file')}>
-            {FORMATS.map(({ format, label }) => (
-              <Button key={format} variant="secondary" disabled={busy || archived || downloading !== null} onClick={() => onDownload(format)}>
-                {downloading === format ? tr('Preparing…') : label}
-              </Button>
-            ))}
-          </Box>
-          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-            <Button variant="secondary" disabled={canShare !== true} onClick={onShareLink}>{tr('Share link')}</Button>
-            <Button variant="secondary" disabled={canShare !== true} onClick={onShareCoach}>{tr('Share with my coach')}</Button>
-          </Box>
-          {canShare !== true && <Typography variant="caption" color="text.secondary">{canShare}</Typography>}
+          <Typography variant="body2">{tr('Finalise first: the figures are then fixed, so your reader sees what you checked.')}</Typography>
+          <Box><Button onClick={onFinalise} disabled={busy || archived}>{tr('Finalise and fix the figures')}</Button></Box>
+          <Typography variant="body2">{tr('A share link and your coach need a final report. A file you can have now, marked DRAFT.')}</Typography>
+          <Box><Button variant="secondary" disabled={busy || archived} onClick={onDraftCopy}>{tr('Download a draft copy')}</Button></Box>
         </Step>
       </Box>
     </Box>

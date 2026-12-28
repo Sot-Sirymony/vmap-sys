@@ -1,7 +1,9 @@
 package com.visionmapping.service.reminder;
 
 import com.visionmapping.entity.enums.ReminderChannel;
+import com.visionmapping.entity.enums.ReminderReason;
 import com.visionmapping.entity.enums.ReminderSendState;
+import com.visionmapping.repository.PushDeviceRepository;
 import com.visionmapping.service.mail.ReminderMailer;
 import com.visionmapping.service.push.PushNotifier;
 import com.visionmapping.service.reminder.ReminderClaims.Claim;
@@ -25,6 +27,7 @@ public class ReminderRunner {
     private final ReminderComposer composer;
     private final ReminderMailer mailer;
     private final PushNotifier notifier;
+    private final PushDeviceRepository devices;
 
     /** Called by the job once per user, so one user's failure stays theirs. */
     public void remindIfDue(Long userId, Instant now) {
@@ -34,7 +37,7 @@ public class ReminderRunner {
             } catch (RuntimeException exception) {
                 // Broad on purpose: a morning message that cannot be written must not stop the evening one.
                 log.error("Could not send the {} reminder for user {}", claim.kind(), userId, exception);
-                claims.finish(claim.sendId(), ReminderSendState.FAILED);
+                claims.finish(claim.sendId(), ReminderSendState.FAILED, null);
             }
         }
     }
@@ -42,15 +45,23 @@ public class ReminderRunner {
     private void send(Claim claim) {
         if (claim.channel() == ReminderChannel.PUSH) {
             composer.note(claim).ifPresentOrElse(
-                    notice -> notifier.send(claim.userId(), notice, state -> claims.finish(claim.sendId(), state)),
-                    () -> claims.finish(claim.sendId(), ReminderSendState.SKIPPED));
+                    notice -> notifier.send(claim.userId(), notice, state -> claims.finish(claim.sendId(), state, deviceReason(claim.userId(), state))),
+                    () -> claims.finish(claim.sendId(), ReminderSendState.SKIPPED, ReminderReason.NOTHING_TO_SAY));
             return;
         }
         Optional<ReminderComposer.Delivery> delivery = composer.compose(claim);
         if (delivery.isEmpty()) {
-            claims.finish(claim.sendId(), ReminderSendState.SKIPPED);
+            claims.finish(claim.sendId(), ReminderSendState.SKIPPED, ReminderReason.NOTHING_TO_SAY);
             return;
         }
-        mailer.send(delivery.get().address(), delivery.get().mail(), state -> claims.finish(claim.sendId(), state));
+        mailer.send(delivery.get().address(), delivery.get().mail(), state -> claims.finish(claim.sendId(), state,
+                state == ReminderSendState.SKIPPED ? ReminderReason.NO_MAIL_SERVER : ReminderReason.MAIL_NOT_TAKEN));
+    }
+
+    private ReminderReason deviceReason(Long userId, ReminderSendState state) {
+        if (state == ReminderSendState.FAILED) {
+            return ReminderReason.DEVICE_NOT_REACHED;
+        }
+        return devices.existsByUser_IdAndStoppedAtIsNotNull(userId) ? ReminderReason.DEVICE_STOPPED : ReminderReason.NO_DEVICE;
     }
 }

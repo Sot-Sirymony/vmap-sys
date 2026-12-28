@@ -1,3 +1,4 @@
+import { monthWords } from '../components/reviews/reviewTime';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -115,7 +116,20 @@ describe('ReviewsHistoryPage (CLAUDE.md page 10, V81 FR-81-24)', { timeout: 3000
     const monthlyRow = screen.getAllByRole('row').find((tableRow) => within(tableRow).queryByText('Monthly')) as HTMLElement;
     await userEvent.click(within(monthlyRow).getByRole('button', { name: 'Review actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-    expect(await screen.findByRole('dialog', { name: 'Monthly review: 2026-10' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Monthly review: October 2026' })).toBeInTheDocument();
+  });
+
+  it('offers an unsaved daily review back after a reload (V110 AC-110-19)', async () => {
+    const view = renderPage(<ReviewsHistoryPage />);
+    await screen.findByText('A steady week', { selector: 'td, td *' });
+    await userEvent.type(field(await openNewReview(), /^Summary/), 'Finished the outline');
+    window.dispatchEvent(new Event('pagehide'));
+    view.unmount();
+    renderPage(<ReviewsHistoryPage />);
+    await screen.findByText('A steady week', { selector: 'td, td *' });
+    const dialog = await openNewReview();
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Restore what you typed' }));
+    expect(field(dialog, /^Summary/)).toHaveValue('Finished the outline');
   });
 
   it('saves a daily review without the diligence checkup', async () => {
@@ -131,7 +145,7 @@ describe('ReviewsHistoryPage (CLAUDE.md page 10, V81 FR-81-24)', { timeout: 3000
 
     await waitFor(() => expect(reviewApi.createReview).toHaveBeenCalledWith('token', expect.objectContaining({
       reviewType: 'DAILY', summary: 'Finished the outline', nextActions: 'Write the methods', gratitudeNote: 'My supervisor',
-    })));
+    }), expect.any(String)));
     expect(vi.mocked(reviewApi.createReview).mock.calls[0][1]).not.toHaveProperty('diligenceClearVision');
   });
 
@@ -154,7 +168,7 @@ describe('ReviewsHistoryPage (CLAUDE.md page 10, V81 FR-81-24)', { timeout: 3000
     await screen.findByText('A steady week', { selector: 'td, td *' });
     await userEvent.click(within(row('A steady week')).getByRole('button', { name: 'Review actions' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Weekly review: week of 2026-10-26' });
+    const dialog = await screen.findByRole('dialog', { name: 'Weekly review: Oct 26 – Nov 1, 2026' });
     await userEvent.click(await within(dialog).findByRole('button', { name: 'Next' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }));
     await userEvent.type(field(dialog, /What would you do differently/), 'Protect mornings');
@@ -267,7 +281,7 @@ describe('ReviewsHistoryPage (CLAUDE.md page 10, V81 FR-81-24)', { timeout: 3000
     await userEvent.click(screen.getByRole('button', { name: 'Start this review' }));
     // V81 (FR-81-17): a due monthly review opens the guided monthly review of this month, for its dream.
     const month = localToday().slice(0, 7);
-    const dialog = await screen.findByRole('dialog', { name: `Monthly review: ${month}` });
+    const dialog = await screen.findByRole('dialog', { name: `Monthly review: ${monthWords(month)}` });
     expect(await within(dialog).findByRole('heading', { name: 'Your dreams' })).toBeInTheDocument();
     for (let step = 0; step < 3; step += 1) {
       await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }));
@@ -275,6 +289,6 @@ describe('ReviewsHistoryPage (CLAUDE.md page 10, V81 FR-81-24)', { timeout: 3000
     await userEvent.click(within(dialog).getByRole('button', { name: 'Finish review' }));
     await waitFor(() => expect(reviewApi.createReview).toHaveBeenCalledWith('token', expect.objectContaining({
       reviewType: 'MONTHLY', draft: false, relatedDreamId: 2, relatedVisionAreaId: 2,
-    })));
+    }), expect.any(String)));
   });
 });

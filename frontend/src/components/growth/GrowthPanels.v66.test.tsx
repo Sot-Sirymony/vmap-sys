@@ -19,6 +19,7 @@ import { MonthlySummaryPanel } from './MonthlySummaryPanel';
 import { StepPathDialog } from './StepPathDialog';
 import { TopThreeScores } from './TopThreeScores';
 import { WeeklySummaryPanel } from './WeeklySummaryPanel';
+import { localDateIso } from '../../utils/localDate';
 
 vi.mock('../../api/growthApi');
 vi.mock('../../api/goalApi');
@@ -59,9 +60,8 @@ describe('WeeklySummaryPanel (GS-FR-30, V67 GW-FR-17)', () => {
       stepsWithoutBackup: [{ id: 1, title: 'Visit' }], gapsWithoutSource: [{ id: 2, title: 'Loan' }, { id: 3, title: 'Skill' }],
     }));
     const onWeekChange = vi.fn();
-    const onStartReview = vi.fn();
-    renderPage(<WeeklySummaryPanel token="token" onWeekChange={onWeekChange} onStartReview={onStartReview} />);
-    expect(await screen.findByText('Week of 2026-12-14 to 2026-12-20')).toBeInTheDocument();
+    renderPage(<WeeklySummaryPanel token="token" onWeekChange={onWeekChange} reviewAction={(start) => <button>{`Review ${start}`}</button>} />);
+    expect(await screen.findByText('Week of Dec 14 – 20, 2026')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'This week' })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('3 of 7')).toBeInTheDocument();
     expect(screen.getByText('Streak today: 4 days')).toBeInTheDocument();
@@ -84,15 +84,14 @@ describe('WeeklySummaryPanel (GS-FR-30, V67 GW-FR-17)', () => {
     expect(onWeekChange).toHaveBeenCalledWith('2026-12-07');
     await userEvent.click(screen.getByRole('button', { name: 'Next week' }));
     expect(onWeekChange).toHaveBeenCalledWith('2026-12-21');
-    await userEvent.click(screen.getByRole('button', { name: "Write this week's review" }));
-    expect(onStartReview).toHaveBeenCalledWith(expect.objectContaining({ weekStart: '2026-12-14' }));
+    expect(screen.getByRole('button', { name: 'Review 2026-12-14' })).toBeInTheDocument();
   });
 
   it('lists open conflicts oldest first with a link to each entry (GW-FR-10)', async () => {
     vi.mocked(growthApi.getWeeklySummary).mockResolvedValue(aWeek({
       openConflictList: [{ id: 12, person: 'Dara', entryDate: '2026-12-01', daysOpen: 16 }],
     }));
-    renderPage(<WeeklySummaryPanel token="token" onWeekChange={vi.fn()} onStartReview={vi.fn()} />);
+    renderPage(<WeeklySummaryPanel token="token" onWeekChange={vi.fn()} reviewAction={() => null} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Wisdom · 5' }));
     expect(screen.getByRole('link', { name: 'Dara' })).toHaveAttribute('href', '/relationship-log?entry=12');
     expect(screen.getByText(/16 days open/)).toBeInTheDocument();
@@ -102,7 +101,7 @@ describe('WeeklySummaryPanel (GS-FR-30, V67 GW-FR-17)', () => {
     vi.mocked(growthApi.getWeeklySummary).mockResolvedValueOnce(aWeek({
       sundayOpen: true, taskDiligencePercent: null, passionEnergy: null, stepsDonePercent: null, streak: 2, currentWeek: false, openConflictList: [],
     }));
-    const { unmount } = renderPage(<WeeklySummaryPanel token="token" weekStart="2026-12-14" onWeekChange={vi.fn()} onStartReview={vi.fn()} />);
+    const { unmount } = renderPage(<WeeklySummaryPanel token="token" weekStart="2026-12-14" onWeekChange={vi.fn()} reviewAction={() => null} />);
     expect(await screen.findByText('Not scored yet')).toBeInTheDocument();
     expect(screen.getByText('No steps planned')).toBeInTheDocument();
     expect(screen.getByText('Streak on Sunday: 2 days')).toBeInTheDocument();
@@ -114,15 +113,15 @@ describe('WeeklySummaryPanel (GS-FR-30, V67 GW-FR-17)', () => {
     expect(growthApi.getWeeklySummary).toHaveBeenCalledWith('token', '2026-12-14');
     unmount();
     vi.mocked(growthApi.getWeeklySummary).mockRejectedValueOnce(new Error('Down'));
-    renderPage(<WeeklySummaryPanel token="token" onWeekChange={vi.fn()} onStartReview={vi.fn()} />);
+    renderPage(<WeeklySummaryPanel token="token" onWeekChange={vi.fn()} reviewAction={() => null} />);
     expect(await screen.findByText('Down')).toBeInTheDocument();
   });
 
   it('hides the Wisdom group when the wisdom tools are hidden (GW-FR-15)', async () => {
     vi.mocked(growthApi.getGrowthSettings).mockResolvedValue({ hideWisdom: true });
     vi.mocked(growthApi.getWeeklySummary).mockResolvedValue(aWeek());
-    renderPage(<WeeklySummaryPanel token="hide-token" onWeekChange={vi.fn()} onStartReview={vi.fn()} />);
-    expect(await screen.findByText('Week of 2026-12-14 to 2026-12-20')).toBeInTheDocument();
+    renderPage(<WeeklySummaryPanel token="hide-token" onWeekChange={vi.fn()} reviewAction={() => null} />);
+    expect(await screen.findByText('Week of Dec 14 – 20, 2026')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Wisdom · 5' })).not.toBeInTheDocument());
   });
 });
@@ -137,34 +136,41 @@ describe('MonthlySummaryPanel (GS-FR-31)', () => {
 
   it('shows the month, retakes and goal updates, and moves between months', async () => {
     vi.mocked(growthApi.getMonthlySummary).mockResolvedValue(month);
-    const onStartReview = vi.fn();
-    renderPage(<MonthlySummaryPanel token="token" onStartReview={onStartReview} />);
-    expect(await screen.findByText('Month 2026-12')).toBeInTheDocument();
+    renderPage(<MonthlySummaryPanel token="token" reviewAction={(month) => <button>{`Review ${month}`}</button>} />);
+    expect(await screen.findByText('December 2026')).toBeInTheDocument();
     expect(screen.getByText('Complete Daily Log days: 12')).toBeInTheDocument();
     expect(screen.getByText('Task diligence: 80%')).toBeInTheDocument();
     expect(screen.getByText('Verses by life area: Career (3), No life area (1)')).toBeInTheDocument();
-    expect(screen.getByText('Find a building: COMPLETED, 100%')).toBeInTheDocument();
-    expect(screen.getByText('Raise money: IN_PROGRESS')).toBeInTheDocument();
+    expect(screen.getByText('Find a building: Completed, 100%')).toBeInTheDocument();
+    expect(screen.getByText('Raise money: In progress')).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Take it' }).map((link) => link.getAttribute('href'))).toEqual(['/profile-assessment', '/assessment']);
     await userEvent.click(screen.getByRole('button', { name: 'Previous month' }));
     await waitFor(() => expect(growthApi.getMonthlySummary).toHaveBeenLastCalledWith('token', '2026-11'));
-    await userEvent.click(screen.getByRole('button', { name: 'Next month' }));
-    await waitFor(() => expect(growthApi.getMonthlySummary).toHaveBeenLastCalledWith('token', '2027-01'));
-    await userEvent.click(screen.getByRole('button', { name: "Write this month's review" }));
-    expect(onStartReview).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Review 2026-12' })).toBeInTheDocument();
+  });
+
+  it('moves on to the present month and not past it (V110 FR-110-21)', async () => {
+    vi.mocked(growthApi.getMonthlySummary).mockResolvedValue({ ...month, month: '2020-01' });
+    const { unmount } = renderPage(<MonthlySummaryPanel token="token" reviewAction={() => null} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Next month' }));
+    await waitFor(() => expect(growthApi.getMonthlySummary).toHaveBeenLastCalledWith('token', '2020-02'));
+    unmount();
+    vi.mocked(growthApi.getMonthlySummary).mockResolvedValue({ ...month, month: localDateIso().slice(0, 7) });
+    renderPage(<MonthlySummaryPanel token="token" reviewAction={() => null} />);
+    expect(await screen.findByRole('button', { name: 'Next month' })).toBeDisabled();
   });
 
   it('shows an empty month and an error', async () => {
     vi.mocked(growthApi.getMonthlySummary).mockResolvedValueOnce({
       ...month, versesByLifeArea: [], taskDiligencePercent: null, goalUpdates: [], profileRetakeDue: false, chainRetakeDue: false,
     });
-    const { unmount } = renderPage(<MonthlySummaryPanel token="token" onStartReview={vi.fn()} />);
+    const { unmount } = renderPage(<MonthlySummaryPanel token="token" reviewAction={() => null} />);
     expect(await screen.findByText('Verses by life area: none yet')).toBeInTheDocument();
     expect(screen.getByText('Task diligence: Not scored yet')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Take it' })).not.toBeInTheDocument();
     unmount();
     vi.mocked(growthApi.getMonthlySummary).mockRejectedValueOnce(new Error('Down'));
-    renderPage(<MonthlySummaryPanel token="token" onStartReview={vi.fn()} />);
+    renderPage(<MonthlySummaryPanel token="token" reviewAction={() => null} />);
     expect(await screen.findByText('Down')).toBeInTheDocument();
   });
 });

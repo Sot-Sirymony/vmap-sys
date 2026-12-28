@@ -10,13 +10,18 @@ import com.visionmapping.dto.request.PartnerRequest;
 import com.visionmapping.dto.response.PagedResponse;
 import com.visionmapping.dto.response.PartnerResponse;
 import com.visionmapping.entity.AppUser;
+import com.visionmapping.entity.ObstacleHelper;
+import com.visionmapping.entity.enums.HelpFilter;
 import com.visionmapping.entity.Partner;
+import com.visionmapping.entity.enums.ObstacleType;
+import com.visionmapping.entity.enums.PartnerStage;
 import com.visionmapping.entity.enums.PartnerStatus;
 import com.visionmapping.entity.enums.PartnerSupportType;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.mapper.VisionMappingMapper;
 import com.visionmapping.repository.CommunicationMessageRepository;
 import com.visionmapping.repository.HelperRepository;
+import com.visionmapping.repository.ObstacleHelperRepository;
 import com.visionmapping.repository.ObstacleRepository;
 import com.visionmapping.repository.PartnerRepository;
 import com.visionmapping.service.support.ArchiveFilter;
@@ -24,6 +29,12 @@ import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.util.Pageables;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.Set;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
@@ -51,6 +62,7 @@ public class PartnerService {
     private final CommunicationMessageRepository communicationMessageRepository;
     private final HelperRepository helperRepository;
     private final Clock clock;
+    private final ObstacleHelperRepository obstacleHelperRepository;
 
     @Transactional(readOnly = true)
     public Page<PartnerResponse> listPartners(Pageable pageable, ArchiveFilter archiveFilter, String search) {
@@ -68,9 +80,14 @@ public class PartnerService {
             @Nullable String search,
             @Nullable PartnerSupportType supportType,
             @Nullable PartnerStatus status,
-            @Nullable Long dreamId) {
-        return PagedResponse.from(listPartners(Pageables.whitelist(pageable, PARTNER_SORTS), archiveFilter, search, supportType, status, dreamId),
-                Function.identity());
+            @Nullable Long dreamId,
+            @Nullable ObstacleType helpsWith,
+            @Nullable HelpFilter help,
+            @Nullable PartnerStage stage) {
+        Page<PartnerResponse> found = findPartners(Pageables.whitelist(pageable, PARTNER_SORTS), archiveFilter, search, supportType, status,
+                dreamId, helpsWith, help, stage);
+        Map<Long, List<PartnerResponse.OpenObstacle>> open = openObstaclesOf(found.getContent());
+        return PagedResponse.from(found, partner -> partner.toBuilder().openObstacles(open.getOrDefault(partner.id(), List.of())).build());
     }
 
     @Transactional(readOnly = true)
@@ -81,9 +98,45 @@ public class PartnerService {
             @Nullable PartnerSupportType supportType,
             @Nullable PartnerStatus status,
             @Nullable Long dreamId) {
+        return findPartners(pageable, archiveFilter, search, supportType, status, dreamId, null, null, null);
+    }
+
+    private Page<PartnerResponse> findPartners(
+            Pageable pageable,
+            ArchiveFilter archiveFilter,
+            @Nullable String search,
+            @Nullable PartnerSupportType supportType,
+            @Nullable PartnerStatus status,
+            @Nullable Long dreamId,
+            @Nullable ObstacleType helpsWith,
+            @Nullable HelpFilter help,
+            @Nullable PartnerStage stage) {
         return partnerRepository
-                .findFiltered(lookup.userId(), archiveFilter.includesArchived(), supportType, status, dreamId, likeTerm(search).orElse(null), pageable)
+                .findFiltered(lookup.userId(), archiveFilter.includesArchived(), supportType, status, dreamId,
+                        likeTerm(search).orElse(null), helpsWith,
+                        help == null ? null : help.status().orElse(null), help == HelpFilter.NOT_LINKED,
+                        stage == null, stage == null ? List.of(PartnerStatus.values()) : stage.statuses(), pageable)
                 .map(mapper::toResponse);
+    }
+
+    /**
+     * V109 (FR-109-18): the open obstacles of these people, one line each, what needs the user's move first
+     * (To ask, Asked, Helping, Done).
+     */
+    private Map<Long, List<PartnerResponse.OpenObstacle>> openObstaclesOf(List<PartnerResponse> partners) {
+        if (partners.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, Map<Long, PartnerResponse.OpenObstacle>> byPartner = new HashMap<>();
+        obstacleHelperRepository.findOpenOfPartners(partners.stream().map(PartnerResponse::id).toList()).stream()
+                .sorted(Comparator.comparing(ObstacleHelper::getHelpStatus)
+                        .thenComparing(link -> link.getObstacle().getId()))
+                .forEach(link -> byPartner
+                        .computeIfAbsent(link.getHelper().getPartner().getId(), id -> new LinkedHashMap<>())
+                        .putIfAbsent(link.getObstacle().getId(), new PartnerResponse.OpenObstacle(link.getObstacle().getId(),
+                                link.getObstacle().getTitle(), link.getHelpStatus(), link.getAskedOn())));
+        return byPartner.entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, entry -> List.copyOf(entry.getValue().values())));
     }
 
     public PartnerResponse createPartner(PartnerRequest request) {
@@ -230,7 +283,7 @@ public class PartnerService {
         }
         if (hasIntegrityFlag(entity) && isBlank(entity.getRiskOverrideNote())) {
             throw new BusinessRuleException(
-                    "This partner has one or more integrity concerns flagged. Record why you are proceeding anyway before moving them to Active.");
+                    "This person has one or more integrity concerns flagged. Record why you are proceeding anyway before moving them to Active.");
         }
         entity.setVettedAt(Instant.now(clock));
     }

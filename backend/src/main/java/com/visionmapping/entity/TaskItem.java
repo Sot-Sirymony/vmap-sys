@@ -200,6 +200,12 @@ public class TaskItem extends HideableEntity {
         stampStart(clock);
     }
 
+    /** V112 (FR-112-08): a move of dates, which touches nothing else. */
+    public void moveDates(LocalDate start, LocalDate due) {
+        startDate = start;
+        dueDate = due;
+    }
+
     /** A status-only change, such as a move on the Tasks board. */
     public void changeStatus(WorkStatus newStatus, Clock clock) {
         changeStatus(newStatus, null, clock);
@@ -350,5 +356,10 @@ public class TaskItem extends HideableEntity {
     @org.jspecify.annotations.Nullable
     public HideableEntity visibilityParent() {
         return getStep();
+    }
+
+    /** V112 (FR-112-30): under a paused dream. */
+    public boolean isResting() {
+        return getStep().isResting();
     }
 }

@@ -119,7 +119,7 @@ public class EmailSignInService {
         String device = AccountNotices.describe(userAgent);
         securityEvents.recordFor(user.getId(), SecurityEventType.EMAIL_SIGN_IN_REQUESTED, SecurityOutcome.SUCCESS,
                 "from " + device);
-        mailer.sendSignIn(user.getId(), user.getEmail(), link, code, LIFE.toMinutes(), now, user.getReminderTimeZone(),
+        mailer.sendSignIn(user.getId(), user.getEmail(), link, code, LIFE.toMinutes(), now, user.getTimeZone(),
                 device, khmer);
     }
 
@@ -207,7 +207,7 @@ public class EmailSignInService {
     /** FR-93-31: the first email sign-in from a browser this account has not used before sends a short notice. */
     private void noticeNewBrowser(AppUser user, @Nullable String browserId, @Nullable String userAgent, Instant now) {
         if (browserId == null || browserId.isBlank()) {
-            mailer.sendNewBrowser(user.getId(), user.getEmail(), now, user.getReminderTimeZone(),
+            mailer.sendNewBrowser(user.getId(), user.getEmail(), now, user.getTimeZone(),
                     AccountNotices.describe(userAgent), khmer(null, user));
             return;
         }
@@ -218,7 +218,7 @@ public class EmailSignInService {
             return;
         }
         browsers.save(EmailSignInBrowser.builder().userId(user.getId()).browserHash(hash).createdAt(now).lastUsedAt(now).build());
-        mailer.sendNewBrowser(user.getId(), user.getEmail(), now, user.getReminderTimeZone(),
+        mailer.sendNewBrowser(user.getId(), user.getEmail(), now, user.getTimeZone(),
                 AccountNotices.describe(userAgent), khmer(null, user));
     }
 

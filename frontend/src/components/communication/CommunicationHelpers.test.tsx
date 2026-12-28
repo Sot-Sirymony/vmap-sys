@@ -200,15 +200,15 @@ function AdaptForm() {
   );
 }
 
-describe('Adapt to this partner (V15 Phase 5)', () => {
+describe('Adapt to this person (V15 Phase 5)', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('shows the fixed style and motivator tips without AI (AH-FR-60)', async () => {
     vi.mocked(getAiStatus).mockResolvedValue(off);
     render(<AdaptForm />);
     await vi.waitFor(() => expect(getAiStatus).toHaveBeenCalled());
-    await userEvent.click(screen.getByRole('button', { name: 'Adapt to this partner' }));
-    const tips = screen.getByRole('list', { name: 'Tips for this partner' });
+    await userEvent.click(screen.getByRole('button', { name: 'Adapt to this person' }));
+    const tips = screen.getByRole('list', { name: 'Tips for this person' });
     expect(within(tips).getByText(/^You described them as a Planner: Bring the plan and the data/)).toBeInTheDocument();
     expect(within(tips).getByText('Say how their part will be seen and credited.')).toBeInTheDocument();
     expect(communicationHelp).not.toHaveBeenCalled();
@@ -220,7 +220,7 @@ describe('Adapt to this partner (V15 Phase 5)', () => {
       changes: [{ field: 'callToAction', value: 'Could we fix Tuesday 14 January?', reason: 'Planners like a date.' }] });
     render(<AdaptForm />);
     await vi.waitFor(() => expect(getAiStatus).toHaveBeenCalled());
-    await userEvent.click(screen.getByRole('button', { name: 'Adapt to this partner' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Adapt to this person' }));
     expect(communicationHelp).toHaveBeenCalledWith('token', 'en', expect.objectContaining({ mode: 'ADAPT' }));
     expect(await screen.findByRole('region', { name: 'Suggestion for Call to Action' })).toBeInTheDocument();
   });
@@ -233,10 +233,10 @@ describe('Communication list helpers (V15 Phase 3)', () => {
     vi.mocked(getAiStatus).mockResolvedValue(off);
     vi.mocked(getDraftPriority).mockResolvedValue([{ id: 1, subject: 'Data access', partnerName: 'Dr Lina', taskDueDate: '2026-11-20',
       taskBlocked: true, daysWaiting: 3, reason: null }]);
-    render(<DraftPriorityCard token="token" />);
+    render(<DraftPriorityCard token="token" />, { wrapper: MemoryRouter });
     await vi.waitFor(() => expect(getAiStatus).toHaveBeenCalled());
     await userEvent.click(screen.getByRole('button', { name: 'Which message should I send first?' }));
-    expect(await screen.findByText('Data access')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Data access' })).toHaveAttribute('href', '/communication?open=1');
     expect(screen.getByText(/its task is blocked/)).toBeInTheDocument();
   });
 
@@ -244,7 +244,7 @@ describe('Communication list helpers (V15 Phase 3)', () => {
     vi.mocked(getAiStatus).mockResolvedValue(ready);
     vi.mocked(communicationHelp).mockResolvedValue({ ...empty, mode: 'PRIORITISE', requestId: 6,
       ranking: [{ id: 1, subject: 'Data access', partnerName: null, taskDueDate: null, taskBlocked: false, daysWaiting: 9, reason: 'It has waited longest.' }] });
-    render(<DraftPriorityCard token="token" />);
+    render(<DraftPriorityCard token="token" />, { wrapper: MemoryRouter });
     await vi.waitFor(() => expect(getAiStatus).toHaveBeenCalled());
     await userEvent.click(screen.getByRole('button', { name: 'Which message should I send first?' }));
     expect(await screen.findByText('It has waited longest.')).toBeInTheDocument();

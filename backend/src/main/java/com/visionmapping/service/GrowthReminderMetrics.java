@@ -25,7 +25,9 @@ class GrowthReminderMetrics {
                    sum(actions_used) as used,
                    count(distinct case when actions_used > 0 then user_id end) as used_people,
                    count(distinct case when returned_at is not null then user_id end) as back_people,
-                   count(distinct case when kind = 'TURNED_OFF' then user_id end) as off_people
+                   count(distinct case when kind = 'TURNED_OFF' then user_id end) as off_people,
+                   count(distinct case when kind = 'LESS' then user_id end) as less_people,
+                   count(distinct case when kind = 'PAUSED' then user_id end) as paused_people
               from reminder_sends where reminder_day between ? and ?
              group by channel order by channel
             """;
@@ -38,7 +40,8 @@ class GrowthReminderMetrics {
             LocalDate start = week;
             weeks.addAll(jdbc.query(WEEK_SQL, (row, index) -> new ReminderWeek(start, row.getString("channel"),
                     figure(row.getInt("sent"), row.getInt("sent_people")), figure(row.getInt("used"), row.getInt("used_people")),
-                    figure(row.getInt("back_people"), row.getInt("back_people")), figure(row.getInt("off_people"), row.getInt("off_people"))),
+                    figure(row.getInt("back_people"), row.getInt("back_people")), figure(row.getInt("off_people"), row.getInt("off_people")),
+                    figure(row.getInt("less_people"), row.getInt("less_people")), figure(row.getInt("paused_people"), row.getInt("paused_people"))),
                     start, start.plusDays(6)));
         }
         return weeks;

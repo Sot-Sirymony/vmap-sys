@@ -18,20 +18,18 @@ import org.jspecify.annotations.Nullable;
  * <ol>
  *   <li>No helper yet: Find help.</li>
  *   <li>Its task or step is finished: Close.</li>
- *   <li>A helper Asked 7 or more days ago (the V48 follow-up rule, Q-48-3): Follow up.</li>
+ *   <li>Someone is still Asked although their message was answered: Write down the answer (V106).</li>
+ *   <li>A request on it is due (V106, {@link WaitingRequests}): Follow up.</li>
  *   <li>A helper still To ask: Ask for help.</li>
  *   <li>A helper Asked or Helping: Waiting.</li>
- *   <li>Every helper Done: Close.</li>
+ *   <li>Every helper Done: Close. Only people who cannot help: Find help.</li>
  * </ol>
  *
  * A Resolved, Accepted or archived obstacle has no next step.
  */
 public final class ObstacleNextStep {
 
-    /** Q-48-3, FR-80-17: an Asked helper is followed up after this many days. */
-    public static final int FOLLOW_UP_DAYS = 7;
-
-    public enum Kind { FIND_HELP, ASK, WAITING, FOLLOW_UP, CLOSE }
+    public enum Kind { FIND_HELP, ASK, WAITING, FOLLOW_UP, WRITE_ANSWER, CLOSE }
 
     /** The step and the helper it is about, when there is one. */
     public record Step(Kind kind, @Nullable Long helperId) {
@@ -40,8 +38,9 @@ public final class ObstacleNextStep {
     private ObstacleNextStep() {
     }
 
+    /** {@code requests} are the ones on this obstacle, from {@link WaitingRequests}. */
     @Nullable
-    public static Step of(Obstacle obstacle, LocalDate today) {
+    public static Step of(Obstacle obstacle, LocalDate today, List<WaitingRequests.Request> requests) {
         if (obstacle.isArchived() || obstacle.getStatus() == ObstacleStatus.RESOLVED || obstacle.getStatus() == ObstacleStatus.ACCEPTED) {
             return null;
         }
@@ -52,10 +51,11 @@ public final class ObstacleNextStep {
         if (anchorFinished(obstacle)) {
             return new Step(Kind.CLOSE, null);
         }
-        LocalDate askedBy = today.minusDays(FOLLOW_UP_DAYS);
-        Optional<ObstacleHelper> due = links.stream()
-                .filter(link -> link.getHelpStatus() == HelpStatus.ASKED && link.getAskedOn() != null && !link.getAskedOn().isAfter(askedBy))
-                .findFirst();
+        Optional<ObstacleHelper> answered = first(links, requests, request -> !request.waiting());
+        if (answered.isPresent()) {
+            return new Step(Kind.WRITE_ANSWER, answered.get().getHelper().getId());
+        }
+        Optional<ObstacleHelper> due = first(links, requests, request -> request.isDue(today));
         if (due.isPresent()) {
             return new Step(Kind.FOLLOW_UP, due.get().getHelper().getId());
         }
@@ -66,7 +66,20 @@ public final class ObstacleNextStep {
         Optional<ObstacleHelper> waiting = links.stream()
                 .filter(link -> link.getHelpStatus() == HelpStatus.ASKED || link.getHelpStatus() == HelpStatus.HELPING)
                 .findFirst();
-        return waiting.map(link -> new Step(Kind.WAITING, link.getHelper().getId())).orElseGet(() -> new Step(Kind.CLOSE, null));
+        if (waiting.isPresent()) {
+            return new Step(Kind.WAITING, waiting.get().getHelper().getId());
+        }
+        boolean helped = links.stream().anyMatch(link -> link.getHelpStatus() == HelpStatus.DONE);
+        return new Step(helped ? Kind.CLOSE : Kind.FIND_HELP, null);
+    }
+
+    /** The first person still Asked whose request matches. */
+    private static Optional<ObstacleHelper> first(List<ObstacleHelper> links, List<WaitingRequests.Request> requests,
+            java.util.function.Predicate<WaitingRequests.Request> matches) {
+        return links.stream()
+                .filter(link -> link.getHelpStatus() == HelpStatus.ASKED)
+                .filter(link -> requests.stream().anyMatch(request -> request.link() == link && matches.test(request)))
+                .findFirst();
     }
 
     private static boolean anchorFinished(Obstacle obstacle) {

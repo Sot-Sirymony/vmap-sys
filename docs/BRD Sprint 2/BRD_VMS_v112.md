@@ -23,7 +23,7 @@
 > written together with this one. V111 (your day and your week) and V115 (the plan as one map) leave dates to V112.
 > V112 needs none of them; see section 9.
 >
-> **Document ID:** BRD_VMS_v112 · **Status:** Only FR-112-01 to FR-112-03 (Catch up) are built. Decisions
+> **Document ID:** BRD_VMS_v112 · **Status:** Only FR-112-01 to FR-112-03 (Catch up), FR-112-05 and FR-112-06 (Undo and typed dates) and the year check of FR-112-07 are built. Decisions
 > D-112-1 to D-112-5 are **answered: option A for each** (25 Dec 2026); building is not approved · **Date:** 25 Dec 2026
 
 ---

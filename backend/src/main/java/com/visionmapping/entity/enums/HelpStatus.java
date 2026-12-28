@@ -7,7 +7,9 @@ public enum HelpStatus {
     TO_ASK,
     ASKED,
     HELPING,
-    DONE;
+    DONE,
+    /** V106 (D-106-3): they cannot help with this obstacle; the name stays, so they are not asked again. */
+    CANNOT_HELP;
 
     /** Accepts "To Ask", "to-ask" or "TO_ASK"; an empty value becomes null. */
     @JsonCreator(mode = JsonCreator.Mode.DELEGATING)

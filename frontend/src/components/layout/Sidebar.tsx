@@ -1,5 +1,6 @@
 import { useRef, useState, type MouseEvent } from 'react';
-import { ChevronsLeft, ChevronsRight, ChevronsUpDown, LogOut } from 'lucide-react';
+import { ChevronsUpDown, LogOut } from 'lucide-react';
+import { flushSync } from 'react-dom';
 import { NavLink, useLocation, useNavigate } from 'react-router';
 import Drawer from '@mui/material/Drawer';
 import Toolbar from '@mui/material/Toolbar';
@@ -22,7 +23,7 @@ import { useInterfaceStyle } from '@/hooks/useInterfaceStyle';
 import { useI18n } from '@/i18n/I18nContext';
 import { useHideWisdom } from '../../hooks/useHideWisdom';
 import { useSidebarChoices } from '../../hooks/useSidebarChoices';
-import { signalFor, useNavAttention } from '../../hooks/useNavAttention';
+import { signalFor, useNavAttention, useNavAttentionAtPageChange } from '../../hooks/useNavAttention';
 import {
   DEFAULT_OPEN_GROUPS, accountMenuItems, activeNavTo, coachItem, groupIdFor, hiddenLinkCount, navGroupsFor, navPathname,
   type NavGroup, type NavItem,
@@ -69,10 +70,19 @@ function shortcutModifier() {
  */
 function SidebarSearch() {
   const { openPalette } = useCommandPalette();
+  const { mobileOpen, closeMobile } = useSidebarState();
+
+  // V117 (FR-117-03): the phone's menu closes first, and its focus goes back to the page, so that
+  // closing Search leads there too. In one step, so a phone still opens its keyboard.
+  function search() {
+    if (mobileOpen) flushSync(closeMobile);
+    openPalette();
+  }
+
   return (
     <Box sx={{ px: 1.5, pb: 1 }}>
       <ButtonBase
-        onClick={openPalette}
+        onClick={search}
         // WCAG 2.5.3: the accessible name is the visible word, so speech users
         // can say what they see. The shortcut is announced through
         // aria-keyshortcuts and the kbd is hidden from assistive tech.
@@ -158,7 +168,8 @@ function NavUser({ collapsed, modern, onCustomise }: { collapsed: boolean; moder
         onClick={handleOpen}
         // No aria-label: the visible name and email already name this button, and
         // a separate label must repeat all of that text anyway (WCAG 2.5.3).
-        aria-label={collapsed ? name : undefined}
+        // On the rail the initials are the visible text, so the name starts with them.
+        aria-label={collapsed ? `${initials(name)}, ${name}` : undefined}
         sx={{
           width: '100%',
           minHeight: 52,
@@ -329,6 +340,18 @@ function readFlag(key: string): boolean {
   }
 }
 
+/** V117 (FR-117-16): what waits in a group, in the words a screen reader hears: "1 blocking, Weekly Review due". */
+function useWaitingWords() {
+  const { t } = useI18n();
+  const { choices } = useSidebarChoices(null);
+  const attention = useNavAttention();
+  return (group: NavGroup) => group.items.flatMap((item) => {
+    const signal = signalFor(item.signal, attention, choices.signalsOff);
+    if (!signal) return [];
+    return item.signal === 'weeklyReview' || item.signal === 'monthlyReview' ? `${t(item.label)} ${signal.spoken}` : signal.spoken;
+  });
+}
+
 /** What both the open list and the rail need to know about the sidebar right now. */
 function useNavModel() {
   const location = useLocation();
@@ -351,6 +374,8 @@ function NavList({ onNavigate, classic, onCustomise }: { onNavigate: () => void;
   const { t } = useI18n();
   const { choices } = useSidebarChoices(null);
   const { groups, activeTo, currentGroup, pathname, hiddenCount } = useNavModel();
+  const attention = useNavAttentionAtPageChange();
+  const waitingWords = useWaitingWords();
   // V37 (D-37-2, BR-37-3): the current page's group is always open; the others
   // stay as the person left them, on this device only.
   const [openGroups, setOpenGroups] = useState<string[]>(readOpenGroups);
@@ -389,6 +414,9 @@ function NavList({ onNavigate, classic, onCustomise }: { onNavigate: () => void;
           const isCurrent = group.id === currentGroup;
           const open = group.flat || isCurrent || openGroups.includes(group.id);
           const listId = `nav-group-${group.id}`;
+          // V117 (FR-117-15, D-117-2): under a folded heading, the links where something waits stay.
+          const shown = open ? group.items : group.items.filter((item) => signalFor(item.signal, attention, choices.signalsOff));
+          const waiting = open ? [] : waitingWords(group);
           const heading = (
             <ButtonBase
               // The current page's group can't fold (BR-37-3); its heading still says it is open.
@@ -396,6 +424,7 @@ function NavList({ onNavigate, classic, onCustomise }: { onNavigate: () => void;
               aria-disabled={isCurrent || undefined}
               aria-expanded={open}
               aria-controls={listId}
+              aria-label={waiting.length > 0 ? [t(group.label), tr('folded'), ...waiting].join(', ') : undefined}
               sx={{
                 width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1,
                 pt: 2, pb: 0.5, px: 1.5, borderRadius: 'var(--radius-md)', fontFamily: 'inherit',
@@ -415,17 +444,17 @@ function NavList({ onNavigate, classic, onCustomise }: { onNavigate: () => void;
                 // FR-77-04: the framework's full name on the short heading.
                 ? <Tooltip describeChild title={t(group.fullLabel)} placement="right">{heading}</Tooltip>
                 : heading)}
-              {open && (
+              {shown.length > 0 && (
                 <List disablePadding id={listId}>
-                  {group.items.map((item) => (
+                  {shown.map((item) => (
                     <ListItem key={item.to} disablePadding sx={{ display: 'block', mb: '2px' }}>
                       <NavRow item={item} active={item.to === activeTo} collapsed={false} classic={classic} onNavigate={onNavigate} />
                     </ListItem>
                   ))}
                   {group.id === 'home' && (
-                    // V77 (FR-77-20, D-77-7): Ask the coach is a quiet row at the end of Home.
+                    // V77 (FR-77-20, D-77-7): the Assistant is a quiet row at the end of Home.
                     <ListItem disablePadding sx={{ display: 'block', mb: 0.25 }}>
-                      <NavRow item={coachItem} label={tr('Ask the coach')} active={pathname.startsWith(coachItem.to)} collapsed={false}
+                      <NavRow item={coachItem} active={pathname.startsWith(coachItem.to)} collapsed={false}
                         classic={classic} onNavigate={onNavigate} />
                     </ListItem>
                   )}
@@ -449,7 +478,7 @@ function NavList({ onNavigate, classic, onCustomise }: { onNavigate: () => void;
 
 /**
  * V77 (FR-77-24, FR-77-25, D-77-6): the collapsed rail. Home's links (and
- * pins) and Ask the coach keep their own icons; every other group is one icon
+ * pins) and the Assistant keep their own icons; every other group is one icon
  * that opens its links in a flyout. Escape closes it and returns focus.
  */
 function RailList({ onNavigate, classic }: { onNavigate: () => void; classic: boolean }) {
@@ -467,7 +496,7 @@ function RailList({ onNavigate, classic }: { onNavigate: () => void; classic: bo
               ))
             : <RailGroup group={group} current={group.id === currentGroup} activeTo={activeTo} classic={classic} onNavigate={onNavigate} />}
           {group.id === 'home' && (
-            <NavRow item={coachItem} label={tr('Ask the coach')} active={pathname.startsWith(coachItem.to)} collapsed classic={classic}
+            <NavRow item={coachItem} active={pathname.startsWith(coachItem.to)} collapsed classic={classic}
               onNavigate={onNavigate} />
           )}
         </li>
@@ -480,13 +509,11 @@ function RailGroup({ group, current, activeTo, classic, onNavigate }: {
   group: NavGroup; current: boolean; activeTo: string | null; classic: boolean; onNavigate: () => void;
 }) {
   const { t } = useI18n();
-  const { choices } = useSidebarChoices(null);
-  const attention = useNavAttention();
+  const waiting = useWaitingWords()(group);
   const anchor = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
   const name = t(group.fullLabel ?? group.label);
   const Icon = group.icon ?? group.items[0].icon;
-  const waiting = group.items.some((item) => signalFor(item.signal, attention, choices.signalsOff));
   const flyoutId = `rail-flyout-${group.id}`;
   return (
     <>
@@ -494,7 +521,7 @@ function RailGroup({ group, current, activeTo, classic, onNavigate }: {
         <ListItemButton
           ref={anchor}
           onClick={() => setOpen(true)}
-          aria-label={name}
+          aria-label={[name, ...waiting].join(', ')}
           aria-haspopup="true"
           aria-expanded={open}
           aria-controls={open ? flyoutId : undefined}
@@ -507,7 +534,7 @@ function RailGroup({ group, current, activeTo, classic, onNavigate }: {
           }}
         >
           <ListItemIcon sx={{ minWidth: 0, justifyContent: 'center', color: 'inherit' }}><Icon size={ICON_SIZE.nav} aria-hidden /></ListItemIcon>
-          {waiting && <SignalDot />}
+          {waiting.length > 0 && <SignalDot />}
         </ListItemButton>
       </Tooltip>
       <Popover
@@ -536,34 +563,13 @@ function RailGroup({ group, current, activeTo, classic, onNavigate }: {
   );
 }
 
-/** V126 (FR-126-06): full width or icon rail, apart from showing and hiding. Computer screens only. */
-function RailSwitch({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
-  const label = collapsed ? tr('Expand sidebar') : tr('Collapse to icons');
-  const Icon = collapsed ? ChevronsRight : ChevronsLeft;
-  const button = (
-    <ButtonBase onClick={onToggle} aria-label={collapsed ? label : undefined}
-      sx={{
-        width: '100%', minHeight: 32, mb: 0.5, px: 1.5, gap: 1.5, borderRadius: 'var(--radius-md)',
-        justifyContent: collapsed ? 'center' : 'flex-start', color: MUTED, fontFamily: 'inherit',
-        fontSize: 'var(--font-caption)', '&:hover': { bgcolor: 'action.hover' },
-        '@media (pointer: coarse)': { minHeight: 44 },
-      }}>
-      <Icon size={ICON_SIZE.control} aria-hidden />
-      {!collapsed && label}
-    </ButtonBase>
-  );
-  return collapsed ? <Tooltip title={label} placement="right">{button}</Tooltip> : button;
-}
-
-function SidebarContents({ collapsed, onNavigate, onToggleRail }: {
-  collapsed: boolean; onNavigate: () => void; onToggleRail?: () => void;
-}) {
+function SidebarContents({ collapsed, onNavigate }: { collapsed: boolean; onNavigate: () => void }) {
   // IS-FR-05: the navigation shape comes from the style's --style-nav-shape
   // token (pill for Modern and Liquid Glass, rect with an accent bar for
   // Classic), never from the style's name.
   const { navShape } = useInterfaceStyle();
   const modern = navShape !== 'rect';
-  const [customising, setCustomising] = useState(false);
+  const { setCustomising } = useSidebarState();
 
   return (
     <Box component="nav" aria-label={tr('Sidebar')} sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
@@ -578,10 +584,8 @@ function SidebarContents({ collapsed, onNavigate, onToggleRail }: {
       </Box>
       {/* The mock's line above the account card, in every style. */}
       <Box sx={{ p: 1, borderTop: '1px solid', borderColor: 'divider' }}>
-        {onToggleRail && <RailSwitch collapsed={collapsed} onToggle={onToggleRail} />}
         <NavUser collapsed={collapsed} modern={modern} onCustomise={() => setCustomising(true)} />
       </Box>
-      {customising && <CustomiseSidebarDialog onClose={() => setCustomising(false)} />}
     </Box>
   );
 }
@@ -598,7 +602,7 @@ const sidebarPaper = {
 } as const;
 
 export function Sidebar() {
-  const { open, hidden, mobileOpen, closeMobile, toggleRail } = useSidebarState();
+  const { open, mobileOpen, closeMobile, customising, setCustomising } = useSidebarState();
 
   return (
     <>
@@ -616,9 +620,8 @@ export function Sidebar() {
         <SidebarContents collapsed={false} onNavigate={closeMobile} />
       </Drawer>
 
-      {/* Desktop: full width or icon rail. V126 (FR-126-02, FR-126-04): hidden, it is not on
-          the page at all, so it takes no room and neither Tab nor a screen reader reaches it. */}
-      {!hidden && <Drawer
+      {/* Desktop: permanent rail, collapsible to icon-only width */}
+      <Drawer
         variant="permanent"
         slotProps={{ paper: { className: 'app-sidebar' } }}
         sx={{
@@ -643,8 +646,9 @@ export function Sidebar() {
           },
         }}
       >
-        <SidebarContents collapsed={!open} onNavigate={() => {}} onToggleRail={toggleRail} />
-      </Drawer>}
+        <SidebarContents collapsed={!open} onNavigate={() => {}} />
+      </Drawer>
+      {customising && <CustomiseSidebarDialog onClose={() => setCustomising(false)} />}
     </>
   );
 }

@@ -30,6 +30,7 @@ import com.visionmapping.service.support.ObstacleAnchorSync;
 import com.visionmapping.service.support.PermanentDeleteCascade;
 import com.visionmapping.service.support.PlanDates;
 import com.visionmapping.service.support.ProgressOverride;
+import com.visionmapping.service.support.SiblingPlaces;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -122,7 +123,12 @@ public class GoalService {
         Goal entity = lookup.goal(id);
         Long oldDreamId = entity.getDream().getId();
         entity.setStartDate(request.startDate());
-        entity.setDream(lookup.dream(request.dreamId()));
+        Dream dream = lookup.dream(request.dreamId());
+        if (!oldDreamId.equals(dream.getId())) {
+            // V115 (FR-115-04): under another dream it goes to the end.
+            entity.setSortOrder(SiblingPlaces.endOfDream(goalRepository, dream));
+        }
+        entity.setDream(dream);
         entity.setTitle(request.title());
         entity.setDescription(request.description());
         entity.setSuccessCriteria(request.successCriteria());
@@ -161,6 +167,11 @@ public class GoalService {
         entity.clearCustomProgress();
         progressCalculator.recalculateGoal(entity);
         return toResponse(entity);
+    }
+
+    /** For an import: the workbook says that the goal is Completed, whatever is still open under it. */
+    public void keepCompleted(Long id) {
+        lookup.goal(id).changeStatus(WorkStatus.COMPLETED);
     }
 
     public GoalResponse updateGoalStatus(Long id, WorkStatus status, ProgressOverride override) {
@@ -214,6 +225,11 @@ public class GoalService {
     public static final java.util.Comparator<Goal> BY_ORDER = java.util.Comparator
             .comparing((Goal goal) -> goal.getSortOrder() == null ? Integer.MAX_VALUE : goal.getSortOrder())
             .thenComparing(Goal::getId);
+
+    /** V115: only for undoing a move made through Claude. */
+    public void putBackPlace(Long id, @Nullable Integer place) {
+        lookup.goal(id).setSortOrder(place);
+    }
 
     public void archiveGoal(Long id) {
         archiveGoal(id, null);

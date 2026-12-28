@@ -60,7 +60,7 @@ public class StoryService {
     private final CommunicationMessageRepository messageRepository;
     private final ContactLogRepository contactLogRepository;
     private final FollowUpService followUpService;
-    private final Clock clock;
+    private final Clock personClock;
 
     /** The story of one record; {@code kind} is obstacle, helper, partner or message. */
     public StoryResponse story(String kind, Long id) {
@@ -166,7 +166,7 @@ public class StoryService {
     }
 
     private StoryObstacle obstacleRow(Obstacle obstacle) {
-        LocalDate closedOn = obstacle.getResolvedAt() == null ? null : LocalDate.ofInstant(obstacle.getResolvedAt(), clock.getZone());
+        LocalDate closedOn = obstacle.getResolvedAt() == null ? null : LocalDate.ofInstant(obstacle.getResolvedAt(), personClock.getZone());
         return new StoryObstacle(obstacle.getId(), obstacle.getTitle(), obstacle.getObstacleType(),
                 obstacle.getStatus(), closedOn, obstacle.getRootCause());
     }
@@ -198,9 +198,18 @@ public class StoryService {
                 contact.getOccurredOn(), contact.getSummary());
     }
 
+    @Nullable
+    private static Long obstacleOf(FollowUpResponse action) {
+        return switch (action.sourceType()) {
+            case OBSTACLE -> action.sourceId();
+            case OBSTACLE_HELPER -> action.parentId();
+            default -> null;
+        };
+    }
+
     private static StoryAction actionRow(FollowUpResponse action) {
         return new StoryAction(action.id(), action.sourceType(), action.sourceId(), action.sourceLabel(), action.kind(),
-                action.recordId(), action.title(), action.status(), action.date(), action.open(), action.createdAt());
+                action.recordId(), action.title(), action.status(), action.date(), action.open(), action.createdAt(), obstacleOf(action));
     }
 
     /** The records the story starts from, in the order they were found. */

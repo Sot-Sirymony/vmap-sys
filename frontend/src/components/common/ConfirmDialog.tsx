@@ -5,6 +5,7 @@ import DialogContentText from '@mui/material/DialogContentText';
 import DialogActions from '@mui/material/DialogActions';
 import { Button } from './Button';
 import { FormError } from './FormError';
+import { StillSaving } from './StillSaving';
 import { useDialogAction } from '../../hooks/useDialogAction';
 import { tr } from '../../i18n/translate';
 
@@ -28,9 +29,11 @@ type ConfirmDialogProps = {
   busyLabel?: string;
   /** V94 (FR-94-28): the confirm button after a failure; the same label when left out. */
   retryLabel?: string;
+  /** V113 (FR-113-26): for a question asked from the assistant's panel, which stands above dialogs. */
+  above?: boolean;
 };
 
-export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onClose, danger = false, cancelLabel, busyLabel, retryLabel }: ConfirmDialogProps) {
+export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onClose, danger = false, cancelLabel, busyLabel, retryLabel, above = false }: ConfirmDialogProps) {
   const action = useDialogAction({ keepsText: false });
   const { running, locked, slow, failure } = action;
 
@@ -51,15 +54,18 @@ export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onClose
     onClose();
   }
 
-  const readyLabel = failure && retryLabel ? retryLabel : confirmLabel;
+  // V118 (FR-118-15): without an answer in time, the button says what a second press does.
+  const again = retryLabel ?? (failure?.slow ? tr('Try again') : confirmLabel);
+  const readyLabel = failure ? again : confirmLabel;
   return (
-    <Dialog open onClose={locked ? undefined : close} maxWidth="xs" fullWidth>
+    <Dialog open onClose={locked ? undefined : close} maxWidth="xs" fullWidth sx={above ? { zIndex: (theme) => theme.zIndex.modal + 3 } : undefined}>
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>
         <DialogContentText>{message}</DialogContentText>
       </DialogContent>
       <div className="dialog-error"><FormError failure={failure} slow={slow} /></div>
       <DialogActions sx={{ px: 3, pb: 2 }}>
+        <StillSaving running={running} />
         <Button type="button" variant={danger ? 'danger' : 'primary'} busy={running} onClick={() => void confirm()}>
           {running ? busyLabel ?? tr('Working...') : readyLabel}
         </Button>

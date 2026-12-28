@@ -1,6 +1,7 @@
 package com.visionmapping.controller;
 
 import com.visionmapping.dto.response.ReminderLinkResponse;
+import com.visionmapping.entity.enums.ReminderChoice;
 import com.visionmapping.service.reminder.ReminderLinkService;
 import com.visionmapping.util.ClientIp;
 import com.visionmapping.web.ApiPaths;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -43,8 +45,10 @@ public class ReminderLinkController {
 
     @Operation(summary = "Do what a reminder's link offers, once")
     @PostMapping("/{token}")
-    public ResponseEntity<ReminderLinkResponse> press(@PathVariable @Size(max = 100) String token, HttpServletRequest http) {
-        return safe(HttpStatus.OK).body(links.press(token, ClientIp.of(http)));
+    public ResponseEntity<ReminderLinkResponse> press(@PathVariable @Size(max = 100) String token,
+            @RequestParam(defaultValue = "ALL") ReminderChoice choice,
+            @RequestParam(defaultValue = "false") boolean nextMonday, HttpServletRequest http) {
+        return safe(HttpStatus.OK).body(links.press(token, choice, ClientIp.of(http), nextMonday));
     }
 
     @Operation(summary = "Undo it, for at most ten minutes")

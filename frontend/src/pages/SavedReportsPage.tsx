@@ -5,11 +5,9 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
-import FormControl from '@mui/material/FormControl';
 import MuiLink from '@mui/material/Link';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
-import Select from '@mui/material/Select';
 import Typography from '@mui/material/Typography';
 import { ChevronDown, FileBarChart, Lock, PencilLine, TrendingUp } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
@@ -20,21 +18,25 @@ import { Button } from '../components/common/Button';
 import { DataTable, type DataTableColumn } from '../components/common/DataTable';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
-import { Input } from '../components/common/Input';
+import { optionsFromLabels } from '../components/common/FilterSelect';
+import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
-import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { useAuth } from '../context/AuthContext';
+import { useListAddress } from '../hooks/useListAddress';
 import { useStoredState } from '../hooks/useStoredState';
+import { isText, oneOf } from '../utils/listFilters';
+import { localDateIso } from '../utils/localDate';
 import { surface } from '../design/surface';
 import type { ReportSeries, SavedReport } from '../types/vision';
-import { PERIOD_LABELS, reportDate } from '../utils/managementReport';
+import { PERIOD_LABELS, reportDate, reportDay } from '../utils/managementReport';
 import { matchesShared, sharingText, type SharedFilter } from '../utils/reportSharing';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
 import { VisionMapTabs } from '../components/vision-map/VisionMapTabs';
 import { ICON_SIZE } from '../design/sizes';
 
-type StatusFilter = 'ALL' | 'DRAFT' | 'FINAL';
+const STATUS_LABELS: Record<SavedReport['status'], string> = { DRAFT: tr('In progress'), FINAL: tr('Final') };
+const SHARED_LABELS: Record<Exclude<SharedFilter, 'ANY'>, string> = { LINK: tr('By link'), COACH: tr('With my coach'), NONE: tr('Not shared') };
 
 /** V51 FR-51-02: the columns that can be added under Columns. */
 type OptionalColumn = 'code' | 'scope' | 'compared' | 'finalized';
@@ -98,7 +100,7 @@ function SeriesCard({ series, onTrend }: Readonly<{ series: ReportSeries; onTren
       <Typography variant="body2" color="text.secondary">{periodText(latest)}</Typography>
       <Typography variant="body2">{tr('Who can see it: {who}', { who: sharingText(latest.sharing) })}</Typography>
       <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
-        <Button variant={draft ? 'primary' : 'secondary'} onClick={() => navigate(`/vision-map/reports/${latest.id}${draft ? '?prepare=1' : ''}`)}
+        <Button variant="secondary" onClick={() => navigate(`/vision-map/reports/${latest.id}${draft ? '?prepare=1' : ''}`)}
           aria-label={draft ? tr('Continue {name}', { name: latest.name }) : tr('Open {name}', { name: latest.name })}>
           {draft ? tr('Continue') : tr('Open')}
         </Button>
@@ -125,11 +127,7 @@ export function SavedReportsPage() {
   const [reports, setReports] = useState<SavedReport[] | null>(null);
   const [series, setSeries] = useState<ReportSeries[]>([]);
   const [error, setError] = useState('');
-  const [showArchived, setShowArchived] = useState(false);
-  const [status, setStatus] = useState<StatusFilter>('ALL');
-  const [scope, setScope] = useState('ALL');
-  const [shared, setShared] = useState<SharedFilter>('ANY');
-  const [search, setSearch] = useState('');
+  const [showArchived, setShowArchived] = useStoredState('vms-show-archived-reports', false);
   const [extraColumns, setExtraColumns] = useStoredState<OptionalColumn[]>(COLUMNS_KEY, []);
   const [columnMenu, setColumnMenu] = useState<HTMLElement | null>(null);
   const [trendOf, setTrendOf] = useState<ReportSeries | null>(null);
@@ -154,15 +152,26 @@ export function SavedReportsPage() {
     return [...seen.entries()].sort((a, b) => a[1].localeCompare(b[1]));
   }, [reports]);
 
+  // V110 (FR-110-33): the search and the filters are in the address, so Back returns to the same list.
+  const list = useListAddress({
+    status: oneOf(STATUS_LABELS),
+    scope: reports === null ? isText : oneOf(scopes.map(([key]) => key)),
+    shared: oneOf(SHARED_LABELS),
+  });
+  const { search } = list;
+  const { status, scope, shared } = list.filters;
+
   const visible = useMemo(() => {
     const needle = search.trim().toLowerCase();
     return (reports ?? [])
-      .filter((report) => status === 'ALL' || report.status === status)
-      .filter((report) => scope === 'ALL' || scopeKey(report) === scope)
-      .filter((report) => matchesShared(report, shared))
+      .filter((report) => !status || report.status === status)
+      .filter((report) => !scope || scopeKey(report) === scope)
+      .filter((report) => matchesShared(report, (shared || 'ANY') as SharedFilter))
       .filter((report) => !needle || report.name.toLowerCase().includes(needle) || report.code.toLowerCase().includes(needle));
   }, [reports, status, scope, shared, search]);
-  const showRenameNote = new Date().toISOString().slice(0, 10) <= RENAME_NOTE_UNTIL
+  // V110 (D-110-6): one report on its own is a row of the list, not a series.
+  const trends = series.filter((entry) => entry.reports >= 2);
+  const showRenameNote = localDateIso() <= RENAME_NOTE_UNTIL
     && (reports ?? []).some((report) => report.status === 'DRAFT');
 
   const optional: Record<OptionalColumn, DataTableColumn<SavedReport>> = {
@@ -173,7 +182,7 @@ export function SavedReportsPage() {
       return source ? <Link to={`/vision-map/reports/${source.id}`}>{source.name}</Link> : '—';
     } },
     finalized: { key: 'finalized', label: tr('Finalised on'), sortValue: (row) => row.finalizedAt ?? '',
-      render: (row) => (row.finalizedAt ? reportDate(row.finalizedAt.slice(0, 10)) : '—') },
+      render: (row) => (row.finalizedAt ? reportDay(row.finalizedAt) : '—') },
   };
   const columns: DataTableColumn<SavedReport>[] = [
     { key: 'name', label: tr('Name'), sortValue: (row) => row.name,
@@ -187,7 +196,7 @@ export function SavedReportsPage() {
         </Box>
       ) },
     { key: 'shared', label: tr('Shared'), sortValue: (row) => sharingText(row.sharing), render: (row) => sharingText(row.sharing) },
-    { key: 'updated', label: tr('Last changed'), sortValue: (row) => row.updatedAt, render: (row) => reportDate(row.updatedAt.slice(0, 10)) },
+    { key: 'updated', label: tr('Last changed'), sortValue: (row) => row.updatedAt, render: (row) => reportDay(row.updatedAt) },
     ...OPTIONAL_COLUMNS.filter((column) => extraColumns.includes(column.key)).map((column) => optional[column.key]),
     { key: 'actions', label: tr('Action'), render: (row) => (row.status === 'DRAFT' && !row.archived ? (
       <Button variant="secondary" onClick={() => navigate(`/vision-map/reports/${row.id}?prepare=1`)}
@@ -223,17 +232,17 @@ export function SavedReportsPage() {
           {showRenameNote && (
             <Alert severity="info">{tr('Drafts are now called In progress. Nothing about them has changed.')}</Alert>
           )}
-          {series.length > 0 && (
+          {trends.length > 0 && (
             <Box component="section" aria-labelledby="report-series-title" sx={{ display: 'grid', gap: 1 }}>
               <Typography id="report-series-title" component="h2" variant="subtitle1" sx={{ fontWeight: 600 }}>
-                {tr('Series ({count})', { count: series.length })}
+                {tr('Series ({count})', { count: trends.length })}
               </Typography>
               <Typography variant="body2" color="text.secondary">
                 {tr('Reports on the same scope, one after another. Open the newest, or see the trend across final reports.')}
               </Typography>
               <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 1.5,
                 gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fill, minmax(280px, 1fr))' } }}>
-                {series.map((entry) => <SeriesCard key={entry.seriesId} series={entry} onTrend={() => setTrendOf(entry)} />)}
+                {trends.map((entry) => <SeriesCard key={entry.seriesId} series={entry} onTrend={() => setTrendOf(entry)} />)}
               </Box>
             </Box>
           )}
@@ -242,61 +251,33 @@ export function SavedReportsPage() {
               <Typography id="all-reports-title" component="h2" variant="subtitle1" sx={{ fontWeight: 600 }}>
                 {tr('All reports ({count})', { count: visible.length })}
               </Typography>
-              <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-                <Box sx={{ minWidth: 200, flex: '1 1 200px', maxWidth: 340 }}>
-                  <Input type="search" aria-label={tr('Search reports')} placeholder={tr('Search reports')} value={search}
-                    onChange={(event) => setSearch(event.target.value)} />
-                </Box>
-                <label>
-                  {tr('Status')}
-                  <FormControl size="small" sx={{ minWidth: 130, display: 'flex' }}>
-                    <Select SelectDisplayProps={{ 'aria-label': tr('Status') }} value={status}
-                      onChange={(event) => setStatus(event.target.value as StatusFilter)}>
-                      <MenuItem value="ALL">{tr('All')}</MenuItem>
-                      <MenuItem value="DRAFT">{tr('In progress')}</MenuItem>
-                      <MenuItem value="FINAL">{tr('Final')}</MenuItem>
-                    </Select>
-                  </FormControl>
-                </label>
-                <label>
-                  {tr('Report on')}
-                  <FormControl size="small" sx={{ minWidth: 150, maxWidth: 260, display: 'flex' }}>
-                    <Select SelectDisplayProps={{ 'aria-label': tr('Report on') }} value={scope} onChange={(event) => setScope(event.target.value)}>
-                      <MenuItem value="ALL">{tr('Any scope')}</MenuItem>
-                      {scopes.map(([key, label]) => <MenuItem key={key} value={key}>{label}</MenuItem>)}
-                    </Select>
-                  </FormControl>
-                </label>
-                <label>
-                  {tr('Shared')}
-                  <FormControl size="small" sx={{ minWidth: 140, display: 'flex' }}>
-                    <Select SelectDisplayProps={{ 'aria-label': tr('Shared') }} value={shared}
-                      onChange={(event) => setShared(event.target.value as SharedFilter)}>
-                      <MenuItem value="ANY">{tr('Any')}</MenuItem>
-                      <MenuItem value="LINK">{tr('By link')}</MenuItem>
-                      <MenuItem value="COACH">{tr('With my coach')}</MenuItem>
-                      <MenuItem value="NONE">{tr('Not shared')}</MenuItem>
-                    </Select>
-                  </FormControl>
-                </label>
-                <ShowArchivedToggle checked={showArchived} onToggle={() => setShowArchived((current) => !current)} />
-                <Button variant="text" onClick={(event) => setColumnMenu(event.currentTarget)} aria-haspopup="menu" aria-expanded={Boolean(columnMenu)}>
-                  {tr('Columns')}
-                  <ChevronDown size={ICON_SIZE.control} aria-hidden="true" style={{ marginLeft: 4 }} />
-                </Button>
-                <Menu anchorEl={columnMenu} open={Boolean(columnMenu)} onClose={() => setColumnMenu(null)}>
-                  {OPTIONAL_COLUMNS.map((column) => (
-                    <MenuItem key={column.key} role="menuitemcheckbox" aria-checked={extraColumns.includes(column.key)}
-                      onClick={() => toggleColumn(column.key)}>
-                      <span className="map-menu-check" aria-hidden="true">{extraColumns.includes(column.key) ? '✓' : ''}</span>
-                      {tr(column.label)}
-                    </MenuItem>
-                  ))}
-                </Menu>
-              </Box>
+              <ListToolbar list={list} entityLabel="reports" results={visible.length}
+                archived={{ shown: showArchived, toggle: () => setShowArchived(!showArchived) }}
+                filters={[
+                  { key: 'status', label: tr('Status'), kind: 'choice', options: optionsFromLabels(STATUS_LABELS) },
+                  { key: 'scope', label: tr('Report on'), kind: 'choice', options: scopes.map(([value, label]) => ({ value, label })) },
+                  { key: 'shared', label: tr('Shared'), kind: 'choice', options: optionsFromLabels(SHARED_LABELS) },
+                ]}
+                view={(
+                  <>
+                    <Button variant="text" onClick={(event) => setColumnMenu(event.currentTarget)} aria-haspopup="menu" aria-expanded={Boolean(columnMenu)}>
+                      {tr('Columns')}
+                      <ChevronDown size={ICON_SIZE.control} aria-hidden="true" style={{ marginLeft: 4 }} />
+                    </Button>
+                    <Menu anchorEl={columnMenu} open={Boolean(columnMenu)} onClose={() => setColumnMenu(null)}>
+                      {OPTIONAL_COLUMNS.map((column) => (
+                        <MenuItem key={column.key} role="menuitemcheckbox" aria-checked={extraColumns.includes(column.key)}
+                          onClick={() => toggleColumn(column.key)}>
+                          <span className="map-menu-check" aria-hidden="true">{extraColumns.includes(column.key) ? '✓' : ''}</span>
+                          {tr(column.label)}
+                        </MenuItem>
+                      ))}
+                    </Menu>
+                  </>
+                )} />
               {visible.length === 0 ? <Typography variant="body2">{tr('No reports match.')}</Typography> : (
                 <DataTable rows={visible} columns={columns} emptyMessage={tr('No reports match.')} defaultSortKey="updated"
-                  defaultSortDirection="desc" defaultRowsPerPage={25} />
+                  defaultSortDirection="desc" defaultRowsPerPage={25} address={list.table} />
               )}
             </CardContent>
           </Card>

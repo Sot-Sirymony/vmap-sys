@@ -23,7 +23,8 @@
 > each finding can be checked.
 >
 > **Document ID:** BRD_VMS_v110 · **Status:** Draft. Decisions D-110-1 to D-110-6 are
-> **answered: option A for each** (25 Dec 2026); building is not approved · **Date:** 24 Dec 2026,
+> **answered: option A for each** (25 Dec 2026). **Built** on 27 Dec 2026 at the product owner's request, all phases; Khmer
+> review and [UAT](../UAT_V110.md) to do. Where V108 had already built or changed a part, the changelog says so · **Date:** 24 Dec 2026,
 > updated 25 Dec 2026
 
 ---

@@ -79,6 +79,8 @@ public class SecurityConfig {
             // and single-use.
             "/auth/forgot-password",
             "/auth/reset-password",
+            // V114 (FR-114-20): says only whether the link still works.
+            "/auth/reset-password/check",
             // V23 (UM-FR-24): the invitation link is the only credential the person has yet.
             "/auth/invitation/check",
             "/auth/invitation/accept",
@@ -271,9 +273,12 @@ public class SecurityConfig {
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         // V20: "Verify it's you" codes travel in their own headers; without them here the
         // browser's preflight is refused (403) and every protected action fails cross-site.
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", StepUpService.HEADER, StepUpService.CONFIRM_HEADER));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", StepUpService.HEADER, StepUpService.CONFIRM_HEADER,
+                // V118 (FR-118-02): the number of a save.
+                SavedOnceAspect.HEADER));
         // V33: Location on a 201 (D-33-6), and the old-path notice (D-33-2).
-        configuration.setExposedHeaders(List.of("Authorization", "Location", "Deprecation", "Sunset"));
+        configuration.setExposedHeaders(List.of("Authorization", "Location", "Deprecation", "Sunset",
+                SavedOnceAspect.SAVED_AT, SavedOnceAspect.CHANGED));
         configuration.setAllowCredentials(false);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

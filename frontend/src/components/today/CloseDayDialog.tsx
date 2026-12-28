@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
@@ -20,6 +20,9 @@ import { Modal } from '../common/Modal';
 import { Loading } from '../common/Loading';
 import { SaveState, type SaveStatus } from '../common/SaveState';
 import { draftDailyReview, type DayRecord } from './todayModel';
+import { personNow } from '../../utils/localDate';
+import { useSaveNumber } from '../../hooks/useSaveNumber';
+import { failureText } from '../../utils/formErrors';
 
 type Answers = ReturnType<typeof draftDailyReview>;
 
@@ -51,7 +54,7 @@ function requestFrom(review: Review): ReviewRequest {
 }
 
 function nowOn(date: string) {
-  const now = new Date();
+  const now = personNow();
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${date}T${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 }
@@ -93,8 +96,12 @@ export function CloseDayDialog({ token, date, reviewId, day, onClose, onSaved }:
   const [errors, setErrors] = useState<Partial<Record<Part, string>>>({});
   const [savedReview, setSavedReview] = useState<Review | null>(null);
   const sheet = useMemo(() => (answers ? { answers, reflection, gratitude } : null), [answers, reflection, gratitude]);
-  const draft = useSessionDraft<Sheet | null>(`close-day:${date}`, sheet,
-    (sheet) => !sheet || (!sheet.gratitude.trim() && !sheet.reflection.lesson.trim() && !sheet.reflection.whatHappened.trim()));
+  // V111 (FR-111-27): what the sheet opened with, so every changed answer is kept, and only a changed one.
+  const drafted = useRef<Answers | null>(answers);
+  const loadedReflection = reflectionFrom(log);
+  const draft = useSessionDraft<Sheet | null>(`close-day:${date}`, sheet, (kept) => !kept || (!kept.gratitude.trim()
+    && sameReflection(kept.reflection, loadedReflection) && kept.reflection.applied === loadedReflection.applied
+    && drafted.current !== null && QUESTIONS.every(({ field }) => kept.answers[field] === drafted.current?.[field])));
 
   useEffect(() => {
     if (!reviewId) return;
@@ -102,15 +109,20 @@ export function CloseDayDialog({ token, date, reviewId, day, onClose, onSaved }:
       .then((review) => {
         setExisting(review);
         setSavedReview(review);
-        setAnswers({
+        const saved = {
           completedTasks: review.completedTasks ?? '',
           summary: review.summary ?? '',
           delayedTasks: review.delayedTasks ?? '',
           blockedTasks: review.blockedTasks ?? '',
           nextActions: review.nextActions ?? '',
-        });
+        };
+        drafted.current = saved;
+        setAnswers(saved);
       })
-      .catch(() => setAnswers(draftDailyReview(day)));
+      .catch(() => {
+        drafted.current = draftDailyReview(day);
+        setAnswers(drafted.current);
+      });
     // Loads once per open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, reviewId]);
@@ -129,6 +141,9 @@ export function CloseDayDialog({ token, date, reviewId, day, onClose, onSaved }:
   const showReflection = !hideWisdom && log !== null;
   const reflectionChanged = showReflection && reflection.applied !== null && !sameReflection(reflection, reflectionFrom(log));
   const tooLong = reflection.whatHappened.length > MAX_WHAT_HAPPENED;
+  const saveNumber = useSaveNumber();
+  // The same moment in every press, so a second one is not a changed form.
+  const [closedAt] = useState(() => nowOn(date));
   const saving = Object.values(status).includes('saving');
   const failed = (Object.keys(status) as Part[]).filter((part) => status[part] === 'error');
 
@@ -136,7 +151,7 @@ export function CloseDayDialog({ token, date, reviewId, day, onClose, onSaved }:
     setStatus((current) => ({ ...current, [part]: next }));
     setErrors((current) => ({ ...current, [part]: message }));
   };
-  const reason = (error: unknown) => (error instanceof Error ? tr(error.message) : tr('Unable to save this.'));
+  const reason = (error: unknown) => failureText(error, tr('Unable to save this.'));
 
   async function saveReview(): Promise<Review | null> {
     if (!answers) return null;
@@ -146,7 +161,7 @@ export function CloseDayDialog({ token, date, reviewId, day, onClose, onSaved }:
       const target = savedReview ?? existing;
       const saved = target
         ? await updateReview(token, target.id, { ...requestFrom(target), ...fields })
-        : await createReview(token, { reviewType: 'DAILY', reviewDate: nowOn(date), ...fields });
+        : await createReview(token, { reviewType: 'DAILY', reviewDate: closedAt, ...fields }, saveNumber.of('review'));
       setSavedReview(saved);
       mark('review', 'saved');
       return saved;
@@ -177,7 +192,8 @@ export function CloseDayDialog({ token, date, reviewId, day, onClose, onSaved }:
     if (!note) return true;
     mark('gratitude', 'saving');
     try {
-      await createGratitudeEntry(token, { category: 'OTHER', description: note });
+      await createGratitudeEntry(token, { category: 'OTHER', description: note }, saveNumber.of('gratitude'));
+      saveNumber.renew('gratitude');
       setGratitude('');
       mark('gratitude', 'saved');
       return true;

@@ -1,8 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import CardHeader from '@mui/material/CardHeader';
+import { useEffect, useState, type FormEvent } from 'react';
 import Checkbox from '@mui/material/Checkbox';
 import FormControl from '@mui/material/FormControl';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -10,22 +6,21 @@ import ListSubheader from '@mui/material/ListSubheader';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import { Plus } from 'lucide-react';
-import { archiveContactLog, createContactLog, listContactLogs } from '../../api/contactLogApi';
-import { useToast } from '../../context/ToastContext';
-import { formatDate } from '../../i18n/formatDate';
+import { answerRequest } from '../../api/answerApi';
+import { createContactLog } from '../../api/contactLogApi';
+import { listWaitingRequests } from '../../api/followUpsDueApi';
 import { tr } from '../../i18n/translate';
-import type { ContactChannel, ContactLog, Goal, Partner, VisionStep } from '../../types/vision';
+import type { ContactChannel, ContactLog, FollowUpDueRow, Goal, Partner, RequestAnswer, VisionStep } from '../../types/vision';
+import { addDays } from '../../utils/growthContent';
 import { localDateIso } from '../../utils/localDate';
 import { dateFromText } from '../../utils/dateFromText';
 import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
 import { Modal } from '../common/Modal';
-import { StatusBadge } from '../common/StatusBadge';
 import { Textarea } from '../common/Textarea';
 import { ICON_SIZE } from '../../design/sizes';
 import { toFailure, type FormFailure } from '../../utils/formErrors';
-import { PlaceLink } from '../in-place/PlaceLink';
 
 const CHANNELS: ContactChannel[] = ['CALL', 'MESSAGE', 'MEETING', 'EMAIL', 'OTHER'];
 
@@ -72,6 +67,15 @@ export function LogContactDialog({ token, partner, goals, steps, defaultStepId, 
   const [moveToContacted, setMoveToContacted] = useState(partner.status === 'TO_CONTACT');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<FormFailure | string>('');
+  // V106 (FR-106-08): the requests to this person that still wait; the talk may have answered one.
+  const [waiting, setWaiting] = useState<FollowUpDueRow[]>([]);
+  const [answers, setAnswers] = useState<Record<string, RequestAnswer | ''>>({});
+  useEffect(() => {
+    Promise.resolve().then(() => listWaitingRequests(token))
+      .then((rows) => setWaiting(rows.filter((row) => row.partnerId === partner.id)))
+      // The question is a help; logging the contact works without it.
+      .catch(() => setWaiting([]));
+  }, [token, partner.id]);
   const filled = points.filter((point) => point.text.trim());
   const needsStep = filled.some((point) => point.makeTask) && !stepId;
   const liveGoals = goals.filter((goal) => !goal.archived);
@@ -92,6 +96,13 @@ export function LogContactDialog({ token, partner, goals, steps, defaultStepId, 
         owner,
         moveToContacted,
       });
+      for (const row of waiting) {
+        const answer = answers[`${row.type}:${row.recordId}`];
+        if (!answer) continue;
+        const target = row.messageId ? { messageId: row.messageId } : { obstacleId: row.obstacleId!, helperId: row.helperId! };
+        // "Not now" asks again in two weeks; the date can be changed on the request.
+        await answerRequest(token, target, { answer, followUpDate: answer === 'NOT_NOW' ? addDays(localDateIso(), 14) : undefined });
+      }
       onSaved(saved, moveToContacted && partner.status === 'TO_CONTACT');
     } catch (caught) {
       setError(toFailure(caught, tr('Could not save. Please try again.')));
@@ -168,6 +179,24 @@ export function LogContactDialog({ token, partner, goals, steps, defaultStepId, 
             <span className="field-hint">{tr('A date in the point ("by Friday", "20 Dec") fills its due date. A point with no date is due in three days.')}</span>
           </label>
         )}
+        {waiting.map((row) => {
+          const key = `${row.type}:${row.recordId}`;
+          const question = tr('Did this answer your request about {title}?', { title: row.obstacleTitle || row.about || '' });
+          return (
+            <label className="field-full" key={key}>
+              {question}
+              <FormControl fullWidth size="small">
+                <Select SelectDisplayProps={{ 'aria-label': question }} displayEmpty value={answers[key] ?? ''}
+                  onChange={(event) => setAnswers((current) => ({ ...current, [key]: event.target.value as RequestAnswer | '' }))}>
+                  <MenuItem value="">{tr('No, still waiting')}</MenuItem>
+                  <MenuItem value="WILL_HELP">{tr('Yes: will help')}</MenuItem>
+                  <MenuItem value="NOT_NOW">{tr('Yes: not now, remind me in 2 weeks')}</MenuItem>
+                  <MenuItem value="CANNOT_HELP">{tr('Yes: cannot help')}</MenuItem>
+                </Select>
+              </FormControl>
+            </label>
+          );
+        })}
         {partner.status === 'TO_CONTACT' && (
           <FormControlLabel className="field-full"
             control={<Checkbox checked={moveToContacted} onChange={(event) => setMoveToContacted(event.target.checked)} />}
@@ -180,106 +209,5 @@ export function LogContactDialog({ token, partner, goals, steps, defaultStepId, 
         </div>
       </form>
     </Modal>
-  );
-}
-
-/** V44 (FR-23): the partner's contacts, newest first, with "Log contact". */
-export function ContactLogCard({ token, partner, goals, steps, defaultStepId, owner, readOnly = false, onChanged }: {
-  token: string;
-  partner: Partner;
-  goals: Goal[];
-  steps: VisionStep[];
-  defaultStepId: number | null;
-  owner: string;
-  readOnly?: boolean;
-  onChanged: () => void;
-}) {
-  const { showToast } = useToast();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [logs, setLogs] = useState<ContactLog[]>([]);
-  const [logging, setLogging] = useState(false);
-
-  const load = useCallback(async () => {
-    try {
-      setLogs(await listContactLogs(token, partner.id));
-    } catch {
-      setLogs([]);
-    }
-  }, [token, partner.id]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  // FR-32: "Log contact" from the flag after a follow-up opens ?log=1.
-  useEffect(() => {
-    if (searchParams.get('log') === '1' && !readOnly) {
-      setLogging(true);
-      const next = new URLSearchParams(searchParams);
-      next.delete('log');
-      setSearchParams(next, { replace: true });
-    }
-  }, [searchParams, setSearchParams, readOnly]);
-
-  return (
-    <Card>
-      <CardHeader
-        title={tr('Contacts')}
-        subheader={partner.lastContactOn ? tr('Last contact: {date}', { date: formatDate(new Date(`${partner.lastContactOn}T00:00:00`)) }) : tr('No contact logged yet')}
-        action={!readOnly && !partner.archived ? <Button type="button" variant="secondary" onClick={() => setLogging(true)}>{tr('Log contact')}</Button> : undefined}
-      />
-      <CardContent>
-        {logs.length === 0 ? (
-          <p className="record-empty">{tr('Log a call, message, meeting or email to keep what was agreed.')}</p>
-        ) : (
-          <ol className="contact-timeline">
-            {logs.map((log) => (
-              <li key={log.id} className="contact-timeline-item">
-                <div className="contact-timeline-head">
-                  <strong>{channelLabel(log.channel)}</strong>
-                  <time dateTime={log.occurredOn}>{formatDate(new Date(`${log.occurredOn}T00:00:00`))}</time>
-                  {!readOnly && (
-                    <Button type="button" variant="text" onClick={() => void archiveContactLog(token, log.id).then(load)}>{tr('Archive')}</Button>
-                  )}
-                </div>
-                {log.summary && <p className="contact-timeline-summary">{log.summary}</p>}
-                {log.points.length > 0 && (
-                  <ul className="contact-timeline-points">
-                    {log.points.map((point) => (
-                      <li key={point.id}>
-                        {point.text}
-                        {point.taskId ? (
-                          <> · <PlaceLink to={`/tasks/${point.taskId}`}>{point.taskTitle}</PlaceLink> {point.taskStatus && <StatusBadge status={point.taskStatus} />}</>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            ))}
-          </ol>
-        )}
-      </CardContent>
-      {logging && (
-        <LogContactDialog
-          token={token}
-          partner={partner}
-          goals={goals}
-          steps={steps}
-          defaultStepId={defaultStepId}
-          owner={owner}
-          onClose={() => setLogging(false)}
-          onSaved={(saved, moved) => {
-            setLogging(false);
-            const tasks = saved.points.filter((point) => point.taskId).length;
-            const logged = tasks > 0 ? tr('Contact logged; {count} task(s) added.', { count: tasks }) : tr('Contact logged.');
-            // V48 (FR-48-14): say when the partner's status changed with it.
-            showToast(moved ? `${logged} ${tr('{name} is now Contacted.', { name: partner.name })}` : logged);
-            void load();
-            onChanged();
-          }}
-        />
-      )}
-    </Card>
   );
 }

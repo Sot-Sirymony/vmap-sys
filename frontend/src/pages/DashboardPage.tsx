@@ -23,7 +23,7 @@ import { NeedsAttention } from '../components/dashboard/NeedsAttention';
 import { attentionLines, planFindings } from '../components/dashboard/planFindings';
 import { TopicFold } from '../components/dashboard/TopicFold';
 import { NextUpList, sortNextUp, type NextUpTask } from '../components/dashboard/NextUpList';
-import { localDateIso } from '../utils/localDate';
+import { localDateIso, personNow } from '../utils/localDate';
 import { followUpKey, useFollowUps } from '../hooks/useFollowUps';
 import { sourceSentence } from '../components/follow-ups/FollowUpSource';
 import { useNextActionPrompts } from '../context/NextActionPromptContext';
@@ -89,7 +89,7 @@ function isoDay(year: number, month1: number, day: number): string {
 // Calendar-aligned window for the two time-based figures. All bounds are
 // inclusive and computed from the browser's local date.
 function periodRange(period: DashboardPeriod): { from: string; to: string } {
-  const now = new Date();
+  const now = personNow();
   const year = now.getFullYear();
   const month = now.getMonth(); // 0-11
   if (period === 'year') {
@@ -105,7 +105,7 @@ function periodRange(period: DashboardPeriod): { from: string; to: string } {
 }
 
 /** "Good morning, Sokha" by the user's own clock (BRD 25 §3 header). */
-function greeting(fullName: string | undefined, now: Date = new Date()): string {
+function greeting(fullName: string | undefined, now: Date = personNow()): string {
   const name = fullName?.trim().split(/\s+/)[0];
   const hour = now.getHours();
   let text = tr('Good evening');
@@ -316,7 +316,7 @@ export function DashboardPage() {
     <div className="dash">
     <PageSection
       title={greeting(user?.fullName)}
-      subtitle={`${formatDate(new Date())} · ${tr('{n} tasks due this week', { n: formatNumber(summary?.tasksDueThisWeek ?? 0) })}`}
+      subtitle={`${formatDate(personNow())} · ${tr('{n} tasks due this week', { n: formatNumber(summary?.tasksDueThisWeek ?? 0) })}`}
       // V89 (FR-89-01, FR-89-02, D-89-6 A): on a phone, Filters and + sit beside the greeting; Start next task is in Next up.
       summary={isPhone ? phoneFilters.chip : undefined}
       titleActions={isPhone ? phoneFilters.button : undefined}

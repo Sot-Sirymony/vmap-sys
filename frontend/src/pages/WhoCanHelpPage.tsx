@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link as RouterLink, useNavigate } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import { JourneyActions } from '../components/support/JourneyHeader';
@@ -23,6 +23,15 @@ export function WhoCanHelpPage({ section }: Readonly<{ section: WhoSection }>) {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  // V117 (FR-117-25): the key n opens the same choice as Add.
+  useEffect(() => {
+    if (searchParams.get('create') !== 'who') return;
+    setAdding(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete('create');
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
   // V120 (FR-120-05): a new person makes the People list read again, without rebuilding it.
   const [version, setVersion] = useState(0);
 
@@ -51,6 +60,10 @@ export function WhoCanHelpPage({ section }: Readonly<{ section: WhoSection }>) {
             } else {
               navigate('/partners');
             }
+          }}
+          onOpenPerson={(partner) => {
+            setAdding(false);
+            navigate(`/partners/${partner.id}`);
           }}
           onMoreDetails={(name) => {
             setAdding(false);

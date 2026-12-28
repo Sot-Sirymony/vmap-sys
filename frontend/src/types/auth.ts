@@ -56,6 +56,8 @@ export type AuthResponse = {
   role: string;
   /** V23 (UM-FR-05): the role's permission keys. Optional for responses that predate V23. */
   permissions?: string[];
+  /** V114 (FR-114-04): the language of the account; null when none was saved. Undefined from an older server. */
+  language?: string | null;
   /**
    * FR-39.6: the saved appearance travels with the session, so the first paint
    * after signing in is already the user's own theme rather than the default
@@ -63,8 +65,10 @@ export type AuthResponse = {
    * backend that predates FR-39.
    */
   appearance?: AppearancePreferences;
-  /** V126 (FR-126-12): the sidebar is hidden. Optional for a server that predates V126. */
+  /** V126 (FR-126-12): the sidebar shows as icons only. Left out while never chosen. */
   sidebarHidden?: boolean;
+  /** V111 (FR-111-01): the zone that decides the person's day. Left out while none is saved. */
+  timeZone?: string;
   /**
    * V10 (SEC-07-04): `token` above is a short-lived access token, kept in
    * memory only. The refresh token renews it and is the one value kept in

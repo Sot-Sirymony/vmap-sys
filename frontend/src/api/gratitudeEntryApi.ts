@@ -1,16 +1,13 @@
 import { apiClient, fetchAllPages } from './apiClient';
+import { createOnce } from './createOnce';
 import type { GratitudeEntry, GratitudeEntryRequest } from '../types/vision';
 
 export function listGratitudeEntries(token: string, includeArchived = false) {
   return fetchAllPages<GratitudeEntry>(`/gratitude-entries?includeArchived=${includeArchived}`, token);
 }
 
-export function createGratitudeEntry(token: string, request: GratitudeEntryRequest) {
-  return apiClient<GratitudeEntry>('/gratitude-entries', {
-    method: 'POST',
-    token,
-    body: JSON.stringify(request),
-  });
+export function createGratitudeEntry(token: string, request: GratitudeEntryRequest, saveNumber?: string) {
+  return createOnce<GratitudeEntry>('/gratitude-entries', token, request, saveNumber);
 }
 
 export function updateGratitudeEntry(token: string, id: number, request: GratitudeEntryRequest) {

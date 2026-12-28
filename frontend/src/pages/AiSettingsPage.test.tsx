@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAiSettings, saveAiApiKey, updateAiSettings } from '../api/aiSettingsApi';
@@ -44,7 +45,7 @@ describe('AiSettingsPage (AI-FR-24)', () => {
 
   it('turns away someone who is not an admin without loading anything', () => {
     role = 'USER';
-    render(<AiSettingsPage />);
+    render(<MemoryRouter><AiSettingsPage /></MemoryRouter>);
     expect(screen.getByText('Only an administrator can change AI settings.')).toBeInTheDocument();
     expect(getAiSettings).not.toHaveBeenCalled();
   });
@@ -52,7 +53,7 @@ describe('AiSettingsPage (AI-FR-24)', () => {
   it('saves a key, clears the field and shows only the last four characters', async () => {
     vi.mocked(getAiSettings).mockResolvedValue(base);
     vi.mocked(saveAiApiKey).mockResolvedValue({ ...base, keySource: 'DATABASE', apiKeyLast4: 'wxyz' });
-    render(<AiSettingsPage />);
+    render(<MemoryRouter><AiSettingsPage /></MemoryRouter>);
 
     const field = await screen.findByLabelText('New API key');
     expect(field).toHaveAttribute('type', 'password');
@@ -70,7 +71,7 @@ describe('AiSettingsPage (AI-FR-24)', () => {
     vi.mocked(saveAiApiKey)
       .mockRejectedValueOnce(new ApiError("Verify it's you to continue.", 403, 'STEP_UP_REQUIRED', undefined, 'ADMIN_AI_KEY'))
       .mockResolvedValueOnce({ ...base, keySource: 'DATABASE', apiKeyLast4: 'new2' });
-    render(<AiSettingsPage />);
+    render(<MemoryRouter><AiSettingsPage /></MemoryRouter>);
 
     await userEvent.type(await screen.findByLabelText('New API key'), 'sk-ant-api03-abcdefghijklmnopnew2');
     await userEvent.click(screen.getByRole('button', { name: 'Replace key' }));
@@ -83,7 +84,7 @@ describe('AiSettingsPage (AI-FR-24)', () => {
   it('saves extra owner roles with the other settings (V31 DC-FR-66)', async () => {
     vi.mocked(getAiSettings).mockResolvedValue({ ...base, ownerRoles: 'Translator' });
     vi.mocked(updateAiSettings).mockResolvedValue({ ...base, ownerRoles: 'Translator\nEnumerator' });
-    render(<AiSettingsPage />);
+    render(<MemoryRouter><AiSettingsPage /></MemoryRouter>);
 
     const roles = await screen.findByRole('textbox', { name: 'Extra owner roles (optional)' });
     expect(roles).toHaveValue('Translator');
@@ -95,7 +96,7 @@ describe('AiSettingsPage (AI-FR-24)', () => {
   it('saves the AI requests per Build my plan session (PB-NFR-03)', async () => {
     vi.mocked(getAiSettings).mockResolvedValue({ ...base, planSessionLimit: 15 });
     vi.mocked(updateAiSettings).mockResolvedValue({ ...base, planSessionLimit: 30 });
-    render(<AiSettingsPage />);
+    render(<MemoryRouter><AiSettingsPage /></MemoryRouter>);
 
     const field = await screen.findByRole('spinbutton', { name: 'AI requests per Build my plan session' });
     expect(field).toHaveValue(15);

@@ -9,7 +9,7 @@ import { Link as RouterLink } from 'react-router';
 import { listCoachSharedReports } from '../../api/cohortApi';
 import { tr } from '../../i18n/translate';
 import type { CoachSharedReportSummary } from '../../types/vision';
-import { reportDate } from '../../utils/managementReport';
+import { reportDay } from '../../utils/managementReport';
 import { ErrorMessage } from '../common/ErrorMessage';
 import type { ReportPart } from '../coaching/participant/types';
 
@@ -60,8 +60,8 @@ export function CoachSharedReportsCard({ token, userId, onPart, linkState }: Rea
                 </Link>
                 <Typography variant="caption" color="text.secondary" component="p">
                   {[report.scopeLabel ?? tr('All dreams'),
-                    report.finalizedAt ? tr('Final · figures fixed on {date}', { date: reportDate(report.finalizedAt.slice(0, 10)) }) : '',
-                    tr('shared {date}', { date: reportDate(report.sharedAt.slice(0, 10)) })].filter(Boolean).join(' · ')}
+                    report.finalizedAt ? tr('Final · figures fixed on {date}', { date: reportDay(report.finalizedAt) }) : '',
+                    tr('shared {date}', { date: reportDay(report.sharedAt) })].filter(Boolean).join(' · ')}
                 </Typography>
               </Box>
             ))}

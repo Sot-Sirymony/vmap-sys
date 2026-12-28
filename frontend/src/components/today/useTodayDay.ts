@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDailyPlan, saveDailyFocus } from '../../api/dailyPlanApi';
 import { getStep, updateStep } from '../../api/stepApi';
-import { getTask, updateTask } from '../../api/taskApi';
+import { getTask, planTasksWeek, updateTask } from '../../api/taskApi';
 import { useToast } from '../../context/ToastContext';
 import { useStatusUndo } from '../../hooks/useStatusUndo';
 import { tr } from '../../i18n/translate';
 import type { DailyPlan, DailyPlanItem, WorkStatus } from '../../types/vision';
 import { stepRequest, taskRequest } from '../../utils/entityRequests';
+import { failureText } from '../../utils/formErrors';
 import { changeStatus } from '../../utils/statusChange';
 import { DAY_GROUPS, dayText, EMPTY_GROUPS, groupFor, groupsOf, itemKey, type DayGroupName, type DayGroups } from './todayModel';
 
@@ -20,7 +21,7 @@ type Place = { group: Group; index: number; item: DailyPlanItem };
 /** FR-52-09: an action that failed, shown under its row. */
 export type RowError = { message: string; retry: () => void };
 
-const errorText = (error: unknown, fallback: string) => (error instanceof Error ? tr(error.message) : tr(fallback));
+const errorText = (error: unknown, fallback: string) => failureText(error, tr(fallback));
 
 function mapGroups(groups: Groups, change: (rows: DailyPlanItem[], group: Group) => DailyPlanItem[]): Groups {
   const next = { ...groups };
@@ -57,7 +58,9 @@ const setStatus = (token: string, item: DailyPlanItem, status: WorkStatus) => ch
  * change of status until the message is closed or the page changes (V100),
  * both through the normal endpoints (no hidden history).
  */
-export function useTodayDay(token: string | null | undefined, date: string) {
+export function useTodayDay(token: string | null | undefined, date: string, onChanged?: () => void,
+  /** V111 (NFR-111-03): says a move inside an open panel, where a message on the page behind it is out of reach of the keyboard. */
+  onMoved?: (line: string, undo?: () => void) => void) {
   const { showToast } = useToast();
   const offerUndo = useStatusUndo(token);
   const [plan, setPlan] = useState<DailyPlan | null>(null);
@@ -72,6 +75,11 @@ export function useTodayDay(token: string | null | undefined, date: string) {
   const busyRef = useRef(new Set<string>());
   const groupsRef = useRef(groups);
   groupsRef.current = groups;
+  // V111 (FR-111-14): the page under the panel of a day counts again after a change here.
+  const changedRef = useRef(onChanged);
+  changedRef.current = onChanged;
+  const movedRef = useRef(onMoved);
+  movedRef.current = onMoved;
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -248,21 +256,26 @@ export function useTodayDay(token: string | null | undefined, date: string) {
 
   const announceMove = useCallback((item: DailyPlanItem, to: string, place: NonNullable<ReturnType<typeof findItem>>, revert: () => Promise<unknown>) => {
     setMovedOrStarted((current) => [...current, tr('Moved: {title} to {date}', { title: item.title, date: dayText(to) })]);
-    if (to <= date) void load();
-    showToast(tr('Moved to {date}.', { date: dayText(to, 'short') }), {
-      duration: UNDO_MS,
-      action: {
-        label: tr('Undo'),
-        onClick: () => {
-          revert()
-            .then(() => {
-              restore(itemKey(item), place);
-              setMovedOrStarted((current) => current.slice(0, -1));
-            })
-            .catch((error: unknown) => showToast(errorText(error, 'Unable to undo this.'), { kind: 'error' }));
-        },
-      },
-    });
+    // V111: always read again, so the hours and the number of the coming days are right.
+    void load();
+    changedRef.current?.();
+    const undo = () => {
+      revert()
+        .then(() => {
+          restore(itemKey(item), place);
+          setMovedOrStarted((current) => current.slice(0, -1));
+          void load();
+          changedRef.current?.();
+        })
+        .catch((error: unknown) => {
+          const reason = errorText(error, 'Unable to undo this.');
+          if (movedRef.current) movedRef.current(reason);
+          else showToast(reason, { kind: 'error' });
+        });
+    };
+    const line = tr('Moved to {date}.', { date: dayText(to, 'short') });
+    if (movedRef.current) movedRef.current(line, undo);
+    else showToast(line, { duration: UNDO_MS, action: { label: tr('Undo'), onClick: undo } });
   }, [date, showToast, load]);
 
   /** FR-52-07: Move to another day changes the due date (task) or target date (step); Undo puts it back. */
@@ -304,6 +317,46 @@ export function useTodayDay(token: string | null | undefined, date: string) {
       release(key);
     }
   }, [token, date, saveMove, announceMove]);
+
+  /** V111 (FR-111-13, BR-111-3): plans an item for this week or takes it out; Undo gives it the week it had. No date changes. */
+  const planForWeek = useCallback(function planForWeek(item: DailyPlanItem, week: string) {
+    if (!token) return;
+    const key = itemKey(item);
+    if (!claim(key)) return;
+    clearError(key);
+    const save = (value: string) => planTasksWeek(token, item.kind === 'TASK' ? [item.id] : [], value, item.kind === 'STEP' ? [item.id] : []);
+    save(week)
+      .then(() => {
+        showToast(tr(week ? 'Planned for this week: {title}' : 'Taken out of this week: {title}', { title: item.title }), {
+          duration: UNDO_MS,
+          action: {
+            label: tr('Undo'),
+            onClick: () => {
+              save(item.plannedWeek ?? '').then(load)
+                .catch((error: unknown) => showToast(errorText(error, 'Unable to undo this.'), { kind: 'error' }));
+            },
+          },
+        });
+        return load();
+      })
+      .catch((error: unknown) => {
+        setRowErrors((current) => ({ ...current, [key]: { message: errorText(error, 'Unable to save this.'), retry: () => planForWeek(item, week) } }));
+      })
+      .finally(() => release(key));
+  }, [token, load, showToast]);
+
+  /**
+   * V112 (FR-112-12): a move saved in the window "Move dates". A Focus item
+   * moved to a later day leaves Focus (FR-55-07), and Undo puts it back.
+   */
+  const movedInWindow = useCallback(async (item: DailyPlanItem, to: string | null) => {
+    if (!token || !to) return undefined;
+    setMovedOrStarted((current) => [...current, tr('Moved: {title} to {date}', { title: item.title, date: dayText(to) })]);
+    const focusBefore = groupsRef.current.focus;
+    if (to <= date || !focusBefore.some((row) => itemKey(row) === itemKey(item))) return undefined;
+    await saveFocusWithout(itemKey(item));
+    return () => saveDailyFocus(token, date, focusBefore);
+  }, [token, date, saveFocusWithout]);
 
   /**
    * FR-52-08: after I'm blocked saved, the row shows Blocked at once.
@@ -350,6 +403,6 @@ export function useTodayDay(token: string | null | undefined, date: string) {
 
   return {
     plan, setPlan, startEarly, groups, focusDone, loadError, rowErrors, busy, movedOrStarted,
-    load, complete, completeInDialog, start, unblock, move, moveInDialog, markedBlocked, completeRecord, saveFocus,
+    load, complete, completeInDialog, start, unblock, move, moveInDialog, planForWeek, movedInWindow, markedBlocked, completeRecord, saveFocus,
   };
 }

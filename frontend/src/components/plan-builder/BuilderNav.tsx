@@ -1,8 +1,9 @@
+import type { ReactNode } from 'react';
+import { formatTime } from '../../i18n/formatDate';
 import Box from '@mui/material/Box';
 import Drawer from '@mui/material/Drawer';
 import IconButton from '@mui/material/IconButton';
 import MuiButton from '@mui/material/Button';
-import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
@@ -87,7 +88,7 @@ export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
 /**
  * V53 (FR-53-04, FR-53-17): "Stage {n} of 6 · {name} · {n} to fix", the save
- * state with Try again, and the AI suggestions left in this draft.
+ * state with Try again, and the AI requests left.
  */
 export function ProgressLine({ stage, fixCount, onOpenFixes, saveState, savedAt, onRetry, ai }: {
   stage: BuilderStage;
@@ -96,7 +97,8 @@ export function ProgressLine({ stage, fixCount, onOpenFixes, saveState, savedAt,
   saveState: SaveState;
   savedAt: Date | null;
   onRetry: () => void;
-  ai: { left: number; limit: number } | null;
+  /** V113 (FR-113-19): the requests left, or nothing while AI cannot be used. */
+  ai: ReactNode;
 }) {
   const index = STAGES.findIndex((item) => item.id === stage);
   return (
@@ -115,7 +117,7 @@ export function ProgressLine({ stage, fixCount, onOpenFixes, saveState, savedAt,
         {saveState === 'saving' && <Typography variant="caption" color="text.secondary">{tr('Saving…')}</Typography>}
         {saveState === 'saved' && (
           <Typography variant="caption" color="text.secondary">
-            {savedAt ? tr('Saved {time}', { time: savedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }) : tr('Saved')}
+            {savedAt ? tr('Saved {time}', { time: formatTime(savedAt) }) : tr('Saved')}
           </Typography>
         )}
         {saveState === 'error' && (
@@ -125,13 +127,7 @@ export function ProgressLine({ stage, fixCount, onOpenFixes, saveState, savedAt,
           </>
         )}
       </Box>
-      {ai && (
-        <Tooltip title={tr('Each Suggest, Another option or Fix with AI uses one. When none are left, keep building with the questions; adding the plan starts a new draft.')}>
-          <Typography variant="caption" color="text.secondary" tabIndex={0} sx={{ textDecoration: 'underline dotted', cursor: 'help' }}>
-            {tr('AI suggestions left in this draft: {left} of {limit}', ai)}
-          </Typography>
-        </Tooltip>
-      )}
+      {ai}
     </Box>
   );
 }

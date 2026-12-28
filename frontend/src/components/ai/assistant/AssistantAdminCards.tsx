@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import Alert from '@mui/material/Alert';
-import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
@@ -8,9 +7,6 @@ import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import FormGroup from '@mui/material/FormGroup';
 import Radio from '@mui/material/Radio';
-import RadioGroup from '@mui/material/RadioGroup';
-import MenuItem from '@mui/material/MenuItem';
-import Select from '@mui/material/Select';
 import Switch from '@mui/material/Switch';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -27,7 +23,9 @@ import {
 } from '../../../types/assistant';
 import { warningText } from './AssistantAccuracyCard';
 import type { AiSettings, Cohort } from '../../../types/vision';
-import { Loading } from '../../common/Loading';
+import { DeliberateRadioGroup } from '../../common/DeliberateRadioGroup';
+import { SavedNote, SaveKind } from '../../common/SaveKind';
+import { ReportCard, TableFrame } from '../ReportCard';
 
 /** FR-83-25: what each group lets the assistant do, in words. */
 export const GROUP_LABELS: Record<AssistantToolGroup, string> = {
@@ -49,6 +47,8 @@ type SettingsProps = { settings: AiSettings; token: string; onChanged: (next: Ai
 export function AssistantToolsCard({ settings, token, onChanged }: SettingsProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  /** V119 (FR-119-12): what the last change was; it goes when the next one starts. */
+  const [done, setDone] = useState('');
   const on = settings.assistantToolsOn === true;
   const groups = settings.assistantToolGroups ?? ASSISTANT_TOOL_GROUPS;
   // V84 (FR-84-06): why a new test run may be wanted first. It never stops the admin.
@@ -69,19 +69,22 @@ export function AssistantToolsCard({ settings, token, onChanged }: SettingsProps
 
   function toggleCohort(id: number, checked: boolean) {
     const next = checked ? [...chosen, id] : chosen.filter((item) => item !== id);
-    void save({ assistantToolsAudience: 'COHORTS', assistantToolsCohorts: next });
+    void save({ assistantToolsAudience: 'COHORTS', assistantToolsCohorts: next },
+      tr('the cohorts that get the tools'));
   }
 
   async function save(change: {
     assistantToolsOn?: boolean; assistantToolGroups?: AssistantToolGroup[];
     assistantToolsAudience?: 'EVERYONE' | 'COHORTS'; assistantToolsCohorts?: number[];
-  }) {
+  }, what: string) {
     setBusy(true);
     setError('');
+    setDone('');
     try {
       onChanged(await updateAiSettings(token, {
         enabled: settings.enabled, model: settings.model, monthlyBudgetUsd: settings.monthlyBudgetUsd, ...change,
       }));
+      setDone(what);
     } catch (saveError) {
       setError(saveError instanceof Error ? tr(saveError.message) : tr('Unable to save this.'));
     } finally {
@@ -91,18 +94,21 @@ export function AssistantToolsCard({ settings, token, onChanged }: SettingsProps
 
   function toggleGroup(group: AssistantToolGroup, checked: boolean) {
     const next = checked ? [...groups, group] : groups.filter((item) => item !== group);
-    void save({ assistantToolGroups: ASSISTANT_TOOL_GROUPS.filter((item) => next.includes(item)) });
+    void save({ assistantToolGroups: ASSISTANT_TOOL_GROUPS.filter((item) => next.includes(item)) },
+      checked ? tr('{name} is on', { name: tr(GROUP_LABELS[group]) }) : tr('{name} is off', { name: tr(GROUP_LABELS[group]) }));
   }
 
   return (
     <Card>
       <CardHeader
         title={tr('Assistant tools')}
-        subheader={tr('Let the Dream Coach look things up in a participant\'s plan and, when they approve, make changes.')}
+        subheader={tr('Let the assistant look things up in a participant\'s plan and, when they approve, make changes.')}
       />
       <CardContent sx={{ display: 'grid', gap: 1.5 }}>
+        <SaveKind atOnce />
         <FormControlLabel
-          control={<Switch checked={on} disabled={busy} onChange={(event) => void save({ assistantToolsOn: event.target.checked })} />}
+          control={<Switch checked={on} disabled={busy} onChange={(event) => void save({ assistantToolsOn: event.target.checked },
+            event.target.checked ? tr('Assistant tools are on') : tr('Assistant tools are off'))} />}
           label={on ? tr('Assistant tools are on') : tr('Assistant tools are off')}
         />
         {warnings.length > 0 && (
@@ -115,7 +121,7 @@ export function AssistantToolsCard({ settings, token, onChanged }: SettingsProps
           {tr('Each participant also chooses what the assistant may do for them under Account → AI. Admins get the tools on their own plan; coaches never get them.')}
         </Typography>
         <Typography variant="subtitle2" component="h3">{tr('Who gets them')}</Typography>
-        <RadioGroup
+        <DeliberateRadioGroup
           aria-label={tr('Who gets them')}
           value={audience}
           onChange={(event) => {
@@ -125,12 +131,12 @@ export function AssistantToolsCard({ settings, token, onChanged }: SettingsProps
               onChanged({ ...settings, assistantToolsAudience: 'COHORTS' });
               return;
             }
-            void save({ assistantToolsAudience: next });
+            void save({ assistantToolsAudience: next }, next === 'EVERYONE' ? tr('every participant gets the tools') : tr('the chosen cohorts get the tools'));
           }}
         >
           <FormControlLabel value="EVERYONE" disabled={busy || !on} control={<Radio />} label={tr('Every participant')} />
           <FormControlLabel value="COHORTS" disabled={busy || !on} control={<Radio />} label={tr('These cohorts')} />
-        </RadioGroup>
+        </DeliberateRadioGroup>
         {audience === 'COHORTS' && (
           <FormGroup aria-label={tr('Cohorts that get the tools')} sx={{ pl: 3 }}>
             {cohorts.length === 0 && <Typography variant="body2" color="text.secondary">{tr('No active cohorts yet.')}</Typography>}
@@ -159,6 +165,7 @@ export function AssistantToolsCard({ settings, token, onChanged }: SettingsProps
           ))}
         </FormGroup>
         {error && <Alert severity="error">{error}</Alert>}
+        <SavedNote text={done} />
       </CardContent>
     </Card>
   );
@@ -170,8 +177,7 @@ const percent = (value: number) => `${Math.round(value * 100)}%`;
 const MODE_LABELS = { CHAT: 'Lookups and changes in the chat', PAGE: 'Lookups and changes on a page', REVIEW: 'Lookups and changes in a review' };
 
 /** FR-83-28: how the assistant's tools are used. Counts only; groups used by fewer than 5 people are hidden. */
-export function AssistantMetricsCard({ token }: Readonly<{ token: string }>) {
-  const [days, setDays] = useState(30);
+export function AssistantMetricsCard({ token, days = 30 }: Readonly<{ token: string; days?: number }>) {
   const [metrics, setMetrics] = useState<AssistantMetrics | null>(null);
   const [error, setError] = useState('');
 
@@ -202,24 +208,15 @@ export function AssistantMetricsCard({ token }: Readonly<{ token: string }>) {
   ] : [];
 
   return (
-    <Card>
-      <CardHeader
-        title={tr('Assistant use')}
-        subheader={tr('Counts only. A group used by fewer than 5 people is not shown.')}
-        action={
-          <Select size="small" value={days} onChange={(event) => setDays(Number(event.target.value))}
-            SelectDisplayProps={{ 'aria-label': tr('Period') }}>
-            <MenuItem value={7}>{tr('Last 7 days')}</MenuItem>
-            <MenuItem value={30}>{tr('Last 30 days')}</MenuItem>
-            <MenuItem value={90}>{tr('Last 90 days')}</MenuItem>
-          </Select>
-        }
-      />
-      <CardContent>
-        {error && <Alert severity="error">{error}</Alert>}
-        {!metrics && !error && <Loading />}
+    <ReportCard
+      title={tr('Assistant use')}
+      subheader={tr('Counts only. A group used by fewer than 5 people is not shown.')}
+      error={error}
+      loading={!metrics}
+      empty={metrics && metrics.messages === 0 && (metrics.reviews ?? 0) === 0 ? tr('The assistant was not used in this period.') : null}
+    >
         {metrics && (
-          <Box sx={{ overflowX: 'auto' }}>
+          <TableFrame label={tr('Assistant use')}>
             <Table size="small" aria-label={tr('Assistant use')}>
               <TableBody>
                 {rows.map(([label, value]) => (
@@ -230,10 +227,10 @@ export function AssistantMetricsCard({ token }: Readonly<{ token: string }>) {
                 ))}
               </TableBody>
             </Table>
-          </Box>
+          </TableFrame>
         )}
         {metrics && (metrics.byCohort ?? []).length > 0 && (
-          <Box sx={{ overflowX: 'auto', mt: 2 }}>
+          <TableFrame label={tr('Assistant use by cohort')}>
             <Table size="small" aria-label={tr('Assistant use by cohort')}>
               <TableHead>
                 <TableRow>
@@ -256,9 +253,8 @@ export function AssistantMetricsCard({ token }: Readonly<{ token: string }>) {
                 ))}
               </TableBody>
             </Table>
-          </Box>
+          </TableFrame>
         )}
-      </CardContent>
-    </Card>
+    </ReportCard>
   );
 }

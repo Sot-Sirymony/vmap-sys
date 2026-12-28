@@ -30,6 +30,13 @@ export function pendingConnectRequest(search: string): string | null {
   }
 }
 
+/** V114 (FR-114-28): where every sign-in leads while a question from Claude waits in this tab. */
+export function waitingConnectPath(): string | null {
+  const key = pendingConnectRequest('');
+  return key && `/connect?request=${key}`;
+}
+
+/** V114 (FR-114-30): after an answer, when it is too old, and when the person signs out. */
 export function forgetConnectRequest() {
   try {
     sessionStorage.removeItem(KEY);

@@ -9,6 +9,7 @@ import { LevelIcon } from './timeline/barLook';
 import { KIND_LABEL, shortDay } from './timeline/timelineText';
 import type { TimelineWork } from './timeline/useTimelineWork';
 import { TickBox } from './tree/TreeCells';
+import { UndatedItem } from './timeline/UndatedBanner';
 
 type SharedProps = {
   rows: TimelineRow[];
@@ -37,8 +38,8 @@ const GROUP_TITLE: Record<Exclude<AgendaGroup, 'earlier'>, string> = {
  * tick circle of a task.
  */
 export function TimelineAgenda({
-  rows, markers, markerText, today, onOpen, renderActions, undated = [], work, readOnly = false,
-}: SharedProps & { readOnly?: boolean; markers: TimelineMarker[]; markerText: (marker: TimelineMarker) => string; today: number; undated?: UndatedRow[]; work?: TimelineWork }) {
+  rows, markers, markerText, today, onOpen, renderActions, undated = [], work, readOnly = false, onSetDate,
+}: SharedProps & { readOnly?: boolean; onSetDate?: (item: UndatedRow, date: string) => Promise<void>; markers: TimelineMarker[]; markerText: (marker: TimelineMarker) => string; today: number; undated?: UndatedRow[]; work?: TimelineWork }) {
   const { t } = useI18n();
   const [showEarlier, setShowEarlier] = useState(false);
   const weekEnd = weekEndDay(today);
@@ -93,6 +94,7 @@ export function TimelineAgenda({
         <div className="vm-list__facts">
           <span className={row.overdueDays > 0 ? 'vm-list__late' : undefined}>{whenText(row)}</span>
           <StatusBadge status={row.status} />
+          {row.resting && row.kind !== 'dream' && <span className="map-marker">{t('Paused')}</span>}
           <span>{row.progress}%</span>
           {row.blocked && row.status !== 'BLOCKED' && <span className="map-marker map-marker--blocked">{t('Blocked')}</span>}
         </div>
@@ -118,7 +120,9 @@ export function TimelineAgenda({
         ? section(group, `${t(GROUP_TITLE[group])} (${groups[group].length})`, groups[group].map(entryItem))
         : null))}
       {undated.length > 0 && section('undated', `${t('Undated')} (${undated.length})`, undated.map((item) => (
-        <li key={item.key}>
+        // V112 (FR-112-29): on a phone an item gets its date right here.
+        onSetDate && !readOnly ? <UndatedItem key={item.key} item={item} readOnly={readOnly} onOpen={(target) => onOpen(target as unknown as TimelineRow)} onSetDate={onSetDate} />
+        : <li key={item.key}>
           <span className="vm-list__icon"><LevelIcon kind={item.kind} /></span>
           <div className="vm-list__text">{name(item)}</div>
         </li>

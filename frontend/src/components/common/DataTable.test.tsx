@@ -297,7 +297,8 @@ describe('DataTable', () => {
 
     it('gives a phone card Move up and Move down, with Undo (V86, FR-86-04)', async () => {
       stubPhone();
-      const onReorder = vi.fn();
+      const undo = vi.fn().mockResolvedValue(true);
+      const onReorder = vi.fn().mockResolvedValue({ position: 2, count: 3, undo });
       render(
         <ToastProvider>
           <DataTable
@@ -322,8 +323,9 @@ describe('DataTable', () => {
       // In score order: alice (2), Bob (3), Carol (1).
       await userEvent.click(screen.getByRole('button', { name: 'Move down alice' }));
       expect(onReorder).toHaveBeenLastCalledWith(2, 3);
+      expect(await screen.findByText('Moved down. Now 2 of 3.')).toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
-      expect(onReorder).toHaveBeenCalledTimes(2);
+      expect(undo).toHaveBeenCalledTimes(1);
       await userEvent.click(screen.getByRole('button', { name: 'Move up Carol' }));
       expect(onReorder).toHaveBeenLastCalledWith(1, 3);
     });

@@ -19,13 +19,15 @@ public record ObstacleHelperLinkResponse(
         HelpStatus helpStatus,
         String note,
         boolean archived,
-        Action action
+        Action action,
+        // V109 (FR-109-23): the day this help was asked for, or null.
+        java.time.LocalDate askedOn
 ) {
 
     /** The legacy shape, with no action. */
     public ObstacleHelperLinkResponse(Long helperId, String code, String name, HelperKind kind, ObstacleType category,
                                       Long partnerId, HelpStatus helpStatus, String note, boolean archived) {
-        this(helperId, code, name, kind, category, partnerId, helpStatus, note, archived, null);
+        this(helperId, code, name, kind, category, partnerId, helpStatus, note, archived, null, null);
     }
 
     /**

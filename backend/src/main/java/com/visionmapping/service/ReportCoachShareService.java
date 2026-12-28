@@ -106,7 +106,7 @@ public class ReportCoachShareService {
         ReportCoachShare share = repository.findByReport_IdAndUser_IdAndCoach_Id(reportId, participant.getId(), lookup.userId())
                 .filter(found -> visible(found.getReport()) && savedReports.decode(found.getReport()).verified())
                 .orElseThrow(() -> new ResourceNotFoundException(NOT_SHARED));
-        return shares.sharedView(share.getReport(), shares.readSections(share.getSections()), null);
+        return shares.sharedView(share.getReport(), shares.readSections(share.getSections()), null, null);
     }
 
     // ---------- helpers ----------

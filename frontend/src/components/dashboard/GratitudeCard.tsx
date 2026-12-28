@@ -19,6 +19,8 @@ import { Input } from '../common/Input';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
 import { useIsPhone } from '../../hooks/useScreenSize';
+import { useSaveNumber } from '../../hooks/useSaveNumber';
+import { failureText } from '../../utils/formErrors';
 
 /**
  * FR-59.2: this week's count plus the 2-3 most recent entries, with a
@@ -34,6 +36,7 @@ export function GratitudeCard({ token, gratitude, onChanged }: {
   const [category, setCategory] = useState<GratitudeCategory>('OTHER');
   const [description, setDescription] = useState('');
   const [saving, setSaving] = useState(false);
+  const saveNumber = useSaveNumber();
   const [error, setError] = useState('');
   const phone = useIsPhone();
 
@@ -48,12 +51,13 @@ export function GratitudeCard({ token, gratitude, onChanged }: {
     setSaving(true);
     setError('');
     try {
-      await createGratitudeEntry(token, { category, description: description.trim() });
+      await createGratitudeEntry(token, { category, description: description.trim() }, saveNumber.of());
+      saveNumber.renew();
       setDescription('');
       setCategory('OTHER');
       onChanged();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : tr('Unable to log this.'));
+      setError(failureText(saveError, tr('Unable to log this.')));
     } finally {
       setSaving(false);
     }
@@ -74,7 +78,7 @@ export function GratitudeCard({ token, gratitude, onChanged }: {
   const categoryField = (
     <FormControl size="small" sx={{ minWidth: 120, flex: { xs: 1, sm: 'none' } }}>
       <Select
-        SelectDisplayProps={{ 'aria-label': 'Category' }}
+        SelectDisplayProps={{ 'aria-label': tr('Category') }}
         value={category}
         onChange={(event) => setCategory(event.target.value as GratitudeCategory)}
       >

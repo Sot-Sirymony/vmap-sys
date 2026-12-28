@@ -4,7 +4,7 @@ import { knownNumbers, type AreaNumbersState } from '../../hooks/useAreaNumbers'
 import { tr } from '../../i18n/translate';
 import type { VisionArea } from '../../types/vision';
 import { priorityRank } from '../../utils/sortRank';
-import type { DataTableColumn } from '../common/DataTable';
+import type { DataTableColumn, RowTools } from '../common/DataTable';
 import { PriorityBadge } from '../common/PriorityBadge';
 import { RecordCode } from '../common/RecordCode';
 import { StatusBadge } from '../common/StatusBadge';
@@ -30,7 +30,7 @@ function DreamsCell({ area, numbers }: { area: VisionArea; numbers: AreaNumbersS
 /** V95 WP1: the columns of the Vision Areas table. Unknown values ("—") have no sort value, so they sort last. */
 export function areaColumns({ numbersOf, renderActions }: {
   numbersOf: (area: VisionArea) => AreaNumbersState;
-  renderActions: (area: VisionArea) => ReactNode;
+  renderActions: (area: VisionArea, tools: RowTools) => ReactNode;
 }): DataTableColumn<VisionArea>[] {
   return [
     {

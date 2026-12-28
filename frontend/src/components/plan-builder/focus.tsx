@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect } from 'react';
 import type { FixField, FixTarget } from './problems';
 import { fieldId } from './problems';
+import { scrollToPart } from '../../utils/scroll';
 
 /**
  * V53 (FR-53-05, NFR-53-02): Show me opens the stage and goal, then asks the
@@ -56,7 +57,7 @@ export function useFocusField(request: FocusRequest | null) {
     const attempt = () => {
       const element = document.getElementById(id);
       if (element) {
-        element.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+        scrollToPart(element, 'center');
         element.focus({ preventScroll: true });
         return;
       }

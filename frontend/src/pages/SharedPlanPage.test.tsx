@@ -106,7 +106,7 @@ describe('SharedPlanPage (v0.1 FR-10)', () => {
     print.mockRestore();
   });
 
-  it('opens in the language of the reader, and only on a shared plan (FR-108-24)', () => {
+  it('opens in the language of the reader (FR-108-24)', () => {
     const languages = vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['fr-FR', 'km-KH', 'en']);
     localStorage.clear();
     try {
@@ -120,9 +120,10 @@ describe('SharedPlanPage (v0.1 FR-10)', () => {
       localStorage.clear();
       languages.mockReturnValue(['fr-FR']);
       expect(storedLanguage()).toBe('en');
+      // V114 (D-114-2): the first visit of every page opens in the language of the reader; the address counts only here.
       languages.mockReturnValue(['km-KH']);
-      window.history.pushState({}, '', '/shared-by-me');
-      expect(storedLanguage()).toBe('en');
+      window.history.pushState({}, '', '/shared-by-me?lang=en');
+      expect(storedLanguage()).toBe('km');
     } finally {
       window.history.pushState({}, '', '/');
       languages.mockRestore();

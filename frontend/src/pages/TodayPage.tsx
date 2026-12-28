@@ -1,3 +1,4 @@
+import { listCommunicationMessages } from '../api/communicationApi';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import Alert from '@mui/material/Alert';
@@ -19,6 +20,8 @@ import { archiveObstacle, getObstacle } from '../api/obstacleApi';
 import { archiveStep, getStep } from '../api/stepApi';
 import { archiveTask, getTask } from '../api/taskApi';
 import { CatchUpDialog } from '../components/today/CatchUpDialog';
+import { MoveDatesDialog } from '../components/move/MoveDatesDialog';
+import { showPausedLine } from '../components/today/pausedLine';
 import { BreakDownDialog } from '../components/coaching/BreakDownDialog';
 import { FirstPlanBlock } from '../components/today/FirstPlanBlock';
 import { useFirstPlan } from '../components/today/firstPlan';
@@ -31,13 +34,15 @@ import { CoachCommentsCard } from '../components/common/CoachCommentsCard';
 import { NextStepCard } from '../components/ai/NextStepCard';
 import { SlippingStepsCard } from '../components/ai/SlippingStepsCard';
 import { MarkBlockedDialog } from '../components/ai/MarkBlockedDialog';
-import { GetHelpDialog } from '../components/obstacles/GetHelpDialog';
+import { GetHelpWindow } from '../components/obstacles/GetHelpWindow';
+import { DueRequestsLine } from '../components/today/DueRequestsLine';
 import { usePlanRecordDrawer } from '../components/record-detail/usePlanRecordDrawer';
 import { AddToTodayDialog } from '../components/today/AddToTodayDialog';
 import { AlsoToday } from '../components/today/AlsoToday';
 import { CheckInBlock } from '../components/today/CheckInBlock';
 import { CloseDayDialog } from '../components/today/CloseDayDialog';
 import { CustomiseTodayDialog, rememberStartOnToday } from '../components/today/CustomiseTodayDialog';
+import { DayPanel } from '../components/today/DayPanel';
 import { DayLoad } from '../components/today/DayLoad';
 import { DayGroup } from '../components/today/DayGroup';
 import { DaySummary } from '../components/today/DaySummary';
@@ -48,11 +53,11 @@ import { FOCUS_LIMIT, PlanMyDayDialog } from '../components/today/PlanMyDayDialo
 import { DailyLogTodayCard } from '../components/growth/DailyLogTodayCard';
 import { TodayHero } from '../components/today/TodayHero';
 import { TodayRow } from '../components/today/TodayRow';
-import { TomorrowPanel } from '../components/today/TomorrowPanel';
 import {
-  addDaysIso, catchUpItems, dayCounts, dayText, EVENING_HOUR, hiddenNotices, hideNotice, hidePlanInvite, itemKey, loadOf,
+  addDaysIso, catchUpItems, dayCounts, dayText, EVENING_HOUR, hiddenNotices, hideNotArriving, hideNotice, hidePlanInvite, itemKey, loadOf, NOT_ARRIVING, notArrivingHidden,
   offerCatchUp, planInviteHidden,
-  type DayGroupName, whyLine } from '../components/today/todayModel';
+  comingUpLabel, type DayGroupName, whyLine } from '../components/today/todayModel';
+import { TimeZoneNotice } from '../components/today/TimeZoneNotice';
 import { WeekStrip } from '../components/today/WeekStrip';
 import { WeekTopThree } from '../components/today/WeekTopThree';
 import { useTodayDay } from '../components/today/useTodayDay';
@@ -62,12 +67,13 @@ import { useToast } from '../context/ToastContext';
 import { useStatusUndo } from '../hooks/useStatusUndo';
 import { changeBetween, readRecord } from '../utils/statusChange';
 import { useFollowUps } from '../hooks/useFollowUps';
+import { usePersonZone } from '../hooks/usePersonZone';
 import { useInterfaceStyle } from '../hooks/useInterfaceStyle';
 import { tr } from '../i18n/translate';
 import { useI18n } from '../i18n/I18nContext';
 import type { DailyPlanItem, MarkBlockedResult, Obstacle, ObstacleType, TaskItem, TodayBlock, TodayPreferences, VisionStep } from '../types/vision';
 import { archiveQuestion } from '../utils/archiveTexts';
-import { localDateIso } from '../utils/localDate';
+import { localDateIso, personNow } from '../utils/localDate';
 import { guidePath } from '../utils/planChain';
 import { PageSection } from './PageSection';
 import { ICON_SIZE } from '../design/sizes';
@@ -77,7 +83,8 @@ const BLOCKED_KINDS: ObstacleType[] = ['KNOWLEDGE', 'SKILL', 'TIME', 'MONEY', 'D
 /** FR-52-20: past this many late items, suggest moving the ones that can wait. */
 const MANY_LATE = 5;
 
-type Panel = 'coach' | 'slipping' | 'choose' | 'tomorrow' | null;
+// V111 (FR-111-15): a coming day's panel is named by its date; the Tomorrow button opens the next day's.
+type Panel = 'coach' | 'slipping' | 'choose' | { day: string } | null;
 
 /** FR-55-12: everything shows until the user hides it. */
 const DEFAULT_PREFERENCES: TodayPreferences = { hiddenBlocks: [], startOnToday: false };
@@ -122,6 +129,8 @@ export function TodayPage() {
   const [aiOn, setAiOn] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
   const [blocking, setBlocking] = useState<DailyPlanItem | null>(null);
+  // V112 (FR-112-12): the row whose dates the window "Move dates" is moving.
+  const [movingItem, setMovingItem] = useState<DailyPlanItem | null>(null);
   // V100: the item as it is when "I'm blocked" opens, for Undo.
   const beforeBlocked = useRef<ReturnType<typeof readRecord>>(Promise.resolve(null));
   const offerUndo = useStatusUndo(token);
@@ -140,7 +149,11 @@ export function TodayPage() {
         void day.load();
         return;
       }
-      archiveObstacle(token, obstacleId).catch(() => showToast(tr('Unable to undo this.'), { kind: 'error' })).finally(() => void day.load());
+      // V106 (FR-106-20): an obstacle with a request on it stays, so the request is not lost.
+      Promise.all([getObstacle(token, obstacleId), listCommunicationMessages(token, 0, 1, false, undefined, undefined, { obstacleId })])
+        .then(([made, messages]) => ((made.helpers?.length ?? 0) > 0 || messages.totalElements > 0
+          ? undefined : archiveObstacle(token, obstacleId)))
+        .catch(() => showToast(tr('Unable to undo this.'), { kind: 'error' })).finally(() => void day.load());
     });
   }
   const [helpWith, setHelpWith] = useState<Obstacle | null>(null);
@@ -198,6 +211,22 @@ export function TodayPage() {
     }).catch(() => setPreferences(DEFAULT_PREFERENCES));
   }, [token, user?.id]);
 
+  // V111 (FR-111-01): another zone can mean another day, and always another set of things done today.
+  const zone = usePersonZone();
+  const zoneShown = useRef(zone);
+  useEffect(() => {
+    if (zoneShown.current === zone) return;
+    zoneShown.current = zone;
+    const now = localDateIso();
+    if (now === date) {
+      void day.load();
+      return;
+    }
+    setDate(now);
+    setHidden(hiddenNotices(now));
+    setInviteHidden(planInviteHidden(now));
+  }, [zone, date, day]);
+
   // FR-52-17 (BR-52-14): back on the page after midnight, Today moves to the new date.
   useEffect(() => {
     const check = () => {
@@ -230,8 +259,13 @@ export function TodayPage() {
     if (lateItems.length > 0) setCatchingUp(lateItems);
   }, [catchUpAsked, plan, lateItems]);
   const [nowhere, setNowhere] = useState(false);
+  // V118 (FR-118-21): said at most once a week.
+  const [notArriving, setNotArriving] = useState(false);
   useEffect(() => {
-    if (token) getReminderDevices(token).then((answer) => setNowhere(answer.nowhere)).catch(() => undefined);
+    if (token) getReminderDevices(token).then((answer) => {
+      setNowhere(answer.nowhere);
+      setNotArriving(Boolean(answer.notArriving) && !notArrivingHidden());
+    }).catch(() => undefined);
   }, [token]);
   const catchUpOffered = Boolean(plan) && offerCatchUp(lateItems.length, plan?.daysSinceActivity) && !hidden.includes('catchup');
 
@@ -251,9 +285,14 @@ export function TodayPage() {
         hideLabel: tr('Not now'),
       });
     }
-    if (nowhere) {
+    if (notArriving) {
+      all.push({
+        id: NOT_ARRIVING, text: tr('Your reminders do not arrive'), actionLabel: tr('See why'),
+        onAction: () => navigate('/settings/account#reminders'), hideLabel: tr('Not now'),
+      });
+    } else if (nowhere) {
       // V87 (FR-87-23): the last device is gone and email is off.
-      all.push({ id: 'nowhere', text: tr('Reminders have nowhere to go. Choose where to get them.'), actionLabel: tr('Choose'), onAction: () => navigate('/settings/account') });
+      all.push({ id: 'nowhere', text: tr('Reminders have nowhere to go. Choose where to get them.'), actionLabel: tr('Choose'), onAction: () => navigate('/settings/account#reminders') });
     }
     if (unreadComments > 0) {
       all.push({ id: 'coach', text: tr(unreadComments === 1 ? 'Your coach wrote to you.' : 'Your coach wrote {count} new comments.', { count: unreadComments }), actionLabel: tr('Read'), onAction: () => setPanel('coach') });
@@ -265,7 +304,7 @@ export function TodayPage() {
           ? tr('Your weekly review is due. The last one was {date}.', { date: dayText(plan.lastWeeklyReviewDate.slice(0, 10)) })
           : tr("Your weekly review is due: steps done, blockers, and next week's priorities."),
         actionLabel: tr('Start review'),
-        onAction: () => navigate('/reviews'),
+        onAction: () => navigate('/reviews?type=WEEKLY'),
       });
     }
     if (slipping > 0) {
@@ -279,8 +318,12 @@ export function TodayPage() {
         onAction: () => navigate('/steps/undated'),
       });
     }
+    const paused = plan.pausedDreamCount ?? 0;
+    if (paused > 0 && showPausedLine(plan.date)) {
+      all.push({ id: 'paused', text: tr(paused === 1 ? '1 dream is paused.' : '{count} dreams are paused.', { count: paused }), actionLabel: tr('See dreams'), onAction: () => navigate('/dreams') });
+    }
     return all.filter((notice) => notice.keep || !hidden.includes(notice.id));
-  }, [plan, unreadComments, slipping, hidden, navigate, lateItems, nowhere, firstPlanShown, alerts]);
+  }, [plan, unreadComments, slipping, hidden, navigate, lateItems, nowhere, notArriving, firstPlanShown, alerts]);
 
   const openItem = useCallback((item: Pick<DailyPlanItem, 'kind' | 'id'>) => {
     drawer.open(item.kind === 'STEP' ? 'step' : 'task', item.id);
@@ -329,6 +372,8 @@ export function TodayPage() {
     onStart: day.start,
     onMove: day.move,
     onMoveInDialog: day.moveInDialog,
+    onPlanWeek: day.planForWeek,
+    onMoveWindow: setMovingItem,
     onBlocked: (item: DailyPlanItem) => {
       setBlocking(item);
       if (token) beforeBlocked.current = readRecord(token, item.kind, item.id);
@@ -364,7 +409,7 @@ export function TodayPage() {
   );
 
   const subtitle = dayText(date, true);
-  const evening = new Date().getHours() >= EVENING_HOUR;
+  const evening = personNow().getHours() >= EVENING_HOUR;
   const dayClosed = Boolean(plan?.dailyReviewId);
   const counts = dayCounts(groups, date);
   const inMotion = groups.focus.length + groups.stuck.length + groups.waiting.length + groups.late.length
@@ -375,9 +420,13 @@ export function TodayPage() {
   // FR-55-06: the invitation, on the first visit of a day, until a Focus is saved or Not today.
   const invite = plan && !plan.focusPlanned && focusTotal === 0 && !inviteHidden && inMotion > 0;
 
+  const openDay = panel && typeof panel === 'object' ? panel.day : null;
   const reminders = plan && token ? (
     <>
-      <NoticesBlock notices={notices} onHide={(id) => setHidden(hideNotice(date, id))} />
+      <NoticesBlock notices={notices} onHide={(id) => {
+        if (id === NOT_ARRIVING) hideNotArriving();
+        setHidden(hideNotice(date, id));
+      }} />
       <DailyLogTodayCard token={token} visible={shows('DAILY_LOG') && !isNew} onShown={setDailyLogShown} />
     </>
   ) : null;
@@ -398,7 +447,7 @@ export function TodayPage() {
       <WeekTopThree items={plan.weekTopItems ?? []} focus={plan.weekFocus} onOpen={openItem} />
       {!nothingDue && (
         <DayLoad token={token} today={date} plannedHours={load.plannedHours} unestimated={load.unestimated}
-          dailyHours={plan.load?.dailyHours} movable={[...groups.late, ...groups.dueToday]} busy={day.busy}
+          dailyHours={plan.load?.dailyHours} comingDays={plan.comingDays} movable={[...groups.late, ...groups.dueToday]} busy={day.busy}
           onMove={day.move}
           onHoursSaved={(dailyHours) => day.setPlan((current) => (current
             ? { ...current, load: { plannedHours: load.plannedHours, unestimated: load.unestimated, dailyHours } } : current))} />
@@ -416,7 +465,7 @@ export function TodayPage() {
     <PageSection title={t('Today')} subtitle={subtitle} titleActions={customise} head={banner ? (
       <TodayHero title={t('Today')} date={subtitle} actions={customise}
         counts={plan && !isNew && first.plan.state !== 'loading' ? counts : null}
-        onTomorrow={() => setPanel('tomorrow')}
+        onTomorrow={() => setPanel({ day: addDaysIso(date, 1) })}
         onCloseDay={evening && !dayClosed ? () => setClosing(true) : undefined} />
     ) : undefined}>
       {day.loadError && <ErrorMessage message={day.loadError} onRetry={() => void day.load()} />}
@@ -426,18 +475,19 @@ export function TodayPage() {
           {newDay && (
             <Alert severity="info" role="status" onClose={() => setNewDay(false)}>{tr('It is a new day.')}</Alert>
           )}
+          {user && <TimeZoneNotice token={token} userId={user.id} />}
           {!first.hidden && <FirstPlanBlock plan={first.plan} onHide={first.hide} />}
           {!isNew && !banner && <Box>
             <DaySummary toDo={counts.toDo} late={counts.late} done={counts.done} stuck={counts.stuck} waiting={counts.waiting} />
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
-              <Button variant="text" onClick={() => setPanel('tomorrow')}>{tr('Tomorrow')}</Button>
+              <Button variant="text" onClick={() => setPanel({ day: addDaysIso(date, 1) })}>{tr('Tomorrow')}</Button>
               {evening && !dayClosed && <Button variant="text" onClick={() => setClosing(true)}>{tr('Close the day')}</Button>}
             </Box>
           </Box>}
 
           {banner ? <Box className="today-pair-frame"><Box className="today-pair">{reminders}</Box></Box> : !isPhone && reminders}
 
-          <Card component="section" aria-labelledby="your-day-heading">
+          <Card component="section" aria-labelledby="your-day-heading" data-keep-list="today">
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                 <Typography id="your-day-heading" variant="h6" component="h2" sx={{ flex: 1 }}>{tr('Your day')}</Typography>
@@ -488,7 +538,8 @@ export function TodayPage() {
                 <>
                   {groups.late.length > MANY_LATE && !catchUpOffered && (
                     <Alert severity="info" sx={{ mt: 1 }}>
-                      {tr('Lots of late items? Move the ones that can wait.')} <Link to="/vision-map/timeline">{tr('Move dates')}</Link>
+                      {tr('Lots of late items? Move the ones that can wait.')}{' '}
+                      <Button variant="text" onClick={() => setCatchingUp(lateItems)}>{tr('Move dates')}</Button>
                     </Alert>
                   )}
                   <DayGroup id="today-focus" title={tr('Focus')} count={groups.focus.length}
@@ -523,7 +574,7 @@ export function TodayPage() {
                     {renderRows(groups.inProgress, 'inProgress')}
                   </DayGroup>
                   <DayGroup id="today-coming-up" title={tr('Coming up')} count={groups.comingUp.length} collapsible
-                    label={tr('{count} coming up this week', { count: groups.comingUp.length })}>
+                    label={comingUpLabel(groups.comingUp)}>
                     {renderRows(groups.comingUp, 'comingUp')}
                   </DayGroup>
                 </>
@@ -535,6 +586,9 @@ export function TodayPage() {
               {isPhone && dayExtras}
             </CardContent>
           </Card>
+
+          {/* V106 (FR-106-17): the requests that are due, as one line. */}
+          {!isNew && token && <DueRequestsLine token={token} />}
 
           {!isNew && shows('ALSO_TODAY') && <AlsoToday
             followUps={followUpsDue}
@@ -553,14 +607,14 @@ export function TodayPage() {
             <HabitsBlock token={token} date={date} habits={plan.habits} initialName={suggestedHabit} onChanged={() => void day.load()} />
           )}
 
-          {!isNew && shows('WEEK') && <WeekStrip week={plan.week ?? []} today={date} />}
+          {!isNew && shows('WEEK') && <WeekStrip week={plan.week ?? []} today={date} onOpenDay={(next) => setPanel({ day: next })} />}
 
           {!isNew && <Card component="section" aria-label={tr('Close the day')} data-testid="close-the-day">
             <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
               <Typography variant="body2" sx={{ flex: 1 }}>
                 {dayClosed ? tr('Day closed.') : tr('Five short questions about today, drafted for you. Under two minutes.')}
               </Typography>
-              {dayClosed && <Button variant="text" onClick={() => setPanel('tomorrow')}>{tr('Tomorrow')}</Button>}
+              {dayClosed && <Button variant="text" onClick={() => setPanel({ day: addDaysIso(date, 1) })}>{tr('Tomorrow')}</Button>}
               <Button variant="secondary" onClick={() => setClosing(true)}>
                 {dayClosed ? tr('Edit') : tr('Close the day')}
               </Button>
@@ -578,7 +632,7 @@ export function TodayPage() {
             {panel === 'coach' && tr('From your coach')}
             {panel === 'slipping' && tr('Steps that keep slipping')}
             {panel === 'choose' && tr('Help me choose')}
-            {panel === 'tomorrow' && tr('Tomorrow')}
+            {openDay && (openDay === addDaysIso(date, 1) ? tr('Tomorrow') : dayText(openDay, true))}
           </Typography>
           <IconButton aria-label={tr('Close')} onClick={() => setPanel(null)}><X size={ICON_SIZE.nav} /></IconButton>
         </Box>
@@ -590,8 +644,8 @@ export function TodayPage() {
             openItem({ kind, id });
           }} />
         )}
-        {panel === 'tomorrow' && token && (
-          <TomorrowPanel token={token} today={date} userName={user?.fullName} onOpen={(item) => {
+        {openDay && token && (
+          <DayPanel key={openDay} token={token} date={openDay} today={date} userName={user?.fullName} onChanged={() => void day.load()} onOpen={(item) => {
             setPanel(null);
             openItem(item);
           }} />
@@ -599,7 +653,7 @@ export function TodayPage() {
       </Drawer>
 
       {blocking && token && (
-        <MarkBlockedDialog token={token} title="I'm blocked" types={BLOCKED_KINDS}
+        <MarkBlockedDialog token={token} title={tr("I'm blocked")} types={BLOCKED_KINDS}
           target={{ itemType: blocking.kind, itemId: blocking.id, title: blocking.title }}
           onClose={() => setBlocking(null)}
           onSaved={(result) => {
@@ -614,7 +668,7 @@ export function TodayPage() {
         />
       )}
       {(helpTask || helpStep) && token && (
-        <GetHelpDialog token={token} fromTask={helpTask} fromStep={helpStep} defaultOwner={user?.fullName ?? ''}
+        <GetHelpWindow token={token} fromTask={helpTask} fromStep={helpStep} defaultOwner={user?.fullName ?? ''}
           onClose={() => {
             setHelpTask(null);
             setHelpStep(null);
@@ -629,11 +683,19 @@ export function TodayPage() {
           }} />
       )}
       {helpWith && token && (
-        <GetHelpDialog token={token} obstacle={helpWith} defaultOwner={user?.fullName ?? ''}
+        <GetHelpWindow token={token} obstacle={helpWith} defaultOwner={user?.fullName ?? ''}
           onClose={() => setHelpWith(null)} onChanged={() => void day.load()} />
+      )}
+      {movingItem && token && (
+        <MoveDatesDialog token={token} today={date} target={{ kind: movingItem.kind, id: movingItem.id, title: movingItem.title }}
+          initial={{ toDate: addDaysIso(date, 1) }}
+          onSaved={(result) => day.movedInWindow(movingItem,
+            result.items.find((row) => row.kind === movingItem.kind && row.id === movingItem.id)?.toEnd ?? null)}
+          onChanged={day.load} onClose={() => setMovingItem(null)} />
       )}
       {catchingUp && token && (
         <CatchUpDialog today={date} items={catchingUp} focus={groups.focus}
+          moveWindow={{ token, onChanged: day.load }}
           actions={{
             onDone: day.completeInDialog,
             onMove: day.moveInDialog,
@@ -696,7 +758,7 @@ export function TodayPage() {
             setClosing(false);
             day.setPlan((current) => (current ? { ...current, dailyReviewId: review.id } : current));
             showToast(tr('Day closed. Here is tomorrow.'));
-            setPanel('tomorrow');
+            setPanel({ day: addDaysIso(date, 1) });
           }}
         />
       )}

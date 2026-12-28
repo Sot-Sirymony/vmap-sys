@@ -6,9 +6,11 @@ import com.visionmapping.dto.request.StatusUpdateRequest;
 import com.visionmapping.dto.response.GapStepResponse;
 import com.visionmapping.dto.response.ObstacleResponse;
 import com.visionmapping.entity.enums.ObstacleStatus;
+import com.visionmapping.entity.enums.SavedKind;
 import com.visionmapping.service.GapStepService;
 import com.visionmapping.service.ObstacleService;
 import com.visionmapping.service.support.ArchiveFilter;
+import com.visionmapping.web.SavedOnce;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -57,6 +59,7 @@ public class ObstacleController {
 
     @Operation(summary = "Create an obstacle")
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @SavedOnce(SavedKind.OBSTACLE)
     public ResponseEntity<ObstacleResponse> create(@Valid @RequestBody ObstacleRequest request) {
         ObstacleResponse created = service.createObstacle(request);
         return ApiResponses.created(created.id(), created);

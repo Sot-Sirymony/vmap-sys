@@ -107,8 +107,10 @@ describe('ImportExportPage (CLAUDE.md page 11)', () => {
     vi.mocked(excelApi.importExcelWorkbook).mockRejectedValue(new Error('Not now'));
     renderPage(<ImportExportPage />);
     await userEvent.upload(fileInput(), workbook());
-    expect(await screen.findByText('No connection')).toBeInTheDocument();
-    await userEvent.upload(fileInput(), workbook());
+    // V110 (FR-110-12): the message is in the Import card, and Try again checks the same file.
+    const importCard = screen.getByText('Import Excel').closest('.MuiCard-root') as HTMLElement;
+    expect(await within(importCard).findByText(/: No connection$/)).toBeInTheDocument();
+    await userEvent.click(within(importCard).getByRole('button', { name: 'Try again' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Add 1 record' }));
     expect(await screen.findByText('Not now')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add 1 record' })).toBeEnabled();

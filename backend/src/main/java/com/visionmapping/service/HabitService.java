@@ -41,7 +41,7 @@ public class HabitService {
     private final EntityLookup lookup;
     private final HabitRepository habitRepository;
     private final HabitCheckRepository habitCheckRepository;
-    private final Clock clock;
+    private final Clock personClock;
 
     @Transactional(readOnly = true)
     public List<HabitResponse> listHabits(LocalDate date, ArchiveFilter archiveFilter) {
@@ -49,6 +49,12 @@ public class HabitService {
                 .sorted(Comparator.comparing(Habit::getId))
                 .map(habit -> toResponse(habit, date))
                 .toList();
+    }
+
+    /** V118 (FR-118-02): the habit as it stands today. */
+    @Transactional(readOnly = true)
+    public HabitResponse getHabit(Long id) {
+        return toResponse(habit(id), LocalDate.now(personClock));
     }
 
     public HabitResponse createHabit(HabitRequest request, LocalDate date) {
@@ -64,7 +70,7 @@ public class HabitService {
     }
 
     public HabitResponse setChecked(Long id, LocalDate date, boolean checked) {
-        requireNotFutureDay(date, clock);
+        requireNotFutureDay(date, personClock);
         Habit habit = habit(id);
         var existing = habitCheckRepository.findByHabit_IdAndCheckDate(id, date);
         if (checked && existing.isEmpty()) {

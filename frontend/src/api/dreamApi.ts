@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import { createOnce } from './createOnce';
 import type { ArchiveImpact } from '../types/vision';
 import type { Dream, DreamCommitmentRequest, DreamRequest } from '../types/vision';
 
@@ -6,12 +7,8 @@ export function listDreams(token: string, includeArchived = false) {
   return apiClient<Dream[]>(`/dreams?includeArchived=${includeArchived}`, { token });
 }
 
-export function createDream(token: string, request: DreamRequest) {
-  return apiClient<Dream>('/dreams', {
-    method: 'POST',
-    token,
-    body: JSON.stringify(request),
-  });
+export function createDream(token: string, request: DreamRequest, saveNumber?: string) {
+  return createOnce<Dream>('/dreams', token, request, saveNumber);
 }
 
 // FR-69: sign or replace this dream's commitment.
@@ -50,6 +47,10 @@ export function archiveDream(token: string, id: number, reason?: string) {
     method: 'DELETE',
     token,
   });
+}
+
+export function getDream(token: string, id: number) {
+  return apiClient<Dream>(`/dreams/${id}`, { token });
 }
 
 export function getDreamArchiveImpact(token: string, id: number) {

@@ -50,7 +50,7 @@ const onClose = vi.fn();
 function open(existing = null as ReturnType<typeof aReview> | null) {
   renderPage(<GuidedWeeklyReview token="token" weekStart="2026-12-14" existing={existing} relatedDreamId={8}
     onClose={onClose} onSaved={onSaved} />);
-  return screen.findByRole('dialog', { name: 'Weekly review: week of 2026-12-14' });
+  return screen.findByRole('dialog', { name: 'Weekly review: Dec 14 – 20, 2026' });
 }
 
 async function next(dialog: HTMLElement, times = 1) {
@@ -92,7 +92,7 @@ describe('GuidedWeeklyReview (V81 phase 3)', { timeout: 30000 }, () => {
     expect(within(dialog).getByRole('link', { name: 'Open the obstacle (opens in a new tab)' })).toHaveAttribute('target', '_blank');
     expect(within(dialog).getByText(/Blocked: Waiting for the board/)).toBeInTheDocument();
     expect(within(dialog).getByText(/was due Dec 18/)).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: 'Follow up with Dr Lim (opens in a new tab)' })).toHaveAttribute('href', '/communication');
+    expect(within(dialog).getByRole('link', { name: 'Follow up with Dr Lim (opens in a new tab)' }).getAttribute('href')).toMatch(/^\/communication\?open=\d+&openKind=message$/);
     expect(within(dialog).getByText(/Waiting for Ms Dara until 2027-01-05/)).toBeInTheDocument();
     await userEvent.type(within(dialog).getByRole('textbox', { name: 'What is in the way?' }), 'No time on Tuesdays');
 
@@ -111,7 +111,7 @@ describe('GuidedWeeklyReview (V81 phase 3)', { timeout: 30000 }, () => {
       delayedTasks: 'T-009 Summarize findings',
       lessonsLearned: 'Start earlier',
       topItems: [{ kind: 'TASK', id: 11 }],
-    })));
+    }), expect.any(String)));
     // V108 (FR-108-08): the review ends on what it did; the page is told once the person leaves.
     expect(await within(dialog).findByRole('heading', { name: 'Review finished' })).toBeInTheDocument();
     expect(onSaved).not.toHaveBeenCalled();
@@ -185,7 +185,7 @@ describe('GuidedWeeklyReview (V81 phase 3)', { timeout: 30000 }, () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save and finish later' }));
     await waitFor(() => expect(reviewApi.createReview).toHaveBeenCalledWith('token', expect.objectContaining({
       draft: true, lessonsLearned: 'Plan Mondays',
-    })));
+    }), expect.any(String)));
     expect(onSaved).toHaveBeenCalledWith(expect.anything(), false);
     expect(vi.mocked(reviewApi.createReview).mock.calls[0][1].gratitudeNote).toBeUndefined();
   });
@@ -216,6 +216,18 @@ describe('GuidedWeeklyReview (V81 phase 3)', { timeout: 30000 }, () => {
     expect(await within(dialog).findByText(/already have an unfinished weekly review/)).toBeInTheDocument();
     expect(within(dialog).getByRole('textbox', { name: 'Anything else that moved?' })).toHaveValue('Called Dr Lim');
     expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it('offers unsaved answers back after a reload (V110 AC-110-19)', async () => {
+    const view = renderPage(<GuidedWeeklyReview token="token" weekStart="2026-12-14" existing={null} onClose={onClose} onSaved={onSaved} />);
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Anything else that moved?' }), 'Met the mentor');
+    // The page goes away as in a reload: nothing is closed or saved.
+    window.dispatchEvent(new Event('pagehide'));
+    view.unmount();
+    const dialog = await open();
+    expect(await within(dialog).findByRole('textbox', { name: 'Anything else that moved?' })).toHaveValue('');
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Restore what you typed' }));
+    expect(within(dialog).getByRole('textbox', { name: 'Anything else that moved?' })).toHaveValue('Met the mentor');
   });
 
   it('asks before closing with unsaved answers', async () => {

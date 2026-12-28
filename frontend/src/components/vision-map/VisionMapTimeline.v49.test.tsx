@@ -185,7 +185,7 @@ describe('Timeline UX (BRD 49.0.0)', () => {
     expect(onReschedule).toHaveBeenLastCalledWith({ kind: 'step', id: 20, targetDate: '2026-12-31' });
     await userEvent.click(panel.getByRole('button', { name: 'Extend Prepare a concept note to Fri, Jan 15, 2027' }));
     expect(onReschedule).toHaveBeenLastCalledWith({ kind: 'goal', id: 10, targetDate: '2027-01-15' });
-    await userEvent.click(panel.getByRole('button', { name: 'Move to Fri, Jan 15, 2027' }));
+    await userEvent.click(panel.getByRole('button', { name: 'Move to Fri, Jan 15, 2027 (15 days after its goal)' }));
     expect(onReschedule).toHaveBeenLastCalledWith({ kind: 'step', id: 21, targetDate: '2027-01-15' });
 
     // A late task moves to the day chosen, keeping its length.

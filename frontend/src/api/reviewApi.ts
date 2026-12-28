@@ -1,16 +1,13 @@
 import { apiClient, fetchAllPages } from './apiClient';
+import { createOnce } from './createOnce';
 import type { DueReview, Review, ReviewPeriod, ReviewRequest, ReviewRhythm, ReviewRhythmChoice, ReviewType } from '../types/vision';
 
 export function listReviews(token: string, includeArchived = false) {
   return fetchAllPages<Review>(`/reviews?includeArchived=${includeArchived}`, token);
 }
 
-export function createReview(token: string, request: ReviewRequest) {
-  return apiClient<Review>('/reviews', {
-    method: 'POST',
-    token,
-    body: JSON.stringify(request),
-  });
+export function createReview(token: string, request: ReviewRequest, saveNumber?: string) {
+  return createOnce<Review>('/reviews', token, request, saveNumber);
 }
 
 export function updateReview(token: string, id: number, request: ReviewRequest) {

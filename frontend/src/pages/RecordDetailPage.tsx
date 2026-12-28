@@ -1,6 +1,7 @@
+import { useRef } from 'react';
 import { useParams } from 'react-router';
 import { useAuth } from '../context/AuthContext';
-import { RecordDetail, type RecordKind } from '../components/record-detail/RecordDetail';
+import { RecordDetail, type RecordKind, type RecordPlan } from '../components/record-detail/RecordDetail';
 import { MissingRecord } from '../components/common/MissingRecord';
 
 /**
@@ -10,6 +11,8 @@ import { MissingRecord } from '../components/common/MissingRecord';
 export function RecordDetailPage({ kind }: { kind: RecordKind }) {
   const { token, user } = useAuth();
   const { recordId } = useParams();
+  // V115: Previous and Next show the next record from the plan that is there already.
+  const plan = useRef<RecordPlan | null>(null);
   const id = recordId && /^\d+$/.test(recordId) ? Number(recordId) : null;
   if (!token) {
     return null;
@@ -17,5 +20,5 @@ export function RecordDetailPage({ kind }: { kind: RecordKind }) {
   if (id === null) {
     return <MissingRecord kind={kind} />;
   }
-  return <RecordDetail key={`${kind}-${id}`} kind={kind} id={id} token={token} userName={user?.fullName} variant="page" />;
+  return <RecordDetail key={`${kind}-${id}`} kind={kind} id={id} token={token} userName={user?.fullName} variant="page" kept={plan} />;
 }
