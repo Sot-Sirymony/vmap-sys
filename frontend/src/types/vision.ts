@@ -332,6 +332,9 @@ export type GapStepResult = {
   obstacle: Obstacle | null;
 };
 
+/** V130 (FR-130-10): a task as pickers and placement lines need it. */
+export type TaskLink = Pick<TaskItem, 'id' | 'code' | 'title' | 'stepId' | 'status' | 'archived'>;
+
 export type TaskItem = {
   /** V102.1: its own setting. */
   hidden?: boolean;

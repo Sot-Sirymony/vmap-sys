@@ -42,6 +42,13 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 - The server logs cache hits, misses, errors, memory and dropped entries every 15 minutes, and warns at the first dropped entry (FR-130-27, D-130-6).
 - Not built: moving the cache stamp into Redis (FR-130-29). It is required only before a second server instance runs.
 
+**Phase 4: screens ask for less (part)**
+
+- The Obstacles and Who can help pages fill their task pickers from task names, not from every task (FR-130-10).
+- Today waits for the day before it checks whether you are new, so it no longer reads every dream, step and task, archived ones included, for somebody with a plan (FR-130-11).
+- Long lists ask for their later pages side by side (FR-130-14).
+- **Not built:** Vision Map loading tasks by open branch (FR-130-12) and server-side filtering on the Tasks page (FR-130-13).
+
 ---
 
 ## 129.0.0 — Clear a date (built; UAT and Khmer review to do)

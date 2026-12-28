@@ -24,6 +24,9 @@ vi.mock('../api/obstacleApi');
 vi.mock('../api/partnerApi');
 vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
+vi.mock('../api/planNamesApi', () => ({
+  listTaskLinks: async () => [],
+}));
 
 const LONG = 'The ethics committee asks for one more signed letter from every provincial health office before we may start';
 

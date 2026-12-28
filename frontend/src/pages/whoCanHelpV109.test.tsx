@@ -28,6 +28,11 @@ vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
 vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
+// V130: pickers ask for task names; here they come from the same made-up tasks.
+vi.mock('../api/planNamesApi', () => ({
+  listTaskLinks: async (token: string) => (await import('../api/taskApi')).listTasks(token),
+  getPlanNames: async (token: string) => ({ tasks: await (await import('../api/taskApi')).listTasks(token) }),
+}));
 vi.mock('../api/visionAreaApi');
 vi.mock('../api/idealPartnerProfileApi');
 vi.mock('../api/followUpsDueApi');

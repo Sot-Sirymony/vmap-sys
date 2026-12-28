@@ -112,7 +112,7 @@ export function TodayPage() {
   const { plan, groups } = day;
   // V99 (FR-99-12 to FR-99-15): a person without a dream is welcomed; without a task, shown the next line.
   const hasTask = Object.values(groups).some((items) => items.some((item) => item.kind === 'TASK')) || plan?.nextDue?.kind === 'TASK';
-  const first = useFirstPlan(token, user?.id, hasTask);
+  const first = useFirstPlan(token, user?.id, hasTask, Boolean(plan));
   const isNew = first.plan.state === 'new';
   const firstPlanShown = !first.hidden && (isNew || first.plan.state === 'building');
   const followUps = useFollowUps(token);

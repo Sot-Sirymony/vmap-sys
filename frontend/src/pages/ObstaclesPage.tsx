@@ -27,7 +27,7 @@ import {
 import { listHelpers } from '../api/helperApi';
 import { listPartners } from '../api/partnerApi';
 import { listSteps } from '../api/stepApi';
-import { listTasks } from '../api/taskApi';
+import { listTaskLinks } from '../api/planNamesApi';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
@@ -60,7 +60,7 @@ import { suggestForObstacle } from '../utils/nextActionSuggestion';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useListAddress } from '../hooks/useListAddress';
 import { useNavigate, } from 'react-router';
-import type { BlockedTask, Dream, Goal, Helper, Obstacle, ObstacleRequest, ObstacleStatus, Partner, TaskItem, VisionStep } from '../types/vision';
+import type { BlockedTask, Dream, Goal, Helper, Obstacle, ObstacleRequest, ObstacleStatus, Partner, TaskItem, VisionStep, TaskLink } from '../types/vision';
 import { whoCouldHelp } from '../utils/helperCategories';
 import { obstacleStatusLabels, obstacleTypeLabels, severityLabels } from '../utils/enumLabels';
 import { idOf, isLetter, oneOf } from '../utils/listFilters';
@@ -111,7 +111,7 @@ export function ObstaclesPage() {
   const [steps, setSteps] = useState<VisionStep[]>([]);
   // V17 BL-FR-20: the obstacle being turned into a "find help" step.
   const [convertObstacle, setConvertObstacle] = useState<Obstacle | null>(null);
-  const [tasks, setTasks] = useState<TaskItem[]>([]);
+  const [tasks, setTasks] = useState<TaskLink[]>([]);
   // V38 (D-38-3): the user's active helpers. V38.12: a new person helper can stand for one of the partners.
   const [helpers, setHelpers] = useState<Helper[]>([]);
   const [partners, setPartners] = useState<Partner[]>([]);
@@ -248,7 +248,7 @@ export function ObstaclesPage() {
       return;
     }
     void crud.reload();
-    void Promise.all([listDreams(token), listGoals(token), listSteps(token), listTasks(token), listHelpers(token, { size: 500 })]).then(
+    void Promise.all([listDreams(token), listGoals(token), listSteps(token), listTaskLinks(token), listHelpers(token, { size: 500 })]).then(
       ([dreamData, goalData, stepData, taskData, helperPage]) => {
         setDreams(dreamData);
         setGoals(goalData);

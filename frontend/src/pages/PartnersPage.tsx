@@ -14,7 +14,7 @@ import { listIdealPartnerProfiles } from '../api/idealPartnerProfileApi';
 import { listGoals } from '../api/goalApi';
 import { archivePartner, permanentlyDeletePartner, createPartner, getPartner, listPartners, restorePartner, updatePartner } from '../api/partnerApi';
 import { listSteps } from '../api/stepApi';
-import { listTasks } from '../api/taskApi';
+import { listTaskLinks } from '../api/planNamesApi';
 import { listVisionAreas } from '../api/visionAreaApi';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -48,7 +48,7 @@ import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useFormDraft } from '../hooks/useFormDraft';
 import { keepPageInList, serverSort, useListAddress } from '../hooks/useListAddress';
 import { } from 'react-router';
-import type { Dream, Goal, IdealPartnerProfile, Partner, PartnerRequest, PartnerStage, PartnerStatus, PartnerSupportType, TaskItem, VisionArea, VisionStep, WorkStyleArchetype } from '../types/vision';
+import type { Dream, Goal, IdealPartnerProfile, Partner, PartnerRequest, PartnerStage, PartnerStatus, PartnerSupportType, VisionArea, VisionStep, WorkStyleArchetype, TaskLink } from '../types/vision';
 import { idOf, oneOf } from '../utils/listFilters';
 import { obstacleTypeLabels, partnerStatusLabels, partnerSupportTypeLabels } from '../utils/enumLabels';
 import { helpStateWords } from '../components/who-can-help/personHelpStatus';
@@ -130,7 +130,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
   const [visionAreas, setVisionAreas] = useState<VisionArea[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [steps, setSteps] = useState<VisionStep[]>([]);
-  const [tasks, setTasks] = useState<TaskItem[]>([]);
+  const [tasks, setTasks] = useState<TaskLink[]>([]);
   const [createOpen, setCreateOpen] = useState(false);
   const [searchParams, setSearchParams] = usePageParams();
   const form = usePartnerForm();
@@ -249,7 +249,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
       return;
     }
     void crud.reload();
-    void Promise.all([listVisionAreas(token), listDreams(token), listGoals(token), listSteps(token), listTasks(token)]).then(
+    void Promise.all([listVisionAreas(token), listDreams(token), listGoals(token), listSteps(token), listTaskLinks(token)]).then(
       ([areaData, dreamData, goalData, stepData, taskData]) => {
         setVisionAreas(areaData);
         setDreams(dreamData);

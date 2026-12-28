@@ -61,12 +61,14 @@ async function read(token: string, userId: number | undefined, hidden: boolean):
  * `hasTask` is what the day already shows; a person with a task is never asked
  * about again on this browser. When the answer cannot be read, Today is as usual.
  */
-export function useFirstPlan(token: string | null | undefined, userId: number | undefined, hasTask: boolean) {
+export function useFirstPlan(token: string | null | undefined, userId: number | undefined, hasTask: boolean,
+  dayRead = true) {
   const [plan, setPlan] = useState<FirstPlan>(() => (remembered(userId) === 'done' ? NONE : { state: 'loading' }));
   const [hidden, setHidden] = useState(() => remembered(userId) === 'hidden');
 
   useEffect(() => {
-    if (!token || hasTask || remembered(userId) === 'done') return undefined;
+    // V130: before the day is read, a person with a task looks like a new one.
+    if (!token || !dayRead || hasTask || remembered(userId) === 'done') return undefined;
     let live = true;
     read(token, userId, remembered(userId) === 'hidden')
       .then((found) => live && setPlan(found))
@@ -74,7 +76,7 @@ export function useFirstPlan(token: string | null | undefined, userId: number | 
     return () => {
       live = false;
     };
-  }, [token, userId, hasTask]);
+  }, [token, userId, hasTask, dayRead]);
 
   useEffect(() => {
     if (hasTask) remember(userId, 'done');

@@ -480,14 +480,25 @@ const MAX_PAGES = 50;
  * stops at the last one. `path` may already have a query string.
  */
 export async function fetchAllPages<T>(path: string, token: string | null | undefined): Promise<T[]> {
-  const items: T[] = [];
   const separator = path.includes('?') ? '&' : '?';
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const result = await apiClient<{ content: T[]; last: boolean }>(`${path}${separator}page=${page}&size=${MAX_PAGE_SIZE}`, { token });
+  const read = (page: number) => apiClient<{ content: T[]; last: boolean; totalPages?: number }>(
+    `${path}${separator}page=${page}&size=${MAX_PAGE_SIZE}`, { token });
+  const first = await read(0);
+  const items = [...first.content];
+  if (first.last || first.content.length === 0) return items;
+  // V130 (FR-130-14): the first answer says how many pages there are, so the rest are asked for side by side.
+  const known = Math.min(first.totalPages ?? 0, MAX_PAGES);
+  const rest = await Promise.all(Array.from({ length: Math.max(0, known - 1) }, (_, index) => read(index + 1)));
+  let last = false;
+  for (const result of rest) {
     items.push(...result.content);
-    if (result.last || result.content.length === 0) {
-      break;
-    }
+    last = result.last || result.content.length === 0;
+  }
+  // Without a page count, or when the list grew meanwhile, the rest follows one by one.
+  for (let page = Math.max(1, known); page < MAX_PAGES && !last; page++) {
+    const result = await read(page);
+    items.push(...result.content);
+    last = result.last || result.content.length === 0;
   }
   return items;
 }

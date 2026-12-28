@@ -15,6 +15,11 @@ import { StepsPage } from './StepsPage';
 import { TasksBoardPage } from './TasksBoardPage';
 import { VisionAreasPage } from './VisionAreasPage';
 
+// V130: pickers ask for task names; the made-up server here does not answer that call.
+vi.mock('../api/planNamesApi', () => ({
+  listTaskLinks: async () => [],
+}));
+
 /**
  * V94 (AC-94-05, FR-94-40): group A, the nine pages with a create and edit
  * form. Only the network is replaced, so the server's own 400 answer is read
