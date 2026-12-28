@@ -61,6 +61,10 @@ export function ModuleOrderList({ modules, language, selectedNumber, orderChange
     enabled: !busy && modules.length > 1,
     orderedIds: numbers,
     onReorder: (dragged, target) => moveTo(dragged, numbers.indexOf(target)),
+    onStep: (number, delta) => {
+      const place = numbers.indexOf(number) + delta;
+      if (place >= 0 && place < numbers.length) moveTo(number, place);
+    },
   });
 
   return (
