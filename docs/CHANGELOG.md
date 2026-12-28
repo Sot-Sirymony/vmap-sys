@@ -17,9 +17,11 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-## 130.0.0 — Faster daily pages (phase 1 of 6: measure)
+## 130.0.0 — Faster daily pages (built in part; live measurement and UAT to do)
 
-[BRD 130](BRD%20Sprint%202/BRD_VMS_v130.md). No page is faster yet: this phase makes speed visible. Figures and how to take them: [SPEED_V130.md](SPEED_V130.md).
+[BRD 130](BRD%20Sprint%202/BRD_VMS_v130.md). Figures, how to take them, and what is not built: [SPEED_V130.md](SPEED_V130.md).
+
+**Phase 1: measure**
 
 - `npm run measure:speed` makes a large test plan and records load times, requests, data and database queries (FR-130-01). With `--site` it measures a running site with a test account, reading only.
 - The server logs each API call with its time, by route pattern, and marks calls over one second (FR-130-03).
@@ -53,6 +55,11 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 - The assistant's conversation and the menu editor are downloaded when first opened (FR-130-17). The files of a page are already asked for together (FR-130-16).
 - **Not built:** the record drawer still loads with its pages (loading it later changed how a record opens), and the Khmer texts are still one file (FR-130-18).
+
+**Phase 6: keep it fast**
+
+- A browser test fails when Today, Vision Map or Tasks asks for more requests, data or app files than its limit (FR-130-19). Limits are raised only with the product owner's approval, written in BRD V130 (FR-130-21).
+- A server test fails when a main list's queries grow with its rows (FR-130-20).
 
 ---
 

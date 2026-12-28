@@ -13,7 +13,8 @@
 > **not** measured, and no user was asked.
 >
 > **Document ID:** BRD_VMS_v130 · **Status:** Approved; D-130-1 to D-130-7 are **answered with the recommended choice** by the
-> product owner (28 Dec 2026); **phase 1 built** except the live measurement (FR-130-02), see
+> product owner (28 Dec 2026); phases 1 to 6 **built in part**; on 28 Dec 2026 the product owner asked for all phases at once,
+> in place of stopping after each (D-130-2). What is not built and which targets are missed:
 > [SPEED_V130.md](../SPEED_V130.md) ·
 > **Date:** 28 Dec 2026
 
