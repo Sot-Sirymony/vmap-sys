@@ -5,15 +5,10 @@ import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
 import Collapse from '@mui/material/Collapse';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogTitle from '@mui/material/DialogTitle';
 import Divider from '@mui/material/Divider';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import IconButton from '@mui/material/IconButton';
 import MenuItem from '@mui/material/MenuItem';
-import Paper from '@mui/material/Paper';
 import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
 import Stack from '@mui/material/Stack';
@@ -22,17 +17,21 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { getSecurityAccess, updateSecurityAccess } from '../api/securityAccessApi';
-import { ClaudeConnectorAdminCard } from '../components/admin/ClaudeConnectorAdminCard';
-import { BehaviourAccessCard } from '../components/admin/BehaviourAccessCard';
+import { updateBehaviourAccess } from '../api/behaviourCheckApi';
+import { setConnectorMode } from '../api/connectorApi';
+import { ClaudeConnectorAdminCard, useConnectorMode } from '../components/admin/ClaudeConnectorAdminCard';
+import { BehaviourAccessCard, useBehaviourAccess } from '../components/admin/BehaviourAccessCard';
 import { PasswordlessSection, describePasswordlessChanges, passwordlessDraftOf, passwordlessInput, type PasswordlessDraft } from '../components/admin/PasswordlessSection';
 import { BiometricAccessCard, biometricDraftOf, biometricInput, describeBiometricChanges, type BiometricDraft } from '../components/admin/BiometricAccessCard';
-import { Button } from '../components/common/Button';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
+import { SaveKind } from '../components/common/SaveKind';
+import { UnsavedBar } from '../components/common/UnsavedBar';
+import { SecuritySaveDialog, type SecurityPart } from '../components/admin/SecuritySaveDialog';
+import { useUnsavedChangesPrompt } from '../hooks/useUnsavedChangesPrompt';
 import { StepUpMailWarning } from '../components/step-up/StepUpMailWarning';
 import { useStepUp } from '../components/step-up/useStepUp';
 import { useAuth } from '../context/AuthContext';
-import { useToast } from '../context/ToastContext';
 import { formatDate } from '../i18n/formatDate';
 import { tr } from '../i18n/translate';
 import type { MethodUsage, SecurityAccess, TwoFactorScope } from '../types/securityAccess';
@@ -41,10 +40,15 @@ import { SECURITY_CATALOGUE, SECURITY_GROUPS, type InVms, type SecurityFamily, t
 import { PageSection } from './PageSection';
 import { ICON_SIZE } from '../design/sizes';
 
+/** FR-119-05: a half-typed address or name is only "something". */
+function unsavedMessage(changes: number, somethingTyped: boolean): string | null {
+  if (changes > 0) return tr('The changes on Security access are not saved.');
+  return somethingTyped ? tr('Something you typed is not saved.') : null;
+}
+
 type Draft = { passwordSignIn: boolean; googleSignIn: boolean; twoFactorScope: TwoFactorScope } & BiometricDraft;
 type FamilyFilter = 'ALL' | SecurityFamily;
 
-const MIN_REASON = 10;
 const FAMILY_SHORT: Record<SecurityFamily, string> = { AUTHN: 'AuthN', AUTHZ: 'AuthZ' };
 const IN_VMS_LABEL: Record<InVms, string> = { yes: 'In VMS today', partly: 'Partly in VMS', no: 'Not in VMS' };
 
@@ -81,7 +85,6 @@ function describeChanges(saved: SecurityAccess, draft: Draft): string[] {
  */
 export function SecurityAccessPage() {
   const { token, user } = useAuth();
-  const { showToast } = useToast();
   const stepUp = useStepUp(token);
   const [settings, setSettings] = useState<SecurityAccess | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -92,21 +95,24 @@ export function SecurityAccessPage() {
   const [saving, setSaving] = useState(false);
   const allowed = can(user, 'MANAGE_ROLES') || can(user, 'VIEW_SECURITY_LOG');
 
+  const apply = useCallback((next: SecurityAccess) => {
+    setSettings(next);
+    setDraft(draftOf(next));
+    setPasswordless(passwordlessDraftOf(next));
+  }, []);
+
   const load = useCallback(async () => {
     if (!token || !allowed) return;
     setLoading(true);
     setError('');
     try {
-      const next = await getSecurityAccess(token);
-      setSettings(next);
-      setDraft(draftOf(next));
-      setPasswordless(passwordlessDraftOf(next));
+      apply(await getSecurityAccess(token));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : tr('Could not load the sign-in methods.'));
     } finally {
       setLoading(false);
     }
-  }, [token, allowed]);
+  }, [token, allowed, apply]);
 
   useEffect(() => {
     void load();
@@ -115,13 +121,16 @@ export function SecurityAccessPage() {
   const changes = useMemo(() => (settings && draft ? [...describeChanges(settings, draft),
     ...(passwordless ? describePasswordlessChanges(settings, passwordless) : [])] : []), [settings, draft, passwordless]);
 
-  // Closing or reloading the tab with unsaved changes asks first.
+  const behaviour = useBehaviourAccess(allowed ? token : null);
+  const connector = useConnectorMode();
+  const [saved, setSaved] = useState(false);
+  const [typed, setTyped] = useState(false);
+  const count = changes.length + behaviour.changes.length + connector.changes.length;
+  // FR-119-11: the message of the last save goes when something is changed again.
   useEffect(() => {
-    if (changes.length === 0) return undefined;
-    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [changes.length]);
+    if (count > 0) setSaved(false);
+  }, [count]);
+  const { question } = useUnsavedChangesPrompt(unsavedMessage(count, typed));
 
   const subtitle = tr('Choose how everyone except admins may sign in. Admins can always sign in with a password.');
   if (!allowed) {
@@ -135,17 +144,47 @@ export function SecurityAccessPage() {
   const readOnly = !settings?.canChange;
   const bothOff = draft !== null && !draft.passwordSignIn && !draft.googleSignIn;
 
+  /** FR-119-15: each part keeps its own call, its own checks and its own code. */
+  function parts(): SecurityPart[] {
+    const list: SecurityPart[] = [];
+    if (!token) return list;
+    if (settings && draft && changes.length > 0) {
+      const { biometricSignIn: _switch1, biometricForUsers: _switch2, ...methods } = draft;
+      const email = passwordless ? passwordlessInput(settings, passwordless) : {};
+      const input = { ...methods, ...biometricInput(settings, draft), ...email };
+      list.push({ title: tr('Sign-in methods'), changes, needsReason: true,
+        save: async (reason) => apply(await stepUp.protect('ADMIN_SECURITY_ACCESS', (code) => updateSecurityAccess(token, { ...input, reason }, code))) });
+    }
+    const behaviourDraft = behaviour.draft;
+    if (behaviourDraft && behaviour.changes.length > 0) {
+      list.push({ title: tr('Behaviour check'), changes: behaviour.changes, needsReason: true,
+        save: async (reason) => behaviour.apply(await stepUp.protect('ADMIN_SECURITY_ACCESS',
+          (code) => updateBehaviourAccess(token, { ...behaviourDraft, reason }, code))) });
+    }
+    if (connector.changes.length > 0) {
+      list.push({ title: tr('Claude connector'), changes: connector.changes, needsReason: false,
+        save: async () => {
+          connector.setSettings(await setConnectorMode(token, connector.mode));
+          connector.discard();
+        } });
+    }
+    return list;
+  }
+
   return (
     <PageSection title={tr('Security access')} subtitle={subtitle}
       actions={readOnly && settings ? <Chip label={tr('View only')} /> : undefined}>
       <StepUpMailWarning token={token} />
-      <Stack spacing={2} sx={{ pb: changes.length > 0 ? 10 : 0 }}>
-        {error && <ErrorMessage message={error} />}
+      {/* FR-119-24: a long count wraps in its chip instead of making the page wider than a phone. */}
+      <Stack spacing={2} sx={{ '& .MuiChip-root': { height: 'auto', minHeight: 24, maxWidth: '100%' }, '& .MuiChip-label': { whiteSpace: 'normal' },
+        '& .MuiChip-colorWarning .MuiChip-label': { color: 'var(--tint-warning-fg)' } }}>
+        {error && <ErrorMessage message={tr(error)} />}
         {loading && !settings ? <Loading /> : settings && draft && (
           <>
             <Card component="section" aria-labelledby="sign-in-methods-heading">
               <CardContent>
                 <Typography id="sign-in-methods-heading" variant="h6" component="h2">{tr('Sign-in methods')}</Typography>
+                {!readOnly && <SaveKind />}
                 <Stack divider={<Divider flexItem />} sx={{ mt: 1 }}>
                   <MethodRow
                     label={tr('Password sign-in')}
@@ -200,7 +239,9 @@ export function SecurityAccessPage() {
             <Card component="section" aria-labelledby="two-step-heading">
               <CardContent>
                 <Typography id="two-step-heading" variant="h6" component="h2">{tr('Two-step sign-in required for')}</Typography>
+                {!readOnly && <SaveKind />}
                 <RadioGroup
+                  aria-labelledby="two-step-heading"
                   value={draft.twoFactorScope}
                   onChange={(event) => setDraft({ ...draft, twoFactorScope: event.target.value as TwoFactorScope })}
                 >
@@ -220,47 +261,23 @@ export function SecurityAccessPage() {
           </>
         )}
 
-        <ClaudeConnectorAdminCard token={token} canChange={can(user, 'MANAGE_ROLES')} />
+        <ClaudeConnectorAdminCard token={token} canChange={can(user, 'MANAGE_ROLES')} connector={connector} onTyped={setTyped} />
 
         {/* V92 (FR-92-01): the behaviour check, in its own section "Checks during a session". */}
-        <BehaviourAccessCard token={token} />
+        {token && <BehaviourAccessCard access={behaviour} />}
 
         <CatalogueReference />
       </Stack>
 
-      {settings && draft && changes.length > 0 && (
-        <Paper
-          elevation={6}
-          role="region"
-          aria-label={tr('Unsaved changes')}
-          sx={{ position: 'fixed', bottom: 16, left: 16, right: 16, zIndex: (theme) => theme.zIndex.appBar, p: 1.5,
-            display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', justifyContent: 'space-between' }}
-        >
-          <Typography>{tr('{count} unsaved change(s)', { count: changes.length })}</Typography>
-          <Stack direction="row" spacing={1}>
-            <Button variant="secondary" onClick={() => { setDraft(draftOf(settings)); setPasswordless(passwordlessDraftOf(settings)); }}>{tr('Discard')}</Button>
-            <Button onClick={() => setSaving(true)} disabled={bothOff}>{tr('Save changes')}</Button>
-          </Stack>
-        </Paper>
-      )}
-
-      {saving && token && settings && draft && (
-        <SaveDialog
-          changes={changes}
-          onClose={() => setSaving(false)}
-          onSave={async (reason) => {
-            const { biometricSignIn: _switch1, biometricForUsers: _switch2, ...methods } = draft;
-            const email = passwordless ? passwordlessInput(settings, passwordless) : {};
-            const input = { ...methods, ...biometricInput(settings, draft), ...email, reason };
-            const saved = await stepUp.protect('ADMIN_SECURITY_ACCESS', (code) => updateSecurityAccess(token, input, code));
-            setSettings(saved);
-            setDraft(draftOf(saved));
-            setPasswordless(passwordlessDraftOf(saved));
-            setSaving(false);
-            showToast(tr('Sign-in methods saved.'));
-          }}
-        />
-      )}
+      <UnsavedBar count={count} saved={saved} saveLabel={tr('Save changes')} invalid={bothOff}
+        onSave={() => setSaving(true)}
+        onDiscard={() => {
+          if (settings) apply(settings);
+          behaviour.discard();
+          connector.discard();
+        }} />
+      {saving && <SecuritySaveDialog parts={parts()} onClose={() => setSaving(false)} onAllSaved={() => { setSaving(false); setSaved(true); }} />}
+      {question}
       {stepUp.dialog}
     </PageSection>
   );
@@ -299,55 +316,10 @@ function MethodRow({ label, description, checked, disabled, usage, onlyWayText, 
           <Chip size="small" variant="outlined" label={tr('{count} signed in now', { count: usage.openSessions })} />
         </Stack>
       </Box>
-      <Typography variant="body2" sx={{ minWidth: 40, textAlign: 'right', color: checked ? 'success.main' : 'text.secondary' }}>
+      <Typography variant="body2" sx={{ minWidth: 40, textAlign: 'right', color: checked ? 'var(--done-text)' : 'text.secondary' }}>
         {status}
       </Typography>
     </Stack>
-  );
-}
-
-function SaveDialog({ changes, onClose, onSave }: { changes: string[]; onClose: () => void; onSave: (reason: string) => Promise<void> }) {
-  const [reason, setReason] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const short = reason.trim().length < MIN_REASON;
-
-  const submit = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      await onSave(reason.trim());
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : tr('Could not save the sign-in methods.'));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>{tr('Save these changes?')}</DialogTitle>
-      <DialogContent>
-        <Box component="ul" sx={{ mt: 0, pl: 3 }}>
-          {changes.map((line) => <li key={line}><Typography variant="body2">{line}</Typography></li>)}
-        </Box>
-        <TextField
-          label={tr('Reason')}
-          helperText={tr('At least {count} characters. Kept in the security log.', { count: MIN_REASON })}
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-          fullWidth
-          multiline
-          minRows={2}
-          slotProps={{ htmlInput: { maxLength: 300 } }}
-        />
-        {error && <Box sx={{ mt: 2 }}><ErrorMessage message={error} /></Box>}
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={() => void submit()} disabled={short || busy}>{busy ? tr('Saving...') : tr('Confirm and save')}</Button>
-        <Button variant="secondary" onClick={onClose}>{tr('Cancel')}</Button>
-      </DialogActions>
-    </Dialog>
   );
 }
 
@@ -364,7 +336,7 @@ function CatalogueReference() {
     <Card component="section" aria-labelledby="catalogue-heading">
       <CardContent>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <IconButton size="small" onClick={() => setOpen(!open)} aria-expanded={open}
+          <IconButton size="small" sx={{ minWidth: 44, minHeight: 44 }} onClick={() => setOpen(!open)} aria-expanded={open}
             aria-label={open ? tr('Hide the security methods reference') : tr('Show the security methods reference')}>
             {open ? <ChevronDown size={ICON_SIZE.nav} /> : <ChevronRight size={ICON_SIZE.nav} />}
           </IconButton>

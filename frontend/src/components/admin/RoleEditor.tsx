@@ -8,6 +8,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { listAdminUsers } from '../../api/adminUsersApi';
 import { listCohorts } from '../../api/cohortApi';
+import { useUnsavedChangesPrompt } from '../../hooks/useUnsavedChangesPrompt';
 import { tr } from '../../i18n/translate';
 import type { AdminUserSummary, CohortCoachChange, PermissionInfo, RoleInfo, RoleInput } from '../../types/admin';
 import { FormError } from '../common/FormError';
@@ -132,11 +133,17 @@ export function RoleEditor({ token, role, roles, catalogue, onSave, onClose }: R
     }
   }
 
+  // V119 (FR-119-04): Cancel, the cross, Esc and the ways to another page ask before a changed role is lost.
+  const start = withNeeded(role?.permissions ?? [], catalogue);
+  const changed = name !== (role?.name ?? '') || description !== (role?.description ?? '') || reason !== '' || selected.join() !== start.join();
+  const notSaved = role ? tr('The role {name} is not saved.', { name: tr(role.name) }) : tr('The new role is not saved.');
+  const { ask, question } = useUnsavedChangesPrompt(changed ? notSaved : null);
+
   const change = role ? describeChange(role.permissions, selected, catalogue) : '';
   const privileged = selected.some((key) => key !== 'USE_OWN_PLAN');
 
   return (
-    <Modal title={role ? tr('Edit role: {name}', { name: tr(role.name) }) : tr('New role')} onClose={onClose}>
+    <Modal title={role ? tr('Edit role: {name}', { name: tr(role.name) }) : tr('New role')} onClose={() => ask(onClose)}>
       <form onSubmit={(event) => void submit(event)}>
         <Stack spacing={2} sx={{ pt: 1 }}>
           <TextField label={tr('Name')} value={name} onChange={(event) => setName(event.target.value)} required fullWidth
@@ -198,13 +205,14 @@ export function RoleEditor({ token, role, roles, catalogue, onSave, onClose }: R
             helperText={tr('{min} to {max} characters. Kept in the security log.', { min: MIN_REASON, max: MAX_REASON })} />
           <FormError failure={error} />
           <Stack className="dialog-actions" direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-            <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>{tr('Cancel')}</Button>
+            <Button type="button" variant="secondary" onClick={() => ask(onClose)} disabled={busy}>{tr('Cancel')}</Button>
             <Button type="submit" disabled={busy || name.trim().length < 3 || reason.trim().length < MIN_REASON || (Boolean(role) && !change && name === role?.name && description === (role?.description ?? ''))}>
               {busy ? tr('Saving...') : role ? tr('Save role') : tr('Create role')}
             </Button>
           </Stack>
         </Stack>
       </form>
+      {question}
     </Modal>
   );
 }
@@ -222,6 +230,8 @@ export function DeleteRoleDialog({ role, roles, onSave, onClose }: Readonly<{
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<FormFailure | string>('');
 
+  const { ask, question } = useUnsavedChangesPrompt(reason ? tr('The reason you typed is not saved.') : null);
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -238,7 +248,7 @@ export function DeleteRoleDialog({ role, roles, onSave, onClose }: Readonly<{
   }
 
   return (
-    <Modal title={tr('Delete role: {name}', { name: role.name })} onClose={onClose}>
+    <Modal title={tr('Delete role: {name}', { name: role.name })} onClose={() => ask(onClose)}>
       <form onSubmit={(event) => void submit(event)}>
         <Stack spacing={2} sx={{ pt: 1 }}>
           {role.holders > 0 ? (
@@ -258,13 +268,14 @@ export function DeleteRoleDialog({ role, roles, onSave, onClose }: Readonly<{
             helperText={tr('{min} to {max} characters. Kept in the security log.', { min: MIN_REASON, max: MAX_REASON })} />
           <FormError failure={error} />
           <Stack className="dialog-actions" direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-            <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>{tr('Cancel')}</Button>
+            <Button type="button" variant="secondary" onClick={() => ask(onClose)} disabled={busy}>{tr('Cancel')}</Button>
             <Button type="submit" variant="danger" disabled={busy || reason.trim().length < MIN_REASON}>
               {busy ? tr('Saving...') : tr('Delete role')}
             </Button>
           </Stack>
         </Stack>
       </form>
+      {question}
     </Modal>
   );
 }

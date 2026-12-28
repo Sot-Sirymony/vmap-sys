@@ -88,6 +88,7 @@ export function keepPlaces(): () => void {
   let gone: Gone | null = null;
   let fromMessage = false;
   let timer: number | undefined;
+  let movingOn: number | undefined;
 
   const forget = () => {
     onPage = null;
@@ -161,6 +162,7 @@ export function keepPlaces(): () => void {
   }
 
   function settle(late = false) {
+    if (movingOn !== undefined) return;
     comeBack();
     if (!nowhere()) return;
     const place = current();
@@ -183,7 +185,26 @@ export function keepPlaces(): () => void {
     }
   }
 
+  function arrived() {
+    window.clearTimeout(movingOn);
+    movingOn = undefined;
+  }
+
+  /**
+   * Tab moves the focus to another control. Chrome has it nowhere in between, and a button that loses its press
+   * effect then changes the page: without this, the focus would be pulled back and Tab be needed twice.
+   */
+  function onBlur(event: FocusEvent) {
+    if (!event.relatedTarget) return;
+    arrived();
+    movingOn = window.setTimeout(() => {
+      movingOn = undefined;
+      settle();
+    });
+  }
+
   function onFocusIn(event: FocusEvent) {
+    arrived();
     const element = event.target as HTMLElement;
     fromMessage = Boolean(element.closest('.toast-stack'));
     const place = placeOf(element);
@@ -210,11 +231,14 @@ export function keepPlaces(): () => void {
 
   const observer = new MutationObserver(() => settle());
   observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+  document.addEventListener('blur', onBlur, true);
   document.addEventListener('focusin', onFocusIn);
   document.addEventListener('pointerdown', onPointerDown, true);
   return () => {
     observer.disconnect();
     window.clearTimeout(timer);
+    arrived();
+    document.removeEventListener('blur', onBlur, true);
     document.removeEventListener('focusin', onFocusIn);
     document.removeEventListener('pointerdown', onPointerDown, true);
   };

@@ -1,11 +1,4 @@
 import { useEffect, useState } from 'react';
-import Alert from '@mui/material/Alert';
-import Box from '@mui/material/Box';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import CardHeader from '@mui/material/CardHeader';
-import MenuItem from '@mui/material/MenuItem';
-import Select from '@mui/material/Select';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -14,7 +7,7 @@ import TableRow from '@mui/material/TableRow';
 import { getGetHelpAccuracy } from '../../api/getHelpAssistantApi';
 import { tr } from '../../i18n/translate';
 import type { GetHelpAccuracyMetrics, GetHelpMode } from '../../types/vision';
-import { Loading } from '../common/Loading';
+import { ReportCard, TableFrame } from './ReportCard';
 
 const percent = (value?: number | null) => (value === null || value === undefined ? '–' : `${Math.round(value * 100)}%`);
 
@@ -41,12 +34,16 @@ export const GET_HELP_RULE_NAMES: Record<string, string> = {
   'GA-R-10': 'Obstacle complete, with a helper and a request',
 };
 
+function notUsed(metrics: GetHelpAccuracyMetrics) {
+  return metrics.modes.every((mode) => mode.calls + mode.shown + mode.used + mode.edited + mode.dismissed === 0)
+    && metrics.rules.every((rule) => rule.checks + rule.answerFails === 0);
+}
+
 /**
  * V40 (BRD 40 section 6): how the Get help assistant's suggestions are used,
  * and how often its rules fail. Counts only; no text is stored.
  */
-export function GetHelpAccuracyCard({ token }: { token: string }) {
-  const [days, setDays] = useState(30);
+export function GetHelpAccuracyCard({ token, days = 30 }: Readonly<{ token: string; days?: number }>) {
   const [metrics, setMetrics] = useState<GetHelpAccuracyMetrics | null>(null);
   const [error, setError] = useState('');
 
@@ -59,24 +56,16 @@ export function GetHelpAccuracyCard({ token }: { token: string }) {
   }, [token, days]);
 
   return (
-    <Card>
-      <CardHeader
-        title={tr('Get help assistant accuracy')}
-        subheader={tr('How often its suggestions are used, edited or dismissed, and how often the accuracy rules catch something.')}
-        action={
-          <Select size="small" value={days} onChange={(event) => setDays(Number(event.target.value))}
-            SelectDisplayProps={{ 'aria-label': tr('Period') }}>
-            <MenuItem value={7}>{tr('Last 7 days')}</MenuItem>
-            <MenuItem value={30}>{tr('Last 30 days')}</MenuItem>
-            <MenuItem value={90}>{tr('Last 90 days')}</MenuItem>
-          </Select>
-        }
-      />
-      <CardContent>
-        {error && <Alert severity="error">{error}</Alert>}
-        {!metrics && !error && <Loading />}
+    <ReportCard
+      title={tr('Get help assistant accuracy')}
+      subheader={tr('How often its suggestions are used, edited or dismissed, and how often the accuracy rules catch something.')}
+      error={error}
+      loading={!metrics}
+      empty={metrics && notUsed(metrics) ? tr('The Get help assistant was not used in this period.') : null}
+    >
         {metrics && (
-          <Box sx={{ display: 'grid', gap: 2, overflowX: 'auto' }}>
+          <>
+            <TableFrame label={tr('Suggestions by step')}>
             <Table size="small" aria-label={tr('Suggestions by step')}>
               <TableHead>
                 <TableRow>
@@ -105,6 +94,8 @@ export function GetHelpAccuracyCard({ token }: { token: string }) {
                 ))}
               </TableBody>
             </Table>
+            </TableFrame>
+            <TableFrame label={tr('Get help rule results')}>
             <Table size="small" aria-label={tr('Get help rule results')}>
               <TableHead>
                 <TableRow>
@@ -123,9 +114,9 @@ export function GetHelpAccuracyCard({ token }: { token: string }) {
                 ))}
               </TableBody>
             </Table>
-          </Box>
+            </TableFrame>
+          </>
         )}
-      </CardContent>
-    </Card>
+    </ReportCard>
   );
 }
