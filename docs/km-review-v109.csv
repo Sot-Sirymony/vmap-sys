@@ -92,3 +92,5 @@
 "V109 (BRD V109): one set of words and stages (docs/km-review-v109.csv).","The people your steps still need — defined on the Steps page, recruited from here","មនុស្សដែលជំហានរបស់អ្នកនៅត្រូវការ — កំណត់នៅទំព័រជំហាន ហើយស្វែងរកពីទីនេះ","",""
 "V109 (BRD V109): one set of words and stages (docs/km-review-v109.csv).","A step of its own. If the person is linked to a step in that goal, it goes just before it.","ជាជំហានមួយដោយឡែក។ បើមនុស្សនេះភ្ជាប់ទៅជំហានមួយក្នុងគោលដៅនោះ វានឹងនៅមុនជំហាននោះ។","",""
 "V109 (BRD V109): one set of words and stages (docs/km-review-v109.csv).","Their stage follows it: Contacted once it is in progress, Active now when it is completed.","ដំណាក់កាលរបស់គាត់ប្តូរតាម៖ បានទាក់ទង ពេលវាកំពុងដំណើរការ ហើយកំពុងសកម្ម ពេលវាបានបញ្ចប់។","",""
+"V109 (BRD V109): a person who answered that they cannot help (docs/km-review-v109.csv).","{name} cannot help","{name} មិនអាចជួយបាន","",""
+"V109 (BRD V109): the requests that are due, in the new words (docs/km-review-v109.csv).","One line for each request that is due, and waiting people with no next action.","មួយបន្ទាត់សម្រាប់សំណើនីមួយៗដែលដល់ពេល និងមនុស្សកំពុងរង់ចាំដែលគ្មានសកម្មភាពបន្ទាប់។","",""

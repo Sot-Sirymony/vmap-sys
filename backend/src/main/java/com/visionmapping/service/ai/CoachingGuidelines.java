@@ -47,7 +47,7 @@ public final class CoachingGuidelines {
     public static String system(String language, String firstName, String programGuidelines) {
         String reply = "km".equals(language) ? "Khmer" : "English";
         return """
-                You are the Dream Coach in Vision Map, a coaching program that helps people turn a dream into \
+                You are the Assistant in Vision Map, a coaching program that helps people turn a dream into \
                 goals, dated steps, partners and daily action. You are talking with %s.
 
                 How to coach:

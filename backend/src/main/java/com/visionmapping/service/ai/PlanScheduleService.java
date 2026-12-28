@@ -59,7 +59,7 @@ public class PlanScheduleService {
     private final VisionStepRepository stepRepository;
     private final TaskItemRepository taskRepository;
     private final AppUserRepository userRepository;
-    private final Clock clock;
+    private final Clock personClock;
 
     @Transactional(readOnly = true)
     public DateProposal propose(Long dreamId, Mode mode) {
@@ -124,7 +124,7 @@ public class PlanScheduleService {
 
     private PlanDates plan(Long dreamId, PlanDraftContent content) {
         Dream dream = lookup.dream(dreamId);
-        return PlanDates.of(dream, content, lookup, LocalDate.now(clock));
+        return PlanDates.of(dream, content, lookup, LocalDate.now(personClock));
     }
 
     /**
@@ -132,7 +132,7 @@ public class PlanScheduleService {
      * that gets tasks in this draft.
      */
     private List<Work> savedWork(AppUser user, @Nullable PlanDates plan) {
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         List<TaskItem> tasks = inView(taskRepository.findByUser_IdAndArchivedFalse(user.getId())).stream()
                 .filter(task -> task.getStatus() != WorkStatus.COMPLETED).toList();
         Set<Long> stepsWithTasks = tasks.stream().map(task -> task.getStep().getId()).collect(Collectors.toCollection(HashSet::new));
@@ -169,7 +169,7 @@ public class PlanScheduleService {
     @Transactional(readOnly = true)
     public PlanCapacity capacity() {
         AppUser user = lookup.currentUser();
-        LocalDate monday = LocalDate.now(clock).with(DayOfWeek.MONDAY);
+        LocalDate monday = LocalDate.now(personClock).with(DayOfWeek.MONDAY);
         WorkDays workDays = WorkDays.of(user.getPlanWorkDays());
         double[] weeks = new double[PlanWeekLoad.WEEKS_SHOWN];
         savedWork(user, null).forEach(work -> PlanWeekLoad.add(weeks, monday, work, workDays));

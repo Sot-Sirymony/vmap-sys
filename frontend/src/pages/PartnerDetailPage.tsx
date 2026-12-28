@@ -9,6 +9,7 @@ import Typography from '@mui/material/Typography';
 import { archiveContactLog, listContactLogs, restoreContactLog } from '../api/contactLogApi';
 import { listDreams } from '../api/dreamApi';
 import { getGoal, listGoals } from '../api/goalApi';
+import { listWaitingRequests } from '../api/followUpsDueApi';
 import { getStageHistory } from '../api/growthApi';
 import { getPartner, restorePartner, updatePartnerStatus } from '../api/partnerApi';
 import { getStep, listSteps } from '../api/stepApi';
@@ -19,19 +20,22 @@ import { Button } from '../components/common/Button';
 import { Disclosure } from '../components/common/Disclosure';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
+import { LoadFailed } from '../components/common/LoadFailed';
 import { isMissing, MissingRecord } from '../components/common/MissingRecord';
+import { PhoneLink } from '../components/common/PhoneLink';
 import { useRecordsChanged } from '../components/in-place/recordsChanged';
 import { useGo } from '../components/in-place/useGo';
 import { LogContactDialog } from '../components/partners/ContactLogCard';
 import { PersonHistory } from '../components/partners/PersonHistory';
 import { nowLines, ownNextAction, type NowLine } from '../components/partners/personPage';
 import { showDay } from '../components/support/storyLine';
+import { useAnswerDialog } from '../components/support/useAnswerDialog';
 import { useSupportDrawer } from '../components/support/useSupportDrawer';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { tr } from '../i18n/translate';
 import type { StageHistory } from '../types/growth';
-import type { ContactLog, Goal, Partner, PartnerStatus, Story, VisionStep } from '../types/vision';
+import type { ContactLog, FollowUpDueRow, Goal, Partner, PartnerStatus, Story, VisionStep } from '../types/vision';
 import { INTEGRITY_CHECKLIST_QUESTIONS, offerTypeLabels, partnerMotivatorLabels, partnerSupportTypeLabels } from '../utils/enumLabels';
 import { stageChoices, stageWords } from '../utils/growthContent';
 import { HELP_STATUS_LABELS } from '../utils/helperCategories';
@@ -44,27 +48,30 @@ type Person = {
   story: Story;
   contacts: ContactLog[];
   stages: StageHistory | null;
-  /** What of the history could not be loaded. */
+  /** V106 (FR-106-31): the parts of the history that could not be loaded. */
   errors: string[];
+  /** V106: the requests to this person that still wait; only decides where "They answered" shows. */
+  waiting: FollowUpDueRow[];
 };
 
 const reason = (error: unknown, otherwise: string) => (error instanceof Error ? error.message : otherwise);
 
 async function loadPerson(token: string, id: number): Promise<Person> {
   const errors: string[] = [];
-  const [partner, story, contacts, stages] = await Promise.all([
+  const [partner, story, contacts, stages, waiting] = await Promise.all([
     getPartner(token, id),
     getStory(token, 'partner', id),
-    listContactLogs(token, id).catch((error) => {
-      errors.push(reason(error, tr('Unable to load the contacts.')));
+    listContactLogs(token, id).catch(() => {
+      errors.push(tr('Could not load the contacts.'));
       return [] as ContactLog[];
     }),
     getStageHistory(token, id).catch((error) => {
       errors.push(reason(error, tr('Unable to load stage history.')));
       return null;
     }),
+    Promise.resolve().then(() => listWaitingRequests(token)).then((rows) => rows ?? []).catch(() => [] as FollowUpDueRow[]),
   ]);
-  return { partner, story, contacts, stages, errors };
+  return { partner, story, contacts, stages, errors, waiting };
 }
 
 /**
@@ -105,6 +112,8 @@ export function PartnerDetailPage() {
   // FR-109-13: after the form over this page saved, the page shows the new values.
   useRecordsChanged(() => void load());
   const drawer = useSupportDrawer({ onChanged: () => void load() });
+
+  const answering = useAnswerDialog(token, () => void load());
 
   const archived = person?.partner.archived ?? false;
 
@@ -285,6 +294,13 @@ export function PartnerDetailPage() {
         readOnly={archived}
         onOpenMessage={(messageId) => drawer.open('message', messageId)}
         onArchiveContact={(contact) => void archiveContact(contact)}
+        onRetry={() => void load()}
+        waiting={person.waiting}
+        onAnswered={(message) => answering.answer({
+          target: { messageId: message.id }, who: partner.name, about: message.subject,
+          partnerId: partner.id,
+          obstacleId: person.waiting.find((row) => row.messageId === message.id)?.obstacleId,
+        })}
       />
 
       <About partner={partner} onAdd={archived ? undefined : () => go(editPath)} />
@@ -292,6 +308,7 @@ export function PartnerDetailPage() {
       <LinkedWork token={token} partner={partner} />
 
       {drawer.drawer}
+      {answering.dialog}
       {places && (
         <LogContactDialog token={token} partner={partner} goals={places.goals} steps={places.steps}
           defaultStepId={partner.relatedStepId ?? null} owner={user?.fullName ?? ''} onClose={() => setPlaces(null)}
@@ -308,13 +325,13 @@ export function PartnerDetailPage() {
   );
 }
 
-function Rows({ rows }: Readonly<{ rows: { label: string; value: string }[] }>) {
+function Rows({ rows }: Readonly<{ rows: { label: string; value: string; phone?: boolean }[] }>) {
   return (
     <div className="status-grid">
       {rows.map((row) => (
         <div className="status-row" key={row.label}>
           <Typography variant="body2" color="text.secondary">{row.label}</Typography>
-          <Typography variant="body2" sx={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{row.value}</Typography>
+          <Typography variant="body2" sx={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{row.phone ? <PhoneLink phone={row.value} /> : row.value}</Typography>
         </div>
       ))}
     </div>
@@ -323,12 +340,12 @@ function Rows({ rows }: Readonly<{ rows: { label: string; value: string }[] }>) 
 
 /** FR-70-13: only the details that are filled in; Add details opens the form for the rest. */
 function About({ partner, onAdd }: Readonly<{ partner: Partner; onAdd?: () => void }>) {
-  const all: { label: string; value: string | null | undefined }[] = [
+  const all: { label: string; value: string | null | undefined; phone?: boolean }[] = [
     { label: tr('Support Type'), value: partnerSupportTypeLabels[partner.supportType] },
     { label: tr('Role'), value: partner.role },
     { label: tr('Organization'), value: partner.organization },
     { label: tr('Email'), value: partner.email },
-    { label: tr('Phone'), value: partner.phone },
+    { label: tr('Phone'), value: partner.phone, phone: true },
     { label: tr('Strength'), value: partner.strength },
     { label: tr('They bring'), value: partner.brings },
     { label: tr('I offer'), value: partner.iOffer },
@@ -337,7 +354,7 @@ function About({ partner, onAdd }: Readonly<{ partner: Partner; onAdd?: () => vo
     { label: tr('Work Style'), value: partner.workStyleType ? workStyleArchetypeLabels[partner.workStyleType] : null },
     { label: tr('Notes'), value: partner.notes },
   ];
-  const rows = all.filter((row): row is { label: string; value: string } => Boolean(row.value?.trim()));
+  const rows = all.filter((row): row is { label: string; value: string; phone?: boolean } => Boolean(row.value?.trim()));
   return (
     <section className="person-section" aria-labelledby="person-about">
       <div className="person-section__head">
@@ -392,15 +409,17 @@ function LinkedWork({ token, partner }: Readonly<{ token: string; partner: Partn
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Linked[] | null>(null);
   const [error, setError] = useState('');
-  useEffect(() => {
-    if (!open) return;
+  const load = useCallback(() => {
     setError('');
-    linkedWork(token, partner).then(setItems).catch((loadError) => setError(reason(loadError, tr('Unable to load the linked work.'))));
-  }, [open, token, partner]);
+    linkedWork(token, partner).then(setItems).catch(() => setError(tr('Could not load the linked work.')));
+  }, [token, partner]);
+  useEffect(() => {
+    if (open) load();
+  }, [open, load]);
   return (
     <Disclosure label={tr('Linked work')} open={open} onToggle={setOpen}>
       <div className="field-full">
-        {error && <ErrorMessage message={error} />}
+        {error && <LoadFailed text={error} onRetry={load} />}
         {!items && !error && <Loading />}
         {items?.length === 0 && <p className="record-empty">{tr('Not linked to any work item yet.')}</p>}
         {items && items.length > 0 && (

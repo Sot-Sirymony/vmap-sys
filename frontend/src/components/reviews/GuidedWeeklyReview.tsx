@@ -299,7 +299,7 @@ export function GuidedWeeklyReview({ token, weekStart, existing, relatedDreamId,
               <WhenAiOn token={token}>
                 <div>
                   <Button type="button" variant="secondary" disabled={aiDrafting} onClick={() => void draftWithAi()}>
-                    {aiDrafting ? tr('The Dream Coach is thinking…') : tr('Draft with AI')}
+                    {aiDrafting ? tr('The assistant is thinking…') : tr('Draft with AI')}
                   </Button>
                   <span className="field-hint">{tr('Fills the review from your last seven days. Check each section before you finish.')}</span>
                 </div>

@@ -4,6 +4,8 @@ import { getGoogleAuthorizeUrl } from '../api/oauthApi';
 import { GoogleGlyph } from '../components/common/GoogleSignInButton';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { tr } from '../i18n/translate';
+import { googleReason } from '../utils/googleProblem';
+import { keepSignInWay, readSignInWay } from '../utils/signInWay';
 
 /**
  * The OAuth loading screen. On arrival it asks the backend for Google's
@@ -16,9 +18,7 @@ export function OAuthGoogleStartPage() {
   const navigate = useNavigate();
   // V14 (GA-FR-22): set by the Sign In and Sign Up pages. Opened directly, the
   // session is remembered and the home page opens afterwards.
-  const state = useLocation().state as { from?: string; remember?: boolean } | null;
-  const remember = state?.remember ?? true;
-  const from = state?.from ?? '/';
+  const { from, remember } = readSignInWay(useLocation().state);
 
   useEffect(() => {
     let cancelled = false;
@@ -26,6 +26,8 @@ export function OAuthGoogleStartPage() {
     getGoogleAuthorizeUrl(remember, from)
       .then(({ url }) => {
         if (!cancelled) {
+          // V114 (FR-114-24): Google gives nothing back when the person cancels there.
+          keepSignInWay({ from, remember });
           window.location.assign(url);
         }
       })
@@ -33,7 +35,7 @@ export function OAuthGoogleStartPage() {
         if (!cancelled) {
           navigate('/oauth/google/error', {
             replace: true,
-            state: { message: error instanceof Error ? error.message : undefined },
+            state: { reason: googleReason(error), from, remember },
           });
         }
       });

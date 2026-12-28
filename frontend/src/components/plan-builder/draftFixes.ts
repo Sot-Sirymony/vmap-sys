@@ -140,3 +140,28 @@ export function applyAssistantChange(content: PlanDraftContent, change: Assistan
   }
   return content;
 }
+
+/** V113 (FR-113-10): whether a goal, step or task of the draft is still there. */
+export function hasDraftItem(content: PlanDraftContent, key: string): boolean {
+  return content.goals.some((goal) => goal.key === key) || locate(content, key) != null;
+}
+
+const newItems = (goal: DraftGoal) => goal.steps.filter((step) => step.existingId == null || step.tasks.length > 0 || (step.gaps ?? []).length > 0);
+
+/**
+ * V113 (FR-113-07): Undo after Discard draft. The discarded draft comes back, and what was typed since stays: a new
+ * goal goes after it, and new steps go under the same goal of the plan.
+ */
+export function bringBack(discarded: PlanDraftContent, since: PlanDraftContent): PlanDraftContent {
+  const goals = [...discarded.goals];
+  for (const goal of since.goals) {
+    if (goals.some((item) => item.key === goal.key)) continue;
+    const at = goal.existingId == null ? -1 : goals.findIndex((item) => item.existingId === goal.existingId);
+    if (at < 0) {
+      goals.push(goal);
+    } else {
+      goals[at] = { ...goals[at], steps: [...goals[at].steps, ...newItems(goal)] };
+    }
+  }
+  return { ...since, ...discarded, goals };
+}

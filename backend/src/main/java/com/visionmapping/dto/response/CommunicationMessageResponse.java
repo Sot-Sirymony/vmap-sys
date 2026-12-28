@@ -44,6 +44,8 @@ public record CommunicationMessageResponse(
         String myProof,
         String result,
         // V69 (DC-FR-06).
-        String nextStep
+        String nextStep,
+        // V106 (FR-106-16): "No follow-up" was chosen.
+        boolean noFollowUp
 ) {
 }

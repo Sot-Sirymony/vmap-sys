@@ -134,6 +134,26 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
   const [createOpen, setCreateOpen] = useState(false);
   const [searchParams, setSearchParams] = usePageParams();
   const form = usePartnerForm();
+  // V106 (FR-106-32), V109 (BR-109-1): the chips count every person that matches, not only those of this page, so
+  // each number is the list it opens. The server counts them, one row asked for each.
+  const [counted, setCounted] = useState<Partial<Record<PartnerStage, number>>>({});
+  // With everything that matches on this page, the page's own rows are the count.
+  const complete = !filterStatus && !filterStage && crud.items.length === totalRows;
+  const stageCounts: Partial<Record<PartnerStage, number>> = complete
+    ? Object.fromEntries(STAGE_CHIPS.map((chip) => [chip.stage, crud.items.filter((partner) => partnerStage(partner.status) === chip.stage).length]))
+    : counted;
+  useEffect(() => {
+    if (!token || complete) {
+      return;
+    }
+    let current = true;
+    Promise.all(STAGE_CHIPS.map(async (chip) => (await listPartners(token, 0, 1, crud.showArchived, undefined, list.settledSearch,
+      { supportType: filterSupportType, status: '', dreamId: filterDreamId, help: filterHelp || undefined, stage: chip.stage })).totalElements))
+      .then((found) => current && setCounted(Object.fromEntries(STAGE_CHIPS.map((chip, index) => [chip.stage, found[index]]))))
+      // Without the counts the chips show none, not a wrong number.
+      .catch(() => current && setCounted({}));
+    return () => { current = false; };
+  }, [token, complete, crud.items, crud.showArchived, list.settledSearch, filterSupportType, filterDreamId, filterHelp]);
   // V48 (FR-48-04): partners (and the story's other records) open in the record drawer.
   const drawer = useSupportDrawer({
     onChanged: () => void crud.reload(),
@@ -446,15 +466,13 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
       </CrudModalForm>
       {crud.loading && <Loading variant="table" />}
       <CrudPageErrors crud={crud} />
-      {/* V109 (BR-109-1): a stage is counted only where the page holds everybody, so each number is the list it opens. */}
       <SummaryStrip
         chips={[
           { key: 'total', label: totalRows === 1 ? tr('person') : tr('people'), count: totalRows },
-          ...(totalRows > crud.items.length || filterStage || filterStatus ? [] : STAGE_CHIPS.map((chip) => ({
-            key: chip.stage, label: tr(chip.label), tone: chip.tone,
-            count: crud.items.filter((partner) => partnerStage(partner.status) === chip.stage).length,
-            onClick: () => list.toggleFilter('stage', chip.stage),
-          }))),
+          ...STAGE_CHIPS.map((chip) => ({
+            key: chip.stage, label: tr(chip.label), tone: chip.tone, count: stageCounts[chip.stage] ?? 0,
+            active: filterStage === chip.stage, onClick: () => list.toggleFilter('stage', chip.stage),
+          })),
         ]}
       />
       {/* FR-70-06: search in view; the other filters behind "Filters". */}
@@ -486,6 +504,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
         <>
         <BoardCapNote shown={crud.items.length} total={totalRows} />
         <StatusBoard
+          movesHaveMessage
           boardKey="partners"
           items={crud.items}
           columns={Object.entries(stageLabels()).map(([value, label]) => ({ value: value as PartnerStage, label }))}

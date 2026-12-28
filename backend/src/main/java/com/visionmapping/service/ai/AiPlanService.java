@@ -117,7 +117,7 @@ public class AiPlanService {
     private final com.visionmapping.repository.TaskItemRepository taskItemRepository;
     private final AiStructuredRequests requests;
     private final TransactionTemplate transactions;
-    private final Clock clock;
+    private final Clock personClock;
     private final AiPlanFeedbackService feedback;
     private final PlanSessionGuard sessionGuard;
     private final PlanAccuracyService accuracy;
@@ -170,7 +170,7 @@ public class AiPlanService {
             appendLine(out, "Area vision", area.getVisionStatement());
             return out.toString();
         });
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         String task = stretch
                 ? "Suggest exactly one moonshot dream for the area to plan: bold enough to excite, still possible with years "
                 + "of effort, and different from the dreams the participant already has."
@@ -214,7 +214,7 @@ public class AiPlanService {
         String apiKey = accessService.requireAvailable(user);
         sessionGuard.use(user.getId(), dreamId); // PB-NFR-03
         String plan = transactions.execute(status -> describeDream(user, lookup.dream(dreamId))) + askRecords(ask);
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         int max = refining(ask) ? refineMax(ask, MAX_GOALS) : stretch ? 1 : MAX_GOALS;
         String task = refining(ask)
                 ? refineTask(ask, "goals", max) + " Goals stay SMART (specific, measurable, achievable, relevant, time-bound)."
@@ -254,7 +254,7 @@ public class AiPlanService {
         Long goalDream = transactions.execute(status -> lookup.goal(goalId).getDream().getId());
         String apiKey = accessService.requireAvailable(user);
         sessionGuard.use(user.getId(), goalDream); // PB-NFR-03
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         // V11 (PB-FR-15): a step may not be due after its goal, or its dream when the goal has no date.
         LocalDate[] latest = new LocalDate[1];
         String plan = transactions.execute(status -> {
@@ -280,7 +280,7 @@ public class AiPlanService {
         LocalDate dreamDate = lookup.dream(dreamId).getTargetDate();
         String apiKey = accessService.requireAvailable(user);
         sessionGuard.use(user.getId(), dreamId); // PB-NFR-03
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         LocalDate latest = goal.targetDate() != null ? goal.targetDate() : dreamDate;
         String plan = transactions.execute(status -> describeDream(user, lookup.dream(dreamId))
                 + "\nThe goal to plan (new, not saved yet): " + clip(goal.title())
@@ -398,7 +398,7 @@ public class AiPlanService {
         String plan = transactions.execute(status -> {
             com.visionmapping.entity.TaskItem task = lookup.task(taskId);
             VisionStep step = task.getStep();
-            latest[0] = task.getDueDate() != null && !task.getDueDate().isBefore(LocalDate.now(clock))
+            latest[0] = task.getDueDate() != null && !task.getDueDate().isBefore(LocalDate.now(personClock))
                     ? task.getDueDate()
                     : firstDate(step.getTargetDate(), step.getGoal().getTargetDate());
             StringBuilder out = new StringBuilder(describeDream(user, step.getGoal().getDream()));
@@ -429,7 +429,7 @@ public class AiPlanService {
 
     private TaskSuggestions tasksFor(AppUser user, String apiKey, String plan, LocalDate latest, String language,
                                      @Nullable PlanAskRequest ask, String instruction, int limit) {
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         int max = refining(ask) ? refineMax(ask, limit) : limit;
         String task = refining(ask) ? refineTask(ask, "tasks", max) : instruction;
         String prompt = task + " " + TASK_GROUNDING + " Owner is Me unless a role clearly fits better; never invent a person's name. Due dates must "
@@ -514,7 +514,7 @@ public class AiPlanService {
      */
     String unclearParts(Dream dream, @Nullable List<String> order) {
         Map<String, DreamClarity.State> states = new LinkedHashMap<>();
-        for (DreamClarity.PartState part : DreamClarity.check(dream, LocalDate.now(clock))) {
+        for (DreamClarity.PartState part : DreamClarity.check(dream, LocalDate.now(personClock))) {
             if (part.part() != DreamClarity.Part.PRIORITY && part.state() != DreamClarity.State.CLEAR) {
                 states.put(part.part().name(), part.state());
             }
@@ -659,7 +659,7 @@ public class AiPlanService {
      */
     public PlanCheck checkPlan(Long dreamId, String language) {
         AppUser user = lookup.currentUser();
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         Map<Long, String> titles = new HashMap<>();
         List<PlanIssue> issues = new ArrayList<>();
         String plan = transactions.execute(status -> {
@@ -669,7 +669,7 @@ public class AiPlanService {
                 List<VisionStep> steps = inView(visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), user.getId()));
                 if (goal.getStatus() != WorkStatus.COMPLETED && steps.isEmpty()) {
                     issues.add(rule("NO_STEPS", "GOAL", goal.getId(), goal.getTitle(), "This goal has no steps yet.",
-                            "Add the first step, or ask the Dream Coach to suggest steps."));
+                            "Add the first step, or ask the assistant to suggest steps."));
                 }
                 for (VisionStep step : steps) {
                     titles.put(step.getId(), step.getTitle());
@@ -718,13 +718,13 @@ public class AiPlanService {
      * caller's transaction, which has checked the dream is the participant's own.
      */
     List<PlanIssue> ruleCheck(AppUser user, Dream dream) {
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         List<PlanIssue> issues = new ArrayList<>();
         for (Goal goal : inView(goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), user.getId()))) {
             List<VisionStep> steps = inView(visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), user.getId()));
             if (goal.getStatus() != WorkStatus.COMPLETED && steps.isEmpty()) {
                 issues.add(rule("NO_STEPS", "GOAL", goal.getId(), goal.getTitle(), "This goal has no steps yet.",
-                        "Add the first step, or ask the Dream Coach to suggest steps."));
+                        "Add the first step, or ask the assistant to suggest steps."));
             }
             for (VisionStep step : steps) {
                 if (step.getStatus() != WorkStatus.COMPLETED) {
@@ -739,7 +739,7 @@ public class AiPlanService {
     /** AI-FR-11: unfinished steps that are overdue again after being given a new date. No AI needed to list them. */
     public List<SlippingStep> slippingSteps() {
         Long userId = lookup.userId();
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         return transactions.execute(status -> inView(visionStepRepository.findByUser_IdAndArchivedFalse(userId)).stream()
                 .filter(step -> step.getStatus() != WorkStatus.COMPLETED && step.getOverdueReschedules() >= 1
                         && step.getTargetDate() != null && step.getTargetDate().isBefore(today))
@@ -756,7 +756,7 @@ public class AiPlanService {
         // whether or not AI is available.
         lookup.step(stepId);
         String apiKey = accessService.requireAvailable(user);
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         String plan = transactions.execute(status -> {
             VisionStep step = lookup.step(stepId);
             Goal goal = step.getGoal();
@@ -775,7 +775,7 @@ public class AiPlanService {
     /** The participant's vision areas and the dream titles under each. Never partner names or contacts (AI-NFR-04). */
     private String describeAreas(AppUser user) {
         StringBuilder out = new StringBuilder();
-        out.append("Today is ").append(LocalDate.now(clock)).append(".\n");
+        out.append("Today is ").append(LocalDate.now(personClock)).append(".\n");
         List<VisionArea> areas = inView(visionAreaRepository.findByUser_IdAndArchivedFalse(user.getId()));
         if (areas.isEmpty()) {
             out.append("No vision areas yet.\n");
@@ -793,7 +793,7 @@ public class AiPlanService {
     /** The dream and its plan, with ids so Claude can point at items. Never partner names or contacts (AI-NFR-04). */
     String describeDream(AppUser user, Dream dream) {
         StringBuilder out = new StringBuilder();
-        out.append("Today is ").append(LocalDate.now(clock)).append(".\n");
+        out.append("Today is ").append(LocalDate.now(personClock)).append(".\n");
         out.append("Dream: ").append(clip(dream.getTitle()));
         if (dream.getTargetDate() != null) {
             out.append(", target ").append(dream.getTargetDate());

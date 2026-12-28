@@ -1,6 +1,7 @@
 import { Suspense, useEffect } from 'react';
 import { matchPath, Navigate, Route, Routes, useLocation } from 'react-router';
 import { lazyPart } from './components/common/lazyPart';
+import { ASKED_FOR_DASHBOARD } from './utils/tabMemory';
 import { Loading } from './components/common/Loading';
 import { PageErrorBoundary } from './components/common/PageErrorBoundary';
 import { LanguageSync } from './components/layout/LanguageSync';
@@ -202,7 +203,7 @@ export function App() {
             <Route path="/dreams" element={<DreamsPage />} />
             <Route path="/dreams/:dreamId" element={<DreamDetailPage />} />
             <Route path="/dreams/:dreamId/build" element={<PlanBuilderPage />} />
-            {/* V31 v1: the Dream Coach's area and dream stages, before the dream exists. */}
+            {/* V31 v1: Start a dream, its area and dream stages, before the dream exists. */}
             <Route path="/plan/new" element={<DreamCoachStartPage />} />
             <Route path="/vision-map" element={<DreamDetailPage />} />
             <Route path="/vision-map/timeline" element={<VisionTimelinePage />} />
@@ -262,7 +263,7 @@ export function App() {
             <Route path="/settings/account" element={<AccountSettingsPage />} />
             <Route path="/settings/security" element={<SecuritySettingsPage />} />
             {/* V102 (FR-102-22): the Dashboard's own name leads to it; any other unknown address says so. */}
-            <Route path="/dashboard" element={<Navigate to="/" replace />} />
+            <Route path="/dashboard" element={<Navigate to="/" replace state={ASKED_FOR_DASHBOARD} />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Route>

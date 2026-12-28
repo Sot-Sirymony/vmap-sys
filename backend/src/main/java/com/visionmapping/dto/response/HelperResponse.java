@@ -35,6 +35,8 @@ public record HelperResponse(
         int asked,
         int helping,
         int done,
+        // V106: obstacles this person cannot help with.
+        int cannotHelp,
         List<LinkedObstacle> obstacles,
         Instant createdAt,
         Instant updatedAt,

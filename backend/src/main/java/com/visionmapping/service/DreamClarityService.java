@@ -20,11 +20,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class DreamClarityService {
 
     private final EntityLookup lookup;
-    private final Clock clock;
+    private final Clock personClock;
 
     public DreamClarityResponse clarity(Long dreamId) {
         Dream dream = lookup.dream(dreamId);
-        List<DreamClarity.PartState> parts = DreamClarity.check(dream, LocalDate.now(clock));
+        List<DreamClarity.PartState> parts = DreamClarity.check(dream, LocalDate.now(personClock));
         return new DreamClarityResponse(dream.getId(), DreamClarity.clearCount(parts), DreamClarity.COUNTED_PARTS,
                 parts.stream().map(part -> new DreamClarityResponse.Part(part.part().name(), part.state().name(), part.hint())).toList());
     }

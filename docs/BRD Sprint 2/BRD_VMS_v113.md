@@ -20,7 +20,8 @@
 > results are marked **(made-up answer)**. Points marked **(code)** come from reading alone. Nothing is built yet.
 >
 > **Document ID:** BRD_VMS_v113 · **Status:** Decisions D-113-1 to D-113-5 are
-> **answered: option A for each** (25 Dec 2026); building is not approved; **not built** · **Date:** 25 Dec 2026
+> **answered: option A for each** (25 Dec 2026); **built** (27 Dec 2026, all phases, on the product owner's request);
+> the Khmer review and the acceptance test with real AI are to do · **Date:** 25 Dec 2026
 
 ---
 

@@ -55,7 +55,9 @@ describe('AcceptInvitationPage (V23 UM-FR-24)', () => {
     vi.mocked(authApi.checkInvitation).mockRejectedValue(new ApiError('This invitation link was used, replaced or has expired.', 410));
     renderPage(<AcceptInvitationPage />, { route: '/invitation?token=old', auth: { token: null, user: null } });
 
-    expect(await screen.findByText('This invitation link was used, replaced or has expired.')).toBeInTheDocument();
+    // V114 (FR-114-22): whom to ask, and the way in for people who already chose a password.
+    expect(await screen.findByText('This invitation no longer works. Ask the person who invited you for a new one. Their name is in the email.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
   });
 

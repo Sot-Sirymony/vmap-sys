@@ -12,8 +12,7 @@ import Typography from '@mui/material/Typography';
 import { MoreHorizontal } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { getAiStatus } from '../api/aiApi';
-import { addPlanDraft, discardPlanDraft, getPlanCapacity, getPlanDraft, savePlanDraft } from '../api/aiPlanApi';
+import { addPlanDraft, discardPlanDraft, getPlanCapacity, getPlanDraft, restorePlanDraft, savePlanDraft } from '../api/aiPlanApi';
 import { listDreams, updateDream } from '../api/dreamApi';
 import { getDreamClarity } from '../api/dreamClarityApi';
 import { listGoals } from '../api/goalApi';
@@ -47,11 +46,14 @@ import { type FixTarget, type Problem, planProblems, stageMarks, visibleProblems
 import { useLeaveGuard } from '../components/plan-builder/useLeaveGuard';
 import { useRuleCheck } from '../components/plan-builder/useRuleCheck';
 import {
-  type BuilderStage, type DraftUpdate, STAGES, applyAssistantChange, countNew, currentStage, openOldDraft, syncWithPlan,
+  type BuilderStage, type DraftUpdate, STAGES, applyAssistantChange, bringBack, countNew, hasDraftItem, currentStage, openOldDraft, syncWithPlan,
 } from '../components/plan-builder/draftModel';
+import { AiLeftLine, AiStateLine } from '../components/ai/AiStateLine';
+import { AiRequestContext, useAiState } from '../components/ai/aiState';
 import { HelpWithSectionButton, PlanAssistantProvider } from '../components/ai/plan-assistant/PlanAssistant';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
+import { shortDate } from '../i18n/formatDate';
 import { tr } from '../i18n/translate';
 import { askServer } from '../utils/formErrors';
 import { localDateIso } from '../utils/localDate';
@@ -59,6 +61,7 @@ import type { AssistantSection, Dream, DreamClarity, Goal, PlanAddResult, PlanCa
 import { dreamRequest } from '../utils/entityRequests';
 import { PageSection } from './PageSection';
 import { ICON_SIZE } from '../design/sizes';
+import { scrollToPart } from '../utils/scroll';
 
 const SAVE_DELAY_MS = 800;
 
@@ -80,7 +83,7 @@ const ASSISTANT_SECTION: Record<BuilderStage, AssistantSection> = {
 const OPENABLE_STAGES: PlanStage[] = ['CLARIFY', 'INNER', 'GOALS', 'STEPS', 'DATES', 'DREAM', 'TASKS', 'WHEN', 'SCHEDULE', 'REVIEW'];
 
 /** V99 (FR-99-18): the stages where AI suggests something. */
-const AI_STAGES = new Set<string>(['DREAM', 'GOALS', 'STEPS', 'TASKS']);
+const AI_STAGES = new Set<string>(['DREAM', 'GOALS', 'STEPS', 'TASKS', 'REVIEW']);
 
 export function PlanBuilderPage() {
   const { dreamId } = useParams();
@@ -99,9 +102,10 @@ export function PlanBuilderPage() {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [steps, setSteps] = useState<VisionStep[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
-  const [aiAvailable, setAiReady] = useState(false);
-  // V99 (FR-99-18): said only once the answer is known.
-  const [aiOff, setAiOff] = useState(false);
+  // V113 (FR-113-11 to FR-113-14): one state for the page, read again after each request and on return to the tab.
+  const aiState = useAiState(token);
+  const refreshAi = aiState.refresh;
+  const aiAvailable = aiState.ready;
   // PB-NFR-03: AI requests this session (draft) has used, and its limit.
   const [session, setSession] = useState<{ used: number; limit: number } | null>(null);
   const [content, setContent] = useState<PlanDraftContent>({ goals: [] });
@@ -119,6 +123,13 @@ export function PlanBuilderPage() {
   const isPhone = useMediaQuery('(max-width:599.95px)');
   const [addedGoals, setAddedGoals] = useState<string[]>([]);
   const [resumed, setResumed] = useState(false);
+  // V113 (FR-113-04): when the draft that was picked up was last changed, and the day it is kept until.
+  const [kept, setKept] = useState<{ on: string; until: string } | null>(null);
+  // V113 (FR-113-07): what Discard draft took away, for Undo while the page is open.
+  const [discarded, setDiscarded] = useState<{ content: PlanDraftContent; stage: BuilderStage; furthest: number; used: number } | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  // V113 (FR-113-24): one more each time the person asks to load the page's data again.
+  const [attempt, setAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [missing, setMissing] = useState(false);
@@ -198,6 +209,7 @@ export function PlanBuilderPage() {
           setFocus({ target: { stage: 'INNER', itemKey: 'dream', field: 'inner' }, seq: 1 });
         }
         setResumed(draft !== null);
+        setKept(draft ? { on: draft.updatedAt, until: draft.expiresAt } : null);
         setSession(draft ? { used: draft.aiRequestsUsed ?? 0, limit: draft.aiRequestLimit ?? 15 } : null);
         setError('');
         setMissing(!plan.found);
@@ -212,16 +224,11 @@ export function PlanBuilderPage() {
         }
       }
     })();
-    getAiStatus(token).then((status) => {
-      if (cancelled) return;
-      setAiReady(status.available);
-      setAiOff(!status.available);
-    }).catch(() => undefined);
     getPlanCapacity(token).then((value) => !cancelled && setCapacity(value)).catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [token, id, loadPlan, fromCoach]);
+  }, [token, id, loadPlan, fromCoach, attempt]);
 
   // V99 (AC-99-07): one save at a time. Two first saves at once were both a new draft, and the second was refused.
   const lastSave = useRef<Promise<unknown>>(Promise.resolve());
@@ -243,6 +250,9 @@ export function PlanBuilderPage() {
       const saved = await sendDraft();
       setSaveState(dirty.current ? 'saving' : 'saved');
       setSavedAt(new Date());
+      if (saved?.expiresAt) {
+        setKept((current) => current && { ...current, until: saved.expiresAt });
+      }
       if (saved?.aiRequestLimit) {
         setSession({ used: saved.aiRequestsUsed ?? 0, limit: saved.aiRequestLimit });
       }
@@ -251,6 +261,16 @@ export function PlanBuilderPage() {
       setSaveState('error');
     }
   }, [token, sendDraft]);
+
+  // V113 (FR-113-14, FR-113-19): after an AI request, whatever came of it, the state and the draft's count are read again.
+  const afterAiRequest = useCallback(() => {
+    void refreshAi();
+    if (token) {
+      Promise.resolve(getPlanDraft(token, id))
+        .then((draft) => draft?.aiRequestLimit && setSession({ used: draft.aiRequestsUsed ?? 0, limit: draft.aiRequestLimit }))
+        .catch(() => undefined);
+    }
+  }, [refreshAi, token, id]);
 
   // PB-FR-30: save shortly after each change.
   useEffect(() => {
@@ -319,7 +339,7 @@ export function PlanBuilderPage() {
     setAddingHours(false);
     setFromReview((current) => current && target !== 'REVIEW');
     setFurthest((current) => Math.max(current, STAGES.findIndex((item) => item.id === target)));
-    stageTop.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+    scrollToPart(stageTop.current);
   }
 
   /** V53 (FR-53-05): opens the stage and goal of a problem, then focuses its field. */
@@ -380,6 +400,7 @@ export function PlanBuilderPage() {
       const plan = await loadPlan();
       setContent(syncWithPlan({ goals: [], clarifications: latest.current.content.clarifications }, id, plan?.goalData ?? []));
       setAdded(result);
+      setDiscarded(null);
       setSession(null);
       setSaveState('idle');
       // V53 (FR-53-19): the Plan added screen takes the stage area.
@@ -414,8 +435,11 @@ export function PlanBuilderPage() {
     if (!token) {
       return;
     }
+    // A save still on its way would make the draft again.
+    await lastSave.current;
     await askServer(() => discardPlanDraft(token, id), tr('Unable to discard the draft.'));
     dirty.current = false;
+    setDiscarded({ content, stage, furthest, used: session?.used ?? 0 });
     setContent(syncWithPlan({ goals: [] }, id, goals));
     setStage('DREAM');
     setFurthest(0);
@@ -425,7 +449,36 @@ export function PlanBuilderPage() {
     before.forget();
     aiReview.clear();
     setFromReview(false);
-    setNotice(tr('Draft discarded.'));
+    setNotice('');
+  }
+
+  /** V113 (FR-113-07): the draft comes back with what was typed since, and the AI requests it had used count again. */
+  async function undoDiscard() {
+    if (!token || !discarded) {
+      return;
+    }
+    setRestoring(true);
+    setActionError('');
+    try {
+      // A save of what was typed since goes first, or it would write over the draft that comes back.
+      await lastSave.current;
+      const back = bringBack(discarded.content, latest.current.content);
+      const saved = await restorePlanDraft(token, id, discarded.stage, back, discarded.used);
+      dirty.current = false;
+      setContent(back);
+      setStage(discarded.stage);
+      setFurthest(discarded.furthest);
+      setSession({ used: saved.aiRequestsUsed ?? 0, limit: saved.aiRequestLimit ?? 15 });
+      setSavedAt(new Date());
+      setSaveState('saved');
+      setSavedVersion((current) => current + 1);
+      setDiscarded(null);
+      setNotice(tr('Your draft is back.'));
+    } catch (failure) {
+      setActionError(failure instanceof Error ? tr(failure.message) : tr('Your draft could not be brought back. Try again.'));
+    } finally {
+      setRestoring(false);
+    }
   }
 
   const saveNow = useCallback(async () => {
@@ -440,7 +493,7 @@ export function PlanBuilderPage() {
   const check = useRuleCheck({ content, dreamId: id, token: token ?? '', language, saveDraft: saveNow, dreamDate: dream?.targetDate });
   const problems = useMemo(() => planProblems(content, check.issues), [content, check.issues]);
   const before = useBeforeAdding({ content, problems, check, dream: dream ?? undefined, busy });
-  const aiReview = useAiReview({ dreamId: id, token: token ?? '', language, saveDraft: saveNow });
+  const aiReview = useAiReview({ dreamId: id, token: token ?? '', language, saveDraft: saveNow, onRequested: afterAiRequest });
   const lastPlan = useLastPlanNotice({
     dreamId: dream?.id, dreamTitle: dream?.title ?? '', token, refresh: added === null, onUndone: (dreamToo) => void undone(dreamToo),
   });
@@ -452,7 +505,11 @@ export function PlanBuilderPage() {
     return <PageSection title={tr('Build my plan')} subtitle=""><MissingRecord kind="dream" /></PageSection>;
   }
   if (error || !dream) {
-    return <PageSection title={tr('Build my plan')} subtitle=""><ErrorMessage message={error || tr('Dream not found.')} /></PageSection>;
+    return <PageSection title={tr('Build my plan')} subtitle=""><ErrorMessage message={error || tr('Dream not found.')} tryAgain onRetry={() => {
+      setError('');
+      setLoading(true);
+      setAttempt((current) => current + 1);
+    }} /></PageSection>;
   }
 
   const counts = countNew(content);
@@ -498,27 +555,36 @@ export function PlanBuilderPage() {
           { label: tr('Build my plan') },
         ]} />
       )}
+      <AiRequestContext.Provider value={afterAiRequest}>
       <PlanAssistantProvider token={token ?? ''} surface="BUILDER" dreamId={dream.id} current={currentTopic} version={savedVersion}
         onDraftChange={(assistantChange) => change((current) => applyAssistantChange(current, assistantChange))}
-        onDreamSaved={setDream}>
+        onDreamSaved={setDream} draft={session} hasItem={(key) => hasDraftItem(content, key)}>
       <FocusContext.Provider value={focus}>
       <Stack spacing={2} className="plan-builder-body">
         {/* V78 (FR-78-06): the standing notices share one area above the steps. */}
         <PageNotices notices={[
           !added && lastPlan,
-          resumed && !notice && !added && { key: 'resumed', text: tr('Picked up where you left off.'), onClose: () => setResumed(false) },
-          aiAvailable && sessionUsedUp && {
-            key: 'session',
-            text: tr('This plan session has used its {limit} AI requests. Keep building with the questions at each stage, or add your plan to start a new session.', { limit: session.limit }),
+          resumed && !notice && !added && {
+            key: 'resumed', onClose: () => setResumed(false),
+            // V113 (FR-113-04): the same day as on Build my plan and the Plan checklist.
+            text: kept ? tr('Picked up where you left off on {date}. Kept until {until}.', { date: shortDate(kept.on), until: shortDate(kept.until) })
+              : tr('Picked up where you left off.'),
           },
         ]} />
         <Box ref={stageTop} sx={{ scrollMarginTop: 80, display: 'grid', gap: 1 }}>
           <BuilderStepper stage={stage} marks={marks} onChoose={goTo} />
           <ProgressLine stage={stage} fixCount={fixCount} onOpenFixes={() => setFixesOpen(true)} saveState={saveState} savedAt={savedAt}
             onRetry={() => void save()}
-            ai={aiReady && session ? { left: Math.max(0, session.limit - session.used), limit: session.limit } : null} />
+            ai={aiReady && AI_STAGES.has(stage) ? <AiLeftLine status={aiState.status} draft={session} /> : null} />
         </Box>
         {notice && <Alert severity="success">{notice}</Alert>}
+        {discarded && !added && (
+          <Alert severity="success" role="status" action={(
+            <Button variant="text" busy={restoring} onClick={() => void undoDiscard()}>{tr('Undo')}</Button>
+          )}>
+            {tr('Draft discarded.')}
+          </Alert>
+        )}
         {actionError && <Alert severity="error">{actionError}</Alert>}
         <Card>
           <CardContent>
@@ -544,18 +610,18 @@ export function PlanBuilderPage() {
                     {tr('Suggest buttons fill this stage with ideas for you to approve, edit or remove.')}
                   </Typography>
                 )}
-                {/* V99 (FR-99-18): said once, small, and only on a stage where AI would help. */}
-                {aiOff && AI_STAGES.has(stage) && (
-                  <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: -1.5, mb: 1.5 }}>
-                    {tr('AI suggestions are off.')}
-                  </Typography>
+                {/* V99 (FR-99-18), V113 (FR-113-11 to FR-113-13): said once, small, and only on a stage where AI would help. */}
+                {AI_STAGES.has(stage) && (
+                  <Box sx={{ mt: -1.5, mb: 1.5 }}>
+                    <AiStateLine token={token ?? ''} state={aiState} draftLimit={sessionUsedUp ? session?.limit : null} />
+                  </Box>
                 )}
                 {stage === 'DREAM' && (
                   <Stack spacing={2}>
                     {/* V35 (D-35-2): the same line as on the Plan checklist. */}
                     <Typography variant="body2" color="text.secondary">{tr('Build my plan builds it. The plan checklist checks it.')}</Typography>
                     <ClarifyStage {...stageArgs} onDreamChange={setDream} onDone={() => goTo('INNER')} clarity={clarity}
-                      aiUsedUp={aiAvailable && sessionUsedUp} onPlanAnyway={planAnyway} registerFlush={registerFlush} />
+                      onPlanAnyway={planAnyway} registerFlush={registerFlush} />
                   </Stack>
                 )}
                 {/* V57 (D-57-1): inner blockers are step 2 of their own. */}
@@ -628,6 +694,7 @@ export function PlanBuilderPage() {
       </Stack>
       </FocusContext.Provider>
       </PlanAssistantProvider>
+      </AiRequestContext.Provider>
       <ThingsToFix open={fixesOpen} problems={shown} onClose={() => setFixesOpen(false)} onShowMe={showMe} />
       {guard.asking && (
         <ConfirmDialog

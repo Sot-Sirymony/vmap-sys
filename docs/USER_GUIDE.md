@@ -245,7 +245,7 @@ Instead of the pages above, you can build the plan for one dream in a single gui
 9. Problems show only once you reach their stage. **{count} to fix** opens **Things to fix**. Choose **Show me** to go
    straight to the field.
 10. Your draft saves as you work: the line says "Saving…", "Saved 10:42" or "Not saved." with **Try again**. If a save is
-   still pending, leaving the page asks first. Leave and come back on any device within 14 days and it is still there.
+   still pending, leaving the page asks first. Leave and come back on any device within 90 days and it is still there (V113).
    **⋯ → Discard draft** says exactly what will be removed and never touches your saved plan.
 11. **Check and add** says what will be created and changed, and lists what to look at before you add. See "Check and add
    (V76)" at the end of this guide. Everything is added together, or nothing is.
@@ -2551,6 +2551,22 @@ In **Settings → Appearance → Theme and mode**, choose **Liquid Glass — Pre
 - While a report is in progress you can take a **draft copy**. Links and your coach need a final report.
 - Copy a new link before you press **Done**: it is shown only once. **Stop** asks first, and a stopped link never opens again.
 - Someone who opens your report reads it in the language of the report and can change it at the top.
+## Unfinished plans and the Assistant (V113)
+
+- **Build my plan** lists your **Plans in progress**. A draft is kept for 90 days after its last change. In the last 14 days it
+  says when it will be deleted; press **Keep it** for another 90 days.
+- Choose any dream in **Dream to plan**. Your current dream does not change.
+- **Discard draft** can be taken back with **Undo**, until you leave the page.
+- **Start a dream** and the message box of the **Assistant** keep what you typed for the browser tab. Suggested changes stay
+  while you look at another stage.
+- The helper has one name, **Assistant**. It was called Dream Coach.
+- When AI cannot help, a small line says why. **Allow AI** turns it on there. **Hide** takes the line away on this device; the
+  switch is always in **Account**.
+- AI is asked only when you press a button. **AI requests left** shows the smaller number of the draft and the day; press it to see
+  both.
+- When something fails, press **Try again**. After an AI error, nothing in your plan has changed.
+- **Not now** on a Streamline suggestion hides it for 90 days. Press **Undo** to bring it back.
+
 
 ## Who can help: finding the right one (V109)
 
@@ -2588,6 +2604,31 @@ You do not have to.
 VMS says **person** and **resource**. A **partner** in an Excel file is a person in VMS, and keeps that name there and
 in the connector for Claude.
 
+## Your day and your week (V111)
+
+**Your time zone.** VMS keeps one time zone for you. It decides which day it is on every page and when reminders are sent. The
+first time, it comes from your browser. On a trip Today says that your device shows another time: press **Use … time** to let
+your days follow it, or **Keep** to leave them. You can change it any time in **Settings → Account → Reminders → When**. No date
+in your plan changes.
+
+**What you planned for this week is on Today.** It stands first in **Coming up**, marked **Planned this week**. Use the menu of a
+row for **Plan for this week** or **Take out of this week**. Planning for a week never changes a due date.
+
+**See the coming days.** Under **This week** each coming day shows how much is due. Press it to see the items, about how many
+hours they are, and to move some. In **Move some**, **Pick a day** shows the next seven days with their hours.
+
+**Plan your week.** Open **Tasks → This week's plan**.
+
+1. Press **Add to this week**, tick what you want to work on and press **Add**. Late work comes first; you can search or choose
+   a dream.
+2. Read the line at the top: "About 9 h planned · you have 6 h a week".
+3. Use **Next week** or **Take out of this week** on a row until it fits. Work marked **By due date** is there because of its
+   date; change the date to move it.
+4. At the start of a week, take along what is not done with **Plan for this week**, or press **Leave them**.
+
+**Go on where you stopped.** **Build my plan** lists your **Plans in progress**; **Continue** opens one where you left it. The Dream
+Coach, Close the day and Plan my day offer back what you had written or picked in the same tab.
+
 ## Your language from the first page (V114)
 
 - Press **English** or **ខ្មែរ** at the top of any page before you sign in. What you typed stays, except passwords and codes.
@@ -2595,6 +2636,12 @@ in the connector for Claude.
   or choose it in **Account**.
 - Emails about your password and your account come in that language.
 - **Admins:** in **Add user** choose the **Language of the email**. Not sure? Leave **English and Khmer**.
+- **Forgot password?** keeps the address you typed. When a link in an email is too old, the page says so and gives you the way to
+  a new one.
+- When Vision Map cannot be reached, you stay signed in on your device. Wait, or press **Try again**.
+- When you connect Claude and have to sign in or make an account first, VMS brings you back to **Allow Claude?** by itself. Wrong
+  account? Press **Use another account** there. Answer within 10 minutes; after that, choose Connect again in Claude.
+- **Use VMS in Claude** has examples to copy: press **Copy** and paste into Claude.
 
 ## Roadmap (V128)
 
@@ -2621,3 +2668,59 @@ The page is for reading. Add and order goals and steps on the Vision Map.
 - **Go through a step or goal:** open a task and press **Next** or **Previous** at the top. "Task 2 of 4" says where you are.
 - **Find it on the map:** **Show on the map** at the top of a goal, step or task takes you to its row. You can share that address.
 - Text you typed in a field and did not save is still there when you come back: press **Restore what you typed**.
+- **See where a percentage comes from:** press it. A window lists what it is the average of. Each goal, step or task counts the
+  same, and one with nothing under it yet counts with its own number, so a new goal pulls the dream down until it has steps.
+- **Type a percentage yourself:** press **Type my own** (the pencil in a row). It is then marked **Typed**; press that to see
+  the worked-out number and to go back to it with **Use 45%**.
+
+
+
+## Getting help from other people (V106)
+
+- **Ask:** on a blocked task or step press **Get help**. Say what is blocking you if asked, choose a person (or
+  **Someone new**), then **Copy message**, **Open in email** or **Share**. Send it yourself, then press **Mark as sent**.
+  VMS sends nothing.
+- **Language:** choose **English** or **ខ្មែរ** above the message.
+- **When they answer:** press **They answered**, then **Will help**, **Not now** or **Cannot help**. **Undo** takes it back.
+- **Follow up:** Today shows one line when a follow-up is due. **Write follow-up** saves nothing until you copy it, save it
+  as a draft or mark it as sent.
+
+## For every person and device (V116)
+
+### With the keyboard
+
+- **Undo with one key:** press **u** to undo the newest change, also in an open window or drawer. While you type, `u` is only
+  a letter.
+- **Your place is kept:** after you archive a row or tick a task, you are on the next one. After **Undo** you are on the one
+  that came back.
+- **Change the order:** choose **Move up** or **Move down** in ⋮, or press **Alt + ↑** or **Alt + ↓** on a row or card. If the
+  list is sorted by another column, choose **Sort by Order to change the order** in ⋮ first.
+- **Turn off single letters:** press **?** and switch off **Single-letter keys**. This helps if you speak to your computer.
+  **Ctrl/⌘ + K** still opens Search. The choice is kept on this device.
+
+### With a screen reader
+
+- Each message is read once: a confirmation when the reader is free, an error at once.
+- The progress chart says its latest figures. **View as table** shows all of them.
+
+### On a tablet, a phone or an enlarged page
+
+- On a touch screen every button, tick box and value is large enough for a finger, also on a tablet held sideways.
+- When you enlarge the page a lot, the bars and the buttons of a form move with the page, so the fields have room.
+- Turn on **Reduce motion** on your device or in **Appearance**, and the page jumps instead of sliding.
+
+## Finding your way (V117)
+
+- **Search from any page:** press **Search** in the top bar, or Ctrl K (⌘ K on a Mac). Before you type, it shows the pages
+  you opened last. They are kept in this tab only, and are gone when you log out.
+- **Use your own words:** "calendar" finds the Timeline, "to do" finds Tasks, "password" finds Security. English and Khmer
+  words both work, whatever language is on. If nothing fits, press **Show all pages**.
+- **Do something from Search:** type "log out", "customise" or "blocked".
+- **What waits for you:** a folded group of the menu still shows its links that have a number, such as **Obstacles 1**. They
+  change when you go to another page. You can switch each number off.
+- **Customise the menu:** press **Customise** at the end of the menu. **Pinned** puts your pins in order with the arrows,
+  **Groups and links** hides or pins, and **Numbers** switches the numbers on and off. Your phone's menu shows the same.
+- **Shortcuts:** `g` then `y` opens Today, `g` then `p` Who can help, `g` then `r` the Weekly Review. `n` on Today adds a task,
+  and on Who can help a person or resource. Press `?` for the whole list.
+- Your partners and Export are no longer in the top bar. Find them under **Who can help**, and **Import / Export** in the
+  account menu, or with Search.

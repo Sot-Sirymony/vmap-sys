@@ -31,7 +31,7 @@ export type ReminderOptions = {
  * A blank reminderEmail sends reminders to the login email. Without a
  * report reminder (V19 RM-FR-49), the saved one is kept as it was.
  */
-export function updateReminderSettings(token: string, enabled: boolean, timeZone: string, reminderEmail = '',
+export function updateReminderSettings(token: string, enabled: boolean, reminderEmail = '',
   options?: ReminderOptions,
   /** V20 SV-FR-04: a new address needs the account code and a code sent to that address. */
   stepUp?: { account?: number; confirm?: number }) {
@@ -39,13 +39,18 @@ export function updateReminderSettings(token: string, enabled: boolean, timeZone
     method: 'PUT',
     token,
     headers: { ...stepUpHeader(stepUp?.account), ...(stepUp?.confirm ? { 'X-Step-Up-Confirm': String(stepUp.confirm) } : {}) },
-    body: JSON.stringify({ enabled, timeZone, reminderEmail, ...options }),
+    body: JSON.stringify({ enabled, reminderEmail, ...options }),
   });
 }
 
 /** V87 (FR-87-01): reminders are written in this language. onlyIfNone keeps a newer choice made on another device. */
 export function saveAccountLanguage(token: string, language: 'en' | 'km', onlyIfNone: boolean) {
   return apiClient<void>('/account/language', { method: 'PUT', token, body: JSON.stringify({ language, onlyIfNone }) });
+}
+
+/** V111 (FR-111-01): the one zone that decides the person's day. onlyIfNone keeps a zone saved on another device. */
+export function saveAccountTimeZone(token: string, timeZone: string, onlyIfNone = false) {
+  return apiClient<{ timeZone: string | null }>('/account/time-zone', { method: 'PUT', token, body: JSON.stringify({ timeZone, onlyIfNone }) });
 }
 
 export function sendTestReminder(token: string) {

@@ -7,10 +7,10 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { savePlanCapacity } from '../../api/aiPlanApi';
 import { tr } from '../../i18n/translate';
-import type { DailyPlanItem } from '../../types/vision';
+import type { DailyPlanItem, DayHours } from '../../types/vision';
 import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
-import { addDaysIso, itemKey, lowestPriorityFirst, nextMondayIso } from './todayModel';
+import { addDaysIso, dayFill, dayText, itemKey, lowestPriorityFirst, nextMondayIso } from './todayModel';
 
 /** Q-55-3, V76 (FR-76-34): the daily share is hours a week ÷ the days the user works, five until they choose. */
 const WORKING_DAYS = 5;
@@ -21,6 +21,8 @@ type Props = {
   plannedHours: number;
   unestimated: number;
   dailyHours?: number | null;
+  /** V111 (FR-111-17): the seven days after today, with their hours. */
+  comingDays?: DayHours[];
   /** FR-55-08: Move some offers the Late and Due today items, never Focus. */
   movable: DailyPlanItem[];
   busy: Set<string>;
@@ -34,14 +36,23 @@ type Props = {
  * priority first, Tomorrow or Next week, each with Undo). With no hours a
  * week it asks for them, here, in one field.
  */
-export function DayLoad({ token, today, plannedHours, unestimated, dailyHours, movable, busy, onMove, onHoursSaved }: Readonly<Props>) {
+export function DayLoad({ token, today, plannedHours, unestimated, dailyHours, comingDays = [], movable, busy, onMove, onHoursSaved }: Readonly<Props>) {
   const [moving, setMoving] = useState(false);
+  // V111 (FR-111-17): the item whose day is being picked.
+  const [picking, setPicking] = useState<string | null>(null);
   const [settingHours, setSettingHours] = useState(false);
   const [hours, setHours] = useState('');
   const [error, setError] = useState('');
   if (plannedHours === 0 && unestimated === 0) return null;
   const over = dailyHours != null && dailyHours > 0 && plannedHours > dailyHours;
   const percent = dailyHours ? Math.min(100, Math.round((plannedHours / dailyHours) * 100)) : 0;
+
+  const fillOf = (date: string) => {
+    const day = comingDays.find((candidate) => candidate.date === date);
+    return day ? dayFill(day, dailyHours) : '';
+  };
+  const tomorrow = addDaysIso(today, 1);
+  const nextWeek = nextMondayIso(today);
 
   const saveHours = () => {
     const value = Number(hours);
@@ -101,6 +112,13 @@ export function DayLoad({ token, today, plannedHours, unestimated, dailyHours, m
           <Typography variant="body2" sx={{ mb: 1 }}>
             {tr('Lowest priority first. Your focus is not on this list.')}
           </Typography>
+          {movable.length > 0 && comingDays.length > 0 && (
+            <Typography variant="body2" sx={{ mb: 1 }} aria-live="polite" data-testid="move-some-fill">
+              {tr('Tomorrow: {fill}', { fill: fillOf(tomorrow) })}
+              <br />
+              {tr('Next week, {day}: {fill}', { day: dayText(nextWeek, 'short'), fill: fillOf(nextWeek) })}
+            </Typography>
+          )}
           {movable.length === 0 && <Alert severity="success">{tr('Nothing left to move.')}</Alert>}
           <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none' }}>
             {[...movable].sort(lowestPriorityFirst).map((item) => (
@@ -109,10 +127,40 @@ export function DayLoad({ token, today, plannedHours, unestimated, dailyHours, m
                   {item.title}
                   {item.details?.estimatedHours ? ` · ${tr('{hours} h', { hours: Number(item.details.estimatedHours) })}` : ''}
                 </Typography>
-                <Button variant="text" disabled={busy.has(itemKey(item))} onClick={() => onMove(item, addDaysIso(today, 1))}
+                <Button variant="text" disabled={busy.has(itemKey(item))} onClick={() => onMove(item, tomorrow)}
                   aria-label={tr('Move {title} to tomorrow', { title: item.title })}>{tr('Tomorrow')}</Button>
-                <Button variant="text" disabled={busy.has(itemKey(item))} onClick={() => onMove(item, nextMondayIso(today))}
+                <Button variant="text" disabled={busy.has(itemKey(item))} onClick={() => onMove(item, nextWeek)}
                   aria-label={tr('Move {title} to next week', { title: item.title })}>{tr('Next week')}</Button>
+                {comingDays.length > 0 && (
+                  <Button variant="text" disabled={busy.has(itemKey(item))} aria-expanded={picking === itemKey(item)}
+                    onClick={() => setPicking(picking === itemKey(item) ? null : itemKey(item))}
+                    aria-label={tr('Pick a day for {title}', { title: item.title })}>{tr('Pick a day')}</Button>
+                )}
+                {picking === itemKey(item) && (
+                  <Box component="ul" aria-label={tr('Pick a day for {title}', { title: item.title })}
+                    sx={{ m: 0, p: 0, listStyle: 'none', width: '100%', borderTop: 1, borderBottom: 1, borderColor: 'divider' }}>
+                    {comingDays.map((day) => (
+                      <li key={day.date}>
+                        <Box component="button" type="button" disabled={busy.has(itemKey(item))}
+                          onClick={() => {
+                            setPicking(null);
+                            onMove(item, day.date);
+                          }}
+                          sx={{
+                            all: 'unset', boxSizing: 'border-box', width: '100%', minHeight: 44, px: 1, cursor: 'pointer',
+                            display: 'flex', alignItems: 'center', justifyContent: 'space-between', columnGap: 1, flexWrap: 'wrap',
+                            '&:hover': { bgcolor: 'action.hover' },
+                            '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 },
+                          }}>
+                          <Typography variant="body2" component="span" sx={{ fontWeight: 600 }}>{dayText(day.date, 'short')}</Typography>
+                          <Typography variant="body2" component="span" color="text.secondary">
+                            {dayFill(day, dailyHours)}{day.workDay ? '' : ` · ${tr('not a working day')}`}
+                          </Typography>
+                        </Box>
+                      </li>
+                    ))}
+                  </Box>
+                )}
               </Box>
             ))}
           </Box>

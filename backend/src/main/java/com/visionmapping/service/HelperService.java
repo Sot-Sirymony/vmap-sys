@@ -386,6 +386,7 @@ public class HelperService {
                 .asked(count.apply(HelpStatus.ASKED))
                 .helping(count.apply(HelpStatus.HELPING))
                 .done(count.apply(HelpStatus.DONE))
+                .cannotHelp(count.apply(HelpStatus.CANNOT_HELP))
                 .obstacles(withObstacles ? links.stream().map(HelperService::toLinked).toList() : null)
                 .createdAt(helper.getCreatedAt())
                 .updatedAt(helper.getUpdatedAt())

@@ -89,6 +89,39 @@ describe('StreamlineListPage (SR-FR-11)', () => {
     expect(api.startStreamlineReview).not.toHaveBeenCalled();
   });
 
+  it('hides a suggestion on Not now, says for how long, and takes it back (V113 FR-113-25)', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.undoStreamlineDismissals).mockReset().mockRejectedValueOnce(new Error('Offline')).mockResolvedValue(undefined as never);
+    renderPage(<StreamlineListPage />);
+    const cards = await screen.findByRole('region', { name: 'Worth streamlining' });
+    await user.click(within(cards).getAllByRole('button', { name: 'Not now' })[0]);
+    expect(await screen.findByText('Hidden for 90 days.')).toBeInTheDocument();
+    expect(within(cards).queryByText(/Save a deposit/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    // It could not be taken back, so it stays hidden and the page says so.
+    expect(await screen.findByText('Offline')).toBeInTheDocument();
+    expect(within(cards).queryByText(/Save a deposit/)).not.toBeInTheDocument();
+
+    await user.click(within(cards).getByRole('button', { name: 'Not now' }));
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    const again = await screen.findByRole('region', { name: 'Worth streamlining' });
+    expect(await within(again).findByText(/Compare loans/)).toBeInTheDocument();
+    expect(api.undoStreamlineDismissals).toHaveBeenLastCalledWith('token', [{ anchorType: 'STEP', anchorId: 8, rule: 'REPEATED_WORK' }]);
+  });
+
+  it('brings a suggestion back when Not now was not saved, and says when the list could not load (V113 FR-113-23, FR-113-25)', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.listStreamlineCandidates).mockRejectedValueOnce(new Error('Down')).mockResolvedValue(candidates);
+    vi.mocked(api.dismissStreamlineCandidates).mockRejectedValueOnce(new Error('Offline'));
+    renderPage(<StreamlineListPage />);
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+    const cards = await screen.findByRole('region', { name: 'Worth streamlining' });
+    await user.click(within(cards).getAllByRole('button', { name: 'Not now' })[0]);
+    expect(await screen.findByText('Offline')).toBeInTheDocument();
+    expect(within(cards).getByText(/Save a deposit/)).toBeInTheDocument();
+  });
+
   it('records a preview opened after the monthly review as such (V45 FR-45-01)', async () => {
     const user = userEvent.setup();
     renderPage(<StreamlineListPage />, { path: '/streamline', route: '/streamline?from=MONTHLY_REVIEW' });

@@ -317,7 +317,7 @@ public class AiModuleService {
         ChainAssessment latest = taken.get(taken.size() - 1);
         Map<Integer, String> titles = learningModuleService.listModules(language).stream()
                 .collect(Collectors.toMap(LearningModuleSummaryResponse::number, LearningModuleSummaryResponse::title));
-        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        java.time.ZoneId zone = user.zoneOr(java.time.ZoneId.systemDefault());
         List<String> between = completionRepository.findByUser_Id(user.getId()).stream()
                 .filter(completion -> completion.getCompletedAt() != null)
                 .filter(completion -> {

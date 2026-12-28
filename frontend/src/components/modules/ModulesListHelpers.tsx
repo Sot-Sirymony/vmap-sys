@@ -49,7 +49,7 @@ export function WhyThisOne({ token }: Readonly<{ token: string }>) {
     <Box component="section" aria-label={tr('Why this one?')} sx={{ flexBasis: next || error ? '100%' : undefined }}>
       {!next && (
         <Button variant="text" disabled={busy} onClick={() => void ask()}>
-          {busy ? tr('The Dream Coach is thinking…') : tr('Why this one?')}
+          {busy ? tr('The assistant is thinking…') : tr('Why this one?')}
         </Button>
       )}
       {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}

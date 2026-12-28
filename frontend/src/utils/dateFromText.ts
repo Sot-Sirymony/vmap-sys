@@ -1,4 +1,4 @@
-import { localDateIso } from './localDate';
+import { localDateIso, personNow } from './localDate';
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -28,7 +28,7 @@ function nextDayOfMonth(day: number, month: number, today: Date): Date | null {
  * "next week", "2026-12-20" or "20/12/2026". English words only; the user can
  * always set or change the date by hand. Returns yyyy-MM-dd, or null.
  */
-export function dateFromText(text: string, now = new Date()): string | null {
+export function dateFromText(text: string, now = personNow()): string | null {
   const today = startOfDay(now);
   const lower = text.toLowerCase();
 

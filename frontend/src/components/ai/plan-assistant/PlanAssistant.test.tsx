@@ -79,7 +79,7 @@ describe('Plan assistant (V11 Phase 7)', () => {
   it('follows the page to a new section unless the topic is kept (PB-FR-43)', async () => {
     vi.mocked(getAiStatus).mockResolvedValue(ready);
     const { rerender } = render(<Page current={{ section: 'GOALS' }} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Open the plan assistant' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open the assistant' }));
     expect(await screen.findByText('Helping with: Goals')).toBeInTheDocument();
 
     rerender(<Page current={{ section: 'STEPS' }} />);
@@ -98,7 +98,7 @@ describe('Plan assistant (V11 Phase 7)', () => {
     const panel = await screen.findByRole('dialog');
     expect(await within(panel).findByText(/This step has no owner\./)).toBeInTheDocument();
     expect(within(panel).getByText('What steps are required?')).toBeInTheDocument();
-    expect(within(panel).getByText('AI help is not available right now. The help and plan check above still work.')).toBeInTheDocument();
+    expect(within(panel).getByText('AI suggestions are off.')).toBeInTheDocument();
     expect(within(panel).queryByRole('button', { name: 'Suggest changes' })).not.toBeInTheDocument();
     expect(within(panel).queryByLabelText('Your message')).not.toBeInTheDocument();
     expect(proposeAssistantChanges).not.toHaveBeenCalled();
@@ -162,10 +162,10 @@ describe('Plan assistant (V11 Phase 7)', () => {
     const { unmount } = render(<><Page current={{ section: 'STEPS' }} surface="PLAN" /><Watcher /></>);
     await vi.waitFor(() => expect(seen?.page).toBe('PLAN'));
     expect(seen?.itemId).toBe(5);
-    expect(screen.queryByRole('button', { name: 'Open the plan assistant' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open the assistant' })).not.toBeInTheDocument();
     unmount();
     render(<><Page current={{ section: 'STEPS' }} surface="BUILDER" /><Watcher /></>);
-    expect(await screen.findByRole('button', { name: 'Open the plan assistant' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Open the assistant' })).toBeInTheDocument();
     expect(seen).toBeNull();
   });
 });

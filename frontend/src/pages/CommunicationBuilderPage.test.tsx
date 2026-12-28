@@ -550,8 +550,8 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
 
   describe('Follow-ups due (V48, FR-48-13)', () => {
     const due: FollowUpDueRow[] = [
-      { type: 'MESSAGE', recordId: 1, who: 'Dr. Mentor', about: 'Request for guidance', since: '2026-11-20', partnerId: 5, messageId: 1 },
-      { type: 'HELPER_LINK', recordId: 7, who: 'Dr Sok', about: 'No budget', since: '2026-11-01', partnerId: 5, obstacleId: 44, helperId: 61 },
+      { type: 'MESSAGE', recordId: 1, who: 'Dr. Mentor', about: 'Request for guidance', since: '2026-11-20', partnerId: 5, messageId: 1, askedOn: '2026-11-13', dueOn: '2026-11-20' },
+      { type: 'HELPER_LINK', recordId: 7, who: 'Dr Sok', about: 'No budget', since: '2026-11-01', partnerId: 5, obstacleId: 44, helperId: 61, askedOn: '2026-11-01' },
       { type: 'PARTNER', recordId: 8, who: 'Ms Chan', about: null, since: '2026-10-30', partnerId: 8 },
     ];
     beforeEach(() => {
@@ -566,7 +566,7 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
       const list = await screen.findByRole('region', { name: 'Follow-ups due' });
       expect(screen.getByRole('tab', { name: 'Follow-ups due' })).toHaveAttribute('aria-selected', 'true');
       expect(await screen.findByRole('link', { name: 'Follow-ups due (3)' })).toHaveAttribute('href', '/communication?tab=follow-ups');
-      expect(await within(list).findByText(`Follow-up was due ${showDay('2026-11-20')}`)).toBeInTheDocument();
+      expect(await within(list).findByText(`Asked on ${showDay('2026-11-13')} · Follow-up was due ${showDay('2026-11-20')}`)).toBeInTheDocument();
       expect(within(list).getByText(`Asked on ${showDay('2026-11-01')}`)).toBeInTheDocument();
       expect(within(list).getByText(`Waiting since ${showDay('2026-10-30')}`)).toBeInTheDocument();
       expect(within(list).getAllByRole('link', { name: 'Log contact' })[2]).toHaveAttribute('href', '/partners/8?log=1');
@@ -574,7 +574,7 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
       expect(currentLocation()).toBe('/communication');
     });
 
-    it('writes a follow-up linked to the first message and opens it to edit', async () => {
+    it('writes a follow-up linked to the first message, saved only when asked, and opens it to edit', async () => {
       vi.mocked(communicationApi.createFollowUpDraft).mockResolvedValue({
         ...request, id: 9, status: 'DRAFT', subject: 'Following up on Request for guidance', replyToMessageId: 1,
       });
@@ -582,7 +582,12 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
       const list = await screen.findByRole('region', { name: 'Follow-ups due' });
       await within(list).findByText('Dr. Mentor');
       await userEvent.click(within(list).getAllByRole('button', { name: 'Write follow-up' })[0]);
-      expect(communicationApi.createFollowUpDraft).toHaveBeenCalledWith('token', 1, { messageBody: expect.stringContaining('Dr. Mentor') });
+      const followUp = await screen.findByRole('dialog', { name: 'Follow up with Dr. Mentor' });
+      expect(communicationApi.createFollowUpDraft).not.toHaveBeenCalled();
+      await userEvent.click(within(followUp).getByRole('button', { name: 'Save as draft' }));
+      expect(communicationApi.createFollowUpDraft).toHaveBeenCalledWith('token', 1, expect.objectContaining({
+        messageBody: expect.stringContaining('Dr. Mentor'),
+      }));
       const dialog = await screen.findByRole('dialog', { name: 'Edit message' });
       expect(field(dialog, /^Subject/)).toHaveValue('Following up on Request for guidance');
     });

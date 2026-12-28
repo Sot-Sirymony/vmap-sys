@@ -20,7 +20,9 @@ const NOT_READ = [
 
 /** The one list of exceptions: what stays as it is, where, and why. A line that is not needed any more fails too. */
 const EXCEPTIONS: [file: string, text: string, why: string][] = [
-  ['components/common/ReminderSettingsCard.tsx', 'Intl.DateTimeFormat()', 'reads the time zone, shows no date'],
+  ['utils/localDate.ts', 'Intl.DateTimeFormat()', 'reads the time zone, shows no date'],
+  ['utils/localDate.ts', "new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', "
+    + "hour: 'numeric', minute: 'numeric', second: 'numeric', })", "works out the person's day, shows no date"],
   ['components/common/SharedPageFrame.tsx', 'Vision Map', 'the name of the app'],
   ['components/daily-log/steps.ts', "new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone })", 'reads the hour in a time zone, shows no date'],
   ['components/forms/DreamFormFields.tsx', 'https://...', 'the shape of an address'],
@@ -30,7 +32,6 @@ const EXCEPTIONS: [file: string, text: string, why: string][] = [
   ['components/growth/LogPage.tsx', "field.maxLength.toLocaleString('en')", 'a number'],
   ['components/report/ReportCommentaryCard.tsx', "text.length.toLocaleString('en-US')", 'a number'],
   ['components/report/ReportCommentaryCard.tsx', "MAX_SECTION.toLocaleString('en-US')", 'a number'],
-  ['components/layout/Header.tsx', 'Vision Map', 'the name of the app'],
   ['pages/ConnectPage.tsx', 'Vision Map', 'the name of the app'],
   ['layouts/AuthLayout.tsx', 'Vision Mapping Management System', 'the name of the app, as the logo shows it'],
   ['components/plan-builder/StepsStage.tsx', 'My steps do not reach this goal yet. Which result is a step still missing for?', 'sent to the AI, not shown'],
@@ -53,7 +54,6 @@ const EXCEPTIONS: [file: string, text: string, why: string][] = [
   ['pages/RegisterPage.tsx', 'name@example.com', 'the shape of an address'],
   ['pages/RegisterPage.tsx', 'ABCD2345', 'the shape of a code'],
   ['pages/TwoFactorChallengePage.tsx', 'ABCDE-FGHJK', 'the shape of a code'],
-  ['utils/communicationMessageGenerator.ts', 'Would you be open to a short conversation about this? No pressure either way, and thank you for considering it.', 'part of a message the person sends and edits'],
   ['utils/pageFailures.ts', 'Not an Error', 'a line of the failure log'],
   ['utils/deviceNotifications.ts', 'Samsung Internet', 'the name of a browser'],
 ];

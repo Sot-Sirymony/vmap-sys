@@ -33,7 +33,7 @@ public class ChainAssessmentService {
     private final EntityLookup lookup;
     private final ChainAssessmentRepository chainAssessmentRepository;
     private final com.visionmapping.repository.ModuleCompletionRepository completionRepository;
-    private final Clock clock;
+    private final Clock personClock;
 
     @Transactional(readOnly = true)
     public ChainAssessmentSummaryResponse summary() {
@@ -52,13 +52,13 @@ public class ChainAssessmentService {
         boolean retakeAfterModule = false;
         if (!assessments.isEmpty()) {
             ChainAssessmentResponse latest = assessments.get(assessments.size() - 1);
-            retakeSuggested = !latest.takenOn().plusDays(RETAKE_AFTER_DAYS).isAfter(LocalDate.now(clock));
+            retakeSuggested = !latest.takenOn().plusDays(RETAKE_AFTER_DAYS).isAfter(LocalDate.now(personClock));
             // V15 (AH-FR-28): a rule, no AI.
             LocalDate takenOn = latest.takenOn();
-            retakeAfterModule = !takenOn.plusDays(RETAKE_AFTER_MODULE_DAYS).isAfter(LocalDate.now(clock))
+            retakeAfterModule = !takenOn.plusDays(RETAKE_AFTER_MODULE_DAYS).isAfter(LocalDate.now(personClock))
                     && completionRepository.findByUser_Id(userId).stream()
                     .anyMatch(completion -> completion.getCompletedAt() != null
-                            && completion.getCompletedAt().atZone(clock.getZone()).toLocalDate().isAfter(takenOn));
+                            && completion.getCompletedAt().atZone(personClock.getZone()).toLocalDate().isAfter(takenOn));
             if (takes.size() > 1) {
                 improvement = sharedImprovement(takes.get(0), takes.get(takes.size() - 1));
             }
@@ -67,7 +67,7 @@ public class ChainAssessmentService {
     }
 
     public ChainAssessmentResponse save(ChainAssessmentRequest request) {
-        requireNotFutureDay(request.takenOn(), clock);
+        requireNotFutureDay(request.takenOn(), personClock);
         ChainAssessment entity = chainAssessmentRepository.findByUser_IdAndTakenOn(lookup.userId(), request.takenOn())
                 .orElseGet(() -> ChainAssessment.builder().user(lookup.currentUser()).takenOn(request.takenOn()).build());
         entity.setSettlingScore(request.settlingScore());

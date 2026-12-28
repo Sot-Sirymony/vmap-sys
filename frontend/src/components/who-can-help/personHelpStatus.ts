@@ -11,7 +11,7 @@ export function helpStateWords(obstacle: Pick<OpenObstacle, 'helpStatus' | 'aske
 }
 
 /** What needs the user's own move comes first. */
-const HELP_ORDER: HelpStatus[] = ['TO_ASK', 'ASKED', 'HELPING', 'DONE'];
+const HELP_ORDER: HelpStatus[] = ['TO_ASK', 'ASKED', 'HELPING', 'DONE', 'CANNOT_HELP'];
 
 /** V109 (FR-109-23): who was asked about an obstacle and how far it is, as one line, a person before a resource. */
 export function obstacleHelpLine(helpers: ObstacleHelperLink[]): string {
@@ -25,6 +25,7 @@ export function obstacleHelpLine(helpers: ObstacleHelperLink[]): string {
     ASKED: first.askedOn ? tr('Asked {name} on {date}', { name, date: formatDay(first.askedOn) }) : tr('Asked {name}', { name }),
     HELPING: tr('{name} is helping', { name }),
     DONE: tr('{name} helped', { name }),
+    CANNOT_HELP: tr('{name} cannot help', { name }),
   };
   return rest.length > 0 ? `${words[first.helpStatus]} ${tr('+{count} more', { count: rest.length })}` : words[first.helpStatus];
 }

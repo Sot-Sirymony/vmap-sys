@@ -16,6 +16,8 @@ const SHARED = 'components/common/dialogErrors.test.tsx';
 
 /** Groups A, B and C: the action's error used to show behind the dialog. File → the test that refuses its request. */
 const TESTED: Record<string, string> = {
+  'components/communication/FollowUpDialog.tsx': 'components/support/answering.test.tsx',
+  'components/support/useAnswerDialog.tsx': 'components/support/answering.test.tsx',
   'components/common/BulkArchiveAction.tsx': 'components/common/BulkArchiveAction.test.tsx',
   'components/cohorts/CohortRow.tsx': 'pages/CohortsPage.test.tsx',
   'components/common/ConfirmDialog.tsx': SHARED,
@@ -27,6 +29,7 @@ const TESTED: Record<string, string> = {
   'components/growth/LifeAreaSelect.tsx': GROUPS,
   'components/inner-blockers/InnerBlockerList.tsx': GROUPS,
   'components/move/MoveDatesDialog.tsx': GROUPS,
+  'components/progress/WorkedOut.tsx': 'components/progress/WorkedOut.test.tsx',
   'components/plan-builder/DatePreview.tsx': 'components/plan-builder/PlanBuilderV76When.test.tsx',
   'components/plan-builder/UndoLastAdd.tsx': GROUPS,
   'components/record-detail/BlockerReasonDialog.tsx': 'components/record-detail/RecordDetail.test.tsx',
@@ -37,6 +40,7 @@ const TESTED: Record<string, string> = {
   'components/security/BehaviourCheckCard.tsx': GROUPS,
   'components/streamline/StreamlineGround.tsx': GROUPS,
   'components/today/HabitsBlock.tsx': GROUPS,
+  'components/tasks/AddToWeekDialog.tsx': 'components/tasks/WeekPlanView.v111.test.tsx',
   'components/today/TodayRow.tsx': 'components/today/TodayRow.v71.test.tsx',
   'components/vision-map/PlanShareCard.tsx': 'pages/sharingV108.test.tsx',
   'components/vision-map/timeline/MoveWholeDialog.tsx': 'components/vision-map/VisionMapTimeline.v49.test.tsx',
@@ -46,6 +50,7 @@ const TESTED: Record<string, string> = {
   'hooks/useTimelineActions.tsx': 'hooks/useTimelineActions.test.tsx',
   'pages/CohortsPage.tsx': 'pages/CohortsPage.test.tsx',
   'pages/CommunicationBuilderPage.tsx': PAGES,
+  'pages/DreamCoachPage.tsx': 'pages/DreamCoachPage.test.tsx',
   'pages/DreamsPage.tsx': PAGES,
   'pages/GoalsPage.tsx': PAGES,
   'pages/HelpersPage.tsx': GROUPS,

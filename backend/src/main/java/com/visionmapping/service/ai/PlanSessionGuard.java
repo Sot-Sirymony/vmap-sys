@@ -64,7 +64,6 @@ public class PlanSessionGuard {
     }
 
     static String message(int limit) {
-        return "This plan session has used its " + limit + " AI requests. Keep building with the questions at "
-                + "each stage, or add your plan to start a new session.";
+        return "This draft has used its " + limit + " AI requests. Go on with the questions here.";
     }
 }

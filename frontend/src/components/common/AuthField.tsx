@@ -24,6 +24,11 @@ type AuthFieldProps = {
   /** V21: "numeric" opens the number pad on phones for sign-in codes. */
   inputMode?: 'text' | 'numeric';
   maxLength?: number;
+  /** V114 (FR-114-17): a line under the field, read out with it. */
+  hint?: ReactNode;
+  /** V114 (FR-114-18): what is wrong with this field, shown under it. */
+  problem?: string;
+  onBlur?: () => void;
 };
 
 /**
@@ -48,6 +53,9 @@ export function AuthField({
   labelEnd,
   inputMode,
   maxLength,
+  hint,
+  problem,
+  onBlur,
 }: AuthFieldProps) {
   const [revealed, setRevealed] = useState(false);
   // V114 (FR-114-02): another language keeps what is typed, but not a password or a code.
@@ -101,6 +109,9 @@ export function AuthField({
           minLength={minLength}
           value={value}
           onChange={(event) => onChange(event.target.value)}
+          onBlur={onBlur}
+          aria-invalid={problem ? true : undefined}
+          aria-describedby={[hint && `${id}-hint`, problem && `${id}-problem`].filter(Boolean).join(' ') || undefined}
         />
         {revealable && (
           <button
@@ -113,6 +124,8 @@ export function AuthField({
           </button>
         )}
       </div>
+      {hint && <p className="auth-hint" id={`${id}-hint`}>{hint}</p>}
+      {problem && <p className="auth-hint auth-hint--problem" id={`${id}-problem`} role="alert">{problem}</p>}
     </div>
   );
 }

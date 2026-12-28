@@ -10,6 +10,7 @@ import { tr } from '../i18n/translate';
 import { continueSignIn } from '../utils/continueSignIn';
 import { readDeviceToken } from '../utils/deviceToken';
 import { ICON_SIZE } from '../design/sizes';
+import { readSignInWay } from '../utils/signInWay';
 import type { Problem } from '../utils/problem';
 
 /**
@@ -24,6 +25,7 @@ export function AccountLinkingPage() {
   // V14 (GA-FR-21): set by the Google callback page.
   const state = useLocation().state as { linkToken?: string; remember?: boolean; from?: string } | null;
   const linkToken = state?.linkToken ?? '';
+  const way = readSignInWay(state);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<Problem | null>(null);
   const [loading, setLoading] = useState(false);
@@ -59,7 +61,7 @@ export function AccountLinkingPage() {
     try {
       const response = await linkGoogleAccount({ linkToken, password, deviceToken: readDeviceToken() });
       // V21 (TF-FR-18): the link is saved; with two-factor sign-in on, the second step comes next.
-      continueSignIn(response, { remember: state?.remember ?? true, from: state?.from ?? '/', navigate, setSession });
+      continueSignIn(response, { ...way, navigate, setSession });
     } catch (error) {
       setError({ error: error, fallback: 'Could not link the accounts.' });
     } finally {
@@ -95,7 +97,7 @@ export function AccountLinkingPage() {
           <button className="auth-submit" type="submit" disabled={loading}>
             {loading ? tr('Linking...') : tr('Link accounts')}
           </button>
-          <Link className="auth-submit auth-submit--ghost" to="/login">
+          <Link className="auth-submit auth-submit--ghost" to="/login" state={way}>
             {tr('Cancel')}
           </Link>
         </div>

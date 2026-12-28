@@ -105,7 +105,7 @@ export function ParticipantSummaryCard({ token, userId, aiConsent }: { token: st
           {aiConsent && loaded && (
             <Box>
               <Button variant={summary ? 'secondary' : 'primary'} disabled={busy} onClick={() => void generate()}>
-                {busy ? tr('The Dream Coach is thinking…') : summary ? tr('Make it again') : tr('Make this week\'s summary')}
+                {busy ? tr('The assistant is thinking…') : summary ? tr('Make it again') : tr('Make this week\'s summary')}
               </Button>
             </Box>
           )}
@@ -177,7 +177,7 @@ export function CohortSummaryCard({ token, cohortId, cohortName }: { token: stri
           {loaded && (
             <Box>
               <Button variant="secondary" disabled={busy} onClick={() => void generate()}>
-                {busy ? tr('The Dream Coach is thinking…') : summary ? tr('Make it again') : tr('Make the cohort summary')}
+                {busy ? tr('The assistant is thinking…') : summary ? tr('Make it again') : tr('Make the cohort summary')}
               </Button>
             </Box>
           )}

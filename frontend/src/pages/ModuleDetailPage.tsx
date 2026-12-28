@@ -161,16 +161,22 @@ export function ModuleDetailPage() {
     },
   } : null;
 
+  // V117 (FR-117-26): the heading is the name in the top bar, the title of the lesson stands under it.
+  const name = t('Module {moduleNumber}', { moduleNumber: number });
   return (
     // V15 (AH-FR-01, AH-FR-22): the page assistant on a module page.
     <PageAssistantProvider page="MODULE" itemId={Number.isFinite(number) ? number : null} form={formSource}
       current={module ? { area: 'exercise', itemId: module.number, title: module.title } : null}>
-    <PageSection title={module?.title ?? t('Module')} subtitle={module?.summary ?? ''} actions={<PageHelpButton />}>
-      <Breadcrumbs crumbs={[{ label: t('Session Path'), to: '/modules' }, { label: module?.title ?? t('Module') }]} />
+    <PageSection title={name} subtitle="" actions={<PageHelpButton />}>
+      <Breadcrumbs crumbs={[{ label: t('Session Path'), to: '/modules' }, { label: name }]} />
       {loadError && <ErrorMessage message={t(loadError)} />}
       {!module && !loadError && <Loading />}
       {module && (
         <Stack spacing={2}>
+          <div>
+            <Typography component="h2" sx={{ fontSize: 'var(--font-title-panel)', fontWeight: 700 }}>{module.title}</Typography>
+            <Typography variant="body2" color="text.secondary">{module.summary}</Typography>
+          </div>
           {module.actionStep && module.status !== 'COMPLETED' && (
             <Typography variant="body1">{t('Do one of these to finish: the action step or the exercise.')}</Typography>
           )}

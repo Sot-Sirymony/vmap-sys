@@ -3,8 +3,9 @@ import LinearProgress from '@mui/material/LinearProgress';
 import Typography from '@mui/material/Typography';
 import { tr } from '../../i18n/translate';
 import { summaryOf } from './todayModel';
+import { scrollToPart } from '../../utils/scroll';
 
-const scrollTo = (id: string) => () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+const scrollTo = (id: string) => () => scrollToPart(document.getElementById(id));
 
 /**
  * V55 (FR-55-04, FR-55-05) adds "· {n} stuck" and "· {n} waiting".

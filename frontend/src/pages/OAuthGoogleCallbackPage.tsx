@@ -7,20 +7,8 @@ import { AuthLayout } from '../layouts/AuthLayout';
 import { tr } from '../i18n/translate';
 import { continueSignIn } from '../utils/continueSignIn';
 import { readDeviceToken } from '../utils/deviceToken';
-
-/** What each failure reason from the server means to the person (GA-FR-21). */
-export const GOOGLE_ERROR_MESSAGES: Record<string, string> = {
-  cancelled: 'You cancelled the Google sign-in.',
-  expired: 'The sign-in took too long or was already used. Please try again.',
-  verification: 'We could not confirm your Google account. Please try again.',
-  google: 'Google did not answer in time. Please try again.',
-  unavailable: 'Google sign-in is not available for this account. Please use your email and password.',
-  // V23 (UM-FR-32): Google proved the address, so the person is told plainly.
-  blocked: 'This account is blocked. Contact your program admin.',
-  // V24 (SA-FR-12): an Admin turned Google sign-in off.
-  'google-off': 'Google sign-in is turned off. Sign in with your password.',
-  'too-many': 'Too many Google sign-in attempts from this network. Try again in a few minutes.',
-};
+import { googleReason } from '../utils/googleProblem';
+import { inAppPath, takeSignInWay, type SignInWay } from '../utils/signInWay';
 
 type Fragment = { result: string; code: string; reason: string; remember: boolean; from: string };
 
@@ -31,13 +19,12 @@ type Fragment = { result: string; code: string; reason: string; remember: boolea
  */
 export function readGoogleFragment(hash: string): Fragment {
   const values = new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash);
-  const from = values.get('from') ?? '/';
   return {
     result: values.get('result') ?? '',
     code: values.get('code') ?? '',
     reason: values.get('reason') ?? '',
     remember: values.get('remember') !== 'false',
-    from: from.startsWith('/') && !from.startsWith('//') && !from.startsWith('/\\') ? from : '/',
+    from: inAppPath(values.get('from')),
   };
 }
 
@@ -61,8 +48,9 @@ export function OAuthGoogleCallbackPage() {
     const fragment = readGoogleFragment(window.location.hash);
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
 
-    const showError = (message?: string) =>
-      navigate('/oauth/google/error', { replace: true, state: { message } });
+    const kept = takeSignInWay();
+    const showError = (reason: string | undefined, way: SignInWay) =>
+      navigate('/oauth/google/error', { replace: true, state: { reason, from: way.from, remember: way.remember } });
 
     if (fragment.result === 'link' && fragment.code) {
       navigate('/oauth/google/link', {
@@ -72,7 +60,7 @@ export function OAuthGoogleCallbackPage() {
       return;
     }
     if (fragment.result !== 'signed-in' || !fragment.code) {
-      showError(GOOGLE_ERROR_MESSAGES[fragment.reason]);
+      showError(fragment.reason, kept);
       return;
     }
     exchangeGoogleCode(fragment.code, readDeviceToken())
@@ -80,7 +68,7 @@ export function OAuthGoogleCallbackPage() {
         // V21 (TF-FR-18): with two-factor sign-in on, Google is only the first factor.
         continueSignIn(response, { remember: fragment.remember, from: fragment.from, navigate, setSession });
       })
-      .catch((error: unknown) => showError(error instanceof Error ? error.message : undefined));
+      .catch((error: unknown) => showError(googleReason(error), fragment));
   }, [navigate, setSession]);
 
   return (

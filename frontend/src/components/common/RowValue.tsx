@@ -35,9 +35,9 @@ function Named({ field, title, children }: Readonly<{ field: string; title: stri
   );
 }
 
-/** FR-103-25: a quiet word beside the value. */
+/** FR-103-25: a quiet word beside the value. V116 (FR-116-02): the message with Undo says "saved", so this word is only seen. */
 export function Phase({ phase }: Readonly<{ phase?: RowPhase }>) {
-  return phase ? <span className="row-value-phase" role="status">{phase === 'saving' ? tr('Saving…') : tr('Saved')}</span> : null;
+  return phase ? <span className="row-value-phase" role={phase === 'saving' ? 'status' : undefined}>{phase === 'saving' ? tr('Saving…') : tr('Saved')}</span> : null;
 }
 
 function Choices({ options, value, onChoose }: Readonly<{ options: ValueOption[]; value: string; onChoose: (value: string) => void }>) {

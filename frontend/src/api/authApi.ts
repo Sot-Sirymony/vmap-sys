@@ -81,6 +81,11 @@ export function resetPassword(request: ResetPasswordRequest) {
   });
 }
 
+/** V114 (FR-114-20): whether a reset link still works. Nothing is used up, and the link travels in the body. */
+export function checkResetLink(resetToken: string) {
+  return apiClient<{ works: boolean }>('/auth/reset-password/check', { method: 'POST', body: JSON.stringify({ token: resetToken }) });
+}
+
 /** V23 (UM-FR-24): whose account an invitation link opens; 410 when it was used, replaced or has expired. */
 export function checkInvitation(invitationToken: string) {
   return apiClient<InvitationInfo>('/auth/invitation/check', { method: 'POST', body: JSON.stringify({ token: invitationToken }) });

@@ -252,14 +252,14 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
   it('filters on the server by status, support type and search', async () => {
     renderPage(<PartnersPage />, { route: '/partners?status=ACTIVE' });
     await screen.findByText('Dr. Mentor', { selector: 'td, td *' });
-    expect(partnerApi.listPartners).toHaveBeenLastCalledWith('token', 0, 10, false, 'id,desc', '', { supportType: '', status: 'ACTIVE', dreamId: '' });
+    expect(partnerApi.listPartners).toHaveBeenCalledWith('token', 0, 10, false, 'id,desc', '', { supportType: '', status: 'ACTIVE', dreamId: '' });
 
     await userEvent.click(within(screen.getByText('Support Type', { selector: 'label' })).getByRole('combobox'));
     await userEvent.click(await screen.findByRole('option', { name: 'Financial' }));
-    await waitFor(() => expect(partnerApi.listPartners).toHaveBeenLastCalledWith('token', 0, 10, false, 'id,desc', '', expect.objectContaining({ supportType: 'FINANCIAL' })));
+    await waitFor(() => expect(partnerApi.listPartners).toHaveBeenCalledWith('token', 0, 10, false, 'id,desc', '', expect.objectContaining({ supportType: 'FINANCIAL' })));
 
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search people' }), 'fund');
-    await waitFor(() => expect(partnerApi.listPartners).toHaveBeenLastCalledWith('token', 0, 10, false, 'id,desc', 'fund', expect.anything()));
+    await waitFor(() => expect(partnerApi.listPartners).toHaveBeenCalledWith('token', 0, 10, false, 'id,desc', 'fund', expect.anything()));
   });
 
   it('filters by status from the summary chips', async () => {
@@ -267,6 +267,15 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
     await screen.findByText('Dr. Mentor', { selector: 'td, td *' });
     await userEvent.click(screen.getByRole('button', { name: /1 identified/ }));
     await waitFor(() => expect(currentLocation()).toBe('/partners?stage=IDENTIFIED'));
+  });
+
+  it('counts in the chips every partner that matches, not only those on this page (V106 FR-106-32)', async () => {
+    const items = [aPartner({ id: 1, name: 'Dr. Mentor', status: 'TO_CONTACT' })];
+    vi.mocked(partnerApi.listPartners).mockImplementation(async (_token, _page, size, _archived, _sort, _search, filters) => ({
+      ...pageOf(items), totalElements: size === 1 ? (filters?.stage === 'IDENTIFIED' ? 14 : 3) : 40,
+    }));
+    renderPage(<PartnersPage />);
+    expect(await screen.findByRole('button', { name: /14 identified/ })).toBeInTheDocument();
   });
 
   it('says when no partners match the filters', async () => {

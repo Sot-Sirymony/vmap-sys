@@ -17,13 +17,14 @@ import { useToast } from '../../context/ToastContext';
 import { useMapDensity } from '../../hooks/useMapDensity';
 import { useStoredState } from '../../hooks/useStoredState';
 import { tr } from '../../i18n/translate';
+import { singleKeysOn } from '../../utils/singleKeys';
 import { moonshotTint, moonshotViolet, moonshotVioletDeep } from '../../theme';
 import type { Dream, DreamStatus, Goal, Obstacle, TaskItem, VisionStep } from '../../types/vision';
 import { computeBlockerRollup, rollupFor } from '../../utils/blockerRollup';
 import { canBreakDown, isRepeatedlyBlocked, leavesBlocked } from '../../utils/taskBreakdown';
 import { BlockerRollupLink } from '../coaching/BlockerRollupLink';
 import { BreakDownDialog } from '../coaching/BreakDownDialog';
-import { GetHelpDialog } from '../obstacles/GetHelpDialog';
+import { GetHelpWindow } from '../obstacles/GetHelpWindow';
 import { STUCK_ACTIONS } from '../../utils/terms';
 import { GapStepDialog } from '../coaching/GapStepDialog';
 import { WhatChangedDialog } from '../coaching/WhatChangedDialog';
@@ -33,6 +34,7 @@ import { useVisibilityChange } from '../common/VisibilityControl';
 import { usePlanRecordDrawer } from '../record-detail/usePlanRecordDrawer';
 import { DreamEditDialog } from './DreamEditDialog';
 import { ProgressCell } from './ProgressCell';
+import { explainProgress } from '../progress/progressParts';
 import { AddLink, AddSlot, PlanAddRow, type AddKind, type DateFallback } from './tree/TreeAddRows';
 import {
   ArchivedReason, AttentionMarkers, DreamSummary, Highlight, MapNudge, RowFeedbackLine, RowStatus, RowTitle, SelectBox,
@@ -58,6 +60,7 @@ import {
   localIsoDate, planCounts, stepKey, taskKey, visibleTree, focusTree, countShown, type TreeFocus, type Attention, type FoldChoice, type QuickFilter, type RowInfo, type RowKind,
 } from './tree/treeModel';
 import { useTreeMutations } from './tree/useTreeMutations';
+import { moveKey } from '../../utils/reorder';
 import type { MoveKind } from '../../api/planMoveApi';
 import { ICON_SIZE } from '../../design/sizes';
 import type { SharedView } from './VisionMapTimeline';
@@ -172,6 +175,9 @@ export function VisionMapTree({
   const [matchIndex, setMatchIndex] = useState(-1);
   const findRef = useRef<HTMLInputElement | null>(null);
   // V102.1: a hidden dream opened by its address shows its plan (FR-102.1-19).
+  /** The plan as it is now, for a row that was drawn before its children changed. */
+  const planNow = useRef({ goals, steps, tasks });
+  planNow.current = { goals, steps, tasks };
   const showHidden = (page ?? phone)?.showHidden !== false || !isInView(dream);
   const ownFilters = { priority: priorityFilter, status: statusFilter, quick, find, today, showHidden };
   // V115 (FR-115-18): the filters are put aside while an item they leave out is shown.
@@ -560,11 +566,39 @@ export function VisionMapTree({
     else if (row.kind === 'task' && !archivedOf(row)) tick(row, byId.task.get(idOf(row.key))?.status !== 'COMPLETED');
   }
 
+  /** Every record under one parent, in order, as the menu and the keys move among them. */
+  const siblingIds = {
+    goals: () => index.dreamGoals.map((goal) => goal.id),
+    steps: (goalId: number) => index.stepsOf(goalId).map((step) => step.id),
+    tasks: (stepId: number) => index.tasksOf(stepId).map((task) => task.id),
+  };
+
+  /** V116 (FR-116-27): a letter or sign alone, while those are switched off. Space goes on ticking. */
+  const isSingleKeyOff = (event: KeyboardEvent) => event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !singleKeysOn();
+
+  /** V116 (FR-116-17): Alt and an arrow move the row among its siblings, as Move up and Move down do. */
+  function moveRowBy(row: RowInfo, delta: 1 | -1) {
+    if (row.kind === 'dream' || archivedOf(row)) return;
+    const id = idOf(row.key);
+    const step = byId.step.get(id);
+    const task = byId.task.get(id);
+    if (row.kind === 'goal') void mutations.moveBy('goal', dream.id, siblingIds.goals(), id, delta);
+    else if (row.kind === 'step' && step) void mutations.moveBy('step', step.goalId, siblingIds.steps(step.goalId), id, delta);
+    else if (row.kind === 'task' && task) void mutations.moveBy('task', task.stepId, siblingIds.tasks(task.stepId), id, delta);
+  }
+
   function handleTreeKeyDown(event: KeyboardEvent) {
     const target = event.target as HTMLElement;
+    const delta = moveKey(event);
+    const moved = delta && visibleRows.find((row) => row.key === target.closest<HTMLElement>('[data-row-key]')?.dataset.rowKey);
+    if (delta && moved) {
+      event.preventDefault();
+      moveRowBy(moved, delta);
+      return;
+    }
     // Only from the rows themselves; typing in a box behaves as typing. Find also opens from a control in a row, such as the tick circle.
     if (!target.dataset.rowKey) {
-      if (event.key === '/' && !event.defaultPrevented && event.currentTarget.contains(target) && !typingIn(target)) {
+      if (event.key === '/' && singleKeysOn() && !event.defaultPrevented && event.currentTarget.contains(target) && !typingIn(target)) {
         event.preventDefault();
         findRef.current?.focus();
       }
@@ -572,6 +606,7 @@ export function VisionMapTree({
     }
     const position = visibleRows.findIndex((row) => row.key === target.dataset.rowKey);
     if (position === -1) return;
+    if (isSingleKeyOff(event)) return;
     const row = visibleRows[position];
     const archived = archivedOf(row);
     const key = event.key;
@@ -649,6 +684,7 @@ export function VisionMapTree({
       ...(row.collapsible ? { 'aria-expanded': !collapsed.has(row.key) } : {}),
       tabIndex: focusedKey === row.key ? 0 : -1,
       'data-row-key': row.key,
+      'data-keep-row': row.key,
       ref: (element: HTMLDivElement | null) => {
         if (element) rowRefs.current.set(row.key, element);
         else rowRefs.current.delete(row.key);
@@ -722,11 +758,19 @@ export function VisionMapTree({
     return <RowNoteLine note={row.note(id)} onClose={() => row.dismiss(id)} />;
   }
 
-  function progressCell(kind: RowKind, id: number, title: string, value: number, from: string | null, archived: boolean, custom = false) {
+  /** `below`: something counts under it, so its percentage is worked out and says from what (V115, FR-115-25). */
+  function progressCell(kind: RowKind, record: Dream | Goal | VisionStep | TaskItem, value: number, readOnly: boolean, below = false) {
+    const parent = below && kind !== 'task' ? { kind, record: record as Dream | Goal | VisionStep } : null;
     return (
-      <ProgressCell value={value} title={title} inWords={kind === 'dream'} workedOutFrom={from} readOnly={archived} custom={custom && from !== null}
-        onSave={(percent) => mutations.saveProgress(kind, id, percent)} onUseAuto={() => mutations.useAutoProgress(kind, id)} />
+      <ProgressCell token={token} value={value} title={record.title} inWords={kind === 'dream'} readOnly={readOnly}
+        explain={parent && (() => explainProgress(parent.kind, parent.record, planNow.current))} custom={Boolean(parent?.record.progressCustom)}
+        onSave={(percent) => mutations.saveProgress(kind, record.id, percent)} onUseAuto={() => mutations.useAutoProgress(kind, record.id)} />
     );
+  }
+
+  /** A typed percentage stands beside the worked-out one, so its row is drawn again when that changes. */
+  function besideTyped(kind: 'goal' | 'step', record: Goal | VisionStep) {
+    return record.progressCustom ? explainProgress(kind, record, planNow.current)?.workedOut : null;
   }
 
   /** V85 (FR-85-12): the status menu on a wide screen; a chip that opens the status sheet on a phone. */
@@ -825,7 +869,7 @@ export function VisionMapTree({
               </>}
               values={<PlanValues row={inline.rows.task} record={task} date={task.dueDate} task />}
               status={statusCell(row, status, task.title, task.archived, task)}
-              progress={progressCell('task', task.id, task.title, Number(task.progressPercent), null, task.archived || isPhone)}
+              progress={progressCell('task', task, Number(task.progressPercent), task.archived || isPhone)}
               actions={<RowActionsMenu
                 visibility={eyeOf('task', task)}
                 onEdit={() => act.openEdit('task', task.id)}
@@ -866,7 +910,7 @@ export function VisionMapTree({
       ) : null;
     return (
       <div className="map-node map-node--step" role="none" key={step.id}>
-        <KeptRow shown={[...shownBy('step', key, step.id), step, siblingIds.join(), taskCount, attention.step(step.id)]}>
+        <KeptRow shown={[...shownBy('step', key, step.id), step, siblingIds.join(), taskCount, besideTyped('step', step), attention.step(step.id)]}>
           {() => (
             <PlanRow kind="step" code={step.code} className={rowClass(key, step.archived ? ' map-row--archived' : '')}
               rowProps={rowProps(row, drag)} grip={drag && !isPhone ? rowDrag.handleProps(drag) : undefined}
@@ -886,7 +930,7 @@ export function VisionMapTree({
               </>}
               values={<PlanValues row={inline.rows.step} record={step} date={step.targetDate} />}
               status={statusCell(row, statusNow(key, step.status), step.title, step.archived)}
-              progress={progressCell('step', step.id, step.title, Number(step.progressPercent), taskCount, step.archived, step.progressCustom)}
+              progress={progressCell('step', step, Number(step.progressPercent), step.archived, taskCount !== null)}
               actions={<>
                 {addButton(row, tr('Add a task to {title}', { title: step.title }), step.archived)}
                 <RowActionsMenu
@@ -943,7 +987,7 @@ export function VisionMapTree({
       ) : null;
     return (
       <div className="map-node map-node--goal" role="none" key={goal.id}>
-        <KeptRow shown={[...shownBy('goal', key, goal.id), goal, siblingIds.join(), stepCount, attention.goal(goal.id), rollupFor(blockerRollup.byGoal, goal.id)]}>
+        <KeptRow shown={[...shownBy('goal', key, goal.id), goal, siblingIds.join(), stepCount, besideTyped('goal', goal), attention.goal(goal.id), rollupFor(blockerRollup.byGoal, goal.id)]}>
           {() => (
             <PlanRow kind="goal" code={goal.code} className={rowClass(key, goal.archived ? ' map-row--archived' : '')}
               rowProps={rowProps(row, drag)} grip={drag && !isPhone ? rowDrag.handleProps(drag) : undefined}
@@ -962,8 +1006,7 @@ export function VisionMapTree({
               </>}
               values={<PlanValues row={inline.rows.goal} record={goal} date={goal.targetDate} />}
               status={statusCell(row, statusNow(key, goal.status), goal.title, goal.archived)}
-              progress={progressCell('goal', goal.id, goal.title, Number(goal.progressPercent),
-                stepCount, goal.archived, goal.progressCustom)}
+              progress={progressCell('goal', goal, Number(goal.progressPercent), goal.archived, stepCount !== null)}
               actions={<>
                 {addButton(row, tr('Add a step to {title}', { title: goal.title }), goal.archived)}
                 <RowActionsMenu
@@ -1034,8 +1077,7 @@ export function VisionMapTree({
         </>}
         values={<PlanValues row={inline.rows.dream} record={cardDream} date={cardDream.targetDate} />}
         status={statusCell(dreamRow, statusNow(DREAM_KEY, dream.status), dream.title, dream.archived)}
-        progress={progressCell('dream', dream.id, dream.title, dreamProgress,
-          childCount(activeGoals.length, tr('1 goal'), '{count} goals'), dream.archived, dream.progressCustom)}
+        progress={progressCell('dream', dream, dreamProgress, dream.archived, activeGoals.length > 0)}
         attention={<>
           <DreamSummary counts={attention.dream} hasTasks={attention.dream.tasks > 0} onShow={showOnly} />
           {/* On a phone it is in Dream details, and on the goals. */}
@@ -1107,7 +1149,7 @@ export function VisionMapTree({
 
   return (
     // The card stands above the toolbar and the tree below it, so the tree owns the card by name (FR-122-06).
-    <div className={`map-tree-area map-tree-area--${density}`} role="presentation" onKeyDown={handleTreeKeyDown}>
+    <div className={`map-tree-area map-tree-area--${density}`} role="presentation" data-keep-list="map" onKeyDown={handleTreeKeyDown}>
       {dreamCard}
       {!timeline && <TreeToolbar find={find} onFindChange={setFind} findRef={findRef} matchCount={matchKeys.length} matchIndex={matchIndex}
         onJump={jump} quick={quick} onToggleQuick={toggleQuick} onFold={fold} selectMode={selectMode} onToggleSelect={toggleSelect}
@@ -1150,7 +1192,7 @@ export function VisionMapTree({
           onSaved={() => { setBreakTask(null); void onDataChange(); }} />
       )}
       {(helpTask || helpStep) && (
-        <GetHelpDialog token={token} fromTask={helpTask} fromStep={helpStep} defaultOwner={user?.fullName ?? ''}
+        <GetHelpWindow token={token} fromTask={helpTask} fromStep={helpStep} defaultOwner={user?.fullName ?? ''}
           onClose={() => { setHelpTask(null); setHelpStep(null); }}
           onChanged={() => void onDataChange()} />
       )}

@@ -98,11 +98,12 @@ export const DEFAULT_KIND: Record<ObstacleType, HelperKind> = {
   OTHER: 'OTHER',
 };
 
-export const HELP_STATUSES: HelpStatus[] = ['TO_ASK', 'ASKED', 'HELPING', 'DONE'];
+export const HELP_STATUSES: HelpStatus[] = ['TO_ASK', 'ASKED', 'HELPING', 'DONE', 'CANNOT_HELP'];
 
 export const HELP_STATUS_LABELS: Record<HelpStatus, string> = {
   TO_ASK: tr('To ask'),
   ASKED: tr('Asked'),
   HELPING: tr('Helping'),
   DONE: tr('Done'),
+  CANNOT_HELP: tr('Cannot help'),
 };

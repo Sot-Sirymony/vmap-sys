@@ -60,7 +60,7 @@ public class StoryService {
     private final CommunicationMessageRepository messageRepository;
     private final ContactLogRepository contactLogRepository;
     private final FollowUpService followUpService;
-    private final Clock clock;
+    private final Clock personClock;
 
     /** The story of one record; {@code kind} is obstacle, helper, partner or message. */
     public StoryResponse story(String kind, Long id) {
@@ -166,7 +166,7 @@ public class StoryService {
     }
 
     private StoryObstacle obstacleRow(Obstacle obstacle) {
-        LocalDate closedOn = obstacle.getResolvedAt() == null ? null : LocalDate.ofInstant(obstacle.getResolvedAt(), clock.getZone());
+        LocalDate closedOn = obstacle.getResolvedAt() == null ? null : LocalDate.ofInstant(obstacle.getResolvedAt(), personClock.getZone());
         return new StoryObstacle(obstacle.getId(), obstacle.getTitle(), obstacle.getObstacleType(),
                 obstacle.getStatus(), closedOn, obstacle.getRootCause());
     }

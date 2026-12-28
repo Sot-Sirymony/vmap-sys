@@ -98,8 +98,8 @@ public class AiAccessService {
             return aiSettingsService.activeApiKey();
         }
         switch (reason) {
-            case NO_CONSENT -> throw new BusinessRuleException("Turn on AI consent in Account settings to use the Dream Coach.");
-            case DAILY_LIMIT -> throw new TooManyRequestsException("You have used today's AI requests. They reset tomorrow.",
+            case NO_CONSENT -> throw new BusinessRuleException("Allow AI in Account settings to use the assistant.");
+            case DAILY_LIMIT -> throw new TooManyRequestsException("You have used today's AI requests. They come back tomorrow.",
                     secondsUntilTomorrow());
             default -> throw new AiUnavailableException();
         }
@@ -129,7 +129,7 @@ public class AiAccessService {
             return aiSettingsService.activeApiKey();
         }
         if (NO_CONSENT.equals(reason)) {
-            throw new BusinessRuleException("Turn on AI consent in Account settings to use the Dream Coach.");
+            throw new BusinessRuleException("Allow AI in Account settings to use the assistant.");
         }
         throw new AiUnavailableException();
     }

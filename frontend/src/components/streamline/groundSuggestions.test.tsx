@@ -46,7 +46,7 @@ describe('Boil it down AI help (FR-82-28 to FR-82-30, AC-82-08)', () => {
   it('says why when AI cannot run', async () => {
     vi.mocked(getAiStatus).mockResolvedValue({ available: false, reason: 'NO_CONSENT', consentGiven: false, dailyLimit: 20, messagesLeftToday: 20 } as never);
     renderPage(<GroundSuggestions token="t" reviewId={9} kind="BELIEF" onAdd={vi.fn()} />);
-    expect(await screen.findByTestId('ground-ai-off')).toHaveTextContent('AI suggestions need your AI consent.');
+    expect(await screen.findByTestId('ai-state')).toHaveTextContent('AI can suggest here if you allow it.');
     expect(screen.queryByRole('button', { name: 'Suggest beliefs to check' })).not.toBeInTheDocument();
   });
 });
