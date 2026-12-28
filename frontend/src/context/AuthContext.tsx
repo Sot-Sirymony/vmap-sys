@@ -11,6 +11,7 @@ import { setPersonZone } from '../utils/localDate';
 import { adoptAccountLanguage, forgetLanguageChoice } from '../i18n/languageChoice';
 import { forgetConnectRequest } from '../utils/connectRequest';
 import { clearAllDrafts } from '../utils/sessionDrafts';
+import { forgetTabMemory } from '../utils/tabMemory';
 
 export type AuthContextValue = AuthState & {
   isAuthenticated: boolean;
@@ -201,6 +202,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearStored();
     // V71 (FR-71-19): unsaved form text goes with the session.
     clearAllDrafts();
+    // V117 (FR-117-02, FR-117-12).
+    forgetTabMemory();
     resetSidebarVisibility();
     setPersonZone(null);
     forgetLanguageChoice(!expired);
@@ -337,6 +340,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // may be reused, even though the cache keys already include the token.
       clearApiCache();
       clearStored();
+      forgetTabMemory();
       setSessionExpired(false);
       setMisses(0);
       setRestoring(false);

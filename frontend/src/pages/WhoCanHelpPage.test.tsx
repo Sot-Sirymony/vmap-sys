@@ -49,6 +49,13 @@ describe('Who can help (V80 FR-80-11 to FR-80-14)', { timeout: 30000 }, () => {
     expect(screen.getAllByRole('button', { name: 'Add' })).toHaveLength(1);
   });
 
+  it('opens the choice of person or resource from the address, once (V117 FR-117-25)', async () => {
+    renderPage(<WhoCanHelpPage section="people" />, { route: '/who-can-help?create=who', path: '/who-can-help' });
+    const dialog = await screen.findByRole('dialog', { name: 'Add to Who can help' });
+    expect(within(dialog).getByRole('button', { name: 'Person' })).toBeInTheDocument();
+    expect(currentLocation()).toBe('/who-can-help');
+  });
+
   it('adds a person by name only, and not a second time', async () => {
     vi.mocked(partnerApi.createPartner).mockResolvedValue(aPartner({ id: 4, name: 'Lina' }));
     renderPage(<WhoCanHelpPage section="people" />, { route: '/who-can-help', path: '/who-can-help' });
