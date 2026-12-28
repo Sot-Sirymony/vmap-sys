@@ -8,6 +8,7 @@ import { LanguageSync } from './components/layout/LanguageSync';
 import { PageNavigation } from './components/layout/PageNavigation';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
 import { useAuth } from './context/AuthContext';
+import { usePageTiming } from './utils/pageTiming';
 import { useFailureCare } from './hooks/useFailureCare';
 import { useKhmerMissing } from './hooks/useKhmerMissing';
 import { useI18n } from './i18n/I18nContext';
@@ -132,8 +133,10 @@ export function App() {
   useKhmerMissing();
   // V114 (FR-114-02): the language switch draws the open page again, wherever its texts come from.
   useI18n();
-  const { isAuthenticated, restoring } = useAuth();
+  const { isAuthenticated, restoring, token } = useAuth();
   const { pathname } = useLocation();
+  // V130 (FR-130-04): the speed of the first page of a visit.
+  usePageTiming(token, isAuthenticated || restoring, pathname);
   useLoadAhead(isAuthenticated, LOAD_AHEAD);
   useEffect(() => {
     if (restoring) void OPENED_BY_ADDRESS.find(([path]) => matchPath(path, pathname))?.[1].preload();

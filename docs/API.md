@@ -2611,3 +2611,9 @@ number. Numbers belong to one person and are forgotten after 24 hours.
 
 - `GET /api/daily-log/next-dream-step`: today's next step of the current dream (`step`, `goalTitle`, `plannedThisWeek`, `chosen`, `openSteps`). `hasSteps` is false when the dream has no step at all. Choosing and finishing a step use `PUT /api/daily-log/{date}` with `topStepId` and `stepDone`.
 - `GET /api/admin/growth-metrics` has a `dreamConversion` section. A figure's `unit` can be `PERCENT`, `MINUTES`, `COUNT` or `POINTS`.
+
+## Page speed (V130)
+
+`POST /api/page-timings` — signed in. Body: `{"page":"today","contentMs":3200,"loadMs":4100}`, where `page` is one of
+`today`, `dashboard`, `vision-map`, `tasks`, `goals`, `obstacles`, `partners` and the times are 0 to 600000. Answers
+`204`. The times are written to the server log only; nothing is saved.
