@@ -9009,6 +9009,27 @@ export const km: Record<string, string> = {
   'No resources for {kind} yet.': 'មិនទាន់មានធនធានសម្រាប់ {kind} ទេ។',
   '1 person helps with this': 'មនុស្ស ១ នាក់ជួយរឿងនេះ',
   '{count} people help with this': 'មនុស្ស {count} នាក់ជួយរឿងនេះ',
+  // V109 (BRD V109): the page of a person (docs/km-review-v109.csv).
+  'Archive the contact of {date}': 'ទុកក្នុងប័ណ្ណសារនូវការទំនាក់ទំនងថ្ងៃ {date}',
+  'Show in the history': 'បង្ហាញក្នុងប្រវត្តិ',
+  'Drafts': 'សេចក្តីព្រាង',
+  'Nothing yet. Write a message or log a contact.': 'មិនទាន់មានអ្វីទេ។ សរសេរសារ ឬកត់ត្រាការទំនាក់ទំនង។',
+  'Show more': 'បង្ហាញបន្ថែម',
+  'Unable to load the contacts.': 'មិនអាចផ្ទុកការទំនាក់ទំនងបានទេ។',
+  'Unable to load this person.': 'មិនអាចផ្ទុកទំព័ររបស់មនុស្សនេះបានទេ។',
+  'Where you stand with this person.': 'ស្ថានភាពរបស់អ្នកជាមួយមនុស្សនេះ។',
+  'Back to people': 'ត្រឡប់ទៅបញ្ជីមនុស្ស',
+  '{name} is now {stage}.': 'ឥឡូវ {name} ស្ថិតនៅដំណាក់កាល {stage}។',
+  'The contact was archived.': 'ការទំនាក់ទំនងត្រូវបានទុកក្នុងប័ណ្ណសារ។',
+  'Next: {title}, {date}': 'បន្ទាប់៖ {title}, {date}',
+  'Next: {title}': 'បន្ទាប់៖ {title}',
+  '← Back to people': '← ត្រឡប់ទៅបញ្ជីមនុស្ស',
+  'Now': 'ឥឡូវនេះ',
+  'Not linked to an obstacle yet.': 'មិនទាន់ភ្ជាប់ទៅឧបសគ្គណាមួយទេ។',
+  'About {name}': 'អំពី {name}',
+  'Integrity check': 'ការពិនិត្យសុចរិតភាព',
+  'Unable to load the linked work.': 'មិនអាចផ្ទុកការងារដែលភ្ជាប់បានទេ។',
+
 
   // V113 (BRD V113): plan help that does not get lost (docs/km-review-v113.csv).
   'Carry on with a plan, or start one for any of your dreams': 'បន្តផែនការដែលមានស្រាប់ ឬចាប់ផ្តើមផែនការថ្មីសម្រាប់ក្តីស្រមៃណាមួយរបស់អ្នក',

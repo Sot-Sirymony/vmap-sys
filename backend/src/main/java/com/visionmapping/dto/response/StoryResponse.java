@@ -63,7 +63,9 @@ public record StoryResponse(
                                String summary) {
     }
 
+    /** V109: {@code obstacleId} says which obstacle an action on an obstacle, or on a helper of one, belongs to. */
     public record StoryAction(Long id, FollowUpSourceType sourceType, Long sourceId, String sourceLabel, String kind,
-                              Long recordId, String title, WorkStatus status, LocalDate date, boolean open, Instant createdAt) {
+                              Long recordId, String title, WorkStatus status, LocalDate date, boolean open, Instant createdAt,
+                              Long obstacleId) {
     }
 }

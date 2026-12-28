@@ -17,3 +17,15 @@ For [BRD 109.0.0](BRD%20Sprint%202/BRD_VMS_v109.md). Built with option A of D-10
 | On Resources choose a category where only people help | "No resources for … yet", a link to the people, the filters still there | ☐ |
 | Press **Clear all** | The full list again | ☐ |
 | Open **Filters** on Resources | No Person, Organization or Partner choice | ☐ |
+
+## The page of a person
+
+| Do this | Expect | Pass |
+|---|---|---|
+| Open a person with an obstacle not yet asked about | **Ask {name}** is the one filled button; **Now** says "To ask" | ☐ |
+| Open a person with no obstacle | **Write a message**; "Not linked to an obstacle yet." | ☐ |
+| Change the stage, then press **Undo** | The old status is back, and the history shows both changes | ☐ |
+| Log a contact, archive it, press **Undo** | The contact and its points are back | ☐ |
+| Press **Edit**, save | The same page, with the new values | ☐ |
+| Open an archived person | **Restore** only | ☐ |
+| Read the page on a phone in Khmer | Nothing is cut off or scrolls sideways | ☐ |
