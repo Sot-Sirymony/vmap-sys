@@ -357,4 +357,9 @@ public class TaskItem extends HideableEntity {
     public HideableEntity visibilityParent() {
         return getStep();
     }
+
+    /** V112 (FR-112-30): under a paused dream. */
+    public boolean isResting() {
+        return getStep().isResting();
+    }
 }

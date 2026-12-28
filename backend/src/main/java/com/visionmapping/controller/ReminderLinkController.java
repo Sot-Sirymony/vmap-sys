@@ -46,8 +46,9 @@ public class ReminderLinkController {
     @Operation(summary = "Do what a reminder's link offers, once")
     @PostMapping("/{token}")
     public ResponseEntity<ReminderLinkResponse> press(@PathVariable @Size(max = 100) String token,
-            @RequestParam(defaultValue = "ALL") ReminderChoice choice, HttpServletRequest http) {
-        return safe(HttpStatus.OK).body(links.press(token, choice, ClientIp.of(http)));
+            @RequestParam(defaultValue = "ALL") ReminderChoice choice,
+            @RequestParam(defaultValue = "false") boolean nextMonday, HttpServletRequest http) {
+        return safe(HttpStatus.OK).body(links.press(token, choice, ClientIp.of(http), nextMonday));
     }
 
     @Operation(summary = "Undo it, for at most ten minutes")

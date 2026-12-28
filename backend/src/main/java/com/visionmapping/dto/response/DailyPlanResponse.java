@@ -47,7 +47,9 @@ public record DailyPlanResponse(
         // V111 (FR-111-15, FR-111-16): the open work due on the date itself, with its hours.
         DayHours dayHours,
         // V111 (FR-111-14, FR-111-17): the same for each of the seven days after the date, for the strip and Pick a day.
-        List<DayHours> comingDays
+        List<DayHours> comingDays,
+        // V112 (FR-112-30): dreams that are paused, so Today can say so in one quiet line.
+        long pausedDreamCount
 ) {
 
     public DailyPlanResponse {

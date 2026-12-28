@@ -19106,6 +19106,14 @@
             "default" : "ALL",
             "enum" : [ "ALL", "KIND", "PAUSE" ]
           }
+        }, {
+          "name" : "nextMonday",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "200" : {
@@ -76884,6 +76892,10 @@
             "items" : {
               "$ref" : "#/components/schemas/DayHours"
             }
+          },
+          "pausedDreamCount" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },

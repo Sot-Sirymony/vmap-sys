@@ -4,6 +4,7 @@ import { Button } from '../../common/Button';
 import { useI18n } from '../../../i18n/I18nContext';
 import type { DateChange } from '../../../hooks/useTimelineReschedule';
 import { fromDay, toDay, type TimelineRow } from '../../../utils/timeline';
+import { nextMondayIso } from '../../today/todayModel';
 import { groupDateProblems, type DateProblem, type DateProblemKind } from './dateProblems';
 import { KIND_LABEL, parentKind, shortDay } from './timelineText';
 
@@ -14,6 +15,21 @@ const GROUP_TITLE: Record<DateProblemKind, string> = {
   late: 'Late ({count})',
   'after-parent': 'Ends after what it belongs to ({count})',
   'out-of-order': 'Steps out of order ({count})',
+  'before-parent': 'Starts before what it belongs to ({count})',
+  'before-wait': 'Starts before what it waits for ({count})',
+};
+
+const BEFORE_PARENT: Record<'dream' | 'goal' | 'step', string> = {
+  dream: 'Starts {days} day(s) before its dream, {title}, starts on {date}',
+  goal: 'Starts {days} day(s) before its goal, {title}, starts on {date}',
+  step: 'Starts {days} day(s) before its step, {title}, starts on {date}',
+};
+
+/** V112 (FR-112-28): what a fix would leave wrong, said on its button. */
+const AFTER_ITS: Record<'dream' | 'goal' | 'step', string> = {
+  dream: '{days} day(s) after its dream',
+  goal: '{days} day(s) after its goal',
+  step: '{days} day(s) after its step',
 };
 
 const AFTER_PARENT: Record<'dream' | 'goal' | 'step', string> = {
@@ -29,6 +45,13 @@ export function endChange(row: Pick<TimelineRow, 'kind' | 'id' | 'start' | 'end'
     return { kind: 'task', id: row.id, startDate: row.startWorkedOut ? null : fromDay(row.start + shift), dueDate: fromDay(endDay) };
   }
   return { kind: row.kind, id: row.id, targetDate: fromDay(endDay) };
+}
+
+/** The change that gives a row a later start; its end stays. */
+function startChange(row: Pick<TimelineRow, 'kind' | 'id' | 'end'>, startDay: number): DateChange {
+  return row.kind === 'task'
+    ? { kind: 'task', id: row.id, startDate: fromDay(startDay), dueDate: fromDay(row.end) }
+    : { kind: row.kind, id: row.id, startDate: fromDay(startDay) };
 }
 
 type Props = {
@@ -105,9 +128,26 @@ function ProblemRow({ problem, today, canFix, readOnly, onOpen, onFix, onMoveDat
     what = t('{days} day(s) late: it was due on {date}', { days: problem.days, date: shortDay(row.end) });
   } else if (problem.kind === 'after-parent' && other) {
     what = t(AFTER_PARENT[parentKind(row) ?? 'goal'], { days: problem.days, title: other.title, date: shortDay(other.end) });
+  } else if (problem.kind === 'before-parent' && other) {
+    what = t(BEFORE_PARENT[parentKind(row) ?? 'goal'], { days: problem.days, title: other.title, date: shortDay(other.start) });
+  } else if (problem.kind === 'before-wait' && other) {
+    what = t('Starts {days} day(s) before {title} ends on {date}', { days: problem.days, title: other.title, date: shortDay(other.end) });
   } else if (other) {
     what = t('Ends {days} day(s) before the step before it, {title}', { days: problem.days, title: other.title });
   }
+
+  // FR-112-28: a fix is offered only when the rules allow it (nothing ends before what is under it) and never in the past.
+  const allowed = (end: number) => end >= today && end >= (problem.latestChildEnd ?? end);
+  const warned = (label: string, end: number, parent: TimelineRow | undefined, of: TimelineRow) => {
+    const kind = parentKind(of);
+    return parent && kind && end > parent.end ? `${label} (${t(AFTER_ITS[kind], { days: end - parent.end })})` : label;
+  };
+  const move = (end: number, label: string) => (
+    <Button key={label} variant="secondary" disabled={busy} onClick={() => void run(endChange(row, end))}>
+      {warned(label, end, problem.parent, row)}
+    </Button>
+  );
+  const nextMonday = toDay(nextMondayIso(fromDay(today)));
 
   return (
     <li className="vm-problems__item">
@@ -118,7 +158,9 @@ function ProblemRow({ problem, today, canFix, readOnly, onOpen, onFix, onMoveDat
       </div>
       {canFix && (
         <div className="vm-problems__fixes">
-          {problem.kind === 'late' && (
+          {problem.kind === 'late' && allowed(today + 1) && move(today + 1, t('Tomorrow'))}
+          {problem.kind === 'late' && allowed(nextMonday) && nextMonday !== today + 1 && move(nextMonday, t('Next Monday'))}
+          {problem.kind === 'late' && !onMoveDates && (
             <>
               <input type="date" className="vm-undated__input" aria-label={t('New date for {title}', { title: row.title })}
                 min={fromDay(today)} value={picked} onChange={(event) => setPicked(event.target.value)} />
@@ -127,14 +169,17 @@ function ProblemRow({ problem, today, canFix, readOnly, onOpen, onFix, onMoveDat
               </Button>
             </>
           )}
-          {problem.kind !== 'late' && problem.suggestedEnd !== undefined && (
-            <Button variant="secondary" disabled={busy} onClick={() => void run(endChange(row, problem.suggestedEnd as number))}>
-              {t('Move to {date}', { date: shortDay(problem.suggestedEnd) })}
+          {problem.suggestedEnd !== undefined && allowed(problem.suggestedEnd)
+            && move(problem.suggestedEnd, t('Move to {date}', { date: shortDay(problem.suggestedEnd) }))}
+          {problem.suggestedStart !== undefined && problem.suggestedStart >= today && (
+            <Button variant="secondary" disabled={busy}
+              onClick={() => void run(startChange(row, problem.suggestedStart as number))}>
+              {t('Start on {date}', { date: shortDay(problem.suggestedStart) })}
             </Button>
           )}
-          {problem.kind === 'after-parent' && other && other.kind !== 'task' && (
+          {problem.kind === 'after-parent' && other && other.kind !== 'task' && row.end >= today && (
             <Button variant="secondary" disabled={busy} onClick={() => void run(endChange(other, row.end))}>
-              {t('Extend {title} to {date}', { title: other.title, date: shortDay(row.end) })}
+              {warned(t('Extend {title} to {date}', { title: other.title, date: shortDay(row.end) }), row.end, problem.otherParent, other)}
             </Button>
           )}
           {onMoveDates && <Button variant="secondary" onClick={() => onMoveDates(row)}>{t('Other date…')}</Button>}

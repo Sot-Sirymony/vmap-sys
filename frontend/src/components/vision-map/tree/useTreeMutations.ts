@@ -1,3 +1,4 @@
+import { announceResume } from '../../move/resumeOffer';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { archiveDream, clearDreamCustomProgress, permanentlyDeleteDream, setDreamProgress, updateDream } from '../../../api/dreamApi';
 import {
@@ -156,7 +157,7 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
   /** V122 (FR-122-21): `progress` goes with a task's status in the same save, such as Not started at 0%. */
   async function applyStatus(kind: RowKind, id: number, status: string, progress?: number) {
     const saved = await run(keyOf(kind, id), async () => {
-      if (kind === 'dream') await updateDream(token, dream.id, { ...dreamRequest(dream), status: status as DreamStatus });
+      if (kind === 'dream') announceResume(dream, await updateDream(token, dream.id, { ...dreamRequest(dream), status: status as DreamStatus }));
       else {
         const send = { goal: updateGoalStatus, step: updateStepStatus, task: updateTaskStatus }[kind];
         const after = progress === undefined ? await send(token, id, status) : await updateTaskStatus(token, id, status, undefined, progress);

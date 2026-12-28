@@ -8,6 +8,7 @@ import com.visionmapping.entity.enums.Priority;
 import com.visionmapping.entity.enums.Severity;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.util.Copies;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -50,12 +51,26 @@ public record ManagementReport(String scopeKind, @Nullable Long areaId, @Nullabl
 
     /** A goal's reportable fields. Progress is never null; createdOn is the day it was created in the app's zone. */
     public record GoalInfo(Long id, String code, String title, WorkStatus status, @Nullable Priority priority, BigDecimal progress,
+                           @Nullable LocalDate targetDate, @Nullable LocalDate createdOn,
+                           @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Boolean resting) {
+
+        /** A record of a dream that is not paused. */
+        public GoalInfo(Long id, String code, String title, WorkStatus status, @Nullable Priority priority, BigDecimal progress,
                            @Nullable LocalDate targetDate, @Nullable LocalDate createdOn) {
+            this(id, code, title, status, priority, progress, targetDate, createdOn, null);
+        }
     }
 
     /** A step's reportable fields. */
     public record StepInfo(Long id, String title, WorkStatus status, @Nullable Priority priority, BigDecimal progress,
+                           @Nullable LocalDate targetDate, @Nullable ObstacleType gapKind,
+                           @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Boolean resting) {
+
+        /** A record of a dream that is not paused. */
+        public StepInfo(Long id, String title, WorkStatus status, @Nullable Priority priority, BigDecimal progress,
                            @Nullable LocalDate targetDate, @Nullable ObstacleType gapKind) {
+            this(id, title, status, priority, progress, targetDate, gapKind, null);
+        }
     }
 
     /**
@@ -64,7 +79,15 @@ public record ManagementReport(String scopeKind, @Nullable Long areaId, @Nullabl
      */
     public record TaskInfo(Long id, String title, WorkStatus status, @Nullable Priority priority, BigDecimal progress,
                            @Nullable LocalDate dueDate, @Nullable String owner, @Nullable String nextAction,
+                           @Nullable String blockerReason, @Nullable LocalDate lastUpdatedOn, @Nullable LocalDate completedOn,
+                           @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Boolean resting) {
+
+        /** A record of a dream that is not paused. */
+        public TaskInfo(Long id, String title, WorkStatus status, @Nullable Priority priority, BigDecimal progress,
+                           @Nullable LocalDate dueDate, @Nullable String owner, @Nullable String nextAction,
                            @Nullable String blockerReason, @Nullable LocalDate lastUpdatedOn, @Nullable LocalDate completedOn) {
+            this(id, title, status, priority, progress, dueDate, owner, nextAction, blockerReason, lastUpdatedOn, completedOn, null);
+        }
     }
 
     /**

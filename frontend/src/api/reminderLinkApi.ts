@@ -27,9 +27,10 @@ export function getReminderLink(linkToken: string) {
   return apiClient<ReminderLink>(path(linkToken));
 }
 
-/** `choice` belongs to "Fewer or no reminders". */
-export function pressReminderLink(linkToken: string, choice?: ReminderChoice) {
-  return apiClient<ReminderLink>(`${path(linkToken)}${choice ? `?choice=${choice}` : ''}`, { method: 'POST' });
+/** `choice` belongs to "Fewer or no reminders"; `nextMonday` (V112, FR-112-34) to a Move link. */
+export function pressReminderLink(linkToken: string, choice?: ReminderChoice, nextMonday = false) {
+  const query = choice ? `?choice=${choice}` : nextMonday ? '?nextMonday=true' : '';
+  return apiClient<ReminderLink>(`${path(linkToken)}${query}`, { method: 'POST' });
 }
 
 export function undoReminderLink(linkToken: string) {

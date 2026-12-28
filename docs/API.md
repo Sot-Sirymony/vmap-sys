@@ -2513,6 +2513,14 @@ Undo answers `{restored, kept}`; `kept` lists records whose date was changed aft
   nothing. 20 tries in 15 minutes from one network, then 429.
 - `GET /api/auth/sign-in-methods` also has `passwordResetMinutes`: how long a reset link works.
 
+## Paused dreams and reminders (V112)
+
+- `GET /api/v1/daily-plan` leaves out work under a paused dream and adds `pausedDreamCount`. `undatedStepCount` leaves
+  out finished steps and paused dreams.
+- Dashboard and management report late counts leave out paused dreams.
+- `POST /api/v1/public/reminder-links/{token}?nextMonday=true` moves a Move link's item to next Monday instead of
+  tomorrow; Undo is unchanged.
+
 ## Moving in the plan (V115)
 
 `POST /api/v1/plan-moves` puts a goal under another dream, a step under another goal or a task under another step, at the

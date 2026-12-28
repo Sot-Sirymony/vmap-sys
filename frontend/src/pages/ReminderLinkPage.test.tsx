@@ -111,3 +111,15 @@ describe('ReminderLinkPage (V87)', () => {
     expect(await screen.findByText('Too many tries. Wait a minute and open the link again.')).toBeInTheDocument();
   });
 });
+
+describe('Next Monday from a reminder (V112, FR-112-34)', () => {
+  it('moves to next Monday on its own button and says so', async () => {
+    const move: ReminderLink = { ...READY, action: 'MOVE' };
+    vi.mocked(api.getReminderLink).mockResolvedValue(move);
+    vi.mocked(api.pressReminderLink).mockResolvedValue({ ...move, state: 'DONE', canUndo: true });
+    open();
+    await userEvent.click(await screen.findByRole('button', { name: 'Next Monday' }));
+    expect(api.pressReminderLink).toHaveBeenCalledWith('the-token', undefined, true);
+    expect(await screen.findByText(/Moved to next Monday/)).toBeInTheDocument();
+  });
+});

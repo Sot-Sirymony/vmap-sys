@@ -66,7 +66,7 @@ export function UndatedBanner({ undated, readOnly, onOpen, onSetDate }: Props) {
   );
 }
 
-function UndatedItem({ item, readOnly, onOpen, onSetDate }: { item: UndatedRow } & Omit<Props, 'undated'>) {
+export function UndatedItem({ item, readOnly, onOpen, onSetDate }: { item: UndatedRow } & Omit<Props, 'undated'>) {
   const { t } = useI18n();
   const [date, setDate] = useState('');
   const [saving, setSaving] = useState(false);

@@ -559,7 +559,8 @@ export function TimelineView({
       )}
       {isPhone && (
         <TimelineAgenda rows={filtered} markers={shownMarkers} markerText={markerText} today={today} onOpen={onOpen}
-          renderActions={renderActions} undated={timeline.undated} work={work} readOnly={readOnly} />
+          renderActions={renderActions} undated={timeline.undated} work={work} readOnly={readOnly}
+          onSetDate={canChangeDates ? (item, date) => onReschedule!({ kind: item.kind as 'dream' | 'goal' | 'step', id: item.id, targetDate: date }) : undefined} />
       )}
       {!isPhone && asTable && (
         <TimelineTable rows={rows} caption={label} expanded={expanded} onToggle={toggle} find={find} currentKey={matchKeys[matchIndex]}
