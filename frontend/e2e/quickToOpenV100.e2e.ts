@@ -99,6 +99,8 @@ test('opened by its address: the menu shows while the session is still renewed (
 });
 
 test('Today, Tasks and Vision Map are fetched in advance, unless the device saves data (FR-100-16)', async ({ page }) => {
+  // The browser records only the first 250 files unless asked for more, and the app now loads more than that.
+  await page.addInitScript(() => performance.setResourceTimingBufferSize(2000));
   await signIn(page, seed.email);
   await page.goto('/partners');
   await settle(page);
