@@ -9094,6 +9094,46 @@ tr:has([data-out-of-view]) td,
   background: var(--surface);
 }
 
+/* BRD 109: the page of a person. Plain sections divided by space and a line, no card inside a card. */
+.person-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 12px 0;
+}
+.person-bar .MuiButton-root,
+.person-bar .MuiInputBase-root {
+  min-height: 44px;
+}
+.person-section {
+  border-top: 1px solid var(--border);
+  padding: 16px 0;
+  min-width: 0;
+}
+.person-section h2 {
+  font-size: var(--font-title-panel);
+  font-weight: 600;
+  margin: 0;
+}
+.person-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.person-now,
+.person-drafts {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
 /* V115 (FR-115-28): both numbers of a typed percentage, under its bar. */
 .record-progress-typed {
   flex-basis: 100%;

@@ -3372,6 +3372,8 @@ export type Story = {
   actions: {
     id: number; sourceType: FollowUpSourceType; sourceId: number; sourceLabel?: string | null; kind: string; recordId: number;
     title: string; status: WorkStatus; date?: string | null; open: boolean; createdAt?: string | null;
+    /** V109: the obstacle an action on an obstacle, or on a helper of one, belongs to. */
+    obstacleId?: number | null;
   }[];
 };
 

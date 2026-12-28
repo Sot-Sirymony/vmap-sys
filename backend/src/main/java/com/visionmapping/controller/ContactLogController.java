@@ -51,4 +51,11 @@ public class ContactLogController {
         service.archive(id);
         return ResponseEntity.noContent().build();
     }
+
+    @Operation(summary = "Restore an archived contact")
+    @PostMapping("/{id}/restore")
+    public ResponseEntity<Void> restore(@PathVariable @Positive Long id) {
+        service.restore(id);
+        return ResponseEntity.noContent().build();
+    }
 }
