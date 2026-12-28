@@ -12,7 +12,8 @@
 > **Checked against** `main` at `76941c3`, by running the app and reading the code (section 2). The live site was
 > **not** measured, and no user was asked.
 >
-> **Document ID:** BRD_VMS_v130 · **Status:** Draft; decisions D-130-1 to D-130-7 are open; nothing is built ·
+> **Document ID:** BRD_VMS_v130 · **Status:** Approved; D-130-1 to D-130-7 are **answered with the recommended choice** by the
+> product owner (28 Dec 2026); phase 1 may start ·
 > **Date:** 28 Dec 2026
 
 ---
@@ -155,6 +156,9 @@ look; AI answer times; import, export and report files.
 - Production stays on one small instance unless D-130-1 says otherwise.
 
 ### 5.3 Decisions for the product owner
+
+**Answered on 28 Dec 2026:** the product owner took every recommended choice (D-130-1 to D-130-7). Under D-130-2 the
+build stops after each phase.
 
 | ID | Question | Choices | Recommended |
 |---|---|---|---|
