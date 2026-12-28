@@ -18,7 +18,7 @@ import { useAiState } from './aiState';
 import { AiStatusNotice } from './AiStatusNotice';
 import { listPlanBatches } from '../../api/planBatchApi';
 import { isActive, progressOf, putBatch, useFollowBatches, useRunningBatch } from './assistant/batch/planBatchStore';
-import { DreamCoachChat } from './DreamCoachChat';
+import { LazyDreamCoachChat } from './LazyDreamCoachChat';
 import { assistantPageFor, focusFor, quickActionsFor } from './aiFocus';
 import { focusFields, useAssistantFocus, useAssistantOpenRequests } from './assistant/assistantBridge';
 import { ICON_SIZE } from '../../design/sizes';
@@ -129,7 +129,7 @@ export function DreamCoachLauncher() {
         </Box>
         <AiStatusNotice token={token} state={aiState} />
         <Box sx={{ mt: 1 }}>
-          <DreamCoachChat
+          <LazyDreamCoachChat
             token={token}
             status={status}
             onStatusChange={setStatus}

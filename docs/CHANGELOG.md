@@ -49,6 +49,11 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 - Long lists ask for their later pages side by side (FR-130-14).
 - **Not built:** Vision Map loading tasks by open branch (FR-130-12) and server-side filtering on the Tasks page (FR-130-13).
 
+**Phase 5: first visit (part)**
+
+- The assistant's conversation and the menu editor are downloaded when first opened (FR-130-17). The files of a page are already asked for together (FR-130-16).
+- **Not built:** the record drawer still loads with its pages (loading it later changed how a record opens), and the Khmer texts are still one file (FR-130-18).
+
 ---
 
 ## 129.0.0 — Clear a date (built; UAT and Khmer review to do)
