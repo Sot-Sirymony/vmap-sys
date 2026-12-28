@@ -127,7 +127,7 @@ class SavedOnceV118FlowTests {
         try {
             for (int round = 0; round < 50; round++) {
                 String number = UUID.randomUUID().toString();
-                Map<String, Object> area = area("Area " + round);
+                Map<String, Object> area = area("Sent twice at once " + round);
                 Callable<Long> press = () -> id(save("/api/vision-areas", area, number));
                 List<Future<Long>> both = browsers.invokeAll(List.of(press, press));
                 assertThat(both.get(0).get()).isEqualTo(both.get(1).get());
