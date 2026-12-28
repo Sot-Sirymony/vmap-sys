@@ -183,6 +183,9 @@ describe('Communication helpers with AI (V15 Phase 3)', () => {
     await userEvent.click(await screen.findByRole('checkbox', { name: 'A meeting or call was agreed' }));
     await userEvent.click(screen.getByRole('button', { name: 'Prepare for the meeting' }));
     const card = await screen.findByRole('region', { name: 'Meeting plan' });
+    await userEvent.type(within(card).getByLabelText('Due date'), '2027-01-01');
+    await userEvent.click(within(card).getByRole('button', { name: 'Clear Due date' }));
+    expect(within(card).getByLabelText('Due date')).toHaveValue('');
     await userEvent.type(within(card).getByLabelText('Due date'), '2027-01-15');
     await userEvent.click(within(card).getByRole('button', { name: 'Open the task form' }));
     const where = decodeURIComponent((screen.getByTestId('where').textContent ?? '').replace(/\+/g, ' '));
