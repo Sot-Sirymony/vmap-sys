@@ -70,7 +70,7 @@ import { severityRank, letterRankFilterOptions } from '../utils/sortRank';
 import { PageSection } from './PageSection';
 import { GapStepDialog } from '../components/coaching/GapStepDialog';
 import { tr } from '../i18n/translate';
-import { toFailure } from '../utils/formErrors';
+import { failureText, toFailure } from '../utils/formErrors';
 import { useFormDraft } from '../hooks/useFormDraft';
 
 export { hasNoNextAction, helperSummary };
@@ -92,8 +92,8 @@ export function ObstaclesPage() {
     entityLabel: 'obstacles',
     list: listObstacles,
     // FR-70-04: keep the new obstacle, so the page can offer help with it.
-    create: async (token: string, request: ObstacleRequest) => {
-      const created = await createObstacle(token, request);
+    create: async (token: string, request: ObstacleRequest, saveNumber?: string) => {
+      const created = await createObstacle(token, request, saveNumber);
       lastCreated.current = created;
       return created;
     },
@@ -286,19 +286,19 @@ export function ObstaclesPage() {
   }
 
   /** V80 (FR-80-06): one line and a step; the server guesses the type and makes it Medium and Open. */
-  async function quickAdd(title: string, stepId: number): Promise<boolean> {
+  async function quickAdd(title: string, stepId: number, saveNumber: string): Promise<boolean> {
     if (!token) {
       return false;
     }
     setQuickSaving(true);
     try {
-      const created = await createObstacle(token, { title, relatedStepId: stepId });
+      const created = await createObstacle(token, { title, relatedStepId: stepId }, saveNumber);
       setQuickAdded(created);
       setOfferHelp(null);
       await crud.reload();
       return true;
     } catch (addError) {
-      crud.setError(addError instanceof Error ? addError.message : tr('Unable to add this obstacle.'));
+      crud.setError(failureText(addError, tr('Unable to add this obstacle.')));
       return false;
     } finally {
       setQuickSaving(false);

@@ -7,6 +7,7 @@ import { Button } from '../common/Button';
 import { Input } from '../common/Input';
 import { tr } from '../../i18n/translate';
 import type { VisionStep } from '../../types/vision';
+import { useSaveNumber } from '../../hooks/useSaveNumber';
 
 /** How many recent steps the quick add offers. */
 const RECENT_STEPS = 30;
@@ -19,10 +20,11 @@ export function ObstacleQuickAdd({ steps, saving, onAdd }: Readonly<{
   steps: VisionStep[];
   saving: boolean;
   /** Resolves true when the obstacle was added. */
-  onAdd: (title: string, stepId: number) => Promise<boolean>;
+  onAdd: (title: string, stepId: number, saveNumber: string) => Promise<boolean>;
 }>) {
   const [title, setTitle] = useState('');
   const [stepId, setStepId] = useState('');
+  const saveNumber = useSaveNumber();
   const input = useRef<HTMLInputElement>(null);
   // Recent steps first, open ones only.
   const choices = steps.filter((step) => !step.archived && step.status !== 'COMPLETED')
@@ -34,7 +36,8 @@ export function ObstacleQuickAdd({ steps, saving, onAdd }: Readonly<{
     if (!title.trim() || !stepId) {
       return;
     }
-    if (await onAdd(title.trim(), Number(stepId))) {
+    if (await onAdd(title.trim(), Number(stepId), saveNumber.of())) {
+      saveNumber.renew();
       setTitle('');
       input.current?.focus();
     }
@@ -45,7 +48,11 @@ export function ObstacleQuickAdd({ steps, saving, onAdd }: Readonly<{
       <Box sx={{ flex: '2 1 260px', minWidth: 0 }}>
         <Input inputRef={input} aria-label={tr('What is blocking you?')} value={title} maxLength={220}
           placeholder={tr('What is blocking you? For example: I don\'t know how to file taxes')}
-          onChange={(event) => setTitle(event.target.value)} />
+          onChange={(event) => {
+            // V118: an emptied line is a new obstacle.
+            if (!event.target.value.trim()) saveNumber.renew();
+            setTitle(event.target.value);
+          }} />
       </Box>
       <FormControl size="small" sx={{ flex: '1 1 200px', minWidth: 0 }}>
         <Select SelectDisplayProps={{ 'aria-label': tr('Which step does it block?') }} displayEmpty value={stepId}

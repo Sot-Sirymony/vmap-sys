@@ -9,7 +9,8 @@ import { RowActionsMenu } from './RowActionsMenu';
 describe('QuickAddRow', () => {
   const parents = [{ value: '1', label: 'Search literature' }, { value: '2', label: 'Write rationale' }];
 
-  const idle = { running: false, locked: false, slow: false, failure: null, setFailure: vi.fn(), run: vi.fn(), reset: vi.fn(), close: vi.fn() };
+  const idle = { running: false, locked: false, slow: false, failure: null, setFailure: vi.fn(), run: vi.fn(), reset: vi.fn(), close: vi.fn(),
+    saveNumber: { of: () => 'a-number', renew: vi.fn() } };
 
   function Harness({ onAdd, withDueDate = false }: { onAdd: (title: string, dueDate?: string) => Promise<void>; withDueDate?: boolean }) {
     const [parent, setParent] = useState('');
@@ -28,7 +29,7 @@ describe('QuickAddRow', () => {
     await userEvent.click(screen.getByRole('combobox', { name: 'Step' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Write rationale' }));
     await userEvent.click(add);
-    expect(onAdd).toHaveBeenCalledWith('Search PubMed', undefined);
+    expect(onAdd).toHaveBeenCalledWith('Search PubMed', undefined, expect.any(String));
     await waitFor(() => expect(screen.getByPlaceholderText('New task title')).toHaveValue(''));
   });
 
@@ -41,7 +42,7 @@ describe('QuickAddRow', () => {
     expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled();
     await userEvent.type(screen.getByLabelText(/^Due date/), '2027-01-31');
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
-    expect(onAdd).toHaveBeenCalledWith('Search PubMed', '2027-01-31');
+    expect(onAdd).toHaveBeenCalledWith('Search PubMed', '2027-01-31', expect.any(String));
   });
 });
 
@@ -102,7 +103,8 @@ describe('RowActionsMenu', () => {
 });
 
 describe('CrudModalForm', () => {
-  const idle = { running: false, locked: false, slow: false, failure: null, setFailure: vi.fn(), run: vi.fn(), reset: vi.fn(), close: vi.fn() };
+  const idle = { running: false, locked: false, slow: false, failure: null, setFailure: vi.fn(), run: vi.fn(), reset: vi.fn(), close: vi.fn(),
+    saveNumber: { of: () => 'a-number', renew: vi.fn() } };
 
   function Harness({ save = vi.fn().mockResolvedValue(true), editing = false, onCancelEdit = vi.fn() }) {
     const [title, setTitle] = useState('');

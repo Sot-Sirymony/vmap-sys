@@ -164,7 +164,7 @@ class ReminderV87FlowTests extends ReminderFlowSupport {
     @Test
     void theEveningAsksAboutTheDayWhenWisdomIsHidden() throws Exception {
         remindersOn(token, Map.of("enabled", false, "evening", true));
-        assertThat(sentAt(email, at(19)).text()).contains("did you apply today's verse", "https://vms.example/daily-log?part=evening");
+        assertThat(sentAt(email, at(19)).text()).contains("did you apply today's verse", "https://vms.example/today?close=1");
 
         jdbc.update("update app_users set hide_wisdom = true where id = ?", userId(email));
         Instant tomorrow = TODAY.plusDays(1).atTime(19, 0).toInstant(ZoneOffset.UTC);

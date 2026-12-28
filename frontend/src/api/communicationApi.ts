@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import { createOnce } from './createOnce';
 import type { CommunicationMessage, CommunicationMessageRequest, MessageSentResult, Page, PlanActionRequest } from '../types/vision';
 
 /** Empty values are omitted, which the API reads as "don't filter on this". */
@@ -44,12 +45,8 @@ export function listCommunicationMessages(
   return apiClient<Page<CommunicationMessage>>(`/communication-messages?${params.toString()}`, { token });
 }
 
-export function createCommunicationMessage(token: string, request: CommunicationMessageRequest) {
-  return apiClient<CommunicationMessage>('/communication-messages', {
-    method: 'POST',
-    token,
-    body: JSON.stringify(request),
-  });
+export function createCommunicationMessage(token: string, request: CommunicationMessageRequest, saveNumber?: string) {
+  return createOnce<CommunicationMessage>('/communication-messages', token, request, saveNumber);
 }
 
 export function updateCommunicationMessage(token: string, id: number, request: CommunicationMessageRequest) {

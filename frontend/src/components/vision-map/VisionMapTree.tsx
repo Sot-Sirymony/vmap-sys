@@ -430,7 +430,7 @@ export function VisionMapTree({
   }
 
   function addRow(kind: AddKind, parentKey: string, fallback: DateFallback | null,
-    onCreate: (title: string, owner: string, date: string | undefined, offset: number) => Promise<void>) {
+    onCreate: (title: string, owner: string, date: string | undefined, offset: number, saveNumber: string) => Promise<void>) {
     return (
       <div data-add-for={parentKey}>
         <PlanAddRow kind={kind} defaultOwner={lastOwner || user?.fullName || ''} fallback={fallback}
@@ -961,8 +961,8 @@ export function VisionMapTree({
           <div className="map-children" role="group">
             {shownTasks.map((task) => renderTask(task, step))}
             {!step.archived && addSlot(4, 'task', key, step.title, emptyNudge,
-              addRow('task', key, taskFallback(step), async (title, owner, date) => {
-                await createTask(token, { stepId: step.id, title, owner, priority: 'MEDIUM', dueDate: date ?? '', status: 'NOT_STARTED', progressPercent: 0 });
+              addRow('task', key, taskFallback(step), async (title, owner, date, _offset, saveNumber) => {
+                await createTask(token, { stepId: step.id, title, owner, priority: 'MEDIUM', dueDate: date ?? '', status: 'NOT_STARTED', progressPercent: 0 }, saveNumber);
               }))}
           </div>
         )}
@@ -1035,12 +1035,12 @@ export function VisionMapTree({
           <div className="map-children" role="group">
             {shownSteps.map(({ step, tasks: shown }) => renderStep(step, shown, goal))}
             {!goal.archived && addSlot(3, 'step', key, goal.title, emptyNudge,
-              addRow('step', key, stepFallback(goal), async (title, owner, date, offset) => {
+              addRow('step', key, stepFallback(goal), async (title, owner, date, offset, saveNumber) => {
                 await createStep(token, {
                   goalId: goal.id, title, owner, sequenceNumber: nextSequence + offset, complex: false, priority: 'MEDIUM',
                   startDate: null,
                   targetDate: date, status: 'NOT_STARTED',
-                });
+                }, saveNumber);
               }))}
           </div>
         )}
@@ -1127,8 +1127,8 @@ export function VisionMapTree({
               </div>
             )}
             {!dream.archived && !focus && addSlot(2, 'goal', DREAM_KEY, dream.title, dreamNudge,
-              addRow('goal', DREAM_KEY, null, async (title) => {
-                await createGoal(token, { dreamId: dream.id, title, priority: 'MEDIUM', status: 'NOT_STARTED', moonshot: false, scheduleMode: 'BOTTOM_UP', startDate: null });
+              addRow('goal', DREAM_KEY, null, async (title, _owner, _date, _offset, saveNumber) => {
+                await createGoal(token, { dreamId: dream.id, title, priority: 'MEDIUM', status: 'NOT_STARTED', moonshot: false, scheduleMode: 'BOTTOM_UP', startDate: null }, saveNumber);
               }))}
           </div>
         )}

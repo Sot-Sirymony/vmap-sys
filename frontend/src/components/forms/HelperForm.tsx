@@ -15,6 +15,8 @@ import {
   DEFAULT_KIND, HELPER_CATEGORIES, HELPER_KINDS, HELPER_KIND_LABELS, helperCategoryFor, kindCanBePartner,
 } from '../../utils/helperCategories';
 import { obstacleTypeLabels } from '../../utils/enumLabels';
+import { useSaveNumber } from '../../hooks/useSaveNumber';
+import { failureText } from '../../utils/formErrors';
 
 const NEW_PARTNER = 'new';
 
@@ -26,7 +28,7 @@ type Props = {
   partners: Partner[];
   /** V38.2: a reference code to offer for this kind and details, such as U01. */
   onSuggestCode?: (kind: HelperKind, details: string) => Promise<string>;
-  onSave: (request: HelperRequest) => Promise<void>;
+  onSave: (request: HelperRequest, saveNumber: string) => Promise<void>;
   onCancel: () => void;
 };
 
@@ -99,6 +101,7 @@ export function HelperForm({ helper, category: startCategory, partners, onSugges
     },
   });
 
+  const saveNumber = useSaveNumber();
   async function submit(event: FormEvent) {
     event.preventDefault();
     event.stopPropagation();
@@ -118,10 +121,10 @@ export function HelperForm({ helper, category: startCategory, partners, onSugges
         partnerId: person && partnerId && !alsoAddAsPartner ? Number(partnerId) : null,
         alsoAddAsPartner: person && alsoAddAsPartner,
         referenceCode: referenceCode.trim() || undefined,
-      });
+      }, saveNumber.of());
       forgetDraft();
     } catch (saveError) {
-      setError(saveError instanceof Error ? tr(saveError.message) : tr('Unable to save the helper.'));
+      setError(failureText(saveError, tr('Unable to save the helper.')));
     } finally {
       setSaving(false);
     }

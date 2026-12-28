@@ -8,8 +8,10 @@ import com.visionmapping.dto.request.TaskItemRequest;
 import com.visionmapping.dto.response.RestoreImpactResponse;
 import com.visionmapping.dto.response.TaskItemResponse;
 import com.visionmapping.dto.response.TaskSplitResponse;
+import com.visionmapping.entity.enums.SavedKind;
 import com.visionmapping.service.TaskItemService;
 import com.visionmapping.service.support.ArchiveFilter;
+import com.visionmapping.web.SavedOnce;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -58,6 +60,7 @@ public class TaskItemController {
 
     @Operation(summary = "Create a task")
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @SavedOnce(SavedKind.TASK)
     public ResponseEntity<TaskItemResponse> create(@Valid @RequestBody TaskItemRequest request) {
         TaskItemResponse created = service.createTask(request);
         return ApiResponses.created(created.id(), created);

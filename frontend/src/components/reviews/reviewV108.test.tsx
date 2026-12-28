@@ -206,7 +206,7 @@ describe('a weekly review that ends in the plan (V108)', { timeout: 30000 }, () 
     await userEvent.type(within(dialog).getByRole('textbox', { name: 'Next action 1' }), 'Call the printer{Enter}Only a thought');
     await makeTask(dialog, 'Call the printer');
     // The review was saved unfinished first, because the task names it.
-    expect(reviewApi.createReview).toHaveBeenCalledWith('token', expect.objectContaining({ draft: true, nextActions: 'Call the printer\nOnly a thought' }));
+    expect(reviewApi.createReview).toHaveBeenCalledWith('token', expect.objectContaining({ draft: true, nextActions: 'Call the printer\nOnly a thought' }), expect.any(String));
     expect(followUpApi.createFollowUp).toHaveBeenCalledWith('token', expect.objectContaining({
       sourceType: 'REVIEW', sourceId: 12, sourceText: 'Call the printer', kind: 'TASK', stepId: 2,
     }));

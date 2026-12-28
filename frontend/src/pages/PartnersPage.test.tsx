@@ -132,7 +132,7 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
     await waitFor(() => expect(partnerApi.createPartner).toHaveBeenCalledWith('token', expect.objectContaining({
       name: 'Prof. Chan', email: 'chan@example.com', phone: undefined, supportType: 'EXPERT', status: 'CONTACTED', offerType: 'RECOGNITION',
       relatedVisionAreaId: 1, relatedDreamId: 1, relatedGoalId: 4, relatedStepId: 7, relatedTaskId: 9,
-    })));
+    }), expect.any(String)));
   });
 
   it('says what each person helps with: the first open obstacle, its state, then how many more (V109 FR-109-18)', async () => {

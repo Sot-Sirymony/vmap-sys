@@ -25,6 +25,7 @@ import { formatDay } from '../../utils/formatDay';
 import { localDateIso } from '../../utils/localDate';
 import { toFailure, type FormFailure } from '../../utils/formErrors';
 import { WhoToAsk, type Asked } from './WhoToAsk';
+import { useSaveNumber } from '../../hooks/useSaveNumber';
 
 /** FR-80-17: a follow-up a week after asking, unless changed. */
 const FOLLOW_UP_DAYS = 7;
@@ -119,6 +120,7 @@ export function AskForHelpDialog({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<FormFailure | string>('');
   const [left, setLeft] = useState(false);
+  const saveNumber = useSaveNumber();
 
   // V106 (FR-106-29): closing the window or loading the page again keeps what was typed for this obstacle, with the
   // person it was written to; it is offered the next time.
@@ -152,7 +154,7 @@ export function AskForHelpDialog({
     const created = await createObstacle(token, {
       title: blocking.trim().slice(0, TITLE_MAX), status: 'OPEN',
       relatedStepId: task ? task.stepId : step?.id, relatedTaskId: task?.id,
-    });
+    }, saveNumber.of());
     setMade(created);
     return created;
   }

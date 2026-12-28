@@ -236,7 +236,8 @@ describe('Growth metrics → Reminders (V87 FR-87-32)', () => {
     const reminders = await screen.findByRole('region', { name: 'Reminders' });
     expect(within(reminders).getByRole('cell', { name: '84' })).toBeInTheDocument();
     expect(within(reminders).getByRole('cell', { name: 'Device' })).toBeInTheDocument();
-    expect(within(reminders).getAllByRole('cell', { name: 'Too few users' })).toHaveLength(6);
+    // V118: also how many chose fewer reminders or a pause.
+    expect(within(reminders).getAllByRole('cell', { name: 'Too few users' })).toHaveLength(10);
   });
 
   it('says when a month has no reminders', async () => {
@@ -283,7 +284,7 @@ describe('Goal gaps: one source, close, resource type (V68 GM-FR-04 to GM-FR-06)
     await userEvent.click(await screen.findByRole('button', { name: 'Add as a new partner' }));
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Dara, accountant');
     await userEvent.click(screen.getByRole('button', { name: 'Save partner' }));
-    expect(partnerApi.createPartner).toHaveBeenCalledWith('token', { name: 'Dara, accountant', supportType: 'OTHER', status: 'TO_CONTACT' });
+    expect(partnerApi.createPartner).toHaveBeenCalledWith('token', { name: 'Dara, accountant', supportType: 'OTHER', status: 'TO_CONTACT' }, expect.any(String));
     expect(growthApi.updateGoalGap).toHaveBeenCalledWith('token', 9, expect.objectContaining({ partnerId: 8, source: null }));
   });
 

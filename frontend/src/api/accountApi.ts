@@ -24,6 +24,8 @@ export type ReminderOptions = {
   eveningHour?: number;
   /** V87 (FR-87-20, FR-87-21). */
   place?: ReminderPlace;
+  /** V118 (FR-118-28): the day they start again, at most 31 days ahead; today ends a pause. */
+  pausedUntil?: string;
   showTitles?: boolean;
 };
 

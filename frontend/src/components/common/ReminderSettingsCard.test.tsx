@@ -4,8 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getReminderSettings, sendTestReminder, updateReminderSettings } from '../../api/accountApi';
 import { getReminderDevices, getReminderExample, type ReminderDevices } from '../../api/reminderDeviceApi';
 import { renderPage } from '../../test/render';
-import type { ReminderSettings } from '../../types/vision';
+import type { LastReminder, ReminderSettings } from '../../types/vision';
 import { deviceState, removeDevice, thisDeviceId, turnOnThisDevice, type DeviceState } from '../../utils/deviceNotifications';
+import { localDateIso } from '../../utils/localDate';
+import { addDaysIso } from '../today/todayModel';
 import { ReminderSettingsCard } from './ReminderSettingsCard';
 
 vi.mock('../../api/accountApi');
@@ -28,10 +30,10 @@ function open(state: DeviceState = 'off', devices = NONE, settings = SETTINGS) {
 describe('Reminders card (V87, FR-87-17 to FR-87-30)', () => {
   beforeEach(() => vi.resetAllMocks());
 
-  it('has three groups, and turning on this device adds it to where reminders go', async () => {
+  it('has a group for each message, and turning on this device adds it to where reminders go', async () => {
     vi.mocked(turnOnThisDevice).mockResolvedValue(ONE);
     open();
-    for (const name of ['What', 'When', 'Where']) expect(await screen.findByRole('region', { name })).toBeInTheDocument();
+    for (const name of ['Morning message', 'Evening message', 'Where']) expect(await screen.findByRole('region', { name })).toBeInTheDocument();
     expect(screen.queryByRole('switch', { name: 'Show task names' })).not.toBeInTheDocument();
     vi.mocked(thisDeviceId).mockReturnValue(8);
     await userEvent.click(await screen.findByRole('button', { name: 'Turn on notifications' }));
@@ -122,5 +124,66 @@ describe('Reminders card (V87, FR-87-17 to FR-87-30)', () => {
     open();
     vi.mocked(getReminderDevices).mockRejectedValue(new Error('offline'));
     expect(await screen.findByLabelText('Send reminders to')).toBeInTheDocument();
+  });
+
+  it.each([
+    [{ result: 'SENT', at: null, places: ['EMAIL'], reasons: [] }, /^Last reminder: .*, by email\.$/],
+    [{ result: 'SENT', at: '2026-01-02T08:00:00Z', places: ['EMAIL', 'PUSH'], reasons: [] }, /^Last reminder: Jan 2.* at \d\d:\d\d, by email and on your devices\.$/],
+    [{ result: 'SENT', at: '2026-01-02T08:00:00Z', places: ['PUSH'], reasons: ['MAIL_NOT_TAKEN'] }, /on your devices\. The mail server did not take it\.$/],
+    [{ result: 'FAILED', at: null, places: ['PUSH'], reasons: ['DEVICE_STOPPED'] }, 'Your last reminder did not arrive. A device no longer accepts notifications.'],
+    [{ result: 'NOTHING_TO_SAY', at: null, places: [], reasons: ['NOTHING_TO_SAY'] }, 'Nothing to say today, so nothing was sent.'],
+    [{ result: 'RESTING', at: null, places: [], reasons: [], startsAgainOn: null }, 'Your reminders rest. They start again when you use VMS.'],
+    [{ result: 'RESTING', at: null, places: [], reasons: [], startsAgainOn: '2020-01-05' }, 'Your reminders rest. They start again on Jan 5, 2020.'],
+  ] as [LastReminder, string | RegExp][])('says what became of the last reminder (V118 FR-118-18): %j', async (last, text) => {
+    open('off', NONE, { ...SETTINGS, last });
+    expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
+  it('says today, yesterday and tomorrow in words (V118 FR-118-18, FR-118-19)', async () => {
+    const now = new Date();
+    const { unmount } = open('off', NONE, { ...SETTINGS, last: { result: 'SENT', at: now.toISOString(), places: ['EMAIL'], reasons: [] } });
+    expect(await screen.findByText(/^Last reminder: today at \d\d:\d\d, by email\.$/)).toBeInTheDocument();
+    unmount();
+    const before = new Date(now.getTime() - 24 * 60 * 60_000).toISOString();
+    const second = open('off', NONE, { ...SETTINGS, last: { result: 'SENT', at: before, places: ['EMAIL'], reasons: [] } });
+    expect(await screen.findByText(/^Last reminder: yesterday at \d\d:\d\d, by email\.$/)).toBeInTheDocument();
+    second.unmount();
+    open('off', NONE, { ...SETTINGS, last: { result: 'RESTING', places: [], reasons: [], startsAgainOn: addDaysIso(localDateIso(), 1) } });
+    expect(await screen.findByText('Your reminders rest. They start again tomorrow.')).toBeInTheDocument();
+  });
+
+  it('pauses for a week and starts again (V118 FR-118-28)', async () => {
+    const until = addDaysIso(localDateIso(), 7);
+    vi.mocked(updateReminderSettings).mockResolvedValueOnce({ ...SETTINGS, pausedUntil: until }).mockResolvedValueOnce(SETTINGS);
+    open();
+    await userEvent.click(await screen.findByRole('button', { name: 'Pause for a week' }));
+    expect(updateReminderSettings).toHaveBeenLastCalledWith('token', true, '', { pausedUntil: until }, expect.anything());
+    expect(await screen.findByText(/^Paused until /)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Start again now' }));
+    expect(updateReminderSettings).toHaveBeenLastCalledWith('token', true, '', { pausedUntil: localDateIso() }, expect.anything());
+    expect(await screen.findByRole('button', { name: 'Pause for a week' })).toBeInTheDocument();
+  });
+
+  it('confirms every switch beside it, and offers Try again when it was not saved (V118 FR-118-22)', async () => {
+    vi.mocked(updateReminderSettings).mockRejectedValueOnce(new Error('Refused.')).mockResolvedValueOnce({ ...SETTINGS, enabled: false });
+    open();
+    await userEvent.click(await screen.findByRole('switch', { name: 'Due work, your focus and reviews' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not saved. Refused.');
+    expect(screen.getByRole('switch', { name: 'Due work, your focus and reviews' })).toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(updateReminderSettings).toHaveBeenLastCalledWith('token', false, '', {}, expect.anything());
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pause for a week' })).not.toBeInTheDocument();
+  });
+
+  it('offers to turn a stopped device on again (V118 FR-118-20)', async () => {
+    const stopped = { ...ONE, devices: [{ ...ONE.devices[0], stoppedAt: '2020-01-05T08:00:00Z' }, { id: 9, label: 'Edge on Windows', addedAt: '2020-01-01T08:00:00Z', stoppedAt: '2020-01-05T08:00:00Z' }] };
+    vi.mocked(thisDeviceId).mockReturnValue(8);
+    vi.mocked(turnOnThisDevice).mockResolvedValue(ONE);
+    open('off', stopped);
+    expect(await screen.findAllByText('Stopped on Jan 5, 2020')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Turn on notifications' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Turn on again' }));
+    await waitFor(() => expect(screen.queryByText('Stopped on Jan 5, 2020')).not.toBeInTheDocument());
   });
 });

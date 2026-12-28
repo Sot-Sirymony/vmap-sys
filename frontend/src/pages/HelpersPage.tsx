@@ -209,13 +209,13 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
     });
   }
 
-  async function save(request: HelperRequest) {
+  async function save(request: HelperRequest, saveNumber: string) {
     if (!token) {
       return;
     }
     const saved = editing?.kind === 'edit'
       ? await updateHelper(token, editing.helper.id, request)
-      : await createHelper(token, request);
+      : await createHelper(token, request, saveNumber);
     setEditing(null);
     // V80 (FR-80-02): a person already among the partners is linked, not added twice.
     showToast(saved.partnerMatched

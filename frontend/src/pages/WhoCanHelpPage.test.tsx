@@ -73,7 +73,7 @@ describe('Who can help (V80 FR-80-11 to FR-80-14)', { timeout: 30000 }, () => {
     await userEvent.clear(within(dialog).getByRole('textbox', { name: /Their name/ }));
     await userEvent.type(within(dialog).getByRole('textbox', { name: /Their name/ }), 'Lina');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
-    await waitFor(() => expect(partnerApi.createPartner).toHaveBeenCalledWith('token', { name: 'Lina', supportType: 'OTHER', status: 'TO_CONTACT' }));
+    await waitFor(() => expect(partnerApi.createPartner).toHaveBeenCalledWith('token', { name: 'Lina', supportType: 'OTHER', status: 'TO_CONTACT' }, expect.any(String)));
     expect(await screen.findByText('Added Lina.')).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Add to Who can help' })).not.toBeInTheDocument();
     // V120 (FR-120-05): the list reads again and is not rebuilt.

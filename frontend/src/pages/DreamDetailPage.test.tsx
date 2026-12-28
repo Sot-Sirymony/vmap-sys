@@ -176,7 +176,7 @@ describe('DreamDetailPage (CLAUDE.md page 4: the Vision Map)', () => {
       await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Continue' }));
       vi.mocked(dreamApi.listDreams).mockResolvedValue([researcher, marathon, created]);
       await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Create dream' }));
-      await waitFor(() => expect(dreamApi.createDream).toHaveBeenCalledWith('token', expect.objectContaining({ title: 'Write a book', visionAreaId: 1 })));
+      await waitFor(() => expect(dreamApi.createDream).toHaveBeenCalledWith('token', expect.objectContaining({ title: 'Write a book', visionAreaId: 1 }), expect.any(String)));
 
       await userEvent.click(within(await screen.findByRole('dialog', { name: 'Break it into goals' })).getByRole('button', { name: 'Done' }));
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

@@ -102,6 +102,12 @@ class MorningReminder {
         return today.equals(ReportReminders.lastDue(user.getReportReminder(), user.getReportReminderDay(), today));
     }
 
+    /** V118 (FR-118-27): this morning's message comes only because the person asked for a report reminder. */
+    static boolean onlyReport(AppUser user, LocalDate today) {
+        boolean others = user.isRemindersEnabled() || user.isReminderMorning() || sunday(user, today) || planWeek(user, today);
+        return reportDue(user, today) && (!others || ReminderQuiet.resting(user, today));
+    }
+
     Optional<ReminderMessage> compose(AppUser user, LocalDate today, Words words) {
         return compose(user, today, words, false);
     }

@@ -27,6 +27,7 @@ import { useListAddress } from '../../hooks/useListAddress';
 import { PageSection } from '../../pages/PageSection';
 import { WhenToUse, type WhenToUsePage } from './WhenToUse';
 import { PrivacyLine, type PrivateKind } from './PrivacyLine';
+import { useSaveNumber } from '../../hooks/useSaveNumber';
 
 export type LogField = {
   key: string;
@@ -72,7 +73,8 @@ type LogPageProps<T extends Entry> = {
   /** The starting values of a new entry. */
   blank: Values;
   list: (token: string, includeArchived: boolean) => Promise<T[]>;
-  create: (token: string, request: Values) => Promise<unknown>;
+  /** V118 (FR-118-01): `saveNumber` is the number of this form's save. */
+  create: (token: string, request: Values, saveNumber?: string) => Promise<unknown>;
   update: (token: string, id: number, request: Values, entry: T) => Promise<unknown>;
   archive: (token: string, id: number) => Promise<unknown>;
   restore: (token: string, id: number) => Promise<unknown>;
@@ -193,6 +195,10 @@ export function LogPage<T extends Entry>(props: Readonly<LogPageProps<T>>) {
     goBackTo(backTo);
   }
 
+  const saveNumber = useSaveNumber();
+  // A form that is closed or opened again is another save.
+  useEffect(() => saveNumber.renew(), [editing, saveNumber]);
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!token || editing === null) return;
@@ -208,7 +214,7 @@ export function LogPage<T extends Entry>(props: Readonly<LogPageProps<T>>) {
     try {
       let id: number | null = null;
       if (editing === 'new') {
-        id = ((await props.create(token, request)) as { id?: number } | null | undefined)?.id ?? null;
+        id = ((await props.create(token, request, saveNumber.of())) as { id?: number } | null | undefined)?.id ?? null;
       } else {
         id = editing;
         const entry = entries?.find((each) => each.id === editing);

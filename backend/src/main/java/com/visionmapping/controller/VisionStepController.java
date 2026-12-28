@@ -9,11 +9,13 @@ import com.visionmapping.dto.response.RestoreImpactResponse;
 import com.visionmapping.dto.response.ArchiveImpactResponse;
 import com.visionmapping.dto.response.GapStepResponse;
 import com.visionmapping.dto.response.VisionStepResponse;
+import com.visionmapping.entity.enums.SavedKind;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.service.GapStepService;
 import com.visionmapping.service.VisionStepService;
 import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.ProgressOverride;
+import com.visionmapping.web.SavedOnce;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -55,6 +57,7 @@ public class VisionStepController {
 
     @Operation(summary = "Create a step")
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @SavedOnce(SavedKind.STEP)
     public ResponseEntity<VisionStepResponse> create(@Valid @RequestBody VisionStepRequest request) {
         VisionStepResponse created = service.createStep(request);
         return ApiResponses.created(created.id(), created);

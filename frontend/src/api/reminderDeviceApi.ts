@@ -1,7 +1,7 @@
 import { apiClient } from './apiClient';
 
 /** V87 (FR-87-19): one browser that shows this person's reminders. */
-export type ReminderDevice = { id: number; label: string; addedAt: string };
+export type ReminderDevice = { id: number; label: string; addedAt: string; /** V118 (FR-118-20): since when it takes no notifications. */ stoppedAt?: string | null };
 
 export type ReminderPlace = 'EMAIL' | 'DEVICE' | 'BOTH';
 
@@ -13,9 +13,11 @@ export type ReminderDevices = {
   /** FR-87-23: reminders are on, but no place is left to send them to. */
   nowhere: boolean;
   devices: ReminderDevice[];
+  /** V118 (FR-118-21): two failed days in a row, or a device was lost. */
+  notArriving?: boolean;
 };
 
-export type NewReminderDevice = { endpoint: string; p256dh: string; auth: string; label: string };
+export type NewReminderDevice = { endpoint: string; p256dh: string; auth: string; label: string; replaces?: number };
 
 /** V87 (FR-87-31): tomorrow's morning message as it would look now. The buttons are words only. */
 export type ReminderExample = {

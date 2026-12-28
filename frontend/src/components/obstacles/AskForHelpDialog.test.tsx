@@ -161,7 +161,7 @@ describe('Ask for help (V80 FR-80-15 to FR-80-18)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save as draft' }));
     await waitFor(() => expect(onDone).toHaveBeenCalledWith(made, false));
     expect(createObstacle).toHaveBeenCalledTimes(1);
-    expect(createObstacle).toHaveBeenCalledWith('token', { title: 'No tax forms', status: 'OPEN', relatedStepId: 3, relatedTaskId: 12 });
+    expect(createObstacle).toHaveBeenCalledWith('token', { title: 'No tax forms', status: 'OPEN', relatedStepId: 3, relatedTaskId: 12 }, expect.any(String));
     expect(askForHelp).toHaveBeenLastCalledWith('token', 30, expect.objectContaining({ personName: 'Lina', markSent: false }));
   });
 

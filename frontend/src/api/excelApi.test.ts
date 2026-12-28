@@ -13,7 +13,7 @@ describe('exportExcelWorkbook', () => {
 
   it('passes on a network failure that is not the time limit', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))));
-    await expect(exportExcelWorkbook('token', 10_000)).rejects.toThrow('Failed to fetch');
+    await expect(exportExcelWorkbook('token', 10_000)).rejects.toThrow('VMS could not be reached. Check your internet connection and try again.');
   });
 
   it('returns the workbook and reports a failed status', async () => {

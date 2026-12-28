@@ -146,7 +146,7 @@ describe('helper actions (V38.9)', () => {
       await userEvent.click(await screen.findByRole('option', { name: 'Dr Sok' }));
       expect(screen.queryByRole('checkbox', { name: 'Also add as a partner' })).not.toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', { name: 'Save helper' }));
-      expect(createHelper).toHaveBeenCalledWith('token', expect.objectContaining({ kind: 'PERSON', partnerId: 9, alsoAddAsPartner: false }));
+      expect(createHelper).toHaveBeenCalledWith('token', expect.objectContaining({ kind: 'PERSON', partnerId: 9, alsoAddAsPartner: false }), expect.any(String));
     });
 
     it('writes a message that remembers the obstacle and helper, and shows the latest message under the helper', async () => {

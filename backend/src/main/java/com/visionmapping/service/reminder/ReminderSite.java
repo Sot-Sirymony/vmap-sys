@@ -26,7 +26,7 @@ public class ReminderSite {
         this.api = withoutSlash(api.trim());
         this.today = today.isBlank() ? this.site + "/today" : today;
         this.week = week.isBlank() ? this.site + "/tasks?view=week" : week;
-        this.reports = reports.isBlank() ? this.site + "/reports" : reports;
+        this.reports = reports.isBlank() ? this.site + "/vision-map/reports" : reports;
     }
 
     String today() {
@@ -51,10 +51,6 @@ public class ReminderSite {
 
     String dailyLog() {
         return site + "/daily-log";
-    }
-
-    String eveningLog() {
-        return site + "/daily-log?part=evening";
     }
 
     String reviews() {

@@ -1,6 +1,7 @@
 package com.visionmapping.controller;
 
 import com.visionmapping.dto.response.ReminderLinkResponse;
+import com.visionmapping.entity.enums.ReminderChoice;
 import com.visionmapping.service.reminder.ReminderLinkService;
 import com.visionmapping.util.ClientIp;
 import com.visionmapping.web.ApiPaths;
@@ -45,8 +46,9 @@ public class ReminderLinkController {
     @Operation(summary = "Do what a reminder's link offers, once")
     @PostMapping("/{token}")
     public ResponseEntity<ReminderLinkResponse> press(@PathVariable @Size(max = 100) String token,
+            @RequestParam(defaultValue = "ALL") ReminderChoice choice,
             @RequestParam(defaultValue = "false") boolean nextMonday, HttpServletRequest http) {
-        return safe(HttpStatus.OK).body(links.press(token, ClientIp.of(http), nextMonday));
+        return safe(HttpStatus.OK).body(links.press(token, choice, ClientIp.of(http), nextMonday));
     }
 
     @Operation(summary = "Undo it, for at most ten minutes")

@@ -111,7 +111,7 @@ describe('GuidedWeeklyReview (V81 phase 3)', { timeout: 30000 }, () => {
       delayedTasks: 'T-009 Summarize findings',
       lessonsLearned: 'Start earlier',
       topItems: [{ kind: 'TASK', id: 11 }],
-    })));
+    }), expect.any(String)));
     // V108 (FR-108-08): the review ends on what it did; the page is told once the person leaves.
     expect(await within(dialog).findByRole('heading', { name: 'Review finished' })).toBeInTheDocument();
     expect(onSaved).not.toHaveBeenCalled();
@@ -185,7 +185,7 @@ describe('GuidedWeeklyReview (V81 phase 3)', { timeout: 30000 }, () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save and finish later' }));
     await waitFor(() => expect(reviewApi.createReview).toHaveBeenCalledWith('token', expect.objectContaining({
       draft: true, lessonsLearned: 'Plan Mondays',
-    })));
+    }), expect.any(String)));
     expect(onSaved).toHaveBeenCalledWith(expect.anything(), false);
     expect(vi.mocked(reviewApi.createReview).mock.calls[0][1].gratitudeNote).toBeUndefined();
   });

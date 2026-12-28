@@ -3,6 +3,7 @@ import { Button } from './Button';
 import { Modal } from './Modal';
 import { FormError } from './FormError';
 import { focusFirstField } from './focusFirstField';
+import { StillSaving } from './StillSaving';
 import { FormErrorScope } from './formErrorScope';
 import type { DialogAction } from '../../hooks/useDialogAction';
 import type { FormDraft } from '../../hooks/useFormDraft';
@@ -91,6 +92,8 @@ export function CrudModalForm({
   const formId = useId();
   const creating = creatingProp ?? creatingInternal;
   const { running, locked, slow, failure } = form;
+  // V118 (FR-118-15): without an answer in time, the button says what a second press does.
+  const again = failure?.slow ? tr('Try again') : undefined;
   // FR-94-31: a second press or Enter before the first is answered is ignored.
   const submitting = useRef(false);
   const resetForm = form.reset;
@@ -184,8 +187,8 @@ export function CrudModalForm({
     return (
       <FormErrorScope failure={failure}>
         <Modal title={editTitle} onClose={onCancelEdit} locked={locked} fullScreenOnPhone footer={(
-          <FormActions failure={failure} slow={slow}>
-            <Button type="submit" form={formId} busy={running}>{running ? tr('Saving...') : tr('Save changes')}</Button>
+          <FormActions failure={failure} slow={slow} running={running}>
+            <Button type="submit" form={formId} busy={running}>{running ? tr('Saving...') : again ?? tr('Save changes')}</Button>
             <Button type="button" variant="secondary" disabled={locked} onClick={onCancelEdit}>{tr('Cancel')}</Button>
           </FormActions>
         )}>
@@ -206,9 +209,9 @@ export function CrudModalForm({
       {creating && (
         <FormErrorScope failure={failure}>
           <Modal title={createTitle ?? editTitle.replace('Edit', 'Create')} onClose={closeCreate} locked={locked} fullScreenOnPhone footer={(
-            <FormActions failure={failure} slow={slow}>
+            <FormActions failure={failure} slow={slow} running={running}>
               <Button type="submit" form={formId} disabled={running} busy={running && !viaAnother}
-                onClick={() => { addAnotherRef.current = false; setViaAnother(false); }}>{running && !viaAnother ? tr('Saving...') : createLabel}</Button>
+                onClick={() => { addAnotherRef.current = false; setViaAnother(false); }}>{running && !viaAnother ? tr('Saving...') : again ?? createLabel}</Button>
               <Button type="submit" form={formId} variant="secondary" disabled={running} busy={running && viaAnother}
                 onClick={() => { addAnotherRef.current = true; setViaAnother(true); }}>
                 {running && viaAnother ? tr('Saving...') : tr('Save & add another')}
@@ -227,11 +230,11 @@ export function CrudModalForm({
   );
 }
 
-function FormActions({ failure, slow, children }: Readonly<{ failure: DialogAction['failure']; slow: boolean; children: ReactNode }>) {
+function FormActions({ failure, slow, running, children }: Readonly<{ failure: DialogAction['failure']; slow: boolean; running: boolean; children: ReactNode }>) {
   return (
     <div className="form-actions">
       <FormError failure={failure} slow={slow} />
-      <div className="row-actions">{children}</div>
+      <div className="row-actions">{children}<StillSaving running={running} /></div>
     </div>
   );
 }

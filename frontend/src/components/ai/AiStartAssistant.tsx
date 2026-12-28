@@ -24,6 +24,7 @@ import { Loading } from '../common/Loading';
 import { AiFailed, AiLeftLine, AiStateLine } from './AiStateLine';
 import { aiFailureText, useAiOfferHidden, useAiState } from './aiState';
 import { SuggestionRating, wasEdited } from './SuggestionRating';
+import { useSaveNumber } from '../../hooks/useSaveNumber';
 
 type AreaRow = VisionAreaSuggestion & { picked: boolean; original: VisionAreaSuggestion };
 type DreamRow = DreamSuggestion & { picked: boolean; original: DreamSuggestion };
@@ -45,11 +46,14 @@ function reportOutcome(token: string, requestId: number | null | undefined, edit
 export function AiVisionAreaAssistant({ token, onDataChange }: { token: string; onDataChange: () => Promise<void> | void }) {
   const { language } = useI18n();
   const assistant = useAssistant(token);
+  // V118: one number for each suggestion, so adding again after a lost answer adds only what is missing.
+  const saveNumber = useSaveNumber();
   const [rows, setRows] = useState<AreaRow[] | null>(null);
   const [requestId, setRequestId] = useState<number | null>(null);
 
   const ask = () => assistant.run(async () => {
     setRows(null);
+    saveNumber.renew();
     const answer = await suggestVisionAreas(token, language);
     setRequestId(answer.requestId ?? null);
     setRows(answer.areas.map((area) => ({ ...area, picked: true, original: area })));
@@ -64,7 +68,7 @@ export function AiVisionAreaAssistant({ token, onDataChange }: { token: string; 
         visionStatement: row.visionStatement ?? undefined,
         priority: row.priority,
         status: 'ACTIVE',
-      });
+      }, saveNumber.of(String(rows!.indexOf(row))));
     }
     reportOutcome(token, requestId, picked.map((row) => wasEdited(row.original, row, ['name', 'description', 'visionStatement'])));
     setRows(null);
@@ -117,6 +121,8 @@ export function AiDreamAssistant({ token, visionAreas, initialVisionAreaId, onDa
 }) {
   const { language } = useI18n();
   const assistant = useAssistant(token);
+  // V118: one number for each suggestion, so adding again after a lost answer adds only what is missing.
+  const saveNumber = useSaveNumber();
   const activeAreas = visionAreas.filter((area) => !area.archived);
   const [areaId, setAreaId] = useState(initialVisionAreaId ?? '');
   const [result, setResult] = useState<{
@@ -129,6 +135,7 @@ export function AiDreamAssistant({ token, visionAreas, initialVisionAreaId, onDa
     setResult(null);
     setAdded([]);
     const id = Number(areaId);
+    saveNumber.renew();
     const answer = await suggestDreams(token, id, language, stretch);
     setResult({
       areaId: id,
@@ -156,7 +163,7 @@ export function AiDreamAssistant({ token, visionAreas, initialVisionAreaId, onDa
         moonshot: row.moonshot,
         moonshotVision: row.moonshot ? row.reason ?? undefined : undefined,
         scheduleMode: 'BOTTOM_UP',
-      });
+      }, saveNumber.of(String(result?.rows.indexOf(row))));
       if (dream?.id) {
         saved.push({ id: dream.id, title: dream.title ?? row.title.trim() });
       }

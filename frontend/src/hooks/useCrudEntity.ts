@@ -25,7 +25,8 @@ type UseCrudEntityConfig<T, TRequest> = {
   token: string | null;
   entityLabel: string;
   list: (token: string, includeArchived: boolean) => Promise<T[]>;
-  create: (token: string, request: TRequest) => Promise<T>;
+  /** V118 (FR-118-01): pass `saveNumber` on to the API, so that a second press makes no second record. */
+  create: (token: string, request: TRequest, saveNumber?: string) => Promise<T>;
   update: (token: string, id: number, request: TRequest) => Promise<T>;
   archive: (token: string, id: number) => Promise<void>;
   restore?: (token: string, id: number) => Promise<void>;
@@ -150,7 +151,7 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
     return form.run(async () => {
       const creating = editingId === null;
       const before = items.find((item) => item.id === editingId) as Hideable | undefined;
-      const saved = await askServer(() => (editingId === null ? create(token, request) : update(token, editingId, request)), unableTo('save'),
+      const saved = await askServer(() => (editingId === null ? create(token, request, form.saveNumber.of()) : update(token, editingId, request)), unableTo('save'),
         { keepsText: true, onGone: () => void reload() }) as Hideable | undefined;
       // Only this record's form: another may have been opened after a long wait.
       setEditingId((current) => (current === editingId ? null : current));

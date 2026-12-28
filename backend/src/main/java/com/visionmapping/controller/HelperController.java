@@ -5,10 +5,12 @@ import com.visionmapping.dto.response.HelperResponse;
 import com.visionmapping.dto.response.PagedResponse;
 import com.visionmapping.entity.enums.HelperKind;
 import com.visionmapping.entity.enums.ObstacleType;
+import com.visionmapping.entity.enums.SavedKind;
 import com.visionmapping.service.HelperService;
 import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.web.ApiPaths;
 import com.visionmapping.web.ApiResponses;
+import com.visionmapping.web.SavedOnce;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -80,6 +82,7 @@ public class HelperController {
 
     @Operation(summary = "Create a helper")
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @SavedOnce(SavedKind.HELPER)
     public ResponseEntity<HelperResponse> create(@Valid @RequestBody HelperRequest request) {
         HelperResponse created = service.createHelper(request);
         return ApiResponses.created(created.id(), created);

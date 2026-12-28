@@ -160,7 +160,7 @@ class ReminderDeviceV87FlowTests extends ReminderFlowSupport {
                 "reportReminderDay", TODAY.getDayOfWeek().getValue()));
         jdbc.update("update app_users set streamline_nudges_enabled = false where email = ?", email);
         run(at(19));
-        assertThat(notice("evening").get("url").asString()).isEqualTo("https://vms.example/daily-log?part=evening");
+        assertThat(notice("evening").get("url").asString()).isEqualTo("https://vms.example/today?close=1");
         assertThat(notice("morning").get("body").asString()).isIn("Time for your report", "Your weekly review is due");
 
         clearInvocations(sender);
@@ -175,18 +175,30 @@ class ReminderDeviceV87FlowTests extends ReminderFlowSupport {
         assertThat(notice("morning").get("body").asString()).contains("យើងនឹងឈប់ផ្ញើសារសម្រាប់ពេលនេះ");
     }
 
-    /** FR-87-23: a device that no longer exists goes away by itself, and Today can say so. */
+    /** FR-87-23 and V118 (FR-118-18, FR-118-20): a device that no longer exists stops, stays in the list, and is turned on again or removed. */
     @Test
-    void aDeviceThatIsGoneIsRemoved() throws Exception {
+    void aDeviceThatIsGoneStops() throws Exception {
         task(step(TODAY.plusDays(30)), "Call the bank", TODAY, "HIGH");
         turnOn(token, address());
         remindersOn(token, Map.of("enabled", true, "place", "DEVICE"));
         when(sender.send(any(), any(), anyString())).thenReturn(WebPushSender.Result.GONE);
         run(at(9));
-        await().atMost(Duration.ofSeconds(5)).until(() -> count() == 0);
-        devices(token).andExpect(jsonPath("$.nowhere").value(true));
         await().atMost(Duration.ofSeconds(5)).until(() -> "SKIPPED".equals(jdbc.queryForObject(
                 "select max(state) from reminder_sends where user_id = ?", String.class, userId(email))));
+        JsonNode list = objectMapper.readTree(devices(token).andExpect(jsonPath("$.nowhere").value(true))
+                .andExpect(jsonPath("$.notArriving").value(true)).andExpect(jsonPath("$.devices[0].stoppedAt").isNotEmpty())
+                .andReturn().getResponse().getContentAsString());
+        mockMvc.perform(get("/api/account/reminders").header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.last.result").value("FAILED")).andExpect(jsonPath("$.last.reasons[0]").value("DEVICE_STOPPED"));
+
+        clearInvocations(sender);
+        run(at(9).plus(1, ChronoUnit.DAYS));
+        verify(sender, never()).send(any(), any(), anyString());
+
+        send(post("/api/reminders/devices"), token, Map.of("endpoint", address(), "p256dh", BROWSER_KEY, "auth", "BTBZMqHH6r4Tts7J_aSIgg",
+                "label", "Chrome on Android", "replaces", list.at("/devices/0/id").asLong())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.devices.length()").value(1)).andExpect(jsonPath("$.devices[0].stoppedAt").value((Object) null))
+                .andExpect(jsonPath("$.nowhere").value(false)).andExpect(jsonPath("$.notArriving").value(false));
     }
 
     /** FR-87-24: the test says for each chosen place how it went. */

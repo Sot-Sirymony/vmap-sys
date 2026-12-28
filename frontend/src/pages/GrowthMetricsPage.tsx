@@ -139,6 +139,8 @@ function ReminderWeeks({ weeks }: { weeks: ReminderWeek[] }) {
                     <TableCell align="right">{tr('Actions used')}</TableCell>
                     <TableCell align="right">{tr('Came back within 24 hours')}</TableCell>
                     <TableCell align="right">{tr('Turned reminders off')}</TableCell>
+                    <TableCell align="right">{tr('Chose fewer')}</TableCell>
+                    <TableCell align="right">{tr('Paused reminders')}</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -150,6 +152,8 @@ function ReminderWeeks({ weeks }: { weeks: ReminderWeek[] }) {
                       <TableCell align="right">{figure(row.used)}</TableCell>
                       <TableCell align="right">{figure(row.cameBack)}</TableCell>
                       <TableCell align="right">{figure(row.turnedOff)}</TableCell>
+                      <TableCell align="right">{figure(row.less)}</TableCell>
+                      <TableCell align="right">{figure(row.paused)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

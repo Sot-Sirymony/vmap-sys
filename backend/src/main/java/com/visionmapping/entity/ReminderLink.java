@@ -2,6 +2,8 @@ package com.visionmapping.entity;
 
 import com.visionmapping.entity.enums.ReminderAction;
 import com.visionmapping.entity.enums.ReminderChannel;
+import com.visionmapping.entity.enums.ReminderChoice;
+import com.visionmapping.entity.enums.ReminderMessageKind;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -75,4 +77,14 @@ public class ReminderLink extends BaseAuditableEntity {
     /** What Undo puts back; see ReminderLinkActions. */
     @Column(name = "before_state", length = 120)
     private String beforeState;
+
+    /** V118 (FR-118-27): the message a TURN_OFF link stood in; null in links from before V118. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "message_kind", length = 10)
+    private ReminderMessageKind messageKind;
+
+    /** V118: what was pressed on a TURN_OFF link. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "choice", length = 10)
+    private ReminderChoice choice;
 }

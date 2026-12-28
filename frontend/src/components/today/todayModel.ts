@@ -240,6 +240,27 @@ export function hideNotice(date: string, id: string): string[] {
   return ids;
 }
 
+/** V118 (FR-118-21): "Your reminders do not arrive" stays away for a week after Not now, on this device. */
+export const NOT_ARRIVING = 'not-arriving';
+const NOT_ARRIVING_KEY = 'vms.today.notArrivingHiddenAt';
+const NOT_ARRIVING_HIDDEN_MS = 7 * 24 * 60 * 60_000;
+
+export function notArrivingHidden(): boolean {
+  try {
+    return Date.now() - Number(window.localStorage.getItem(NOT_ARRIVING_KEY) ?? 0) < NOT_ARRIVING_HIDDEN_MS;
+  } catch {
+    return false;
+  }
+}
+
+export function hideNotArriving() {
+  try {
+    window.localStorage.setItem(NOT_ARRIVING_KEY, String(Date.now()));
+  } catch {
+    // Private mode: hidden for this visit only.
+  }
+}
+
 /** FR-52-18: Close the day is offered in the header from 17:00 local time (Q-52-7). */
 export const EVENING_HOUR = 17;
 

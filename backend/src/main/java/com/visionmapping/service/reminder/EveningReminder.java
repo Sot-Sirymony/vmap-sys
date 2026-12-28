@@ -14,9 +14,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * V66 (GS-FR-34, GS-FR-13) and V87 (FR-87-08): the evening reflection, only
- * while the day has no answer. With the wisdom tools hidden it asks about the
- * day, only while the day is not closed.
+ * V66 (GS-FR-34, GS-FR-13), V87 (FR-87-08) and V118 (FR-118-24): the evening
+ * reflection, only while the day is neither closed nor answered. It leads to
+ * Close the day, which holds both. With the wisdom tools hidden it asks about
+ * the day only.
  */
 @Component
 @RequiredArgsConstructor
@@ -28,10 +29,10 @@ class EveningReminder {
 
     Optional<ReminderMessage> compose(AppUser user, LocalDate today, Words words) {
         boolean plain = user.isHideWisdom();
-        if (plain ? closed(user.getId(), today) : answered(user.getId(), today)) {
+        if (closed(user.getId(), today) || !plain && answered(user.getId(), today)) {
             return Optional.empty();
         }
-        Link main = plain ? new Link(words.text("open.close"), site.closeDay()) : new Link(words.text("open.log"), site.eveningLog());
+        Link main = new Link(words.text("open.close"), site.closeDay());
         return Optional.of(new ReminderMessage(words.language(), words.text("subject.evening"),
                 words.text("hello", "name", user.getFullName()), Line.of(words.text(plain ? "evening.plain" : "evening.verse")),
                 List.of(), main, words.text("off.note"), null));

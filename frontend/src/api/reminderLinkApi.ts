@@ -13,7 +13,13 @@ export type ReminderLink = {
   pastStepDate: boolean;
   canUndo: boolean;
   language: 'en' | 'km';
+  /** V118 (FR-118-27): what "Only this kind" is about, what was chosen, and until when a pause lasts. */
+  kind?: 'MORNING' | 'EVENING' | 'REPORT' | null;
+  choice?: ReminderChoice | null;
+  pausedUntil?: string | null;
 };
+
+export type ReminderChoice = 'ALL' | 'KIND' | 'PAUSE';
 
 const path = (linkToken: string) => `/public/reminder-links/${encodeURIComponent(linkToken)}`;
 
@@ -21,9 +27,10 @@ export function getReminderLink(linkToken: string) {
   return apiClient<ReminderLink>(path(linkToken));
 }
 
-/** V112 (FR-112-34): a Move link moves to tomorrow, or to next Monday when `nextMonday` is set. */
-export function pressReminderLink(linkToken: string, nextMonday = false) {
-  return apiClient<ReminderLink>(`${path(linkToken)}${nextMonday ? '?nextMonday=true' : ''}`, { method: 'POST' });
+/** `choice` belongs to "Fewer or no reminders"; `nextMonday` (V112, FR-112-34) to a Move link. */
+export function pressReminderLink(linkToken: string, choice?: ReminderChoice, nextMonday = false) {
+  const query = choice ? `?choice=${choice}` : nextMonday ? '?nextMonday=true' : '';
+  return apiClient<ReminderLink>(`${path(linkToken)}${query}`, { method: 'POST' });
 }
 
 export function undoReminderLink(linkToken: string) {

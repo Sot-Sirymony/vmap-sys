@@ -2739,3 +2739,16 @@ For admins. These pages change what every person sees.
   and on Who can help a person or resource. Press `?` for the whole list.
 - Your partners and Export are no longer in the top bar. Find them under **Who can help**, and **Import / Export** in the
   account menu, or with Search.
+
+## When the connection is weak, and your reminders (V118)
+
+- **Nothing is saved twice:** when you read "VMS could not be reached" or "No answer yet", press the button again. If the
+  first save did arrive, you still have one record. If you changed the text in between, VMS says so, and **Open it** shows
+  the record that was saved.
+- **Still saving…** means that VMS has not answered for 5 seconds. Wait, or go on when **Try again** appears.
+- **A yellow line at the top** says that VMS cannot be reached. It goes away by itself when VMS is back.
+- **Did my reminder arrive?** The first line of **Reminders** in your account settings says when the last one was sent and
+  where, or why it did not arrive. A device that stopped has **Turn on again**; press it on that device.
+- **Pause:** press **Pause for a week** on that card, or **Fewer or no reminders** at the foot of a message. Everything you had
+  on comes back by itself. **Start again now** ends the pause.
+- **Evening message:** it does not come when you have closed your day or answered the reflection.

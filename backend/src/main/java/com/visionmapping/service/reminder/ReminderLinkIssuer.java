@@ -6,6 +6,7 @@ import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.ReminderLink;
 import com.visionmapping.entity.enums.ReminderAction;
 import com.visionmapping.entity.enums.ReminderChannel;
+import com.visionmapping.entity.enums.ReminderMessageKind;
 import com.visionmapping.repository.ReminderLinkRepository;
 import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.service.reminder.ReminderMessage.Link;
@@ -83,15 +84,19 @@ class ReminderLinkIssuer {
                 : List.of(done, new Link(words.text("action.move"), ""), open);
     }
 
-    String turnOffToken(AppUser user) {
-        return issue(user, ReminderAction.TURN_OFF, null, ReminderChannel.EMAIL);
+    String turnOffToken(AppUser user, ReminderMessageKind kind) {
+        return issue(user, ReminderAction.TURN_OFF, null, ReminderChannel.EMAIL, kind);
     }
 
-    private String issue(AppUser user, ReminderAction action, @Nullable Item item, ReminderChannel channel) {
+    private String issue(AppUser user, ReminderAction action, Item item, ReminderChannel channel) {
+        return issue(user, action, item, channel, null);
+    }
+
+    private String issue(AppUser user, ReminderAction action, @Nullable Item item, ReminderChannel channel, @Nullable ReminderMessageKind kind) {
         byte[] raw = new byte[TOKEN_BYTES];
         random.nextBytes(raw);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
-        ReminderLink.ReminderLinkBuilder link = ReminderLink.builder().user(user).tokenHash(hash(token)).action(action).channel(channel)
+        ReminderLink.ReminderLinkBuilder link = ReminderLink.builder().user(user).tokenHash(hash(token)).action(action).channel(channel).messageKind(kind)
                 .expiresAt(Instant.now(clock).plus(item == null ? TURN_OFF_LINK : ITEM_LINK));
         if (item != null) {
             link.itemKind(item.kind().name()).itemId(item.id()).itemDay(item.dueDate());
