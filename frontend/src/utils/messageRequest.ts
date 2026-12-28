@@ -30,5 +30,6 @@ export function requestFrom(message: CommunicationMessage, status: Communication
     theirLoss: message.theirLoss ?? undefined,
     myProof: message.myProof ?? undefined,
     result: message.result ?? undefined,
+    nextStep: message.nextStep ?? undefined,
   };
 }

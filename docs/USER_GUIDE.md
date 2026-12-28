@@ -2761,3 +2761,9 @@ For admins. These pages change what every person sees.
 - **Pause:** press **Pause for a week** on that card, or **Fewer or no reminders** at the foot of a message. Everything you had
   on comes back by itself. **Start again now** ends the pause.
 - **Evening message:** it does not come when you have closed your day or answered the reflection.
+
+## Your next dream step (BRD 69)
+
+Today opens with the **Next dream step** of your current dream: the first open step planned for this week. **Done** finishes it (**Undo** puts it back). **Choose another** keeps a different step for the rest of the day, here and in the Daily Log.
+
+On the Assessment and on Chain Plans, each barrier shows how far it has moved since your first full check. Fewer points is better.

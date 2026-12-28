@@ -191,7 +191,8 @@ class GrowthGapsV69FlowTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dreamId").doesNotExist())
                 .andExpect(jsonPath("$.step").doesNotExist())
-                .andExpect(jsonPath("$.openSteps.length()").value(0));
+                .andExpect(jsonPath("$.openSteps.length()").value(0))
+                .andExpect(jsonPath("$.hasSteps").value(false));
 
         Branch branch = PlanFixture.branch(mockMvc, objectMapper, token);
         send(put("/api/dreams/" + branch.dreamId() + "/current"), token, null).andExpect(status().isOk());
@@ -241,7 +242,8 @@ class GrowthGapsV69FlowTests {
         send(get("/api/daily-log/next-dream-step"), token, null)
                 .andExpect(jsonPath("$.dreamId").value(branch.dreamId()))
                 .andExpect(jsonPath("$.step").doesNotExist())
-                .andExpect(jsonPath("$.plannedThisWeek").value(false));
+                .andExpect(jsonPath("$.plannedThisWeek").value(false))
+                .andExpect(jsonPath("$.hasSteps").value(true));
         clearInvocations(reminderMailer);
         reminderRunner.remindIfDue(userId(email), today.plusDays(1).atTime(9, 0).toInstant(ZoneOffset.UTC));
         verify(reminderMailer).send(eq(email), body.capture(), any());

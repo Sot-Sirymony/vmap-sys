@@ -235,13 +235,14 @@ public class DailyLogService {
         LocalDate today = growthClock.today(user);
         Dream current = dreamRepository.findFirstByUser_IdAndCurrentTrueAndArchivedFalse(user.getId()).orElse(null);
         if (current == null) {
-            return new NextDreamStepResponse(today, null, null, null, null, false, false, List.of());
+            return new NextDreamStepResponse(today, null, null, null, null, false, false, List.of(), false);
         }
         Pick pick = pick(user.getId(), current, today);
         VisionStep step = pick.step();
         return new NextDreamStepResponse(today, current.getId(), current.getTitle(), step == null ? null : stepRef(step),
                 step == null ? null : step.getGoal().getTitle(), step != null && plannedFor(step, today), pick.chosen(),
-                pick.open().stream().map(DailyLogService::stepRef).toList());
+                pick.open().stream().map(DailyLogService::stepRef).toList(),
+                !inView(visionStepRepository.findActiveForDream(user.getId(), current.getId())).isEmpty());
     }
 
     /** V69 (Q-69-3): the Next dream step for a user's day, for the morning reminder; null when there is none. */

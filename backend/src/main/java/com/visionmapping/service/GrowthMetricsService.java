@@ -63,6 +63,7 @@ public class GrowthMetricsService {
     private final GrowthMentoringMetrics mentoring;
     private final PartnerStageHistoryService stageHistory;
     private final GrowthReminderMetrics reminders;
+    private final GrowthDreamConversionMetrics dreamConversion;
 
     /** month is YYYY-MM; the last full month when left out. */
     public Report report(@Nullable String requested) {
@@ -80,6 +81,7 @@ public class GrowthMetricsService {
         LocalDate since = stageHistory.releaseDate();
         return new Report(month.toString(), Instant.now(clock), activeInMonth.size(),
                 List.of(new Section("wisdom", wisdom), new Section("mentoring", mentoring.metrics(first, last, since)),
+                        new Section("dreamConversion", dreamConversion.metrics(first, last, activeInMonth)),
                         new Section("shared", shared)), since,
                 reminders.weeks(first, last));
     }

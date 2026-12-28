@@ -20,6 +20,8 @@ export type MessageGeneratorFields = {
   socialProof: string;
   valueComparison: string;
   request: string;
+  /** V69 (DC-FR-06): shown after the request; empty says nothing. */
+  nextStep?: string;
   expectedOutcome: string;
   benefitToPartner: string;
   callToAction: string;
@@ -67,6 +69,9 @@ function generateConstructiveFeedbackBody(fields: MessageGeneratorFields, langua
   if (fields.request.trim()) {
     paragraphs.push(say("One thing I'd love to see change: {text}", fields.request));
   }
+  if (fields.nextStep?.trim()) {
+    paragraphs.push(say('If you agree, the next step would be this: {text}', fields.nextStep));
+  }
   if (fields.expectedOutcome.trim()) {
     paragraphs.push(say('I have real confidence that {text}', fields.expectedOutcome));
   }
@@ -110,6 +115,9 @@ function generateDefaultBody(fields: MessageGeneratorFields, language: Language)
 
   if (fields.request.trim()) {
     paragraphs.push(say('I would be grateful for your help with {text}', fields.request));
+  }
+  if (fields.nextStep?.trim()) {
+    paragraphs.push(say('If you agree, the next step would be this: {text}', fields.nextStep));
   }
 
   const closingSentences: string[] = [];

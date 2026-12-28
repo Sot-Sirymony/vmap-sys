@@ -530,6 +530,8 @@ export type CommunicationMessage = {
   theirLoss?: string | null;
   myProof?: string | null;
   result?: string | null;
+  /** V69 (DC-FR-06): if they say yes, what happens next. */
+  nextStep?: string | null;
   /** V38.10: the task or step made to act on it; its status follows that action. */
   action?: HelperAction | null;
   id: number;

@@ -144,7 +144,7 @@ describe('Chain Plans (FR-107-17, FR-107-18)', () => {
     expect(other.getByRole('textbox', { name: /^This week's action/ })).toHaveValue('Write one page');
     // Not saved yet, so there is nothing to tick.
     expect(other.queryByRole('checkbox', { name: 'Done' })).not.toBeInTheDocument();
-    await userEvent.click(other.getByRole('button', { name: 'Earlier weeks' }));
+    await userEvent.click(other.getByRole('button', { name: /^Earlier weeks/ }));
     expect(other.getByText('Week of 14 Dec 2026: Write one page · Not done')).toBeInTheDocument();
     // Closing keeps what was typed, and does not offer it as if it were lost.
     await userEvent.click(other.getByRole('button', { name: /^6\./ }));

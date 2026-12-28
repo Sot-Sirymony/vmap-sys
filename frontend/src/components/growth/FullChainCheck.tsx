@@ -17,11 +17,17 @@ import { formatDay } from '../../utils/formatDay';
 import { FULL_CHECK_STATEMENTS } from '../../utils/growthContent';
 import { Button } from '../common/Button';
 import { Loading } from '../common/Loading';
+import { ChainChange } from './ChainChange';
 import { CheckFooter, questionId, ResumeCheck, WayOn } from './CheckProgress';
 import { ScaleButtons } from './ScaleButtons';
 
 const COUNT = FULL_CHECK_STATEMENTS.length;
 const SCORES = Array.from({ length: 10 }, (_, index) => index + 1);
+
+/** V69 (DC-FR-01): one barrier's scores, oldest first; the takes come newest first. */
+function historyOf(data: ChainFullCheckData, chainKey: string): number[] {
+  return [...data.takes].reverse().flatMap((take) => take.scores.filter((score) => score.chainKey === chainKey).map((score) => score.score));
+}
 
 /**
  * V66 (GS-FR-24, BR-11, D-66-4): the full chain check, 18 statements scored
@@ -88,7 +94,9 @@ export function FullChainCheck({ token }: { token: string }) {
           <Stack spacing={1} sx={{ mt: 2 }}>
             <Typography variant="body2">
               {t('Taken on {date}.', { date: formatDay(latest.takenOn) })}{' '}
-              {data.canTake ? t('You can take it again now.') : t('Your next full check opens on {date}.', { date: formatDay(data.nextRetakeOn) })}
+              {data.canTake ? t('You can take it again now.')
+                : data.takes.length === 1 ? t('Your first check. Your next one opens on {date}.', { date: formatDay(data.nextRetakeOn) })
+                  : t('Your next full check opens on {date}.', { date: formatDay(data.nextRetakeOn) })}
             </Typography>
             <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gap: 0.5 }}>
               {latest.scores.map((score) => (
@@ -98,6 +106,7 @@ export function FullChainCheck({ token }: { token: string }) {
                     {t('{strength} · {score} of {max}', { strength: strengthText(fullStrength(score.score)), score: score.score, max: 10 })}
                   </Typography>
                   {score.chainKey === latest.focusChain && <Chip size="small" color="primary" label={t('Focus barrier')} />}
+                  <Box sx={{ flexBasis: '100%' }}><ChainChange chainKey={score.chainKey} history={historyOf(data, score.chainKey)} /></Box>
                 </Box>
               ))}
             </Box>

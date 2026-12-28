@@ -12,6 +12,19 @@ export type StepRef = {
   plannedWeek?: string | null;
 };
 
+/** V69 (DC-FR-05, D-69-9): today's Next dream step; step is null without a current dream or an open step. */
+export type NextDreamStep = {
+  date: string;
+  dreamId?: number | null;
+  dreamTitle?: string | null;
+  step?: StepRef | null;
+  goalTitle?: string | null;
+  plannedThisWeek: boolean;
+  chosen: boolean;
+  openSteps: StepRef[];
+  hasSteps: boolean;
+};
+
 export type DailyEntryView = {
   readDone: boolean;
   actionText?: string | null;
@@ -70,6 +83,8 @@ export type DailyLog = {
   entry?: DailyEntryView | null;
   verseOfDay?: Verse | null;
   suggestedStep?: StepRef | null;
+  /** V69 (D-69-9): false when the suggestion is not planned for this week. */
+  suggestedPlanned?: boolean;
   currentDreamId?: number | null;
   currentDreamTitle?: string | null;
   read: boolean;
@@ -152,6 +167,8 @@ export type ChainPlan = {
   /** V69 (DC-FR-04): this week's action row, last week's text while this week has none, and the weeks before. */
   weekStart?: string;
   weekActionId?: number | null;
+  /** V69 (DC-FR-01): every full check score of this barrier, oldest first. */
+  scoreHistory?: number[];
   weekActionDone?: boolean;
   lastWeekAction?: string | null;
   earlierWeeks?: { id: number; weekStart: string; actionText: string; done: boolean }[];
@@ -270,7 +287,12 @@ export type Engines = {
   persistence: boolean;
   time: boolean;
   used: number;
+  /** V69 (D-69-8): how many engines are counted. */
+  total: number;
 };
+
+/** V69 (DC-FR-07): one barrier's first and latest full check scores. */
+export type ChainLine = { chainKey: ChainScoreKey; number: number; first: number; latest: number; focus: boolean };
 
 export type WeeklySummary = {
   weekStart: string;
@@ -305,6 +327,11 @@ export type WeeklySummary = {
   tasksDone?: number;
   tasksDonePercent?: number | null;
   stageChanges?: StageChange[];
+  /** V69 (DC-FR-07, DC-FR-08). */
+  chains?: ChainLine[];
+  chainActionsDone?: number;
+  chainActionsCount?: number;
+  criticismChangesMade?: number;
 };
 
 export type OpenConflict = { id: number; person: string; entryDate: string; daysOpen: number };
@@ -335,6 +362,8 @@ export type MonthlySummary = {
   chainRetakeDue: boolean;
   goalUpdates: { id: number; title: string; status: string; progressPercent?: number | null }[];
   visionCheck?: VisionCheck | null;
+  /** V69 (DC-FR-09). */
+  enginesThisMonth?: Engines;
 };
 
 export type LaunchStageKey = 'LAUNCH_PAD' | 'LIFT_OFF' | 'CLIMB' | 'NEAR_ORBIT' | 'ORBIT';
@@ -364,7 +393,7 @@ export type GrowthSettings = { hideWisdom: boolean };
 export type GrowthMetric = {
   key: string;
   value?: number | null;
-  unit: 'PERCENT' | 'MINUTES' | 'COUNT';
+  unit: 'PERCENT' | 'MINUTES' | 'COUNT' | 'POINTS';
   /** Null for a figure that is only watched (V68 profileImproves). */
   target?: number | null;
   atMost: boolean;

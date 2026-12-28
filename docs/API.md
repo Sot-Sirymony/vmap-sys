@@ -2606,3 +2606,8 @@ number. Numbers belong to one person and are forgotten after 24 hours.
 - `POST /api/v1/admin/modules/{number}/content/{language}/restore` with `{ "version": 3 }` swaps the text with the one from
   before. It needs **Manage module content**, answers the module, and is written to the security log as a content change.
   `400` when there is no earlier text, `409` when the version is not the newest.
+
+## Dream conversion (BRD 69)
+
+- `GET /api/daily-log/next-dream-step`: today's next step of the current dream (`step`, `goalTitle`, `plannedThisWeek`, `chosen`, `openSteps`). `hasSteps` is false when the dream has no step at all. Choosing and finishing a step use `PUT /api/daily-log/{date}` with `topStepId` and `stepDone`.
+- `GET /api/admin/growth-metrics` has a `dreamConversion` section. A figure's `unit` can be `PERCENT`, `MINUTES`, `COUNT` or `POINTS`.

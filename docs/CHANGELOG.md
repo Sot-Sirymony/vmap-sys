@@ -17,6 +17,23 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 69.0.1 — Dream conversion: the gaps closed (built; content review, Khmer review and UAT to do)
+
+Finishes BRD 69 (in git history at commit `7176da6`). Most of the server side was built earlier; this adds the screens and the figures.
+
+- **Today** opens with **Next dream step**: the same step as in the Daily Log, with **Done** (and Undo) and **Choose another**.
+- **Barriers**: each shows how far it has moved since the first full check, on the Assessment and on Chain Plans.
+- **Chain Plans**: each field has a prompt and an example. These are first drafts and **wait for the content advisor** (`docs/km-review-v69.csv`).
+- **Requests**: **The next step (optional)**, shown in the message after what you ask for.
+- **Weekly summary**: each barrier's score, this week's barrier actions, and criticism changes made. **Monthly summary**: engines used this month.
+- **Criticism Log**: **Change date** for a change already made.
+- **Growth metrics**: a **Dream conversion** section, with the 10-user floor.
+- API: `GET /api/daily-log/next-dream-step` also returns `hasSteps`. No database migration.
+- On a phone the card follows Focus, so Focus stays on the first screen (BRD 86, AC-86-05).
+- On requests, **The next step** sits under **Make it stronger**, so the form still opens with few fields (BRD 99).
+- Differences from the BRD's words: screens say **barrier** where it says chain (as V107), and an empty dream reads "has no steps yet" rather than "every step is done".
+
+---
 ## Unreleased — BRD 112, paused dreams and the "come back" reminder
 
 - The reminder sent after quiet days no longer names a step or a task of a paused dream (FR-112-30).

@@ -306,6 +306,7 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "growthApi.getGrowthMetrics(token, month) -> GET /admin/growth-metrics?month=text [auth]",
   "growthApi.getGrowthSettings(token) -> GET /growth/settings [auth]",
   "growthApi.getMonthlySummary(token, month) -> GET /growth/monthly?month=text [auth]",
+  "growthApi.getNextDreamStep(token) -> GET /daily-log/next-dream-step [auth]",
   "growthApi.getPassionCheck(token) -> GET /growth/passion-checks [auth]",
   "growthApi.getProfileAssessment(token) -> GET /growth/profile-assessments [auth]",
   "growthApi.getSetupChecklist(token) -> GET /growth/setup [auth]",
