@@ -23,8 +23,14 @@
 > **Other versions:** on 25 Dec 2026 the documents V103, V105 to V117 and V119 are on `main`; V104 is in an open pull
 > request. All are named here without links.
 >
-> **Document ID:** BRD_VMS_v118 · **Status:** Draft, nothing built; decisions D-118-1 to
-> D-118-6 are open and wait for the product owner · **Date:** 25 Dec 2026
+> **Document ID:** BRD_VMS_v118 · **Status:** Built on 27 Dec 2026, phases 2 to 4;
+> the product owner asked for all phases, so the recommended choice (A) of D-118-1 to D-118-6 was taken. The Khmer review
+> and the acceptance by users ([UAT_V118.md](../UAT_V118.md)) are still to do · **Date:** 25 Dec 2026
+>
+> **Where the build differs:** (1) FR-118-17 asks the server's own health address, not the release file of V100, because
+> that file comes from the web server and answers also when VMS itself is stopped. (2) **Only this kind** from a morning
+> message turns off the kinds of the morning; the report keeps its own switch. (3) A create without a form of its own,
+> such as adding a row with Enter, is recognised by its words after a lost answer, for ten minutes.
 
 ---
 
@@ -189,12 +195,12 @@ No usage figures exist for these problems. How often a connection breaks while s
 
 | ID | Question | Options | Recommended | Answer |
 |---|---|---|---|---|
-| D-118-1 | How much of this to build? | **A.** All, in three building phases. **B.** Only saving on a weak connection (phases 2 and 3). **C.** Only the reminders (phase 4). | **A**, with phase 2 first | *Waiting* |
-| D-118-2 | How is a doubled save prevented? | **A.** The browser gives each save a number; the server answers a repeated number with the first record. **B.** After a lost answer VMS looks for a record with the same title and asks. **C.** Only a warning to look at the list, as V94 does after 30 seconds. | **A**: it is exact, asks nothing of the person, and two tasks with the same title on purpose stay possible | *Waiting* |
-| D-118-3 | What happens after 30 seconds without an answer? | **A.** VMS says "No answer yet" and offers **Try again**; the first request may still arrive and counts once. **B.** VMS repeats the save by itself. **C.** VMS waits on and only says so. | **A**: the person stays in control; safe only together with D-118-2 A | *Waiting* |
-| D-118-4 | What does the evening message do when the day is closed? | **A.** It is not sent once the day is closed or the reflection is answered; it leads to **Close the day**, which holds both. **B.** It is still sent when only the reflection is missing, but says so: "Your day is closed. One question is left." **C.** As today. | **A**: one habit in the evening, one message, no nagging | *Waiting* |
-| D-118-5 | What can a person choose from a message? | **A.** **Only this kind**, **Pause for a week**, **Turn off all**. **B.** Only this kind, or all. **C.** All, as today. | **A**. The button of mail programs still turns off all, because those programs promise that | *Waiting* |
-| D-118-6 | When does VMS speak up about a failed reminder? | **A.** The card always shows the last result; Today shows one line only after two failed days in a row, or when a device was lost. **B.** Only the card. **C.** An email about it. | **A**: a single failure is normal, a second one is a pattern | *Waiting* |
+| D-118-1 | How much of this to build? | **A.** All, in three building phases. **B.** Only saving on a weak connection (phases 2 and 3). **C.** Only the reminders (phase 4). | **A**, with phase 2 first | **A**, taken 27 Dec 2026 because all phases were asked for |
+| D-118-2 | How is a doubled save prevented? | **A.** The browser gives each save a number; the server answers a repeated number with the first record. **B.** After a lost answer VMS looks for a record with the same title and asks. **C.** Only a warning to look at the list, as V94 does after 30 seconds. | **A**: it is exact, asks nothing of the person, and two tasks with the same title on purpose stay possible | **A**, taken 27 Dec 2026 because all phases were asked for |
+| D-118-3 | What happens after 30 seconds without an answer? | **A.** VMS says "No answer yet" and offers **Try again**; the first request may still arrive and counts once. **B.** VMS repeats the save by itself. **C.** VMS waits on and only says so. | **A**: the person stays in control; safe only together with D-118-2 A | **A**, taken 27 Dec 2026 because all phases were asked for |
+| D-118-4 | What does the evening message do when the day is closed? | **A.** It is not sent once the day is closed or the reflection is answered; it leads to **Close the day**, which holds both. **B.** It is still sent when only the reflection is missing, but says so: "Your day is closed. One question is left." **C.** As today. | **A**: one habit in the evening, one message, no nagging | **A**, taken 27 Dec 2026 because all phases were asked for |
+| D-118-5 | What can a person choose from a message? | **A.** **Only this kind**, **Pause for a week**, **Turn off all**. **B.** Only this kind, or all. **C.** All, as today. | **A**. The button of mail programs still turns off all, because those programs promise that | **A**, taken 27 Dec 2026 because all phases were asked for |
+| D-118-6 | When does VMS speak up about a failed reminder? | **A.** The card always shows the last result; Today shows one line only after two failed days in a row, or when a device was lost. **B.** Only the card. **C.** An email about it. | **A**: a single failure is normal, a second one is a pattern | **A**, taken 27 Dec 2026 because all phases were asked for |
 
 ## 6. Functional Requirements
 

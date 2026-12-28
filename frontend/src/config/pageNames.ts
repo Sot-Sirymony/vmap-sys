@@ -69,6 +69,7 @@ const NAMES = {
   '/vision-map/timeline': 'Timeline',
   '/vision-map/roadmap': 'Roadmap',
   '/vision-map/report': 'Management Report',
+  '/reports': 'Reports',
   '/vision-map/reports': 'Reports',
   '/vision-map/reports/:id': 'Report',
   '/build-my-plan': 'Build my plan',

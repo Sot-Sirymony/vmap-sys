@@ -9,10 +9,12 @@ import com.visionmapping.dto.response.ArchiveImpactResponse;
 import com.visionmapping.dto.response.DreamClarityResponse;
 import com.visionmapping.dto.response.DreamResponse;
 import com.visionmapping.entity.enums.DreamStatus;
+import com.visionmapping.entity.enums.SavedKind;
 import com.visionmapping.service.DreamClarityService;
 import com.visionmapping.service.DreamService;
 import com.visionmapping.service.PlanPdfService;
 import com.visionmapping.service.support.ArchiveFilter;
+import com.visionmapping.web.SavedOnce;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -57,6 +59,7 @@ public class DreamController {
 
     @Operation(summary = "Create a dream")
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @SavedOnce(SavedKind.DREAM)
     public ResponseEntity<DreamResponse> create(@Valid @RequestBody DreamRequest request) {
         DreamResponse created = service.createDream(request);
         return ApiResponses.created(created.id(), created);

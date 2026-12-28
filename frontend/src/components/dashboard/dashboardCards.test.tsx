@@ -95,7 +95,7 @@ describe('GratitudeCard', () => {
     expect(screen.getByText('Nothing logged yet — the first entry starts the list.')).toBeInTheDocument();
     await userEvent.type(screen.getByRole('textbox', { name: 'What are you grateful for?' }), 'My mentor replied');
     await userEvent.click(screen.getByRole('button', { name: 'Log it' }));
-    expect(createGratitudeEntry).toHaveBeenCalledWith('token', expect.objectContaining({ description: 'My mentor replied' }));
+    expect(createGratitudeEntry).toHaveBeenCalledWith('token', expect.objectContaining({ description: 'My mentor replied' }), expect.any(String));
     expect(onChanged).toHaveBeenCalled();
   });
 

@@ -78,8 +78,8 @@ for (const viewport of SIZES) {
       await page.goto('/settings/account#reminders');
       await settle(page);
       const card = page.locator('.MuiCard-root', { has: page.getByRole('button', { name: 'See an example' }) }).last();
-      await expect(card.getByText('What', { exact: true })).toBeVisible();
-      await expect(card.getByText('When', { exact: true })).toBeVisible();
+      await expect(card.getByRole('heading', { name: 'Morning message' })).toBeVisible();
+      await expect(card.getByRole('heading', { name: 'Evening message' })).toBeVisible();
       await expect(card.getByText('Where', { exact: true })).toBeVisible();
       await expectNoSidewaysScroll(page);
       if (viewport.width < 600) {

@@ -85,7 +85,7 @@ describe('what opens over the page (V121)', { timeout: 30000 }, () => {
 
     await user.type(within(form).getByRole('textbox', { name: /^Name/ }), 'Dr Mentor');
     await user.click(within(form).getByRole('button', { name: 'Add person' }));
-    await waitFor(() => expect(partnerApi.createPartner).toHaveBeenCalledWith('token', expect.objectContaining({ relatedTaskId: 9 })));
+    await waitFor(() => expect(partnerApi.createPartner).toHaveBeenCalledWith('token', expect.objectContaining({ relatedTaskId: 9 }), expect.any(String)));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add person' })).not.toBeInTheDocument());
 
     await user.click(await screen.findByRole('button', { name: 'Show' }));

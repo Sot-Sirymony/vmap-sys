@@ -20,6 +20,7 @@ import { useFormDraft } from '../../hooks/useFormDraft';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
 import { toFailure, type FormFailure } from '../../utils/formErrors';
+import { useSaveNumber } from '../../hooks/useSaveNumber';
 
 // FR-58.1: this product's own already-established category vocabulary
 // (CLAUDE.md's own Vision Area examples), reused here as starter
@@ -72,6 +73,8 @@ export function VisionAreaWizard({ token, onClose, onSkip, onCreated, existingNa
     },
   });
 
+  const saveNumber = useSaveNumber();
+
   async function handleCreateArea() {
     setSaving(true);
     setError('');
@@ -82,7 +85,7 @@ export function VisionAreaWizard({ token, onClose, onSkip, onCreated, existingNa
         visionStatement: visionStatement.trim() || undefined,
         priority,
         status: 'ACTIVE',
-      });
+      }, saveNumber.of('area'));
       forgetDraft();
       setCreatedArea(area);
       setStep(2);
@@ -120,7 +123,8 @@ export function VisionAreaWizard({ token, onClose, onSkip, onCreated, existingNa
         status: 'IDEA',
         moonshot: false,
         scheduleMode: 'BOTTOM_UP',
-      });
+      }, saveNumber.of('dream'));
+      saveNumber.renew('dream');
       setAddedDreams((dreams) => [...dreams, dreamTitle.trim()]);
       setDreamTitle('');
     } catch (dreamError) {

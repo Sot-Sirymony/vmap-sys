@@ -6,6 +6,7 @@ import Select from '@mui/material/Select';
 import { Button } from './Button';
 import { Input } from './Input';
 import { tr } from '../../i18n/translate';
+import { useSaveNumber } from '../../hooks/useSaveNumber';
 
 type QuickAddRowProps = {
   /** Label for the parent select ("Dream", "Goal", "Step"). */
@@ -16,7 +17,8 @@ type QuickAddRowProps = {
   placeholder: string;
   /** Steps and tasks require a date (FR-64, business rule 5) — asked inline, not defaulted. */
   withDueDate?: boolean;
-  onAdd: (title: string, dueDate?: string) => Promise<void>;
+  /** Resolves to false when it was refused; the title then stays. V118: `saveNumber` is the number of this save. */
+  onAdd: (title: string, dueDate: string | undefined, saveNumber: string) => Promise<boolean | void>;
 };
 
 /**
@@ -30,8 +32,15 @@ export function QuickAddRow({ parentLabel, parents, parentValue, onParentChange,
   const [title, setTitle] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [busy, setBusy] = useState(false);
+  const saveNumber = useSaveNumber();
 
   const ready = Boolean(title.trim() && parentValue && (!withDueDate || dueDate));
+
+  /** An emptied row is a new one, so its next save has a number of its own. */
+  function changeTitle(next: string) {
+    if (!next.trim()) saveNumber.renew();
+    setTitle(next);
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -40,8 +49,9 @@ export function QuickAddRow({ parentLabel, parents, parentValue, onParentChange,
     }
     setBusy(true);
     try {
-      await onAdd(title.trim(), withDueDate ? dueDate : undefined);
-      setTitle('');
+      if (await onAdd(title.trim(), withDueDate ? dueDate : undefined, saveNumber.of()) !== false) {
+        changeTitle('');
+      }
     } finally {
       setBusy(false);
     }
@@ -62,7 +72,7 @@ export function QuickAddRow({ parentLabel, parents, parentValue, onParentChange,
       </label>
       <label className="quick-add-title">
         {tr('Quick add')}
-        <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder={placeholder} />
+        <Input value={title} onChange={(event) => changeTitle(event.target.value)} placeholder={placeholder} />
       </label>
       {withDueDate && (
         <label>

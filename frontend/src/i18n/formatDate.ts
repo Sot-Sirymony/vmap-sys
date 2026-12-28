@@ -1,4 +1,4 @@
-import { currentLanguage } from './translate';
+import { currentLanguage, type Language } from './translate';
 import { personNow } from '../utils/localDate';
 
 const KM_WEEKDAYS = ['អាទិត្យ', 'ច័ន្ទ', 'អង្គារ', 'ពុធ', 'ព្រហស្បតិ៍', 'សុក្រ', 'សៅរ៍'];
@@ -8,15 +8,15 @@ const KM_MONTHS = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេ
  * `weekday: 'short'` gives "Fri, Dec 20" (V49, FR-49-11).
  * V102 (FR-102-25): without `year` the year shows only when it is not the present one; `year: true` always shows it, `false` never.
  */
-type DateParts = { weekday?: boolean | 'short'; year?: boolean };
+type DateParts = { weekday?: boolean | 'short'; year?: boolean; /** V118: for a page in another language than this browser's. */ language?: Language };
 
 /**
  * NFR-03: a date in the current language. Browsers often ship without Khmer
  * date names (Chrome falls back to English), so Khmer is built here instead
  * of relying on toLocaleDateString('km-KH').
  */
-export function formatDate(date: Date, { weekday = false, year = date.getFullYear() !== personNow().getFullYear() }: DateParts = {}) {
-  if (currentLanguage() === 'km') {
+export function formatDate(date: Date, { weekday = false, year = date.getFullYear() !== personNow().getFullYear(), language = currentLanguage() }: DateParts = {}) {
+  if (language === 'km') {
     const parts = [`${date.getDate()}`, KM_MONTHS[date.getMonth()]];
     if (year) {
       parts.push(`${date.getFullYear()}`);

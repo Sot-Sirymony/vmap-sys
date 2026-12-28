@@ -1,5 +1,6 @@
 package com.visionmapping.service.reminder;
 
+import com.visionmapping.repository.PushDeviceRepository;
 import com.visionmapping.repository.ReminderLinkRepository;
 import com.visionmapping.repository.ReminderSendRepository;
 import java.time.Clock;
@@ -18,9 +19,12 @@ class ReminderCleanupJob {
 
     static final int SENDS_KEPT_DAYS = 90;
     static final Duration LINK_KEPT = Duration.ofDays(7);
+    /** V118 (FR-118-20). */
+    static final Duration STOPPED_DEVICE_KEPT = Duration.ofDays(30);
 
     private final ReminderSendRepository sends;
     private final ReminderLinkRepository links;
+    private final PushDeviceRepository devices;
     private final Clock clock;
 
     @Scheduled(cron = "${app.reminders.cleanup-cron:0 25 4 * * *}")
@@ -28,5 +32,6 @@ class ReminderCleanupJob {
     public void deleteOld() {
         sends.deleteByDayBefore(LocalDate.now(clock).minusDays(SENDS_KEPT_DAYS));
         links.deleteByExpiresAtBefore(Instant.now(clock).minus(LINK_KEPT));
+        devices.deleteByStoppedAtBefore(Instant.now(clock).minus(STOPPED_DEVICE_KEPT));
     }
 }

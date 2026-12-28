@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addReminderDevice, removeReminderDevice, type ReminderDevices } from '../api/reminderDeviceApi';
-import { deviceLabel, deviceState, forgetOtherPersonsDevice, forgetThisDevice, removeDevice, thisDeviceId, turnOnThisDevice } from './deviceNotifications';
+import { deviceLabel, deviceState, removeDevice, thisDeviceId, turnOnThisDevice } from './deviceNotifications';
+import { forgetOtherPersonsDevice, forgetThisDevice } from './forgetDevice';
 
 vi.mock('../api/reminderDeviceApi');
 
@@ -68,9 +69,10 @@ describe('Notifications on this device (V87)', () => {
     expect(serviceWorker.register).toHaveBeenCalledWith('/notifications-sw.js');
     expect(subscription.unsubscribe).toHaveBeenCalled();
     expect(pushManager.subscribe).toHaveBeenCalledWith({ userVisibleOnly: true, applicationServerKey: new Uint8Array([4, 255, 191]) });
-    expect(removeReminderDevice).toHaveBeenCalledWith('token', 3);
+    // V118 (FR-118-20): the server removes the earlier row of this browser itself.
+    expect(removeReminderDevice).not.toHaveBeenCalled();
     expect(addReminderDevice).toHaveBeenCalledWith('token',
-      { endpoint: 'https://fcm.googleapis.com/x', p256dh: 'key', auth: 'secret', label: 'Chrome on Android' });
+      { endpoint: 'https://fcm.googleapis.com/x', p256dh: 'key', auth: 'secret', label: 'Chrome on Android', replaces: 3 });
     expect(thisDeviceId()).toBe(8);
   });
 

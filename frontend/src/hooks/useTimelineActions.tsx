@@ -120,19 +120,19 @@ export function useTimelineActions({ token, steps, goals = [], dreams = [], onCh
         await createGoal(token, {
           dreamId: parent.id, title: title.trim(), priority, status: 'NOT_STARTED',
           moonshot: false, scheduleMode: 'BOTTOM_UP', startDate: startDate || null, targetDate: endDate || undefined,
-        });
+        }, addAction.saveNumber.of());
       } else if (kind === 'step') {
         const nextSequence = steps.filter((step) => step.goalId === parent.id)
           .reduce((max, step) => Math.max(max, step.sequenceNumber), 0) + 1;
         await createStep(token, {
           goalId: parent.id, title: title.trim(), owner: owner.trim(), sequenceNumber: nextSequence,
           complex: false, priority, startDate: startDate || null, targetDate: endDate || undefined, status: 'NOT_STARTED',
-        });
+        }, addAction.saveNumber.of());
       } else {
         await createTask(token, {
           stepId: parent.id, title: title.trim(), owner: owner.trim(), priority,
           startDate: startDate || undefined, dueDate: taskDue, status: 'NOT_STARTED', progressPercent: 0,
-        });
+        }, addAction.saveNumber.of());
       }
     }, tr('Unable to add.'));
     if (added) {

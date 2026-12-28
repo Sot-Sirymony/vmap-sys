@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import { createOnce } from './createOnce';
 import type { Page, Partner, PartnerRequest, PartnerStatus, PlanActionRequest } from '../types/vision';
 
 /** Empty values are omitted, which the API reads as "don't filter on this". */
@@ -53,12 +54,8 @@ export function getPartner(token: string, id: number) {
   return apiClient<Partner>(`/partners/${id}`, { token });
 }
 
-export function createPartner(token: string, request: PartnerRequest) {
-  return apiClient<Partner>('/partners', {
-    method: 'POST',
-    token,
-    body: JSON.stringify(request),
-  });
+export function createPartner(token: string, request: PartnerRequest, saveNumber?: string) {
+  return createOnce<Partner>('/partners', token, request, saveNumber);
 }
 
 export function updatePartner(token: string, id: number, request: PartnerRequest) {

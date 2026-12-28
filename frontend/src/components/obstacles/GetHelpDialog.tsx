@@ -57,6 +57,7 @@ import {
 } from './GetHelpAssistant';
 import { ICON_SIZE } from '../../design/sizes';
 import { PlaceLink } from '../in-place/PlaceLink';
+import { useSaveNumber } from '../../hooks/useSaveNumber';
 
 const OBSTACLE_TYPES = Object.keys(obstacleTypeLabels) as ObstacleType[];
 const SEVERITIES = Object.keys(severityLabels) as Severity[];
@@ -505,6 +506,8 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
     setStage(1);
   }
 
+  const saveNumber = useSaveNumber();
+
   async function saveNewHelper() {
     if (!newName.trim() || full) {
       return;
@@ -514,7 +517,8 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
       const helper = await createHelper(token, {
         category: obstacleType, kind: newKind, name: newName.trim(),
         alsoAddAsPartner: kindCanBePartner(newKind) && newAlsoPartner,
-      });
+      }, saveNumber.of('helper'));
+      saveNumber.renew('helper');
       setCreated((value) => [helper, ...value]);
       setLinkedNote(helper.partnerMatched ? tr('Linked to your partner {name}.', { name: helper.partnerName ?? helper.name }) : '');
       setPickedHelpers((value) => [...value, helper.id]);
@@ -533,7 +537,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
       // A ticked partner gets a person helper that stands for them (V38.12).
       const partnerHelpers = await Promise.all(pickedPartners.map((partnerId) => {
         const match = matches?.partners.find((item) => item.id === partnerId);
-        return createHelper(token, { category: obstacleType, kind: 'PERSON', name: match?.name ?? tr('Partner'), partnerId });
+        return createHelper(token, { category: obstacleType, kind: 'PERSON', name: match?.name ?? tr('Partner'), partnerId }, saveNumber.of(`partner-${partnerId}`));
       }));
       const newIds = [...pickedHelpers, ...partnerHelpers.map((helper) => helper.id)];
       const newLinks = newIds.map((helperId) => helperLinkRequest({ helperId, helpStatus: 'TO_ASK', note: null }));
@@ -549,7 +553,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
           relatedStepId: stepId ? Number(stepId) : undefined,
           relatedTaskId: taskId ? Number(taskId) : undefined,
           helpers: newLinks,
-        });
+        }, saveNumber.of('obstacle'));
       }
       rememberSaved({ obstacle: result, helpersAdded: saved.helpersAdded + newIds.length });
       const added = (result.helpers ?? []).filter((item) => newIds.includes(item.helperId));
@@ -607,7 +611,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
         messageBody: body,
         status: messageStatus,
         followUpDate,
-      });
+      }, saveNumber.of(`message-${link.helperId}`));
       const sent = messageStatus === 'SENT';
       let latest = obstacle;
       const contacted = [...saved.partnersContacted];

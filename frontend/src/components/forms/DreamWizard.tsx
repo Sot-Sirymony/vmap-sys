@@ -20,6 +20,7 @@ import { useFormDraft } from '../../hooks/useFormDraft';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
 import { toFailure, type FormFailure } from '../../utils/formErrors';
+import { useSaveNumber } from '../../hooks/useSaveNumber';
 
 type DreamWizardProps = {
   token: string;
@@ -81,6 +82,8 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
     counts: ({ visionAreaId: _filledIn, ...typed }) => typed,
   });
 
+  const saveNumber = useSaveNumber();
+
   async function handleCreateDream() {
     setSaving(true);
     setError('');
@@ -98,7 +101,7 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
         status: 'ACTIVE',
         moonshot: false,
         scheduleMode: 'BOTTOM_UP',
-      });
+      }, saveNumber.of('dream'));
       forgetDraft();
       setCreatedDream(dream);
       setStep(3);
@@ -135,7 +138,8 @@ export function DreamWizard({ token, visionAreas, initialVisionAreaId, onClose, 
         status: 'NOT_STARTED',
         moonshot: false,
         scheduleMode: 'BOTTOM_UP',
-      });
+      }, saveNumber.of('goal'));
+      saveNumber.renew('goal');
       setAddedGoals((goals) => [...goals, goalTitle.trim()]);
       setGoalTitle('');
     } catch (goalError) {

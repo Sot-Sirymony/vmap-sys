@@ -109,7 +109,7 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     expect(screen.getByRole('textbox', { name: 'New goal title' })).toHaveFocus();
     await userEvent.type(screen.getByRole('textbox', { name: 'New goal title' }), 'Prepare one concept note');
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
-    expect(goalApi.createGoal).toHaveBeenCalledWith('token', expect.objectContaining({ dreamId: 1, title: 'Prepare one concept note' }));
+    expect(goalApi.createGoal).toHaveBeenCalledWith('token', expect.objectContaining({ dreamId: 1, title: 'Prepare one concept note' }), expect.any(String));
     expect(onDataChange).toHaveBeenCalled();
   });
 
@@ -124,7 +124,7 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     await userEvent.click(within(stepTitle.closest('form') as HTMLElement).getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(stepApi.createStep).toHaveBeenCalledWith('token', expect.objectContaining({
       goalId: 10, title: 'Define the research gap', owner: 'Sok Dara', targetDate: '2027-04-01', sequenceNumber: 3,
-    })));
+    }), expect.any(String)));
   });
 
   it('lets a step added in the tree leave the date empty, due with its goal', async () => {
@@ -137,7 +137,7 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     await userEvent.click(within(stepTitle.closest('form') as HTMLElement).getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(stepApi.createStep).toHaveBeenCalledWith('token', expect.objectContaining({
       goalId: 10, title: 'Define the research gap', targetDate: '2027-06-30',
-    })));
+    }), expect.any(String)));
   });
 
   it('uses the dream\'s date when the goal has none, and adds an undated step when neither has one', async () => {
@@ -147,7 +147,7 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     await userEvent.type(stepTitle, 'Define the research gap');
     expect(screen.getByText(/No date chosen: due with the dream on/)).toBeInTheDocument();
     await userEvent.click(within(stepTitle.closest('form') as HTMLElement).getByRole('button', { name: 'Add' }));
-    await waitFor(() => expect(stepApi.createStep).toHaveBeenCalledWith('token', expect.objectContaining({ targetDate: '2028-06-30' })));
+    await waitFor(() => expect(stepApi.createStep).toHaveBeenCalledWith('token', expect.objectContaining({ targetDate: '2028-06-30' }), expect.any(String)));
     first.unmount();
 
     renderTree({ dream: { ...dream, targetDate: undefined }, goals: [{ ...conceptNote, targetDate: undefined }, tools] });
@@ -161,7 +161,7 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     await userEvent.click(add);
     await waitFor(() => expect(stepApi.createStep).toHaveBeenCalledWith('token', expect.objectContaining({
       title: 'Define the research gap', targetDate: undefined,
-    })));
+    }), expect.any(String)));
   });
 
   it('adds a task under a step with owner and due date (BR-5)', async () => {
@@ -174,7 +174,7 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     await userEvent.click(form.getByRole('button', { name: 'Add task' }));
     await waitFor(() => expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({
       stepId: 20, title: 'Save 15 articles', owner: 'Sok Dara', dueDate: '2027-02-01',
-    })));
+    }), expect.any(String)));
   });
 
   it('lets a task added in the tree leave the date empty, due with its step', async () => {
@@ -188,7 +188,7 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     await userEvent.click(form.getByRole('button', { name: 'Add task' }));
     await waitFor(() => expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({
       stepId: 20, title: 'Save 15 articles', dueDate: '2027-03-15',
-    })));
+    }), expect.any(String)));
   });
 
   it('keeps Add task available and asks for a date only when the step, goal and dream have none (V38.17)', async () => {
@@ -207,7 +207,7 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     expect(taskApi.createTask).not.toHaveBeenCalled();
     await userEvent.type(form.getByLabelText('Due date (optional)'), '2027-02-01');
     await userEvent.click(form.getByRole('button', { name: 'Add task' }));
-    await waitFor(() => expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({ dueDate: '2027-02-01' })));
+    await waitFor(() => expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({ dueDate: '2027-02-01' }), expect.any(String)));
   });
 
   it('lets a task in a step with no date take its goal\'s date (V38.17)', async () => {
@@ -220,7 +220,7 @@ describe('VisionMapTree: working the plan in the tree (CLAUDE.md page 4)', () =>
     await userEvent.click(form.getByRole('button', { name: 'Add task' }));
     await waitFor(() => expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({
       stepId: 20, dueDate: conceptNote.targetDate,
-    })));
+    }), expect.any(String)));
   });
 
   it('changes the status of a goal, a step and a task from the row', async () => {

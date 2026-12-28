@@ -2,8 +2,10 @@ package com.visionmapping.controller;
 
 import com.visionmapping.dto.request.FearEntryRequest;
 import com.visionmapping.dto.response.FearEntryResponse;
+import com.visionmapping.entity.enums.SavedKind;
 import com.visionmapping.service.FearEntryService;
 import com.visionmapping.service.support.ArchiveFilter;
+import com.visionmapping.web.SavedOnce;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -48,6 +50,7 @@ public class FearEntryController {
 
     @Operation(summary = "Create a fear entry")
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @SavedOnce(SavedKind.FEAR_ENTRY)
     public ResponseEntity<FearEntryResponse> create(@Valid @RequestBody FearEntryRequest request) {
         FearEntryResponse created = service.createFearEntry(request);
         return ApiResponses.created(created.id(), created);

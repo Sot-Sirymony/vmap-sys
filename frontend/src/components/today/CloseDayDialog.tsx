@@ -21,6 +21,8 @@ import { Loading } from '../common/Loading';
 import { SaveState, type SaveStatus } from '../common/SaveState';
 import { draftDailyReview, type DayRecord } from './todayModel';
 import { personNow } from '../../utils/localDate';
+import { useSaveNumber } from '../../hooks/useSaveNumber';
+import { failureText } from '../../utils/formErrors';
 
 type Answers = ReturnType<typeof draftDailyReview>;
 
@@ -139,6 +141,9 @@ export function CloseDayDialog({ token, date, reviewId, day, onClose, onSaved }:
   const showReflection = !hideWisdom && log !== null;
   const reflectionChanged = showReflection && reflection.applied !== null && !sameReflection(reflection, reflectionFrom(log));
   const tooLong = reflection.whatHappened.length > MAX_WHAT_HAPPENED;
+  const saveNumber = useSaveNumber();
+  // The same moment in every press, so a second one is not a changed form.
+  const [closedAt] = useState(() => nowOn(date));
   const saving = Object.values(status).includes('saving');
   const failed = (Object.keys(status) as Part[]).filter((part) => status[part] === 'error');
 
@@ -146,7 +151,7 @@ export function CloseDayDialog({ token, date, reviewId, day, onClose, onSaved }:
     setStatus((current) => ({ ...current, [part]: next }));
     setErrors((current) => ({ ...current, [part]: message }));
   };
-  const reason = (error: unknown) => (error instanceof Error ? tr(error.message) : tr('Unable to save this.'));
+  const reason = (error: unknown) => failureText(error, tr('Unable to save this.'));
 
   async function saveReview(): Promise<Review | null> {
     if (!answers) return null;
@@ -156,7 +161,7 @@ export function CloseDayDialog({ token, date, reviewId, day, onClose, onSaved }:
       const target = savedReview ?? existing;
       const saved = target
         ? await updateReview(token, target.id, { ...requestFrom(target), ...fields })
-        : await createReview(token, { reviewType: 'DAILY', reviewDate: nowOn(date), ...fields });
+        : await createReview(token, { reviewType: 'DAILY', reviewDate: closedAt, ...fields }, saveNumber.of('review'));
       setSavedReview(saved);
       mark('review', 'saved');
       return saved;
@@ -187,7 +192,8 @@ export function CloseDayDialog({ token, date, reviewId, day, onClose, onSaved }:
     if (!note) return true;
     mark('gratitude', 'saving');
     try {
-      await createGratitudeEntry(token, { category: 'OTHER', description: note });
+      await createGratitudeEntry(token, { category: 'OTHER', description: note }, saveNumber.of('gratitude'));
+      saveNumber.renew('gratitude');
       setGratitude('');
       mark('gratitude', 'saved');
       return true;

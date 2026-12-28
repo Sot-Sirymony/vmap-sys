@@ -289,7 +289,7 @@ describe('TodayPage (V55)', () => {
 
     await waitFor(() => expect(createTask).toHaveBeenCalledWith('token', expect.objectContaining({
       stepId: 2, title: 'Print the payslips', owner: 'Me', priority: 'MEDIUM', dueDate: TODAY, status: 'NOT_STARTED',
-    })));
+    }), expect.any(String)));
     await waitFor(() => expect(saveDailyFocus).toHaveBeenCalledWith('token', TODAY, [{ kind: 'TASK', id: 99 }]));
   });
 

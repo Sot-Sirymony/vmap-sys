@@ -22,6 +22,8 @@ import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { ICON_SIZE } from '../../design/sizes';
 import { toFailure, type FormFailure } from '../../utils/formErrors';
+import { useSaveNumber } from '../../hooks/useSaveNumber';
+import { StillSaving } from '../common/StillSaving';
 
 /** FR-55-09: the five most recently used steps come first. */
 const RECENT = 5;
@@ -57,6 +59,7 @@ export function AddToTodayDialog({ token, today, owner, todayStepIds, canFocus, 
   const [error, setError] = useState<FormFailure | string>('');
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
+  const saveNumber = useSaveNumber();
 
   useEffect(() => {
     listSteps(token)
@@ -96,12 +99,14 @@ export function AddToTodayDialog({ token, today, owner, todayStepIds, canFocus, 
       status: 'NOT_STARTED',
       progressPercent: 0,
       estimatedHours: hoursValue,
-    })
+    }, saveNumber.of())
       .then((task) => onAdded(task, focus && canFocus))
       .then(onClose)
-      .catch((saveError: unknown) => setError(saveError instanceof Error ? tr(saveError.message) : tr('Unable to save this.')))
+      .catch((saveError: unknown) => setError(toFailure(saveError, tr('Unable to save this.'))))
       .finally(() => setSaving(false));
   };
+
+  const again = typeof error === 'object' && error.slow;
 
   const stepPicker = (
     <Autocomplete
@@ -139,9 +144,10 @@ export function AddToTodayDialog({ token, today, owner, todayStepIds, canFocus, 
       />
       <Typography variant="caption" color="text.secondary">{tr('Due today · owner: me · priority Medium')}</Typography>
       <FormError failure={error} />
-      <Stack className="dialog-actions" direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+      <Stack className="dialog-actions" direction="row" spacing={1} sx={{ justifyContent: 'flex-end', alignItems: 'center' }}>
+        <StillSaving running={saving} />
         <Button variant="secondary" onClick={onClose}>{tr('Cancel')}</Button>
-        <Button type="submit" disabled={saving}>{tr('Add')}</Button>
+        <Button type="submit" disabled={saving}>{again ? tr('Try again') : tr('Add')}</Button>
       </Stack>
     </Stack>
   );

@@ -145,7 +145,7 @@ describe('ReviewsHistoryPage (CLAUDE.md page 10, V81 FR-81-24)', { timeout: 3000
 
     await waitFor(() => expect(reviewApi.createReview).toHaveBeenCalledWith('token', expect.objectContaining({
       reviewType: 'DAILY', summary: 'Finished the outline', nextActions: 'Write the methods', gratitudeNote: 'My supervisor',
-    })));
+    }), expect.any(String)));
     expect(vi.mocked(reviewApi.createReview).mock.calls[0][1]).not.toHaveProperty('diligenceClearVision');
   });
 
@@ -289,6 +289,6 @@ describe('ReviewsHistoryPage (CLAUDE.md page 10, V81 FR-81-24)', { timeout: 3000
     await userEvent.click(within(dialog).getByRole('button', { name: 'Finish review' }));
     await waitFor(() => expect(reviewApi.createReview).toHaveBeenCalledWith('token', expect.objectContaining({
       reviewType: 'MONTHLY', draft: false, relatedDreamId: 2, relatedVisionAreaId: 2,
-    })));
+    }), expect.any(String)));
   });
 });

@@ -6,6 +6,8 @@ import { Button } from '../../common/Button';
 import { Input } from '../../common/Input';
 import { parseList } from './treeModel';
 import { ICON_SIZE } from '../../../design/sizes';
+import { useSaveNumber } from '../../../hooks/useSaveNumber';
+import { failureText } from '../../../utils/formErrors';
 
 export type AddKind = 'goal' | 'step' | 'task';
 
@@ -60,7 +62,7 @@ type AddRowProps = {
   /** Where an undated child takes its date from; null when nothing above has one. */
   fallback: DateFallback | null;
   /** Creates one child; `offset` counts the children already added in this batch. */
-  onCreate: (title: string, owner: string, date: string | undefined, offset: number) => Promise<void>;
+  onCreate: (title: string, owner: string, date: string | undefined, offset: number, saveNumber: string) => Promise<void>;
   /** Reloads the plan once a batch is in. */
   onDone: () => Promise<void>;
   /** `escape` is true when the person pressed Esc; focus then goes back to the parent row. */
@@ -82,6 +84,7 @@ export function PlanAddRow({ kind, defaultOwner, fallback, onCreate, onDone, onC
   const [pending, setPending] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const saveNumber = useSaveNumber();
   const titleRef = useRef<HTMLInputElement | null>(null);
   const formRef = useRef<HTMLDivElement | null>(null);
   const hasOwner = kind !== 'goal';
@@ -109,15 +112,17 @@ export function PlanAddRow({ kind, defaultOwner, fallback, onCreate, onDone, onC
     let done = 0;
     try {
       for (const item of titles) {
-        await onCreate(item, owner.trim(), effectiveDate || undefined, done);
+        // V118: one line of a pasted list keeps its number by its words, because the list gets shorter.
+        await onCreate(item, owner.trim(), effectiveDate || undefined, done, saveNumber.of(titles.length > 1 || pending ? item : ''));
         done += 1;
       }
+      saveNumber.renew();
       setTitle('');
       setDate('');
       setPending(null);
       if (hasOwner) onOwnerUsed(owner.trim());
     } catch (saveError) {
-      const reason = saveError instanceof Error && saveError.message ? saveError.message : tr(text.failed);
+      const reason = failureText(saveError, tr(text.failed));
       setError(titles.length > 1 ? tr('Added {done} of {total}. {reason}', { done, total: titles.length, reason }) : reason);
       setPending(titles.length > 1 ? titles.slice(done) : null);
     } finally {

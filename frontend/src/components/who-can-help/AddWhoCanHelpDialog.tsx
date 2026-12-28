@@ -13,6 +13,7 @@ import { useFormDraft } from '../../hooks/useFormDraft';
 import { tr } from '../../i18n/translate';
 import type { Partner } from '../../types/vision';
 import { toFailure, type FormFailure } from '../../utils/formErrors';
+import { useSaveNumber } from '../../hooks/useSaveNumber';
 
 export type WhoKind = 'PERSON' | 'RESOURCE';
 
@@ -37,6 +38,7 @@ export function AddWhoCanHelpDialog({ token, initialKind, onClose, onAdded, onOp
   const [kind, setKind] = useState<WhoKind>(initialKind);
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
+  const saveNumber = useSaveNumber();
   const [error, setError] = useState<FormFailure | string>('');
   const [existing, setExisting] = useState<Partner | null>(null);
 
@@ -68,7 +70,7 @@ export function AddWhoCanHelpDialog({ token, initialKind, onClose, onAdded, onOp
           : tr('{name} is already one of your people.', { name: match.name }));
         return;
       }
-      const added = await createPartner(token, { name: trimmed, supportType: 'OTHER', status: 'TO_CONTACT' });
+      const added = await createPartner(token, { name: trimmed, supportType: 'OTHER', status: 'TO_CONTACT' }, saveNumber.of());
       forgetDraft();
       onAdded(added);
     } catch (addError) {

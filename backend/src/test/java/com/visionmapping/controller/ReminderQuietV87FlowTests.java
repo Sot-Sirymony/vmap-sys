@@ -49,7 +49,7 @@ class ReminderQuietV87FlowTests extends ReminderFlowSupport {
         assertThat(subjects.keySet()).containsExactly(1, 2, 3, 7, 14);
         assertThat(subjects.get(3)).containsExactly("One small step today");
         for (int day : List.of(3, 7, 14)) {
-            assertThat(texts.get(day)).contains("Call the bank", "Catch up: https://vms.example/today?catchup=1", "Turn off these reminders: ")
+            assertThat(texts.get(day)).contains("Call the bank", "Catch up: https://vms.example/today?catchup=1", "Fewer or no reminders: ")
                     .doesNotContainIgnoringCase("late").doesNotContain("Done: ", "overdue", "missed");
         }
         assertThat(texts.get(7)).doesNotContain("We will stop writing");

@@ -66,7 +66,7 @@ describe('useTimelineActions', () => {
     const dialog = within(screen.getByRole('dialog'));
     await userEvent.type(dialog.getByRole('textbox', { name: 'Title' }), 'Learn AI tools');
     await userEvent.click(dialog.getByRole('button', { name: 'Add a goal' }));
-    expect(goalApi.createGoal).toHaveBeenCalledWith('token', expect.objectContaining({ dreamId: 1, title: 'Learn AI tools', status: 'NOT_STARTED' }));
+    expect(goalApi.createGoal).toHaveBeenCalledWith('token', expect.objectContaining({ dreamId: 1, title: 'Learn AI tools', status: 'NOT_STARTED' }), expect.any(String));
     expect(onChanged).toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
@@ -83,7 +83,7 @@ describe('useTimelineActions', () => {
     await userEvent.click(submit);
     expect(stepApi.createStep).toHaveBeenCalledWith('token', expect.objectContaining({
       goalId: 10, title: 'Define the gap', owner: 'Test Participant', sequenceNumber: 5, targetDate: '2027-01-15',
-    }));
+    }), expect.any(String));
   });
 
   it('adds a task with owner and due date, and shows a refusal from the server', async () => {
@@ -94,7 +94,7 @@ describe('useTimelineActions', () => {
     await userEvent.type(dialog.getByRole('textbox', { name: 'Title' }), 'Search PubMed');
     await userEvent.type(dialog.getByLabelText(/^Due Date/), '2026-12-10');
     await userEvent.click(dialog.getByRole('button', { name: 'Add a task' }));
-    expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({ stepId: 20, title: 'Search PubMed', owner: 'Test Participant', dueDate: '2026-12-10' }));
+    expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({ stepId: 20, title: 'Search PubMed', owner: 'Test Participant', dueDate: '2026-12-10' }), expect.any(String));
     expect(await dialog.findByText('Due date is after the step target date.')).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
@@ -105,7 +105,7 @@ describe('useTimelineActions', () => {
     let dialog = within(screen.getByRole('dialog'));
     await userEvent.type(dialog.getByRole('textbox', { name: 'Title' }), 'Define the gap');
     await userEvent.click(dialog.getByRole('button', { name: 'Add a step' }));
-    expect(stepApi.createStep).toHaveBeenCalledWith('token', expect.objectContaining({ title: 'Define the gap', targetDate: undefined }));
+    expect(stepApi.createStep).toHaveBeenCalledWith('token', expect.objectContaining({ title: 'Define the gap', targetDate: undefined }), expect.any(String));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     await userEvent.click(screen.getByRole('button', { name: 'add to step' }));
@@ -113,7 +113,7 @@ describe('useTimelineActions', () => {
     await userEvent.type(dialog.getByRole('textbox', { name: 'Title' }), 'Search PubMed');
     expect(dialog.getByText(/No date chosen: due with the step on/)).toBeInTheDocument();
     await userEvent.click(dialog.getByRole('button', { name: 'Add a task' }));
-    expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({ stepId: 20, dueDate: steps[0].targetDate }));
+    expect(taskApi.createTask).toHaveBeenCalledWith('token', expect.objectContaining({ stepId: 20, dueDate: steps[0].targetDate }), expect.any(String));
   });
 
   it('asks for a task due date only when its step, goal and dream have none (V38.17)', async () => {

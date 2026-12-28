@@ -81,6 +81,11 @@ public class ReminderQuiet {
         if (user.getLastTodayVisitAt() != null && user.getLastTodayVisitAt().isAfter(last)) {
             last = user.getLastTodayVisitAt();
         }
+        if (user.getRemindersPausedUntil() != null && !user.getRemindersPausedUntil().isAfter(today)) {
+            // V118 (FR-118-28): a pause the person chose is no quiet spell, so every kind comes again after it.
+            Instant pauseEnd = user.getRemindersPausedUntil().atStartOfDay(zone(user)).toInstant();
+            last = pauseEnd.isAfter(last) ? pauseEnd : last;
+        }
         return ChronoUnit.DAYS.between(LocalDate.ofInstant(last, zone(user)), today);
     }
 

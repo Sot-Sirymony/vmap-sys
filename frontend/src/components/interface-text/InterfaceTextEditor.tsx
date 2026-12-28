@@ -13,6 +13,7 @@ import { WhenAiOn } from '../ai/WhenAiOn';
 import { Button } from '../common/Button';
 import { SaveKind } from '../common/SaveKind';
 import { defaultText, placeholderFaults, placeholdersOf, type InterfaceTextLine } from './interfaceTexts';
+import { failureText } from '../../utils/formErrors';
 
 type Props = {
   token: string;
@@ -45,7 +46,7 @@ export function InterfaceTextEditor({ token, language, line, onChanged, onSaved,
     try {
       done(await action());
     } catch (caught) {
-      setError(caught instanceof Error ? tr(caught.message) : failed);
+      setError(failureText(caught, failed));
     } finally {
       setBusy(false);
     }

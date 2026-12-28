@@ -83,7 +83,7 @@ describe('the words of Search (V117)', () => {
     const inFrame = app.slice(app.indexOf('<Route element={<AppFrame />}>'));
     const addresses = [...inFrame.matchAll(/path="(\/[^"]*)"/g)].map((match) => match[1]).filter((path) => !path.includes(':'));
     // Another address of a page that is listed, or the start of something in the group Create.
-    const SAME = { '/dashboard': '/', '/partners': '/who-can-help', '/helpers': '/who-can-help', '/reviews': '/reviews?type=WEEKLY',
+    const SAME = { '/reports': '/vision-map/reports', '/dashboard': '/', '/partners': '/who-can-help', '/helpers': '/who-can-help', '/reviews': '/reviews?type=WEEKLY',
       '/plan/new': '/build-my-plan' } as Record<string, string>;
     const words = { ...PAGE_WORDS, ...Object.fromEntries([...OTHER_PAGES, ...CREATE_WORDS].map((page) => [page.to, page])) };
     expect(addresses.length).toBeGreaterThan(50);

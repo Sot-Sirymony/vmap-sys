@@ -44,9 +44,9 @@ describe('AccountSettingsPage', () => {
     vi.mocked(updateReminderSettings).mockResolvedValue({ enabled: true, timeZone: 'UTC', emailConfigured: true, sendHour: 8, reminderEmail: null, sendsTo: LOGIN });
     render(<AccountSettingsPage />);
 
-    await userEvent.click(await screen.findByRole('switch', { name: 'Morning: due work, your focus and reviews' }));
+    await userEvent.click(await screen.findByRole('switch', { name: 'Due work, your focus and reviews' }));
 
-    await waitFor(() => expect(updateReminderSettings).toHaveBeenCalledWith('token', true, '', undefined, { account: undefined, confirm: undefined }));
+    await waitFor(() => expect(updateReminderSettings).toHaveBeenCalledWith('token', true, '', {}, { account: undefined, confirm: undefined }));
   });
 
   it('saves a weekly report reminder on a chosen weekday, then a monthly one (V19 RM-FR-49)', async () => {
@@ -61,7 +61,7 @@ describe('AccountSettingsPage', () => {
     await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Remind me to prepare a report' }), 'WEEKLY');
     await waitFor(() => expect(updateReminderSettings).toHaveBeenCalledWith('token', false, '',
       { reportReminder: 'WEEKLY', reportReminderDay: 5 }, { account: undefined, confirm: undefined }));
-    expect(await screen.findByText('Report reminder saved.')).toBeInTheDocument();
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Weekday' }), 'Monday');
     await waitFor(() => expect(updateReminderSettings).toHaveBeenLastCalledWith('token', false, '',
       { reportReminder: 'WEEKLY', reportReminderDay: 1 }, { account: undefined, confirm: undefined }));
@@ -82,7 +82,7 @@ describe('AccountSettingsPage', () => {
     await userEvent.click(toggle);
     await waitFor(() => expect(updateReminderSettings).toHaveBeenCalledWith('token', true, '',
       { streamlineNudges: false }, { account: undefined, confirm: undefined }));
-    expect(await screen.findByText('Streamline suggestion setting saved.')).toBeInTheDocument();
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
   });
 
   it('saves a separate reminder address, then sends a test email to it', async () => {
@@ -192,15 +192,15 @@ describe('AccountSettingsPage', () => {
     render(<AccountSettingsPage />);
 
     expect(await screen.findByText(/^It is \d\d:\d\d there now\. Your days and reminders follow this time\.$/)).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'When' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('switch', { name: 'Morning: read, capture and plan in the Daily Log' }));
+    expect(screen.getByRole('region', { name: 'Morning message' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('switch', { name: 'Read, capture and plan in the Daily Log' }));
 
     await waitFor(() => expect(updateReminderSettings).toHaveBeenCalledWith('token', true, '', { morning: true },
       { account: undefined, confirm: undefined }));
-    expect(screen.getByRole('switch', { name: 'Evening: reflect on the day' })).not.toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Reflect on the day and close it' })).not.toBeChecked();
     expect(screen.getByRole('combobox', { name: 'Evening time' })).toHaveValue('19');
 
-    // V67 (GW-FR-13) and V87 (FR-87-30): the hours are together under When, 00:00 to 23:00.
+    // V67 (GW-FR-13) and V87 (FR-87-30): 00:00 to 23:00. V118 (FR-118-23): each hour beside its message.
     const hour = await screen.findByRole('combobox', { name: 'Morning time' });
     expect(hour).toHaveValue('8');
     expect(within(hour).getAllByRole('option')).toHaveLength(24);

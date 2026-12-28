@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -31,14 +32,16 @@ public record ReminderSettingsRequest(
         Boolean planWeek,
         // V87 (FR-87-20, FR-87-21): where reminders go, and whether a notification may show a title; left out keeps them.
         @Pattern(regexp = "EMAIL|DEVICE|BOTH") String place,
-        Boolean showTitles) {
+        Boolean showTitles,
+        // V118 (FR-118-28): the day the reminders start again, at most 31 days ahead; today or earlier ends a pause; left out keeps it.
+        @Nullable LocalDate pausedUntil) {
 
     /** The settings before V68, with the plan-your-week reminder left as it was. */
     public ReminderSettingsRequest(boolean enabled, String timeZone, String reminderEmail, String reportReminder,
             Integer reportReminderDay, Boolean streamlineNudges, Boolean morning, Boolean evening, Boolean weeklyReview,
             Integer morningHour, Integer eveningHour) {
         this(enabled, timeZone, reminderEmail, reportReminder, reportReminderDay, streamlineNudges, morning, evening,
-                weeklyReview, morningHour, eveningHour, null, null, null);
+                weeklyReview, morningHour, eveningHour, null, null, null, null);
     }
 
     /** The settings before V19, with the report reminder left as it was. */

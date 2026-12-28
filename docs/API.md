@@ -2563,6 +2563,27 @@ the item at the end of the new parent instead of keeping its old `sortOrder`. `P
 - `POST /api/v1/communication-messages/{id}/sent` and `POST /api/v1/obstacles/{id}/ask-for-help` default to a follow-up
   in 7 days; `noFollowUp: true` sends without one.
 
+## Saving once, and what became of a reminder (V118)
+
+**`Idempotency-Key`.** The creates of vision areas, dreams, goals, steps, tasks, obstacles, helpers, partners, messages,
+reviews, progress notes, habits, gratitude entries and journal (fear) entries read this optional header. Use a new random
+value for each save and the same value when you send that save again. A repeated number creates nothing and answers with the
+first record as it is now. A second request that comes while the first is worked on waits for it. A refused request frees the
+number. Numbers belong to one person and are forgotten after 24 hours.
+
+| Answer header | Meaning |
+|---|---|
+| `Idempotency-Saved-At` | The record was made by an earlier request, at this time |
+| `Idempotency-Changed` | `true` when the body differs from the first one; the later changes are not saved |
+
+| Call | What is new |
+|---|---|
+| `GET`, `PUT /api/account/reminders` | `last`: `result` (`SENT`, `FAILED`, `NOTHING_TO_SAY`, `RESTING`), `at`, `places` (`EMAIL`, `PUSH`), `reasons`, `startsAgainOn`. `pausedUntil`: the day they start again, at most 31 days ahead; today or earlier ends the pause |
+| `GET /api/reminders/devices` | `notArriving`; each device has `stoppedAt`. Stopped devices are removed after 30 days |
+| `POST /api/reminders/devices` | Optional `replaces`: the id of the earlier entry of this browser |
+| `POST /api/public/reminder-links/{token}?choice=` | For "Fewer or no reminders": `KIND`, `PAUSE` or `ALL` (default). The answer has `kind`, `choice` and `pausedUntil`. `/undo` takes it back for 10 minutes |
+| `GET /api/admin/growth-metrics` | Each reminder week has `less` and `paused` |
+
 ## Module content: version and the text from before (V119)
 
 `GET /api/v1/admin/modules?language=` and `PUT /api/v1/admin/modules/{number}/content/{language}` also answer:

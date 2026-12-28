@@ -116,7 +116,7 @@ describe('GuidedMonthlyReview (V81 phase 4)', { timeout: 30000 }, () => {
       dreamDecisions: [{ dreamId: 1, decision: 'KEEP', note: 'Still the one' }, { dreamId: 2, decision: 'PAUSE', note: undefined }],
       blockedTasks: 'Gap: Statistics (Become a researcher)\nObstacle with no helper: No access to the data\nA statistician',
       nextActions: 'Streamline: G-007 Publish the paper',
-    })));
+    }), expect.any(String)));
     // The Streamline review is offered once the review is saved.
     expect(await within(dialog).findByRole('heading', { name: 'Review finished' })).toBeInTheDocument();
     expect(onSaved).not.toHaveBeenCalled();

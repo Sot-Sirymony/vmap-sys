@@ -2,8 +2,10 @@ package com.visionmapping.controller;
 
 import com.visionmapping.dto.request.ReviewRequest;
 import com.visionmapping.dto.response.ReviewResponse;
+import com.visionmapping.entity.enums.SavedKind;
 import com.visionmapping.service.ReviewService;
 import com.visionmapping.service.support.ArchiveFilter;
+import com.visionmapping.web.SavedOnce;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -60,6 +62,7 @@ public class ReviewController {
 
     @Operation(summary = "Create a review")
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @SavedOnce(SavedKind.REVIEW)
     public ResponseEntity<ReviewResponse> create(@Valid @RequestBody ReviewRequest request) {
         ReviewResponse created = service.createReview(request);
         return ApiResponses.created(created.id(), created);

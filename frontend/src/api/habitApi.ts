@@ -1,12 +1,9 @@
 import { apiClient } from './apiClient';
+import { createOnce } from './createOnce';
 import type { Habit } from '../types/vision';
 
-export function createHabit(token: string, date: string, name: string) {
-  return apiClient<Habit>(`/habits?date=${date}`, {
-    method: 'POST',
-    token,
-    body: JSON.stringify({ name }),
-  });
+export function createHabit(token: string, date: string, name: string, saveNumber?: string) {
+  return createOnce<Habit>(`/habits?date=${date}`, token, { name }, saveNumber);
 }
 
 export function setHabitChecked(token: string, id: number, date: string, checked: boolean) {

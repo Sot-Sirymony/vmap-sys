@@ -53,7 +53,7 @@ import { DailyLogTodayCard } from '../components/growth/DailyLogTodayCard';
 import { TodayHero } from '../components/today/TodayHero';
 import { TodayRow } from '../components/today/TodayRow';
 import {
-  addDaysIso, catchUpItems, dayCounts, dayText, EVENING_HOUR, hiddenNotices, hideNotice, hidePlanInvite, itemKey, loadOf,
+  addDaysIso, catchUpItems, dayCounts, dayText, EVENING_HOUR, hiddenNotices, hideNotArriving, hideNotice, hidePlanInvite, itemKey, loadOf, NOT_ARRIVING, notArrivingHidden,
   offerCatchUp, planInviteHidden,
   comingUpLabel, type DayGroupName, whyLine } from '../components/today/todayModel';
 import { TimeZoneNotice } from '../components/today/TimeZoneNotice';
@@ -258,8 +258,13 @@ export function TodayPage() {
     if (lateItems.length > 0) setCatchingUp(lateItems);
   }, [catchUpAsked, plan, lateItems]);
   const [nowhere, setNowhere] = useState(false);
+  // V118 (FR-118-21): said at most once a week.
+  const [notArriving, setNotArriving] = useState(false);
   useEffect(() => {
-    if (token) getReminderDevices(token).then((answer) => setNowhere(answer.nowhere)).catch(() => undefined);
+    if (token) getReminderDevices(token).then((answer) => {
+      setNowhere(answer.nowhere);
+      setNotArriving(Boolean(answer.notArriving) && !notArrivingHidden());
+    }).catch(() => undefined);
   }, [token]);
   const catchUpOffered = Boolean(plan) && offerCatchUp(lateItems.length, plan?.daysSinceActivity) && !hidden.includes('catchup');
 
@@ -279,7 +284,12 @@ export function TodayPage() {
         hideLabel: tr('Not now'),
       });
     }
-    if (nowhere) {
+    if (notArriving) {
+      all.push({
+        id: NOT_ARRIVING, text: tr('Your reminders do not arrive'), actionLabel: tr('See why'),
+        onAction: () => navigate('/settings/account#reminders'), hideLabel: tr('Not now'),
+      });
+    } else if (nowhere) {
       // V87 (FR-87-23): the last device is gone and email is off.
       all.push({ id: 'nowhere', text: tr('Reminders have nowhere to go. Choose where to get them.'), actionLabel: tr('Choose'), onAction: () => navigate('/settings/account#reminders') });
     }
@@ -308,7 +318,7 @@ export function TodayPage() {
       });
     }
     return all.filter((notice) => notice.keep || !hidden.includes(notice.id));
-  }, [plan, unreadComments, slipping, hidden, navigate, lateItems, nowhere, firstPlanShown, alerts]);
+  }, [plan, unreadComments, slipping, hidden, navigate, lateItems, nowhere, notArriving, firstPlanShown, alerts]);
 
   const openItem = useCallback((item: Pick<DailyPlanItem, 'kind' | 'id'>) => {
     drawer.open(item.kind === 'STEP' ? 'step' : 'task', item.id);
@@ -408,7 +418,10 @@ export function TodayPage() {
   const openDay = panel && typeof panel === 'object' ? panel.day : null;
   const reminders = plan && token ? (
     <>
-      <NoticesBlock notices={notices} onHide={(id) => setHidden(hideNotice(date, id))} />
+      <NoticesBlock notices={notices} onHide={(id) => {
+        if (id === NOT_ARRIVING) hideNotArriving();
+        setHidden(hideNotice(date, id));
+      }} />
       <DailyLogTodayCard token={token} visible={shows('DAILY_LOG') && !isNew} onShown={setDailyLogShown} />
     </>
   ) : null;

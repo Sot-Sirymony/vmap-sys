@@ -1,7 +1,4 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { CircleAlert, TriangleAlert, X } from 'lucide-react';
-import { tr } from '../i18n/translate';
-import { ICON_SIZE } from '../design/sizes';
 
 /**
  * BRD 41 §5.3 — banners: full-width notices pinned to the top of the page for
@@ -10,7 +7,7 @@ import { ICON_SIZE } from '../design/sizes';
  */
 export type Banner = {
   id: string;
-  tone: 'warning' | 'error';
+  tone: 'warning' | 'error' | 'success';
   message: string;
   action?: { label: string; onClick: () => void };
   /** Whether the person may close it. Offline, for example, closes itself. */
@@ -35,27 +32,4 @@ export function BannerProvider({ children }: { children: ReactNode }) {
 
 export function useBanner() {
   return useContext(BannerContext);
-}
-
-/** The banner itself, rendered once at the top of the app layout. */
-export function SystemBanner() {
-  const { banner, clearBanner } = useBanner();
-  if (!banner) {
-    return null;
-  }
-  const Icon = banner.tone === 'error' ? CircleAlert : TriangleAlert;
-  return (
-    <div className={`system-banner system-banner--${banner.tone}`} role={banner.tone === 'error' ? 'alert' : 'status'}>
-      <Icon size={ICON_SIZE.control} aria-hidden />
-      <span className="system-banner-message">{banner.message}</span>
-      {banner.action && (
-        <button type="button" className="system-banner-action" onClick={banner.action.onClick}>{banner.action.label}</button>
-      )}
-      {banner.dismissible !== false && (
-        <button type="button" className="system-banner-close" aria-label={tr('Dismiss')} onClick={() => clearBanner(banner.id)}>
-          <X size={ICON_SIZE.inline} aria-hidden />
-        </button>
-      )}
-    </div>
-  );
 }

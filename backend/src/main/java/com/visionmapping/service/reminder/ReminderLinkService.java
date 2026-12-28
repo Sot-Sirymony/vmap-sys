@@ -5,6 +5,7 @@ import com.visionmapping.dto.response.ReminderLinkResponse.State;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.ReminderLink;
 import com.visionmapping.entity.enums.ReminderAction;
+import com.visionmapping.entity.enums.ReminderChoice;
 import com.visionmapping.entity.enums.UserStatus;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.exception.BusinessRuleException;
@@ -43,7 +44,8 @@ public class ReminderLinkService {
         return link == null ? unknown() : look(link).answer();
     }
 
-    public ReminderLinkResponse press(String token, String clientIp) {
+    /** choice counts only for "Fewer or no reminders" (V118); a link from before V118 is pressed without one and turns off all. */
+    public ReminderLinkResponse press(String token, ReminderChoice choice, String clientIp) {
         ReminderLink link = find(token, clientIp).orElse(null);
         if (link == null) {
             return unknown();
@@ -53,7 +55,7 @@ public class ReminderLinkService {
             return look.answer();
         }
         try {
-            if (!actions.press(link.getId())) {
+            if (!actions.press(link.getId(), choice)) {
                 return ReminderLinkResponse.of(State.USED, language(link));
             }
         } catch (BusinessRuleException refused) {
@@ -61,7 +63,8 @@ public class ReminderLinkService {
         }
         boolean past = link.getAction() == ReminderAction.MOVE && look.target() != null && look.target().stepDay() != null
                 && LocalDate.now(clock.withZone(ReminderLinkActions.zone(link.getUser()))).plusDays(1).isAfter(look.target().stepDay());
-        return answer(link, look.target(), State.DONE, null, past);
+        // Read again: the press noted what was chosen.
+        return answer(links.findByHash(link.getTokenHash()).orElseThrow(), look.target(), State.DONE, null, past);
     }
 
     /** FR-87-13: for at most ten minutes after the press, and only while nothing newer would be lost. */
@@ -82,7 +85,7 @@ public class ReminderLinkService {
     /** FR-87-10 and RFC 8058: the mail program's own unsubscribe button. Pressing it twice is fine. */
     public void unsubscribe(String token, String clientIp) {
         find(token, clientIp).filter(link -> link.getAction() == ReminderAction.TURN_OFF && look(link).answer().state() == State.READY)
-                .ifPresent(link -> actions.press(link.getId()));
+                .ifPresent(link -> actions.press(link.getId(), ReminderChoice.ALL));
     }
 
     /** Where a person who opens the unsubscribe address in a browser goes: the page with the button. */
@@ -121,7 +124,20 @@ public class ReminderLinkService {
 
     private ReminderLinkResponse answer(ReminderLink link, @Nullable Target target, State state, @Nullable String reason, boolean past) {
         return new ReminderLinkResponse(state, link.getAction().name(), target == null ? null : target.title(), reason,
-                target == null ? null : target.openPath(), past, state == State.DONE, language(link));
+                target == null ? null : target.openPath(), past, state == State.DONE, language(link),
+                kindToOffer(link, state), link.getChoice() == null ? null : link.getChoice().name(),
+                link.getChoice() == ReminderChoice.PAUSE ? link.getUser().getRemindersPausedUntil() : null);
+    }
+
+    /** V118: the kind this link can turn off, while that kind is on; after the press, the kind it turned off. */
+    @Nullable
+    private static String kindToOffer(ReminderLink link, State state) {
+        if (link.getMessageKind() == null) {
+            return null;
+        }
+        ReminderSwitches switches = ReminderSwitches.of(link.getUser());
+        boolean on = !switches.equals(switches.without(link.getMessageKind()));
+        return on || state != State.READY ? link.getMessageKind().name() : null;
     }
 
     private Optional<ReminderLink> find(String token, String clientIp) {

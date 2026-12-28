@@ -49,7 +49,7 @@ describe('DreamWizard (CLAUDE.md page 3: the coaching questions)', () => {
     expect(createDream).toHaveBeenCalledWith('token', expect.objectContaining({
       visionAreaId: 2, title: 'Run a marathon', whyImportant: 'Feel strong at 40', successDefinition: 'Finish in under 5 hours',
       dreamType: 'SHORT_TERM', priority: 'CRITICAL', targetDate: '2027-10-10', status: 'ACTIVE',
-    }));
+    }), expect.any(String));
     expect(await screen.findByText('Run a marathon')).toBeInTheDocument();
     expect(screen.getByText(/is on the map/)).toBeInTheDocument();
   });
@@ -91,7 +91,7 @@ describe('DreamWizard (CLAUDE.md page 3: the coaching questions)', () => {
     expect(screen.getByRole('button', { name: 'Add goal' })).toBeDisabled();
     await userEvent.type(goal, 'Finish the first draft');
     await userEvent.click(screen.getByRole('button', { name: 'Add goal' }));
-    expect(createGoal).toHaveBeenCalledWith('token', expect.objectContaining({ dreamId: 9, title: 'Finish the first draft', status: 'NOT_STARTED' }));
+    expect(createGoal).toHaveBeenCalledWith('token', expect.objectContaining({ dreamId: 9, title: 'Finish the first draft', status: 'NOT_STARTED' }), expect.any(String));
     expect(await screen.findByText('Finish the first draft')).toBeInTheDocument();
     expect(goal).toHaveValue('');
 
@@ -137,7 +137,7 @@ describe('VisionAreaWizard', () => {
 
     await userEvent.type(screen.getByLabelText(/What does this area look like when it's going well/), 'Energy for my family');
     await userEvent.click(screen.getByRole('button', { name: 'Create vision area' }));
-    expect(createVisionArea).toHaveBeenCalledWith('token', expect.objectContaining({ name: 'Health', priority: 'MEDIUM', visionStatement: 'Energy for my family' }));
+    expect(createVisionArea).toHaveBeenCalledWith('token', expect.objectContaining({ name: 'Health', priority: 'MEDIUM', visionStatement: 'Energy for my family' }), expect.any(String));
     expect(await screen.findByPlaceholderText('e.g. Become a confident public speaker')).toBeInTheDocument();
   });
 
@@ -153,7 +153,7 @@ describe('VisionAreaWizard', () => {
     const dream = await screen.findByPlaceholderText('e.g. Become a confident public speaker');
     await userEvent.type(dream, 'Run a marathon');
     await userEvent.click(screen.getByRole('button', { name: 'Add dream' }));
-    expect(createDream).toHaveBeenCalledWith('token', expect.objectContaining({ visionAreaId: 4, title: 'Run a marathon' }));
+    expect(createDream).toHaveBeenCalledWith('token', expect.objectContaining({ visionAreaId: 4, title: 'Run a marathon' }), expect.any(String));
     expect(await screen.findByText('Run a marathon')).toBeInTheDocument();
 
     await userEvent.type(dream, 'x');

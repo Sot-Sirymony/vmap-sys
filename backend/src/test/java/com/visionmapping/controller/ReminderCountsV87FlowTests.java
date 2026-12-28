@@ -71,9 +71,9 @@ class ReminderCountsV87FlowTests extends ReminderFlowSupport {
         openToday();
         assertThat(sendColumn("returned_at")).isNotNull();
 
-        press(link(text, "Turn off these reminders"));
+        press(link(text, "Fewer or no reminders"));
         assertThat(turnedOff()).isEqualTo(1);
-        mockMvc.perform(post("/api/v1/public/reminder-links/" + link(text, "Turn off these reminders") + "/undo")).andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/public/reminder-links/" + link(text, "Fewer or no reminders") + "/undo")).andExpect(status().isOk());
         assertThat(turnedOff()).isZero();
         remindersOn(token, Map.of("enabled", false));
         remindersOn(token, Map.of("enabled", false));

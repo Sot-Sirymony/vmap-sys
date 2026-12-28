@@ -85,7 +85,7 @@ describe('DreamCoachStartPage (V31 v1 step 1)', () => {
       name: 'Career', visionStatement: 'My research changes how clinics use data.' }));
     expect(createDream).toHaveBeenCalledWith('token', expect.objectContaining({
       visionAreaId: 3, title: 'Become an AI-assisted researcher', description: 'Get better at research with AI', whyImportant: 'Better care',
-      successDefinition: 'My mentor accepts my concept note', targetDate: '2027-06-30', status: 'IDEA', priority: 'MEDIUM' }));
+      successDefinition: 'My mentor accepts my concept note', targetDate: '2027-06-30', status: 'IDEA', priority: 'MEDIUM' }), expect.any(String));
   });
 
   it('works without AI: a starter area, the details filled in by hand, and the new area saved first', async () => {
@@ -111,8 +111,8 @@ describe('DreamCoachStartPage (V31 v1 step 1)', () => {
     await userEvent.click(save);
 
     expect(await screen.findByText(/Builder \/dreams\/9\/build/)).toBeInTheDocument();
-    expect(createVisionArea).toHaveBeenCalledWith('token', { name: 'Health', visionStatement: undefined, priority: 'MEDIUM', status: 'ACTIVE' });
-    expect(createDream).toHaveBeenCalledWith('token', expect.objectContaining({ visionAreaId: 7, title: 'Run a half marathon', status: 'IDEA' }));
+    expect(createVisionArea).toHaveBeenCalledWith('token', { name: 'Health', visionStatement: undefined, priority: 'MEDIUM', status: 'ACTIVE' }, expect.any(String));
+    expect(createDream).toHaveBeenCalledWith('token', expect.objectContaining({ visionAreaId: 7, title: 'Run a half marathon', status: 'IDEA' }), expect.any(String));
   });
 
   it('keeps the area made by a failed attempt, so trying again makes no second one', async () => {

@@ -12,6 +12,7 @@ import { tr } from '../../i18n/translate';
 import { Button } from '../common/Button';
 import { ErrorMessage } from '../common/ErrorMessage';
 import { isStepUpCancelled } from '../step-up/useStepUp';
+import { failureText } from '../../utils/formErrors';
 
 /** One section of the page with its own call, its own checks and its own code. */
 export type SecurityPart = {
@@ -54,7 +55,7 @@ export function SecuritySaveDialog({ parts: given, onClose, onAllSaved }: Readon
       } catch (caught) {
         // The person closed "Verify it's you": nothing more is sent.
         if (isStepUpCancelled(caught)) break;
-        next[part.title] = { saved: false, reason: caught instanceof Error ? tr(caught.message) : tr('Something went wrong. Try again.') };
+        next[part.title] = { saved: false, reason: failureText(caught, tr('Something went wrong. Try again.')) };
       }
     }
     setOutcomes(next);

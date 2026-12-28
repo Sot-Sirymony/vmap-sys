@@ -83,7 +83,7 @@ describe('DreamsPage (CLAUDE.md page 3)', () => {
     await userEvent.click(within(dialog).getAllByRole('button', { name: 'Create dream' }).at(-1)!);
     expect(dreamApi.createDream).toHaveBeenCalledWith('token', expect.objectContaining({
       visionAreaId: 1, title: 'Speak at a conference', whyImportant: 'Share our research widely', successDefinition: 'One accepted talk in 2027', targetDate: '2027-09-01',
-    }));
+    }), expect.any(String));
   });
 
   it('opens the guide when there are no dreams yet, with the area from the link and the form that waits (V99 FR-99-16)', async () => {

@@ -144,6 +144,10 @@ public class AppUser extends BaseAuditableEntity {
     @Column(name = "reminder_restart_on")
     private LocalDate reminderRestartOn;
 
+    /** V118 (FR-118-28): the day the reminders start again after a pause; it stays after that day and then means nothing. */
+    @Column(name = "reminders_paused_until")
+    private LocalDate remindersPausedUntil;
+
     /** V87 (FR-87-20): where reminders go. */
     @Enumerated(EnumType.STRING)
     @Column(name = "reminder_channel", nullable = false, length = 10)
@@ -390,6 +394,11 @@ public class AppUser extends BaseAuditableEntity {
             this.role = roleKey;
             return this;
         }
+    }
+
+    /** V118 (FR-118-28): a pause stops every kind, also the report. */
+    public boolean remindersPausedOn(LocalDate day) {
+        return remindersPausedUntil != null && day.isBefore(remindersPausedUntil);
     }
 
     /** V87 (FR-87-23): true while at least one reminder is on. */

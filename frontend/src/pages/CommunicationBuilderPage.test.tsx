@@ -151,7 +151,7 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save message' }));
     await waitFor(() => expect(communicationApi.createCommunicationMessage).toHaveBeenCalledWith('token', expect.objectContaining({
       partnerId: 5, subject: 'Review request', relatedObstacleId: 44, relatedHelperId: 61,
-    })));
+    }), expect.any(String)));
     await waitFor(() => expect(currentLocation()).toBe('/obstacles?edit=44'));
   });
 
@@ -163,7 +163,7 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save message' }));
     await waitFor(() => expect(communicationApi.createCommunicationMessage).toHaveBeenCalledWith('token', expect.objectContaining({
       subject: 'Hello', relatedObstacleId: null, relatedHelperId: null,
-    })));
+    }), expect.any(String)));
     expect(currentLocation()).toBe('/communication');
   });
 
@@ -240,7 +240,7 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
 
     await waitFor(() => expect(communicationApi.createCommunicationMessage).toHaveBeenCalledWith('token', expect.objectContaining({
       partnerId: 5, relatedDreamId: 1, subject: 'Quick question', status: 'REPLIED', followUpDate: '2026-11-21', messageBody: 'Hello',
-    })));
+    }), expect.any(String)));
   });
 
   it('records a follow-up by editing the status', async () => {
@@ -340,7 +340,7 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     it('for a new message', async () => {
       await writeAsSent();
       expect(await screen.findByText(note)).toBeInTheDocument();
-      expect(communicationApi.createCommunicationMessage).toHaveBeenCalledWith('token', expect.objectContaining({ subject: 'Hello', status: 'DRAFT' }));
+      expect(communicationApi.createCommunicationMessage).toHaveBeenCalledWith('token', expect.objectContaining({ subject: 'Hello', status: 'DRAFT' }), expect.any(String));
       expect(communicationApi.markMessageSent).toHaveBeenCalledWith('token', 7, undefined);
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
@@ -602,7 +602,7 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
       await userEvent.click(within(dialog).getByRole('button', { name: 'Save message' }));
       await waitFor(() => expect(communicationApi.createCommunicationMessage).toHaveBeenCalledWith('token', expect.objectContaining({
         partnerId: 5, subject: 'Following up on No budget', relatedObstacleId: 44, relatedHelperId: 61,
-      })));
+      }), expect.any(String)));
     });
 
     it('snoozes a row for 3 days, with Undo', async () => {
