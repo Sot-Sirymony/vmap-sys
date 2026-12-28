@@ -17,6 +17,10 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## Unreleased — BRD 112, paused dreams and the "come back" reminder
+
+- The reminder sent after quiet days no longer names a step or a task of a paused dream (FR-112-30).
+
 ## 109.3.0 — People and resources who can help: one set of words and stages (built; Khmer review and UAT to do)
 
 - The five stages **Identified, Contacted, In talks, Agreed and Declined** are used in the list, the phone card, the board, the filter, the form, the drawer and record pages. **Waiting for them**, **Active now** and **Completed** are optional finer choices under their stage, and are never overwritten without your choosing.
