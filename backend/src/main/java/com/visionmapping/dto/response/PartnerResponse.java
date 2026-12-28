@@ -8,7 +8,7 @@ import com.visionmapping.entity.enums.WorkStyleArchetype;
 import java.time.Instant;
 import lombok.Builder;
 
-@Builder
+@Builder(toBuilder = true)
 public record PartnerResponse(
         Long id,
         String code,
@@ -51,6 +51,16 @@ public record PartnerResponse(
         // V66 (GS-FR-21, D-66-5): what they bring, what I offer, and the stage the status shows as.
         String brings,
         String iOffer,
-        String stage
+        String stage,
+        // V109 (FR-109-18): the open obstacles this person helps with; filled by the list only.
+        java.util.List<OpenObstacle> openObstacles
 ) {
+    public PartnerResponse {
+        openObstacles = com.visionmapping.util.Copies.list(openObstacles);
+    }
+
+    /** One open obstacle a person is on, and how far the help is. */
+    public record OpenObstacle(Long obstacleId, String title, com.visionmapping.entity.enums.HelpStatus helpStatus,
+                               java.time.LocalDate askedOn) {
+    }
 }

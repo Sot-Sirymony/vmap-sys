@@ -9029,6 +9029,18 @@ export const km: Record<string, string> = {
   'About {name}': 'អំពី {name}',
   'Integrity check': 'ការពិនិត្យសុចរិតភាព',
   'Unable to load the linked work.': 'មិនអាចផ្ទុកការងារដែលភ្ជាប់បានទេ។',
+  // V109 (BRD V109): finding who can help (docs/km-review-v109.csv).
+  '{name} is in your archive.': '{name} ស្ថិតនៅក្នុងប័ណ្ណសាររបស់អ្នក។',
+  'No one asked yet': 'មិនទាន់បានសុំនរណាទេ',
+  'To ask {name}': 'ត្រូវសុំ {name}',
+  'Asked {name} on {date}': 'បានសុំ {name} នៅថ្ងៃ {date}',
+  'Asked {name}': 'បានសុំ {name}',
+  '{name} is helping': '{name} កំពុងជួយ',
+  '{name} helped': '{name} បានជួយ',
+  '+{count} more': '+{count} ទៀត',
+  'Not linked yet': 'មិនទាន់ភ្ជាប់',
+  'Add a person': 'បន្ថែមមនុស្ស',
+
 
 
   // V113 (BRD V113): plan help that does not get lost (docs/km-review-v113.csv).
@@ -9604,4 +9616,6 @@ export const km: Record<string, string> = {
   'Links of {name}': 'តំណនៃ {name}',
   'Pin a link under Groups and links to keep it at the top of Home.': 'ខ្ទាស់តំណនៅក្រោម ក្រុម និងតំណ ដើម្បីរក្សាវានៅខាងលើទំព័រដើម។',
   'Saved to your account. Your phone\'s menu shows the same. The bar at the bottom does not change. Search still finds hidden pages.': 'បានរក្សាទុកក្នុងគណនីរបស់អ្នក។ ម៉ឺនុយលើទូរសព្ទរបស់អ្នកបង្ហាញដូចគ្នា។ របារខាងក្រោមមិនផ្លាស់ប្តូរទេ។ ការស្វែងរកនៅតែរកឃើញទំព័រដែលបានលាក់។',
+  // V109 (BRD V109): a person who answered that they cannot help (docs/km-review-v109.csv).
+  '{name} cannot help': '{name} មិនអាចជួយបាន',
 };

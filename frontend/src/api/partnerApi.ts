@@ -8,6 +8,8 @@ export type PartnerFilters = {
   dreamId?: string;
   /** V109: only people whose helper is for this kind of obstacle. */
   helpsWith?: string;
+  /** V109 (FR-109-20): where the help stands, or NOT_LINKED. */
+  help?: string;
 };
 
 /**
