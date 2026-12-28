@@ -61,7 +61,7 @@ class RecordChanger {
     private final TaskItemRepository taskItemRepository;
     private final VisionStepRepository visionStepRepository;
     private final GoalRepository goalRepository;
-    private final Clock clock;
+    private final Clock personClock;
 
     void change(RecordChangeRequests.FieldChange change, Object record, RecordChangeRequests.RecordChangeBatch request) {
         if (Boolean.parseBoolean(RecordStates.of(record).get("archived"))) {
@@ -253,7 +253,7 @@ class RecordChanger {
                 .map(TaskItem::getDueDate), "This date is before one of its tasks' due dates.");
         // AI-FR-11: moving an overdue, unfinished step to a new date counts as a slip, as a full save does.
         LocalDate before = step.getTargetDate();
-        if (before != null && next != null && before.isBefore(LocalDate.now(clock)) && step.getStatus() != WorkStatus.COMPLETED) {
+        if (before != null && next != null && before.isBefore(LocalDate.now(personClock)) && step.getStatus() != WorkStatus.COMPLETED) {
             step.setOverdueReschedules(step.getOverdueReschedules() + 1);
         }
         step.setTargetDate(next);

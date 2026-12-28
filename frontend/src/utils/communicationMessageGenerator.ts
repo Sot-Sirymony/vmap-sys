@@ -8,6 +8,9 @@
 // unchanged when the four new fields are blank" acceptance criterion is
 // directly testable, not just visually inspectable.
 
+import { translate } from '../i18n/translate';
+import type { Language } from '../i18n/translate';
+
 export type MessageGeneratorFields = {
   recipient: string;
   purpose: string;
@@ -35,6 +38,7 @@ function lowerFirst(value: string) {
 
 const DEFAULT_CALL_TO_ACTION = 'Would you be open to a short conversation about this? No pressure either way, and thank you for considering it.';
 
+// V106 (FR-106-33): the message has its own language, so each sentence is looked up for that language.
 // FR-54.3: an alternate tone for the same generator, not a second one — it
 // reuses three existing structured fields rather than adding new ones.
 // Positive observation = hook (already "an opening line that earns
@@ -43,29 +47,35 @@ const DEFAULT_CALL_TO_ACTION = 'Would you be open to a short conversation about 
 // outcome (already "the hoped-for result").
 export type MessageTone = 'DEFAULT' | 'CONSTRUCTIVE_FEEDBACK';
 
-export function generateMessageBody(fields: MessageGeneratorFields, tone: MessageTone = 'DEFAULT'): string {
+export function generateMessageBody(fields: MessageGeneratorFields, tone: MessageTone = 'DEFAULT', language: Language = 'en'): string {
   if (tone === 'CONSTRUCTIVE_FEEDBACK') {
-    return generateConstructiveFeedbackBody(fields);
+    return generateConstructiveFeedbackBody(fields, language);
   }
-  return generateDefaultBody(fields);
+  return generateDefaultBody(fields, language);
 }
 
-function generateConstructiveFeedbackBody(fields: MessageGeneratorFields): string {
+function framed(language: Language, recipient: string, paragraphs: string[]): string {
+  return `${translate(language, 'Dear {name},', { name: recipient })}\n\n${paragraphs.join('\n\n')}\n\n${translate(language, 'Best regards')}`;
+}
+
+function generateConstructiveFeedbackBody(fields: MessageGeneratorFields, language: Language): string {
   const paragraphs: string[] = [];
+  const say = (text: string, value: string) => translate(language, text, { text: lowerFirst(value.trim()) });
   if (fields.hook.trim()) {
     paragraphs.push(fields.hook.trim());
   }
   if (fields.request.trim()) {
-    paragraphs.push(`One thing I'd love to see change: ${lowerFirst(fields.request.trim())}`);
+    paragraphs.push(say("One thing I'd love to see change: {text}", fields.request));
   }
   if (fields.expectedOutcome.trim()) {
-    paragraphs.push(`I have real confidence that ${lowerFirst(fields.expectedOutcome.trim())}`);
+    paragraphs.push(say('I have real confidence that {text}', fields.expectedOutcome));
   }
-  return `Dear ${fields.recipient},\n\n${paragraphs.join('\n\n')}\n\nBest regards`;
+  return framed(language, fields.recipient, paragraphs);
 }
 
-function generateDefaultBody(fields: MessageGeneratorFields): string {
+function generateDefaultBody(fields: MessageGeneratorFields, language: Language): string {
   const paragraphs: string[] = [];
+  const say = (text: string, value: string) => translate(language, text, { text: lowerFirst(value.trim()) });
 
   if (fields.hook.trim()) {
     paragraphs.push(fields.hook.trim());
@@ -73,13 +83,13 @@ function generateDefaultBody(fields: MessageGeneratorFields): string {
 
   const contextSentences: string[] = [];
   if (fields.purpose.trim()) {
-    contextSentences.push(`I am working on ${fields.purpose.trim()}.`);
+    contextSentences.push(translate(language, 'I am working on {text}.', { text: fields.purpose.trim() }));
   }
   if (fields.problem.trim()) {
-    contextSentences.push(`Right now, ${lowerFirst(fields.problem.trim())}`);
+    contextSentences.push(say('Right now, {text}', fields.problem));
   }
   if (fields.wordPicture.trim()) {
-    contextSentences.push(`To put it plainly: ${lowerFirst(fields.wordPicture.trim())}`);
+    contextSentences.push(say('To put it plainly: {text}', fields.wordPicture));
   }
   if (contextSentences.length > 0) {
     paragraphs.push(contextSentences.join(' '));
@@ -99,15 +109,15 @@ function generateDefaultBody(fields: MessageGeneratorFields): string {
   }
 
   if (fields.request.trim()) {
-    paragraphs.push(`I would be grateful for your help with ${lowerFirst(fields.request.trim())}`);
+    paragraphs.push(say('I would be grateful for your help with {text}', fields.request));
   }
 
   const closingSentences: string[] = [];
   if (fields.expectedOutcome.trim()) {
-    closingSentences.push(`Your support would help ${lowerFirst(fields.expectedOutcome.trim())}`);
+    closingSentences.push(say('Your support would help {text}', fields.expectedOutcome));
   }
   if (fields.benefitToPartner.trim()) {
-    closingSentences.push(`I also hope this could be worthwhile for you: ${lowerFirst(fields.benefitToPartner.trim())}`);
+    closingSentences.push(say('I also hope this could be worthwhile for you: {text}', fields.benefitToPartner));
   }
   if (closingSentences.length > 0) {
     paragraphs.push(closingSentences.join(' '));
@@ -115,7 +125,7 @@ function generateDefaultBody(fields: MessageGeneratorFields): string {
 
   // FR-52.1: a specific call to action replaces the generic closer when
   // supplied — FR-52.3 keeps the original wording when it's left blank.
-  paragraphs.push(fields.callToAction.trim() || DEFAULT_CALL_TO_ACTION);
+  paragraphs.push(fields.callToAction.trim() || translate(language, DEFAULT_CALL_TO_ACTION));
 
-  return `Dear ${fields.recipient},\n\n${paragraphs.join('\n\n')}\n\nBest regards`;
+  return framed(language, fields.recipient, paragraphs);
 }

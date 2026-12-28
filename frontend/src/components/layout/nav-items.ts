@@ -233,8 +233,8 @@ export const accountMenuItems: NavItem[] = [
   { to: '/issue-reports', label: tr('Issue Reports'), icon: Bug },
 ];
 
-/** V37 (D-37-5): the Dream Coach, opened by "Ask the coach" at the top of the sidebar. */
-export const coachItem: NavItem = { to: '/dream-coach', label: tr('Dream Coach'), icon: CoachIcon };
+/** V37 (D-37-5), V113 (FR-113-16): the Assistant, a quiet row at the end of Home in the sidebar. */
+export const coachItem: NavItem = { to: '/dream-coach', label: tr('Assistant'), icon: CoachIcon };
 
 /** The group a path belongs to, so the sidebar can keep it unfolded (BR-37-3). */
 export function groupIdFor(pathname: string, groups: NavGroup[], search = ''): string | null {
@@ -264,6 +264,11 @@ function currentLink(to: string): string {
   return RENAMED_LINKS[to] ?? to;
 }
 
+/** The pinned links by the addresses of today, each once. */
+export function currentPins(choices: SidebarChoices): string[] {
+  return [...new Set(choices.pinned.map(currentLink))];
+}
+
 /**
  * The nav groups this person may see (V23: by permission, not role name).
  * V77 (FR-77-08, FR-77-09): hidden groups and links are left out, except the
@@ -278,7 +283,7 @@ export function navGroupsFor(user: AuthUser | null | undefined, hideWisdom = fal
     .filter((group) => group.id === 'admin' || !choices.hiddenGroups.includes(group.id))
     .map((group) => ({ ...group, items: group.items.filter((item) => canSeeNavItem(user, item)) }));
   const everyItem = visible.flatMap((group) => group.items);
-  const pins = [...new Set(choices.pinned.map(currentLink))]
+  const pins = currentPins(choices)
     .map((to) => everyItem.find((item) => item.to === to))
     .filter((item): item is NavItem => Boolean(item))
     .slice(0, 5);

@@ -28,7 +28,7 @@ export function StreamlineDraftPreview({ drafts, currentStage, label }: {
       <Typography variant="subtitle2" component="h3">{tr('Drafts for later stages')}</Typography>
       <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
         {later.map((entry) => (
-          <Button key={entry.stage} variant={open === entry.stage ? 'primary' : 'secondary'} aria-pressed={open === entry.stage}
+          <Button key={entry.stage} variant="secondary" aria-pressed={open === entry.stage}
             onClick={() => setOpen(open === entry.stage ? null : entry.stage)}>
             {tr('Stage {number}: {name} ({count})', { number: entry.stage, name: names[entry.stage - 1], count: entry.suggestions.suggestions.length })}
           </Button>

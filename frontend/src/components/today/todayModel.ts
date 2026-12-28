@@ -1,6 +1,6 @@
 import { formatDate } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
-import type { DailyPlan, DailyPlanItem, Priority } from '../../types/vision';
+import type { DailyPlan, DailyPlanItem, DayHours, Priority } from '../../types/vision';
 import { localDateIso } from '../../utils/localDate';
 
 /** "TASK-7" or "STEP-3": one row on Today. */
@@ -118,6 +118,42 @@ export function byLatenessThenPriority(a: DailyPlanItem, b: DailyPlanItem): numb
   return (PRIORITY_RANK[a.priority] ?? 9) - (PRIORITY_RANK[b.priority] ?? 9) || a.title.localeCompare(b.title);
 }
 
+/**
+ * V111 (FR-111-11): what Plan my day offers after the Focus: late and due work, then what was planned for this
+ * week, then the rest, each part in the order of byLatenessThenPriority.
+ */
+export function planCandidates(groups: DayGroups): DailyPlanItem[] {
+  const others = [...groups.inProgress, ...groups.comingUp];
+  return [
+    [...groups.late, ...groups.dueToday],
+    others.filter((item) => item.plannedThisWeek),
+    others.filter((item) => !item.plannedThisWeek),
+  ].flatMap((part) => part.sort(byLatenessThenPriority));
+}
+
+/** V111 (FR-111-10): "5 coming up this week · 3 planned". */
+export function comingUpLabel(items: DailyPlanItem[]): string {
+  const planned = items.filter((item) => item.plannedThisWeek).length;
+  return planned
+    ? tr('{count} coming up this week · {planned} planned', { count: items.length, planned })
+    : tr('{count} coming up this week', { count: items.length });
+}
+
+const tenth = (hours: number) => Math.round(hours * 10) / 10;
+
+/** V111 (FR-111-16, FR-111-17): how full a day is, in words: "Full: about 7 h of 4 h". */
+export function dayFill(day: Pick<DayHours, 'plannedHours' | 'workDay'>, dailyHours?: number | null): string {
+  const hours = tenth(day.plannedHours);
+  if (!day.workDay || !dailyHours) return tr('about {hours} h planned', { hours });
+  return tr(hours > dailyHours ? 'Full: about {hours} h of {daily} h' : 'about {hours} h of {daily} h', { hours, daily: tenth(dailyHours) });
+}
+
+/** V111 (FR-111-15): everything due on one day, whatever its group, with the hours the strip and Pick a day name. */
+export function dueOn(groups: DayGroups, date: string): DailyPlanItem[] {
+  const { doneToday: _done, ...open } = groups;
+  return Object.values(open).flat().filter((item) => item.dueDate === date).sort(byLatenessThenPriority);
+}
+
 /** FR-55-08: Move some offers the lowest priority first. */
 export function lowestPriorityFirst(a: DailyPlanItem, b: DailyPlanItem): number {
   return (PRIORITY_RANK[b.priority] ?? 9) - (PRIORITY_RANK[a.priority] ?? 9) || a.title.localeCompare(b.title);
@@ -128,9 +164,14 @@ export function lowestPriorityFirst(a: DailyPlanItem, b: DailyPlanItem): number 
  * Waiting); items without an estimate are counted, never guessed.
  */
 export function loadOf(groups: DayGroups): { plannedHours: number; unestimated: number } {
+  return hoursOf([...groups.focus, ...groups.late, ...groups.dueToday]);
+}
+
+/** The estimated hours of some items, and how many have no estimate. */
+export function hoursOf(items: DailyPlanItem[]): { plannedHours: number; unestimated: number } {
   let plannedHours = 0;
   let unestimated = 0;
-  for (const item of [...groups.focus, ...groups.late, ...groups.dueToday]) {
+  for (const item of items) {
     const hours = item.details?.estimatedHours;
     if (hours != null && hours > 0) plannedHours += Number(hours);
     else unestimated += 1;

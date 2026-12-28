@@ -113,6 +113,9 @@ const SERVER_PATTERNS: [RegExp, string, string[]][] = [
     'This draft has {count} new goals. Five or fewer keeps the dream focused.', ['count']],
   [/^(\d+) suggested step(?:s|\(s\))? or task(?:s|\(s\))? (?:is|are) kept exactly as the AI wrote (?:it|them)\.$/,
     '{count} suggested step(s) or task(s) are kept exactly as the AI wrote them.', ['count']],
+  // V113 (FR-113-11): the draft's AI requests are used up, from PlanSessionGuard.
+  [/^This draft has used its (\d+) AI requests\. Go on with the questions here\.$/,
+    'This draft has used its {limit} AI requests. Go on with the questions here.', ['limit']],
 ];
 
 // FR-20: interface text an admin changed, for the current language. Cached on

@@ -1,6 +1,7 @@
 import type { ObstacleType, PartnerSupportType } from '../types/vision';
 import { suggestPartnerFor } from './partnerSuggestion';
 import { tr } from '../i18n/translate';
+import { localDateIso } from './localDate';
 
 /**
  * V17 phase 3 (BL-FR-17 to BL-FR-20): defaults for turning a gap into a
@@ -47,7 +48,7 @@ function isoDate(date: Date): string {
  * A date before the step this one comes before: the day before its date, but
  * never before today. Without a date to come before, two weeks from today.
  */
-export function gapStepDate(beforeDate: string | null | undefined, today: Date = new Date()): string {
+export function gapStepDate(beforeDate: string | null | undefined, today: Date = new Date(`${localDateIso()}T00:00:00Z`)): string {
   const todayIso = isoDate(today);
   if (!beforeDate) {
     const later = new Date(today);

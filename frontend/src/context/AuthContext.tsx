@@ -6,8 +6,11 @@ import { receiveSidebarHidden, resetSidebarVisibility } from '../hooks/sidebarVi
 import { forgetOtherPersonsDevice, forgetThisDevice } from '../utils/deviceNotifications';
 import type { AuthResponse, AuthState, AuthUser } from '../types/auth';
 import type { AppearancePreferences } from '../types/preferences';
+import { setPersonZone } from '../utils/localDate';
 import { adoptAccountLanguage, forgetLanguageChoice } from '../i18n/languageChoice';
+import { forgetConnectRequest } from '../utils/connectRequest';
 import { clearAllDrafts } from '../utils/sessionDrafts';
+import { forgetTabMemory } from '../utils/tabMemory';
 
 export type AuthContextValue = AuthState & {
   isAuthenticated: boolean;
@@ -17,6 +20,12 @@ export type AuthContextValue = AuthState & {
    * the stored refresh token for a new one. Protected pages wait for it.
    */
   restoring: boolean;
+  /**
+   * V114 (FR-114-25): VMS could not be reached as the app opened. The stored session is kept and tried again, by the
+   * person or by itself.
+   */
+  unreachable: boolean;
+  tryAgain: () => void;
   setSession: (response: AuthResponse, remember?: boolean) => void;
   logout: () => void;
   /**
@@ -105,6 +114,9 @@ function userOf(response: AuthResponse): AuthUser {
   return { id: response.userId, fullName: response.fullName, email: response.email, role: response.role, permissions: response.permissions };
 }
 
+/** V114 (FR-114-25): how long to wait before VMS is tried again by itself; the last one repeats. */
+const TRY_AGAIN_MS = [5_000, 10_000, 20_000, 30_000];
+
 const wait = (ms: number) => new Promise((resolve) => { window.setTimeout(resolve, ms); });
 
 /**
@@ -157,6 +169,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // FR-39.6: held in memory only, and only for the sign-in that just happened.
   const [appearance, setAppearance] = useState<AppearancePreferences | null>(null);
   const [sessionExpired, setSessionExpired] = useState(false);
+  /** V114 (FR-114-25): how often VMS could not be reached since the app opened; 0 when it was. */
+  const [misses, setMisses] = useState(0);
   const tokenRef = useRef<string | null>(null);
   // V120 (FR-120-14): the token pages hold stays the same while one sign-in is
   // renewed, so no page loads again. `tokens` are that sign-in's tokens so far.
@@ -186,13 +200,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearStored();
     // V71 (FR-71-19): unsaved form text goes with the session.
     clearAllDrafts();
+    // V117 (FR-117-02, FR-117-12).
+    forgetTabMemory();
     resetSidebarVisibility();
+    setPersonZone(null);
     forgetLanguageChoice(!expired);
+    if (!expired) forgetConnectRequest();
     tokenRef.current = null;
     signIn.current = null;
     setHeldToken(null);
     setAppearance(null);
     setSessionExpired(expired);
+    setMisses(0);
     setRestoring(false);
     setAuth(EMPTY_AUTH);
   }, []);
@@ -213,6 +232,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             return null;
           }
           receiveSidebarHidden(response.userId, response.sidebarHidden);
+          setPersonZone(response.timeZone);
           if (opening.current) adoptAccountLanguage(response.userId, response.language);
           opening.current = false;
           applyToken(response.token, userOf(response), true);
@@ -233,27 +253,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // The server refused a signed-in request even after renewing: it is over.
   useEffect(() => onSessionEnded(() => clearSession(true)), [clearSession]);
 
-  // Opening the app: trade the stored refresh token for an access token.
-  useEffect(() => {
-    if (!initial) {
-      return;
-    }
+  /** Opening the app: trade the stored refresh token for an access token. */
+  const open = useCallback(() => {
     renewAccessToken()
       .then((token) => {
         if (token) {
+          setMisses(0);
           setRestoring(false);
         } else {
           clearSession(true);
         }
       })
       .catch(() => {
-        // The server could not be reached. Keep the stored session for the
-        // next visit; this one shows the sign-in page.
+        // The server could not be reached. The stored session is kept, and tried again below.
+        setMisses((count) => count + 1);
         setRestoring(false);
       });
+  }, [renewAccessToken, clearSession]);
+
+  useEffect(() => {
+    if (initial) {
+      open();
+    }
     // Runs once, for the session found at start-up.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // V114 (FR-114-25): try again by itself, at once when the browser says the connection is back.
+  useEffect(() => {
+    if (misses === 0) {
+      return undefined;
+    }
+    const timer = window.setTimeout(open, TRY_AGAIN_MS[Math.min(misses, TRY_AGAIN_MS.length) - 1]);
+    window.addEventListener('online', open);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('online', open);
+    };
+  }, [misses, open]);
 
   // Renew shortly before the access token runs out, so a page left open keeps
   // working without a failed request first.
@@ -294,17 +331,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionExpired,
     restoring,
     isAuthenticated: Boolean(auth.token),
+    unreachable: misses > 0,
+    tryAgain: open,
     setSession: (response, remember = true) => {
       // A different account is signing in; nothing cached for the last one
       // may be reused, even though the cache keys already include the token.
       clearApiCache();
       clearStored();
+      forgetTabMemory();
       setSessionExpired(false);
+      setMisses(0);
       setRestoring(false);
       setAppearance(response.appearance ?? null);
       const user = userOf(response);
       forgetOtherPersonsDevice(user.id);
       receiveSidebarHidden(user.id, response.sidebarHidden, true);
+      setPersonZone(response.timeZone);
       opening.current = false;
       adoptAccountLanguage(user.id, response.language);
       if (response.refreshToken) {
@@ -324,7 +366,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       clearSession(false);
     },
-  }), [auth, heldToken, appearance, sessionExpired, restoring, clearSession, applyToken]);
+  }), [auth, heldToken, appearance, sessionExpired, restoring, misses, open, clearSession, applyToken]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

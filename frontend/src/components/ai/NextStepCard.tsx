@@ -80,7 +80,7 @@ export function NextStepCard({ token, onPick, bare = false }: {
                 <ToggleButton key={time} value={time}>{time < 60 ? tr('{count} min', { count: time }) : tr('{count} h', { count: time / 60 })}</ToggleButton>
               ))}
             </ToggleButtonGroup>
-            <Button disabled={busy} onClick={() => void ask()}>{busy ? tr('The Dream Coach is thinking…') : tr('Suggest')}</Button>
+            <Button disabled={busy} onClick={() => void ask()}>{busy ? tr('The assistant is thinking…') : tr('Suggest')}</Button>
           </Box>
           {error && <Alert severity="error">{error}</Alert>}
           {answer && answer.picks.length === 0 && answer.note && <Alert severity="info">{tr(answer.note)}</Alert>}

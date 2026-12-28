@@ -199,7 +199,7 @@ export function PlanShareCard({ dream, token }: { dream: Dream; token: string })
               )}
             </Box>
           ))}
-          <Box><Link component={RouterLink} to="/shared-by-me">{tr('Everything I share')}</Link></Box>
+          <Box><Link component={RouterLink} className="touch-link" to="/shared-by-me">{tr('Everything I share')}</Link></Box>
         </Stack>
       </CardContent>
       {preview && (

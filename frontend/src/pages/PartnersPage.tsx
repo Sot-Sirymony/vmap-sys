@@ -124,6 +124,27 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
   const [createOpen, setCreateOpen] = useState(false);
   const [searchParams, setSearchParams] = usePageParams();
   const form = usePartnerForm();
+  // V106 (FR-106-32): the chips count every partner that matches, not only those of this page. The server counts
+  // them, one row asked for each.
+  const [counted, setCounted] = useState<Partial<Record<PartnerStatus, number>>>({});
+  // With everything that matches on this page, the page's own rows are the count.
+  const complete = !filterStatus && crud.items.length === totalRows;
+  const statusCounts = complete
+    ? Object.fromEntries(crud.items.map((partner) => [partner.status, crud.items.filter((item) => item.status === partner.status).length]))
+    : counted;
+  useEffect(() => {
+    if (!token || complete) {
+      return;
+    }
+    let current = true;
+    const statuses: PartnerStatus[] = ['TO_CONTACT', 'ACTIVE', 'WAITING'];
+    Promise.all(statuses.map(async (status) => (await listPartners(token, 0, 1, crud.showArchived, undefined, list.settledSearch,
+      { supportType: filterSupportType, status, dreamId: filterDreamId })).totalElements))
+      .then((found) => current && setCounted(Object.fromEntries(statuses.map((status, index) => [status, found[index]]))))
+      // Without the counts the chips show none, not a wrong number.
+      .catch(() => current && setCounted({}));
+    return () => { current = false; };
+  }, [token, complete, crud.items, crud.showArchived, list.settledSearch, filterSupportType, filterDreamId]);
   // V48 (FR-48-04): partners (and the story's other records) open in the record drawer.
   const drawer = useSupportDrawer({
     onChanged: () => void crud.reload(),
@@ -440,10 +461,10 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
       <CrudPageErrors crud={crud} />
       <SummaryStrip
         chips={[
-          { key: 'total', label: crud.items.length === 1 ? 'partner' : 'partners', count: crud.items.length },
-          { key: 'to-contact', label: tr('to contact'), count: crud.items.filter((partner) => partner.status === 'TO_CONTACT').length, tone: 'warning', active: filterStatus === 'TO_CONTACT', onClick: () => list.toggleFilter('status', 'TO_CONTACT') },
-          { key: 'active', label: 'active', count: crud.items.filter((partner) => partner.status === 'ACTIVE').length, tone: 'positive', active: filterStatus === 'ACTIVE', onClick: () => list.toggleFilter('status', 'ACTIVE') },
-          { key: 'waiting', label: 'waiting', count: crud.items.filter((partner) => partner.status === 'WAITING').length, active: filterStatus === 'WAITING', onClick: () => list.toggleFilter('status', 'WAITING') },
+          { key: 'total', label: totalRows === 1 ? 'partner' : 'partners', count: totalRows },
+          { key: 'to-contact', label: tr('to contact'), count: statusCounts.TO_CONTACT ?? 0, tone: 'warning', active: filterStatus === 'TO_CONTACT', onClick: () => list.toggleFilter('status', 'TO_CONTACT') },
+          { key: 'active', label: 'active', count: statusCounts.ACTIVE ?? 0, tone: 'positive', active: filterStatus === 'ACTIVE', onClick: () => list.toggleFilter('status', 'ACTIVE') },
+          { key: 'waiting', label: 'waiting', count: statusCounts.WAITING ?? 0, active: filterStatus === 'WAITING', onClick: () => list.toggleFilter('status', 'WAITING') },
         ]}
       />
       {/* FR-70-06: search in view; the other filters behind "Filters". */}
@@ -473,6 +494,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
         <>
         <BoardCapNote shown={crud.items.length} total={totalRows} />
         <StatusBoard
+          movesHaveMessage
           boardKey="partners"
           items={crud.items}
           columns={Object.entries(partnerStatusLabels).map(([value, label]) => ({ value: value as PartnerStatus, label }))}

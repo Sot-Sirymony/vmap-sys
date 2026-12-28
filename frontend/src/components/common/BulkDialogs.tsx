@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { tr } from '../../i18n/translate';
 import { addDays } from '../../utils/growthContent';
-import { localDateIso } from '../../utils/localDate';
+import { localDateIso, personNow } from '../../utils/localDate';
 import { fieldFailure } from '../../utils/formErrors';
 import { useDialogAction } from '../../hooks/useDialogAction';
 import { Button } from './Button';
@@ -78,7 +78,7 @@ export function ChoiceQuestion({ title, children, choices, onCancel }: Readonly<
 
 /** FR-103-10: one date for all the selected records. */
 export function DateForAllDialog({ onChoose, onCancel }: Readonly<{ onChoose: (date: string) => void; onCancel: () => void }>) {
-  const [date, setDate] = useState(() => addDays(localDateIso(new Date()), 1));
+  const [date, setDate] = useState(() => addDays(localDateIso(personNow()), 1));
   return (
     <Modal title={tr('Set a date for all')} onClose={onCancel}>
       <form className="stack-list" onSubmit={(event) => {

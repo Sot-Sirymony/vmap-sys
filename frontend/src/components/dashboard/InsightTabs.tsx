@@ -9,7 +9,7 @@ import { tr } from '../../i18n/translate';
 import type { NextActionItem, ObstacleType, PartnerStatus, Severity } from '../../types/vision';
 import { obstacleTypeLabels, partnerStatusLabels, severityLabels } from '../../utils/enumLabels';
 import { formatNumber } from '../../utils/format';
-import { localDateIso } from '../../utils/localDate';
+import { localDateIso, personNow } from '../../utils/localDate';
 import { RankedBars } from './RankedBars';
 import { cardSurface, tabular } from './surface';
 import { ICON_SIZE } from '../../design/sizes';
@@ -23,7 +23,7 @@ export const HEATMAP_WEEKS = 12;
 export type HeatmapDay = { date: string; count: number; isFuture: boolean };
 
 /** Twelve Sunday-to-Saturday weeks ending with the current one, in the user's own calendar. */
-export function buildReviewHeatmapWeeks(countsByDate: Record<string, number>, today: Date = new Date()): HeatmapDay[][] {
+export function buildReviewHeatmapWeeks(countsByDate: Record<string, number>, today: Date = personNow()): HeatmapDay[][] {
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const endOfWeek = new Date(start);
   endOfWeek.setDate(start.getDate() + (6 - start.getDay()));

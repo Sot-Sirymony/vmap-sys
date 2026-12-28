@@ -11,13 +11,15 @@ import { useAuth } from '../context/AuthContext';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { tr } from '../i18n/translate';
 import type { TwoFactorChallenge } from '../types/auth';
+import { continueSignIn } from '../utils/continueSignIn';
+import { readSignInWay } from '../utils/signInWay';
 import { saveDeviceToken } from '../utils/deviceToken';
 import { ICON_SIZE } from '../design/sizes';
 import type { Problem } from '../utils/problem';
 
 const RESEND_AFTER_SECONDS = 60;
 
-type ChallengeState = { challenge?: TwoFactorChallenge; remember?: boolean; from?: string } | null;
+type ChallengeState = { challenge?: TwoFactorChallenge } | null;
 
 /**
  * V21 (TF-FR-12 to TF-FR-17, TF-FR-21, TF-FR-27): the second step of signing
@@ -27,6 +29,7 @@ type ChallengeState = { challenge?: TwoFactorChallenge; remember?: boolean; from
 export function TwoFactorChallengePage() {
   const navigate = useNavigate();
   const state = useLocation().state as ChallengeState;
+  const way = readSignInWay(state);
   const { setSession } = useAuth();
   const [challenge, setChallenge] = useState<TwoFactorChallenge | undefined>(state?.challenge);
   const [useRecovery, setUseRecovery] = useState(Boolean(state?.challenge?.emailUnavailable));
@@ -73,11 +76,10 @@ export function TwoFactorChallengePage() {
         rememberDevice,
       });
       saveDeviceToken(response.deviceToken);
-      setSession(response, state?.remember ?? true);
-      navigate(state?.from ?? '/', { replace: true });
+      continueSignIn(response, { ...way, navigate, setSession });
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 410) {
-        navigate('/login', { replace: true, state: { notice: 'That sign-in step ended. Please sign in again.' } });
+        navigate('/login', { replace: true, state: { ...way, notice: 'That sign-in step ended. Please sign in again.' } });
         return;
       }
       setError({ error: caught, fallback: 'Could not check the code.' });
@@ -163,7 +165,7 @@ export function TwoFactorChallengePage() {
             <li>{tr('Otherwise, contact your administrator. After checking it is you, they can reset two-step sign-in.')}</li>
           </ol>
         )}
-        <Link className="auth-submit auth-submit--ghost" to="/login">{tr('Cancel')}</Link>
+        <Link className="auth-submit auth-submit--ghost" to="/login" state={way}>{tr('Cancel')}</Link>
       </form>
     </AuthLayout>
   );

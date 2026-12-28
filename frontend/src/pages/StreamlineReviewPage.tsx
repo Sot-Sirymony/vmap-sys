@@ -40,7 +40,9 @@ import {
 import { GroundStepLink, StreamlineGround } from '../components/streamline/StreamlineGround';
 import { StreamlineOnePage, StreamlineRealLimits } from '../components/streamline/StreamlineOnePage';
 import { previewPath } from '../components/streamline/StreamlineStart';
-import { StreamlineSuggestionsPanel } from '../components/streamline/StreamlineSuggestionsPanel';
+import { type SuggestionCount, StreamlineSuggestionsPanel } from '../components/streamline/StreamlineSuggestionsPanel';
+import { AiFailed, AiLeftLine, AiStateLine } from '../components/ai/AiStateLine';
+import { aiFailureText, useAiOfferHidden, useAiState } from '../components/ai/aiState';
 import { PageAssistantProvider, PageHelpButton } from '../components/ai/page-assistant/PageAssistant';
 import { days, hours, NO_SPEED_DATA_REASON, PROGRESS_LABELS, STAGE_INTROS, STAGE_NAMES, STAGE_PROMPTS, STATE_LABELS, STATUS_LABELS } from '../components/streamline/streamlineLabels';
 import { useAuth } from '../context/AuthContext';
@@ -119,7 +121,10 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [partners, setPartners] = useState<{ id: number; name: string }[]>([]);
   const [aiOpen, setAiOpen] = useState(readAiOpen);
-  const [aiCount, setAiCount] = useState<number | null>(null);
+  const [aiCount, setAiCount] = useState<SuggestionCount>(null);
+  const aiState = useAiState(coach ? null : token);
+  // V113 (FR-113-13): with nothing saved and no AI, the panel is one small sentence, or nothing before the state is known.
+  const aiLine = typeof aiCount === 'string' || Number(aiCount) > 0 || aiState.ready;
   const [tipsOpen, setTipsOpen] = useState<boolean | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [next, setNext] = useState<StreamlineCandidate | null>(null);
@@ -391,18 +396,18 @@ export function StreamlineReviewPage({ coach = false }: { coach?: boolean }) {
         )}
       </Box>
 
-      {/* FR-46-10: one line above the items; the panel still loads by itself (D-30-5). */}
+      {/* FR-46-10: one line above the items. V113 (FR-113-21): it says what a press will use. */}
       {isCurrent && !readOnly && (
         <Box sx={{ display: 'grid', gap: 1 }}>
-          <Box sx={{ ...surface('inset'), p: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
+          {aiLine && <Box sx={{ ...surface('inset'), p: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
             <Typography variant="body2">
-              {aiCount !== null ? tr('{count} suggestions for this stage', { count: aiCount }) : tr('AI suggestions for this stage')}
+              {suggestionLine(aiCount)}
             </Typography>
             <MuiButton size="small" variant="text" aria-expanded={aiOpen} aria-controls="streamline-ai-panel" onClick={toggleAi}>
               {aiOpen ? tr('Hide') : tr('Show')}
             </MuiButton>
-          </Box>
-          <Box id="streamline-ai-panel" hidden={!aiOpen}>
+          </Box>}
+          <Box id="streamline-ai-panel" hidden={aiLine && !aiOpen}>
             <StreamlineSuggestionsPanel token={token} review={review} stage={stage} actions={actions} onReview={setReview} onCount={setAiCount} />
           </Box>
         </Box>
@@ -660,8 +665,17 @@ function SummaryCard({ review, token, advice }: { review: StreamlineReview; toke
   );
 }
 
+/** FR-113-21: what the closed line says. A press on Show opens the panel; only its button asks AI. */
+function suggestionLine(count: SuggestionCount) {
+  if (count === 'FAILED') return tr('Saved suggestions could not be loaded.');
+  if (count) return tr(count === 1 ? '1 suggestion' : '{count} suggestions', { count });
+  return tr('Ask AI for this stage · uses 1 request');
+}
+
 /** V30 (D-30-9, SA-FR-07): 2 to 4 points on what to do next. Advice only. */
 function SummaryAdvice({ token, reviewId }: { token: string; reviewId: number }) {
+  const aiState = useAiState(token);
+  const [offerHidden] = useAiOfferHidden();
   const [points, setPoints] = useState<StreamlineAdvice['points'] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -672,21 +686,30 @@ function SummaryAdvice({ token, reviewId }: { token: string; reviewId: number })
     try {
       setPoints((await adviseStreamlineSummary(token, reviewId, currentLanguage())).points);
     } catch (adviceError) {
-      setError(adviceError instanceof Error ? tr(adviceError.message) : tr('AI help is temporarily unavailable.'));
+      setError(aiFailureText(adviceError));
     } finally {
       setBusy(false);
+      void aiState.refresh();
     }
   }
+
+  // V113 (FR-113-13): with AI switched off, or not wanted, no advice is offered.
+  const reason = aiState.status?.reason;
+  if (!points && (!aiState.known || reason === 'OFF' || (reason === 'NO_CONSENT' && offerHidden))) return null;
 
   return (
     <Box sx={{ ...surface('inset'), p: 1.5, display: 'grid', gap: 1 }} role="region" aria-label={tr('AI advice')}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
         <Typography variant="subtitle2">{tr('AI advice')}</Typography>
-        <Button variant="secondary" disabled={busy} onClick={() => void ask()}>
-          {busy ? tr('Thinking…') : points ? tr('Ask again') : tr('Get AI advice')}
-        </Button>
+        {aiState.ready && (
+          <Button variant="secondary" disabled={busy} onClick={() => void ask()}>
+            {busy ? tr('Thinking…') : points ? tr('Ask again') : tr('Get AI advice')}
+          </Button>
+        )}
       </Box>
-      {error && <Alert severity="warning">{error}</Alert>}
+      <AiStateLine token={token} state={aiState} />
+      <AiLeftLine status={aiState.status} />
+      {error && aiState.ready && <AiFailed message={error} onRetry={() => void ask()} busy={busy} />}
       {points && points.length === 0 && <Typography variant="body2">{tr('No advice this time.')}</Typography>}
       {points && points.length > 0 && (
         <Box component="ul" sx={{ m: 0, pl: 2.5, display: 'grid', gap: 0.5 }}>

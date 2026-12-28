@@ -2,6 +2,7 @@ import type {
   Priority, Review, ReviewItemKind, ReviewPeriod, ReviewPeriodItem, ReviewRequest, TaskItem, VisionStep,
 } from '../../types/vision';
 import { DILIGENCE_QUESTIONS, EMPTY_DILIGENCE, type DiligenceKey } from './diligence';
+import { personNow } from '../../utils/localDate';
 
 /**
  * V81 phase 3 (FR-81-08 to FR-81-16): the guided weekly review's answers, and
@@ -179,7 +180,7 @@ export function addDays(date: string, days: number) {
 
 /** Today as YYYY-MM-DD in the browser's time zone. */
 export function localToday() {
-  const now = new Date();
+  const now = personNow();
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }

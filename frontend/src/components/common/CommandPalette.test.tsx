@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { searchRecords, type SearchKind, type SearchResult } from '../../api/searchApi';
 import { CommandPalette } from './CommandPalette';
 
-vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ token: 'token', user: { role: 'USER' } }) }));
+const session = vi.hoisted(() => ({ token: 'token', user: { role: 'USER' }, logout: vi.fn() }));
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => session }));
 vi.mock('../../api/searchApi', () => ({ searchRecords: vi.fn() }));
 vi.mock('../../api/navApi', () => ({
   getSidebarChoices: vi.fn(async () => ({ hiddenGroups: [], hiddenLinks: ['/journal'], pinned: [], signalsOff: [] })),
@@ -40,7 +41,7 @@ describe('CommandPalette (FR-29.1)', () => {
   it('still finds pages that moved out of the sidebar (V37 D-37-6)', async () => {
     renderPalette();
     const search = screen.getByRole('combobox', { name: 'Command palette search' });
-    for (const name of ['Appearance', 'Timeline', 'Dream Coach', 'Issue Reports']) {
+    for (const name of ['Appearance', 'Timeline', 'Assistant', 'Issue Reports']) {
       await userEvent.clear(search);
       await userEvent.type(search, name);
       // V105: a settings page's topics are listed too, so the page is matched by its own name.
@@ -78,6 +79,86 @@ describe('CommandPalette (FR-29.1)', () => {
     await userEvent.keyboard('{ArrowDown}{Enter}');
     expect(onClose).toHaveBeenCalled();
     expect(screen.getByText('At /dreams?create=dream')).toBeInTheDocument();
+  });
+
+  describe('pages by one’s own words (V117)', () => {
+    const box = () => screen.getByRole('combobox', { name: 'Command palette search' });
+    const options = () => screen.queryAllByRole('option').map((option) => option.textContent);
+
+    beforeEach(() => {
+      sessionStorage.clear();
+      session.user = { role: 'USER' };
+    });
+
+    it('says by which word a page was found, and opens it (FR-117-07)', async () => {
+      renderPalette();
+      await userEvent.type(box(), 'calendar');
+      await userEvent.click(screen.getByRole('option', { name: 'Timeline · calendar' }));
+      expect(screen.getByText('At /vision-map/timeline')).toBeInTheDocument();
+    });
+
+    it('shows five pages, then all of them in the window (FR-117-11)', async () => {
+      const onClose = renderPalette();
+      await userEvent.type(box(), 're');
+      const pages = screen.getByRole('group', { name: 'Go to' });
+      const more = within(pages).getByRole('option', { name: /^Show all pages \(\d+\)$/ });
+      const count = Number(/\d+/.exec(more.textContent ?? '')?.[0]);
+      expect(within(pages).getAllByRole('option')).toHaveLength(6);
+      await userEvent.click(more);
+      expect(onClose).not.toHaveBeenCalled();
+      expect(within(pages).getAllByRole('option')).toHaveLength(count);
+      // The sixth page now stands where the line was.
+      expect(within(pages).getAllByRole('option')[5]).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('offers every page when nothing fits (FR-117-14)', async () => {
+      renderPalette();
+      await userEvent.type(box(), 'zzz');
+      expect(await screen.findByText('Nothing found for "zzz".')).toBeInTheDocument();
+      expect(options()).toEqual(['Show all pages']);
+      await userEvent.keyboard('{Enter}');
+      expect(options().length).toBeGreaterThan(40);
+      await userEvent.type(box(), 'z');
+      await waitFor(() => expect(options()).toEqual(['Show all pages']));
+    });
+
+    it('shows the last pages first, without the open one and without repeating them (FR-117-12)', () => {
+      sessionStorage.setItem('vms.search.lastPages', JSON.stringify(['/insights', '/tasks', '/settings/users', '/gone']));
+      renderPalette();
+      const last = within(screen.getByRole('group', { name: 'Last opened' })).getAllByRole('option').map((option) => option.textContent);
+      // No admin page, though it stands in the list (FR-117-13).
+      expect(last).toEqual(['Insights', 'Tasks']);
+      expect(options().filter((name) => name === 'Tasks')).toHaveLength(1);
+      expect(options()).toContain('Today');
+    });
+
+    it('never offers an admin page to a participant, and does to an admin (FR-117-13)', async () => {
+      const { unmount } = renderAgain();
+      for (const word of ['users', 'roles', 'permissions', 'audit', 'edit lessons', 'translations', 'cohorts']) {
+        await userEvent.clear(box());
+        await userEvent.type(box(), word);
+        expect(options().filter((name) => /^(Users|Roles|Cohorts|Security log|Module content|Interface text)/.test(name ?? ''))).toEqual([]);
+      }
+      unmount();
+      session.user = { role: 'ADMIN' };
+      renderAgain();
+      await userEvent.type(box(), 'edit lessons');
+      expect(options()).toContain('Module content · edit lessons');
+    });
+
+    it('logs out only when that line is chosen, and opens the blocked tasks (FR-117-10)', async () => {
+      const onClose = renderPalette();
+      await userEvent.type(box(), 'blocked');
+      await userEvent.click(screen.getByRole('option', { name: 'Blocked tasks' }));
+      expect(screen.getByText('At /tasks?status=BLOCKED')).toBeInTheDocument();
+      await userEvent.clear(box());
+      await userEvent.type(box(), 'sign out');
+      expect(session.logout).not.toHaveBeenCalled();
+      expect(screen.getByRole('option', { name: 'Log out · sign out' })).toHaveAttribute('aria-selected', 'true');
+      await userEvent.keyboard('{Enter}');
+      expect(session.logout).toHaveBeenCalledOnce();
+      expect(onClose).toHaveBeenCalled();
+    });
   });
 
   describe('records of the plan (V98)', () => {
@@ -121,7 +202,7 @@ describe('CommandPalette (FR-29.1)', () => {
 
       await userEvent.type(box(), 'zx');
       expect(screen.getByRole('status')).toHaveTextContent('Searching…');
-      expect(screen.queryByText('No matches.')).not.toBeInTheDocument();
+      expect(screen.queryByText(/^Nothing found/)).not.toBeInTheDocument();
       await waitFor(() => expect(searchRecords).toHaveBeenCalledExactlyOnceWith('token', 'zzx'));
       act(() => answer([found('TASK', 1, 'Zzx one'), found('TASK', 2, 'Zzx two')]));
       expect(await screen.findByText('2 results')).toHaveAttribute('role', 'status');
@@ -160,7 +241,7 @@ describe('CommandPalette (FR-29.1)', () => {
       await userEvent.type(box(), 'b');
       await waitFor(() => expect(answers.zqab).toBeDefined());
       act(() => answers.zqab([]));
-      expect(await screen.findByText('No matches.')).toBeInTheDocument();
+      expect(await screen.findByText('Nothing found for "zqab".')).toBeInTheDocument();
       await act(async () => answers.zqa([found('TASK', 1, 'Old answer')]));
       expect(screen.queryByText('Old answer')).not.toBeInTheDocument();
     });

@@ -140,6 +140,17 @@ public class PasswordResetService {
     }
 
     /**
+     * V114 (FR-114-20): whether a link would still set a password. Reads only: the link works as before, and the answer
+     * names no account and no reason.
+     */
+    @Transactional(readOnly = true)
+    public boolean linkWorks(String rawToken) {
+        return tokenRepository.findByTokenHash(hash(rawToken))
+                .filter(token -> token.getUsedAt() == null && token.getExpiresAt().isAfter(clock.instant()))
+                .isPresent();
+    }
+
+    /**
      * Redeems a link and sets the new password.
      *
      * <p>Unlike {@link #requestReset} this one does report failure: the user is

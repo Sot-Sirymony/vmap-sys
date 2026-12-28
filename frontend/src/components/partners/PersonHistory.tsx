@@ -4,10 +4,11 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { tr } from '../../i18n/translate';
 import type { StageHistory } from '../../types/growth';
-import type { ContactLog } from '../../types/vision';
+import type { ContactLog, FollowUpDueRow } from '../../types/vision';
 import { communicationStatusLabels } from '../../utils/enumLabels';
 import { PARTNER_STAGE_LABELS } from '../../utils/growthContent';
 import { Button } from '../common/Button';
+import { LoadFailed } from '../common/LoadFailed';
 import { StatusBadge } from '../common/StatusBadge';
 import { PlaceLink } from '../in-place/PlaceLink';
 import { showDay } from '../support/storyLine';
@@ -18,7 +19,7 @@ import { historyEntries, type HistoryEntry, type HistoryFilter, type StoryMessag
 const PAGE = 10;
 
 /** V109 (FR-109-10 to FR-109-12, FR-109-16): what happened with a person, as one list. */
-export function PersonHistory({ messages, contacts, stages, contactErrors, errors, readOnly, onOpenMessage, onArchiveContact }: Readonly<{
+export function PersonHistory({ messages, contacts, stages, contactErrors, errors, readOnly, onOpenMessage, onArchiveContact, onRetry, waiting, onAnswered }: Readonly<{
   messages: StoryMessage[];
   contacts: ContactLog[];
   stages: StageHistory | null;
@@ -29,6 +30,10 @@ export function PersonHistory({ messages, contacts, stages, contactErrors, error
   readOnly: boolean;
   onOpenMessage: (id: number) => void;
   onArchiveContact: (contact: ContactLog) => void;
+  onRetry: () => void;
+  /** V106: the requests that still wait for an answer. */
+  waiting: FollowUpDueRow[];
+  onAnswered: (message: StoryMessage) => void;
 }>) {
   const [filter, setFilter] = useState<HistoryFilter>('all');
   const [limit, setLimit] = useState(PAGE);
@@ -48,6 +53,9 @@ export function PersonHistory({ messages, contacts, stages, contactErrors, error
             <Typography variant="body2" color="text.secondary" component="span">{communicationStatusLabels[entry.message.status]}</Typography>
           </div>
           <p className="contact-timeline-summary">{subject(entry.message)}</p>
+          {waiting.some((item) => item.messageId === entry.message.id) && (
+            <Button type="button" variant="text" onClick={() => onAnswered(entry.message)}>{tr('They answered')}</Button>
+          )}
         </>
       );
     }
@@ -102,7 +110,7 @@ export function PersonHistory({ messages, contacts, stages, contactErrors, error
           <ToggleButton value="contacts">{tr('Contacts')}</ToggleButton>
         </ToggleButtonGroup>
       </div>
-      {errors.map((error) => <Typography key={error} variant="body2" color="error" role="alert">{error}</Typography>)}
+      {errors.map((error) => <LoadFailed key={error} text={error} onRetry={onRetry} />)}
       {drafts.length > 0 && (
         <ul className="person-drafts" aria-label={tr('Drafts')}>
           {drafts.map((message) => (
@@ -110,7 +118,8 @@ export function PersonHistory({ messages, contacts, stages, contactErrors, error
           ))}
         </ul>
       )}
-      {entries.length === 0 ? (
+      {/* V106 (FR-106-30): "nothing yet" only when everything answered. */}
+      {entries.length === 0 ? errors.length === 0 && (
         <p className="record-empty">{tr('Nothing yet. Write a message or log a contact.')}</p>
       ) : (
         <ol className="contact-timeline" aria-label={tr('What happened')}>

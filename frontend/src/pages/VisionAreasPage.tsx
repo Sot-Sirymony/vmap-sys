@@ -16,7 +16,8 @@ import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { EmptyState } from '../components/common/EmptyState';
 import { VisionAreaWizard } from '../components/forms/VisionAreaWizard';
-import { DataTable, type PhoneCardTools } from '../components/common/DataTable';
+import { DataTable, type RowTools } from '../components/common/DataTable';
+import { saveMove, type Reordered } from '../utils/reorder';
 import { optionsFromLabels } from '../components/common/FilterSelect';
 import { Field } from '../components/common/Field';
 import { Input } from '../components/common/Input';
@@ -208,28 +209,24 @@ export function VisionAreasPage() {
 
   // Drag-and-drop reorder (List view only, see DataTableReorder): siblings
   // are every non-archived area, ordered by its current position.
-  async function handleReorderAreas(draggedId: number, targetId: number) {
+  async function handleReorderAreas(draggedId: number, targetId: number): Promise<Reordered | false> {
     if (!token) {
-      return;
+      return false;
     }
     const orderedIds = areasRef.current
       .filter((area) => !area.archived)
       .sort((a, b) => (a.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.sortOrder ?? Number.MAX_SAFE_INTEGER) || a.id - b.id)
       .map((area) => area.id);
-    const fromIndex = orderedIds.indexOf(draggedId);
-    const toIndex = orderedIds.indexOf(targetId);
-    if (fromIndex === -1 || toIndex === -1) {
-      return;
-    }
-    const nextOrder = [...orderedIds];
-    nextOrder.splice(fromIndex, 1);
-    nextOrder.splice(toIndex, 0, draggedId);
-    try {
-      await reorderVisionAreas(token, nextOrder);
-      await crud.reload();
-    } catch (reorderError) {
-      crud.setError(reorderError instanceof Error ? reorderError.message : tr('Unable to reorder vision areas.'));
-    }
+    return saveMove(orderedIds, draggedId, targetId, async (order) => {
+      try {
+        await reorderVisionAreas(token, order);
+        await crud.reload();
+        return true;
+      } catch (reorderError) {
+        crud.setError(reorderError instanceof Error ? reorderError.message : tr('Unable to reorder vision areas.'));
+        return false;
+      }
+    });
   }
 
   const hasOverdueDreams = (area: VisionArea) => (knownNumbers(numbersOf(area))?.overdueDreams ?? 0) > 0;
@@ -268,8 +265,8 @@ export function VisionAreasPage() {
 
 
   // Shared by the table, the phone cards and the board, so all offer the same
-  // row actions. A phone card adds Move up and Move down (FR-95-26).
-  function renderAreaActions(area: VisionArea, moveActions: PhoneCardTools['moveActions'] = []) {
+  // row actions. The lists add Move up and Move down (FR-95-26, FR-116-16).
+  function renderAreaActions(area: VisionArea, moveActions: RowTools['moveActions'] = []) {
     return (
       <RowActionsMenu
         visibility={{ kind: 'VISION_AREA', record: area, onChanged: () => crud.reload() }}
@@ -436,7 +433,7 @@ export function VisionAreasPage() {
             <DataTable
               storageKey="vision-areas"
               rows={filteredAreas}
-              columns={areaColumns({ numbersOf, renderActions: (area) => renderAreaActions(area) })}
+              columns={areaColumns({ numbersOf, renderActions: (area, tools) => renderAreaActions(area, tools.moveActions) })}
               mobileCard={(area, tools) => (
                 <VisionAreaPhoneCard
                   area={area}
@@ -451,7 +448,7 @@ export function VisionAreasPage() {
               defaultSortDirection="asc"
               reorder={{
                 columnKey: 'position',
-                onReorder: (draggedId, targetId) => void handleReorderAreas(draggedId, targetId),
+                onReorder: handleReorderAreas,
                 // An archived area has no place in the order.
                 canDrag: isLive,
                 canDrop: (_draggedId, targetId) => isLive(targetId),

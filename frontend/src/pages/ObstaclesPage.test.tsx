@@ -697,7 +697,7 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
       expect(askButton).toHaveTextContent('Ask Dara');
       await userEvent.click(askButton);
       const dialog = await screen.findByRole('dialog', { name: 'Ask for help' });
-      expect(within(dialog).getByRole('combobox', { name: 'Who will you ask?' })).toHaveTextContent('Dara');
+      expect(within(dialog).getByRole('button', { name: 'Dara' })).toHaveAttribute('aria-pressed', 'true');
       vi.mocked(obstacleApi.listObstacles).mockResolvedValue([{ ...toAsk, helpers: [{ ...dara, helpStatus: 'ASKED' }], nextStep: 'FOLLOW_UP' }]);
       await userEvent.click(within(dialog).getByRole('button', { name: 'Mark as sent' }));
       expect(await screen.findByText('Saved as sent. You will be reminded to follow up.')).toBeInTheDocument();

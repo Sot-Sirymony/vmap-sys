@@ -40,6 +40,28 @@ public class CommunicationMessageController {
 
     private final CommunicationMessageService service;
     private final com.visionmapping.service.PlanActionService planActionService;
+    private final com.visionmapping.service.RequestAnswerService answerService;
+
+    static final String OTHER_REQUEST = "This Undo belongs to another request.";
+
+    /** V106 (FR-106-02): "They answered". */
+    @Operation(summary = "Write down the answer to a sent message")
+    @PostMapping(value = "/{id}/answer", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<com.visionmapping.dto.response.AnswerResponse> answer(@PathVariable @Positive Long id,
+            @Valid @RequestBody com.visionmapping.dto.request.AnswerRequest request) {
+        return ResponseEntity.ok(answerService.answerMessage(id, request));
+    }
+
+    @Operation(summary = "Undo an answer to a message")
+    @PostMapping(value = "/{id}/answer/undo", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Void> undoAnswer(@PathVariable @Positive Long id,
+            @Valid @RequestBody com.visionmapping.dto.request.AnswerUndo undo) {
+        if (!java.util.Objects.equals(id, undo.messageId())) {
+            throw new com.visionmapping.exception.BusinessRuleException(OTHER_REQUEST);
+        }
+        answerService.undo(undo);
+        return ResponseEntity.noContent().build();
+    }
 
     @Operation(summary = "List messages, one page at a time")
     @GetMapping

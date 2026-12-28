@@ -3,10 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { approveConsentRequest, denyConsentRequest, getConsentRequest } from '../api/connectorApi';
-import { rememberConnectRequest } from '../utils/connectRequest';
+import { ApiError } from '../api/apiClient';
+import { rememberConnectRequest, waitingConnectPath } from '../utils/connectRequest';
 import { ConnectPage } from './ConnectPage';
 
-vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ token: 'token', user: { id: 1, fullName: 'Dara', email: 'd@example.com', role: 'USER' } }) }));
+const logout = vi.hoisted(() => vi.fn());
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ logout, token: 'token', user: { id: 1, fullName: 'Dara', email: 'd@example.com', role: 'USER' } }) }));
 vi.mock('../api/connectorApi', () => ({ getConsentRequest: vi.fn(), approveConsentRequest: vi.fn(), denyConsentRequest: vi.fn() }));
 
 const KEY = 'abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG';
@@ -125,13 +127,15 @@ describe('ConnectPage (V72 FR-72-04)', () => {
     expect(screen.queryByRole('checkbox', { name: /private reflections/ })).not.toBeInTheDocument();
   });
 
-  it('cancels back to Claude', async () => {
+  it('says no and goes back to Claude, and the question is used once (V114 FR-114-30, FR-114-33)', async () => {
     vi.mocked(getConsentRequest).mockResolvedValue({ ...request, scopes: [...request.scopes] });
     vi.mocked(denyConsentRequest).mockResolvedValue({ redirectUrl: 'https://claude.ai/cb?error=access_denied' });
-    renderAt(`/connect?request=${KEY}`);
+    rememberConnectRequest('/connect', `?request=${KEY}`);
+    renderAt('/connect');
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await userEvent.click(await screen.findByRole('button', { name: "Don't allow" }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith('https://claude.ai/cb?error=access_denied'));
+    expect(waitingConnectPath()).toBeNull();
   });
 
   it('uses the request kept before sign-in, and says when the account may not connect', async () => {
@@ -143,12 +147,50 @@ describe('ConnectPage (V72 FR-72-04)', () => {
     expect(await screen.findByText(/isn't turned on for your account/)).toBeInTheDocument();
     expect(getConsentRequest).toHaveBeenCalledWith('token', KEY);
     expect(screen.queryByRole('button', { name: 'Allow' })).not.toBeInTheDocument();
+    // V114 (FR-114-33)
+    expect(screen.getByRole('button', { name: 'Back to Claude' })).toBeInTheDocument();
+  });
+
+  it('shows whose account it is, and lets another person answer the same question (V114 FR-114-31)', async () => {
+    vi.mocked(getConsentRequest).mockResolvedValue({ ...request, scopes: [...request.scopes] });
+    rememberConnectRequest('/connect', `?request=${KEY}`);
+    // Signing out forgets the question (AuthContext), like in the app.
+    logout.mockImplementation(() => sessionStorage.clear());
+    renderAt('/connect');
+    expect(await screen.findByText('d@example.com')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Use another account' }));
+    expect(logout).toHaveBeenCalled();
+    expect(waitingConnectPath()).toBe(`/connect?request=${KEY}`);
+    expect(denyConsentRequest).not.toHaveBeenCalled();
+  });
+
+  it('becomes too old while the page is open (V114 FR-114-32)', async () => {
+    vi.mocked(getConsentRequest).mockResolvedValue({ ...request, scopes: [...request.scopes] });
+    vi.mocked(approveConsentRequest).mockRejectedValue(new ApiError('This request has expired. Go back to Claude and connect again.', 404));
+    renderAt(`/connect?request=${KEY}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Allow' }));
+    expect(await screen.findByText(/older than 10 minutes/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Allow' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the question when Vision Map cannot be reached, and asks again', async () => {
+    vi.mocked(getConsentRequest).mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue({ ...request, scopes: [...request.scopes] });
+    rememberConnectRequest('/connect', `?request=${KEY}`);
+    renderAt('/connect');
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: 'Allow' })).toBeInTheDocument();
+    expect(waitingConnectPath()).not.toBeNull();
   });
 
   it('shows an expired request, and explains where to start without one', async () => {
-    vi.mocked(getConsentRequest).mockRejectedValue(new Error('This request has expired. Go back to Claude and connect again.'));
+    vi.mocked(getConsentRequest).mockRejectedValue(new ApiError('This request has expired. Go back to Claude and connect again.', 404));
+    rememberConnectRequest('/connect', `?request=${KEY}`);
     const { unmount } = renderAt(`/connect?request=${KEY}`);
-    expect(await screen.findByText(/This request has expired/)).toBeInTheDocument();
+    // V114 (FR-114-30, FR-114-32): what to do, two ways on, and the question is forgotten.
+    expect(await screen.findByText('This question from Claude is older than 10 minutes. Go back to Claude and choose Connect again.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Go to Today' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'How to use VMS in Claude' })).toHaveAttribute('href', '/connect/claude');
+    expect(waitingConnectPath()).toBeNull();
     unmount();
 
     sessionStorage.clear();

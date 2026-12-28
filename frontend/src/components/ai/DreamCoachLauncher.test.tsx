@@ -28,16 +28,16 @@ describe('DreamCoachLauncher (AI-FR-01)', () => {
     vi.mocked(getAiStatus).mockResolvedValue({ ...ready, available: false, reason: 'OFF' });
     at('/today');
     await vi.waitFor(() => expect(getAiStatus).toHaveBeenCalled());
-    expect(screen.queryByRole('button', { name: 'Open the Dream Coach' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open the assistant' })).not.toBeInTheDocument();
   });
 
   it('opens a panel with three questions for the page on screen', async () => {
     vi.mocked(getAiStatus).mockResolvedValue(ready);
     at('/goals');
-    await userEvent.click(await screen.findByRole('button', { name: 'Open the Dream Coach' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Open the assistant' }));
     expect(await screen.findByText('Is my goal specific enough?')).toBeInTheDocument();
     expect(screen.getByText('Which goal should come first?')).toBeInTheDocument();
-    expect(screen.getByText('5 AI requests left today')).toBeInTheDocument();
+    expect(screen.getByText('AI requests left: 5')).toBeInTheDocument();
   });
 });
 
@@ -48,7 +48,7 @@ describe('DreamCoachLauncher on plan pages (V11, PB-FR-50)', () => {
     vi.mocked(getAiStatus).mockResolvedValue(ready);
     at('/plan');
     await vi.waitFor(() => expect(getAiStatus).toHaveBeenCalled());
-    expect(screen.queryByRole('button', { name: 'Open the Dream Coach' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open the assistant' })).not.toBeInTheDocument();
   });
 
   it('steps aside on the five pages that have the page assistant (V15, AH-FR-11)', async () => {
@@ -56,7 +56,7 @@ describe('DreamCoachLauncher on plan pages (V11, PB-FR-50)', () => {
     for (const path of ['/modules', '/modules/3', '/assessment', '/obstacles', '/communication', '/work-style']) {
       const { unmount } = at(path);
       await vi.waitFor(() => expect(getAiStatus).toHaveBeenCalled());
-      expect(screen.queryByRole('button', { name: 'Open the Dream Coach' }), path).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Open the assistant' }), path).not.toBeInTheDocument();
       unmount();
     }
   });
@@ -64,7 +64,7 @@ describe('DreamCoachLauncher on plan pages (V11, PB-FR-50)', () => {
   it('is still there on a dream\'s own page', async () => {
     vi.mocked(getAiStatus).mockResolvedValue(ready);
     at('/dreams/4');
-    expect(await screen.findByRole('button', { name: 'Open the Dream Coach' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Open the assistant' })).toBeInTheDocument();
   });
 
   it('on a page that hands over, shows the one Assistant with the page and its form (FR-84-19 to FR-84-21)', async () => {

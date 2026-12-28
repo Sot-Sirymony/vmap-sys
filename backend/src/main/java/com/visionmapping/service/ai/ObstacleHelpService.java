@@ -54,7 +54,7 @@ public class ObstacleHelpService {
     private final AiSafetyAlertService alerts;
     private final com.visionmapping.repository.AiUsageLogRepository usageLogRepository;
     private final com.visionmapping.service.AiSettingsService settingsService;
-    private final Clock clock;
+    private final Clock personClock;
 
     public ObstacleHelpAnswer help(ObstacleHelpRequest request, String language) {
         AppUser user = lookup.currentUser();
@@ -231,7 +231,7 @@ public class ObstacleHelpService {
 
     private ObstacleHelpAnswer nextTask(AppUser user, String apiKey, String language, PageAssistantService.View view, TaskStep taskStep,
                                         String answerIn) {
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.now(personClock);
         String limit = taskStep.latest() == null ? "" : " The due date must be between " + today + " and " + taskStep.latest() + ".";
         String task = view.guard() + "\nPropose one next task, small enough to finish in a few days, that moves this obstacle forward. "
                 + "The participant will own it." + limit + answerIn;

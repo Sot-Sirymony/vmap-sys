@@ -66,7 +66,7 @@ public class PlanStatusService {
     private final StrengthsProfileService strengthsProfileService;
     private final InnerBlockerRepository innerBlockerRepository;
     private final PlanNothingNeededRepository nothingNeededRepository;
-    private final Clock clock;
+    private final Clock personClock;
 
     /** Also clears a "Nothing needed for now" choice that a real record has replaced (AC-54-09). */
     @Transactional
@@ -104,7 +104,7 @@ public class PlanStatusService {
                 .orElseGet(() -> PlanNothingNeeded.builder().user(lookup.currentUser()).dream(dream).rowKey(request.row()).build());
         String note = request.note() == null || request.note().isBlank() ? null : request.note().strip();
         choice.setNote(note);
-        choice.setChosenOn(LocalDate.now(clock));
+        choice.setChosenOn(LocalDate.now(personClock));
         nothingNeededRepository.save(choice);
         return evaluate(dream, userId);
     }
@@ -187,7 +187,7 @@ public class PlanStatusService {
                 row("STATEMENT", "Dream statement", PlanStatusResponse.CORE, statementDone,
                         statementDone ? "Why it matters and what success looks like are written." : "Write why it matters and what success looks like.",
                         // V56 (Q-56-6): how many of the dream's four parts the shared clarity check finds unclear, as detail only.
-                        numbers("unclearParts", DreamClarity.COUNTED_PARTS - DreamClarity.clearCount(DreamClarity.check(dream, LocalDate.now(clock)))),
+                        numbers("unclearParts", DreamClarity.COUNTED_PARTS - DreamClarity.clearCount(DreamClarity.check(dream, LocalDate.now(personClock)))),
                         List.of(), null),
                 row("STRENGTHS", "Strengths and gaps", PlanStatusResponse.EXTRA, strengths.complete(), strengthsDetail(strengths),
                         numbers("uncoveredGaps", strengths.uncoveredGaps(), "started", strengths.started() ? 1 : 0,
@@ -226,7 +226,7 @@ public class PlanStatusService {
         List<PlanItem> reached = goals.stream()
                 .filter(goal -> goal.getStatus() == WorkStatus.COMPLETED)
                 .map(goal -> new PlanItem(goal.getId(), goal.getCode(), goal.getTitle(), goal.getId(),
-                        goal.getUpdatedAt() == null ? null : LocalDate.ofInstant(goal.getUpdatedAt(), clock.getZone())))
+                        goal.getUpdatedAt() == null ? null : LocalDate.ofInstant(goal.getUpdatedAt(), personClock.getZone())))
                 .toList();
         return new PlanStatusResponse(dream.getId(), stages, statementDone && goalsDone && stepsDone && datesDone,
                 coreDone, CORE_TOTAL, extrasDone, EXTRAS_TOTAL, reached);

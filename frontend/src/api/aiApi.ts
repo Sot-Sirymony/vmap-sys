@@ -1,4 +1,4 @@
-import { apiClient, authorizedFetch, clearApiCache, problemMessage, reportSessionEnded } from './apiClient';
+import { ApiError, apiClient, authorizedFetch, clearApiCache, problemMessage, reportSessionEnded } from './apiClient';
 import type { AiChatTurn, AiConversation, AiFocus, AiMessage, AiSafetyAlert, AiStatus, AssistantSection } from '../types/vision';
 
 // V9 Phase 3: AI consent, the Dream Coach chat and crisis alerts.
@@ -79,7 +79,7 @@ export async function streamAiMessage(
     } catch {
       // Not JSON: keep the general message.
     }
-    throw new Error(errorMessage);
+    throw new ApiError(errorMessage, response.status);
   }
   const reader = response.body.getReader();
   const decoder = new TextDecoder();

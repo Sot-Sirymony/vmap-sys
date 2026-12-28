@@ -179,7 +179,7 @@ public class PageAssistantService {
     private final ModuleCompletionRepository completionRepository;
     private final AiUsageLogRepository usageLogRepository;
     private final org.springframework.transaction.support.TransactionTemplate transactions;
-    private final Clock clock;
+    private final Clock personClock;
     private final PermissionService permissions;
     private final com.visionmapping.service.StreamlineReviewService streamlineReviews;
 
@@ -638,7 +638,7 @@ public class PageAssistantService {
     }
 
     private StringBuilder header(String pageName, String area) {
-        return new StringBuilder("Today is ").append(LocalDate.now(clock)).append(". The participant is on the ")
+        return new StringBuilder("Today is ").append(LocalDate.now(personClock)).append(". The participant is on the ")
                 .append(pageName).append(" page and asked for help with: ").append(area).append(".\n");
     }
 
@@ -795,7 +795,7 @@ public class PageAssistantService {
     public PageMetrics metrics(int days) {
         permissions.require(lookup.currentUser(), Permission.VIEW_AI_REPORTS, "Only an administrator can see AI page assistant metrics.");
         int period = Math.max(1, Math.min(days, METRIC_MAX_DAYS));
-        Instant from = Instant.now(clock).minus(Duration.ofDays(period));
+        Instant from = Instant.now(personClock).minus(Duration.ofDays(period));
         List<PageFeatureMetrics> features = new ArrayList<>();
         for (Object[] row : usageLogRepository.planMetricsSince(from, FEATURES)) {
             long requestCount = number(row[1]);
@@ -836,7 +836,7 @@ public class PageAssistantService {
         long drafts = messageRepository.countByArchivedFalseAndStatus(CommunicationStatus.DRAFT);
         long sent = messageRepository.countByArchivedFalseAndStatus(CommunicationStatus.SENT);
         long overdue = messageRepository.countByArchivedFalseAndStatusInAndFollowUpDateBefore(
-                List.of(CommunicationStatus.SENT, CommunicationStatus.FOLLOWED_UP), LocalDate.now(clock));
+                List.of(CommunicationStatus.SENT, CommunicationStatus.FOLLOWED_UP), LocalDate.now(personClock));
         return new PageBaselines(completions.size(), followed, rate(followed, completions.size()), open, withPlan,
                 rate(withPlan, open), drafts, sent, overdue);
     }

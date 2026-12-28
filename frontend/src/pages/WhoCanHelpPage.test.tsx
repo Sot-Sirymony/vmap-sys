@@ -5,7 +5,7 @@ import * as partnerApi from '../api/partnerApi';
 import { pageOf } from '../test/apiMocks';
 import { aPartner } from '../test/builders';
 import { currentLocation, renderPage } from '../test/render';
-import type { Helper } from '../types/vision';
+import type { Helper, HelpStatus } from '../types/vision';
 import { helpStateWords, obstacleHelpLine } from '../components/who-can-help/personHelpStatus';
 import { WhoCanHelpPage } from './WhoCanHelpPage';
 
@@ -47,6 +47,13 @@ describe('Who can help (V80 FR-80-11 to FR-80-14)', { timeout: 30000 }, () => {
     expect(screen.getByRole('tab', { name: 'People' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Resources' })).toHaveAttribute('href', '/helpers');
     expect(screen.getAllByRole('button', { name: 'Add' })).toHaveLength(1);
+  });
+
+  it('opens the choice of person or resource from the address, once (V117 FR-117-25)', async () => {
+    renderPage(<WhoCanHelpPage section="people" />, { route: '/who-can-help?create=who', path: '/who-can-help' });
+    const dialog = await screen.findByRole('dialog', { name: 'Add to Who can help' });
+    expect(within(dialog).getByRole('button', { name: 'Person' })).toBeInTheDocument();
+    expect(currentLocation()).toBe('/who-can-help');
   });
 
   it('adds a person by name only, and not a second time', async () => {
@@ -118,7 +125,7 @@ describe('Who can help (V80 FR-80-11 to FR-80-14)', { timeout: 30000 }, () => {
   it('says where the help stands, in words (FR-80-14, FR-109-18, FR-109-23)', () => {
     expect(helpStateWords({ helpStatus: 'ASKED', askedOn: '2026-12-14' })).toBe('Asked on 14 Dec 2026');
     expect(helpStateWords({ helpStatus: 'TO_ASK' })).toBe('To ask');
-    const link = (name: string, helpStatus: 'TO_ASK' | 'ASKED' | 'HELPING' | 'DONE', more = {}) => ({
+    const link = (name: string, helpStatus: HelpStatus, more = {}) => ({
       helperId: 1, code: 'H-001', name, kind: 'PERSON' as const, category: 'KNOWLEDGE' as const, helpStatus, archived: false, ...more,
     });
     expect(obstacleHelpLine([])).toBe('No one asked yet');
@@ -127,5 +134,8 @@ describe('Who can help (V80 FR-80-11 to FR-80-14)', { timeout: 30000 }, () => {
     expect(obstacleHelpLine([link('A book', 'TO_ASK', { kind: 'BOOK' }), link('Dara', 'HELPING')])).toBe('Dara is helping +1 more');
     expect(obstacleHelpLine([link('Dara', 'DONE'), link('Lina', 'TO_ASK', { archived: true })])).toBe('Dara helped');
     expect(obstacleHelpLine([link('Dara', 'TO_ASK')])).toBe('To ask Dara');
+    // V106: an answer of no comes after everything still open.
+    expect(obstacleHelpLine([link('Dara', 'CANNOT_HELP')])).toBe('Dara cannot help');
+    expect(obstacleHelpLine([link('Dara', 'CANNOT_HELP'), link('Lina', 'ASKED')])).toBe('Asked Lina +1 more');
   });
 });

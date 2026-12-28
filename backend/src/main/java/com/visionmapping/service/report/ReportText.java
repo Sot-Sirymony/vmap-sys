@@ -285,7 +285,8 @@ public final class ReportText {
             HelpStatus.TO_ASK, new String[] {"To ask", "ត្រូវសួរ"},
             HelpStatus.ASKED, new String[] {"Asked", "បានសួររួច"},
             HelpStatus.HELPING, new String[] {"Helping", "កំពុងជួយ"},
-            HelpStatus.DONE, new String[] {"Done", "រួចរាល់"}));
+            HelpStatus.DONE, new String[] {"Done", "រួចរាល់"},
+            HelpStatus.CANNOT_HELP, new String[] {"Cannot help", "មិនអាចជួយបាន"}));
 
     private static final Map<ObstacleStatus, String[]> OBSTACLE_STATUS = new EnumMap<>(Map.of(
             ObstacleStatus.OPEN, new String[] {"Open", "បើក"},

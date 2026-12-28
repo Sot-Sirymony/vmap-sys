@@ -140,6 +140,7 @@ class GetUnstuckFlowTests {
 
         // Asked 7 days ago: Follow up with them.
         jdbcTemplate.update("update obstacle_helpers set asked_on = ? where obstacle_id = ?", LocalDate.now().minusDays(7), obstacleId);
+        jdbcTemplate.update("update communication_messages set follow_up_date = ? where related_obstacle_id = ?", LocalDate.now(), obstacleId);
         mockMvc.perform(get(OBSTACLES + "/" + obstacleId).header("Authorization", bearer(user)))
                 .andExpect(jsonPath("$.nextStep").value("FOLLOW_UP"))
                 .andExpect(jsonPath("$.nextStepHelperId").value(helperId));

@@ -1379,7 +1379,7 @@
           "type" : "object",
           "properties" : {
             "help_status" : {
-              "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE" ],
+              "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE", "CANNOT_HELP" ],
               "description" : "Default TO_ASK.",
               "type" : "string"
             },

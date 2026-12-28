@@ -79,13 +79,14 @@ public interface TaskItemRepository extends JpaRepository<TaskItem, Long>, Coded
     /**
      * V55 (FR-55-01 to 05): open work in motion: due by {@code until} (late, due,
      * waiting, stuck or coming up), or In progress whatever its date.
+     * V111 (FR-111-09): or planned for {@code week}.
      */
     @Query("""
             select i from TaskItem i join fetch i.step s join fetch s.goal g join fetch g.dream
             where i.user.id = :userId and i.archived = false and i.status not in :excluded
-              and (i.dueDate <= :until or i.status = com.visionmapping.entity.enums.WorkStatus.IN_PROGRESS)
+              and (i.dueDate <= :until or i.status = com.visionmapping.entity.enums.WorkStatus.IN_PROGRESS or i.plannedWeek = :week)
             """)
-    List<TaskItem> findInMotion(@Param("userId") Long userId, @Param("until") LocalDate until,
+    List<TaskItem> findInMotion(@Param("userId") Long userId, @Param("until") LocalDate until, @Param("week") LocalDate week,
                                 @Param("excluded") List<WorkStatus> excluded);
 
     /** V55 (FR-55-07): the user's own items by id, with the dream they serve, for Focus. */

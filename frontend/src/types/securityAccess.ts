@@ -8,6 +8,8 @@ export type OfferedSignInMethods = {
   biometric?: BiometricMode;
   /** V93 (FR-93-15): who may sign in by email; absent from servers before V93. */
   email?: EmailSignInOffer;
+  /** V114 (FR-114-21): how long a password reset link works; absent when the server could not be asked. */
+  passwordResetMinutes?: number;
 };
 
 /** V91 (BRD 91.0.0, FR-91-04): who may use biometric sign-in now. */

@@ -1,36 +1,22 @@
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Checkbox from '@mui/material/Checkbox';
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import { useCallback, useEffect, useState } from 'react';
-import { getAiStatus } from '../../api/aiApi';
 import { applyStreamlineBatch, dismissStreamlineSuggestion, draftAllStreamline, getSavedStreamlineSuggestions, getStreamlineDrafts, suggestStreamline, undoStreamlineBatch } from '../../api/streamlineApi';
 import { formatDate } from '../../i18n/formatDate';
 import { currentLanguage, tr } from '../../i18n/translate';
 import { surface } from '../../design/surface';
-import type { AiStatus } from '../../types/vision';
 import type { RequirementSource, SpeedLever, StreamlineBatchAction, StreamlineDrafts, StreamlineReview, StreamlineSuggestion, StreamlineSuggestions, StreamlineVerdict } from '../../types/streamline';
+import { AiFailed, AiLeftLine, AiStateLine } from '../ai/AiStateLine';
+import { aiFailureText, useAiState } from '../ai/aiState';
 import { Button } from '../common/Button';
+import { ErrorMessage } from '../common/ErrorMessage';
 import { needsNamedOwner, type StageActions } from './StreamlineStages';
 import { StreamlineDraftPreview } from './StreamlineDraftPreview';
 import { StreamlineRecentChanges } from './StreamlineRecentChanges';
 import { CADENCE_LABELS, LEVER_LABELS, SOURCE_LABELS, VERDICT_LABELS } from './streamlineLabels';
-
-/** D-27-9: why suggestions are missing, in plain words. */
-export function aiUnavailableMessage(reason: AiStatus['reason']): string {
-  switch (reason) {
-    case 'NO_CONSENT':
-      return tr('AI suggestions need your AI consent. You can turn it on in Account settings. The review works fully without it.');
-    case 'DAILY_LIMIT':
-      return tr("You have used today's AI requests. Suggestions come back tomorrow; the review works fully without them.");
-    case 'BUDGET_REACHED':
-      return tr("This month's AI budget is used up. Suggestions come back next month; the review works fully without them.");
-    default:
-      return tr('AI suggestions are switched off for now. The review works fully without them.');
-  }
-}
 
 export function actionLabel(suggestion: StreamlineSuggestion): string {
   switch (suggestion.action) {
@@ -58,28 +44,10 @@ type Edits = {
   newTitle?: string;
 };
 
+/** V113 (FR-113-23): how many cards there are, null before any were asked for, or that the saved ones could not be read. */
+export type SuggestionCount = number | null | 'FAILED';
+
 type Card = StreamlineSuggestion & { key: number; edits: Edits; picked: boolean };
-
-/** D-30-5: suggestions load by themselves once per review and stage in this browser session. */
-function sessionKey(reviewId: number, stage: number) {
-  return `vms-streamline-suggested:${reviewId}:${stage}`;
-}
-
-function alreadyAsked(reviewId: number, stage: number) {
-  try {
-    return sessionStorage.getItem(sessionKey(reviewId, stage)) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function rememberAsked(reviewId: number, stage: number) {
-  try {
-    sessionStorage.setItem(sessionKey(reviewId, stage), '1');
-  } catch {
-    // A private window may refuse; the panel then asks again next time, which is harmless.
-  }
-}
 
 const applicable = (card: Card) => card.action !== 'QUESTION';
 
@@ -156,11 +124,11 @@ function toCards(answer: StreamlineSuggestions): Card[] {
 /**
  * SR-FR-14: AI suggestions for the current stage. Suggestions only (D-27-9):
  * each card changes nothing until the user applies it, through the same
- * actions as doing it by hand. V30: they load by themselves (D-30-5), several
+ * actions as doing it by hand. V113 (FR-113-21): AI is asked only on a press. Several
  * can be applied at once (D-30-6), and stage 1 drafts and Simplify titles can
  * be edited on the card before applying (D-30-7, D-30-8). V32: the last
  * suggestions are saved on the server and shown again at once, even without
- * AI (D-32-1, SF-FR-02); auto-suggest asks only when none still fit. Apply
+ * AI (D-32-1, SF-FR-02). Apply
  * selected and Apply all run as one batch on the server that can be undone as
  * a whole (D-32-4, D-32-5); a single Apply works as before (D-32-6).
  */
@@ -172,13 +140,16 @@ export function StreamlineSuggestionsPanel({ token, review, stage, actions, onRe
   /** V32: shows the review as a batch or an undo left it. */
   onReview: (review: StreamlineReview) => void;
   /** V46 (FR-46-10): how many cards there are, for the one-line summary when the panel is closed. */
-  onCount?: (count: number | null) => void;
+  onCount?: (count: SuggestionCount) => void;
 }) {
-  const [status, setStatus] = useState<AiStatus | null>(null);
+  const aiState = useAiState(token);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [cards, setCards] = useState<Card[] | null>(null);
-  const [asked, setAsked] = useState(() => alreadyAsked(review.id, stage));
+  // V113 (FR-113-23): the saved set could not be read, which is not the same as none.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [failedAction, setFailedAction] = useState<'ask' | 'draftAll' | null>(null);
   const [applying, setApplying] = useState<{ done: number; total: number } | null>(null);
   const [notice, setNotice] = useState('');
   // V32 D-32-1: null while the saved set is being looked up; then when it was saved, or '' for none.
@@ -192,14 +163,6 @@ export function StreamlineSuggestionsPanel({ token, review, stage, actions, onRe
   const [early, setEarly] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
-    getAiStatus(token).then((value) => !cancelled && setStatus(value)).catch(() => !cancelled && setStatus(null));
-    return () => {
-      cancelled = true;
-    };
-  }, [token]);
-
-  useEffect(() => {
     setNotice('');
     setLastBatch(null);
   }, [review.id, stage]);
@@ -208,22 +171,27 @@ export function StreamlineSuggestionsPanel({ token, review, stage, actions, onRe
     let cancelled = false;
     setCards(null);
     setSavedAt(null);
-    setAsked(alreadyAsked(review.id, stage));
+    setLoadFailed(false);
+    setError('');
+    setFailedAction(null);
     getSavedStreamlineSuggestions(token, review.id, stage)
       .then((saved) => {
         if (cancelled) return;
         if (saved) {
           setCards(toCards(saved));
           setEarly(Boolean(saved.draftedBeforeChanges));
-          setAsked(true);
         }
         setSavedAt(saved?.savedAt ?? '');
       })
-      .catch(() => !cancelled && setSavedAt(''));
+      .catch(() => {
+        if (cancelled) return;
+        setSavedAt('');
+        setLoadFailed(true);
+      });
     return () => {
       cancelled = true;
     };
-  }, [token, review.id, stage]);
+  }, [token, review.id, stage, attempt]);
 
   const loadDrafts = useCallback(() => {
     getStreamlineDrafts(token, review.id).then((value) => setDrafts(value ?? null)).catch(() => setDrafts(null));
@@ -232,43 +200,39 @@ export function StreamlineSuggestionsPanel({ token, review, stage, actions, onRe
   useEffect(() => {
     setEarly(false);
     loadDrafts();
-  }, [loadDrafts, stage]);
+  }, [loadDrafts, stage, attempt]);
 
+  const refreshAi = aiState.refresh;
   const ask = useCallback(async () => {
     setBusy(true);
     setError('');
     setNotice('');
-    rememberAsked(review.id, stage);
-    setAsked(true);
+    setFailedAction(null);
     try {
       const answer = await suggestStreamline(token, review.id, stage, currentLanguage());
+      setLoadFailed(false);
       setCards(toCards(answer));
       setSavedAt('');
       setEarly(false);
     } catch (askError) {
-      setError(askError instanceof Error ? tr(askError.message) : tr('AI help is temporarily unavailable.'));
+      setFailedAction('ask');
+      setError(aiFailureText(askError));
     } finally {
       setBusy(false);
+      void refreshAi();
     }
-  }, [token, review.id, stage]);
+  }, [token, review.id, stage, refreshAi]);
 
-  // D-30-5: once AI is known to be available, ask by ourselves the first time this stage opens in the session,
-  // unless saved suggestions still fit (D-32-1).
+  // V46 (FR-46-10): the closed panel reads the saved set and shows the count; it never asks AI (V113, FR-113-21).
+  const count = cards ? cards.length : null;
   useEffect(() => {
-    if (status?.available && savedAt !== null && !asked && !busy && cards === null) {
-      void ask();
-    }
-  }, [status, savedAt, asked, busy, cards, ask]);
+    onCount?.(loadFailed ? 'FAILED' : count);
+  }, [count, loadFailed, onCount]);
 
-  // V46 (FR-46-10): the closed panel still loads by itself (D-30-5) and shows the count.
-  useEffect(() => {
-    onCount?.(cards ? cards.length : null);
-  }, [cards, onCount]);
-
-  const aiOff = status !== null && !status.available;
+  const aiOff = !aiState.ready;
   // SF-FR-02: saved cards can still be applied without AI; with none, only the reason shows.
-  if (aiOff && !(cards && cards.length > 0)) {
-    return <Alert severity="info" data-testid="ai-unavailable">{aiUnavailableMessage(status.reason)}</Alert>;
+  if (aiOff && !loadFailed && !(cards && cards.length > 0) && lastBatch === null) {
+    return <AiStateLine token={token} state={aiState} />;
   }
 
   async function apply(card: Card) {
@@ -319,6 +283,7 @@ export function StreamlineSuggestionsPanel({ token, review, stage, actions, onRe
   async function applyMany(chosen: Card[]) {
     setNotice('');
     setError('');
+    setFailedAction(null);
     setLastBatch(null);
     const levers = new Map<number, SpeedLever[]>();
     const planned = chosen.map((card) => ({ card, action: toBatchAction(card, review, levers) }));
@@ -349,8 +314,7 @@ export function StreamlineSuggestionsPanel({ token, review, stage, actions, onRe
     setDrafting(true);
     setError('');
     setNotice('');
-    rememberAsked(review.id, stage);
-    setAsked(true);
+    setFailedAction(null);
     try {
       const answer = await draftAllStreamline(token, review.id, currentLanguage());
       const current = answer.stages.find((entry) => entry.stage === stage);
@@ -359,15 +323,18 @@ export function StreamlineSuggestionsPanel({ token, review, stage, actions, onRe
       setEarly(false);
       loadDrafts();
     } catch (draftError) {
-      setError(draftError instanceof Error ? tr(draftError.message) : tr('AI help is temporarily unavailable.'));
+      setFailedAction('draftAll');
+      setError(aiFailureText(draftError));
     } finally {
       setDrafting(false);
+      void refreshAi();
     }
   }
 
   // D-32-5: the whole batch goes back; items changed since are left as they are (BR-32-6).
   async function undo(batchId: number) {
     setError('');
+    setFailedAction(null);
     setApplying({ done: 0, total: 0 });
     try {
       const result = await undoStreamlineBatch(token, review.id, batchId);
@@ -393,8 +360,14 @@ export function StreamlineSuggestionsPanel({ token, review, stage, actions, onRe
 
   // D-32-1: a card the user turns down is also removed from the saved set. Applied cards drop out by themselves.
   function turnDown(card: Card) {
+    const at = (cards ?? []).findIndex((value) => value.key === card.key);
     dismiss(card);
-    dismissStreamlineSuggestion(token, review.id, stage, card).catch(() => undefined);
+    dismissStreamlineSuggestion(token, review.id, stage, card).catch(() => {
+      // It would come back at the next visit, so it comes back now, with the reason.
+      setCards((current) => (current && !current.some((value) => value.key === card.key)
+        ? [...current.slice(0, at), card, ...current.slice(at)] : current));
+      setError(tr('This suggestion could not be dismissed. Try again.'));
+    });
   }
 
   function update(card: Card, patch: Partial<Card>) {
@@ -418,11 +391,13 @@ export function StreamlineSuggestionsPanel({ token, review, stage, actions, onRe
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
         <Typography variant="subtitle2">{tr('AI suggestions')}</Typography>
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-          <Button variant="secondary" onClick={() => void ask()} disabled={working || aiOff}>
-            {busy ? tr('Thinking…') : asked ? tr('Suggest again') : tr('Suggest for this stage')}
-          </Button>
-          {showDraftAll && (
-            <Button variant="secondary" onClick={() => void draftAll()} disabled={working || aiOff || !drafts?.canDraftAll}>
+          {!aiOff && (
+            <Button variant="secondary" onClick={() => void ask()} disabled={working}>
+              {busy ? tr('Thinking…') : cards ? tr('Suggest again') : tr('Ask AI for this stage · uses 1 request')}
+            </Button>
+          )}
+          {showDraftAll && !aiOff && (
+            <Button variant="secondary" onClick={() => void draftAll()} disabled={working || !drafts?.canDraftAll}>
               {drafting ? tr('Drafting stages {from} to 5…', { from: stage }) : tr('Draft all stages')}
             </Button>
           )}
@@ -444,8 +419,12 @@ export function StreamlineSuggestionsPanel({ token, review, stage, actions, onRe
           {tr('Drafted before you finished the earlier stages. Cards about items you cut since have been left out.')}
         </Typography>
       )}
-      {aiOff && <Alert severity="info" data-testid="ai-unavailable">{aiUnavailableMessage(status.reason)} {tr('These saved suggestions can still be applied.')}</Alert>}
-      {error && <Alert severity="warning">{error}</Alert>}
+      <AiStateLine token={token} state={aiState} />
+      <AiLeftLine status={aiState.status} />
+      {loadFailed && <ErrorMessage message={tr('Saved suggestions could not be loaded.')} tryAgain onRetry={() => setAttempt((current) => current + 1)} />}
+      {error && (!failedAction || !aiOff) && (
+        <AiFailed message={error} busy={working} onRetry={failedAction ? () => void (failedAction === 'ask' ? ask() : draftAll()) : undefined} />
+      )}
       <Box role="status" aria-live="polite">
         {applying && <Typography variant="body2">{applying.total > 0 ? tr('Applying {count} suggestion(s)…', { count: applying.total }) : tr('Undoing…')}</Typography>}
         {notice && (
@@ -463,7 +442,7 @@ export function StreamlineSuggestionsPanel({ token, review, stage, actions, onRe
       {cards && cards.length === 0 && !notice && <Typography variant="body2">{tr('No suggestions for this stage.')}</Typography>}
       {applicableCards.length > 1 && (
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-          <Button disabled={working || picked.length === 0} onClick={() => void applyMany(picked)}>
+          <Button variant="secondary" disabled={working || picked.length === 0} onClick={() => void applyMany(picked)}>
             {tr('Apply selected ({count})', { count: picked.length })}
           </Button>
           <Button variant="secondary" disabled={working} onClick={() => void applyMany(applicableCards)}>{tr('Apply all')}</Button>
@@ -493,7 +472,7 @@ export function StreamlineSuggestionsPanel({ token, review, stage, actions, onRe
           {card.detail && <Typography variant="body2">{card.detail}</Typography>}
           {card.reason && <Typography variant="caption" sx={{ color: 'var(--text-secondary)' }}>{card.reason}</Typography>}
           <Box sx={{ display: 'flex', gap: 1 }}>
-            {applicable(card) && <Button disabled={working} onClick={() => void applyOne(card)}>{tr('Apply')}</Button>}
+            {applicable(card) && <Button variant="secondary" disabled={working} onClick={() => void applyOne(card)}>{tr('Apply')}</Button>}
             <Button variant="secondary" disabled={working} onClick={() => turnDown(card)}>{card.action === 'QUESTION' ? tr('Got it') : tr('Dismiss')}</Button>
           </Box>
         </Box>
