@@ -1,5 +1,8 @@
 package com.visionmapping.repository;
 
+import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Query;
+import java.util.Collection;
 import org.springframework.data.jpa.repository.EntityGraph;
 import com.visionmapping.entity.Goal;
 import java.util.List;
@@ -41,5 +44,11 @@ public interface GoalRepository extends JpaRepository<Goal, Long>, CodedReposito
     @Override
     @EntityGraph(attributePaths = "dream.visionArea")
     List<Goal> findByUser_IdAndArchivedFalse(Long userId);
+
+
+    /** V130 (FR-130-05): for each parent, the latest target date of its children that are not archived. */
+    @Query("select new com.visionmapping.repository.LatestDate(c.dream.id, max(c.targetDate)) from Goal c "
+            + "where c.user.id = :userId and c.archived = false and c.dream.id in :parentIds group by c.dream.id")
+    List<LatestDate> latestActiveTargetDates(@Param("userId") Long userId, @Param("parentIds") Collection<Long> parentIds);
 
 }

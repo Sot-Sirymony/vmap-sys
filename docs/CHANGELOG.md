@@ -26,6 +26,14 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 - The browser reports how long the first page of a visit took, for the daily pages only, to the VMS server log (FR-130-04, D-130-4). No person, address or plan text.
 - API: new `POST /api/page-timings`. No database change.
 
+**Phase 2: server**
+
+- The dreams and goals lists use the same database queries for any number of rows; a test now fails when a main list grows (FR-130-05, FR-130-20).
+- Growth figures: 87 queries to 25. Menu numbers: 16 (FR-130-06).
+- Today asks for each item once and shows the first 20 done items, with **Show all** (FR-130-07, D-130-3). `GET /api/daily-plan` takes optional `compact` and `allDone`.
+- New `GET /api/plan-names`: names and links for pickers and filters (FR-130-08).
+- No new index: the query plans on the test data showed no need (FR-130-09).
+
 ---
 
 ## 129.0.0 — Clear a date (built; UAT and Khmer review to do)

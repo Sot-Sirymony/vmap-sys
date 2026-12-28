@@ -99,7 +99,7 @@ public class DailyPlanService {
                 dailyReviewId(userId, date), day.groups(), day.load(), day.week(), day.focusPlanned(), day.yesterdayFocus(),
                 daysSinceActivity(zone, date), planned.map(reviewLinks::topItemsOf).orElse(List.of()),
                 planned.map(Review::getNextWeekFocus).orElse(null), day.dayHours(), day.comingDays(),
-                dreamRepository.countByUser_IdAndArchivedFalseAndStatus(userId, DreamStatus.PAUSED));
+                dreamRepository.countByUser_IdAndArchivedFalseAndStatus(userId, DreamStatus.PAUSED), 0);
     }
 
     /**

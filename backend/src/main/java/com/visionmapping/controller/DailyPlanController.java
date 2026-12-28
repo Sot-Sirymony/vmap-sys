@@ -37,11 +37,14 @@ public class DailyPlanController {
     @Operation(summary = "Get the plan for a day")
     @GetMapping
     public ResponseEntity<DailyPlanResponse> get(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-                                                 @RequestParam(required = false) @jakarta.validation.constraints.Size(max = 60) String tz) {
+                                                 @RequestParam(required = false) @jakarta.validation.constraints.Size(max = 60) String tz,
+                                                 @RequestParam(defaultValue = "false") boolean compact,
+                                                 @RequestParam(defaultValue = "false") boolean allDone) {
         // V87 (FR-87-25): opening Today counts as being here, so reminders do not rest.
         visits.seen();
         // V52 (FR-52-22): tz is the browser's time zone, so "Done today" is the user's own day.
-        return ResponseEntity.ok(service.planFor(date, tz));
+        DailyPlanResponse plan = service.planFor(date, tz);
+        return ResponseEntity.ok(compact ? plan.compact(allDone) : plan);
     }
 
     @Operation(summary = "Save the day's Focus (V55, up to three items)")

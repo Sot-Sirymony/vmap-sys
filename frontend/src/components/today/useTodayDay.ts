@@ -81,11 +81,14 @@ export function useTodayDay(token: string | null | undefined, date: string, onCh
   const movedRef = useRef(onMoved);
   movedRef.current = onMoved;
 
+  // V130 (D-130-3): the date for which "Show all" was asked, so a later load keeps the whole list.
+  const allDoneFor = useRef('');
+
   const load = useCallback(async () => {
     if (!token) return;
     setLoadError('');
     try {
-      const next = await getDailyPlan(token, date);
+      const next = allDoneFor.current === date ? await getDailyPlan(token, date, true) : await getDailyPlan(token, date);
       setPlan(next);
       setGroups(groupsOf(next));
       setFocusDone(next.groups?.focusDone ?? 0);
@@ -93,6 +96,11 @@ export function useTodayDay(token: string | null | undefined, date: string, onCh
       setLoadError(errorText(error, 'Unable to load today.'));
     }
   }, [token, date]);
+
+  const showAllDone = useCallback(() => {
+    allDoneFor.current = date;
+    return load();
+  }, [date, load]);
 
   useEffect(() => {
     setPlan(null);
@@ -403,6 +411,6 @@ export function useTodayDay(token: string | null | undefined, date: string, onCh
 
   return {
     plan, setPlan, startEarly, groups, focusDone, loadError, rowErrors, busy, movedOrStarted,
-    load, complete, completeInDialog, start, unblock, move, moveInDialog, planForWeek, movedInWindow, markedBlocked, completeRecord, saveFocus,
+    load, showAllDone, complete, completeInDialog, start, unblock, move, moveInDialog, planForWeek, movedInWindow, markedBlocked, completeRecord, saveFocus,
   };
 }

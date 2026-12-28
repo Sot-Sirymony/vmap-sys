@@ -13,6 +13,7 @@ import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.Goal;
 import com.visionmapping.entity.VisionStep;
+import com.visionmapping.repository.LatestDate;
 import com.visionmapping.entity.enums.ArchivedKind;
 import com.visionmapping.entity.enums.ScheduleMode;
 import com.visionmapping.entity.enums.WorkStatus;
@@ -34,6 +35,7 @@ import com.visionmapping.service.support.SiblingPlaces;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -70,9 +72,8 @@ public class GoalService {
     @Cacheable(CacheConfig.GOAL_LIST_CACHE)
     @Transactional(readOnly = true)
     public List<GoalResponse> listGoals(ArchiveFilter archiveFilter) {
-        return findAllForUser(goalRepository, lookup.userId(), archiveFilter).stream()
-                .map(this::toResponse)
-                .toList();
+        Long userId = lookup.userId();
+        return toResponses(userId, findAllForUser(goalRepository, userId, archiveFilter));
     }
 
     /** CLAUDE.md Core Business Rule 2: the new record belongs to one dream, which must be the caller's own. */
@@ -305,7 +306,22 @@ public class GoalService {
     // FR-51: overrun is informational only — true when TOP_DOWN_FIXED lets a
     // parent date stand even though a child's date now runs past it.
     GoalResponse toResponse(Goal entity) {
-        LocalDate latestStepDate = latestActiveStepDate(entity);
+        return toResponse(entity, latestActiveStepDate(entity));
+    }
+
+    /** V130 (FR-130-05): the same answers as {@link #toResponse(Goal)}, with one query for the whole list. */
+    private List<GoalResponse> toResponses(Long userId, List<Goal> entities) {
+        if (entities.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, LocalDate> latest = new HashMap<>();
+        for (LatestDate row : visionStepRepository.latestActiveTargetDates(userId, entities.stream().map(Goal::getId).toList())) {
+            latest.put(row.parentId(), row.latest());
+        }
+        return entities.stream().map(entity -> toResponse(entity, latest.get(entity.getId()))).toList();
+    }
+
+    private GoalResponse toResponse(Goal entity, LocalDate latestStepDate) {
         boolean overrun = entity.getScheduleMode() == ScheduleMode.TOP_DOWN_FIXED
                 && entity.getTargetDate() != null && latestStepDate != null
                 && entity.getTargetDate().isBefore(latestStepDate);

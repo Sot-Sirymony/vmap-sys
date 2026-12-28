@@ -162,6 +162,9 @@
     "name" : "Blocked tasks",
     "description" : "Blocked tasks that still need an obstacle"
   }, {
+    "name" : "Plan names",
+    "description" : "Names and links of my plan, for pickers and filters"
+  }, {
     "name" : "Two-step sign-in settings",
     "description" : "My two-step sign-in: authenticator app, email codes, recovery codes"
   }, {
@@ -46930,6 +46933,75 @@
         }
       }
     },
+    "/api/v1/plan-names" : {
+      "get" : {
+        "tags" : [ "Plan names" ],
+        "summary" : "List the names and links of my plan",
+        "operationId" : "planNames",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanNamesResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/partners/{id}/story" : {
       "get" : {
         "tags" : [ "Partners" ],
@@ -50019,6 +50091,22 @@
             "type" : "string",
             "maxLength" : 60,
             "minLength" : 0
+          }
+        }, {
+          "name" : "compact",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "name" : "allDone",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
           }
         } ],
         "responses" : {
@@ -75151,6 +75239,63 @@
           }
         }
       },
+      "PlanName" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "parentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PlanNamesResponse" : {
+        "type" : "object",
+        "properties" : {
+          "visionAreas" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanName"
+            }
+          },
+          "dreams" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanName"
+            }
+          },
+          "goals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanName"
+            }
+          },
+          "steps" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanName"
+            }
+          },
+          "tasks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanName"
+            }
+          }
+        }
+      },
       "PagedResponsePartnerResponse" : {
         "type" : "object",
         "properties" : {
@@ -77002,6 +77147,10 @@
           "pausedDreamCount" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "doneTodayMore" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },

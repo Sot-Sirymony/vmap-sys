@@ -1,6 +1,7 @@
 package com.visionmapping.service;
 
 import static com.visionmapping.entity.HideableEntity.inView;
+import com.visionmapping.util.Copies;
 import com.visionmapping.dto.response.GrowthResponses.AreaCount;
 import com.visionmapping.dto.response.GrowthResponses.Engines;
 import com.visionmapping.dto.response.GrowthResponses.GoalUpdate;
@@ -57,6 +58,7 @@ import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
+import java.time.Period;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -124,22 +126,65 @@ public class GrowthSummaryService {
     }
 
     private WeeklySummaryResponse weekly(AppUser user, LocalDate week, LocalDate today) {
+        return weekly(user, week, today, weeksData(user.getId(), week, week, today));
+    }
+
+    /** V130 (FR-130-06): what several weeks' figures share, each read with one query. */
+    private WeeksData weeksData(Long userId, LocalDate firstWeek, LocalDate lastWeek, LocalDate today) {
+        LocalDate end = lastWeek.plusDays(6);
+        List<LocalDate> starts = firstWeek.datesUntil(lastWeek.plusDays(1), Period.ofWeeks(1)).toList();
+        Dream current = dreamRepository.findFirstByUser_IdAndCurrentTrueAndArchivedFalse(userId).orElse(null);
+        return new WeeksData(dailyLogService.completeDaysUpTo(userId, end.isAfter(today) ? end : today),
+                topThreeService.diligenceByWeek(userId, firstWeek, lastWeek),
+                visionStepRepository.findByUser_IdAndArchivedFalseAndPlannedWeekIn(userId, starts).stream()
+                        .collect(Collectors.groupingBy(VisionStep::getPlannedWeek)),
+                taskItemRepository.findByUser_IdAndArchivedFalse(userId),
+                current,
+                current == null ? List.of() : visionStepRepository.findActiveForDream(userId, current.getId()),
+                chainFullCheckRepository.findByUser_IdOrderByTakenOnDescIdDesc(userId),
+                partnerRepository.findByUser_IdAndArchivedFalse(userId),
+                moduleCompletionRepository.findByUser_Id(userId));
+    }
+
+    private static boolean within(Instant moment, Instant from, Instant to) {
+        return !moment.isBefore(from) && !moment.isAfter(to);
+    }
+
+    private record WeeksData(DailyLogService.CompleteDays completeDays, Map<LocalDate, TopThreeService.Diligence> diligence,
+                             Map<LocalDate, List<VisionStep>> planned, List<com.visionmapping.entity.TaskItem> tasks,
+                             @Nullable Dream current, List<VisionStep> currentSteps, List<ChainFullCheck> chainTakes,
+                             List<com.visionmapping.entity.Partner> partners,
+                             List<com.visionmapping.entity.ModuleCompletion> sessions) {
+
+        private WeeksData {
+            diligence = Copies.map(diligence);
+            planned = Copies.map(planned);
+            tasks = Copies.list(tasks);
+            currentSteps = Copies.list(currentSteps);
+            chainTakes = Copies.list(chainTakes);
+            partners = Copies.list(partners);
+            sessions = Copies.list(sessions);
+        }
+    }
+
+    private WeeklySummaryResponse weekly(AppUser user, LocalDate week, LocalDate today, WeeksData data) {
         Long userId = user.getId();
         LocalDate end = week.plusDays(6);
         ZoneId zone = growthClock.zoneOf(user);
         Instant from = week.atStartOfDay(zone).toInstant();
         Instant to = end.plusDays(1).atStartOfDay(zone).toInstant();
         List<Verse> verses = verseRepository.findByUser_IdAndArchivedFalseAndVerseDateBetween(userId, week, end);
-        TopThreeService.Diligence diligence = topThreeService.diligence(userId, week);
-        List<VisionStep> planned = visionStepRepository.findByUser_IdAndArchivedFalseAndPlannedWeek(userId, week);
+        TopThreeService.Diligence diligence = data.diligence().get(week);
+        List<VisionStep> planned = data.planned().getOrDefault(week, List.of());
         int stepsDone = (int) planned.stream().filter(step -> step.getStatus() == WorkStatus.COMPLETED).count();
-        int minutes = dailyEntryRepository.findByUser_IdAndEntryDateBetweenOrderByEntryDateAsc(userId, week, end).stream()
-                .map(DailyEntry::getMinutes).filter(Objects::nonNull).mapToInt(Integer::intValue).sum();
-        int partnerUpdates = (int) partnerRepository.countByUser_IdAndArchivedFalseAndUpdatedAtBetween(userId, from, to);
+        int minutes = data.completeDays().minutes(week, end);
+        int partnerUpdates = (int) data.partners().stream().filter(partner -> within(partner.getUpdatedAt(), from, to)).count();
         int requests = (int) communicationMessageRepository.countByUser_IdAndArchivedFalseAndCreatedAtBetween(userId, from, to);
-        int attempts = setbackRepository.findByUser_IdAndArchivedFalseAndEntryDateBetween(userId, week, end).size();
+        var setbacks = setbackRepository.findByUser_IdAndArchivedFalse(userId);
+        int attempts = (int) setbacks.stream()
+                .filter(entry -> !entry.getEntryDate().isBefore(week) && !entry.getEntryDate().isAfter(end)).count();
         Engines engines = engines(diligence.finished() > 0, partnerUpdates > 0, requests > 0, attempts > 0, minutes > 0);
-        Dream current = dreamRepository.findFirstByUser_IdAndCurrentTrueAndArchivedFalse(userId).orElse(null);
+        Dream current = data.current();
         // V67 (GW-FR-10): the current week's streak is today's; a past week's is its Sunday's.
         boolean currentWeek = !today.isBefore(week) && !today.isAfter(end);
         LocalDate streakDay = currentWeek || today.isBefore(week) ? today : end;
@@ -149,27 +194,27 @@ public class GrowthSummaryService {
                 .toList();
         List<com.visionmapping.entity.CriticismEntry> criticism =
                 criticismRepository.findByUser_IdAndArchivedFalseAndEntryDateBetween(userId, week, end);
-        List<ChainFullCheck> chainTakes = chainFullCheckRepository.findByUser_IdOrderByTakenOnDescIdDesc(userId);
+        List<ChainFullCheck> chainTakes = data.chainTakes();
         List<com.visionmapping.entity.ChainWeekAction> chainActions = chainWeekActionRepository.findByUser_IdAndWeekStart(userId, week)
                 .stream().filter(action -> action.getActionText() != null && !action.getActionText().isBlank()).toList();
         com.visionmapping.dto.response.WeekPlanResponses.TasksDone tasksDone = TaskWeekPlanService.tasksDone(
-                TaskWeekPlanService.plannedFor(taskItemRepository.findByUser_IdAndArchivedFalse(userId), week));
+                TaskWeekPlanService.plannedFor(data.tasks(), week));
         return new WeeklySummaryResponse(week, end, !today.isBefore(end),
-                dailyLogService.completeDays(userId, week, end), verses.size(), diligence.percent(), planned.size(), stepsDone,
+                data.completeDays().between(week, end), verses.size(), diligence.percent(), planned.size(), stepsDone,
                 planned.isEmpty() ? null : Math.round(stepsDone * 100f / planned.size()), minutes,
-                (int) moduleCompletionRepository.countByUser_IdAndCompletedAtBetween(userId, from, to), partnerUpdates, requests,
+                (int) data.sessions().stream().filter(session -> within(session.getCompletedAt(), from, to)).count(), partnerUpdates, requests,
                 attempts, criticism.size(),
                 characterRepository.findByUser_IdAndArchivedFalseAndEntryDateBetween(userId, week, end).size(),
                 open.size(),
-                (int) setbackRepository.findByUser_IdAndArchivedFalse(userId).stream()
+                (int) setbacks.stream()
                         .filter(entry -> "OPEN".equals(entry.getStatus())).count(),
                 engines,
                 passionCheckRepository.findByUser_IdAndWeekStart(userId, week).map(PassionCheck::getEnergy).orElse(null),
-                current == null ? List.of() : stepsWithoutBackup(userId, current),
+                stepsWithoutBackup(data.currentSteps()),
                 gapsWithoutSource(userId),
                 verses.stream().sorted(Comparator.comparing(Verse::getVerseDate))
                         .map(verse -> VerseService.toResponse(verse, proverbs)).toList(),
-                dailyLogService.streak(userId, streakDay), currentWeek,
+                data.completeDays().streak(streakDay), currentWeek,
                 open.stream().map(entry -> new OpenConflict(entry.getId(), entry.getPerson(), entry.getEntryDate(),
                         (int) Math.max(0, ChronoUnit.DAYS.between(entry.getEntryDate(), today)))).toList(),
                 tasksDone.planned(), tasksDone.done(), tasksDone.percent(), stageHistoryService.between(userId, from, to),
@@ -206,8 +251,8 @@ public class GrowthSummaryService {
     }
 
     /** GS-FR-07, BR-07: the current dream's open steps with no backup path. */
-    private List<NamedItem> stepsWithoutBackup(Long userId, Dream current) {
-        return inView(visionStepRepository.findActiveForDream(userId, current.getId())).stream()
+    private List<NamedItem> stepsWithoutBackup(List<VisionStep> steps) {
+        return inView(steps).stream()
                 .filter(step -> step.getStatus() != WorkStatus.COMPLETED)
                 .filter(step -> step.getBackupPath() == null || step.getBackupPath().isBlank())
                 .sorted(Comparator.comparing(VisionStep::getId))
@@ -347,11 +392,16 @@ public class GrowthSummaryService {
 
     /** BR-09: goals done over all goals of the current dream; a goal is done when all its steps are, and it has some. */
     public LaunchStage launchStage(Long userId, @Nullable Dream current) {
+        return launchStage(userId, current,
+                current == null ? List.of() : visionStepRepository.findActiveForDream(userId, current.getId()));
+    }
+
+    private LaunchStage launchStage(Long userId, @Nullable Dream current, List<VisionStep> currentSteps) {
         if (current == null) {
             return new LaunchStage("LAUNCH_PAD", 0, 0, 0);
         }
         List<Goal> goals = goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(current.getId(), userId);
-        Map<Long, List<VisionStep>> stepsByGoal = visionStepRepository.findActiveForDream(userId, current.getId()).stream()
+        Map<Long, List<VisionStep>> stepsByGoal = currentSteps.stream()
                 .collect(Collectors.groupingBy(step -> step.getGoal().getId()));
         int done = (int) goals.stream().filter(goal -> {
             List<VisionStep> steps = stepsByGoal.getOrDefault(goal.getId(), List.of());
@@ -380,11 +430,13 @@ public class GrowthSummaryService {
         Long userId = user.getId();
         LocalDate today = growthClock.today(user);
         LocalDate week = GrowthClock.weekStart(today);
-        Dream current = dreamRepository.findFirstByUser_IdAndCurrentTrueAndArchivedFalse(userId).orElse(null);
-        WeeklySummaryResponse thisWeek = weekly(user, week, today);
-        int streak = dailyLogService.streak(userId, today);
-        int sessions = moduleCompletionRepository.findByUser_Id(userId).size();
-        int agreed = (int) partnerRepository.findByUser_IdAndArchivedFalse(userId).stream()
+        LocalDate firstWeek = week.minusWeeks(CHART_WEEKS - 1L);
+        WeeksData data = weeksData(userId, firstWeek, week, today);
+        Dream current = data.current();
+        WeeklySummaryResponse thisWeek = weekly(user, week, today, data);
+        int streak = data.completeDays().streak(today);
+        int sessions = data.sessions().size();
+        int agreed = (int) data.partners().stream()
                 .filter(partner -> partner.getStatus() == PartnerStatus.AGREED || partner.getStatus() == PartnerStatus.ACTIVE
                         || partner.getStatus() == PartnerStatus.COMPLETED)
                 .count();
@@ -398,19 +450,19 @@ public class GrowthSummaryService {
                 new Measure("stepsDonePercent", thisWeek.stepsDonePercent(), TARGET_STEPS_DONE),
                 new Measure("stepsWithoutBackup", thisWeek.stepsWithoutBackup().size(), 0));
         List<WeekPoint> weeks = new ArrayList<>();
-        List<com.visionmapping.entity.TaskItem> tasks = taskItemRepository.findByUser_IdAndArchivedFalse(userId);
         for (int back = CHART_WEEKS - 1; back >= 0; back--) {
             LocalDate start = week.minusWeeks(back);
-            List<VisionStep> planned = visionStepRepository.findByUser_IdAndArchivedFalseAndPlannedWeek(userId, start);
+            List<VisionStep> planned = data.planned().getOrDefault(start, List.of());
             long done = planned.stream().filter(step -> step.getStatus() == WorkStatus.COMPLETED).count();
-            weeks.add(new WeekPoint(start, topThreeService.diligence(userId, start).percent(),
+            weeks.add(new WeekPoint(start, data.diligence().get(start).percent(),
                     planned.isEmpty() ? null : Math.round(done * 100f / planned.size()),
-                    dailyLogService.completeDays(userId, start, start.plusDays(6)),
-                    TaskWeekPlanService.tasksDone(TaskWeekPlanService.plannedFor(tasks, start)).percent()));
+                    data.completeDays().between(start, start.plusDays(6)),
+                    TaskWeekPlanService.tasksDone(TaskWeekPlanService.plannedFor(data.tasks(), start)).percent()));
         }
         return new GrowthDashboardResponse(current == null ? null : current.getId(), current == null ? null : current.getTitle(),
-                launchStage(userId, current), thisWeek, streak, wisdom, mentoring, conversion, band,
-                assessmentService.focusChain(userId), weeks, dailyLogService.longestStreak(userId, today));
+                launchStage(userId, current, data.currentSteps()), thisWeek, streak, wisdom, mentoring, conversion, band,
+                data.chainTakes().stream().findFirst().map(ChainFullCheck::getFocusChain).orElse(null), weeks,
+                data.completeDays().longest(today));
     }
 
     /** GS-FR-02: profile assessment, full chain check, dream, goals, steps, focus-chain plan, in that order. */

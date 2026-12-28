@@ -412,7 +412,7 @@ export function TodayPage() {
   const subtitle = dayText(date, true);
   const evening = personNow().getHours() >= EVENING_HOUR;
   const dayClosed = Boolean(plan?.dailyReviewId);
-  const counts = dayCounts(groups, date);
+  const counts = dayCounts(groups, date, plan?.doneTodayMore);
   const inMotion = groups.focus.length + groups.stuck.length + groups.waiting.length + groups.late.length
     + groups.dueToday.length + groups.inProgress.length + groups.comingUp.length;
   const focusTotal = day.focusDone + groups.focus.length;
@@ -470,12 +470,18 @@ export function TodayPage() {
     </IconButton>
   ) : undefined;
 
+  const closeTheDay = () => {
+    // V130: the closing window lists every done item.
+    if (plan?.doneTodayMore) void day.showAllDone();
+    setClosing(true);
+  };
+
   return (
     <PageSection title={t('Today')} subtitle={subtitle} titleActions={customise} head={banner ? (
       <TodayHero title={t('Today')} date={subtitle} actions={customise}
         counts={plan && !isNew && first.plan.state !== 'loading' ? counts : null}
         onTomorrow={() => setPanel({ day: addDaysIso(date, 1) })}
-        onCloseDay={evening && !dayClosed ? () => setClosing(true) : undefined} />
+        onCloseDay={evening && !dayClosed ? closeTheDay : undefined} />
     ) : undefined}>
       {day.loadError && <ErrorMessage message={day.loadError} onRetry={() => void day.load()} />}
       {(!plan || first.plan.state === 'loading') && !day.loadError && <Loading />}
@@ -490,7 +496,7 @@ export function TodayPage() {
             <DaySummary toDo={counts.toDo} late={counts.late} done={counts.done} stuck={counts.stuck} waiting={counts.waiting} />
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
               <Button variant="text" onClick={() => setPanel({ day: addDaysIso(date, 1) })}>{tr('Tomorrow')}</Button>
-              {evening && !dayClosed && <Button variant="text" onClick={() => setClosing(true)}>{tr('Close the day')}</Button>}
+              {evening && !dayClosed && <Button variant="text" onClick={closeTheDay}>{tr('Close the day')}</Button>}
             </Box>
           </Box>}
 
@@ -592,8 +598,13 @@ export function TodayPage() {
                   </DayGroup>
                 </>
               )}
-              <DayGroup id="today-done" title={tr('Done today')} count={groups.doneToday.length} collapsible>
+              <DayGroup id="today-done" title={tr('Done today')} count={groups.doneToday.length + (plan?.doneTodayMore ?? 0)} collapsible>
                 {renderRows(groups.doneToday, 'doneToday')}
+                {Boolean(plan?.doneTodayMore) && (
+                  <Box component="li" sx={{ listStyle: 'none' }}>
+                    <Button variant="text" onClick={() => void day.showAllDone()}>{tr('Show all')}</Button>
+                  </Box>
+                )}
               </DayGroup>
               {/* V86 (FR-86-12): on a phone the week's top 3 and the day's hours come after the lists. */}
               {isPhone && dayExtras}
@@ -628,7 +639,7 @@ export function TodayPage() {
                 {dayClosed ? tr('Day closed.') : tr('Five short questions about today, drafted for you. Under two minutes.')}
               </Typography>
               {dayClosed && <Button variant="text" onClick={() => setPanel({ day: addDaysIso(date, 1) })}>{tr('Tomorrow')}</Button>}
-              <Button variant="secondary" onClick={() => setClosing(true)}>
+              <Button variant="secondary" onClick={closeTheDay}>
                 {dayClosed ? tr('Edit') : tr('Close the day')}
               </Button>
             </CardContent>
