@@ -1,4 +1,5 @@
 import { useGo } from '../components/in-place/useGo';
+import { PlaceLink } from '../components/in-place/PlaceLink';
 import { usePageParams } from '../components/in-place/formLayer';
 import { FormEvent, useEffect, useState } from 'react';
 import { FollowUpHistoryButton, followUpsBySource } from '../components/follow-ups/FollowUpHistory';
@@ -12,7 +13,6 @@ import { listDreams } from '../api/dreamApi';
 import { listIdealPartnerProfiles } from '../api/idealPartnerProfileApi';
 import { listGoals } from '../api/goalApi';
 import { archivePartner, permanentlyDeletePartner, createPartner, getPartner, listPartners, restorePartner, updatePartner } from '../api/partnerApi';
-import { listHelpers } from '../api/helperApi';
 import { listSteps } from '../api/stepApi';
 import { listTasks } from '../api/taskApi';
 import { listVisionAreas } from '../api/visionAreaApi';
@@ -48,10 +48,11 @@ import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useFormDraft } from '../hooks/useFormDraft';
 import { keepPageInList, serverSort, useListAddress } from '../hooks/useListAddress';
 import { } from 'react-router';
-import type { Dream, Goal, Helper, IdealPartnerProfile, Partner, PartnerRequest, PartnerStatus, PartnerSupportType, TaskItem, VisionArea, VisionStep, WorkStyleArchetype } from '../types/vision';
+import type { Dream, Goal, IdealPartnerProfile, Partner, PartnerRequest, PartnerStatus, PartnerSupportType, TaskItem, VisionArea, VisionStep, WorkStyleArchetype } from '../types/vision';
 import { idOf, oneOf } from '../utils/listFilters';
 import { obstacleTypeLabels, partnerStatusLabels, partnerSupportTypeLabels } from '../utils/enumLabels';
-import { personHelpStatus } from '../components/who-can-help/personHelpStatus';
+import { helpStateWords } from '../components/who-can-help/personHelpStatus';
+import { HELP_STATUS_LABELS } from '../utils/helperCategories';
 import { tr } from '../i18n/translate';
 import { fieldFailure } from '../utils/formErrors';
 import { SectionShell } from '../components/who-can-help/SectionShell';
@@ -59,6 +60,9 @@ import { BOARD_SIZE, BoardCapNote } from '../components/common/BoardCapNote';
 
 /** The columns the server can sort partners by. */
 const SORTABLE = ['name', 'supportType'];
+
+/** V109 (FR-109-20): the choices of the Help filter. */
+const HELP_FILTER_LABELS = { ...HELP_STATUS_LABELS, NOT_LINKED: tr('Not linked yet') };
 
 /**
  * V80 (FR-80-11, FR-80-13): embedded is the People section of "Who can help", which owns the page title and the
@@ -80,8 +84,8 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
   // straight into a status-filtered view, and a filtered list stays shareable
   // and bookmarkable. Search and the filters both run on the server, so they
   // span every page, not just the loaded one.
-  const list = useListAddress({ dreamId: idOf(dreams), supportType: oneOf(partnerSupportTypeLabels), status: oneOf(partnerStatusLabels), helpsWith: oneOf(obstacleTypeLabels) });
-  const { dreamId: filterDreamId, supportType: filterSupportType, status: filterStatus, helpsWith: filterHelpsWith } = list.filters;
+  const list = useListAddress({ dreamId: idOf(dreams), supportType: oneOf(partnerSupportTypeLabels), status: oneOf(partnerStatusLabels), helpsWith: oneOf(obstacleTypeLabels), help: oneOf(HELP_FILTER_LABELS) });
+  const { dreamId: filterDreamId, supportType: filterSupportType, status: filterStatus, helpsWith: filterHelpsWith, help: filterHelp } = list.filters;
   const { page } = list.table;
   const sort = serverSort(list.table, SORTABLE);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
@@ -93,7 +97,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
       // V109 (FR-109-01): the board holds every match, whatever page of the table was open.
       const board = viewMode === 'board';
       const result = await listPartners(currentToken, board ? 0 : page, board ? BOARD_SIZE : rowsPerPage, includeArchived, sort,
-        list.settledSearch, { supportType: filterSupportType, status: filterStatus, dreamId: filterDreamId, helpsWith: filterHelpsWith || undefined });
+        list.settledSearch, { supportType: filterSupportType, status: filterStatus, dreamId: filterDreamId, helpsWith: filterHelpsWith || undefined, help: filterHelp || undefined });
       setTotalRows(result.totalElements);
       if (!board) keepPageInList(list.table, result.totalElements, rowsPerPage);
       return result.content;
@@ -141,15 +145,6 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
       .catch(() => current && setCounted({}));
     return () => { current = false; };
   }, [token, complete, crud.items, crud.showArchived, list.settledSearch, filterSupportType, filterDreamId]);
-  // V80 (FR-80-14): the person helpers, for each person's status in words.
-  const [personHelpers, setPersonHelpers] = useState<Helper[]>([]);
-  useEffect(() => {
-    if (!token) {
-      return;
-    }
-    listHelpers(token).then((result) => setPersonHelpers(result.content.filter((helper) => helper.partnerId != null)))
-      .catch(() => setPersonHelpers([]));
-  }, [token, crud.items]);
   // V48 (FR-48-04): partners (and the story's other records) open in the record drawer.
   const drawer = useSupportDrawer({
     onChanged: () => void crud.reload(),
@@ -251,7 +246,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
     );
     void listIdealPartnerProfiles(token).then(setProfiles);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, page, rowsPerPage, sort, list.settledSearch, filterSupportType, filterStatus, filterDreamId, filterHelpsWith, viewMode]);
+  }, [token, page, rowsPerPage, sort, list.settledSearch, filterSupportType, filterStatus, filterDreamId, filterHelpsWith, filterHelp, viewMode]);
 
   // V120 (FR-120-05): a person added from "Who can help".
   useEffect(() => {
@@ -276,6 +271,12 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
       form.clearAfterSave();
     }
     return success;
+  }
+
+  /** V109 (FR-109-22): adding from an ideal partner profile starts with its step chosen. */
+  function addFor(stepId: number) {
+    form.set('relatedStepId')(String(stepId));
+    setCreateOpen(true);
   }
 
   function startEdit(partner: Partner) {
@@ -368,6 +369,18 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
     );
   }
 
+  function helpsWithLine(partner: Partner) {
+    const [first, ...rest] = partner.openObstacles ?? [];
+    if (!first) return <span className="record-empty">{tr('Not linked to an obstacle yet')}</span>;
+    return (
+      <>
+        <button type="button" className="link-button" onClick={() => drawer.open('obstacle', first.obstacleId)}>{first.title}</button>
+        {' · '}{helpStateWords(first)}
+        {rest.length > 0 ? ` ${tr('+{count} more', { count: rest.length })}` : ''}
+      </>
+    );
+  }
+
   const columns: DataTableColumn<Partner>[] = [
     {
       // FR-70-12: the name first; the code sits under it in small text.
@@ -392,10 +405,10 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
       render: stageCell,
     },
     {
-      // V80 (FR-80-14): where the help stands, in words.
-      key: 'helpStatus',
-      label: tr('Help'),
-      render: (partner) => personHelpStatus(partner.id, personHelpers),
+      // V109 (FR-109-18): what they help with, the obstacle first, and where the help stands.
+      key: 'helpsWith',
+      label: tr('Helps with'),
+      render: helpsWithLine,
     },
     {
       // V38.10: the task or step acting on this partner, with its status and progress.
@@ -463,6 +476,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
           { key: 'supportType', label: tr('Support Type'), kind: 'choice', options: optionsFromLabels(partnerSupportTypeLabels) },
           // V109 (FR-109-04): the kind of obstacle a person helps with, through their helper.
           { key: 'helpsWith', label: tr('Helps with'), kind: 'choice', options: optionsFromLabels(obstacleTypeLabels) },
+          { key: 'help', label: tr('Help'), kind: 'choice', options: optionsFromLabels(HELP_FILTER_LABELS) },
         ]}
         view={<ViewToggle value={viewMode} onChange={setViewMode} label={tr('Partner view')} />}
       />
@@ -521,6 +535,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
             <PhoneCard title={partner.name} onOpen={() => drawer.open('partner', partner.id)} menu={renderPartnerActions(partner)}
               status={<span className="support-card__stage">{stageCell(partner)}</span>}
               path={[partnerSupportTypeLabels[partner.supportType], partner.role, partner.organization].filter(Boolean).join(' · ')}>
+              <div className="support-card__next">{helpsWithLine(partner)}</div>
               {(partner.action || partnerHasNoNextAction(partner)) && <div className="support-card__next"><PartnerNextAction partner={partner} /></div>}
               {noteLine(partner.id)}
             </PhoneCard>
@@ -574,11 +589,14 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
                 const step = steps.find((candidate) => candidate.id === profile.stepId);
                 return (
                   <article className="list-card" key={profile.id}>
-                    <strong>{step ? step.title : tr('Step #{id}', { id: profile.stepId })}</strong>
+                    <PlaceLink to={`/steps?open=${profile.stepId}`}>
+                      <strong>{step ? step.title : tr('Step #{id}', { id: profile.stepId })}</strong>
+                    </PlaceLink>
                     {profile.requiredExperience && <p>{tr('Experience: {text}', { text: profile.requiredExperience })}</p>}
                     {profile.characterTraits && <p>{tr('Traits: {text}', { text: profile.characterTraits })}</p>}
                     {profile.motivation && <p>{tr('Motivation: {text}', { text: profile.motivation })}</p>}
                     {profile.offerInReturn && <p>{tr('In return: {text}', { text: profile.offerInReturn })}</p>}
+                    <Button type="button" variant="secondary" onClick={() => addFor(profile.stepId)}>{tr('Add a person')}</Button>
                   </article>
                 );
               })}

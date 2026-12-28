@@ -425,6 +425,37 @@ class HelperFlowTests {
                 .andExpect(jsonPath("$.totalElements").value(0));
     }
 
+    /** V109 (FR-109-18, FR-109-20): People says what each person helps with, and filters by where the help stands. */
+    @Test
+    void peopleSayWhatTheyHelpWithAndAreFilteredByWhereTheHelpStands() throws Exception {
+        String user = register(email("v109-help"));
+        long step = com.visionmapping.support.PlanFixture.branch(mockMvc, objectMapper, user).stepId();
+        long nary = id(send(post(HELPERS), user, helper("KNOWLEDGE", "PERSON", "Nary Sun", null)));
+        send(post("/api/v1/partners"), user, Map.of("name", "Bora Kim", "supportType", "OTHER", "status", "TO_CONTACT"))
+                .andExpect(status().isCreated());
+        send(post("/api/v1/obstacles"), user, obstacle(step, List.of(link(nary, "ASKED", null)))).andExpect(status().isCreated());
+        send(post("/api/v1/obstacles"), user, obstacle(step, List.of(link(nary, "TO_ASK", null)))).andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/v1/partners").param("sort", "name,asc").header("Authorization", bearer(user)))
+                .andExpect(jsonPath("$.content[0].openObstacles.length()").value(0))
+                .andExpect(jsonPath("$.content[1].openObstacles.length()").value(2))
+                .andExpect(jsonPath("$.content[1].openObstacles[0].helpStatus").value("TO_ASK"))
+                .andExpect(jsonPath("$.content[1].openObstacles[1].helpStatus").value("ASKED"))
+                .andExpect(jsonPath("$.content[1].openObstacles[1].askedOn").isNotEmpty());
+        for (String state : List.of("ASKED", "TO_ASK")) {
+            mockMvc.perform(get("/api/v1/partners").param("help", state).header("Authorization", bearer(user)))
+                    .andExpect(jsonPath("$.totalElements").value(1))
+                    .andExpect(jsonPath("$.content[0].name").value("Nary Sun"));
+        }
+        mockMvc.perform(get("/api/v1/partners").param("help", "HELPING").header("Authorization", bearer(user)))
+                .andExpect(jsonPath("$.totalElements").value(0));
+        mockMvc.perform(get("/api/v1/partners").param("help", "NOT_LINKED").header("Authorization", bearer(user)))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].name").value("Bora Kim"));
+        mockMvc.perform(get("/api/v1/partners").param("help", "ASKED").header("Authorization", bearer(register(email("v109-else")))))
+                .andExpect(jsonPath("$.totalElements").value(0));
+    }
+
     // ---------- helpers ----------
 
     private static Map<String, Object> helper(String category, String kind, String name, Long partnerId) {

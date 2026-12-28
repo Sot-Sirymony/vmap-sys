@@ -61,6 +61,10 @@ export function WhoCanHelpPage({ section }: Readonly<{ section: WhoSection }>) {
               navigate('/partners');
             }
           }}
+          onOpenPerson={(partner) => {
+            setAdding(false);
+            navigate(`/partners/${partner.id}`);
+          }}
           onMoreDetails={(name) => {
             setAdding(false);
             navigate(`/partners?${new URLSearchParams({ create: 'partner', status: 'TO_CONTACT', ...(name ? { name } : {}) }).toString()}`);
