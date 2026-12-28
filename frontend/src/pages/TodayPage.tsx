@@ -51,6 +51,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { NoticesBlock, type Notice } from '../components/today/NoticesBlock';
 import { FOCUS_LIMIT, PlanMyDayDialog } from '../components/today/PlanMyDayDialog';
 import { DailyLogTodayCard } from '../components/growth/DailyLogTodayCard';
+import { NextDreamStepCard } from '../components/today/NextDreamStepCard';
 import { TodayHero } from '../components/today/TodayHero';
 import { TodayRow } from '../components/today/TodayRow';
 import {
@@ -484,6 +485,9 @@ export function TodayPage() {
               {evening && !dayClosed && <Button variant="text" onClick={() => setClosing(true)}>{tr('Close the day')}</Button>}
             </Box>
           </Box>}
+
+          {/* V69 (DC-FR-05, D-69-5): the dream's step comes first, above the day's lists; hiding the wisdom tools keeps it. */}
+          {!isNew && <NextDreamStepCard token={token} reloadOn={plan} onChanged={() => void day.load()} />}
 
           {banner ? <Box className="today-pair-frame"><Box className="today-pair">{reminders}</Box></Box> : !isPhone && reminders}
 

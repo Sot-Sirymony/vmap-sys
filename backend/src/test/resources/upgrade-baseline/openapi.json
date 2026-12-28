@@ -77084,6 +77084,9 @@
             "items" : {
               "$ref" : "#/components/schemas/StepRef"
             }
+          },
+          "hasSteps" : {
+            "type" : "boolean"
           }
         }
       },

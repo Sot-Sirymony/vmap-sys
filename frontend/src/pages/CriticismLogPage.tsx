@@ -2,8 +2,11 @@ import { useMemo, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { archiveCriticism, createCriticism, listCriticism, restoreCriticism, setCriticismChangeMade, updateCriticism } from '../api/growthApi';
+import { Button } from '../components/common/Button';
 import { AddToPlan } from '../components/growth/AddToPlan';
 import { LogPage, type LogField, type LogFilter } from '../components/growth/LogPage';
 import { useAuth } from '../context/AuthContext';
@@ -71,6 +74,20 @@ function ChangeMade({ entry, onChanged }: Readonly<{ entry: CriticismEntry; onCh
   // What was just ticked, until the answer is there.
   const [ticked, setTicked] = useState<boolean | null>(null);
   const [error, setError] = useState('');
+  // V69 (DC-FR-08): the day, while it is being changed.
+  const [date, setDate] = useState<string | null>(null);
+
+  async function changeDate() {
+    if (!token || !date) return;
+    setError('');
+    try {
+      await setCriticismChangeMade(token, entry.id, true, date);
+      await onChanged();
+      setDate(null);
+    } catch (failure) {
+      setError(failed(t('This could not be saved.'), failure));
+    }
+  }
 
   async function tick(made: boolean) {
     if (!token) return;
@@ -91,6 +108,17 @@ function ChangeMade({ entry, onChanged }: Readonly<{ entry: CriticismEntry; onCh
     <>
       <FormControlLabel disabled={ticked !== null} control={<Checkbox checked={ticked ?? Boolean(entry.changeMadeOn)} onChange={(event) => void tick(event.target.checked)} />}
         label={entry.changeMadeOn ? t('I made this change. Made on {date}', { date: formatDay(entry.changeMadeOn) }) : t('I made this change')} />
+      {entry.changeMadeOn && date === null && (
+        <Button variant="text" onClick={() => setDate(entry.changeMadeOn ?? null)}>{t('Change date')}</Button>
+      )}
+      {entry.changeMadeOn && date !== null && (
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
+          <TextField type="date" size="small" label={t('Made on')} value={date} slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: localDateIso() } }}
+            onChange={(event) => setDate(event.target.value)} />
+          <Button variant="secondary" disabled={!date} onClick={() => void changeDate()}>{t('Save date')}</Button>
+          <Button variant="text" onClick={() => setDate(null)}>{t('Cancel')}</Button>
+        </Stack>
+      )}
       {error && <Alert severity="error">{error}</Alert>}
     </>
   );

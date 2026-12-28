@@ -11,6 +11,8 @@ export const MESSAGE_TEXT_FIELDS = [
   'objectionsAndAnswers', 'socialProof', 'valueComparison', 'callToAction', 'messageBody', 'followUpDate',
   // V66 (GS-FR-22, D-66-15): what they lose by saying no, my proof, and the result.
   'theirLoss', 'myProof', 'result',
+  // V69 (DC-FR-06).
+  'nextStep',
 ] as const;
 export type MessageTextField = typeof MESSAGE_TEXT_FIELDS[number];
 type MessageText = Record<MessageTextField, string>;
@@ -18,7 +20,7 @@ type MessageText = Record<MessageTextField, string>;
 /** V48 (FR-48-09): the fields behind Make it stronger; filled ones open it. */
 export const STRONGER_FIELDS: MessageTextField[] = [
   'audience', 'purpose', 'hook', 'problem', 'wordPicture', 'socialProof', 'valueComparison', 'objectionsAndAnswers',
-  'expectedOutcome', 'callToAction', 'theirLoss', 'myProof',
+  'expectedOutcome', 'callToAction', 'theirLoss', 'myProof', 'nextStep',
 ];
 
 /** The fields the page assistant may fill (AH-FR-06). */
@@ -76,6 +78,7 @@ export function useMessageForm(partners: Partner[]) {
       socialProof: next.socialProof,
       valueComparison: next.valueComparison,
       request: next.request,
+      nextStep: next.nextStep,
       expectedOutcome: next.expectedOutcome,
       benefitToPartner: next.benefitToPartner,
       callToAction: next.callToAction,
@@ -204,6 +207,7 @@ export function useMessageForm(partners: Partner[]) {
       theirLoss: values.theirLoss,
       myProof: values.myProof,
       result: values.result,
+      nextStep: values.nextStep,
     };
   }
 

@@ -48,7 +48,7 @@ function aWeek(overrides: Partial<WeeklySummary> = {}): WeeklySummary {
     weekStart: '2026-12-14', weekEnd: '2026-12-20', sundayOpen: false, daysComplete: 3, versesSaved: 4, taskDiligencePercent: 75,
     stepsPlanned: 2, stepsDone: 1, stepsDonePercent: 50, minutesOnDream: 90, sessionsDone: 1, partnerUpdates: 2, requests: 1,
     attempts: 2, criticismEntries: 1, characterEntries: 0, openConflicts: 1, openSetbacks: 1,
-    engines: { productivity: true, partnering: true, persuasion: false, persistence: true, time: false, used: 3 },
+    engines: { productivity: true, partnering: true, persuasion: false, persistence: true, time: false, used: 3, total: 5 },
     passionEnergy: 4, stepsWithoutBackup: [], gapsWithoutSource: [], verses: [], ...overrides,
   };
 }
@@ -266,7 +266,7 @@ describe('FullChainCheck (GS-FR-24)', () => {
     expect(growthApi.takeChainFullCheck).toHaveBeenCalledWith('token', FULL_CHECK_STATEMENTS.map(() => 5));
     expect(await screen.findByText(/Taken on 1 Dec 2026/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Go to the plan for "Fear of failure"' })).toHaveClass('MuiButton-contained');
-    expect(screen.getByText(/Your next full check opens on 31 Dec 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/Your first check. Your next one opens on 31 Dec 2026/)).toBeInTheDocument();
   });
 
   it('offers a retake, cancels, and shows save and load errors', async () => {

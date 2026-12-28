@@ -72,7 +72,7 @@ public final class GrowthResponses {
 
     /**
      * V69 (DC-FR-05, D-69-9, BR-69-4): today's Next dream step, the same on Today and in the Daily Log. step is null
-     * when there is no current dream (dreamId null) or every step is done.
+     * when there is no current dream (dreamId null) or no step is open; hasSteps tells an empty dream from a finished one.
      */
     public record NextDreamStepResponse(
             LocalDate date,
@@ -82,7 +82,8 @@ public final class GrowthResponses {
             String goalTitle,
             boolean plannedThisWeek,
             boolean chosen,
-            List<StepRef> openSteps) {
+            List<StepRef> openSteps,
+            boolean hasSteps) {
         public NextDreamStepResponse {
             openSteps = Copies.list(openSteps);
         }

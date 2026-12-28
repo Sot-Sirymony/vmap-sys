@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -20,6 +20,7 @@ import { DraftRestoreBar } from '../components/common/DraftRestoreBar';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
 import { AddToPlan } from '../components/growth/AddToPlan';
+import { ChainChange } from '../components/growth/ChainChange';
 import { NotTherapyLine } from '../components/growth/CheckProgress';
 import { PrivacyLine } from '../components/growth/PrivacyLine';
 import { useAuth } from '../context/AuthContext';
@@ -30,6 +31,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { ChainPlan, ChainPlanRequest, ChainPlanStatus } from '../types/growth';
 import { fullStrength, strengthText } from '../utils/barrierStrength';
 import { CHAIN_LABELS } from '../utils/chains';
+import { CHAIN_PROMPTS, type ChainPrompt } from '../utils/chainPrompts';
 import { formatDay } from '../utils/formatDay';
 import { PageSection } from './PageSection';
 
@@ -188,15 +190,28 @@ function PlanForm({ plan, token, onSaved, entryTasks, draft, setDraft, unsaved }
         {plan.focus && <Chip size="small" color="primary" label={t('Focus barrier')} />}
         {plan.score != null && <Chip size="small" variant="outlined" label={t('{strength} · {score} of {max}', { strength: strengthText(fullStrength(plan.score)), score: plan.score, max: 10 })} />}
       </Stack>
+      <ChainChange chainKey={plan.chainKey} history={plan.scoreHistory ?? []} />
       {unsaved.offered && <DraftRestoreBar onRestore={unsaved.restore} onDiscard={unsaved.discard} />}
-      <TextField multiline minRows={2} label={t('The limiting belief')} value={draft.limitingBelief ?? ''}
-        onChange={(event) => setDraft({ ...draft, limitingBelief: event.target.value })} slotProps={{ htmlInput: { maxLength: 1000 } }} />
-      <TextField multiline minRows={2} label={t('A truer statement')} value={draft.counterStatement ?? ''}
-        onChange={(event) => setDraft({ ...draft, counterStatement: event.target.value })} slotProps={{ htmlInput: { maxLength: 1000 } }} />
+      <Prompted prompt={CHAIN_PROMPTS[plan.chainKey].limitingBelief}>
+        {(hint) => (
+          <TextField fullWidth multiline minRows={2} label={t('The limiting belief')} helperText={hint} value={draft.limitingBelief ?? ''}
+            onChange={(event) => setDraft({ ...draft, limitingBelief: event.target.value })} slotProps={{ htmlInput: { maxLength: 1000 } }} />
+        )}
+      </Prompted>
+      <Prompted prompt={CHAIN_PROMPTS[plan.chainKey].counterStatement}>
+        {(hint) => (
+          <TextField fullWidth multiline minRows={2} label={t('A truer statement')} helperText={hint} value={draft.counterStatement ?? ''}
+            onChange={(event) => setDraft({ ...draft, counterStatement: event.target.value })} slotProps={{ htmlInput: { maxLength: 1000 } }} />
+        )}
+      </Prompted>
       <div>
-        <TextField fullWidth inputRef={action} value={draft.weekAction ?? ''}
-          label={plan.weekStart ? t("This week's action (Week of {date})", { date: formatDay(plan.weekStart) }) : t("This week's action")}
-          onChange={(event) => setDraft({ ...draft, weekAction: event.target.value })} slotProps={{ htmlInput: { maxLength: 1000 } }} />
+        <Prompted prompt={CHAIN_PROMPTS[plan.chainKey].weekAction}>
+          {(hint) => (
+            <TextField fullWidth inputRef={action} value={draft.weekAction ?? ''} helperText={hint}
+              label={plan.weekStart ? t("This week's action (Week of {date})", { date: formatDay(plan.weekStart) }) : t("This week's action")}
+              onChange={(event) => setDraft({ ...draft, weekAction: event.target.value })} slotProps={{ htmlInput: { maxLength: 1000 } }} />
+          )}
+        </Prompted>
         {/* FR-107-17: only an action that is saved can be done, or go to the plan. */}
         {plan.weekActionId && actionSaved && (
           <FormControlLabel label={t('Done')} disabled={ticked !== null}
@@ -214,7 +229,7 @@ function PlanForm({ plan, token, onSaved, entryTasks, draft, setDraft, unsaved }
         )}
       </div>
       {earlier.length > 0 && (
-        <Disclosure label={t('Earlier weeks')} open={showEarlier} onToggle={setShowEarlier}>
+        <Disclosure label={t('Earlier weeks ({count})', { count: earlier.length })} open={showEarlier} onToggle={setShowEarlier}>
           <Box component="ul" className="field-full" sx={{ m: 0, pl: 2.5 }}>
             {earlier.map((week) => (
               <li key={week.id}>
@@ -248,5 +263,21 @@ function PlanForm({ plan, token, onSaved, entryTasks, draft, setDraft, unsaved }
         {saved && <Typography variant="body2" role="status">{t('Saved.')}</Typography>}
       </Stack>
     </Stack>
+  );
+}
+
+/** V69 (DC-FR-03, D-69-3): a field's prompt as its hint, and its example behind Show an example. */
+function Prompted({ prompt, children }: Readonly<{ prompt: ChainPrompt; children: (hint: string) => ReactNode }>) {
+  const { t } = useI18n();
+  const [shown, setShown] = useState(false);
+  const id = useId();
+  return (
+    <div>
+      {children(t(prompt.prompt))}
+      <Button variant="text" aria-expanded={shown} aria-controls={id} onClick={() => setShown((open) => !open)}>
+        {shown ? t('Hide example') : t('Show an example')}
+      </Button>
+      <Typography id={id} variant="body2" color="text.secondary" hidden={!shown}>{t(prompt.example)}</Typography>
+    </div>
   );
 }

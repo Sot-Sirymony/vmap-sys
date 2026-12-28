@@ -48,7 +48,10 @@ export function PlanStep({ log, primary, dreamSteps, token, top, onSave, onTopCh
             <Typography variant="body2">{chosen.code} {chosen.title} · {chosen.goalTitle}</Typography>
           ) : suggested ? (
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <Typography variant="body2">{t('Suggested')}: {suggested.code} {suggested.title} · {suggested.goalTitle}</Typography>
+              <Typography variant="body2">
+                {t('Suggested')}: {suggested.code} {suggested.title} · {suggested.goalTitle}
+                {log.suggestedPlanned === false && ` · ${t('Not planned for this week')}`}
+              </Typography>
               <Button variant="secondary" onClick={() => onSave({ topStepId: suggested.id })}>{t('Use this step')}</Button>
             </Stack>
           ) : (

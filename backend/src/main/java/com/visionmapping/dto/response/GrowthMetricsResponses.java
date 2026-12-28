@@ -15,7 +15,7 @@ public final class GrowthMetricsResponses {
 
     /**
      * One figure. value is null when tooFew (fewer than 10 users in its base) or when there is nothing to measure.
-     * unit is PERCENT or MINUTES; atMost says the target is a ceiling (routine time) rather than a floor.
+     * unit is PERCENT, MINUTES, COUNT or POINTS; atMost says the target is a ceiling (routine time) rather than a floor.
      */
     public record Metric(String key, Double value, String unit, Double target, boolean atMost, Boolean met, boolean tooFew,
             int base) {
@@ -27,7 +27,7 @@ public final class GrowthMetricsResponses {
         }
     }
 
-    /** month is YYYY-MM (UTC). sections are Wisdom then Shared; V68 and V69 add theirs between them. */
+    /** month is YYYY-MM (UTC). sections are Wisdom, Mentoring, Dream conversion, then Shared. */
     /** stageHistorySince (V68 GM-FR-11): users who signed up before it are left out of Partner agreed. */
     /** V87 (FR-87-32): one week on one channel (EMAIL or PUSH). A null figure means too few users. */
     public record ReminderWeek(java.time.LocalDate week, String channel, Integer sent, Integer used, Integer cameBack, Integer turnedOff,

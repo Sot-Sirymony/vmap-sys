@@ -357,6 +357,13 @@ class GrowthGapsV68FlowTests {
         // BO-5 is shown once, under Shared.
         assertThat(section(report, "shared").toString()).contains("retention");
         assertThat(mentoring.toString()).doesNotContain("retention");
+        // V69 (DC-FR-10, AC-69-28): the Dream conversion section follows, with the same users and no retention of its own.
+        assertThat(report.get("sections").get(2).get("key").asString()).isEqualTo("dreamConversion");
+        JsonNode conversion = section(report, "dreamConversion");
+        // Nobody wrote a backup path, so no plan counts as a quick vision.
+        assertThat(metric(conversion, "quickVision").get("value").asDouble()).isZero();
+        assertThat(metric(conversion, "focusChainDrop").get("tooFew").asBoolean()).isTrue();
+        assertThat(conversion.toString()).doesNotContain("retention");
     }
 
     // ---- helpers ----

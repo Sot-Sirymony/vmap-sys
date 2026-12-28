@@ -17,6 +17,22 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 69.0.1 — Dream conversion: the gaps closed (built; content review, Khmer review and UAT to do)
+
+Finishes BRD 69 (in git history at commit `7176da6`). Most of the server side was built earlier; this adds the screens and the figures.
+
+- **Today** opens with **Next dream step**: the same step as in the Daily Log, with **Done** (and Undo) and **Choose another**.
+- **Barriers**: each shows how far it has moved since the first full check, on the Assessment and on Chain Plans.
+- **Chain Plans**: each field has a prompt and an example. These are first drafts and **wait for the content advisor** (`docs/km-review-v69.csv`).
+- **Requests**: **The next step (optional)**, shown in the message after what you ask for.
+- **Weekly summary**: each barrier's score, this week's barrier actions, and criticism changes made. **Monthly summary**: engines used this month.
+- **Criticism Log**: **Change date** for a change already made.
+- **Growth metrics**: a **Dream conversion** section, with the 10-user floor.
+- API: `GET /api/daily-log/next-dream-step` also returns `hasSteps`. No database migration.
+- Differences from the BRD's words: screens say **barrier** where it says chain (as V107), and an empty dream reads "has no steps yet" rather than "every step is done".
+
+---
+
 ## 109.3.0 — People and resources who can help: one set of words and stages (built; Khmer review and UAT to do)
 
 - The five stages **Identified, Contacted, In talks, Agreed and Declined** are used in the list, the phone card, the board, the filter, the form, the drawer and record pages. **Waiting for them**, **Active now** and **Completed** are optional finer choices under their stage, and are never overwritten without your choosing.

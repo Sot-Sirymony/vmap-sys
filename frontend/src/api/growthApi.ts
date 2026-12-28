@@ -1,7 +1,7 @@
 import { apiClient } from './apiClient';
 import type {
   ChainFullCheck, ChainPlan, ChainPlanRequest, CharacterEntry, CharacterRequest, CriticismEntry, CriticismRequest,
-  DailyEntryRequest, DailyLog, EntryTask, EntryTaskKind, WhereIAm, FocusScoreRequest, GoalGap, GoalGapRequest, StageHistory, EntryPrivacy, GrowthDashboard, GrowthMetricsReport, GrowthSettings,
+  DailyEntryRequest, DailyLog, EntryTask, EntryTaskKind, WhereIAm, FocusScoreRequest, GoalGap, GoalGapRequest, StageHistory, EntryPrivacy, GrowthDashboard, GrowthMetricsReport, GrowthSettings, NextDreamStep,
   MonthlySummary, PassionCheck,
   ProfileAssessment, RelationshipEntry, RelationshipRequest, SetbackRequest, Setback, SetupChecklist, StepPathRequest,
   TopThree, Verse, VerseRequest, WeeklySummary,
@@ -16,6 +16,11 @@ function withArchived(path: string, includeArchived: boolean) {
 
 export function getDailyLog(token: string, date?: string) {
   return apiClient<DailyLog>(date ? `/daily-log?date=${date}` : '/daily-log', { token });
+}
+
+/** V69 (DC-FR-05): the step Today and the Daily Log both show. */
+export function getNextDreamStep(token: string) {
+  return apiClient<NextDreamStep>('/daily-log/next-dream-step', { token });
 }
 
 export function saveDailyLog(token: string, date: string, request: DailyEntryRequest) {
