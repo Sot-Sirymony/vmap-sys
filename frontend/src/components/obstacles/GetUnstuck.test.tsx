@@ -42,7 +42,7 @@ describe('quick add (V80 FR-80-06)', () => {
 
     const box = screen.getByRole('textbox', { name: 'What is blocking you?' });
     await userEvent.type(box, '  No tax know-how {Enter}');
-    expect(onAdd).toHaveBeenCalledWith('No tax know-how', 2);
+    expect(onAdd).toHaveBeenCalledWith('No tax know-how', 2, expect.any(String));
     await waitFor(() => expect(box).toHaveValue(''));
     expect(box).toHaveFocus();
     expect(screen.getByRole('combobox', { name: 'Which step does it block?' })).toHaveTextContent('Recent step');
@@ -54,7 +54,7 @@ describe('quick add (V80 FR-80-06)', () => {
     await choose('Which step does it block?', 'Old step');
     await userEvent.type(screen.getByRole('textbox', { name: 'What is blocking you?' }), 'No money');
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
-    expect(onAdd).toHaveBeenCalledWith('No money', 1);
+    expect(onAdd).toHaveBeenCalledWith('No money', 1, expect.any(String));
     expect(screen.getByRole('textbox', { name: 'What is blocking you?' })).toHaveValue('No money');
     unmount();
 

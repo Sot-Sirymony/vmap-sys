@@ -7,8 +7,10 @@ import com.visionmapping.dto.response.RestoreImpactResponse;
 import com.visionmapping.dto.response.ArchiveImpactResponse;
 import com.visionmapping.dto.response.VisionAreaResponse;
 import com.visionmapping.entity.enums.LifecycleStatus;
+import com.visionmapping.entity.enums.SavedKind;
 import com.visionmapping.service.VisionAreaService;
 import com.visionmapping.service.support.ArchiveFilter;
+import com.visionmapping.web.SavedOnce;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -48,6 +50,7 @@ public class VisionAreaController {
 
     @Operation(summary = "Create a vision area")
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @SavedOnce(SavedKind.VISION_AREA)
     public ResponseEntity<VisionAreaResponse> create(@Valid @RequestBody VisionAreaRequest request) {
         VisionAreaResponse created = service.createVisionArea(request);
         return ApiResponses.created(created.id(), created);

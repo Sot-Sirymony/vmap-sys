@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import { createOnce } from './createOnce';
 import type { Helper, HelperKind, HelperMatches, HelperRequest, ObstacleType, Page } from '../types/vision';
 
 /** V38 (D-38-8): one page of helpers, optionally one category. V38.3: or only one obstacle's helpers. */
@@ -53,8 +54,8 @@ export function getHelper(token: string, id: number) {
   return apiClient<Helper>(`/helpers/${id}`, { token });
 }
 
-export function createHelper(token: string, request: HelperRequest) {
-  return apiClient<Helper>('/helpers', { method: 'POST', token, body: JSON.stringify(request) });
+export function createHelper(token: string, request: HelperRequest, saveNumber?: string) {
+  return createOnce<Helper>('/helpers', token, request, saveNumber);
 }
 
 export function updateHelper(token: string, id: number, request: HelperRequest) {

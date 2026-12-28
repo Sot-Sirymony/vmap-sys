@@ -157,7 +157,7 @@ describe('apiClient GET caching', () => {
       text: () => Promise.resolve('boom'),
     } as unknown as Response);
 
-    await expect(apiClient('/dreams', { token: 'token-a' })).rejects.toThrow('boom');
+    await expect(apiClient('/dreams', { token: 'token-a' })).rejects.toThrow('VMS is not ready. Wait a minute and try again.');
     await apiClient('/dreams', { token: 'token-a' });
 
     expect(fetchMock).toHaveBeenCalledTimes(2);

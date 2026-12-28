@@ -73,7 +73,7 @@ import { priorityRank, workStatusRank, letterRankFilterOptions } from '../utils/
 import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
-import { fieldFailure } from '../utils/formErrors';
+import { failureText, fieldFailure } from '../utils/formErrors';
 import { ICON_SIZE } from '../design/sizes';
 
 const statusOptions: { value: WorkStatus; label: string }[] = [
@@ -332,9 +332,9 @@ export function GoalsPage() {
     }
   }
 
-  async function handleQuickAdd(title: string) {
+  async function handleQuickAdd(title: string, _dueDate: string | undefined, saveNumber: string) {
     if (!token || !quickAddParentId) {
-      return;
+      return false;
     }
     try {
       await createGoal(token, {
@@ -345,10 +345,12 @@ export function GoalsPage() {
         status: 'NOT_STARTED',
         moonshot: false,
         scheduleMode: 'BOTTOM_UP',
-      });
+      }, saveNumber);
       await crud.reload();
+      return true;
     } catch (addError) {
-      crud.setError(addError instanceof Error ? addError.message : tr('Unable to add goal.'));
+      crud.setError(failureText(addError, tr('Unable to add goal.')));
+      return false;
     }
   }
 

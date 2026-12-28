@@ -10,7 +10,9 @@ import { API_BASE_URL, clearApiCache } from './apiClient';
  * intended change is accepted by updating the snapshot (`vitest -u`).
  */
 
-const modules = import.meta.glob<Record<string, unknown>>(['./*.ts', '!./*.test.ts', '!./apiClient.ts'], { eager: true });
+// V118: these help to send a request; they are no calls to the backend.
+const modules = import.meta.glob<Record<string, unknown>>(['./*.ts', '!./*.test.ts', '!./apiClient.ts', '!./createOnce.ts', '!./noAnswer.ts',
+  '!./reach.ts', '!./saveNumber.ts'], { eager: true });
 
 const SAMPLE_BODY = { sample: 'value' };
 

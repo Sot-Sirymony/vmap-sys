@@ -1,4 +1,5 @@
 import { ApiError, type FieldError } from '../api/apiClient';
+import { NoAnswerError } from '../api/noAnswer';
 import { tr } from '../i18n/translate';
 
 /**
@@ -11,6 +12,8 @@ export type FormFailure = {
   fields: Record<string, string>;
   /** FR-94-27: the records of a bulk action that failed, one line each. */
   items?: string[];
+  /** V118 (FR-118-15): no answer came in time, so pressing again is what helps. */
+  slow?: boolean;
   /** FR-94-23: run when the window with this failure is closed, for example to reload a list. */
   onClose?: () => void;
 };
@@ -117,7 +120,7 @@ function fieldMessages(errors: FieldError[]) {
 
 /** The browser's own words for "no answer", which are never shown (FR-94-18). */
 function isUnreachable(error: unknown) {
-  return error instanceof TypeError
+  return error instanceof NoAnswerError || error instanceof TypeError
     && (!navigator.onLine || /fetch|network|load failed|connection/i.test(error.message));
 }
 
@@ -135,6 +138,9 @@ export function toFailure(error: unknown, fallback: string, { keepsText = true }
   if (error instanceof ApiError) {
     return { message: serverMessage(error), fields: fieldMessages(error.fieldErrors) };
   }
+  if (error instanceof NoAnswerError && error.kind === 'slow') {
+    return { message: error.message, fields: {}, slow: true };
+  }
   if (isUnreachable(error)) {
     return {
       message: keepsText
@@ -145,6 +151,17 @@ export function toFailure(error: unknown, fallback: string, { keepsText = true }
   }
   const known = error instanceof Error && !(error instanceof TypeError) && error.message;
   return { message: known ? tr(error.message) : fallback, fields: {} };
+}
+
+/**
+ * V118 (FR-118-08, FR-118-13): the one way to put a failure on a page. It gives the sentence of VMS, or `fallback` for
+ * a mistake of the program itself. A test keeps new code from showing `error.message` directly.
+ */
+export function failureText(error: unknown, fallback: string): string {
+  if (error instanceof NoAnswerError) return error.message;
+  if (error instanceof ApiError || error instanceof ActionFailure) return tr(error.message);
+  if (isUnreachable(error)) return tr('VMS could not be reached. Check your internet connection and try again.');
+  return error instanceof Error && !(error instanceof TypeError) && error.message ? tr(error.message) : fallback;
 }
 
 /** FR-94-11: a check the page made itself, shown beside its fields like the server's. */

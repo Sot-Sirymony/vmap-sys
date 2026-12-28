@@ -4,8 +4,10 @@ import com.visionmapping.dto.request.CommunicationMessageRequest;
 import com.visionmapping.dto.request.StatusUpdateRequest;
 import com.visionmapping.dto.response.CommunicationMessageResponse;
 import com.visionmapping.entity.enums.CommunicationStatus;
+import com.visionmapping.entity.enums.SavedKind;
 import com.visionmapping.service.CommunicationMessageService;
 import com.visionmapping.service.support.ArchiveFilter;
+import com.visionmapping.web.SavedOnce;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -78,6 +80,7 @@ public class CommunicationMessageController {
 
     @Operation(summary = "Create a message")
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @SavedOnce(SavedKind.MESSAGE)
     public ResponseEntity<CommunicationMessageResponse> create(@Valid @RequestBody CommunicationMessageRequest request) {
         CommunicationMessageResponse created = service.createCommunicationMessage(request);
         return ApiResponses.created(created.id(), created);

@@ -180,7 +180,7 @@ describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add helper' }));
     await waitFor(() => expect(helperApi.createHelper).toHaveBeenCalledWith('token', expect.objectContaining({
       category: 'DECISION', kind: 'PERSON', name: 'Dr Lina', partnerId: 9, alsoAddAsPartner: false,
-    })));
+    }), expect.any(String)));
   });
 
   it('says when a new person was linked to a partner already there (V80 FR-80-02)', async () => {
@@ -211,7 +211,7 @@ describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add helper' }));
     await waitFor(() => expect(helperApi.createHelper).toHaveBeenCalledWith('token', expect.objectContaining({
       name: 'Dr Lina', partnerId: null, alsoAddAsPartner: true,
-    })));
+    }), expect.any(String)));
   });
 
   it('shows the Code after the Helper ID and fills it in from the provider for a new helper (V38.2)', async () => {
@@ -230,7 +230,7 @@ describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
     await waitFor(() => expect(helperApi.suggestHelperReferenceCode).toHaveBeenLastCalledWith('token', expect.any(String), 'Udemy | Instructor'));
     await waitFor(() => expect(code).toHaveValue('U02'));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add helper' }));
-    await waitFor(() => expect(helperApi.createHelper).toHaveBeenCalledWith('token', expect.objectContaining({ referenceCode: 'U02' })));
+    await waitFor(() => expect(helperApi.createHelper).toHaveBeenCalledWith('token', expect.objectContaining({ referenceCode: 'U02' }), expect.any(String)));
   });
 
   it('keeps a Code the user cleared blank (V38.2)', async () => {
@@ -247,7 +247,7 @@ describe('HelpersPage (V38, V38.1)', { timeout: 30000 }, () => {
     await waitFor(() => expect(code).toHaveValue('B01'));
     await userEvent.clear(code);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add helper' }));
-    await waitFor(() => expect(helperApi.createHelper).toHaveBeenCalledWith('token', expect.objectContaining({ referenceCode: undefined })));
+    await waitFor(() => expect(helperApi.createHelper).toHaveBeenCalledWith('token', expect.objectContaining({ referenceCode: undefined }), expect.any(String)));
     expect(code).toHaveValue('');
   });
 

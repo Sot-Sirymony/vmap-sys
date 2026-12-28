@@ -9,7 +9,10 @@ import com.visionmapping.entity.ReminderLink;
 import com.visionmapping.entity.TaskItem;
 import com.visionmapping.entity.VisionStep;
 import com.visionmapping.entity.enums.ReminderAction;
+import com.visionmapping.entity.enums.ReminderChoice;
+import com.visionmapping.entity.enums.ReminderKind;
 import com.visionmapping.entity.enums.WorkStatus;
+import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.repository.ReminderLinkRepository;
 import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.repository.VisionStepRepository;
@@ -42,6 +45,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 class ReminderLinkActions {
+
+    /** V118 (FR-118-27): "Pause for a week". */
+    static final int PAUSE_DAYS = 7;
 
     /** The item as the page and the rules need it. */
     record Target(Kind kind, Long id, String title, @Nullable LocalDate day, WorkStatus status, @Nullable LocalDate stepDay) {
@@ -94,18 +100,19 @@ class ReminderLinkActions {
 
     /** False when someone else's press was first. */
     @Transactional
-    public boolean press(Long linkId) {
+    public boolean press(Long linkId, ReminderChoice choice) {
         if (links.use(linkId, Instant.now(clock)) == 0) {
             return false;
         }
         ReminderLink link = links.findById(linkId).orElseThrow();
-        String before = link.getAction() == ReminderAction.TURN_OFF ? turnOff(link.getUser())
-                : ActingAs.user(link.getUser(), () -> change(link).saved());
         if (link.getAction() == ReminderAction.TURN_OFF) {
-            counts.turnedOff(link.getUser(), link.getChannel());
-        } else {
-            counts.used(link.getUser(), link.getChannel());
+            link.setBeforeState(fewer(link, choice));
+            link.setChoice(choice);
+            counts.chose(link.getUser(), link.getChannel(), counted(choice));
+            return true;
         }
+        String before = ActingAs.user(link.getUser(), () -> change(link).saved());
+        counts.used(link.getUser(), link.getChannel());
         // Read again: saving the Focus clears what this transaction had loaded, and the link with it.
         links.findById(linkId).orElseThrow().setBeforeState(before);
         return true;
@@ -116,12 +123,16 @@ class ReminderLinkActions {
     public boolean undo(Long linkId) {
         ReminderLink link = links.findById(linkId).orElseThrow();
         if (link.getAction() == ReminderAction.TURN_OFF) {
-            if (!ReminderSwitches.of(link.getUser()).isOff() || links.undo(linkId, Instant.now(clock)) == 0) {
+            if (!asChosen(link) || links.undo(linkId, Instant.now(clock)) == 0) {
                 return false;
             }
             ReminderLink undone = links.findById(linkId).orElseThrow();
-            ReminderSwitches.read(undone.getBeforeState()).applyTo(undone.getUser());
-            counts.turnedOnAgain(undone.getUser(), undone.getChannel());
+            if (choice(undone) == ReminderChoice.PAUSE) {
+                undone.getUser().setRemindersPausedUntil(pausedBefore(undone));
+            } else {
+                switchesBefore(undone).applyTo(undone.getUser());
+            }
+            counts.undone(undone.getUser(), undone.getChannel(), counted(choice(undone)));
             return true;
         }
         Before before = Before.read(link.getBeforeState());
@@ -134,10 +145,54 @@ class ReminderLinkActions {
         return ActingAs.user(undone.getUser(), () -> putBack(undone, before));
     }
 
-    private static String turnOff(AppUser user) {
-        String before = ReminderSwitches.of(user).saved();
-        ReminderSwitches.off().applyTo(user);
+    /** V118 (FR-118-27): makes the reminders fewer, and answers what Undo needs: the switches and an earlier pause. */
+    private String fewer(ReminderLink link, ReminderChoice choice) {
+        AppUser user = link.getUser();
+        ReminderSwitches switches = ReminderSwitches.of(user);
+        String before = switches.saved() + ";" + (user.getRemindersPausedUntil() == null ? "" : user.getRemindersPausedUntil());
+        switch (choice) {
+            case ALL -> ReminderSwitches.off().applyTo(user);
+            case KIND -> {
+                if (link.getMessageKind() == null) {
+                    throw new BusinessRuleException("This link does not say which kind of reminder it is about.");
+                }
+                switches.without(link.getMessageKind()).applyTo(user);
+            }
+            case PAUSE -> user.setRemindersPausedUntil(LocalDate.now(clock.withZone(zone(user))).plusDays(PAUSE_DAYS));
+        }
         return before;
+    }
+
+    /** The switches or the pause are still as this link left them, so Undo overwrites nothing newer. */
+    private static boolean asChosen(ReminderLink link) {
+        AppUser user = link.getUser();
+        return switch (choice(link)) {
+            case ALL -> ReminderSwitches.of(user).isOff();
+            case KIND -> ReminderSwitches.of(user).equals(switchesBefore(link).without(link.getMessageKind()));
+            case PAUSE -> LocalDate.ofInstant(link.getUsedAt(), zone(user)).plusDays(PAUSE_DAYS).equals(user.getRemindersPausedUntil());
+        };
+    }
+
+    static ReminderChoice choice(ReminderLink link) {
+        return link.getChoice() == null ? ReminderChoice.ALL : link.getChoice();
+    }
+
+    private static ReminderKind counted(ReminderChoice choice) {
+        return switch (choice) {
+            case ALL -> ReminderKind.TURNED_OFF;
+            case KIND -> ReminderKind.LESS;
+            case PAUSE -> ReminderKind.PAUSED;
+        };
+    }
+
+    private static ReminderSwitches switchesBefore(ReminderLink link) {
+        return ReminderSwitches.read(link.getBeforeState().split(";", -1)[0]);
+    }
+
+    @Nullable
+    private static LocalDate pausedBefore(ReminderLink link) {
+        String day = link.getBeforeState().split(";", -1)[1];
+        return day.isEmpty() ? null : LocalDate.parse(day);
     }
 
     private Before change(ReminderLink link) {

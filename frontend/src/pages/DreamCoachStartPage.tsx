@@ -33,6 +33,7 @@ import type { DreamIntake, DreamIntakeAnswer, DreamType, Priority, VisionArea } 
 import { dreamTypeLabels } from '../utils/enumLabels';
 import { formPath, thenFrom } from '../utils/planChain';
 import { PageSection } from './PageSection';
+import { useSaveNumber } from '../hooks/useSaveNumber';
 
 const NEW_AREA = 'new';
 const MAX_QUESTIONS = 3;
@@ -251,6 +252,8 @@ export function DreamCoachStartPage() {
     setFields({ ...EMPTY_FIELDS, title: words.trim().slice(0, 220) });
   }
 
+  const saveNumber = useSaveNumber();
+
   /** "This is right": save the area if needed, then the dream, then open Build my plan. */
   async function saveAndPlan() {
     if (!token || !fields || !fields.title.trim() || !areaReady) {
@@ -263,7 +266,7 @@ export function DreamCoachStartPage() {
       if (areaId === null) {
         const created = await createVisionArea(token, {
           name: newAreaName.trim(), visionStatement: statement.trim() || undefined, priority: 'MEDIUM', status: 'ACTIVE',
-        });
+        }, saveNumber.of('area'));
         areaId = created.id;
         setCreatedAreaId(created.id);
       } else if (area && (area.visionStatement ?? '') !== statement.trim()) {
@@ -285,7 +288,7 @@ export function DreamCoachStartPage() {
         status: 'IDEA',
         moonshot: false,
         scheduleMode: 'BOTTOM_UP',
-      });
+      }, saveNumber.of('dream'));
       draft.clear();
       // V99 (FR-99-22): a person who wanted another form comes back to it.
       if (then.length > 0) {

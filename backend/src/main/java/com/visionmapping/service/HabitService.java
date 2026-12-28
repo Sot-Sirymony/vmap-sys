@@ -51,6 +51,12 @@ public class HabitService {
                 .toList();
     }
 
+    /** V118 (FR-118-02): the habit as it stands today. */
+    @Transactional(readOnly = true)
+    public HabitResponse getHabit(Long id) {
+        return toResponse(habit(id), LocalDate.now(personClock));
+    }
+
     public HabitResponse createHabit(HabitRequest request, LocalDate date) {
         requireRoomForAnotherHabit();
         Habit habit = Habit.builder().user(lookup.currentUser()).name(request.name()).build();

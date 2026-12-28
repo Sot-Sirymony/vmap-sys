@@ -98,7 +98,7 @@ describe('StepsPage (CLAUDE.md page 6)', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save & add another' }));
     await waitFor(() => expect(stepApi.createStep).toHaveBeenCalledWith('token', expect.objectContaining({
       goalId: 1, title: 'Define research gap', owner: 'Sok Dara', sequenceNumber: 4, targetDate: '2027-03-15', complex: true, resources: 'Library access',
-    })));
+    }), expect.any(String)));
     // The next one starts short again (FR-99-04).
     await waitFor(() => expect(within(dialog).queryByRole('spinbutton')).not.toBeInTheDocument());
     await userEvent.click(within(dialog).getByRole('button', { name: /^More details/ }));
@@ -123,7 +123,7 @@ describe('StepsPage (CLAUDE.md page 6)', () => {
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(stepApi.createStep).toHaveBeenCalledWith('token', expect.objectContaining({
       goalId: 1, title: 'Draft methodology', owner: 'Sok Dara', sequenceNumber: 4, complex: false,
-    })));
+    }), expect.any(String)));
   });
 
   it('edits a step, and archives one after showing its tasks', async () => {

@@ -2,6 +2,7 @@ package com.visionmapping.entity;
 
 import com.visionmapping.entity.enums.ReminderChannel;
 import com.visionmapping.entity.enums.ReminderKind;
+import com.visionmapping.entity.enums.ReminderReason;
 import com.visionmapping.entity.enums.ReminderSendState;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -54,6 +55,11 @@ public class ReminderSend extends BaseAuditableEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "state", nullable = false, length = 10)
     private ReminderSendState state;
+
+    /** V118 (FR-118-18): why it was not sent; null when it was, or on rows from before V118. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "reason", length = 20)
+    private ReminderReason reason;
 
     @Column(name = "tries", nullable = false)
     private int tries;

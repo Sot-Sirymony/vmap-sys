@@ -36,6 +36,7 @@ import {
 import { GoDeeperSection } from './WeeklyReviewSections';
 import { diligenceComplete, isLive, localToday } from './weeklyReviewModel';
 import { toFailure, type FormFailure } from '../../utils/formErrors';
+import { useSaveNumber } from '../../hooks/useSaveNumber';
 
 type Props = {
   token: string;
@@ -152,10 +153,12 @@ export function GuidedMonthlyReview({ token, month, existing, relatedDreamId, re
     });
   }
 
+  const saveNumber = useSaveNumber();
+
   /** V108 (FR-108-02): a task names its review, so an unfinished one is saved as it is now. A finished one stays as it is. */
   async function savedReviewId() {
     if (reviewId !== null && !draft) return reviewId;
-    const saved = reviewId === null ? await createReview(token, request(true)) : await updateReview(token, reviewId, request(true));
+    const saved = reviewId === null ? await createReview(token, request(true), saveNumber.of()) : await updateReview(token, reviewId, request(true));
     setReviewId(saved.id);
     setKeptQuietly(saved);
     return saved.id;
@@ -174,7 +177,7 @@ export function GuidedMonthlyReview({ token, month, existing, relatedDreamId, re
     const forgetUnsaved = unsaved.saving();
     const finishing = finish && (draft || reviewId === null);
     try {
-      const saved = reviewId === null ? await createReview(token, request(!finish)) : await updateReview(token, reviewId, request(!finish));
+      const saved = reviewId === null ? await createReview(token, request(!finish), saveNumber.of()) : await updateReview(token, reviewId, request(!finish));
       setReviewId(saved.id);
       setDraft(Boolean(saved.draft));
       forgetUnsaved();

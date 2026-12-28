@@ -15,6 +15,7 @@ import type { AiSettings } from '../../types/vision';
 import { Button } from '../common/Button';
 import { SavedNote, SaveKind } from '../common/SaveKind';
 import { isStepUpCancelled, useStepUp } from '../step-up/useStepUp';
+import { failureText } from '../../utils/formErrors';
 
 /** The field "AI is off. Add a key first." leads to (V119, FR-119-22). */
 export const API_KEY_FIELD = 'ai-api-key';
@@ -40,7 +41,7 @@ export function ApiKeyCard({ settings, token, onChanged, onTyped }: Readonly<{
       return true;
     } catch (actionError) {
       if (!isStepUpCancelled(actionError)) {
-        setError(actionError instanceof Error ? tr(actionError.message) : tr(fallback));
+        setError(failureText(actionError, tr(fallback)));
       }
       return false;
     } finally {

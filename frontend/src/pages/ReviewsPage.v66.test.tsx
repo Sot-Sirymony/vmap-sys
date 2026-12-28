@@ -65,7 +65,7 @@ describe('ReviewsPage weekly and monthly summaries (GS-FR-30, GS-FR-31)', { time
     await userEvent.click(within(dialog).getByRole('button', { name: 'Finish review' }));
     await waitFor(() => expect(reviewApi.createReview).toHaveBeenCalledWith('token', expect.objectContaining({
       reviewType: 'WEEKLY', weekStart: '2026-12-07', topVerseId: 31, nextWeekFocus: 'Visit two sites', draft: false,
-    })));
+    }), expect.any(String)));
   });
 
   it('keeps the Sunday fields closed before Sunday', async () => {

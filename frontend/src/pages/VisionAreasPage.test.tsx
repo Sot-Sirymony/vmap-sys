@@ -72,7 +72,7 @@ describe('VisionAreasPage (CLAUDE.md page 2)', () => {
     await userEvent.click(within(dialog).getByRole('combobox', { name: 'Priority' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Critical' }));
     await userEvent.click(within(dialog).getAllByRole('button', { name: 'Create vision area' }).at(-1)!);
-    expect(visionAreaApi.createVisionArea).toHaveBeenCalledWith('token', expect.objectContaining({ name: 'Finance', priority: 'CRITICAL', letterRank: 'C', status: 'ACTIVE' }));
+    expect(visionAreaApi.createVisionArea).toHaveBeenCalledWith('token', expect.objectContaining({ name: 'Finance', priority: 'CRITICAL', letterRank: 'C', status: 'ACTIVE' }), expect.any(String));
   });
 
   it('opens the guided wizard when there are no areas yet', async () => {

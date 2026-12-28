@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import { createOnce } from './createOnce';
 import type { ArchiveImpact } from '../types/vision';
 import type { GapStepRequest, GapStepResult, VisionStep, VisionStepRequest } from '../types/vision';
 
@@ -6,12 +7,8 @@ export function listSteps(token: string, includeArchived = false) {
   return apiClient<VisionStep[]>(`/steps?includeArchived=${includeArchived}`, { token });
 }
 
-export function createStep(token: string, request: VisionStepRequest) {
-  return apiClient<VisionStep>('/steps', {
-    method: 'POST',
-    token,
-    body: JSON.stringify(request),
-  });
+export function createStep(token: string, request: VisionStepRequest, saveNumber?: string) {
+  return createOnce<VisionStep>('/steps', token, request, saveNumber);
 }
 
 export function updateStep(token: string, id: number, request: VisionStepRequest) {

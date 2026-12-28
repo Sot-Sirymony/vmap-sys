@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ApiError, clearApiCache, onSessionEnded, setTokenRefresher, setTokenResolver } from '../api/apiClient';
+import { forgetSaveNumbers } from '../api/saveNumber';
 import { logoutSession, refreshSession } from '../api/authApi';
 import { receiveSidebarHidden, resetSidebarVisibility } from '../hooks/sidebarVisibilityStore';
-import { forgetOtherPersonsDevice, forgetThisDevice } from '../utils/deviceNotifications';
+import { forgetOtherPersonsDevice, forgetThisDevice } from '../utils/forgetDevice';
 import type { AuthResponse, AuthState, AuthUser } from '../types/auth';
 import type { AppearancePreferences } from '../types/preferences';
 import { setPersonZone } from '../utils/localDate';
@@ -197,6 +198,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const clearSession = useCallback((expired: boolean) => {
     clearApiCache();
+    forgetSaveNumbers();
     clearStored();
     // V71 (FR-71-19): unsaved form text goes with the session.
     clearAllDrafts();

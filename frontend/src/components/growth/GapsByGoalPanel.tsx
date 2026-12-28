@@ -21,6 +21,7 @@ import type { Goal, Helper, Partner } from '../../types/vision';
 import { PARTNER_STAGE_LABELS, partnerStage } from '../../utils/growthContent';
 import { Button } from '../common/Button';
 import { Loading } from '../common/Loading';
+import { useSaveNumber } from '../../hooks/useSaveNumber';
 
 const GAP_TYPE_LABELS: Record<GapType, string> = { SKILL: 'Skill', RESOURCE: 'Resource' };
 /** V68 GM-FR-06 (D-68-5). */
@@ -264,11 +265,14 @@ function GapRow({ token, gap, partners, helpers, onChange, onError }: GapProps &
     }, hadSource);
   }
 
+  const saveNumber = useSaveNumber();
+
   async function addPartner() {
     if (!newPartnerName?.trim()) return;
     onError('');
     try {
-      const partner = await createPartner(token, { name: newPartnerName.trim(), supportType: 'OTHER', status: 'TO_CONTACT' });
+      const partner = await createPartner(token, { name: newPartnerName.trim(), supportType: 'OTHER', status: 'TO_CONTACT' }, saveNumber.of());
+      saveNumber.renew();
       await updateGoalGap(token, gap.id, requestOf(gap, { partnerId: partner.id, helperId: null, source: null }));
       setNewPartnerName(null);
       setKind('PARTNER');

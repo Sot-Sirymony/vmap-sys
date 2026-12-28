@@ -1,4 +1,5 @@
 import { ApiError } from '../api/apiClient';
+import { NoAnswerError } from '../api/noAnswer';
 import { currentLanguage, hasTextFor, tr } from '../i18n/translate';
 
 /** What went wrong, kept as it came, so that it is shown in the language the page has now. */
@@ -25,6 +26,8 @@ function ownMessage(error: unknown): string | null {
 export function problemText(problem: Problem): { text: string; original?: string } {
   if (typeof problem === 'string') return { text: tr(problem) };
   const { error, fallback } = problem;
+  // V118 (FR-118-15): the connection works, only the answer is late.
+  if (error instanceof NoAnswerError && error.kind === 'slow') return { text: error.message };
   if (isNotReached(error)) return { text: tr(NOT_REACHED) };
   const message = ownMessage(error);
   if (!message) return { text: tr(fallback) };

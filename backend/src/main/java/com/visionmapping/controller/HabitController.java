@@ -2,8 +2,10 @@ package com.visionmapping.controller;
 
 import com.visionmapping.dto.request.HabitRequest;
 import com.visionmapping.dto.response.HabitResponse;
+import com.visionmapping.entity.enums.SavedKind;
 import com.visionmapping.service.HabitService;
 import com.visionmapping.service.support.ArchiveFilter;
+import com.visionmapping.web.SavedOnce;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.List;
@@ -46,6 +48,7 @@ public class HabitController {
 
     @Operation(summary = "Create a habit")
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @SavedOnce(SavedKind.HABIT)
     public ResponseEntity<HabitResponse> create(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @Valid @RequestBody HabitRequest request) {

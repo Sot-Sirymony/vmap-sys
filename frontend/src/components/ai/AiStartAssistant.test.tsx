@@ -46,7 +46,7 @@ describe('AiVisionAreaAssistant', () => {
     expect(createVisionArea).toHaveBeenCalledTimes(1);
     expect(createVisionArea).toHaveBeenCalledWith('token', expect.objectContaining({
       name: 'Health and fitness', visionStatement: 'I feel strong.', priority: 'HIGH', status: 'ACTIVE',
-    }));
+    }), expect.any(String));
     expect(onDataChange).toHaveBeenCalled();
     expect(await screen.findByText('1 vision area added.')).toBeInTheDocument();
     // One kept, and it was edited.
@@ -82,7 +82,7 @@ describe('AiDreamAssistant', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add 1 selected dream' }));
     expect(createDream).toHaveBeenCalledWith('token', expect.objectContaining({
       visionAreaId: 3, title: 'Lead a research team', whyImportant: 'Grow others', status: 'IDEA', targetDate: '2028-01-01',
-    }));
+    }), expect.any(String));
     expect(await screen.findByText('1 dream added as ideas.')).toBeInTheDocument();
   });
 

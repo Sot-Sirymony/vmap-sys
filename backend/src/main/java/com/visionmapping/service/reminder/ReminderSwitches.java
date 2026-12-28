@@ -1,6 +1,7 @@
 package com.visionmapping.service.reminder;
 
 import com.visionmapping.entity.AppUser;
+import com.visionmapping.entity.enums.ReminderMessageKind;
 import com.visionmapping.entity.enums.ReportReminder;
 
 /** V87 (FR-87-10): all of a person's reminder switches together, so one press turns them off and Undo puts them back. */
@@ -22,6 +23,15 @@ record ReminderSwitches(boolean daily, boolean morning, boolean evening, boolean
     /** FR-87-25: only reminders that come every day rest in a quiet spell. One for a weekday or a report was asked for that day. */
     boolean everyDay() {
         return daily || morning || evening;
+    }
+
+    /** V118 (FR-118-27): without one kind of message. A report the person asked for is a kind of its own, so it stays with the morning off. */
+    ReminderSwitches without(ReminderMessageKind kind) {
+        return switch (kind) {
+            case MORNING -> new ReminderSwitches(false, false, evening, false, false, report, reportDay);
+            case EVENING -> new ReminderSwitches(daily, morning, false, weeklyReview, planWeek, report, reportDay);
+            case REPORT -> new ReminderSwitches(daily, morning, evening, weeklyReview, planWeek, ReportReminder.NONE, 0);
+        };
     }
 
     boolean isOff() {

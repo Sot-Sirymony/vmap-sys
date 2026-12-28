@@ -2,7 +2,8 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { moveNavFocus, openFocusedNavItem, toggleFocusedNavItem } from './navShortcuts';
-import { BannerProvider, SystemBanner, useBanner } from '../../context/BannerContext';
+import { BannerProvider, useBanner } from '../../context/BannerContext';
+import { SystemBanner } from './SystemBanner';
 import { ToastProvider, useToast } from '../../context/ToastContext';
 
 /** BRD 41 §5.3 and §5.4 — list keys, flags and banners. */

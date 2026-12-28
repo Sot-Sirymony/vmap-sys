@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSaveNumber } from './useSaveNumber';
 import { toFailure, type FormFailure } from '../utils/formErrors';
 
 /** FR-94-33: after this long without an answer the window can be closed again. */
@@ -38,6 +39,8 @@ export function useDialogAction(options: { keepsText?: boolean } = {}) {
   const { locked, slow } = useBusyLock(running);
   const session = useRef(0);
   const inFlight = useRef(false);
+  // V118 (FR-118-01): the number of this window's save, for the create calls inside `run`.
+  const saveNumber = useSaveNumber();
 
   // An answer after the window is gone must not close or change the next one.
   useEffect(() => () => {
@@ -48,9 +51,10 @@ export function useDialogAction(options: { keepsText?: boolean } = {}) {
   const reset = useCallback(() => {
     session.current += 1;
     inFlight.current = false;
+    saveNumber.renew();
     setRunning(false);
     setFailure(null);
-  }, []);
+  }, [saveNumber]);
 
   /** Whether the action worked and its window is still the one it was started in. */
   const run = useCallback(async (action: () => unknown, fallback: string): Promise<boolean> => {
@@ -63,6 +67,7 @@ export function useDialogAction(options: { keepsText?: boolean } = {}) {
     setFailure(null);
     try {
       await action();
+      if (session.current === started) saveNumber.renew();
       return session.current === started;
     } catch (error) {
       // A closed "Verify it's you" is not a failure; the window just stays open.
@@ -76,14 +81,14 @@ export function useDialogAction(options: { keepsText?: boolean } = {}) {
         setRunning(false);
       }
     }
-  }, [keepsText]);
+  }, [keepsText, saveNumber]);
 
   const close = useCallback(() => {
     failure?.onClose?.();
     reset();
   }, [failure, reset]);
 
-  return { running, locked, slow, failure, setFailure, run, reset, close };
+  return { running, locked, slow, failure, setFailure, run, reset, close, saveNumber };
 }
 
 export type DialogAction = ReturnType<typeof useDialogAction>;

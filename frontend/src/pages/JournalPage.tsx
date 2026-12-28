@@ -58,7 +58,7 @@ export function JournalPage() {
       fields={FIELDS}
       blank={{ fear: '', worstCase: '', likelihood: 'MEDIUM', firstTest: '' }}
       list={list}
-      create={(token, values) => createFearEntry(token, values as unknown as FearEntryRequest)}
+      create={(token, values, saveNumber) => createFearEntry(token, values as unknown as FearEntryRequest, saveNumber)}
       // Keeps any dream link the entry already has.
       update={(token, id, values, entry) => updateFearEntry(token, id,
         { ...values as unknown as FearEntryRequest, relatedDreamId: entry.relatedDreamId ?? undefined })}

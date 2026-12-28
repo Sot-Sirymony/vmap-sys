@@ -11,6 +11,7 @@ import { listMyCoachComments } from '../api/cohortApi';
 import { markBlocked } from '../api/blockApi';
 import { archiveObstacle, getObstacle } from '../api/obstacleApi';
 import { archiveHabit, restoreHabit } from '../api/habitApi';
+import { getReminderDevices } from '../api/reminderDeviceApi';
 import { createReview } from '../api/reviewApi';
 import { getStep, updateStep, updateStepStatus } from '../api/stepApi';
 import { getTask, updateTask, updateTaskStatus } from '../api/taskApi';
@@ -40,6 +41,7 @@ vi.mock('../api/aiPlanApi', () => ({ listSlippingSteps: vi.fn() }));
 vi.mock('../api/cohortApi', () => ({ listMyCoachComments: vi.fn() }));
 vi.mock('../api/blockApi', () => ({ markBlocked: vi.fn() }));
 vi.mock('../api/obstacleApi', () => ({ getObstacle: vi.fn(), archiveObstacle: vi.fn() }));
+vi.mock('../api/reminderDeviceApi', () => ({ getReminderDevices: vi.fn() }));
 vi.mock('../api/reviewApi', () => ({ createReview: vi.fn(), getReview: vi.fn(), updateReview: vi.fn() }));
 vi.mock('../components/obstacles/GetHelpWindow', () => ({
   GetHelpWindow: ({ obstacle }: { obstacle: { obstacleType: string } }) => <div data-testid="get-help">Get help for {obstacle.obstacleType}</div>,
@@ -90,6 +92,7 @@ describe('TodayPage (V52)', () => {
     vi.mocked(listFollowUps).mockResolvedValue([]);
     vi.mocked(getAiStatus).mockResolvedValue({ reason: 'OFF' } as never);
     vi.mocked(listSlippingSteps).mockResolvedValue([]);
+    vi.mocked(getReminderDevices).mockResolvedValue({ nowhere: false, notArriving: false } as never);
     vi.mocked(listMyCoachComments).mockResolvedValue([]);
     vi.mocked(getTodayPreferences).mockResolvedValue({ hiddenBlocks: [], startOnToday: false });
   });
@@ -387,6 +390,33 @@ describe('TodayPage (V52)', () => {
     }
   });
 
+  it('says that the reminders do not arrive, in place of nowhere to go, and Not now hides it for a week (V118 FR-118-21)', async () => {
+    vi.mocked(getReminderDevices).mockResolvedValue({ nowhere: true, notArriving: true } as never);
+    const first = renderPage();
+    expect(await screen.findByText('Your reminders do not arrive')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /See why/ })).toBeInTheDocument();
+    expect(screen.queryByText(/nowhere to go/)).not.toBeInTheDocument();
+    const notice = screen.getByText('Your reminders do not arrive').closest('li, [role=listitem], .MuiCardContent-root, div')!;
+    const buttons = screen.getAllByRole('button', { name: /Not now/ });
+    await userEvent.click(buttons.find((button) => notice.parentElement!.contains(button)) ?? buttons.at(-1)!);
+    expect(screen.queryByText('Your reminders do not arrive')).not.toBeInTheDocument();
+    first.unmount();
+
+    const day = 24 * 60 * 60_000;
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 6 * day);
+    window.localStorage.removeItem('vms.today.hiddenNotices');
+    vi.mocked(getReminderDevices).mockResolvedValue({ nowhere: false, notArriving: true } as never);
+    const second = renderPage();
+    await screen.findAllByText('Call the bank');
+    expect(screen.queryByText('Your reminders do not arrive')).not.toBeInTheDocument();
+    second.unmount();
+    clock.mockReturnValue(now + 8 * day);
+    renderPage();
+    expect(await screen.findByText('Your reminders do not arrive')).toBeInTheDocument();
+    clock.mockRestore();
+  });
+
   it('does not offer Catch up for one late item on an active day (Q-71-02)', async () => {
     vi.mocked(getDailyPlan).mockResolvedValue({ ...plan, daysSinceActivity: 0 });
     renderPage();
@@ -462,7 +492,7 @@ describe('TodayPage (V52)', () => {
     expect(within(dialog).getByRole('textbox', { name: 'What is delayed?' })).toHaveValue('- Compare loans (S-003)');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save and close the day' }));
 
-    await waitFor(() => expect(createReview).toHaveBeenCalledWith('token', expect.objectContaining({ reviewType: 'DAILY', completedTasks: '- Open an account (T-009)' })));
+    await waitFor(() => expect(createReview).toHaveBeenCalledWith('token', expect.objectContaining({ reviewType: 'DAILY', completedTasks: '- Open an account (T-009)' }), expect.any(String)));
     expect(await screen.findByText('Day closed.')).toBeInTheDocument();
     await waitFor(() => expect(getDailyPlan).toHaveBeenCalledWith('token', addDaysIso(TODAY, 1)));
   });

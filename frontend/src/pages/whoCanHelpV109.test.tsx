@@ -153,7 +153,7 @@ describe('V109 WP3: finding who can help', { timeout: 30000 }, () => {
     const dialog = await screen.findByRole('dialog');
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Name/ }), 'Lina');
     await userEvent.click(within(dialog).getAllByRole('button', { name: 'Add partner' }).at(-1)!);
-    await waitFor(() => expect(partnerApi.createPartner).toHaveBeenCalledWith('token', expect.objectContaining({ relatedStepId: 7 })));
+    await waitFor(() => expect(partnerApi.createPartner).toHaveBeenCalledWith('token', expect.objectContaining({ relatedStepId: 7 }), expect.any(String)));
   });
 
   it.each([
