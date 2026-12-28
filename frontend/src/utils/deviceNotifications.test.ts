@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addReminderDevice, removeReminderDevice, type ReminderDevices } from '../api/reminderDeviceApi';
-import { deviceLabel, deviceState, forgetOtherPersonsDevice, forgetThisDevice, removeDevice, thisDeviceId, turnOnThisDevice } from './deviceNotifications';
+import { deviceLabel, deviceState, removeDevice, thisDeviceId, turnOnThisDevice } from './deviceNotifications';
+import { forgetOtherPersonsDevice, forgetThisDevice } from './forgetDevice';
 
 vi.mock('../api/reminderDeviceApi');
 

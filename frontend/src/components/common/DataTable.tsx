@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useStoredState } from '../../hooks/useStoredState';
@@ -19,7 +19,8 @@ import { EmptyState } from './EmptyState';
 import { TablePaginationActions } from './TablePaginationActions';
 import { tr } from '../../i18n/translate';
 import { usePointerReorder } from './usePointerReorder';
-import { useOptionalToast } from '../../context/ToastContext';
+import { useMoveByOne, type OnReorder } from './useMoveByOne';
+import { moveKey } from '../../utils/reorder';
 import { MAX_RECORDS } from '../../api/recordChangeApi';
 import './DataTable.css';
 
@@ -27,14 +28,14 @@ export type SortDirection = 'asc' | 'desc';
 
 export type SortValue = string | number | boolean | null | undefined;
 
-/** V86 (FR-86-04): what a phone card gets from the list: Move up and Move down, with Undo. */
-export type PhoneCardTools = { moveActions: { label: string; onClick: () => void }[] };
+/** V86 (FR-86-04), V116 (FR-116-16): what a row's ⋮ menu gets from the list: Move up and Move down, with Undo. */
+export type RowTools = { moveActions: { label: string; onClick: () => void }[] };
 
 export type DataTableColumn<T> = {
   /** Stable key, also used as the sort key. */
   key: string;
   label: ReactNode;
-  render: (row: T) => ReactNode;
+  render: (row: T, tools: RowTools) => ReactNode;
   /** Providing this makes the column sortable. */
   sortValue?: (row: T) => SortValue;
   align?: 'left' | 'center' | 'right';
@@ -64,7 +65,8 @@ export type DataTableSelection<T> = {
  */
 export type DataTableReorder = {
   columnKey: string;
-  onReorder: (draggedId: number, targetId: number) => void;
+  /** Answers false when it was not saved; the page then shows the reason. */
+  onReorder: OnReorder;
   /**
    * Whether a row may be dropped onto another, e.g. only tasks of the same
    * step. Rows that can't take the drop fade out while dragging. Defaults to
@@ -117,7 +119,7 @@ type DataTableProps<T> = {
    * the fields that matter on a small screen.
    */
   /** V86 (FR-86-04): the card also gets `tools.moveActions`, Move up and Move down for its ⋮ menu. */
-  mobileCard?: (row: T, tools: PhoneCardTools) => ReactNode;
+  mobileCard?: (row: T, tools: RowTools) => ReactNode;
   defaultSortKey?: string;
   defaultSortDirection?: SortDirection;
   selection?: DataTableSelection<T>;
@@ -187,7 +189,6 @@ export function DataTable<T extends { id: number }>({
   reorder,
   hiddenColumns,
 }: DataTableProps<T>) {
-  const { showToast } = useOptionalToast();
   const [ownSort, setOwnSort] = useState({ key: defaultSortKey, direction: defaultSortDirection });
   const [ownPage, setOwnPage] = useState(0);
   const addressSorts = address !== undefined && columns.some((column) => column.key === address.sortKey && column.sortValue);
@@ -253,7 +254,7 @@ export function DataTable<T extends { id: number }>({
         setDraggedId(null);
         setDragOverId(null);
         if (sourceId !== null && sourceId !== rowId) {
-          reorder.onReorder(sourceId, rowId);
+          void reorder.onReorder(sourceId, rowId);
         }
       },
       onDragEnd: () => {
@@ -275,31 +276,96 @@ export function DataTable<T extends { id: number }>({
   const pointerReorder = usePointerReorder({
     enabled: reorderActive,
     orderedIds: visibleRows.map((row) => row.id),
-    onReorder: (draggedId, targetId) => reorder?.onReorder(draggedId, targetId),
+    onReorder: (draggedId, targetId) => void reorder?.onReorder(draggedId, targetId),
+    onStep: (rowId, delta) => moveRow(rowId, delta),
     canDrop: reorder?.canDrop,
     canDrag: reorder?.canDrag,
   });
 
-  // V86 (FR-86-04): Move up and Move down for a card's ⋮, the touch way to reorder.
-  function moveActionsFor(rowId: number): PhoneCardTools['moveActions'] {
-    if (!reorderActive || !reorder || !canPickUp(rowId)) return [];
-    const ids = visibleRows.map((row) => row.id);
-    const at = ids.indexOf(rowId);
-    const move = (neighbour: number | undefined, label: string, done: string) => (
-      neighbour !== undefined && canDropOn(rowId, neighbour)
-        ? [{
-          label,
+  const goToPage = address ? address.onPage : setOwnPage;
+
+  // V116 (FR-116-18): the row that is moving, so that the table turns to its page and the focus stays on it.
+  const followed = useRef<number | null>(null);
+  const followTimer = useRef<number | undefined>(undefined);
+  function follow(rowId: number | null) {
+    window.clearTimeout(followTimer.current);
+    followed.current = rowId;
+  }
+  useEffect(() => {
+    if (followed.current === null || serverPaging) return;
+    const at = sortedRows.findIndex((row) => row.id === followed.current);
+    const pageOfRow = Math.floor(at / currentRowsPerPage);
+    if (at !== -1 && pageOfRow !== safePage) goToPage(pageOfRow);
+  });
+  /** Long enough for the new order to show; after that the person turns the pages. */
+  function stopFollowing() {
+    window.clearTimeout(followTimer.current);
+    followTimer.current = window.setTimeout(() => follow(null), 1000);
+  }
+
+  const moveByOne = useMoveByOne(reorder && (async (rowId, targetId) => {
+    const send = async <R,>(action: () => Promise<R>) => {
+      follow(rowId);
+      try {
+        return await action();
+      } finally {
+        stopFollowing();
+      }
+    };
+    const done = await send(() => reorder.onReorder(rowId, targetId));
+    return done && { ...done, undo: () => send(done.undo) };
+  }));
+
+  /** The next row, on this page or another, whose place this one may take. */
+  function neighbourOf(rowId: number, delta: 1 | -1): number | undefined {
+    const from = sortedRows.findIndex((row) => row.id === rowId);
+    if (from === -1) return undefined;
+    for (let at = from + delta; at >= 0 && at < sortedRows.length; at += delta) {
+      if (canDropOn(rowId, sortedRows[at].id)) return sortedRows[at].id;
+    }
+    return undefined;
+  }
+
+  function moveRow(rowId: number, delta: 1 | -1) {
+    const neighbour = reorderActive && canPickUp(rowId) ? neighbourOf(rowId, delta) : undefined;
+    if (neighbour !== undefined) void moveByOne(rowId, neighbour, delta);
+  }
+
+  // V86 (FR-86-04), V116 (FR-116-16, FR-116-19): Move up and Move down for a row's ⋮, on every screen.
+  function toolsFor(rowId: number): RowTools {
+    if (!reorder || selection?.phone || serverPaging || !canPickUp(rowId)) return { moveActions: [] };
+    if (!reorderActive) {
+      if (!rows.some((row) => canDropOn(rowId, row.id))) return { moveActions: [] };
+      return {
+        moveActions: [{
+          label: tr('Sort by {column} to change the order', { column: reorderColumnName(tr('Order')) }),
           onClick: () => {
-            reorder.onReorder(rowId, neighbour);
-            showToast(done, { action: { label: tr('Undo'), onClick: () => reorder.onReorder(rowId, neighbour) }, duration: 8000 });
+            follow(rowId);
+            sortBy(reorder.columnKey, 'asc');
+            stopFollowing();
           },
-        }]
-        : []
-    );
-    return [
-      ...move(at > 0 ? ids[at - 1] : undefined, tr('Move up'), tr('Moved up.')),
-      ...move(at >= 0 && at < ids.length - 1 ? ids[at + 1] : undefined, tr('Move down'), tr('Moved down.')),
-    ];
+        }],
+      };
+    }
+    return {
+      moveActions: [
+        ...(neighbourOf(rowId, -1) === undefined ? [] : [{ label: tr('Move up'), onClick: () => moveRow(rowId, -1) }]),
+        ...(neighbourOf(rowId, 1) === undefined ? [] : [{ label: tr('Move down'), onClick: () => moveRow(rowId, 1) }]),
+      ],
+    };
+  }
+
+  /** FR-116-17. */
+  function handleRowKeyDown(event: KeyboardEvent, rowId: number) {
+    const delta = reorderActive ? moveKey(event) : null;
+    if (delta === null) return;
+    event.preventDefault();
+    moveRow(rowId, delta);
+  }
+
+  function reorderColumnName(fallback: string): string {
+    const label = columns.find((column) => column.key === reorder?.columnKey)?.label;
+    return typeof label === 'string' ? label : fallback;
   }
 
   function rowDragClassName(rowId: number): string {
@@ -319,14 +385,16 @@ export function DataTable<T extends { id: number }>({
       return tr('Drag a row to move it to a new position.');
     }
     if (sortKey !== reorder.columnKey || sortDirection !== 'asc') {
-      const columnLabel = columns.find((column) => column.key === reorder.columnKey)?.label ?? tr('its position column');
-      return tr('Sort by "{column}" ascending (click its header) to drag rows into a new order.', { column: typeof columnLabel === 'string' ? columnLabel : tr('its position column') });
+      return tr('Sort by "{column}" ascending (click its header) to drag rows into a new order.', { column: reorderColumnName(tr('its position column')) });
     }
     return null;
   }
 
   function handleSort(key: string) {
-    const nextDirection: SortDirection = sortKey === key && sortDirection === 'asc' ? 'desc' : 'asc';
+    sortBy(key, sortKey === key && sortDirection === 'asc' ? 'desc' : 'asc');
+  }
+
+  function sortBy(key: string, nextDirection: SortDirection) {
     if (address) {
       address.onSort(key, nextDirection);
     } else {
@@ -336,9 +404,8 @@ export function DataTable<T extends { id: number }>({
     serverPaging?.onSortChange(key, nextDirection);
   }
 
-  const goToPage = address ? address.onPage : setOwnPage;
-
   function handlePageChange(nextPage: number) {
+    follow(null);
     if (serverPaging) {
       serverPaging.onPageChange(nextPage);
     } else {
@@ -399,8 +466,8 @@ export function DataTable<T extends { id: number }>({
   // V105 (FR-105-02): an archived row says so in words, beside its title.
   const titleColumn = columns.find((column) => column.key === 'title' || column.key === 'name') ?? columns[0];
   const shownColumns = columns.filter((column) => column === titleColumn || column.key === 'actions' || !hiddenColumns?.includes(column.key));
-  function cell(column: DataTableColumn<T>, row: T): ReactNode {
-    const content = column.render(row);
+  function cell(column: DataTableColumn<T>, row: T, tools: RowTools): ReactNode {
+    const content = column.render(row, tools);
     const classes = rowClassName?.(row).split(' ') ?? [];
     // A row whose status already reads "Archived" (or that says so itself) does not say it twice.
     const saysSo = classes.includes('says-archived') || (row as { status?: string }).status === 'ARCHIVED';
@@ -432,6 +499,7 @@ export function DataTable<T extends { id: number }>({
     return (
       <Toolbar
         className={className}
+        data-keep-bar=""
         sx={{ gap: 1.5, flexWrap: 'wrap', borderRadius: 'var(--style-radius-control)', mb: 1.5, minHeight: 56 }}
       >
         <Typography className="bulk-count" variant="subtitle2" component="span">
@@ -452,21 +520,22 @@ export function DataTable<T extends { id: number }>({
     const detailColumns = shownColumns.filter((column) => column !== headerColumn && column !== actionsColumn);
     return (
       <>
-        <div className={`table-cards${pointerReorder.dragging ? ' table-cards--dragging' : ''}`} ref={pointerReorder.listRef}>
+        <div className={`table-cards${pointerReorder.dragging ? ' table-cards--dragging' : ''}`} ref={pointerReorder.listRef} data-keep-list={storageKey ?? 'table'}>
           {visibleRows.map((row) => {
             const handle = pointerReorder.handle(row.id);
             const style = pointerReorder.cardStyle(row.id);
-            const body = mobileCard ? mobileCard(row, { moveActions: moveActionsFor(row.id) }) : (
+            const tools = toolsFor(row.id);
+            const body = mobileCard ? mobileCard(row, tools) : (
               <>
                 <div className="table-card-header">
-                  <div className="table-card-title">{cell(headerColumn, row)}</div>
-                  {actionsColumn && <div>{actionsColumn.render(row)}</div>}
+                  <div className="table-card-title">{cell(headerColumn, row, tools)}</div>
+                  {actionsColumn && <div>{actionsColumn.render(row, tools)}</div>}
                 </div>
                 <div className="table-card-details">
                   {detailColumns.map((column) => (
                     <div className="table-card-field" key={column.key}>
                       <span className="table-card-label">{column.label}</span>
-                      <span>{column.render(row)}</span>
+                      <span>{column.render(row, tools)}</span>
                     </div>
                   ))}
                 </div>
@@ -477,7 +546,10 @@ export function DataTable<T extends { id: number }>({
                 className={`table-card${mobileCard ? ' table-card--custom' : ''}${handle ? ' table-card--reorderable' : ''}${selecting ? ' table-card--selecting' : ''}${pointerReorder.cardClassName(row.id, 'table-card')} ${rowClassName?.(row) ?? ''}`}
                 key={row.id}
                 data-row-id={row.id}
+                data-keep-row={row.id}
+                tabIndex={-1}
                 style={style}
+                onKeyDown={(event) => handleRowKeyDown(event, row.id)}
               >
                 {handle}
                 {selecting && selection && (
@@ -540,7 +612,7 @@ export function DataTable<T extends { id: number }>({
           )}
         </>
       ))}
-      <TableContainer tabIndex={0} role="region" aria-label={tr('Records')}>
+      <TableContainer tabIndex={0} role="region" aria-label={tr('Records')} data-keep-list={storageKey ?? 'table'}>
         <Table className="data-table">
           <TableHead>
             <TableRow>
@@ -574,6 +646,7 @@ export function DataTable<T extends { id: number }>({
           <TableBody>
             {visibleRows.map((row) => {
               const note = rowNote?.(row);
+              const tools = toolsFor(row.id);
               return (
               <Fragment key={row.id}>
               <TableRow
@@ -582,7 +655,9 @@ export function DataTable<T extends { id: number }>({
                 // BRD 41 §5.4: j / k move focus between rows; Enter or o opens
                 // the row, x selects it. tabIndex -1 lets the shortcut focus it.
                 data-nav-item=""
+                data-keep-row={row.id}
                 tabIndex={-1}
+                onKeyDown={(event) => handleRowKeyDown(event, row.id)}
                 {...rowDragProps(row.id)}
               >
                 {selection && (
@@ -596,7 +671,7 @@ export function DataTable<T extends { id: number }>({
                 )}
                 {shownColumns.map((column) => (
                   <TableCell key={column.key} align={column.align} className={column.className} sx={column.sx}>
-                    {cell(column, row)}
+                    {cell(column, row, tools)}
                   </TableCell>
                 ))}
               </TableRow>

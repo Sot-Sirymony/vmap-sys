@@ -11,6 +11,7 @@ import { ScheduleStage } from './ScheduleStage';
 import { usePlanLoad } from './usePlanLoad';
 import { WeeksPart } from './WeeksPart';
 import { personNow } from '../../utils/localDate';
+import { scrollToPart } from '../../utils/scroll';
 
 type Props = Readonly<{
   dream: Dream;
@@ -60,7 +61,7 @@ export function WhenStage({ dream, content, onChange, existingSteps, existingTas
           kept={!!content.keepFullWeeks} onKeep={(keepFullWeeks) => onChange((draft) => ({ ...draft, keepFullWeeks }))} onAddHours={onAddHours}
           onAddDates={() => {
             show(true);
-            document.getElementById('pb-when-dates')?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+            scrollToPart(document.getElementById('pb-when-dates'));
           }} />
         <ScheduleStage content={content} onChange={onChange} dreamId={dream.id} dreamDate={dream.targetDate} token={token} today={today} />
       </Box>

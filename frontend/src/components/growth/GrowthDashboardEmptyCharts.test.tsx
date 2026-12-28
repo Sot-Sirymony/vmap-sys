@@ -106,6 +106,19 @@ describe('GrowthProgressChart (V89 FR-89-18, V102 FR-102-19)', () => {
   it('names every third week on a phone', () => {
     stubScreen(360);
     renderPage(<GrowthProgressChart weeks={weeks} />);
+    expect(screen.getByRole('img', { name: /^Task diligence and steps done, by week/ })).toBeInTheDocument();
+  });
+
+  it('says its latest figures, of the lines that show (V116, FR-116-26)', async () => {
+    renderPage(<GrowthProgressChart weeks={weeks} />);
+    const start = 'Task diligence and steps done, by week. Latest, This week: Task diligence %: 55, Steps done %: 40';
+    expect(screen.getByRole('img', { name: `${start}, Tasks done %: 30` })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Tasks done %' }));
+    expect(screen.getByRole('img', { name: start })).toBeInTheDocument();
+  });
+
+  it('says only what it is when there is nothing to say', () => {
+    renderPage(<GrowthProgressChart weeks={[{ week: 'This week', days: 0, diligence: null, steps: null, tasks: null }]} />);
     expect(screen.getByRole('img', { name: 'Task diligence and steps done, by week' })).toBeInTheDocument();
   });
 });

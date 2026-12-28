@@ -23,7 +23,8 @@ import { usePhoneSelect } from '../hooks/usePhoneSelect';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
-import { DataTable, type DataTableColumn, type PhoneCardTools } from '../components/common/DataTable';
+import { DataTable, type DataTableColumn, type RowTools } from '../components/common/DataTable';
+import { saveMove as saveNewPlace, type Reordered } from '../utils/reorder';
 import { EmptyState } from '../components/common/EmptyState';
 import { NEW_TASK, TaskFormFields, taskFormValues, type TaskFormValues } from '../components/forms/TaskFormFields';
 import { ListToolbar } from '../components/common/ListToolbar';
@@ -564,28 +565,24 @@ export function TasksBoardPage() {
   // and it takes that task's place. Separate from the per-step order the
   // Vision Map uses, so this never reshuffles a step there. Used by the List
   // view and the Board (a card dropped onto another card; see StatusBoard).
-  async function handleReorderTasks(draggedId: number, targetId: number) {
+  async function handleReorderTasks(draggedId: number, targetId: number): Promise<Reordered | false> {
     if (!token || draggedId === targetId) {
-      return;
+      return false;
     }
     const orderedIds = crud.items
       .filter(inView)
       .sort(inOrder)
       .map((item) => item.id);
-    const fromIndex = orderedIds.indexOf(draggedId);
-    const toIndex = orderedIds.indexOf(targetId);
-    if (fromIndex === -1 || toIndex === -1) {
-      return;
-    }
-    const nextOrder = [...orderedIds];
-    nextOrder.splice(fromIndex, 1);
-    nextOrder.splice(toIndex, 0, draggedId);
-    try {
-      await (filterStepId ? reorderTasks(token, Number(filterStepId), nextOrder) : reorderTaskList(token, nextOrder));
-      await crud.reload();
-    } catch (reorderError) {
-      crud.setError(reorderError instanceof Error ? reorderError.message : tr('Unable to reorder tasks.'));
-    }
+    return saveNewPlace(orderedIds, draggedId, targetId, async (order) => {
+      try {
+        await (filterStepId ? reorderTasks(token, Number(filterStepId), order) : reorderTaskList(token, order));
+        await crud.reload();
+        return true;
+      } catch (reorderError) {
+        crud.setError(reorderError instanceof Error ? reorderError.message : tr('Unable to reorder tasks.'));
+        return false;
+      }
+    });
   }
 
   // FR-23.1 acceptance: from any task row, its step, goal, dream, and area
@@ -674,7 +671,7 @@ export function TasksBoardPage() {
       key: 'actions',
       label: tr('Action'),
       className: 'row-actions',
-      render: (task) => (
+      render: (task, tools) => (
         <RowActionsMenu
           visibility={{ kind: 'TASK', record: task, onChanged: () => crud.reload() }}
           onEdit={() => startEdit(task)}
@@ -684,7 +681,7 @@ export function TasksBoardPage() {
           confirmDelete={() => deleteQuestion(token ?? '', 'TASK', task)}
           confirmArchive={false}
           archived={task.archived}
-          extraActions={breakDownActions(task)}
+          extraActions={[...breakDownActions(task), ...tools.moveActions]}
           label={tr('Task actions')}
         />
       ),
@@ -697,7 +694,7 @@ export function TasksBoardPage() {
   // and a status dropdown so a task can be moved or ticked off in one tap
   // without opening the full form.
   /** V86 (FR-86-01 to FR-86-05): the task's phone card; the status chip opens the status sheet. */
-  function taskMobileCard(task: TaskItem, tools: PhoneCardTools) {
+  function taskMobileCard(task: TaskItem, tools: RowTools) {
     const step = steps.find((item) => item.id === task.stepId);
     const goal = goals.find((item) => item.id === step?.goalId);
     const place = [goal?.title, step?.title].filter(Boolean).join(' › ');
@@ -718,7 +715,7 @@ export function TasksBoardPage() {
             confirmDelete={() => deleteQuestion(token ?? '', 'TASK', task)}
             confirmArchive={false}
             archived={task.archived}
-            extraActions={[...breakDownActions(task), ...(task.archived ? [] : tools.moveActions)]}
+            extraActions={[...breakDownActions(task), ...tools.moveActions]}
             label={tr('Task actions')}
           />
         )}
@@ -937,7 +934,7 @@ export function TasksBoardPage() {
               defaultSortDirection="asc"
               reorder={{
                 columnKey: 'position',
-                onReorder: (draggedId, targetId) => void handleReorderTasks(draggedId, targetId),
+                onReorder: handleReorderTasks,
                 // Any task can go anywhere; archived tasks keep no place in the order.
                 canDrag: (id) => !crud.items.find((item) => item.id === id)?.archived,
                 canDrop: (_draggedId, targetId) => !crud.items.find((item) => item.id === targetId)?.archived,
@@ -977,6 +974,7 @@ export function TasksBoardPage() {
         </Card>
       ) : (
         <StatusBoard
+          movesHaveMessage
           items={visibleTasks}
           columns={visibleColumns.map((column) => ({ value: column, label: workStatusLabels[column] }))}
           moveOptions={columns.map((column) => ({ value: column, label: workStatusLabels[column] }))}
@@ -993,7 +991,7 @@ export function TasksBoardPage() {
             onShowAll: () => setShowAllCompleted(true),
           }}
           onMove={(task, nextStatus) => handleMove(task.id, nextStatus)}
-          onReorder={(draggedId, targetId) => void handleReorderTasks(draggedId, targetId)}
+          onReorder={handleReorderTasks}
           cardClassName={taskHighlightClass}
           renderCard={(task) => (
             <>
@@ -1016,7 +1014,7 @@ export function TasksBoardPage() {
             {!isPhone && noteLine(task.id)}
             </>
           )}
-          cardActions={(task) => (
+          cardActions={(task, tools) => (
             <RowActionsMenu
               visibility={{ kind: 'TASK', record: task, onChanged: () => crud.reload() }}
               onEdit={() => startEdit(task)}
@@ -1026,7 +1024,7 @@ export function TasksBoardPage() {
               confirmDelete={() => deleteQuestion(token ?? '', 'TASK', task)}
               confirmArchive={false}
               archived={task.archived}
-              extraActions={breakDownActions(task)}
+              extraActions={[...breakDownActions(task), ...tools.moveActions]}
               label={tr('Task actions')}
             />
           )}

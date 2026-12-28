@@ -650,6 +650,7 @@ export function ObstaclesPage() {
       />
       {viewMode === 'board' && !nothingYet && (
         <StatusBoard
+          movesHaveMessage
           boardKey="obstacles"
           items={filteredObstacles}
           columns={OBSTACLE_STATUSES.map((value) => ({ value, label: obstacleStatusLabels[value] }))}

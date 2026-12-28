@@ -1,8 +1,9 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { moveNavFocus, openFocusedNavItem, toggleFocusedNavItem } from './navShortcuts';
-import { BannerProvider, SystemBanner, useBanner } from '../../context/BannerContext';
+import { BannerProvider, useBanner } from '../../context/BannerContext';
+import { SystemBanner } from './SystemBanner';
 import { ToastProvider, useToast } from '../../context/ToastContext';
 
 /** BRD 41 §5.3 and §5.4 — list keys, flags and banners. */
@@ -61,7 +62,7 @@ describe('flags (§5.3)', () => {
       render(<ToastProvider><FlagButtons /></ToastProvider>);
       act(() => screen.getByText('plain').click());
       act(() => screen.getByText('undo').click());
-      expect(screen.getAllByRole('status')).toHaveLength(2);
+      expect(within(screen.getByRole('status')).getAllByRole('button', { name: 'Dismiss' })).toHaveLength(2);
       act(() => vi.advanceTimersByTime(5900));
       expect(screen.getByText('Task saved')).toBeInTheDocument();
       act(() => vi.advanceTimersByTime(200));

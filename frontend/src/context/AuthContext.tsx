@@ -4,7 +4,7 @@ import { ApiError, clearApiCache, onSessionEnded, setTokenRefresher, setTokenRes
 import { forgetSaveNumbers } from '../api/saveNumber';
 import { logoutSession, refreshSession } from '../api/authApi';
 import { receiveSidebarHidden, resetSidebarVisibility } from '../hooks/sidebarVisibilityStore';
-import { forgetOtherPersonsDevice, forgetThisDevice } from '../utils/deviceNotifications';
+import { forgetOtherPersonsDevice, forgetThisDevice } from '../utils/forgetDevice';
 import type { AuthResponse, AuthState, AuthUser } from '../types/auth';
 import type { AppearancePreferences } from '../types/preferences';
 import { setPersonZone } from '../utils/localDate';

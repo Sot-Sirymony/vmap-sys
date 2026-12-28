@@ -28,7 +28,8 @@ import { usePhoneSelect } from '../hooks/usePhoneSelect';
 import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
-import { DataTable, type DataTableColumn, type PhoneCardTools } from '../components/common/DataTable';
+import { DataTable, type DataTableColumn, type RowTools } from '../components/common/DataTable';
+import { bySortOrder, orderWithin, saveMove, type Reordered } from '../utils/reorder';
 import { PhoneCard } from '../components/common/PhoneCard';
 import { StatusMenuButton } from '../components/common/StatusMenuButton';
 import { useRowChange, type RowChangeConfig } from '../hooks/useRowChange';
@@ -243,30 +244,22 @@ export function GoalsPage() {
   // are the dragged goal's own dream's non-archived goals, ordered by
   // current position. Dropping onto a goal from a different dream is a
   // no-op — reordering only makes sense within the same parent.
-  async function handleReorderGoals(draggedId: number, targetId: number) {
-    const dragged = crud.items.find((item) => item.id === draggedId);
-    const target = crud.items.find((item) => item.id === targetId);
-    if (!token || !dragged || !target || dragged.dreamId !== target.dreamId) {
-      return;
+  const order = orderWithin(crud.items, (goal) => goal.dreamId, bySortOrder);
+  async function handleReorderGoals(draggedId: number, targetId: number): Promise<Reordered | false> {
+    const parentId = crud.items.find((item) => item.id === draggedId)?.dreamId;
+    if (!token || parentId === undefined) {
+      return false;
     }
-    const orderedIds = crud.items
-      .filter((item) => item.dreamId === dragged.dreamId && !item.archived)
-      .sort((a, b) => (a.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.sortOrder ?? Number.MAX_SAFE_INTEGER) || a.id - b.id)
-      .map((item) => item.id);
-    const fromIndex = orderedIds.indexOf(draggedId);
-    const toIndex = orderedIds.indexOf(targetId);
-    if (fromIndex === -1 || toIndex === -1) {
-      return;
-    }
-    const nextOrder = [...orderedIds];
-    nextOrder.splice(fromIndex, 1);
-    nextOrder.splice(toIndex, 0, draggedId);
-    try {
-      await reorderGoals(token, dragged.dreamId, nextOrder);
-      await crud.reload();
-    } catch (reorderError) {
-      crud.setError(reorderError instanceof Error ? reorderError.message : tr('Unable to reorder goals.'));
-    }
+    return saveMove(order.siblings(draggedId), draggedId, targetId, async (ids) => {
+      try {
+        await reorderGoals(token, parentId, ids);
+        await crud.reload();
+        return true;
+      } catch (reorderError) {
+        crud.setError(reorderError instanceof Error ? reorderError.message : tr('Unable to reorder goals.'));
+        return false;
+      }
+    });
   }
 
   const filteredGoals = crud.items.filter((goal) => {
@@ -423,7 +416,7 @@ export function GoalsPage() {
   }
 
   /** V86 (FR-86-01 to FR-86-05): the goal's phone card. */
-  function goalMobileCard(goal: Goal, tools: PhoneCardTools) {
+  function goalMobileCard(goal: Goal, tools: RowTools) {
     const done = goal.status === 'COMPLETED';
     return (
       <PhoneCard
@@ -431,7 +424,7 @@ export function GoalsPage() {
         done={done}
         onOpen={() => recordDrawer.open(goal.id)}
         path={goalCrumbs(goal).slice(1).map((crumb) => crumb.label).join(' › ')}
-        menu={renderGoalActions(goal, goal.archived ? [] : tools.moveActions)}
+        menu={renderGoalActions(goal, tools.moveActions)}
         status={goal.archived ? <StatusBadge status={goal.status} /> : (
           <PhoneStatusChip value={goal.status} dreamRow={false} title={goal.title}
             onOpen={() => statusSheet.open({ title: goal.title, value: goal.status, dreamRow: false }, { onStatus: (next) => void handleMove(goal, next as WorkStatus) })} />
@@ -557,7 +550,7 @@ export function GoalsPage() {
       key: 'actions',
       label: tr('Action'),
       className: 'row-actions',
-      render: (goal) => renderGoalActions(goal),
+      render: (goal, tools) => renderGoalActions(goal, tools.moveActions),
     },
   ];
   const hiddenColumns = useHiddenColumns('goals', columns);
@@ -700,6 +693,7 @@ export function GoalsPage() {
       {nothingYet && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       {crud.items.length > 0 && viewMode === 'board' && (
         <StatusBoard
+          movesHaveMessage
           boardKey="goals"
           items={filteredGoals}
           columns={statusOptions}
@@ -750,7 +744,7 @@ export function GoalsPage() {
             emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : tr('No goals match these filters.')}
             defaultSortKey="position"
             defaultSortDirection="asc"
-            reorder={{ columnKey: 'position', onReorder: (draggedId, targetId) => void handleReorderGoals(draggedId, targetId) }}
+            reorder={{ columnKey: 'position', onReorder: handleReorderGoals, canDrag: order.canDrag, canDrop: order.canDrop }}
             address={list.table}
             rowNote={(goal) => noteLine(goal.id)}
             rowClassName={(goal) => (goal.archived ? 'row-archived' : isOverdue(goal.targetDate, goal.status) ? 'row-overdue' : '')}

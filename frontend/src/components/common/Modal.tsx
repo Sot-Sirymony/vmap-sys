@@ -11,6 +11,7 @@ import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
 import { PartErrorBoundary } from './PartErrorBoundary';
 import { useKeyboardInset } from '../../hooks/useKeyboardInset';
+import './Modal.css';
 
 /**
  * V121: a list page shown only for its window. It reads its parameters from here and not from the address,
@@ -56,12 +57,25 @@ type ModalProps = {
 /** V71 (FR-71-20): the widths where a sheet fills the screen. */
 export const PHONE_QUERY = '(max-width:599.95px)';
 
+/** V116 (FR-116-14): above an open keyboard the title and the buttons stay in view only when this much is left for the fields. */
+const ROOM_FOR_FIELDS = 160;
+
 export function Modal({ title, children, onClose, footer, fullScreenOnPhone = false, locked = false }: ModalProps) {
   // State, not a ref: the dialog's content is put on the page after the first effects have run.
   const [content, setContent] = useState<HTMLDivElement | null>(null);
   const phone = useMediaQuery(PHONE_QUERY);
   const [scrolls, setScrolls] = useState(false);
   const keyboardInset = useKeyboardInset();
+  const [low, setLow] = useState(false);
+  useEffect(() => {
+    const paper = content?.parentElement;
+    if (!keyboardInset || !content || !paper) {
+      setLow(false);
+      return;
+    }
+    const bars = [...paper.children].reduce((height, part) => (part === content ? height : height + (part as HTMLElement).offsetHeight), 0);
+    setLow(window.innerHeight - keyboardInset - bars < ROOM_FOR_FIELDS);
+  }, [keyboardInset, content]);
   // V121: a window of a page that is shown only for its windows.
   const layer = useFormLayer();
   const opened = layer?.opened;
@@ -93,6 +107,7 @@ export function Modal({ title, children, onClose, footer, fullScreenOnPhone = fa
 
   return (
     <Dialog open onClose={locked ? undefined : onClose} maxWidth="sm" fullWidth fullScreen={fullScreenOnPhone && phone}
+      className={low ? 'dialog--low' : undefined}
       sx={keyboardInset > 0 ? { bottom: `${keyboardInset}px` } : undefined}>
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
         {title}

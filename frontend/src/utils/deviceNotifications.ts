@@ -1,21 +1,8 @@
 import { addReminderDevice, removeReminderDevice, type ReminderDevice, type ReminderDevices } from '../api/reminderDeviceApi';
+import { dropAddress, rememberDevice, storedDevice, WORKER } from './forgetDevice';
 
 /** V87 (FR-87-17 to FR-87-19): notifications on this browser. Nothing here asks the person anything before Turn on is pressed. */
 export type DeviceState = 'on' | 'off' | 'blocked' | 'unsupported' | 'add-to-home';
-
-const STORAGE_KEY = 'vms.reminder-device';
-const WORKER = '/notifications-sw.js';
-
-type Stored = { id: number; userId: number };
-
-function stored(): Stored | null {
-  try {
-    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Stored | null;
-    return value && typeof value.id === 'number' ? value : null;
-  } catch {
-    return null;
-  }
-}
 
 function isAppleMobile(): boolean {
   // An iPad says it is a Mac, but a Mac has no touch screen.
@@ -27,7 +14,7 @@ function onHomeScreen(): boolean {
 }
 
 export function thisDeviceId(): number | null {
-  return stored()?.id ?? null;
+  return storedDevice()?.id ?? null;
 }
 
 /** What this browser can do now. A device removed from the list elsewhere counts as off. */
@@ -68,39 +55,19 @@ export async function turnOnThisDevice(token: string, userId: number, publicKey:
   // An address made for another key, or for another person, must not be used again.
   await (await registration.pushManager.getSubscription())?.unsubscribe();
   const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
-  const before = stored();
+  const before = storedDevice();
   const { endpoint, keys } = subscription.toJSON();
   const answer = await addReminderDevice(token, { endpoint: endpoint ?? '', p256dh: keys?.p256dh ?? '', auth: keys?.auth ?? '', label: deviceLabel(),
     // V118 (FR-118-20): the earlier row of this browser, also one that stopped, goes when the new one is there.
     replaces: before?.userId === userId ? before.id : undefined,
   });
   const id = Math.max(...answer.devices.map((device) => device.id));
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({ id, userId } satisfies Stored));
+  rememberDevice({ id, userId });
   return answer;
-}
-
-async function dropAddress() {
-  localStorage.removeItem(STORAGE_KEY);
-  const registration = await navigator.serviceWorker?.getRegistration?.(WORKER);
-  // The push service then answers "gone", so the server forgets the device even when it cannot be told now.
-  await (await registration?.pushManager.getSubscription())?.unsubscribe();
 }
 
 export async function removeDevice(token: string, id: number): Promise<ReminderDevices> {
   const answer = await removeReminderDevice(token, id);
   if (id === thisDeviceId()) await dropAddress().catch(() => undefined);
   return answer;
-}
-
-/** FR-87-19: signing out here ends notifications here. Null when this browser had none, so signing out waits for nothing. */
-export function forgetThisDevice(token: string | null): Promise<void> | null {
-  const device = stored();
-  if (!device) return null;
-  return Promise.allSettled([token ? removeReminderDevice(token, device.id) : Promise.resolve(), dropAddress()]).then(() => undefined);
-}
-
-/** Another person signs in after the first one's session ended by itself: the first one's reminders stop here. */
-export function forgetOtherPersonsDevice(userId: number) {
-  const device = stored();
-  if (device && device.userId !== userId) void dropAddress().catch(() => undefined);
 }

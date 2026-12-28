@@ -19,6 +19,7 @@ import {
   GoalHealthList, GoalProgressBars, NeedsAttentionList, PeriodCard, PriorityBars, ReportCardHead, WhatChangedCard,
 } from './ReportSummaryParts';
 import './report.css';
+import { scrollToPart } from '../../utils/scroll';
 
 /** Q-50-6: whether Charts was left open, remembered in this browser. */
 export const CHARTS_OPEN_KEY = 'vision-map:report-charts-open';
@@ -57,7 +58,7 @@ export function ReportSummary({
   /** V125 FR-125-14: the rest of a long goal list is in Goal details. */
   function showGoalDetails() {
     const table = document.getElementById(goalsId);
-    table?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    scrollToPart(table);
     table?.focus({ preventScroll: true });
   }
 

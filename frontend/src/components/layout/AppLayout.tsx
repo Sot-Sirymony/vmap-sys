@@ -16,7 +16,8 @@ import { ReleaseWatcher } from './ReleaseWatcher';
 import { Sidebar } from './Sidebar';
 import { SidebarStateProvider } from './sidebar-context';
 import { CommandPaletteProvider } from './command-palette-context';
-import { BannerProvider, SystemBanner } from '../../context/BannerContext';
+import { BannerProvider } from '../../context/BannerContext';
+import { SystemBanner } from './SystemBanner';
 import { useToast } from '../../context/ToastContext';
 import { NextActionPromptProvider } from '../../context/NextActionPromptContext';
 import { useOfflineBanner } from '../../hooks/useOfflineBanner';
@@ -26,6 +27,7 @@ import { useNavAttentionLoader } from '../../hooks/useNavAttention';
 import { useFirstZone } from '../../hooks/usePersonZone';
 import { useAuth } from '../../context/AuthContext';
 import { BiometricSignInOffer } from '../security/BiometricSignInOffer';
+import './AppLayout.css';
 
 /** BRD 41 §5.3: watches for system-level conditions that need a banner. */
 function SystemBannerWatchers() {
