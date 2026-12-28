@@ -39,7 +39,7 @@ function Keys({ card = false }: Readonly<{ card?: boolean }>) {
     <main>
       <ListToolbar list={list} entityLabel="tasks" filters={[]} select={phoneSelect} view={hidden.chooser} />
       <DataTable rows={ROWS} columns={columns} emptyMessage="None" hiddenColumns={hidden.hidden} defaultSortKey="position"
-        reorder={{ columnKey: 'position', onReorder: () => undefined }}
+        reorder={{ columnKey: 'position', onReorder: () => Promise.resolve(false) }}
         mobileCard={card ? (row) => <span>{row.title}</span> : undefined}
         selection={{ selectedIds, onChange: setSelectedIds, rowLabel: (row) => row.title, phone: phoneSelect.on, actions: <button type="button">Set status</button> }} />
       <button type="button" onClick={() => showToast('First', { action: { label: 'Undo', onClick: () => pressed('old undo') } })}>first</button>
@@ -70,13 +70,10 @@ describe('keys, phone selection and Columns (V103 WP4)', () => {
     expect(pressed.mock.calls.flat()).toEqual(['Status 1', 'Priority 1', 'Date 1']);
   });
 
-  it('presses the Undo of the newest message with u (FR-103-30)', async () => {
+  it('presses the Undo of the newest message with u, also before a row has the focus (FR-103-30, FR-116-03)', async () => {
     show();
     await userEvent.click(screen.getByRole('button', { name: 'first' }));
     await userEvent.click(screen.getByRole('button', { name: 'second' }));
-    press('u');
-    expect(undone).not.toHaveBeenCalled();
-    screen.getAllByRole('row')[1].focus();
     press('u');
     expect(undone).toHaveBeenCalledOnce();
     expect(pressed).not.toHaveBeenCalled();

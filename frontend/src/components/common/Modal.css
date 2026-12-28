@@ -1,0 +1,55 @@
+/*
+ * V116 (FR-116-13, FR-116-14): in a window lower than 480 px, or above an open keyboard that leaves too little for the
+ * fields, a window fills the screen, and its title and buttons scroll with what is between them.
+ */
+.dialog--low .MuiDialog-paper.MuiPaper-root {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+  overflow-y: auto;
+}
+
+.dialog--low .MuiDialog-paper .MuiDialogContent-root {
+  overflow: visible;
+}
+
+.dialog--low .MuiDialog-paper .dialog-actions {
+  position: static;
+}
+
+@media (max-height: 479.95px) {
+  .MuiDialog-root .MuiDialog-paper.MuiPaper-root {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+    overflow-y: auto;
+  }
+
+  .MuiDialog-root .MuiDialog-paper .MuiDialogContent-root {
+    overflow: visible;
+  }
+
+  .MuiDialog-root .MuiDialog-paper .dialog-actions {
+    position: static;
+  }
+
+  .MuiDrawer-paper .dialog-actions,
+  .MuiDrawer-paper .record-topbar,
+  .MuiDrawer-paper .record-status,
+  .MuiDrawer-paper .record-phone-bar,
+  .MuiDrawer-paper .bottom-sheet-head {
+    position: static;
+  }
+
+  .bottom-sheet.MuiPaper-root {
+    max-height: 100%;
+  }
+}

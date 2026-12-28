@@ -85,7 +85,7 @@
   padding-block: 4px;
 }
 
-@media (max-width: 599.95px) {
+@media (pointer: coarse), (max-width: 599.95px) {
   .row-value-button,
   .row-value-choice {
     min-height: 44px;

@@ -62,6 +62,7 @@ import { ReportStatusChip } from './SavedReportsPage';
 import { tr } from '../i18n/translate';
 import { VisionMapTabs } from '../components/vision-map/VisionMapTabs';
 import { ICON_SIZE } from '../design/sizes';
+import { scrollToPart } from '../utils/scroll';
 
 /** RM-FR-27: commentary is saved at most this often while typing. */
 export const AUTOSAVE_MS = 2000;
@@ -336,7 +337,7 @@ export function SavedReportPage() {
     if (onTab && onTab !== tab) goToTab(onTab);
     setTimeout(() => {
       const element = document.getElementById(elementId);
-      element?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+      scrollToPart(element);
       element?.querySelector<HTMLElement>('textarea, button, input')?.focus();
     }, 0);
   }
@@ -346,7 +347,7 @@ export function SavedReportPage() {
     if (phone) setStepsOpenOnPhone(true);
     else {
       setStepsHidden(false);
-      setTimeout(() => document.getElementById('prepare-report-title')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 0);
+      setTimeout(() => scrollToPart(document.getElementById('prepare-report-title')), 0);
     }
   }
 

@@ -480,6 +480,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
         <>
         <BoardCapNote shown={crud.items.length} total={totalRows} />
         <StatusBoard
+          movesHaveMessage
           boardKey="partners"
           items={crud.items}
           columns={Object.entries(partnerStatusLabels).map(([value, label]) => ({ value: value as PartnerStatus, label }))}

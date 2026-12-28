@@ -1,0 +1,64 @@
+/* Loaded with the frame of the app, not with the sign-in page (NFR-100-01). */
+
+/* V116 (FR-116-15): a control that gets the focus comes to rest clear of the top bar and the bottom bar. */
+main :is(a, button, input, select, textarea, [tabindex]):not(.vm-timeline *) {
+  scroll-margin-block: 72px 16px;
+}
+
+@media (max-width: 899.98px) {
+  main :is(a, button, input, select, textarea, [tabindex]):not(.vm-timeline *) {
+    scroll-margin-bottom: 84px;
+  }
+}
+
+/*
+ * V116 (WP3, D-116-5): a window lower than 480 px, such as a page enlarged to 400%. The bars take their place in the
+ * page and scroll with it: the top bar at the top, the menu at the end. The limit is the same in Modal.css.
+ */
+@media (max-height: 479.95px) {
+  :root {
+    --bottom-nav-height: 0px !important;
+  }
+
+  .app-header.MuiAppBar-root,
+  nav.bottom-nav,
+  .system-banner,
+  main .map-toolbar-wrap,
+  main .map-dream-panel,
+  main .today-summary,
+  main .daily-step__bar,
+  main .check-footer,
+  main .settings-preview-bar,
+  main .settings-layout__preview,
+  main .map-select-bar,
+  .bulk-actions-bar--phone.bulk-actions-bar {
+    position: static;
+  }
+
+  main .map-dream-panel,
+  main .MuiTableContainer-root,
+  .bulk-actions-bar--phone.bulk-actions-bar {
+    max-height: none;
+  }
+
+  .dream-coach-fab.MuiFab-root {
+    position: absolute;
+  }
+
+  main.page-shell {
+    padding-bottom: 18px;
+  }
+
+  .bulk-actions-space {
+    display: none;
+  }
+
+  body .toast-stack,
+  body:has(.bulk-actions-bar--phone) .toast-stack {
+    bottom: 8px;
+  }
+
+  main :is(a, button, input, select, textarea, [tabindex]):not(.vm-timeline *) {
+    scroll-margin-block: 8px;
+  }
+}

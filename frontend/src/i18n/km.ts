@@ -9523,6 +9523,16 @@ export const km: Record<string, string> = {
   'Someone else changed this text in the meantime. Load the newest text, then make your change again.': 'អ្នកផ្សេងបានកែអត្ថបទនេះក្នុងពេលនេះ។ សូមផ្ទុកអត្ថបទថ្មីបំផុត រួចធ្វើការកែរបស់អ្នកម្តងទៀត។',
   'There is no earlier text to bring back.': 'គ្មានអត្ថបទមុនសម្រាប់យកមកវិញទេ។',
 
+  // V116 (BRD V116.0.0): for every person and device (docs/km-review-v116.csv).
+  'Press u to undo.': 'ចុច u ដើម្បីត្រឡប់វិញ។',
+  'Move the focused row or card up or down': 'ផ្លាស់ទីជួរ ឬកាតដែលកំពុងជ្រើស ឡើងលើ ឬចុះក្រោម',
+  'Single-letter keys': 'គ្រាប់ចុចអក្សរតែមួយ',
+  'Turned off, a letter or sign pressed alone does nothing. Keys with Ctrl or Alt, the arrow keys and Enter go on working. Open this list again from Search (Ctrl/⌘ + K). Kept on this device.': 'ពេលបិទ ការចុចអក្សរ ឬសញ្ញាតែមួយមិនធ្វើអ្វីទេ។ គ្រាប់ចុចជាមួយ Ctrl ឬ Alt គ្រាប់ព្រួញ និង Enter នៅតែដំណើរការ។ បើកបញ្ជីនេះម្តងទៀតពី ស្វែងរក (Ctrl/⌘ + K)។ រក្សាទុកនៅលើឧបករណ៍នេះ។',
+  'Moved up. Now {position} of {count}.': 'បានផ្លាស់ទីឡើងលើ។ ឥឡូវលំដាប់ទី {position} ក្នុងចំណោម {count}។',
+  'Moved down. Now {position} of {count}.': 'បានផ្លាស់ទីចុះក្រោម។ ឥឡូវលំដាប់ទី {position} ក្នុងចំណោម {count}។',
+  'Sort by {column} to change the order': 'តម្រៀបតាម {column} ដើម្បីប្តូរលំដាប់',
+  'Latest, {week}: {values}': 'ចុងក្រោយ {week}៖ {values}',
+
   // V117 (BRD V117): finding one's way (docs/km-review-v117.csv).
   'folded': 'បានបត់',
   'Last opened': 'បានបើកចុងក្រោយ',
