@@ -9149,3 +9149,24 @@ tr:has([data-out-of-view]) td,
     white-space: nowrap;
   }
 }
+
+/* V129: an optional date and its Clear button. The button stands beside the
+   field, so it never covers the browser's calendar control. */
+.date-clear {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.date-clear > :not(.date-clear__button) {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (pointer: coarse), (max-width: 599.95px) {
+  .date-clear .date-clear__button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

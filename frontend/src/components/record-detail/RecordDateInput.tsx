@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useOptionalToast } from '../../context/ToastContext';
 import { tr } from '../../i18n/translate';
+import { ClearableDate } from '../common/ClearableDate';
 
 /** V112 (FR-112-07): a year outside these is a typing slip, and is not sent. */
 const FIRST_YEAR = 2000;
@@ -69,10 +70,17 @@ export function RecordDateInput({ label, value, disabled, required = false, onSa
     if (next === sent.current) return;
     const previous = sent.current;
     sent.current = next;
-    onSave(next).then(() => offerUndo(previous), reset);
+    onSave(next).then(() => offerUndo(previous, next ? tr('New date saved.') : tr('Date cleared.')), reset);
   };
 
-  const offerUndo = (previous: string) => showToast(tr('New date saved.'), {
+  /** V129 (FR-129-04): Clear saves at once, with the same Undo as a changed date. */
+  const clear = () => {
+    if (!input.current) return;
+    input.current.value = '';
+    commit();
+  };
+
+  const offerUndo = (previous: string, message: string) => showToast(message, {
     duration: UNDO_MS,
     key: `date-${label}`,
     action: {
@@ -101,20 +109,22 @@ export function RecordDateInput({ label, value, disabled, required = false, onSa
 
   return (
     <>
-      <input
-        ref={input}
-        type="date"
-        className="record-field-input"
-        aria-label={label}
-        aria-invalid={error ? true : undefined}
-        defaultValue={saved}
-        disabled={disabled}
-        required={required}
-        onKeyDown={keyDown}
-        onPointerDown={() => { typing.current = false; }}
-        onChange={() => { if (!typing.current) commit(); }}
-        onBlur={commit}
-      />
+      <ClearableDate label={label} value={saved} disabled={disabled || required} onClear={clear}>
+        <input
+          ref={input}
+          type="date"
+          className="record-field-input"
+          aria-label={label}
+          aria-invalid={error ? true : undefined}
+          defaultValue={saved}
+          disabled={disabled}
+          required={required}
+          onKeyDown={keyDown}
+          onPointerDown={() => { typing.current = false; }}
+          onChange={() => { if (!typing.current) commit(); }}
+          onBlur={commit}
+        />
+      </ClearableDate>
       {error && <span className="record-hint" role="alert">{error}</span>}
     </>
   );

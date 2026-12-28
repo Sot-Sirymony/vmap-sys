@@ -10,7 +10,7 @@
 > **Checked against** `main` at `d994303`, by reading the source. The problem was **not yet reproduced on a device**;
 > Phase 1 does that first.
 >
-> **Document ID:** BRD_VMS_v129 · **Status:** Draft; not built · **Date:** 28 Dec 2026
+> **Document ID:** BRD_VMS_v129 · **Status:** Built; UAT to do · **Date:** 28 Dec 2026
 
 ---
 
@@ -70,7 +70,7 @@ list pages; changing many records' dates at once; the AI and Plan Builder review
 
 ### 5.1 Decisions
 
-Proposed; the product owner can change them before the build.
+Taken as proposed when the product owner asked for all phases to be built (28 Dec 2026); they can still be changed.
 
 | ID | Question | Options | Choice |
 |---|---|---|---|

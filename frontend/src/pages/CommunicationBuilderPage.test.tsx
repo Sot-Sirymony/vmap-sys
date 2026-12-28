@@ -1,5 +1,5 @@
 import * as followUpApi from '../api/followUpApi';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as aiApi from '../api/aiApi';
@@ -78,6 +78,17 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     vi.mocked(followUpsDueApi.listFollowUpsDue).mockResolvedValue([]);
   });
   afterEach(() => setCurrentLanguage('en'));
+
+  it('clears a follow-up date in the message window (V129)', async () => {
+    renderPage(<CommunicationBuilderPage />);
+    await screen.findAllByRole('button', { name: 'Write a message' });
+    const dialog = await openNewMessage();
+    await openSection(dialog, 'Plan links and follow-up');
+    const date = within(dialog).getByLabelText('Follow up', { selector: 'input' });
+    fireEvent.change(date, { target: { value: '2027-02-01' } });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Clear Follow up' }));
+    expect(date).toHaveValue('');
+  });
 
   it('adds a task to send a draft, on a chosen step, and shows it as the next action (V38.10)', async () => {
     vi.mocked(goalApi.listGoals).mockResolvedValue([aGoal({ id: 4, dreamId: 1, title: 'Prepare one concept note' })]);

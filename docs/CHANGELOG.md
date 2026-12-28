@@ -17,6 +17,18 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 129.0.0 — Clear a date (built; UAT and Khmer review to do)
+
+[BRD 129](BRD%20Sprint%202/BRD_VMS_v129.md). Some browsers' calendars offer no way to empty a date, so optional dates now have their own **Clear** button (×).
+
+- **Task, step, goal and dream** windows: Clear on the start date, and on the target date of steps, goals and dreams. The record window saves at once and offers **Undo**.
+- Also on a contact point's due date, a meeting task's due date and a message's follow-up date.
+- A task's **Due date** stays required and has no Clear.
+- The step window no longer requires a **Target Date**, as the server and the Steps table already allowed (D-129-2).
+- A contact point's date that you set or cleared by hand is no longer filled again from the point's words.
+- No API or database change.
+
+---
 ## 69.0.1 — Dream conversion: the gaps closed (built; content review, Khmer review and UAT to do)
 
 Finishes BRD 69 (in git history at commit `7176da6`). Most of the server side was built earlier; this adds the screens and the figures.

@@ -29,6 +29,7 @@ import { PitchCoachCard } from '../ai/PitchCoachCard';
 import { SuggestionRating } from '../ai/SuggestionRating';
 import { PageChangeCard } from '../ai/page-assistant/PageChangeCard';
 import { MESSAGE_FIELD_LABELS } from '../ai/page-assistant/pageHelp';
+import { ClearableDate } from '../common/ClearableDate';
 
 const REPLY_KINDS: Record<'YES' | 'NO' | 'QUESTION' | 'LATER', string> = {
   YES: 'A yes', NO: 'A no', QUESTION: 'A question', LATER: 'Later',
@@ -371,9 +372,11 @@ export function CommunicationHelpers({
               <TextField size="small" label={tr('Title')} value={meeting.title} onChange={(event) => setMeeting({ ...meeting, title: event.target.value })} />
               <TextField size="small" label={tr('Description')} multiline minRows={4} value={meeting.description}
                 onChange={(event) => setMeeting({ ...meeting, description: event.target.value })} />
-              <TextField size="small" type="date" label={tr('Due date')} value={meeting.dueDate}
-                onChange={(event) => setMeeting({ ...meeting, dueDate: event.target.value })}
-                slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: localDateIso() } }} helperText={tr('Pick a date')} />
+              <ClearableDate label={tr('Due date')} value={meeting.dueDate} onClear={() => setMeeting({ ...meeting, dueDate: '' })}>
+                <TextField size="small" type="date" label={tr('Due date')} value={meeting.dueDate}
+                  onChange={(event) => setMeeting({ ...meeting, dueDate: event.target.value })}
+                  slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: localDateIso() } }} helperText={tr('Pick a date')} />
+              </ClearableDate>
               <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
                 <Button disabled={!meeting.title.trim()} onClick={openMeetingTask}>{tr('Open the task form')}</Button>
                 <Button variant="secondary" onClick={() => setMeeting(null)}>{tr('Dismiss')}</Button>

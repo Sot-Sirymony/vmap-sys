@@ -2767,3 +2767,12 @@ For admins. These pages change what every person sees.
 Today opens with the **Next dream step** of your current dream: the first open step planned for this week. **Done** finishes it (**Undo** puts it back). **Choose another** keeps a different step for the rest of the day, here and in the Daily Log.
 
 On the Assessment and on Chain Plans, each barrier shows how far it has moved since your first full check. Fewer points is better.
+
+## Removing a date (V129)
+
+An optional date that is filled in has a **×** (Clear) button beside it.
+
+- In a create or edit window, press **×**, then **Save**. **Cancel** keeps the old date.
+- In the record window, the date is removed at once. Press **Undo** to bring it back.
+
+A task's **Due date** cannot be removed, only changed. A step may be saved without a **Target Date**.
