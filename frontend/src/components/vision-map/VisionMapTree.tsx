@@ -17,6 +17,7 @@ import { useToast } from '../../context/ToastContext';
 import { useMapDensity } from '../../hooks/useMapDensity';
 import { useStoredState } from '../../hooks/useStoredState';
 import { tr } from '../../i18n/translate';
+import { singleKeysOn } from '../../utils/singleKeys';
 import { moonshotTint, moonshotViolet, moonshotVioletDeep } from '../../theme';
 import type { Dream, DreamStatus, Goal, Obstacle, TaskItem, VisionStep } from '../../types/vision';
 import { computeBlockerRollup, rollupFor } from '../../utils/blockerRollup';
@@ -59,6 +60,7 @@ import {
   localIsoDate, planCounts, stepKey, taskKey, visibleTree, focusTree, countShown, type TreeFocus, type Attention, type FoldChoice, type QuickFilter, type RowInfo, type RowKind,
 } from './tree/treeModel';
 import { useTreeMutations } from './tree/useTreeMutations';
+import { moveKey } from '../../utils/reorder';
 import type { MoveKind } from '../../api/planMoveApi';
 import { ICON_SIZE } from '../../design/sizes';
 import type { SharedView } from './VisionMapTimeline';
@@ -564,11 +566,39 @@ export function VisionMapTree({
     else if (row.kind === 'task' && !archivedOf(row)) tick(row, byId.task.get(idOf(row.key))?.status !== 'COMPLETED');
   }
 
+  /** Every record under one parent, in order, as the menu and the keys move among them. */
+  const siblingIds = {
+    goals: () => index.dreamGoals.map((goal) => goal.id),
+    steps: (goalId: number) => index.stepsOf(goalId).map((step) => step.id),
+    tasks: (stepId: number) => index.tasksOf(stepId).map((task) => task.id),
+  };
+
+  /** V116 (FR-116-27): a letter or sign alone, while those are switched off. Space goes on ticking. */
+  const isSingleKeyOff = (event: KeyboardEvent) => event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !singleKeysOn();
+
+  /** V116 (FR-116-17): Alt and an arrow move the row among its siblings, as Move up and Move down do. */
+  function moveRowBy(row: RowInfo, delta: 1 | -1) {
+    if (row.kind === 'dream' || archivedOf(row)) return;
+    const id = idOf(row.key);
+    const step = byId.step.get(id);
+    const task = byId.task.get(id);
+    if (row.kind === 'goal') void mutations.moveBy('goal', dream.id, siblingIds.goals(), id, delta);
+    else if (row.kind === 'step' && step) void mutations.moveBy('step', step.goalId, siblingIds.steps(step.goalId), id, delta);
+    else if (row.kind === 'task' && task) void mutations.moveBy('task', task.stepId, siblingIds.tasks(task.stepId), id, delta);
+  }
+
   function handleTreeKeyDown(event: KeyboardEvent) {
     const target = event.target as HTMLElement;
+    const delta = moveKey(event);
+    const moved = delta && visibleRows.find((row) => row.key === target.closest<HTMLElement>('[data-row-key]')?.dataset.rowKey);
+    if (delta && moved) {
+      event.preventDefault();
+      moveRowBy(moved, delta);
+      return;
+    }
     // Only from the rows themselves; typing in a box behaves as typing. Find also opens from a control in a row, such as the tick circle.
     if (!target.dataset.rowKey) {
-      if (event.key === '/' && !event.defaultPrevented && event.currentTarget.contains(target) && !typingIn(target)) {
+      if (event.key === '/' && singleKeysOn() && !event.defaultPrevented && event.currentTarget.contains(target) && !typingIn(target)) {
         event.preventDefault();
         findRef.current?.focus();
       }
@@ -576,6 +606,7 @@ export function VisionMapTree({
     }
     const position = visibleRows.findIndex((row) => row.key === target.dataset.rowKey);
     if (position === -1) return;
+    if (isSingleKeyOff(event)) return;
     const row = visibleRows[position];
     const archived = archivedOf(row);
     const key = event.key;
@@ -653,6 +684,7 @@ export function VisionMapTree({
       ...(row.collapsible ? { 'aria-expanded': !collapsed.has(row.key) } : {}),
       tabIndex: focusedKey === row.key ? 0 : -1,
       'data-row-key': row.key,
+      'data-keep-row': row.key,
       ref: (element: HTMLDivElement | null) => {
         if (element) rowRefs.current.set(row.key, element);
         else rowRefs.current.delete(row.key);
@@ -1117,7 +1149,7 @@ export function VisionMapTree({
 
   return (
     // The card stands above the toolbar and the tree below it, so the tree owns the card by name (FR-122-06).
-    <div className={`map-tree-area map-tree-area--${density}`} role="presentation" onKeyDown={handleTreeKeyDown}>
+    <div className={`map-tree-area map-tree-area--${density}`} role="presentation" data-keep-list="map" onKeyDown={handleTreeKeyDown}>
       {dreamCard}
       {!timeline && <TreeToolbar find={find} onFindChange={setFind} findRef={findRef} matchCount={matchKeys.length} matchIndex={matchIndex}
         onJump={jump} quick={quick} onToggleQuick={toggleQuick} onFold={fold} selectMode={selectMode} onToggleSelect={toggleSelect}

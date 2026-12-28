@@ -9459,6 +9459,17 @@ export const km: Record<string, string> = {
   'Could not load what is blocking this.': 'មិនអាចផ្ទុកអ្វីដែលកំពុងរារាំងបានទេ។',
   'Other ways to get help': 'វិធីផ្សេងទៀតដើម្បីទទួលជំនួយ',
   'Would you be open to a short conversation about this? No pressure either way, and thank you for considering it.': 'តើអ្នកអាចជជែកខ្លីៗអំពីរឿងនេះបានទេ? មិនបង្ខំឡើយ ហើយអរគុណដែលបានពិចារណា។',
+
+  // V116 (BRD V116.0.0): for every person and device (docs/km-review-v116.csv).
+  'Press u to undo.': 'ចុច u ដើម្បីត្រឡប់វិញ។',
+  'Move the focused row or card up or down': 'ផ្លាស់ទីជួរ ឬកាតដែលកំពុងជ្រើស ឡើងលើ ឬចុះក្រោម',
+  'Single-letter keys': 'គ្រាប់ចុចអក្សរតែមួយ',
+  'Turned off, a letter or sign pressed alone does nothing. Keys with Ctrl or Alt, the arrow keys and Enter go on working. Open this list again from Search (Ctrl/⌘ + K). Kept on this device.': 'ពេលបិទ ការចុចអក្សរ ឬសញ្ញាតែមួយមិនធ្វើអ្វីទេ។ គ្រាប់ចុចជាមួយ Ctrl ឬ Alt គ្រាប់ព្រួញ និង Enter នៅតែដំណើរការ។ បើកបញ្ជីនេះម្តងទៀតពី ស្វែងរក (Ctrl/⌘ + K)។ រក្សាទុកនៅលើឧបករណ៍នេះ។',
+  'Moved up. Now {position} of {count}.': 'បានផ្លាស់ទីឡើងលើ។ ឥឡូវលំដាប់ទី {position} ក្នុងចំណោម {count}។',
+  'Moved down. Now {position} of {count}.': 'បានផ្លាស់ទីចុះក្រោម។ ឥឡូវលំដាប់ទី {position} ក្នុងចំណោម {count}។',
+  'Sort by {column} to change the order': 'តម្រៀបតាម {column} ដើម្បីប្តូរលំដាប់',
+  'Latest, {week}: {values}': 'ចុងក្រោយ {week}៖ {values}',
+
   // V117 (BRD V117): finding one's way (docs/km-review-v117.csv).
   'folded': 'បានបត់',
   'Last opened': 'បានបើកចុងក្រោយ',

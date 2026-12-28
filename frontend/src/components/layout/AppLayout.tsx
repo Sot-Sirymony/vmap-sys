@@ -25,6 +25,7 @@ import { useFirstZone } from '../../hooks/usePersonZone';
 import { useAuth } from '../../context/AuthContext';
 import { BiometricSignInOffer } from '../security/BiometricSignInOffer';
 import { ResumeDreamOffer } from '../move/ResumeDreamOffer';
+import './AppLayout.css';
 
 /** BRD 41 §5.3: watches for system-level conditions that need a banner. */
 function SystemBannerWatchers() {

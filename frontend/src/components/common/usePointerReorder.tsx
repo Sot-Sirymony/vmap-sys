@@ -9,6 +9,8 @@ type PointerReorderOptions = {
   /** Ids in the order they are shown, for the arrow-key moves. */
   orderedIds: number[];
   onReorder: (draggedId: number, targetId: number) => void;
+  /** V116: one place up or down with the arrow keys on the handle, said and undone as from the menu. */
+  onStep: (id: number, delta: 1 | -1) => void;
   /** Whether a card may be dropped onto another. Defaults to any other card. */
   canDrop?: (draggedId: number, targetId: number) => boolean;
   /** Whether a card can be picked up at all. Defaults to yes. */
@@ -26,7 +28,7 @@ type DragState = { id: number; startY: number; startScroll: number; offset: numb
  *
  * Put `listRef` on the element holding the cards and `data-row-id` on each card.
  */
-export function usePointerReorder({ enabled, orderedIds, onReorder, canDrop, canDrag }: PointerReorderOptions) {
+export function usePointerReorder({ enabled, orderedIds, onReorder, onStep, canDrop, canDrag }: PointerReorderOptions) {
   const [drag, setDrag] = useState<DragState | null>(null);
   const [overId, setOverId] = useState<number | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -105,14 +107,7 @@ export function usePointerReorder({ enabled, orderedIds, onReorder, canDrop, can
       return;
     }
     event.preventDefault();
-    const index = orderedIds.indexOf(id);
-    const step = event.key === 'ArrowUp' ? -1 : 1;
-    for (let next = index + step; next >= 0 && next < orderedIds.length; next += step) {
-      if (canDropOn(id, orderedIds[next])) {
-        onReorder(id, orderedIds[next]);
-        return;
-      }
-    }
+    onStep(id, event.key === 'ArrowUp' ? -1 : 1);
   }
 
   /** Classes for a card: being held, the drop target, or unable to take the drop. */

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { CommandPalette } from '../common/CommandPalette';
 import { ShortcutHelp } from '../common/ShortcutHelp';
+import { keepPlaces } from '../../utils/keepPlace';
 import { useCommandPalette } from './command-palette-context';
 import { useOptionalSidebarState } from './sidebar-context';
 import { searchPageAt } from '../common/searchPages';
@@ -9,6 +10,7 @@ import { rememberPage } from '../../utils/tabMemory';
 import { useGo } from '../in-place/useGo';
 import { GO_TARGETS } from './goShortcuts';
 import { tr } from '../../i18n/translate';
+import { singleKeysOn } from '../../utils/singleKeys';
 import { moveNavFocus, openFocusedNavItem, pressRowAction, pressUndo, toggleFocusedNavItem } from './navShortcuts';
 
 const SEEN_AFTER_MS = 300;
@@ -54,6 +56,8 @@ export function GlobalShortcuts() {
   const toggleSidebar = useOptionalSidebarState()?.toggle;
   const pendingGo = useRef<number | null>(null);
   const goArmed = useRef(false);
+  // V116 (FR-116-11): the focus keeps its place in every list of the app.
+  useEffect(keepPlaces, []);
 
   // V117 (FR-117-12): the last pages, for Search. A page that sends on at once, as / does to Today, was not seen.
   useEffect(() => {
@@ -74,7 +78,19 @@ export function GlobalShortcuts() {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
         return;
       }
-      if (isEditable(event.target) || document.querySelector('.MuiDialog-root, .record-drawer')) {
+      if (isEditable(event.target)) {
+        return;
+      }
+      // V116 (FR-116-27): one letter or sign alone can be switched off; Enter goes on opening the row.
+      if (event.key.length === 1 && !singleKeysOn()) {
+        return;
+      }
+      // V116 (FR-116-03): Undo also works in an open window or drawer. Held down, it undoes one thing only.
+      if (event.key === 'u' && !goArmed.current && !event.repeat && pressUndo()) {
+        event.preventDefault();
+        return;
+      }
+      if (document.querySelector('.MuiDialog-root, .record-drawer')) {
         return;
       }
 
@@ -127,8 +143,6 @@ export function GlobalShortcuts() {
       } else if (event.key === 'x' && toggleFocusedNavItem()) {
         event.preventDefault();
       } else if ((event.key === 's' || event.key === 'p' || event.key === 'd') && pressRowAction(event.key)) {
-        event.preventDefault();
-      } else if (event.key === 'u' && pressUndo()) {
         event.preventDefault();
       }
     }

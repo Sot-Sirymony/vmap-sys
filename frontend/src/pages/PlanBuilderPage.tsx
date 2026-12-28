@@ -61,6 +61,7 @@ import type { AssistantSection, Dream, DreamClarity, Goal, PlanAddResult, PlanCa
 import { dreamRequest } from '../utils/entityRequests';
 import { PageSection } from './PageSection';
 import { ICON_SIZE } from '../design/sizes';
+import { scrollToPart } from '../utils/scroll';
 
 const SAVE_DELAY_MS = 800;
 
@@ -338,7 +339,7 @@ export function PlanBuilderPage() {
     setAddingHours(false);
     setFromReview((current) => current && target !== 'REVIEW');
     setFurthest((current) => Math.max(current, STAGES.findIndex((item) => item.id === target)));
-    stageTop.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+    scrollToPart(stageTop.current);
   }
 
   /** V53 (FR-53-05): opens the stage and goal of a problem, then focuses its field. */

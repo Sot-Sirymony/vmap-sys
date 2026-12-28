@@ -42,6 +42,7 @@ import { DateProblemsButton, MoveDatesBar, TimelineKeys, TimelineToolbar } from 
 import { DEFAULT_ZOOM, ROW_HEIGHTS, TOUCH_ROW, weekEndDay, zoomStep, type TimelineZoom } from './timelineScale';
 import { barDay, daysInViewText } from './timelineText';
 import { UndatedBanner } from './UndatedBanner';
+import { singleKeysOn } from '../../../utils/singleKeys';
 import { shiftedSpan, useBarShift, type Shift } from './useBarShift';
 import { useCalendar } from './useCalendar';
 import type { TimelineWork } from './useTimelineWork';
@@ -449,7 +450,7 @@ export function TimelineView({
 
   /** FR-49-16: T today, + and - zoom, M Move dates, F the quick filters. V124: / goes to Find. */
   function onTimelineKey(event: KeyboardEvent<HTMLElement>) {
-    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || typingIn(event.target)) return;
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || typingIn(event.target) || !singleKeysOn()) return;
     const key = event.key.toLowerCase();
     if (key === 't' && showsCalendar) calendar.goToToday();
     else if ((key === '+' || key === '=') && showsCalendar) changeZoom(zoomStep(zoom, 1));

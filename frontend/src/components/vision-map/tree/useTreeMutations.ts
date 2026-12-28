@@ -24,6 +24,7 @@ import { askServer } from '../../../utils/formErrors';
 import { useMoveMessage } from '../../move/useMoveMessage';
 import type { RowKind } from './treeModel';
 import type { DragInfo } from './useRowDrag';
+import { movedMessage } from '../../../utils/reorder';
 
 /** FR-47-13: what a row says after an inline change. */
 export type RowFeedback = { kind: 'saved' } | { kind: 'saving'; status: string } | { kind: 'error'; message: string; retry?: () => void };
@@ -75,11 +76,12 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
     });
   }, []);
 
-  const markSaved = useCallback((key: string) => {
+  /** `said`: a message with Undo says it already, so it is not read twice (V116, FR-116-02). */
+  const markSaved = useCallback((key: string, said = false) => {
     const timer = timers.current.get(key);
     if (timer) clearTimeout(timer);
     setFeedback((current) => ({ ...current, [key]: { kind: 'saved' } }));
-    setAnnouncement(tr('Saved'));
+    if (!said) setAnnouncement(tr('Saved'));
     timers.current.set(key, setTimeout(() => {
       clearFeedback(key);
       setAnnouncement('');
@@ -99,14 +101,14 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
    * row until the server has answered; `after` runs once the plan was read again.
    */
   async function run(key: string, action: () => Promise<unknown>, fallback: string, quiet = false, saving?: RowFeedback,
-    after?: () => void): Promise<boolean> {
+    after?: () => void, said = false): Promise<boolean> {
     clearFeedback(key);
     const attempt = async (): Promise<boolean> => {
       if (saving) setFeedback((current) => ({ ...current, [key]: saving }));
       try {
         await action();
         await onDataChange();
-        if (!quiet) markSaved(key);
+        if (!quiet) markSaved(key, said);
         after?.();
         return true;
       } catch (error) {
@@ -161,7 +163,7 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
         const after = progress === undefined ? await send(token, id, status) : await updateTaskStatus(token, id, status, undefined, progress);
         offerStatusUndo(kind, id, { ...after, status: status as WorkStatus });
       }
-    }, tr('Unable to update status.'), false, { kind: 'saving', status });
+    }, tr('Unable to update status.'), false, { kind: 'saving', status }, undefined, kind !== 'dream');
     if (saved && kind === 'task') afterTaskStatus(id, status);
   }
 
@@ -178,7 +180,7 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
       offerStatusUndo('task', id, { ...after, status: status as WorkStatus });
     }, tr('Unable to update status.'));
     await onDataChange();
-    markSaved(keyOf('task', id));
+    markSaved(keyOf('task', id), true);
     afterTaskStatus(id, status);
   }
 
@@ -219,7 +221,7 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
       if (kind === 'goal') await reorderGoals(token, parentId, order);
       else if (kind === 'step') await reorderSteps(token, parentId, order);
       else await reorderTasks(token, parentId, order);
-    }, tr('Unable to reorder.'));
+    }, tr('Unable to reorder.'), false, undefined, undefined, true);
   }
 
   /** Drag-and-drop among siblings: the dragged row moves to the target's place. */
@@ -252,12 +254,8 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
     if (from === -1 || target === undefined) return false;
     const saved = await reorder(kind, parentId, siblingIds, id, target);
     if (saved) {
-      const moved = [...siblingIds];
-      moved.splice(from, 1);
-      moved.splice(from + delta, 0, id);
-      showToast(delta < 0 ? tr('Moved up.') : tr('Moved down.'), {
-        action: { label: tr('Undo'), onClick: () => void reorder(kind, parentId, moved, id, target) },
-        duration: 8000,
+      showToast(movedMessage(delta, from + delta + 1, siblingIds.length), {
+        action: { label: tr('Undo'), onClick: () => void saveOrder(kind, parentId, siblingIds, id) }, duration: 8000, key: 'plan-order',
       });
     }
     return saved;
@@ -279,7 +277,7 @@ export function useTreeMutations({ token, dream, goals, steps, tasks, onDataChan
       const blocked = { status: 'BLOCKED' as const, blockerReason: reason };
       const after = await updateTask(token, id, { ...taskRequest(found), ...blocked });
       offerStatusUndo('task', id, { ...blocked, ...after });
-    }, tr('Unable to update status.'));
+    }, tr('Unable to update status.'), false, undefined, undefined, true);
   }
 
   /** V94: started from a question, which shows a refusal and closes only on success. */

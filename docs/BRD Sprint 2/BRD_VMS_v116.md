@@ -22,7 +22,8 @@
 > before this one. They are named here in plain text, as drafts.
 >
 > **Document ID:** BRD_VMS_v116 · **Status:** Decisions D-116-1 to D-116-5
-> answered by the product owner (each with option A, 25 Dec 2026); **not built**, waiting for the go-ahead · **Date:** 25 Dec 2026
+> answered by the product owner (each with option A, 25 Dec 2026); **phases 2 to 4 built** (27 Dec 2026, asked for
+> together); Khmer review, a round with real people and devices (BO-116-5), and UAT to do · **Date:** 25 Dec 2026
 
 ---
 

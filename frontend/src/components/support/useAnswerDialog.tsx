@@ -3,7 +3,7 @@ import Alert from '@mui/material/Alert';
 import MuiButton from '@mui/material/Button';
 import { Link as RouterLink } from 'react-router';
 import { answerRequest, undoAnswer, type AnswerTarget } from '../../api/answerApi';
-import { useToast } from '../../context/ToastContext';
+import { UNDO_IN_WINDOW, useToast } from '../../context/ToastContext';
 import { tr } from '../../i18n/translate';
 import type { AnswerResult, RequestAnswer } from '../../types/vision';
 import { addDays } from '../../utils/growthContent';
@@ -94,7 +94,7 @@ function AnswerDialog({ token, request, onChanged, onClose }: Readonly<{
               {outcome(done.answer, request.who, date, done.result)}
             </Alert>
             <div className="field-full row-actions dialog-actions">
-              <Button variant="secondary" disabled={saving} onClick={() => void undo(done.result)}>{tr('Undo')}</Button>
+              <Button variant="secondary" disabled={saving} data-undo={UNDO_IN_WINDOW} onClick={() => void undo(done.result)}>{tr('Undo')}</Button>
               {done.answer === 'WILL_HELP' && request.partnerId && (
                 <MuiButton size="small" component={RouterLink} to={`/partners/${request.partnerId}?log=1`} onClick={onClose}>
                   {tr('Write down what was agreed')}

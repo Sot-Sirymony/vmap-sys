@@ -474,7 +474,7 @@ export function TodayPage() {
 
           {banner ? <Box className="today-pair-frame"><Box className="today-pair">{reminders}</Box></Box> : !isPhone && reminders}
 
-          <Card component="section" aria-labelledby="your-day-heading">
+          <Card component="section" aria-labelledby="your-day-heading" data-keep-list="today">
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                 <Typography id="your-day-heading" variant="h6" component="h2" sx={{ flex: 1 }}>{tr('Your day')}</Typography>

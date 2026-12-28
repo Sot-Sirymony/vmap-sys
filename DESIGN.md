@@ -296,3 +296,4 @@ reader's preview, a shared link and the coach's view, so its layout follows its 
 | 2026-12-27 | Sidebar (V126): the header button shows or hides it; full width or icon rail has its own quiet button at the sidebar's foot | BRD V126.0.0 D-126-1, D-126-2; one button, one job. |
 | 2026-12-27 | Sidebar (V126.1): the header button switches between the full sidebar and its icons; it never leaves the screen | BRD V126.1.0; replaces the V126 row above. |
 | 2026-12-27 | V127: a new account and a browser with no saved choice start in Light, as the Light or dark rule says | BRD V127.0.0; the product owner's request. Existing accounts keep their setting. |
+| 2026-12-27 | V116: the 44px sizes of a phone are for every device whose main pointer is a finger, at any width (D-116-3) | BRD V116.0.0, option A chosen by the product owner; `src/styles/touchSizes.test.ts` and `e2e/everyPersonV116.e2e.ts` guard it. |

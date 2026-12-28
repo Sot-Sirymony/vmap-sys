@@ -3,10 +3,11 @@ import LinearProgress from '@mui/material/LinearProgress';
 import { tr } from '../../i18n/translate';
 import { Button } from '../common/Button';
 import { summaryOf } from './todayModel';
+import { scrollToPart } from '../../utils/scroll';
 
 export type HeroCounts = { toDo: number; late: number; done: number; stuck: number; waiting: number };
 
-const scrollTo = (id: string) => () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+const scrollTo = (id: string) => () => scrollToPart(document.getElementById(id));
 
 /**
  * BRD 102.2 (FR-102.2-13 to -15): Orbit's head of Today. It takes the place of
