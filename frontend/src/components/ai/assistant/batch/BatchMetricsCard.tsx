@@ -1,9 +1,4 @@
 import { useEffect, useState } from 'react';
-import Alert from '@mui/material/Alert';
-import Box from '@mui/material/Box';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import CardHeader from '@mui/material/CardHeader';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -14,7 +9,7 @@ import { getPlanBatchMetrics } from '../../../../api/planBatchApi';
 import { tr } from '../../../../i18n/translate';
 import type { PlanBatchFailure, PlanBatchMetrics, PlanBatchWeek } from '../../../../types/planBatch';
 import { formatDay } from '../../../../utils/formatDay';
-import { Loading } from '../../../common/Loading';
+import { ReportCard, TableFrame } from '../../ReportCard';
 
 /** FR-90-20: each kind of failure in plain words. */
 export const FAILURE_WORDS: Record<PlanBatchFailure, string> = {
@@ -36,18 +31,16 @@ export function BatchMetricsCard({ token }: { token: string }) {
   }, [token]);
 
   return (
-    <Card>
-      <CardHeader
-        title={tr('Batches of changes')}
-        subheader={tr('Counts only. A week with fewer than {count} people is not shown.', { count: metrics?.minimumPeople ?? 10 })}
-      />
-      <CardContent>
-        {error && <Alert severity="error">{error}</Alert>}
-        {!metrics && !error && <Loading />}
-        {metrics && metrics.weeks.length === 0 && <Typography variant="body2" color="text.secondary">{tr('No batches yet.')}</Typography>}
+    <ReportCard
+      title={tr('Batches of changes')}
+      subheader={tr('Counts only. A week with fewer than {count} people is not shown.', { count: metrics?.minimumPeople ?? 10 })}
+      error={error}
+      loading={!metrics}
+      empty={metrics && metrics.weeks.length === 0 ? tr('No batches yet.') : null}
+    >
         {metrics && metrics.weeks.length > 0 && (
-          <Box sx={{ overflowX: 'auto' }} tabIndex={0} role="region" aria-label={tr('Batches of changes')}>
-            <Table size="small">
+          <TableFrame label={tr('Batches of changes')}>
+            <Table size="small" aria-label={tr('Batches of changes')}>
               <TableHead>
                 <TableRow>
                   <TableCell>{tr('Week from')}</TableCell>
@@ -60,10 +53,9 @@ export function BatchMetricsCard({ token }: { token: string }) {
               </TableHead>
               <TableBody>{metrics.weeks.map((week) => <Week key={week.weekStart} week={week} />)}</TableBody>
             </Table>
-          </Box>
+          </TableFrame>
         )}
-      </CardContent>
-    </Card>
+    </ReportCard>
   );
 }
 

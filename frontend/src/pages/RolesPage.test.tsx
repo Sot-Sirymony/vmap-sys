@@ -110,4 +110,30 @@ describe('RolesPage (V23 UM-FR-08 to UM-FR-16)', () => {
 
     await waitFor(() => expect(rolesApi.deleteRole).toHaveBeenCalledWith('token', 'ASSISTANT', 'Sign-up week is over', 'USER', undefined));
   });
+
+  it('AC-119-05 (V119): a changed role or a typed reason asks before the window closes', async () => {
+    renderPage(<RolesPage />, admin);
+    const assistant = (await screen.findByRole('heading', { name: 'Program assistant' })).closest('.MuiCard-root') as HTMLElement;
+    await userEvent.click(within(assistant).getByRole('button', { name: 'Edit' }));
+    const editor = screen.getByRole('dialog', { name: /Program assistant/ });
+    await userEvent.click(within(editor).getByRole('checkbox', { name: /^View users/ }));
+    await userEvent.keyboard('{Escape}');
+    const question = screen.getByRole('dialog', { name: 'The role Program assistant is not saved.' });
+    await userEvent.click(within(question).getByRole('button', { name: 'Stay on this page' }));
+    await waitFor(() => expect(question).not.toBeInTheDocument());
+    expect(within(editor).getByRole('checkbox', { name: /^View users/ })).toBeChecked();
+    // Put back as it was: nothing to ask.
+    await userEvent.click(within(editor).getByRole('checkbox', { name: /^View users/ }));
+    await userEvent.click(within(editor).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(editor).not.toBeInTheDocument());
+
+    await userEvent.click(within(assistant).getByRole('button', { name: 'Delete' }));
+    const deleting = screen.getByRole('dialog', { name: /Program assistant/ });
+    await userEvent.type(within(deleting).getByRole('textbox', { name: /Reason/ }), 'No');
+    await userEvent.click(within(deleting).getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('dialog', { name: 'The reason you typed is not saved.' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Leave without saving' }));
+    await waitFor(() => expect(deleting).not.toBeInTheDocument());
+    expect(rolesApi.deleteRole).not.toHaveBeenCalled();
+  });
 });

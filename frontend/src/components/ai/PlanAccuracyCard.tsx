@@ -1,11 +1,5 @@
 import { useEffect, useState } from 'react';
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import CardHeader from '@mui/material/CardHeader';
-import MenuItem from '@mui/material/MenuItem';
-import Select from '@mui/material/Select';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -15,18 +9,22 @@ import Typography from '@mui/material/Typography';
 import { getPlanAccuracy } from '../../api/aiPlanApi';
 import { tr } from '../../i18n/translate';
 import type { PlanAccuracyMetrics } from '../../types/vision';
-import { Loading } from '../common/Loading';
+import { ReportCard, TableFrame } from './ReportCard';
 import { RULE_NAMES } from '../plan-builder/reviewList';
 
 const percent = (value?: number | null) => (value === null || value === undefined ? '–' : `${Math.round(value * 100)}%`);
+
+function nothingChecked(metrics: PlanAccuracyMetrics) {
+  return metrics.checkedSessions + metrics.savedPlans + metrics.aiItemsChecked + metrics.aiOwners === 0
+    && metrics.rules.every((rule) => rule.firstRuns + rule.acceptedShould === 0);
+}
 
 /**
  * V31 (BRD 31 section 7, DC-FR-65): how accurate Build my plan drafts are.
  * First check = the first time a draft was checked, before any fixing. Counts
  * only; no plan text is stored.
  */
-export function PlanAccuracyCard({ token }: { token: string }) {
-  const [days, setDays] = useState(30);
+export function PlanAccuracyCard({ token, days = 30 }: Readonly<{ token: string; days?: number }>) {
   const [metrics, setMetrics] = useState<PlanAccuracyMetrics | null>(null);
   const [error, setError] = useState('');
 
@@ -50,22 +48,13 @@ export function PlanAccuracyCard({ token }: { token: string }) {
   ] : [];
 
   return (
-    <Card>
-      <CardHeader
-        title={tr('Plan accuracy')}
-        subheader={tr('How often Build my plan drafts meet the method rules, and how often the AI invents details.')}
-        action={
-          <Select size="small" value={days} onChange={(event) => setDays(Number(event.target.value))}
-            SelectDisplayProps={{ 'aria-label': tr('Period') }}>
-            <MenuItem value={7}>{tr('Last 7 days')}</MenuItem>
-            <MenuItem value={30}>{tr('Last 30 days')}</MenuItem>
-            <MenuItem value={90}>{tr('Last 90 days')}</MenuItem>
-          </Select>
-        }
-      />
-      <CardContent>
-        {error && <Alert severity="error">{error}</Alert>}
-        {!metrics && !error && <Loading />}
+    <ReportCard
+      title={tr('Plan accuracy')}
+      subheader={tr('How often Build my plan drafts meet the method rules, and how often the AI invents details.')}
+      error={error}
+      loading={!metrics}
+      empty={metrics && nothingChecked(metrics) ? tr('No drafts checked in this period.') : null}
+    >
         {metrics && (
           <>
             <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, mb: 2 }}>
@@ -79,7 +68,7 @@ export function PlanAccuracyCard({ token }: { token: string }) {
                 </Box>
               ))}
             </Box>
-            <Box sx={{ overflowX: 'auto' }}>
+            <TableFrame label={tr('Plan accuracy')}>
               <Table size="small" aria-label={tr('Rule results')}>
                 <TableHead>
                   <TableRow>
@@ -100,10 +89,9 @@ export function PlanAccuracyCard({ token }: { token: string }) {
                   ))}
                 </TableBody>
               </Table>
-            </Box>
+            </TableFrame>
           </>
         )}
-      </CardContent>
-    </Card>
+    </ReportCard>
   );
 }

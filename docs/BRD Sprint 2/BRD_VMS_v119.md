@@ -20,8 +20,9 @@
 > **Other BRDs:** V105, V108 and V109 are on `main`. V103, V104, V106, V107, V110 to V116 and V118 were drafts in open
 > pull requests when this was finished, and V117 was still being written.
 >
-> **Document ID:** BRD_VMS_v119 · **Status:** Draft; decisions D-119-1 to D-119-6 are open,
-> and building is not approved · **Date:** 25 Dec 2026
+> **Document ID:** BRD_VMS_v119 · **Status:** Built, phases 2 to 4 (27 Dec 2026), at the
+> request of the product owner, with the recommended choice A for D-119-1 to D-119-6. To do: the try-out (FR-119-34), the
+> Khmer review and the word of the safeguarding lead · **Date:** 25 Dec 2026
 
 ---
 

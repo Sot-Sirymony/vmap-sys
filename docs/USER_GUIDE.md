@@ -2668,6 +2668,21 @@ The page is for reading. Add and order goals and steps on the Vision Map.
 - **Follow up:** Today shows one line when a follow-up is due. **Write follow-up** saves nothing until you copy it, save it
   as a draft or mark it as sent.
 
+## Changing VMS for everybody (V119)
+
+For admins. These pages change what every person sees.
+
+- **Before you leave:** when something is not saved, VMS asks. **Stay on this page** keeps every letter.
+- **Saves at once** means a choice works as soon as you press it. **Waits for Save** means nothing changes until you save.
+- **AI settings:** the first line says whether AI is on, and what it cost this month. The figures are on the tab **Reports**.
+- **Security access:** change what you need, then press **Save changes** once. The window lists everything by section. If one
+  part is refused, it says which; the others are saved.
+- **Interface text:** press a line to open it. **No Khmer yet** lists the texts without Khmer. Keep the parts in braces, such as
+  `{count}`. After a save, **Undo** takes it back.
+- **Module content:** choose the language first. The button names what it saves, such as **Save the English text of module 3**.
+  **Bring back the text from before** shows both texts and swaps them. Move modules by dragging, with the arrows, or by
+  choosing a place, then press **Save order**. Saved progress is kept.
+
 ## For every person and device (V116)
 
 ### With the keyboard

@@ -388,6 +388,7 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "moduleApi.listModules(token, language) -> GET /modules?language=km [auth]",
   "moduleContentApi.listModuleContent(token, language) -> GET /admin/modules?language=km [auth]",
   "moduleContentApi.reorderModules(token, orderedNumbers) -> PUT /admin/modules/order [auth] {"orderedNumbers":"text"}",
+  "moduleContentApi.restoreModuleContent(token, number, language, version) -> POST /admin/modules/11/content/km/restore [auth] {"version":"text"}",
   "moduleContentApi.updateModuleContent(token, number, language, request) -> PUT /admin/modules/11/content/km [auth] {"sample":"value"}",
   "navApi.getNavAttention(token) -> GET /nav/attention [auth]",
   "navApi.getSidebarChoices(token) -> GET /nav/preferences [auth]",

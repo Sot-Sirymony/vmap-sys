@@ -521,11 +521,11 @@ describe('SavedReportPage V51 (BRD 51.0.0)', () => {
     window.dispatchEvent(leaving);
     expect(leaving.defaultPrevented).toBe(true);
     // And so does a link inside the app.
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     await userEvent.click(screen.getAllByRole('link')[0]);
-    expect(confirm).toHaveBeenCalledWith('Your latest words are not saved yet. Leave anyway?');
+    const question = screen.getByRole('dialog', { name: 'Your latest words are not saved yet.' });
     expect(currentLocation()).toBe('/vision-map/reports/3?tab=commentary');
-    confirm.mockRestore();
+    await userEvent.click(within(question).getByRole('button', { name: 'Stay on this page' }));
+    await waitFor(() => expect(question).not.toBeInTheDocument());
     await userEvent.click(within(commentary).getByRole('button', { name: 'Try again' }));
     expect(await within(commentary).findByText(/^Saved \d\d:\d\d$/)).toBeInTheDocument();
     const after = new Event('beforeunload', { cancelable: true });

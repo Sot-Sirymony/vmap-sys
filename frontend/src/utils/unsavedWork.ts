@@ -80,3 +80,17 @@ export function hasUnsavedWork(): boolean {
     || document.querySelector(OPEN_FORM) !== null
     || hasTypedText();
 }
+
+const backGuards = new Set<(event: PopStateEvent) => void>();
+
+// Back and Forward are told to listeners in the order they were added, also to captured ones (Chrome). This one is added
+// when the app is loaded, before the router's own, so that a page can stop a move the router must not hear of.
+window.addEventListener('popstate', (event) => backGuards.forEach((guard) => guard(event)));
+
+/** V119 (FR-119-01): `guard` hears of Back and Forward before the router does. Returns the way to stop it. */
+export function guardBack(guard: (event: PopStateEvent) => void) {
+  backGuards.add(guard);
+  return () => {
+    backGuards.delete(guard);
+  };
+}

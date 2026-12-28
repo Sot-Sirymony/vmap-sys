@@ -87,6 +87,26 @@ Implements WP1 of [BRD 109.0.0](BRD%20Sprint%202/BRD_VMS_v109.md), FR-109-01 to 
 - Filter choices that could never match (the kinds Person and Organization, and Partner) are gone from Resources.
 - **People** can be filtered by **Helps with**.
 
+## 119.0.0 — Admin settings that save clearly (built; Khmer review and UAT to do)
+
+Implements [BRD 119](BRD%20Sprint%202/BRD_VMS_v119.md) phases 2 to 4, with the recommended choice A for each of
+D-119-1 to D-119-6. Migration `V192`. Only the pages where an admin changes VMS for everybody are touched.
+
+- **Nothing typed is lost without a word.** AI settings, Security access, Interface text, Module content and the role windows
+  ask before a link, the menu, search, Back, or closing the tab. The question never shows a key. The saved report uses the
+  same question instead of the browser's own.
+- **One way to save.** Each group says **Saves at once** or **Waits for Save**. AI settings and Security access have one bar
+  of unsaved changes, always in view. The Security access window lists the changes by section and says which part was
+  saved. The Claude connector's choice waits for that window too.
+- **AI settings** has the tabs **Settings** and **Reports**. The first line says whether AI is on and what it cost.
+- **Interface text** is one line for each text, one open at a time, with **Changed** and **No Khmer yet**, a check of the
+  placeholders while typing, and **Undo**.
+- **Module content**: text and language always belong together. A new order is a draft until **Save order**. The text from
+  before the last save can be brought back, and a save on top of someone else's change is refused.
+
+Not done by the build: the try-out with an admin and a Khmer editor (FR-119-34), and the safeguarding lead's word on the
+place of the help lines (FR-119-21).
+
 ## 106.0.0 — Getting help from other people (built; Khmer review and UAT to do)
 
 Implements [BRD 106](BRD%20Sprint%202/BRD_VMS_v106.md) phases 2 to 4, with the recommended choice for each of
