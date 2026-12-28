@@ -33,23 +33,23 @@ export function LinkPartnerControl({ token, helper, onLinked }: Readonly<{ token
     setBusy(true);
     try {
       const linked = await linkHelperToPartner(token, helper.id, choice === NEW ? undefined : Number(choice));
-      showToast(tr('{name} is now linked to a partner.', { name: linked.name }));
+      showToast(tr('{name} is now linked to a person.', { name: linked.name }));
       onLinked();
     } catch (error) {
-      showToast(error instanceof Error ? error.message : tr('Could not link this helper.'), { kind: 'error' });
+      showToast(error instanceof Error ? error.message : tr('Could not link this resource.'), { kind: 'error' });
     } finally {
       setBusy(false);
     }
   }
 
   if (!opened) {
-    return <Button variant="secondary" onClick={() => setOpened(true)}>{tr('Link to a partner')}</Button>;
+    return <Button variant="secondary" onClick={() => setOpened(true)}>{tr('Link to a person')}</Button>;
   }
   return (
-    <div className="link-partner" role="group" aria-label={tr('Link to a partner')}>
+    <div className="link-partner" role="group" aria-label={tr('Link to a person')}>
       <FormControl size="small">
-        <Select SelectDisplayProps={{ 'aria-label': tr('Partner') }} value={choice} onChange={(event) => setChoice(event.target.value)}>
-          <MenuItem value={NEW}>{tr('Make a partner from {name}', { name: helper.name })}</MenuItem>
+        <Select SelectDisplayProps={{ 'aria-label': tr('Person') }} value={choice} onChange={(event) => setChoice(event.target.value)}>
+          <MenuItem value={NEW}>{tr('Make a person from {name}', { name: helper.name })}</MenuItem>
           {partners.map((partner) => <MenuItem key={partner.id} value={String(partner.id)}>{partner.name}</MenuItem>)}
         </Select>
       </FormControl>

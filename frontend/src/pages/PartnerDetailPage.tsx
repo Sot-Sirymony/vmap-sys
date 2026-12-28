@@ -35,18 +35,12 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { tr } from '../i18n/translate';
 import type { StageHistory } from '../types/growth';
-import type { ContactLog, FollowUpDueRow, Goal, Partner, PartnerStage, PartnerStatus, Story, VisionStep } from '../types/vision';
+import type { ContactLog, FollowUpDueRow, Goal, Partner, PartnerStatus, Story, VisionStep } from '../types/vision';
 import { INTEGRITY_CHECKLIST_QUESTIONS, offerTypeLabels, partnerMotivatorLabels, partnerSupportTypeLabels } from '../utils/enumLabels';
-import { PARTNER_STAGE_LABELS, partnerStage } from '../utils/growthContent';
+import { stageChoices, stageWords } from '../utils/growthContent';
 import { HELP_STATUS_LABELS } from '../utils/helperCategories';
 import { workStyleArchetypeLabels } from '../utils/workStyleAssessment';
 import { PageSection } from './PageSection';
-
-/** The status each stage is stored as (D-66-5). */
-const STAGE_STATUS: Record<PartnerStage, PartnerStatus> = {
-  IDENTIFIED: 'TO_CONTACT', CONTACTED: 'CONTACTED', IN_TALKS: 'IN_TALKS', AGREED: 'AGREED', DECLINED: 'DECLINED',
-};
-const STAGES = Object.keys(STAGE_STATUS) as PartnerStage[];
 
 /** What the page is made of: four requests (NFR-109-02). */
 type Person = {
@@ -171,13 +165,19 @@ export function PartnerDetailPage() {
   }
 
   /** FR-109-14: the stage is changed here, and can be taken back. BR-109-5: Undo writes the history as a change. */
-  async function chooseStage(stage: PartnerStage) {
-    if (stage === partnerStage(partner.status)) return;
-    setActionError('');
+  async function chooseStage(status: PartnerStatus) {
     const before = partner.status;
+    if (status === before) return;
+    setActionError('');
+    // FR-109-15: the first move to Active for money or technical help asks the integrity questions in the form;
+    // cancelling it saves nothing.
+    if (status === 'ACTIVE' && !partner.vettedAt && (partner.supportType === 'FINANCIAL' || partner.supportType === 'TECHNICAL')) {
+      go(`${editPath}&toStatus=ACTIVE`);
+      return;
+    }
     try {
-      await setStatus(STAGE_STATUS[stage]);
-      showToast(tr('{name} is now {stage}.', { name: partner.name, stage: tr(PARTNER_STAGE_LABELS[stage]) }), {
+      await setStatus(status);
+      showToast(tr('{name} is now {stage}.', { name: partner.name, stage: stageWords(status) }), {
         action: {
           label: tr('Undo'),
           onClick: () => void setStatus(before).catch((undoError) => setActionError(reason(undoError, tr('Something went wrong. Please try again.')))),
@@ -239,15 +239,15 @@ export function PartnerDetailPage() {
         {archived ? (
           <>
             <Chip size="small" variant="outlined" label={tr('Archived')} />
-            <span>{tr(PARTNER_STAGE_LABELS[partnerStage(partner.status)])}</span>
+            <span>{stageWords(partner.status)}</span>
             <Button type="button" variant="secondary" onClick={() => void restore()}>{tr('Restore')}</Button>
           </>
         ) : (
           <>
             <FormControl size="small">
-              <Select SelectDisplayProps={{ 'aria-label': tr('Stage') }} value={partnerStage(partner.status)}
-                onChange={(event) => void chooseStage(event.target.value as PartnerStage)}>
-                {STAGES.map((stage) => <MenuItem key={stage} value={stage}>{tr(PARTNER_STAGE_LABELS[stage])}</MenuItem>)}
+              <Select SelectDisplayProps={{ 'aria-label': tr('Stage') }} value={partner.status}
+                onChange={(event) => void chooseStage(event.target.value as PartnerStatus)}>
+                {Object.entries(stageChoices()).map(([status, label]) => <MenuItem key={status} value={status}>{label}</MenuItem>)}
               </Select>
             </FormControl>
             {/* FR-109-09: the one solid button follows the state. */}

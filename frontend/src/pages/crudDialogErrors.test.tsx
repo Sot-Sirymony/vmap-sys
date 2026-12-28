@@ -52,7 +52,7 @@ const PAGES: [string, ReactElement, string][] = [
 
 async function chooseRowAction(page: ReactElement, action: string) {
   renderPage(page);
-  const [menu] = await screen.findAllByRole('button', { name: /^(Vision area|Dream|Goal|Step|Task|Partner|Obstacle|Message|Review) actions$/ }, { timeout: 5000 });
+  const [menu] = await screen.findAllByRole('button', { name: /^(Vision area|Dream|Goal|Step|Task|Partner|Person|Obstacle|Message|Review) actions$/ }, { timeout: 5000 });
   await userEvent.click(menu);
   await userEvent.click(await screen.findByRole('menuitem', { name: action }));
 }

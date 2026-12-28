@@ -5,6 +5,7 @@ import com.visionmapping.dto.request.StatusUpdateRequest;
 import com.visionmapping.dto.response.PartnerResponse;
 import com.visionmapping.entity.enums.HelpFilter;
 import com.visionmapping.entity.enums.ObstacleType;
+import com.visionmapping.entity.enums.PartnerStage;
 import com.visionmapping.entity.enums.PartnerStatus;
 import com.visionmapping.entity.enums.PartnerSupportType;
 import com.visionmapping.entity.enums.SavedKind;
@@ -64,9 +65,10 @@ public class PartnerController {
             @RequestParam(required = false) PartnerStatus status,
             @RequestParam(required = false) Long dreamId,
             @RequestParam(required = false) ObstacleType helpsWith,
-            @RequestParam(required = false) HelpFilter help) {
+            @RequestParam(required = false) HelpFilter help,
+            @RequestParam(required = false) PartnerStage stage) {
         return ResponseEntity.ok(service.pagePartners(pageable, ArchiveFilter.of(includeArchived), search, supportType, status, dreamId,
-                helpsWith, help));
+                helpsWith, help, stage));
     }
 
     @Operation(summary = "Create a partner")

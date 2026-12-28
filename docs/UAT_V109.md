@@ -40,3 +40,14 @@ For [BRD 109.0.0](BRD%20Sprint%202/BRD_VMS_v109.md). Built with option A of D-10
 | Under Ideal partner profiles press **Add a person**, save | The new person is linked to that step | ☐ |
 | Open a task with an obstacle | Its line names who was asked; pressing it opens the obstacle | ☐ |
 | In Requests press "Which message should I send first?", press a draft | That message opens | ☐ |
+
+## Stages and words
+
+| Do this | Expect | Pass |
+|---|---|---|
+| Find someone who is Waiting in the list, board and filter | Under **In talks** everywhere, with "Waiting for them" | ☐ |
+| Open their form and save without a change | Still waiting | ☐ |
+| On the board move them within their column | Still waiting | ☐ |
+| Open an old bookmark `/partners?status=WAITING` | The same people as before, with the Status filter shown | ☐ |
+| Read Who can help, the person page and Requests | No "partner" or "helper", except the kind of obstacle | ☐ |
+| Import an Excel file from before V109, then export | Accepted; the column names are unchanged | ☐ |

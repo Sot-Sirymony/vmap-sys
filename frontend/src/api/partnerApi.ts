@@ -11,6 +11,8 @@ export type PartnerFilters = {
   helpsWith?: string;
   /** V109 (FR-109-20): where the help stands, or NOT_LINKED. */
   help?: string;
+  /** V109 (FR-109-25): one of the five stages. */
+  stage?: string;
 };
 
 /**

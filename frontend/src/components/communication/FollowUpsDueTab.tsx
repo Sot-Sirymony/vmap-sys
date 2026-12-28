@@ -196,7 +196,7 @@ export function FollowUpsDueTab({ token, reloadKey, onOpenRecord, onOpenMessage,
   }
   return (
     <section aria-label={tr('Follow-ups due')} className="follow-ups-due">
-      <p className="muted">{tr('One line for each request that is due, and waiting partners with no next action.')}</p>
+      <p className="muted">{tr('One line for each request that is due, and waiting people with no next action.')}</p>
       {error && <Alert severity="error" sx={{ mb: 1 }}>{error}</Alert>}
       {failed ? (
         <LoadFailed text={failed} onRetry={() => { setRows(null); setFailed(''); load(); }} />

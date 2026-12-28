@@ -12,6 +12,11 @@ public enum PartnerStage {
     AGREED,
     DECLINED;
 
+    /** V109 (FR-109-25): the stored statuses that show as this stage. */
+    public java.util.List<PartnerStatus> statuses() {
+        return java.util.Arrays.stream(PartnerStatus.values()).filter(status -> of(status) == this).toList();
+    }
+
     public static PartnerStage of(PartnerStatus status) {
         return switch (status) {
             case TO_CONTACT -> IDENTIFIED;

@@ -87,6 +87,7 @@ public interface PartnerRepository extends JpaRepository<Partner, Long>, CodedRe
               and (:supportType is null or p.supportType = :supportType)
               and (:status is null or p.status = :status)
               and (:dreamId is null or p.relatedDream.id = :dreamId)
+              and (:anyStage = true or p.status in :stageStatuses)
               and (:helpsWith is null or exists (
                 select 1 from Helper h where h.partner = p and h.archived = false and h.category = :helpsWith))
               and (:helpStatus is null or exists (
@@ -117,6 +118,8 @@ public interface PartnerRepository extends JpaRepository<Partner, Long>, CodedRe
             @Param("helpsWith") ObstacleType helpsWith,
             @Param("helpStatus") HelpStatus helpStatus,
             @Param("notLinked") boolean notLinked,
+            @Param("anyStage") boolean anyStage,
+            @Param("stageStatuses") List<PartnerStatus> stageStatuses,
             Pageable pageable);
 
     boolean existsByUser_IdAndArchivedFalse(Long userId);

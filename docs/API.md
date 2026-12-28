@@ -2432,6 +2432,12 @@ Finding who can help (109.2.0):
 | `GET /api/v1/partners` | Each person has `openObstacles`: `obstacleId`, `title`, `helpStatus`, `askedOn`; what needs your move comes first |
 | Obstacle answers | Each entry of `helpers` has `askedOn` |
 
+Stages (109.3.0):
+
+| Request | Meaning |
+|---|---|
+| `GET /api/v1/partners?stage=IN_TALKS` | People at one of the five stages: `IDENTIFIED`, `CONTACTED`, `IN_TALKS`, `AGREED`, `DECLINED`. `status=` still works |
+
 ## Unfinished plans and Not now (V113)
 
 All need a signed-in user and answer for that user's own records only; another user's dream answers 404.
@@ -2503,6 +2509,8 @@ its child) means nothing was saved: answer it with `include` or `extend`, or cho
 blocking is a child ending after its parent, which is allowed. A parent with a fixed schedule is never changed.
 
 Undo answers `{restored, kept}`; `kept` lists records whose date was changed after the move and was therefore left.
+
+
 
 ## Your language at sign-in (V114)
 
