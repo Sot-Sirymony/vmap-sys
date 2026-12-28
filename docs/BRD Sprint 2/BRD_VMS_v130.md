@@ -6,12 +6,13 @@
 > grows. It removes no feature, field or data, and weakens no security control.
 >
 > **Source:** the product owner's request of 28 Dec 2026: "Write next BRD for improvement performance of my current
-> system".
+> system". Then, the same day: "I want to add redis cache for implement please help change requirements". VMS **already
+> uses Redis** (FR-30, `render.yaml`), so this was read as **extend the Redis cache to the slow calls** (WP6).
 >
 > **Checked against** `main` at `76941c3`, by running the app and reading the code (section 2). The live site was
 > **not** measured, and no user was asked.
 >
-> **Document ID:** BRD_VMS_v130 · **Status:** Draft; decisions D-130-1 to D-130-5 are open; nothing is built ·
+> **Document ID:** BRD_VMS_v130 · **Status:** Draft; decisions D-130-1 to D-130-7 are open; nothing is built ·
 > **Date:** 28 Dec 2026
 
 ---
@@ -25,13 +26,14 @@
 | P-3 | **Long lists are read one part after another.** 600 tasks are 3 requests in a row; each waits for the one before | One request, or parts side by side |
 | P-4 | **Some server work grows with the plan.** The goals list took 10 database queries for 1 goal and 39 for 30 goals; dreams took 10 for 1 and 19 for 10 | The number of queries stays the same for any size |
 | P-5 | **Some answers cost much for little.** The growth figures took 92 queries for a 3 KB answer, also for a nearly empty account | Fewer queries |
+| P-7 | **The Redis cache misses the busiest calls.** With the cache on, a repeated Today call still takes 37 database queries and the growth figures 92, the same as the first | Caches them, and clears them when data changes |
 | P-6 | **Nothing stops a page from getting slower again.** Only the sign-in page has a size limit in CI (NFR-100-01) | Limits in CI for the daily pages |
 
 - **Project Name:** Faster daily pages.
 - **Business Objective:** A person can open VMS and act within a few seconds, on a phone, with a large plan.
-- **Project Scope:** Today, Dashboard, Vision Map, Tasks, Goals, Obstacles and Who can help, and the server calls they make.
+- **Project Scope:** Today, Dashboard, Vision Map, Tasks, Goals, Obstacles and Who can help, the server calls they make, and the Redis cache.
 - **Key Stakeholders:** Product owner, users, coaches, developer.
-- **Timeline:** Five phases; phase 1 comes first and may change the targets.
+- **Timeline:** Six phases; phase 1 comes first and may change the targets.
 - **Feasibility:** **Possible** with the current stack and hosting. No new library is expected.
 
 ## 2. Project Background
@@ -80,11 +82,36 @@ unpack and read all of it, and the database still has to produce it.
 | The goals list maps each goal to its answer one by one. Which part causes the extra query is for phase 1 to find | `GoalService.listGoals` |
 | Khmer texts are one file of 271 KB compressed, loaded on top of the figures in 2.2 for Khmer users | build output |
 
+### 2.5 The Redis cache today
+
+**What exists (read from code):** Redis is on in production (`CACHE_TYPE=redis`, a free instance). 30 reads are cached,
+for 10 minutes at most, with keys per user and per day. Any change by a user drops all of that user's cached answers.
+The stamp that does this is kept in the memory of the server, not in Redis. The same Redis also holds the sign-in and
+rate-limit counters.
+
+**Measured** with the test plan and a local Redis (the first call includes start-up work, so only query counts of it are
+compared):
+
+| Call | Queries first → repeated | Time repeated | Cached today |
+|---|---|---|---|
+| Goals list | 39 → 6 | 34 ms | Yes |
+| Dreams list | 19 → 6 | 21 ms | Yes |
+| Steps list | 9 → 6 | 34 ms | Yes |
+| Dashboard | 26 → 6 | 22 ms | Yes |
+| `/daily-plan` (Today) | 37 → **37** | 133 ms | **No** |
+| Growth figures | 107 → **92** | 160 ms | **No** |
+| Menu numbers | 20 → **20** | 43 ms | **No** |
+| Tasks, one page of 200 | 14 → **14** | 48 ms | **No** (the cached list is not the paged one the screens ask for) |
+| People, one page | 10 → **10** | 31 ms | **No** |
+| Obstacles, one page | 11 → **11** | 26 ms | **No** |
+
+A cached answer still costs 6 queries. What they are for is for phase 1 to find.
+
 ### Strengths (keep)
 
 - Pages are loaded only when opened, and the sign-in page is 275 KB against a limit of 350 KB, checked in CI.
 - Server answers are compressed; app files are cached for a year under names that change with the content.
-- A cache (Redis) with keys per user, and a page keeps its content while it reads again (V120).
+- A Redis cache with keys per user that carries on without Redis when it does not answer, and a page keeps its content while it reads again (V120).
 - At the plan size tested, single server calls took under 0.1 s here, apart from the first load of a page.
 
 ## 3. Business Objectives
@@ -94,6 +121,7 @@ unpack and read all of it, and the database still has to produce it.
 | BO-130-1 | Daily pages open fast on a phone | Largest content shown on Today, Vision Map, Tasks | 6.8 to 8.1 s | **at most 4 s** |
 | BO-130-2 | A page asks for little | Data for Today, before compression | 747 KB | **at most 150 KB** |
 | BO-130-3 | A large plan is not slower | Queries for any list, at 1 and at 30 goals | 10 to 39 | **no growth** |
+| BO-130-5 | A repeated read is served from Redis | Queries of a repeated Today call | 37 | **at most 8** |
 | BO-130-4 | It stays fast | Daily pages with a limit checked in CI | 0 | **3 or more** |
 
 The targets are proposals. None of them was tried.
@@ -101,7 +129,7 @@ The targets are proposals. None of them was tried.
 ## 4. Project Scope & Deliverables
 
 **In scope:** the pages named in section 1; their server calls; the order and size of app files; database queries and
-indexes; a repeatable speed check.
+indexes; the Redis cache; a repeatable speed check.
 
 **Out of scope:** a new framework or language; a paid hosting upgrade (D-130-1); working offline; changes to how pages
 look; AI answer times; import, export and report files.
@@ -111,6 +139,7 @@ look; AI answer times; import, export and report files.
 | DL-1 | A script that makes the test plan of 2.1 and records times, requests, bytes and queries |
 | DL-2 | Server changes (WP2) and screen changes (WP3, WP4) |
 | DL-3 | Limits in CI (WP5) and a before-and-after table |
+| DL-4 | Wider Redis cache with tests that no old data is shown (WP6) |
 
 ## 5. Assumptions & Constraints
 
@@ -134,6 +163,8 @@ look; AI answer times; import, export and report files.
 | D-130-3 | Done today, on Today | **A.** Show the first 20 with "Show all". **B.** Keep all | **A** |
 | D-130-4 | Measure real users' speed? | **A.** Page name and time only, no plan text, no third party. **B.** No | **A** |
 | D-130-5 | Time budget for a slow phone | **A.** 4 s. **B.** 3 s | **A**; see phase 1 |
+| D-130-6 | The cache and the sign-in counters share one free Redis that drops old entries when full. A full cache could drop a counter | **A.** Keep one, watch for dropped entries. **B.** Pay for a second or larger Redis now | **A**, and **B** at the first dropped entry |
+| D-130-7 | What does a change clear? | **A.** All of that user's cached answers, as today. **B.** Only the kinds the change touches | **A**: simpler, and old data cannot show |
 
 ## 6. Functional Requirements
 
@@ -183,6 +214,22 @@ look; AI answer times; import, export and report files.
 | FR-130-20 | A server test fails when the queries of a list grow with the number of rows. |
 | FR-130-21 | A limit is raised only with the product owner's approval, written in the BRD. |
 
+### 6.6 WP6 Redis cache
+
+The cache does not replace WP2: it is empty after every change, so the first read must be fast too.
+
+| ID | Requirement |
+|---|---|
+| FR-130-22 | `/daily-plan` is cached for each user and day. |
+| FR-130-23 | The growth figures and the menu numbers are cached. |
+| FR-130-24 | The paged lists that the screens ask for (tasks, people, obstacles) are cached for each user, page, filter and sort. Searches with typed text are not cached. |
+| FR-130-25 | Every change of a person's data clears that person's cached answers, whoever or whatever makes it: the person, a coach, an admin, the Claude connector, an import or a timed job. |
+| FR-130-26 | Passwords, keys, codes, sign-in data, AI answers and private reflections are never put in the cache. |
+| FR-130-27 | The server counts cache hits, misses, errors, memory and dropped entries, without keys or content. |
+| FR-130-28 | Without Redis, every page still works, only slower. A test covers each new cached call. |
+| FR-130-29 | Before a second server instance runs, the stamp that clears a user's cache moves into Redis, so that all instances agree. |
+| FR-130-30 | After a release that changes the shape of an answer, an answer cached by the old release is never used. |
+
 ## 7. Non-Functional Requirements
 
 | ID | Requirement |
@@ -193,6 +240,9 @@ look; AI answer times; import, export and report files.
 | NFR-130-04 | The server stays within 512 MB; no change raises memory use at rest by more than 10 MB. |
 | NFR-130-05 | A person never sees another person's cached data, and a saved change shows on the next read. |
 | NFR-130-06 | Accessibility (V116), Khmer and all interface styles behave as before. |
+
+| NFR-130-07 | A repeated cached call answers within 50 ms in the conditions of 2.1. |
+| NFR-130-08 | A cached answer lives 10 minutes at most, and Redis is reachable only from the server. |
 
 ### Business rules
 
@@ -214,15 +264,20 @@ No change to stored data. Indexes may be added by migration. API changes add cal
 | AC-130-05 | After I save, the new value shows everywhere | NFR-130-05 |
 | AC-130-06 | A pull request that doubles the data of Today fails CI | FR-130-19 |
 
+| AC-130-07 | I complete a task and open Today again: it shows as done | FR-130-25 |
+| AC-130-08 | My coach, or Claude, changes something for me and I see it on the next read | FR-130-25 |
+| AC-130-09 | With Redis switched off, I can still use every page | FR-130-28 |
+
 ## 9. Project Timeline and Deliverables
 
 | Phase | Work | Size |
 |---|---|---|
-| 1 Measure | WP1, D-130-1 to 5; confirm or change the targets | Small |
+| 1 Measure | WP1, D-130-1 to 7; confirm or change the targets | Small |
 | 2 Server | WP2 | Medium |
-| 3 Screens ask for less | WP3 | Large; Vision Map is the hardest part |
-| 4 First visit | WP4 | Medium |
-| 5 Keep it fast | WP5 | Small |
+| 3 Redis cache | WP6 | Medium |
+| 4 Screens ask for less | WP3 | Large; Vision Map is the hardest part |
+| 5 First visit | WP4 | Medium |
+| 6 Keep it fast | WP5 | Small |
 
 Each phase is one pull request with a before-and-after table, and ends with a stop for the product owner.
 
@@ -231,15 +286,17 @@ Each phase is one pull request with a before-and-after table, and ends with a st
 | Risk | Mitigation |
 |---|---|
 | Reading less breaks search, counts or filters | BR-130-1; compare results before and after on the test plan |
-| A cache shows old data | Keep keys per user; test a save followed by a read |
-| Vision Map with partial data gets complex | Do phases 2 and 4 first; decide on FR-130-12 with their figures |
+| A cache shows old data | Keep keys per user; FR-130-25; test a save followed by a read, for each way of saving |
+| A full cache drops sign-in limit counters | FR-130-27 and D-130-6 |
+| Frequent changes clear the cache, so it helps little | Measure the hit rate in phase 1; do WP2 first |
+| Vision Map with partial data gets complex | Do phases 2, 3 and 5 first; decide on FR-130-12 with their figures |
 | Targets are missed on the small instance | Report the figure and return to D-130-1 |
 
 ## 11. Project Team
 
 | Role | Task |
 |---|---|
-| Product owner | Answers D-130-1 to 5; accepts each phase |
+| Product owner | Answers D-130-1 to 7; accepts each phase |
 | Developer (Claude Code) | Measures, builds, tests and documents |
 | Two or three users with phones | Say whether it feels faster |
 
