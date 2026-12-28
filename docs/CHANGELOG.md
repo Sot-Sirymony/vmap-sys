@@ -23,6 +23,59 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 - The stage can be changed on the page, with Undo. An archived contact can be brought back with Undo; an archived person's page offers only Restore.
 - API: `POST /api/contact-logs/{id}/restore`; each action of `GET /api/stories/partner/{id}` now says its `obstacleId`. No database migration.
 
+## 116.0.0 — For every person and device (built; Khmer review, real devices and UAT to do)
+
+Implements [BRD 116.0.0](BRD%20Sprint%202/BRD_VMS_v116.md) phases 2 to 4 with option A of D-116-1 to D-116-5. No migration,
+no API change, no new library.
+
+**Phase 2, the defects:**
+
+- **Messages and Undo work in an open window or drawer.** There is one place for messages, which no window hides. A screen
+  reader hears each message once. The key **u** presses the newest **Undo**, except while you type. A message stays while
+  the pointer or the focus is on it.
+- **The keyboard keeps its place.** When the row that had the focus goes away, the focus goes to the next one, else the one
+  before, else the heading. After Undo it is on the row that came back. This holds in lists, boards, on the map and on Today.
+- **An enlarged page can be used.** In a window lower than 480 px the bars and the buttons of a form scroll with the page.
+  With the keyboard of a phone open, they do so when fewer than 160 px are left for the fields.
+
+**Phase 3, order without dragging:**
+
+- **Move up** and **Move down** are in ⋮ on every screen, on the Tasks board within a column, and on the map. **Alt + ↑** and
+  **Alt + ↓** do the same. The message says the new place ("Moved up. Now 2 of 5.") and has **Undo**.
+- A list sorted by another column offers **Sort by Order to change the order** in the same menu.
+- **Corrected:** Undo of Move up and Move down on a phone came with the message even when the order was not saved.
+
+**Phase 4, touch and small mistakes:**
+
+- **Finger sizes follow the finger.** Every device whose main pointer is a finger gets controls of 44 x 44 px on the pages
+  in scope and in the drawer of a record. A test fails when a style sheet ties that size to the width of the screen alone.
+- With less motion asked for, no page slides. The progress chart says its latest figures to a screen reader.
+- **Single-letter keys** can be switched off in the list of shortcuts (**?**), for this device.
+
+Not done: a round with real people and real devices (BO-116-5). Touch, enlarged pages and the keyboard were checked in
+Chromium only; no real tablet, phone or screen reader was used.
+
+## 117.0.0 — Finding one's way (built; Khmer review and UAT to do)
+
+Implements [BRD 117](BRD%20Sprint%202/BRD_VMS_v117.md), all four phases, with the recommended choice (A) for D-117-1 to
+D-117-6. Browser only: no migration, no change in the API, no new library.
+
+- **Corrected:** the first press on **Dashboard** after a reload opened Today. A press now always opens the page it names.
+  **Start on Today** works once after a sign-in, or when VMS is opened at its plain address.
+- **Corrected:** on a phone the menu stayed open over the page found with Search.
+- **Search** knows other words for each page, in English and Khmer, whatever language is on, and says which one fitted
+  ("Timeline · calendar"). It also finds pages that are in no menu, and offers **Log out**, **Customise sidebar** and **Blocked
+  tasks**. Before typing it shows the last 5 pages of this tab. **Show all pages** when more fit, or none does.
+- **Menu numbers:** a folded group keeps its links that have a number, and a screen reader hears "Get unstuck, folded, 1
+  blocking". The links change only with the page.
+- **Top bar:** Search, Report an issue and Appearance. The partners and Export left it; they are under Who can help and
+  Import / Export. The buttons are 44 × 44 px on a phone, and "Vision Map" in the Classic style is translated.
+- **Shortcuts:** new `g` `y` (Today); `g` `r` opens the Weekly Review instead of the past reviews; `n` works on Today and Who can
+  help. The help window uses the names of the pages.
+- **Customise sidebar** has three folded parts that say their state, and pins move up and down.
+- The page of a module is headed "Module 1", as in the top bar, with its title below. The page of a dream is called "Vision
+  Map" in the top bar, as its heading.
+
 ## 109.0.0 — People and resources who can help: the patch (built; Khmer review and UAT to do)
 
 Implements WP1 of [BRD 109.0.0](BRD%20Sprint%202/BRD_VMS_v109.md), FR-109-01 to FR-109-06. No migration, no new library.

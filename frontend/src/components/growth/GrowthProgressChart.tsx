@@ -26,11 +26,19 @@ export function GrowthProgressChart({ weeks }: Readonly<{ weeks: GrowthWeek[] }>
   const phone = useIsPhone();
   const [hidden, setHidden] = useState<string[]>([]);
   const toggle = (key: string) => setHidden((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]));
+  const shownLines = PROGRESS_LINES.filter((line) => !hidden.includes(line.key));
   const everyThird = weeks.filter((_, index) => (weeks.length - 1 - index) % 3 === 0).map((point) => point.week);
+
+  // V116 (FR-116-26): the newest figures of the lines that show, for a person who hears the chart.
+  const last = [...weeks].reverse().find((point) => shownLines.some((line) => point[line.key] != null));
+  const latest = last && t('Latest, {week}: {values}', {
+    week: last.week,
+    values: shownLines.filter((line) => last[line.key] != null).map((line) => `${t(line.label)}: ${last[line.key]}`).join(', '),
+  });
 
   return (
     <>
-      <Box sx={{ height: phone ? 200 : 220 }} role="img" aria-label={t('Task diligence and steps done, by week')}>
+      <Box sx={{ height: phone ? 200 : 220 }} role="img" aria-label={[t('Task diligence and steps done, by week'), latest].filter(Boolean).join('. ')}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={weeks} margin={{ top: 8, right: 28, bottom: 0, left: -8 }}>
             <CartesianGrid {...theme.grid} />

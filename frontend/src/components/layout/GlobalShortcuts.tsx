@@ -2,21 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { CommandPalette } from '../common/CommandPalette';
 import { ShortcutHelp } from '../common/ShortcutHelp';
+import { keepPlaces } from '../../utils/keepPlace';
 import { useCommandPalette } from './command-palette-context';
 import { useOptionalSidebarState } from './sidebar-context';
+import { searchPageAt } from '../common/searchPages';
+import { rememberPage } from '../../utils/tabMemory';
+import { useGo } from '../in-place/useGo';
+import { GO_TARGETS } from './goShortcuts';
 import { tr } from '../../i18n/translate';
+import { singleKeysOn } from '../../utils/singleKeys';
 import { moveNavFocus, openFocusedNavItem, pressRowAction, pressUndo, toggleFocusedNavItem } from './navShortcuts';
 
-const GO_TARGETS: Record<string, string> = {
-  d: '/',
-  m: '/vision-map',
-  g: '/goals',
-  s: '/steps',
-  t: '/tasks',
-  a: '/vision-areas',
-  p: '/partners',
-  r: '/reviews',
-};
+const SEEN_AFTER_MS = 300;
 
 // 'n' opens the current page's create flow via its ?create param.
 const CREATE_TARGETS: Record<string, string> = {
@@ -25,7 +22,11 @@ const CREATE_TARGETS: Record<string, string> = {
   '/goals': '/goals?create=goal',
   '/steps': '/steps?create=step',
   '/tasks': '/tasks?create=task',
-  '/partners': '/partners?create=partner',
+  // V117 (FR-117-25): the choice of person or resource, as the + there; and a new task over Today.
+  '/who-can-help': '/who-can-help?create=who',
+  '/partners': '/partners?create=who',
+  '/helpers': '/helpers?create=who',
+  '/today': '/tasks?create=task',
   '/obstacles': '/obstacles?create=obstacle',
 };
 
@@ -46,6 +47,7 @@ function isEditable(target: EventTarget | null): boolean {
  */
 export function GlobalShortcuts() {
   const navigate = useNavigate();
+  const go = useGo();
   const location = useLocation();
   // FR-48.3: the palette's open state is shared, because the Modern sidebar's
   // search button opens the same palette this shortcut does.
@@ -54,6 +56,16 @@ export function GlobalShortcuts() {
   const toggleSidebar = useOptionalSidebarState()?.toggle;
   const pendingGo = useRef<number | null>(null);
   const goArmed = useRef(false);
+  // V116 (FR-116-11): the focus keeps its place in every list of the app.
+  useEffect(keepPlaces, []);
+
+  // V117 (FR-117-12): the last pages, for Search. A page that sends on at once, as / does to Today, was not seen.
+  useEffect(() => {
+    const page = searchPageAt(location.pathname, location.search);
+    if (!page) return undefined;
+    const seen = window.setTimeout(() => rememberPage(page), SEEN_AFTER_MS);
+    return () => window.clearTimeout(seen);
+  }, [location.pathname, location.search]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -66,7 +78,19 @@ export function GlobalShortcuts() {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
         return;
       }
-      if (isEditable(event.target) || document.querySelector('.MuiDialog-root, .record-drawer')) {
+      if (isEditable(event.target)) {
+        return;
+      }
+      // V116 (FR-116-27): one letter or sign alone can be switched off; Enter goes on opening the row.
+      if (event.key.length === 1 && !singleKeysOn()) {
+        return;
+      }
+      // V116 (FR-116-03): Undo also works in an open window or drawer. Held down, it undoes one thing only.
+      if (event.key === 'u' && !goArmed.current && !event.repeat && pressUndo()) {
+        event.preventDefault();
+        return;
+      }
+      if (document.querySelector('.MuiDialog-root, .record-drawer')) {
         return;
       }
 
@@ -90,12 +114,12 @@ export function GlobalShortcuts() {
           goArmed.current = false;
         }, 800);
       } else if (event.key === 'n') {
-        const base = Object.keys(CREATE_TARGETS).find(
-          (path) => location.pathname === path || (path !== '/' && location.pathname === path),
-        );
-        if (base) {
+        const target = CREATE_TARGETS[location.pathname];
+        if (target) {
           event.preventDefault();
-          navigate(CREATE_TARGETS[base]);
+          // On its own list page the form opens there; over another page it opens in a window (V121).
+          if (target.startsWith(location.pathname)) navigate(target);
+          else go(target);
         }
       } else if (event.key === '/') {
         const search = document.querySelector<HTMLInputElement>(`.search-bar input, .map-find-input, input[placeholder="${tr('Search Here')}"]`);
@@ -120,14 +144,12 @@ export function GlobalShortcuts() {
         event.preventDefault();
       } else if ((event.key === 's' || event.key === 'p' || event.key === 'd') && pressRowAction(event.key)) {
         event.preventDefault();
-      } else if (event.key === 'u' && pressUndo()) {
-        event.preventDefault();
       }
     }
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [navigate, location.pathname, togglePalette, toggleSidebar]);
+  }, [navigate, go, location.pathname, togglePalette, toggleSidebar]);
 
   return (
     <>

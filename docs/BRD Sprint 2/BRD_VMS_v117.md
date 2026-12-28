@@ -20,8 +20,11 @@
 > **State of the other BRDs:** V102.1 is built. Of V103 to V119, documents only: some are on `main` already (V105, V108 to
 > V110, V115, V116, V119), the others are drafts in open pull requests on the day of writing. V117 needs none of them.
 >
-> **Document ID:** BRD_VMS_v117 · **Status:** **Draft**. Decisions D-117-1 to D-117-6 are
-> open; nothing is built · **Date:** 25 Dec 2026
+> **Document ID:** BRD_VMS_v117 · **Status:** **Built**, all phases (27 Dec 2026); Khmer
+> review and UAT to do · **Date:** 25 Dec 2026
+>
+> **Decisions:** the product owner asked on 27 Dec 2026 to build all phases, which settles D-117-1 (A). D-117-2 to D-117-6
+> were built with the recommended option **A** each; the product owner has not confirmed these one by one.
 
 ---
 
