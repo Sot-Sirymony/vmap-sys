@@ -18,6 +18,7 @@ const SHARED = 'components/common/dialogErrors.test.tsx';
 const TESTED: Record<string, string> = {
   'components/communication/FollowUpDialog.tsx': 'components/support/answering.test.tsx',
   'components/support/useAnswerDialog.tsx': 'components/support/answering.test.tsx',
+  'components/admin/ClaudeConnectorAdminCard.tsx': 'components/admin/ClaudeConnectorAdminCard.test.tsx',
   'components/common/BulkArchiveAction.tsx': 'components/common/BulkArchiveAction.test.tsx',
   'components/cohorts/CohortRow.tsx': 'pages/CohortsPage.test.tsx',
   'components/common/ConfirmDialog.tsx': SHARED,
@@ -70,7 +71,7 @@ const TESTED: Record<string, string> = {
 
 /** Group D: showed its error inside before V94 and now uses the shared FormError. */
 const SHARED_LOOK = [
-  'components/admin/RoleEditor.tsx', 'components/admin/UserDialogs.tsx', 'components/ai/MarkBlockedDialog.tsx',
+  'components/admin/RoleEditor.tsx', 'components/admin/UserDialogs.tsx', 'components/ai/MarkBlockedDialog.tsx', 'components/modules/BringBackTextDialog.tsx',
   'components/coaching/BreakDownDialog.tsx', 'components/coaching/GapStepDialog.tsx', 'components/common/ReportIssueModal.tsx',
   'components/forms/DreamWizard.tsx', 'components/forms/VisionAreaWizard.tsx', 'components/growth/EditDreamDialog.tsx',
   'components/growth/StepPathDialog.tsx', 'components/obstacles/AskForHelpDialog.tsx', 'components/obstacles/CloseObstacleDialog.tsx',
@@ -85,8 +86,9 @@ const OWN_LOOK: Record<string, string> = {
   'components/common/BulkDialogs.tsx': 'asks before anything is sent; nothing can be refused yet',
   'components/settings/AppearancePreview.tsx': 'deletes the example on the page only; nothing is sent',
   'components/common/RowValue.tsx': 'the date window only picks; a refusal stands under the row (V103)',
-  'components/admin/BehaviourAccessCard.tsx': 'the save dialog shows its own error',
+  'components/admin/SecuritySaveDialog.tsx': 'each part shows its own result (V119)',
   'components/admin/UserDetailPanel.tsx': 'the side panel shows its own error',
+  'components/modules/ModuleTextForm.tsx': 'only asks about the language; the form shows its own error (V119)',
   'components/common/GoalSynergyDialog.tsx': 'each link shows its own error',
   'components/reminders/ReminderExampleDialog.tsx': 'only reads the example',
   'components/report/ReportPreviewDialog.tsx': 'only reads the preview',
@@ -102,7 +104,7 @@ const OWN_LOOK: Record<string, string> = {
   'components/today/CustomiseTodayDialog.tsx': 'the choices show their own error',
   'components/today/DayLoad.tsx': 'the hours form shows its own error',
   'context/NextActionPromptContext.tsx': 'the question shows its own error',
-  'pages/SecurityAccessPage.tsx': 'the save dialog shows its own error',
+  'components/common/LeaveQuestion.tsx': 'only asks; nothing is sent (V119)',
 };
 
 /** Opens a panel around other parts, or changes only what is on the screen: no request of its own. */

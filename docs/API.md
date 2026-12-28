@@ -2554,3 +2554,18 @@ the item at the end of the new parent instead of keeping its old `sortOrder`. `P
 - `help_status` also takes `CANNOT_HELP`. A helper carries `cannotHelp`, the number of obstacles with that status.
 - `POST /api/v1/communication-messages/{id}/sent` and `POST /api/v1/obstacles/{id}/ask-for-help` default to a follow-up
   in 7 days; `noFollowUp: true` sends without one.
+
+## Module content: version and the text from before (V119)
+
+`GET /api/v1/admin/modules?language=` and `PUT /api/v1/admin/modules/{number}/content/{language}` also answer:
+
+| Field | Meaning |
+|---|---|
+| `version` | The version of the text in this language; `0` while the language has no text of its own |
+| `previous` | The text from before the last save: `title`, `summary`, `guidance`, `exerciseInstructions`, `fields`, `replacedAt`, `replacedBy`. `null` when there is none |
+
+- `PUT` takes an optional `version`. When the text was changed by someone else since that version, the answer is `409` and
+  nothing is saved. Without it, the save works as before.
+- `POST /api/v1/admin/modules/{number}/content/{language}/restore` with `{ "version": 3 }` swaps the text with the one from
+  before. It needs **Manage module content**, answers the module, and is written to the security log as a content change.
+  `400` when there is no earlier text, `409` when the version is not the newest.

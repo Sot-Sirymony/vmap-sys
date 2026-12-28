@@ -2,6 +2,7 @@ package com.visionmapping.controller;
 
 import com.visionmapping.dto.request.ModuleContentRequest;
 import com.visionmapping.dto.request.ModuleOrderRequest;
+import com.visionmapping.dto.request.ModuleRestoreRequest;
 import com.visionmapping.dto.response.ModuleContentResponse;
 import com.visionmapping.service.LearningModuleAdminService;
 import jakarta.validation.Valid;
@@ -12,6 +13,7 @@ import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -47,6 +49,15 @@ public class LearningModuleAdminController {
             @PathVariable String language,
             @Valid @RequestBody ModuleContentRequest request) {
         return ResponseEntity.ok(service.updateContent(number, language, request));
+    }
+
+    @Operation(summary = "Bring back a module's text from before the last change, in one language")
+    @PostMapping(value = "/{number}/content/{language}/restore", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<ModuleContentResponse> bringBackText(
+            @PathVariable @Positive Integer number,
+            @PathVariable String language,
+            @Valid @RequestBody ModuleRestoreRequest request) {
+        return ResponseEntity.ok(service.restorePrevious(number, language, request));
     }
 
     @Operation(summary = "Reorder the modules")

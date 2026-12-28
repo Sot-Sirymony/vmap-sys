@@ -1,81 +1,127 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import FormControlLabel from '@mui/material/FormControlLabel';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
-import Switch from '@mui/material/Switch';
-import TextField from '@mui/material/TextField';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { listUiTextOverrides, resetUiTextOverride, saveUiTextOverride } from '../api/uiTextApi';
 import { Button } from '../components/common/Button';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Loading } from '../components/common/Loading';
 import { SearchBar } from '../components/common/SearchBar';
+import { InterfaceTextEditor } from '../components/interface-text/InterfaceTextEditor';
+import { InterfaceTextRow, lineButtonId } from '../components/interface-text/InterfaceTextRow';
+import { findLines, interfaceTextLines, type InterfaceTextLine, type TextFilter } from '../components/interface-text/interfaceTexts';
 import { useAuth } from '../context/AuthContext';
-import { translateToKhmer } from '../api/aiAdminApi';
-import { WhenAiOn } from '../components/ai/WhenAiOn';
-import { km } from '../i18n/km';
+import { useListAddress } from '../hooks/useListAddress';
+import { useUnsavedChangesPrompt } from '../hooks/useUnsavedChangesPrompt';
 import { currentLanguage, setOverrides, tr, type Language } from '../i18n/translate';
 import type { UiTextOverride } from '../types/vision';
-import { PageSection } from './PageSection';
+import { oneOf } from '../utils/listFilters';
 import { can } from '../utils/permissions';
+import { PageSection } from './PageSection';
 
 const LANGUAGES: { value: Language; label: string }[] = [{ value: 'km', label: 'ខ្មែរ (Khmer)' }, { value: 'en', label: 'English' }];
-const MAX_ROWS = 50;
+const MORE = 50;
+const ADDRESS = { lang: oneOf(['km', 'en']), show: oneOf(['changed', 'missing']) };
 
-/** The app's own text for a key in one language, before any admin change. */
-function defaultText(language: Language, source: string) {
-  return language === 'km' ? km[source] ?? source : source;
-}
+/** The line that was saved last, with the way back (FR-119-30). */
+type Note = { source: string; text: string; undo?: () => Promise<UiTextOverride[]> };
 
-/** FR-20: admin-only editing of interface text, per language. The server enforces the role. */
+const without = (changes: UiTextOverride[], source: string) => changes.filter((change) => change.sourceText !== source);
+
+/**
+ * FR-20: admin-only editing of interface text, per language. The server enforces the role.
+ *
+ * V119 (FR-119-25 to FR-119-30): a list of lines, one open at a time; the search, the filter and the language stand in the address.
+ */
 export function InterfaceTextPage() {
   const { token, user } = useAuth();
-  const [language, setLanguage] = useState<Language>(currentLanguage() === 'km' ? 'km' : 'en');
+  const allowed = can(user, 'MANAGE_INTERFACE_TEXT');
+  const address = useListAddress(ADDRESS);
+  const language = (address.filters.lang || (currentLanguage() === 'km' ? 'km' : 'en')) as Language;
+  const filter: TextFilter = address.filters.show === 'missing' && language !== 'km' ? 'all' : (address.filters.show || 'all') as TextFilter;
   const [changes, setChanges] = useState<UiTextOverride[] | null>(null);
-  const [search, setSearch] = useState('');
-  const [changedOnly, setChangedOnly] = useState(false);
   const [loadError, setLoadError] = useState('');
+  const [openSource, setOpenSource] = useState<string | null>(null);
+  const [changed, setChanged] = useState(false);
+  const [note, setNote] = useState<Note | null>(null);
+  const [undoError, setUndoError] = useState('');
+  const [limit, setLimit] = useState(MORE);
 
-  const load = useCallback(async () => {
-    if (!token || !can(user, 'MANAGE_INTERFACE_TEXT')) {
+  const load = useCallback(async (isCurrent: () => boolean) => {
+    if (!token || !allowed) {
       return;
     }
     setLoadError('');
+    setChanges(null);
     try {
-      setChanges(await listUiTextOverrides(token, language));
+      const next = await listUiTextOverrides(token, language);
+      if (isCurrent()) setChanges(next);
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : tr('Unable to load interface text.'));
+      if (isCurrent()) setLoadError(error instanceof Error ? tr(error.message) : tr('Unable to load interface text.'));
     }
-  }, [token, user?.role, language]);
+  }, [token, allowed, language]);
 
+  // Another language: its own texts, and an answer for the one before is thrown away.
   useEffect(() => {
-    void load();
+    let current = true;
+    setOpenSource(null);
+    setChanged(false);
+    setNote(null);
+    void load(() => current);
+    return () => {
+      current = false;
+    };
   }, [load]);
 
-  const changeBySource = useMemo(() => new Map((changes ?? []).map((change) => [change.sourceText, change])), [changes]);
+  const { ask, question } = useUnsavedChangesPrompt(changed && openSource !== null ? tr('The text of "{source}" is not saved.', { source: openSource }) : null);
 
-  const matches = useMemo(() => {
-    const needle = search.trim().toLowerCase();
-    const sources = [...new Set([...Object.keys(km), ...changeBySource.keys()])].sort((a, b) => a.localeCompare(b));
-    const found = sources.filter((source) => {
-      if (changedOnly && !changeBySource.has(source)) {
-        return false;
+  const lines = useMemo(() => (changes ? interfaceTextLines(language, changes) : []), [language, changes]);
+  const counts = useMemo(() => ({
+    all: lines.length,
+    changed: lines.filter((line) => line.change).length,
+    missing: lines.filter((line) => line.missing).length,
+  }), [lines]);
+  const search = useDeferredValue(address.search);
+  const found = useMemo(() => findLines(lines, filter, search, note?.source), [lines, filter, search, note?.source]);
+
+  const askRef = useRef(ask);
+  askRef.current = ask;
+  const openRef = useRef(openSource);
+  openRef.current = openSource;
+  const press = useCallback((source: string) => askRef.current(() => {
+    setChanged(false);
+    setNote(null);
+    setUndoError('');
+    setOpenSource(openRef.current === source ? null : source);
+  }), []);
+
+  if (!allowed) {
+    return (
+      <PageSection title={tr('Interface text')} subtitle={tr('Change the words the app uses')}>
+        <Alert severity="info">{tr('Only an administrator can edit interface text.')}</Alert>
+      </PageSection>
+    );
+  }
+
+  /** FR-119-02: a search, a filter or a language closes the open text, so it asks before a changed one. */
+  function look(change: () => void) {
+    ask(() => {
+      if (changed) {
+        setChanged(false);
+        setOpenSource(null);
       }
-      if (!needle) {
-        return true;
-      }
-      const shown = changeBySource.get(source)?.text ?? defaultText(language, source);
-      return source.toLowerCase().includes(needle) || shown.toLowerCase().includes(needle);
+      setNote(null);
+      setLimit(MORE);
+      change();
     });
-    // An exact match comes first, so a short word like "Today" is never hidden past the first rows.
-    const exact = found.filter((source) => source.toLowerCase() === needle);
-    return needle && exact.length ? [...exact, ...found.filter((source) => source.toLowerCase() !== needle)] : found;
-  }, [search, changedOnly, changeBySource, language]);
+  }
 
   /** Keeps the cached changes for this device in step, when editing the language in use. */
   function applyHere(next: UiTextOverride[]) {
@@ -85,11 +131,57 @@ export function InterfaceTextPage() {
     }
   }
 
-  if (!can(user, 'MANAGE_INTERFACE_TEXT')) {
-    return (
-      <PageSection title={tr('Interface text')} subtitle={tr('Change the words the app uses')}>
-        <Alert severity="info">{tr('Only an administrator can edit interface text.')}</Alert>
-      </PageSection>
+  /** The line closes and keeps the focus; the message with Undo stands under it. */
+  function close(source: string, next: UiTextOverride[], undo?: Note['undo']) {
+    applyHere(next);
+    setChanged(false);
+    setOpenSource(null);
+    setUndoError('');
+    setNote({ source, text: undo ? tr('Saved. People see it when they load VMS again.') : tr('The text is back as it was.'), undo });
+    document.getElementById(lineButtonId(source))?.focus();
+  }
+
+  /** Puts back the text a line had before: an earlier change, or the app's own words. */
+  async function putBack(source: string, before: UiTextOverride | undefined, others: UiTextOverride[], id?: number): Promise<UiTextOverride[]> {
+    if (!token) return others;
+    if (before) return [...others, await saveUiTextOverride(token, language, source, before.text)];
+    if (id !== undefined) await resetUiTextOverride(token, id);
+    return others;
+  }
+
+  async function undo(from: Note) {
+    if (!from.undo) return;
+    setUndoError('');
+    try {
+      close(from.source, await from.undo());
+    } catch (error) {
+      setUndoError(error instanceof Error ? tr(error.message) : tr('Unable to save this text.'));
+    }
+  }
+
+  /** The box of the open line, or the message of the last save. */
+  function below(line: InterfaceTextLine, now: UiTextOverride[], signedIn: string) {
+    const others = without(now, line.source);
+    if (openSource === line.source) {
+      return (
+        <InterfaceTextEditor
+          token={signedIn}
+          language={language}
+          line={line}
+          onChanged={setChanged}
+          onSaved={(saved) => close(line.source, [...others, saved], () => putBack(line.source, line.change, others, saved.id))}
+          onReset={(removed) => close(line.source, others, () => putBack(line.source, removed, others))}
+        />
+      );
+    }
+    return note && (
+      <Box sx={{ px: 1, pb: 1 }}>
+        <Alert severity="success" role="status"
+          action={note.undo && <Button variant="text" onClick={() => void undo(note)}>{tr('Undo')}</Button>}>
+          {note.text}
+        </Alert>
+        {undoError && <Alert severity="error">{undoError}</Alert>}
+      </Box>
     );
   }
 
@@ -105,150 +197,51 @@ export function InterfaceTextPage() {
               <Select
                 size="small"
                 value={language}
-                onChange={(event) => setLanguage(event.target.value as Language)}
+                onChange={(event) => look(() => address.setFilters({ lang: event.target.value, show: '' }))}
                 SelectDisplayProps={{ 'aria-label': tr('Language') }}
               >
                 {LANGUAGES.map((option) => <MenuItem key={option.value} value={option.value} lang={option.value}>{option.label}</MenuItem>)}
               </Select>
               <Box sx={{ flex: 1, minWidth: 200 }}>
-                <SearchBar value={search} onChange={setSearch} entityLabel="text" />
+                <SearchBar value={address.search} onChange={(value) => look(() => address.setSearch(value))} entityLabel="text" onBlur={address.settle} />
               </Box>
-              <FormControlLabel
-                control={<Switch checked={changedOnly} onChange={(event) => setChangedOnly(event.target.checked)} />}
-                label={tr('Changed only')}
-              />
+              {changes && (
+                <ToggleButtonGroup exclusive size="small" value={filter} aria-label={tr('Show')}
+                  onChange={(_event, value: TextFilter | null) => value && look(() => address.setFilters({ show: value === 'all' ? '' : value }))}
+                  sx={{ flexWrap: 'wrap', '& .MuiToggleButton-root': { minHeight: 44 } }}>
+                  <ToggleButton value="all">{tr('All ({count})', { count: counts.all })}</ToggleButton>
+                  <ToggleButton value="changed">{tr('Changed ({count})', { count: counts.changed })}</ToggleButton>
+                  {language === 'km' && <ToggleButton value="missing">{tr('No Khmer yet ({count})', { count: counts.missing })}</ToggleButton>}
+                </ToggleButtonGroup>
+              )}
             </Box>
           </CardContent>
         </Card>
-        {loadError && <ErrorMessage message={loadError} />}
+        {loadError && <ErrorMessage message={loadError} onRetry={() => void load(() => true)} tryAgain />}
         {!changes && !loadError && <Loading />}
-        {changes && (
+        {changes && token && (
           <>
-            <Typography variant="body2" color="text.secondary">
-              {matches.length > MAX_ROWS
-                ? tr('Showing {shown} of {count}. Search to narrow the list.', { shown: MAX_ROWS, count: matches.length })
-                : tr('{count} found', { count: matches.length })}
+            <Typography variant="body2" color="text.secondary" role="status">
+              {found.length > limit
+                ? tr('Showing {shown} of {count}', { shown: limit, count: found.length })
+                : tr('{count} found', { count: found.length })}
             </Typography>
-            {matches.slice(0, MAX_ROWS).map((source) => (
-              <TextRow
-                key={`${language}:${source}`}
-                token={token}
-                language={language}
-                source={source}
-                change={changeBySource.get(source)}
-                onSaved={(saved) => applyHere([...(changes.filter((change) => change.sourceText !== saved.sourceText)), saved])}
-                onReset={(id) => applyHere(changes.filter((change) => change.id !== id))}
-              />
-            ))}
+            <Stack component="ul" spacing={0.5} sx={{ listStyle: 'none', p: 0, m: 0 }}>
+              {found.slice(0, limit).map((line) => (
+                <InterfaceTextRow key={line.source} line={line} language={language} open={openSource === line.source} onPress={press}>
+                  {openSource === line.source || note?.source === line.source ? below(line, changes, token) : null}
+                </InterfaceTextRow>
+              ))}
+            </Stack>
+            {found.length > limit && (
+              <Box sx={{ '& .MuiButton-root': { minHeight: 44 } }}>
+                <Button variant="secondary" onClick={() => setLimit(limit + MORE)}>{tr('Show 50 more')}</Button>
+              </Box>
+            )}
           </>
         )}
       </Stack>
+      {question}
     </PageSection>
-  );
-}
-
-type TextRowProps = {
-  token: string | null;
-  language: Language;
-  source: string;
-  change?: UiTextOverride;
-  onSaved: (saved: UiTextOverride) => void;
-  onReset: (id: number) => void;
-};
-
-function TextRow({ token, language, source, change, onSaved, onReset }: TextRowProps) {
-  const fallback = defaultText(language, source);
-  const [draft, setDraft] = useState(change?.text ?? fallback);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const dirty = draft.trim() !== (change?.text ?? fallback);
-
-  // AI-FR-23: a draft in the box; the admin reviews it and saves.
-  async function suggestKhmer() {
-    if (!token) {
-      return;
-    }
-    setBusy(true);
-    setError('');
-    try {
-      const [suggestion] = (await translateToKhmer(token, [source])).translations;
-      if (suggestion) {
-        setDraft(suggestion);
-      } else {
-        setError(tr('No usable draft this time. Try again, or write it yourself.'));
-      }
-    } catch (suggestError) {
-      setError(suggestError instanceof Error ? tr(suggestError.message) : tr('AI help is temporarily unavailable.'));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function save() {
-    if (!token) {
-      return;
-    }
-    setBusy(true);
-    setError('');
-    try {
-      onSaved(await saveUiTextOverride(token, language, source, draft));
-    } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : tr('Unable to save this text.'));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function reset() {
-    if (!token || !change) {
-      return;
-    }
-    setBusy(true);
-    setError('');
-    try {
-      await resetUiTextOverride(token, change.id);
-      setDraft(fallback);
-      onReset(change.id);
-    } catch (resetError) {
-      setError(resetError instanceof Error ? resetError.message : tr('Unable to reset this text.'));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Card variant="outlined">
-      <CardContent>
-        <Stack spacing={1}>
-          <Typography variant="caption" color="text.secondary" lang="en">{source}</Typography>
-          {change && (
-            <Typography variant="caption" color="text.secondary" lang={language}>
-              {tr('Default: {text}', { text: fallback })}
-            </Typography>
-          )}
-          <TextField
-            size="small"
-            fullWidth
-            multiline
-            minRows={1}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            slotProps={{ htmlInput: { 'aria-label': tr('Text for "{source}"', { source }), lang: language } }}
-          />
-          {error && <Alert severity="error">{error}</Alert>}
-          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-            <Button type="button" disabled={busy || !dirty || !draft.trim()} onClick={() => void save()}>{tr('Save')}</Button>
-            {language === 'km' && (
-              <WhenAiOn token={token}>
-                <Button type="button" variant="secondary" disabled={busy} onClick={() => void suggestKhmer()}>{tr('Suggest Khmer')}</Button>
-              </WhenAiOn>
-            )}
-            {change && (
-              <Button type="button" variant="secondary" disabled={busy} onClick={() => void reset()}>{tr('Reset to default')}</Button>
-            )}
-          </Box>
-        </Stack>
-      </CardContent>
-    </Card>
   );
 }

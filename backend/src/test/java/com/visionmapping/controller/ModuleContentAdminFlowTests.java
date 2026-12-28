@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
@@ -32,6 +33,7 @@ import tools.jackson.databind.ObjectMapper;
 class ModuleContentAdminFlowTests {
 
     private static final List<Integer> JOURNEY = List.of(4, 1, 2, 3, 5, 6, 14, 15, 7, 8, 9, 10, 11, 12, 13);
+    private static final String MODULE_SEVEN = "/api/admin/modules/7/content/km";
 
     @Autowired
     private MockMvc mockMvc;
@@ -43,6 +45,7 @@ class ModuleContentAdminFlowTests {
     private JdbcTemplate jdbcTemplate;
 
     private String savedTitle;
+    private Map<String, Object> savedText;
 
     /** Other test classes share this database, so anything changed here is put back. */
     @AfterEach
@@ -53,6 +56,13 @@ class ModuleContentAdminFlowTests {
         }
         if (savedTitle != null) {
             jdbcTemplate.update("UPDATE learning_module_content SET title = ? WHERE module_number = 4 AND language = 'en'", savedTitle);
+        }
+        if (savedText != null) {
+            jdbcTemplate.update("UPDATE learning_module_content SET title = ?, summary = ?, guidance = ?, exercise_instructions = ?, "
+                    + "text_version = 1, changed_at = null, changed_by_id = null, previous_title = null, previous_summary = null, "
+                    + "previous_guidance = null, previous_exercise_instructions = null, previous_fields_json = null "
+                    + "WHERE module_number = 7 AND language = 'km'", savedText.get("title"), savedText.get("summary"),
+                    savedText.get("guidance"), savedText.get("exercise_instructions"));
         }
     }
 
@@ -110,6 +120,77 @@ class ModuleContentAdminFlowTests {
         assertThat(modules.get(0).get("number").asInt()).isEqualTo(1);
         assertThat(modules.get(0).get("status").asString()).isEqualTo("AVAILABLE");
         assertThat(modules.get(1).get("status").asString()).isEqualTo("LOCKED");
+    }
+
+    /** V119 (FR-119-10): the text from before is kept with date and name, and comes back by a swap. */
+    @Test
+    void theTextFromBeforeCanBeBroughtBack() throws Exception {
+        keepModuleSeven();
+        String admin = register("bring-back", true);
+        JsonNode before = moduleSeven(admin);
+        assertThat(before.get("previous").isNull()).isTrue();
+        send(post(MODULE_SEVEN + "/restore"), admin, Map.of("version", before.get("version").asInt())).andExpect(status().isBadRequest());
+
+        JsonNode saved = read(send(put(MODULE_SEVEN), admin, content("Wrong text")).andExpect(status().isOk()));
+        assertThat(saved.get("version").asInt()).isEqualTo(before.get("version").asInt() + 1);
+        assertThat(saved.get("previous").get("title").asString()).isEqualTo(before.get("title").asString());
+        assertThat(saved.get("previous").get("replacedBy").asString()).isEqualTo("V8 Test User");
+        assertThat(saved.get("previous").get("replacedAt").isNull()).isFalse();
+
+        // Saving the same text again keeps the earlier one.
+        JsonNode same = read(send(put(MODULE_SEVEN), admin, content("Wrong text")).andExpect(status().isOk()));
+        assertThat(same.get("version").asInt()).isEqualTo(saved.get("version").asInt());
+        assertThat(same.get("previous").get("title").asString()).isEqualTo(before.get("title").asString());
+
+        Integer logged = moduleEvents();
+        JsonNode back = read(send(post(MODULE_SEVEN + "/restore"), admin, Map.of("version", saved.get("version").asInt())).andExpect(status().isOk()));
+        assertThat(back.get("title").asString()).isEqualTo(before.get("title").asString());
+        assertThat(back.get("fields")).isEqualTo(before.get("fields"));
+        assertThat(back.get("previous").get("title").asString()).isEqualTo("Wrong text");
+        assertThat(moduleEvents()).isEqualTo(logged + 1);
+    }
+
+    /** V119 (NFR-119-02): the second of two people who started from the same text is refused, and nothing is lost. */
+    @Test
+    void aSaveThatStartedFromAnOlderTextIsRefused() throws Exception {
+        keepModuleSeven();
+        String admin = register("two-people", true);
+        int version = moduleSeven(admin).get("version").asInt();
+        send(put(MODULE_SEVEN), admin, content("First person", version)).andExpect(status().isOk());
+        send(put(MODULE_SEVEN), admin, content("Second person", version)).andExpect(status().isConflict());
+        send(post(MODULE_SEVEN + "/restore"), admin, Map.of("version", version)).andExpect(status().isConflict());
+        assertThat(moduleSeven(admin).get("title").asString()).isEqualTo("First person");
+    }
+
+    @Test
+    void onlyAnAdminCanBringBackAText() throws Exception {
+        String user = register("no-bring-back", false);
+        send(post(MODULE_SEVEN + "/restore"), user, Map.of("version", 1)).andExpect(status().isForbidden());
+    }
+
+    private void keepModuleSeven() {
+        savedText = jdbcTemplate.queryForMap("select title, summary, guidance, exercise_instructions from learning_module_content "
+                + "where module_number = 7 and language = 'km'");
+    }
+
+    private Integer moduleEvents() {
+        return jdbcTemplate.queryForObject("select count(*) from security_events where event_type = 'MODULE_CONTENT_CHANGED'", Integer.class);
+    }
+
+    private JsonNode moduleSeven(String token) throws Exception {
+        JsonNode modules = read(mockMvc.perform(get("/api/admin/modules").param("language", "km").header("Authorization", "Bearer " + token)));
+        for (JsonNode module : modules) {
+            if (module.get("number").asInt() == 7) {
+                return module;
+            }
+        }
+        throw new AssertionError("Module 7 is missing");
+    }
+
+    private Map<String, Object> content(String title, int version) {
+        Map<String, Object> body = new HashMap<>(content(title));
+        body.put("version", version);
+        return body;
     }
 
     @Test

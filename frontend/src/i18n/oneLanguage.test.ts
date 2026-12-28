@@ -13,7 +13,7 @@ const NOT_READ = [
   'pages/AiSettingsPage.tsx', 'pages/CohortsPage.tsx', 'pages/GrowthMetricsPage.tsx', 'pages/InterfaceTextPage.tsx',
   'pages/IssueReportsPage.tsx', 'pages/ModuleContentPage.tsx', 'pages/RolesPage.tsx', 'pages/SecurityAccessPage.tsx',
   'pages/SecurityLogPage.tsx', 'pages/SecuritySettingsPage.tsx', 'pages/TwoFactorAdminPage.tsx', 'pages/UsersPage.tsx',
-  'components/ai/ApprovedResourcesCard.tsx', 'components/ai/PageMetricsCard.tsx', 'utils/securityCatalogue.ts',
+  'components/ai/ApiKeyCard.tsx', 'components/ai/ApprovedResourcesCard.tsx', 'components/ai/PageMetricsCard.tsx', 'utils/securityCatalogue.ts',
   // Each statement stands with its own Khmer beside it (aKm, bKm).
   'utils/workStyleAssessment.ts',
 ];
