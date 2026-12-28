@@ -491,7 +491,7 @@ describe('CommunicationBuilderPage (CLAUDE.md page 9)', { timeout: 30000 }, () =
     vi.mocked(communicationApi.listCommunicationMessages).mockResolvedValue(emptyPage());
     renderPage(<CommunicationBuilderPage />);
     // V48 (FR-48-17): the empty list says where messages come from, with the button.
-    expect(await screen.findByText('No messages yet. Messages start from a helper or partner: Write a message.')).toBeInTheDocument();
+    expect(await screen.findByText('No messages yet. Messages start from a person or a resource: Write a message.')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Write a message' })).toHaveLength(2);
   });
 

@@ -298,7 +298,7 @@ describe('PartnerDetailPage (FR-15.4, FR-50.3, V109)', () => {
     vi.mocked(partnerApi.getPartner).mockRejectedValue(new ApiError('Partner not found: 99', 404));
     renderPage(<PartnerDetailPage />, { route: '/partners/99', path: '/partners/:partnerId' });
     expect(await screen.findByText('This record was not found. It may belong to someone else or have been deleted.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Go to Partners' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Go to People' }));
     expect(currentLocation()).toBe('/partners');
   });
 

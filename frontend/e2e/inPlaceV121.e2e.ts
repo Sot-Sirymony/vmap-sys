@@ -68,9 +68,9 @@ test('add from the drawer opens a window over it, and the drawer stays (AC-121-0
   await expect(drawer(page)).toBeVisible();
 
   await add.getByRole('link', { name: 'Partner' }).click();
-  await expect(windowNamed(page, 'Add partner')).toBeVisible();
+  await expect(windowNamed(page, 'Add person')).toBeVisible();
   await page.screenshot({ path: 'test-results/v121-partner-over-drawer.png' });
-  await windowNamed(page, 'Add partner').getByRole('button', { name: 'Close' }).click();
+  await windowNamed(page, 'Add person').getByRole('button', { name: 'Close' }).click();
   expect(address(page)).toBe(`/steps?open=${seed.stepId}&openKind=step`);
 });
 

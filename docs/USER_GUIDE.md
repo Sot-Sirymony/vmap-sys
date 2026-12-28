@@ -2604,6 +2604,15 @@ Open a person from the list to see where you stand with them.
 - Adding someone you have already entered offers **Open** (or **Restore**) instead of a second person.
 - Under **Ideal partner profiles**, **Add a person** starts with that step chosen.
 
+## Stages and words (V109)
+
+A person is at one of five stages: **Identified**, **Contacted**, **In talks**, **Agreed** or **Declined**. When you
+choose a stage you may also say **Waiting for them** (under In talks), **Active now** or **Completed** (under Agreed).
+You do not have to.
+
+VMS says **person** and **resource**. A **partner** in an Excel file is a person in VMS, and keeps that name there and
+in the connector for Claude.
+
 ## Your day and your week (V111)
 
 **Your time zone.** VMS keeps one time zone for you. It decides which day it is on every page and when reminders are sent. The

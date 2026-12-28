@@ -79,7 +79,7 @@ const NAMES = {
   '/obstacles': 'Obstacles',
   '/who-can-help': 'Who can help',
   '/partners': 'People who can help',
-  '/partners/:partnerId': 'Partner',
+  '/partners/:partnerId': 'Person',
   '/helpers': 'Resources that can help',
   '/helpers/:category': 'Resources that can help',
   '/communication': 'Requests',

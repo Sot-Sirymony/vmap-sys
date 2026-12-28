@@ -452,6 +452,14 @@ class HelperFlowTests {
         mockMvc.perform(get("/api/v1/partners").param("help", "NOT_LINKED").header("Authorization", bearer(user)))
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].name").value("Bora Kim"));
+        // FR-109-25: a stage takes its finer statuses with it.
+        send(post("/api/v1/partners"), user, Map.of("name", "Chea Lim", "supportType", "OTHER", "status", "WAITING"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(get("/api/v1/partners").param("stage", "IN_TALKS").header("Authorization", bearer(user)))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].name").value("Chea Lim"));
+        mockMvc.perform(get("/api/v1/partners").param("stage", "DECLINED").header("Authorization", bearer(user)))
+                .andExpect(jsonPath("$.totalElements").value(0));
         mockMvc.perform(get("/api/v1/partners").param("help", "ASKED").header("Authorization", bearer(register(email("v109-else")))))
                 .andExpect(jsonPath("$.totalElements").value(0));
     }
