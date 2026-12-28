@@ -3,6 +3,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as communicationApi from '../api/communicationApi';
+import * as contactLogApi from '../api/contactLogApi';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
 import * as growthApi from '../api/growthApi';
@@ -20,6 +21,7 @@ import { ApiError } from '../api/apiClient';
 
 vi.mock('../api/followUpsDueApi');
 vi.mock('../api/communicationApi');
+vi.mock('../api/contactLogApi');
 vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
 vi.mock('../api/growthApi');
@@ -44,6 +46,8 @@ describe('PartnerDetailPage (FR-15.4, FR-50.3)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     answerEmptyLists([dreamApi, goalApi, stepApi, taskApi, visionAreaApi]);
+    // The Contacts card has its own Try again, so it must not ask a server that is not there.
+    vi.mocked(contactLogApi.listContactLogs).mockResolvedValue([]);
     // V68 GM-FR-07: the Stage history card.
     vi.mocked(growthApi.getStageHistory).mockResolvedValue({ changes: [], since: '2026-12-17T00:00:00Z' });
     vi.mocked(communicationApi.listCommunicationMessages).mockResolvedValue(emptyPage());
