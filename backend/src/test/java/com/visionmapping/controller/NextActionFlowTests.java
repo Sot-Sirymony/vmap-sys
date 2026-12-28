@@ -150,6 +150,15 @@ class NextActionFlowTests {
                 .andExpect(status().isNoContent());
         assertThat(read(mockMvc.perform(get("/api/v1/contact-logs").param("partnerId", String.valueOf(partner))
                 .header("Authorization", bearer(token))))).isEmpty();
+
+        // V109 (FR-109-16): an archived contact comes back with its points, and only for its owner.
+        String restore = "/api/v1/contact-logs/" + contact.get("id").asLong() + "/restore";
+        mockMvc.perform(post(restore).header("Authorization", bearer(register()))).andExpect(status().isNotFound());
+        mockMvc.perform(post(restore).header("Authorization", bearer(token))).andExpect(status().isNoContent());
+        JsonNode back = read(mockMvc.perform(get("/api/v1/contact-logs").param("partnerId", String.valueOf(partner))
+                .header("Authorization", bearer(token))));
+        assertThat(back).hasSize(1);
+        assertThat(back.get(0).get("points")).hasSize(3);
     }
 
     @Test
