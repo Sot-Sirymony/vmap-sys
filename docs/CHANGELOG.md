@@ -17,6 +17,13 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 109.2.0 — People and resources who can help: finding who can help (built; Khmer review and UAT to do)
+
+- The list and the phone card of People say what each person **helps with**: the first open obstacle, how far the help is, then "+2 more". People can be filtered by the help (To ask, Asked, Helping, Done, Not linked yet) over all pages.
+- Adding a person who exists already offers **Open {name}**, or **Restore {name}** if archived. An ideal partner profile links to its step and offers **Add a person**.
+- On a task, step or goal each obstacle now says who was asked. Each draft in "Which message should I send first?" opens that message.
+- API: `GET /api/partners` takes `help=` and answers `openObstacles`; the helpers of an obstacle answer `askedOn`. No database migration.
+
 ## 109.1.0 — People and resources who can help: the page of a person (built; Khmer review and UAT to do)
 
 - A person's page answers "where do we stand?": the stage and one next action at the top, then **Now** (each open obstacle they are on, how far the help is and what comes next), **What happened** (messages, contacts and stage changes as one list) and **About** them. The integrity check and the linked work are closed until opened.

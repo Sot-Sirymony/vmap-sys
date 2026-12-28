@@ -13,7 +13,7 @@ export type NowLine = {
 };
 
 /** What needs the person's own move comes first, as in the list of People. */
-const HELP_ORDER: HelpStatus[] = ['TO_ASK', 'ASKED', 'HELPING', 'DONE'];
+const HELP_ORDER: HelpStatus[] = ['TO_ASK', 'ASKED', 'HELPING', 'DONE', 'CANNOT_HELP'];
 
 const byDate = (a: { date?: string | null }, b: { date?: string | null }) => (a.date ?? '9999').localeCompare(b.date ?? '9999');
 

@@ -5,8 +5,8 @@ import * as partnerApi from '../api/partnerApi';
 import { pageOf } from '../test/apiMocks';
 import { aPartner } from '../test/builders';
 import { currentLocation, renderPage } from '../test/render';
-import type { Helper } from '../types/vision';
-import { personHelpStatus } from '../components/who-can-help/personHelpStatus';
+import type { Helper, HelpStatus } from '../types/vision';
+import { helpStateWords, obstacleHelpLine } from '../components/who-can-help/personHelpStatus';
 import { WhoCanHelpPage } from './WhoCanHelpPage';
 
 vi.mock('../api/partnerApi');
@@ -122,16 +122,20 @@ describe('Who can help (V80 FR-80-11 to FR-80-14)', { timeout: 30000 }, () => {
     await waitFor(() => expect(currentLocation()).toBe('/partners'));
   });
 
-  it('says where each person\'s help stands, in words (FR-80-14)', () => {
-    expect(personHelpStatus(3, [])).toBe('Not linked to an obstacle yet');
-    expect(personHelpStatus(3, [helper({ done: 1 })])).toBe('Done');
-    expect(personHelpStatus(3, [helper({ done: 1 }), helper({ id: 2, helping: 1 })])).toBe('Helping');
-    expect(personHelpStatus(3, [helper({ helping: 1 }), helper({ id: 2, asked: 1, lastAskedOn: '2026-12-14' }),
-      helper({ id: 3, asked: 1, lastAskedOn: '2026-12-01' })])).toBe('Asked on 14 Dec 2026');
-    expect(personHelpStatus(3, [helper({ asked: 1 })])).toBe('Asked');
-    expect(personHelpStatus(3, [helper({ asked: 1 }), helper({ id: 2, toAsk: 1 })])).toBe('To ask');
-    // Another person's helper, or an archived one, does not count.
-    expect(personHelpStatus(3, [helper({ partnerId: 4, toAsk: 1 }), helper({ id: 2, archived: true, helping: 1 })]))
-      .toBe('Not linked to an obstacle yet');
+  it('says where the help stands, in words (FR-80-14, FR-109-18, FR-109-23)', () => {
+    expect(helpStateWords({ helpStatus: 'ASKED', askedOn: '2026-12-14' })).toBe('Asked on 14 Dec 2026');
+    expect(helpStateWords({ helpStatus: 'TO_ASK' })).toBe('To ask');
+    const link = (name: string, helpStatus: HelpStatus, more = {}) => ({
+      helperId: 1, code: 'H-001', name, kind: 'PERSON' as const, category: 'KNOWLEDGE' as const, helpStatus, archived: false, ...more,
+    });
+    expect(obstacleHelpLine([])).toBe('No one asked yet');
+    expect(obstacleHelpLine([link('Dara', 'ASKED', { askedOn: '2026-12-14' })])).toBe('Asked Dara on 14 Dec 2026');
+    expect(obstacleHelpLine([link('Dara', 'ASKED')])).toBe('Asked Dara');
+    expect(obstacleHelpLine([link('A book', 'TO_ASK', { kind: 'BOOK' }), link('Dara', 'HELPING')])).toBe('Dara is helping +1 more');
+    expect(obstacleHelpLine([link('Dara', 'DONE'), link('Lina', 'TO_ASK', { archived: true })])).toBe('Dara helped');
+    expect(obstacleHelpLine([link('Dara', 'TO_ASK')])).toBe('To ask Dara');
+    // V106: an answer of no comes after everything still open.
+    expect(obstacleHelpLine([link('Dara', 'CANNOT_HELP')])).toBe('Dara cannot help');
+    expect(obstacleHelpLine([link('Dara', 'CANNOT_HELP'), link('Lina', 'ASKED')])).toBe('Asked Lina +1 more');
   });
 });

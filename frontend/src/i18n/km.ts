@@ -9029,6 +9029,18 @@ export const km: Record<string, string> = {
   'About {name}': 'អំពី {name}',
   'Integrity check': 'ការពិនិត្យសុចរិតភាព',
   'Unable to load the linked work.': 'មិនអាចផ្ទុកការងារដែលភ្ជាប់បានទេ។',
+  // V109 (BRD V109): finding who can help (docs/km-review-v109.csv).
+  '{name} is in your archive.': '{name} ស្ថិតនៅក្នុងប័ណ្ណសាររបស់អ្នក។',
+  'No one asked yet': 'មិនទាន់បានសុំនរណាទេ',
+  'To ask {name}': 'ត្រូវសុំ {name}',
+  'Asked {name} on {date}': 'បានសុំ {name} នៅថ្ងៃ {date}',
+  'Asked {name}': 'បានសុំ {name}',
+  '{name} is helping': '{name} កំពុងជួយ',
+  '{name} helped': '{name} បានជួយ',
+  '+{count} more': '+{count} ទៀត',
+  'Not linked yet': 'មិនទាន់ភ្ជាប់',
+  'Add a person': 'បន្ថែមមនុស្ស',
+
 
 
   // V113 (BRD V113): plan help that does not get lost (docs/km-review-v113.csv).
@@ -9618,4 +9630,6 @@ export const km: Record<string, string> = {
   'Your reminders are paused until {date}. Then they start again by themselves.': 'ការរំលឹករបស់អ្នកត្រូវបានផ្អាករហូតដល់ {date}។ បន្ទាប់មកវានឹងចាប់ផ្តើមម្តងទៀតដោយខ្លួនឯង។',
   'Chose fewer': 'បានជ្រើសតិចជាងមុន',
   'Paused reminders': 'បានផ្អាកការរំលឹក',
+  // V109 (BRD V109): a person who answered that they cannot help (docs/km-review-v109.csv).
+  '{name} cannot help': '{name} មិនអាចជួយបាន',
 };

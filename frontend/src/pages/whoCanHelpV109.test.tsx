@@ -13,12 +13,13 @@ import * as profileApi from '../api/idealPartnerProfileApi';
 import * as followUpsDueApi from '../api/followUpsDueApi';
 import * as followUpApi from '../api/followUpApi';
 import { answerEmptyLists } from '../test/apiMocks';
-import { aPartner } from '../test/builders';
+import { aPartner, aStep } from '../test/builders';
 import { currentLocation, renderPage } from '../test/render';
 import type { Helper, ObstacleType, Partner } from '../types/vision';
 import { CommunicationBuilderPage } from './CommunicationBuilderPage';
 import { HelpersPage } from './HelpersPage';
 import { PartnersPage } from './PartnersPage';
+import { WhoCanHelpPage } from './WhoCanHelpPage';
 
 vi.mock('../api/communicationApi');
 vi.mock('../api/helperApi');
@@ -128,5 +129,48 @@ describe('V109 WP1: Resources tells the truth', { timeout: 30000 }, () => {
     await userEvent.click(screen.getByRole('button', { name: /^filters/i }));
     expect(screen.getByRole('combobox', { name: 'Partner' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Kind' })).toHaveValue('Person');
+  });
+});
+
+describe('V109 WP3: finding who can help', { timeout: 30000 }, () => {
+  it('filters People by the kind of obstacle and by the help, on the server, from the address (AC-109-16)', async () => {
+    vi.mocked(partnerApi.listPartners).mockResolvedValue(slice(people(2), 0, 10));
+    renderPage(<PartnersPage />, { route: '/partners?helpsWith=MONEY&help=ASKED', path: '/partners' });
+    await screen.findByRole('button', { name: 'Person 1' });
+    expect(partnerApi.listPartners).toHaveBeenLastCalledWith('token', 0, 10, false, 'id,desc', '',
+      expect.objectContaining({ helpsWith: 'MONEY', help: 'ASKED' }));
+  });
+
+  it('adds a person from an ideal partner profile with its step chosen (AC-109-18)', async () => {
+    vi.mocked(profileApi.listIdealPartnerProfiles).mockResolvedValue([{ id: 1, stepId: 7, requiredExperience: 'Survey work' } as never]);
+    vi.mocked(stepApi.listSteps).mockResolvedValue([aStep({ id: 7, title: 'Search literature' })]);
+    vi.mocked(partnerApi.listPartners).mockResolvedValue(slice(people(1), 0, 10));
+    vi.mocked(partnerApi.createPartner).mockResolvedValue(aPartner());
+    renderPage(<PartnersPage />, { route: '/partners', path: '/partners' });
+
+    expect(await screen.findByRole('link', { name: 'Search literature' })).toHaveAttribute('href', '/steps?open=7');
+    await userEvent.click(screen.getByRole('button', { name: 'Add a person' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Name/ }), 'Lina');
+    await userEvent.click(within(dialog).getAllByRole('button', { name: 'Add partner' }).at(-1)!);
+    await waitFor(() => expect(partnerApi.createPartner).toHaveBeenCalledWith('token', expect.objectContaining({ relatedStepId: 7 }), expect.any(String)));
+  });
+
+  it.each([
+    [false, 'Open Dara Sok', 'Dara Sok is already one of your people.'],
+    [true, 'Restore Dara Sok', 'Dara Sok is in your archive.'],
+  ])('leads to a person who is there already, archived: %s (AC-109-17)', async (archived, button, message) => {
+    vi.mocked(partnerApi.listPartners).mockResolvedValue(slice([aPartner({ id: 8, name: 'Dara Sok', archived })], 0, 50));
+    vi.mocked(partnerApi.restorePartner).mockResolvedValue(undefined as never);
+    renderPage(<WhoCanHelpPage section="people" />, { route: '/partners', path: '/partners' });
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add to Who can help' });
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /Their name/ }), ' dara  sok ');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+    expect(await within(dialog).findByText(message)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: button }));
+    await waitFor(() => expect(currentLocation()).toBe('/partners/8'));
+    expect(partnerApi.restorePartner).toHaveBeenCalledTimes(archived ? 1 : 0);
+    expect(partnerApi.createPartner).not.toHaveBeenCalled();
   });
 });
