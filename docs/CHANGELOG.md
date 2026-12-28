@@ -34,6 +34,14 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 - New `GET /api/plan-names`: names and links for pickers and filters (FR-130-08).
 - No new index: the query plans on the test data showed no need (FR-130-09).
 
+**Phase 3: Redis cache**
+
+- Kept for each person: Today, the growth figures, the menu numbers, and the pages of tasks, people and obstacles (FR-130-22 to 24). A repeated Today call runs 7 database queries, down from 37.
+- A saved record clears the cache of the person it belongs to, whoever saves it (FR-130-25).
+- Never kept: the day's mood note, the week's focus sentence, verses and named conflicts, which are read each time, and the coach's alert count. Reviews and gratitude entries are **no longer cached** (FR-130-26).
+- The server logs cache hits, misses, errors, memory and dropped entries every 15 minutes, and warns at the first dropped entry (FR-130-27, D-130-6).
+- Not built: moving the cache stamp into Redis (FR-130-29). It is required only before a second server instance runs.
+
 ---
 
 ## 129.0.0 — Clear a date (built; UAT and Khmer review to do)

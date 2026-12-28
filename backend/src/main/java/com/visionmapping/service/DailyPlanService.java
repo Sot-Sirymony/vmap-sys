@@ -102,6 +102,15 @@ public class DailyPlanService {
                 dreamRepository.countByUser_IdAndArchivedFalseAndStatus(userId, DreamStatus.PAUSED), 0);
     }
 
+    /** V130 (FR-130-26): the private texts of a day's plan, read live for a cached plan. */
+    @Transactional(readOnly = true)
+    public DailyPlanResponse privatePartOf(DailyPlanResponse plan) {
+        Long userId = lookup.userId();
+        return plan.withPrivate(
+                attitudeCheckInRepository.findByUser_IdAndCheckInDate(userId, plan.date()).map(mapper::toResponse).orElse(null),
+                reviewOfWeekBefore(userId, plan.date()).map(Review::getNextWeekFocus).orElse(null));
+    }
+
     /**
      * V81 (FR-81-22, D-81-3), V108 (FR-108-07): the finished weekly review of the
      * week before the date's week. Its top three and its focus show for the week

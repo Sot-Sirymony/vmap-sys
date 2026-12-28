@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Sidebar", description = "Customise sidebar choices and the counts shown beside sidebar links")
 public class NavController {
 
+    private final com.visionmapping.service.CachedViews views;
     private final NavService service;
 
     @Operation(summary = "The user's sidebar choices (FR-77-12)")
@@ -51,6 +52,6 @@ public class NavController {
     @Operation(summary = "Counts for the sidebar's signals (FR-77-13); counts only, no titles")
     @GetMapping("/attention")
     public ResponseEntity<NavAttentionResponse> attention() {
-        return ResponseEntity.ok(service.attention());
+        return ResponseEntity.ok(views.attention().withOpenAlerts(service.openAlerts()));
     }
 }

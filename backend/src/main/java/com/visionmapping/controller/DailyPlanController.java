@@ -31,6 +31,7 @@ import org.springframework.validation.annotation.Validated;
 @Tag(name = "Daily plan", description = "The plan for one day")
 public class DailyPlanController {
 
+    private final com.visionmapping.service.CachedViews views;
     private final DailyPlanService service;
     private final ReminderQuiet visits;
 
@@ -43,7 +44,7 @@ public class DailyPlanController {
         // V87 (FR-87-25): opening Today counts as being here, so reminders do not rest.
         visits.seen();
         // V52 (FR-52-22): tz is the browser's time zone, so "Done today" is the user's own day.
-        DailyPlanResponse plan = service.planFor(date, tz);
+        DailyPlanResponse plan = service.privatePartOf(views.dailyPlan(date, tz));
         return ResponseEntity.ok(compact ? plan.compact(allDone) : plan);
     }
 

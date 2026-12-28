@@ -4,7 +4,6 @@ import static com.visionmapping.service.support.ServiceSupport.findAllForUser;
 import static com.visionmapping.service.support.ServiceSupport.findPageForUser;
 import static com.visionmapping.service.support.ServiceSupport.requireArchived;
 
-import com.visionmapping.config.CacheConfig;
 import com.visionmapping.dto.request.GratitudeEntryRequest;
 import com.visionmapping.dto.response.GratitudeEntryResponse;
 import com.visionmapping.entity.GratitudeEntry;
@@ -19,7 +18,6 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.visionmapping.dto.response.PagedResponse;
@@ -46,7 +44,6 @@ public class GratitudeEntryService {
     private final GratitudeEntryRepository gratitudeEntryRepository;
     private final Clock clock;
 
-    @Cacheable(CacheConfig.GRATITUDE_ENTRY_LIST_CACHE)
     @Transactional(readOnly = true)
     public List<GratitudeEntryResponse> listGratitudeEntries(ArchiveFilter archiveFilter) {
         return findAllForUser(gratitudeEntryRepository, lookup.userId(), archiveFilter).stream()
@@ -75,7 +72,6 @@ public class GratitudeEntryService {
         return mapper.toResponse(gratitudeEntryRepository.save(entity));
     }
 
-    @Cacheable(CacheConfig.GRATITUDE_ENTRY_CACHE)
     @Transactional(readOnly = true)
     public GratitudeEntryResponse getGratitudeEntry(Long id) {
         return mapper.toResponse(entry(id));

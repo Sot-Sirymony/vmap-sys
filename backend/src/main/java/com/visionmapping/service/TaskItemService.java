@@ -94,6 +94,8 @@ public class TaskItemService {
     }
 
     /** V102.1 (FR-102.1-21): without hidden tasks the server leaves them out, so page sizes and totals are right. */
+    // V130 (FR-130-24): kept per person, page, filter and sort.
+    @Cacheable(CacheConfig.TASK_PAGE_CACHE)
     @Transactional(readOnly = true)
     public PagedResponse<TaskItemResponse> pageTasks(ArchiveFilter archiveFilter, boolean includeHidden, Pageable pageable) {
         Pageable sorted = Pageables.whitelist(pageable, TASK_SORTS);

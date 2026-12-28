@@ -188,10 +188,7 @@ public class GrowthSummaryService {
         // V67 (GW-FR-10): the current week's streak is today's; a past week's is its Sunday's.
         boolean currentWeek = !today.isBefore(week) && !today.isAfter(end);
         LocalDate streakDay = currentWeek || today.isBefore(week) ? today : end;
-        List<RelationshipEntry> open = relationshipRepository.findByUser_IdAndArchivedFalse(userId).stream()
-                .filter(entry -> "OPEN".equals(entry.getStatus()))
-                .sorted(Comparator.comparing(RelationshipEntry::getEntryDate).thenComparing(RelationshipEntry::getId))
-                .toList();
+        List<RelationshipEntry> open = openConflicts(userId);
         List<com.visionmapping.entity.CriticismEntry> criticism =
                 criticismRepository.findByUser_IdAndArchivedFalseAndEntryDateBetween(userId, week, end);
         List<ChainFullCheck> chainTakes = data.chainTakes();
@@ -212,11 +209,9 @@ public class GrowthSummaryService {
                 passionCheckRepository.findByUser_IdAndWeekStart(userId, week).map(PassionCheck::getEnergy).orElse(null),
                 stepsWithoutBackup(data.currentSteps()),
                 gapsWithoutSource(userId),
-                verses.stream().sorted(Comparator.comparing(Verse::getVerseDate))
-                        .map(verse -> VerseService.toResponse(verse, proverbs)).toList(),
+                verseViews(verses),
                 data.completeDays().streak(streakDay), currentWeek,
-                open.stream().map(entry -> new OpenConflict(entry.getId(), entry.getPerson(), entry.getEntryDate(),
-                        (int) Math.max(0, ChronoUnit.DAYS.between(entry.getEntryDate(), today)))).toList(),
+                conflictViews(open, today),
                 tasksDone.planned(), tasksDone.done(), tasksDone.percent(), stageHistoryService.between(userId, from, to),
                 chainLines(chainTakes), chainTakes.size(),
                 (int) chainActions.stream().filter(action -> action.getDoneAt() != null).count(), chainActions.size(),
@@ -261,6 +256,39 @@ public class GrowthSummaryService {
     }
 
     /** GS-FR-20, BR-13: gaps with no source, "Source needed". */
+    private List<RelationshipEntry> openConflicts(Long userId) {
+        return relationshipRepository.findByUser_IdAndArchivedFalse(userId).stream()
+                .filter(entry -> "OPEN".equals(entry.getStatus()))
+                .sorted(Comparator.comparing(RelationshipEntry::getEntryDate).thenComparing(RelationshipEntry::getId))
+                .toList();
+    }
+
+    private List<com.visionmapping.dto.response.GrowthResponses.VerseResponse> verseViews(List<Verse> verses) {
+        return verses.stream().sorted(Comparator.comparing(Verse::getVerseDate))
+                .map(verse -> VerseService.toResponse(verse, proverbs)).toList();
+    }
+
+    private static List<OpenConflict> conflictViews(List<RelationshipEntry> open, LocalDate today) {
+        return open.stream().map(entry -> new OpenConflict(entry.getId(), entry.getPerson(), entry.getEntryDate(),
+                (int) Math.max(0, ChronoUnit.DAYS.between(entry.getEntryDate(), today)))).toList();
+    }
+
+    /** V130 (FR-130-26): the private parts of this week's figures, read live for a cached dashboard. */
+    @Transactional(readOnly = true)
+    public GrowthDashboardResponse privatePart(GrowthDashboardResponse dashboard) {
+        WeeklySummaryResponse week = dashboard.thisWeek();
+        if (week.versesSaved() == 0 && week.openConflicts() == 0) {
+            return dashboard;
+        }
+        Long userId = lookup.userId();
+        LocalDate start = week.weekStart();
+        return dashboard.withThisWeek(week.withPrivate(
+                week.versesSaved() == 0 ? List.of() : verseViews(
+                        verseRepository.findByUser_IdAndArchivedFalseAndVerseDateBetween(userId, start, start.plusDays(6))),
+                week.openConflicts() == 0 ? List.of()
+                        : conflictViews(openConflicts(userId), growthClock.today(lookup.currentUser()))));
+    }
+
     private List<NamedItem> gapsWithoutSource(Long userId) {
         return goalGapRepository.findByUser_IdAndArchivedFalse(userId).stream()
                 .filter(GoalGap::sourceNeeded)

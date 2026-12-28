@@ -73,6 +73,8 @@ public class PartnerService {
     static final Set<String> PARTNER_SORTS = Set.of("code", "name", "role", "organization", "supportType", "status", "createdAt", "updatedAt");
 
     /** V33 (D-33-9): one page of partners, in the shared page shape, with the sort checked first. */
+    // V130 (FR-130-24): kept per person, page, filter and sort; a search with typed words is not kept.
+    @Cacheable(cacheNames = CacheConfig.PARTNER_PAGE_CACHE, condition = "#search == null || #search.isBlank()")
     @Transactional(readOnly = true)
     public PagedResponse<PartnerResponse> pagePartners(
             Pageable pageable,

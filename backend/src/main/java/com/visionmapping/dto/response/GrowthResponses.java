@@ -309,6 +309,11 @@ public final class GrowthResponses {
             verses = Copies.list(verses);
             openConflictList = Copies.list(openConflictList);
         }
+
+        /** V130 (FR-130-26): the same week with these verses and named conflicts, or with none for the cache. */
+        public WeeklySummaryResponse withPrivate(List<VerseResponse> saved, List<OpenConflict> conflicts) {
+            return new WeeklySummaryResponse(weekStart, weekEnd, sundayOpen, daysComplete, versesSaved, taskDiligencePercent, stepsPlanned, stepsDone, stepsDonePercent, minutesOnDream, sessionsDone, partnerUpdates, requests, attempts, criticismEntries, characterEntries, openConflicts, openSetbacks, engines, passionEnergy, stepsWithoutBackup, gapsWithoutSource, saved, streak, currentWeek, conflicts, tasksPlanned, tasksDone, tasksDonePercent, stageChanges, chains, chainTakes, chainActionsDone, chainActionsCount, criticismChangesMade);
+        }
     }
 
     public record AreaCount(Long visionAreaId, String name, int count) {
@@ -389,6 +394,10 @@ public final class GrowthResponses {
             mentoring = Copies.list(mentoring);
             dreamConversion = Copies.list(dreamConversion);
             weeks = Copies.list(weeks);
+        }
+
+        public GrowthDashboardResponse withThisWeek(WeeklySummaryResponse week) {
+            return new GrowthDashboardResponse(currentDreamId, currentDreamTitle, launchStage, week, streak, wisdom, mentoring, dreamConversion, profileBand, focusChain, weeks, longestStreak);
         }
     }
 

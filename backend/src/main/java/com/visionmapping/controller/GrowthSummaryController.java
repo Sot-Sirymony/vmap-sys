@@ -36,6 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Growth summaries", description = "Weekly and monthly summaries, launch stage and guided setup")
 public class GrowthSummaryController {
 
+    private final com.visionmapping.service.CachedViews views;
     private final GrowthSummaryService service;
     private final GrowthSettingsService settingsService;
 
@@ -81,7 +82,7 @@ public class GrowthSummaryController {
     @Operation(summary = "Launch stage, this week and the three framework panels")
     @GetMapping("/dashboard")
     public ResponseEntity<GrowthDashboardResponse> dashboard() {
-        return ResponseEntity.ok(service.dashboard());
+        return ResponseEntity.ok(service.privatePart(views.growthDashboard()));
     }
 
     @Operation(summary = "The guided setup checklist, in order")

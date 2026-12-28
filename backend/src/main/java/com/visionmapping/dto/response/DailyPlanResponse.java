@@ -70,6 +70,14 @@ public record DailyPlanResponse(
         comingDays = Copies.list(comingDays);
     }
 
+    /** V130 (FR-130-26): the same plan with these two private texts, or with neither for the cache. */
+    public DailyPlanResponse withPrivate(AttitudeCheckInResponse mood, String focus) {
+        return new DailyPlanResponse(date, items, mood, habits, weeklyReviewDue, lastWeeklyReviewDate,
+                undatedStepCount, streamlineReminders, late, dueToday, doneToday, nextDue, dailyReviewId, groups, load, week,
+                focusPlanned, yesterdayFocus, daysSinceActivity, weekTopItems, focus, dayHours, comingDays,
+                pausedDreamCount, doneTodayMore);
+    }
+
     /**
      * V130 (FR-130-07): each item once. {@code items} repeats what late, dueToday and groups hold, so it is left
      * out; unless all are asked for, doneToday holds the first {@link #DONE_SHOWN} and counts the rest.

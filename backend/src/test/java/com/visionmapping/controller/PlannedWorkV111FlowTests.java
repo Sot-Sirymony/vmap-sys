@@ -36,6 +36,8 @@ import tools.jackson.databind.ObjectMapper;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+// The test changes rows behind the app, which the app itself never does, so nothing is kept (V130).
+@org.springframework.test.context.TestPropertySource(properties = "spring.cache.type=none")
 class PlannedWorkV111FlowTests {
 
     /** The week of Monday 11 January 2027. */
