@@ -5,6 +5,7 @@ import Typography from '@mui/material/Typography';
 import { tr } from '../../i18n/translate';
 import { Button } from '../common/Button';
 import type { AddState } from './reviewList';
+import { scrollToPart } from '../../utils/scroll';
 
 /** V76 (FR-76-49): Add plan with the reason it waits beside it. The page keeps it at the bottom of a phone screen. */
 export function AddPlanBar({ state, error, onAdd }: Readonly<{ state: AddState; error: string; onAdd: () => void }>) {
@@ -12,7 +13,7 @@ export function AddPlanBar({ state, error, onAdd }: Readonly<{ state: AddState; 
   const show = () => {
     const heading = target && document.getElementById(target);
     if (heading) {
-      heading.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+      scrollToPart(heading);
       heading.focus({ preventScroll: true });
     }
   };

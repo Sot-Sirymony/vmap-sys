@@ -31,6 +31,7 @@ import { STUCK_ACTIONS } from '../../utils/terms';
 import { addDaysIso, dayText, lateText, nextMondayIso, whyLine, type DayGroupName } from './todayModel';
 import type { RowError } from './useTodayDay';
 import { ICON_SIZE } from '../../design/sizes';
+import { scrollToPart } from '../../utils/scroll';
 
 export type RowActions = {
   onDone: (item: DailyPlanItem) => void;
@@ -89,8 +90,7 @@ export function TodayRow({
   // V71 (FR-71-06): the task just put on Today comes into view once.
   useEffect(() => {
     if (!highlighted || !rowRef.current) return;
-    const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    rowRef.current.scrollIntoView?.({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    scrollToPart(rowRef.current, 'center');
     rowRef.current.focus({ preventScroll: true });
   }, [highlighted]);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -160,7 +160,7 @@ export function TodayRow({
   };
 
   return (
-    <Box component="li" ref={rowRef} data-testid={`today-row-${item.kind}-${item.id}`} data-highlighted={highlighted || undefined}
+    <Box component="li" ref={rowRef} data-testid={`today-row-${item.kind}-${item.id}`} data-keep-row={`${group ?? ''}:${item.kind}-${item.id}`} data-highlighted={highlighted || undefined}
       tabIndex={highlighted ? -1 : undefined}
       sx={{
         listStyle: 'none', py: 0.5,
@@ -195,7 +195,7 @@ export function TodayRow({
           {!phone && <Typography variant="caption" color="text.secondary" component="div">
             {item.kind === 'STEP' ? tr('Step') : tr('Task')} {item.code}
             {ownerShown ? ` · ${item.owner}` : ''}
-            {item.dreamId ? <> · <Link to={`/dreams/${item.dreamId}`}>{item.dreamTitle}</Link></> : null}
+            {item.dreamId ? <> · <Link className="touch-link" to={`/dreams/${item.dreamId}`}>{item.dreamTitle}</Link></> : null}
           </Typography>}
           {!done && !phone && (
             <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mt: 0.5 }}>
@@ -219,7 +219,7 @@ export function TodayRow({
           )}
           {why && !phone && (
             <Typography variant="caption" component="div" sx={{ mt: 0.5, overflowWrap: 'anywhere' }} data-testid="why-line">
-              <Link to={`/dreams/${item.dreamId}`}>{why}</Link>
+              <Link className="touch-link" to={`/dreams/${item.dreamId}`}>{why}</Link>
             </Typography>
           )}
           {/* V71 (FR-71-14): every blocked row offers the same actions, in any group. */}

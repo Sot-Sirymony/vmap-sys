@@ -67,9 +67,9 @@ export function TaskChecklist({ token, taskId, readOnly = false }: { token: stri
         {items.length > 0 && <span className="checklist-count"> · {tr('{done} of {total} done', { done, total: items.length })}</span>}
       </h2>
       {items.length === 0 && readOnly && <p className="record-empty">{tr('No checklist.')}</p>}
-      <ol className="task-checklist">
+      <ol className="task-checklist" data-keep-list="checklist">
         {items.map((item, index) => (
-          <li key={`${index}-${item.title}`} className={item.done ? 'task-checklist-item task-checklist-item--done' : 'task-checklist-item'}>
+          <li key={`${index}-${item.title}`} data-keep-row={`${index}-${item.title}`} className={item.done ? 'task-checklist-item task-checklist-item--done' : 'task-checklist-item'}>
             <Checkbox
               size="small"
               checked={item.done}
