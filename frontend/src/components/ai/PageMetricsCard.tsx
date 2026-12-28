@@ -1,11 +1,5 @@
 import { useEffect, useState } from 'react';
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import CardHeader from '@mui/material/CardHeader';
-import MenuItem from '@mui/material/MenuItem';
-import Select from '@mui/material/Select';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -14,8 +8,8 @@ import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { getPageMetrics } from '../../api/aiPageApi';
 import { tr } from '../../i18n/translate';
-import type { PageMetrics } from '../../types/vision';
-import { Loading } from '../common/Loading';
+import type { PageBaselines, PageMetrics } from '../../types/vision';
+import { ReportCard, TableFrame } from './ReportCard';
 
 /** AH-FR-55: plain names for the V15 features. */
 const FEATURE_LABELS: Record<string, string> = {
@@ -44,14 +38,17 @@ const FEATURE_LABELS: Record<string, string> = {
 const percent = (value?: number | null) => (value === null || value === undefined ? '–' : `${Math.round(value * 100)}%`);
 const dollars = (value: number) => `$${Number(value).toFixed(4)}`;
 
+function hasBaselines(baselines: PageBaselines) {
+  return baselines.moduleCompletions + baselines.openObstacles + baselines.draftMessages + baselines.sentMessages + baselines.followUpsOverdue > 0;
+}
+
 /**
  * V15 (AH-FR-56): the page assistant and helpers on the Modules, Assessment,
  * Obstacles, Communication and Work Style pages: requests, cost, rating and
  * how many cards were applied, edited or dismissed, per feature. Below, the
  * Phase 1 baselines for AHBO-01, AHBO-03 and AHBO-04. Counts only.
  */
-export function PageMetricsCard({ token }: Readonly<{ token: string }>) {
-  const [days, setDays] = useState(30);
+export function PageMetricsCard({ token, days = 30 }: Readonly<{ token: string; days?: number }>) {
   const [metrics, setMetrics] = useState<PageMetrics | null>(null);
   const [error, setError] = useState('');
 
@@ -66,28 +63,19 @@ export function PageMetricsCard({ token }: Readonly<{ token: string }>) {
   const baselines = metrics?.baselines;
 
   return (
-    <Card>
-      <CardHeader
-        title={tr('Page assistant quality')}
-        subheader={tr('AI help on the Modules, Assessment, Obstacles, Communication and Work Style pages.')}
-        action={
-          <Select size="small" value={days} onChange={(event) => setDays(Number(event.target.value))}
-            SelectDisplayProps={{ 'aria-label': tr('Period') }}>
-            <MenuItem value={7}>{tr('Last 7 days')}</MenuItem>
-            <MenuItem value={30}>{tr('Last 30 days')}</MenuItem>
-            <MenuItem value={90}>{tr('Last 90 days')}</MenuItem>
-          </Select>
-        }
-      />
-      <CardContent>
-        {error && <Alert severity="error">{error}</Alert>}
-        {!metrics && !error && <Loading />}
+    <ReportCard
+      title={tr('Page assistant quality')}
+      subheader={tr('AI help on the Modules, Assessment, Obstacles, Communication and Work Style pages.')}
+      error={error}
+      loading={!metrics}
+      empty={metrics && metrics.features.length === 0 && !hasBaselines(metrics.baselines) ? tr('No page assistant requests in this period.') : null}
+    >
         {metrics && metrics.features.length === 0 && (
           <Typography variant="body2" color="text.secondary">{tr('No page assistant requests in this period.')}</Typography>
         )}
         {metrics && metrics.features.length > 0 && (
-          <Box sx={{ overflowX: 'auto' }}>
-            <Table size="small">
+          <TableFrame label={tr('Page assistant quality')}>
+            <Table size="small" aria-label={tr('Page assistant quality')}>
               <TableHead>
                 <TableRow>
                   <TableCell>{tr('Feature')}</TableCell>
@@ -119,7 +107,7 @@ export function PageMetricsCard({ token }: Readonly<{ token: string }>) {
                 ))}
               </TableBody>
             </Table>
-          </Box>
+          </TableFrame>
         )}
         {baselines && (
           <Box component="section" aria-label={tr('Baselines')} sx={{ mt: 2 }}>
@@ -149,7 +137,6 @@ export function PageMetricsCard({ token }: Readonly<{ token: string }>) {
             </Box>
           </Box>
         )}
-      </CardContent>
-    </Card>
+    </ReportCard>
   );
 }

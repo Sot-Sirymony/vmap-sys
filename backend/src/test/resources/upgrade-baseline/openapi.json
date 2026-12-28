@@ -36815,6 +36815,102 @@
         }
       }
     },
+    "/api/v1/admin/modules/{number}/content/{language}/restore" : {
+      "post" : {
+        "tags" : [ "Admin: modules" ],
+        "summary" : "Bring back a module's text from before the last change, in one language",
+        "operationId" : "bringBackText",
+        "parameters" : [ {
+          "name" : "number",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "exclusiveMinimum" : 0
+          }
+        }, {
+          "name" : "language",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ModuleRestoreRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ModuleContentResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/connector/pilot-users" : {
       "post" : {
         "tags" : [ "Claude connector settings" ],
@@ -64428,6 +64524,11 @@
             "additionalProperties" : {
               "type" : "string"
             }
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 0
           }
         },
         "required" : [ "exerciseInstructions", "guidance", "summary", "title" ]
@@ -64466,6 +64567,43 @@
             "items" : {
               "$ref" : "#/components/schemas/Field"
             }
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "previous" : {
+            "$ref" : "#/components/schemas/PreviousText"
+          }
+        }
+      },
+      "PreviousText" : {
+        "type" : "object",
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          },
+          "summary" : {
+            "type" : "string"
+          },
+          "guidance" : {
+            "type" : "string"
+          },
+          "exerciseInstructions" : {
+            "type" : "string"
+          },
+          "fields" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Field"
+            }
+          },
+          "replacedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "replacedBy" : {
+            "type" : "string"
           }
         }
       },
@@ -72443,6 +72581,17 @@
             "type" : "string"
           }
         }
+      },
+      "ModuleRestoreRequest" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : "integer",
+            "format" : "int32",
+            "exclusiveMinimum" : 0
+          }
+        },
+        "required" : [ "version" ]
       },
       "ConnectorPilotUserRequest" : {
         "type" : "object",

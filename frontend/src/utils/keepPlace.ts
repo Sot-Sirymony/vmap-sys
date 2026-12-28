@@ -88,8 +88,7 @@ export function keepPlaces(): () => void {
   let gone: Gone | null = null;
   let fromMessage = false;
   let timer: number | undefined;
-  /** The focus is on its way from one control to another; for that moment it is nowhere. */
-  let moving = false;
+  let movingOn: number | undefined;
 
   const forget = () => {
     onPage = null;
@@ -163,8 +162,7 @@ export function keepPlaces(): () => void {
   }
 
   function settle(late = false) {
-    // Leaving a control can change the page, such as a hint that closes. Putting the focus back then would lose the Tab press.
-    if (moving) return;
+    if (movingOn !== undefined) return;
     comeBack();
     if (!nowhere()) return;
     const place = current();
@@ -187,17 +185,26 @@ export function keepPlaces(): () => void {
     }
   }
 
+  function arrived() {
+    window.clearTimeout(movingOn);
+    movingOn = undefined;
+  }
+
+  /**
+   * Tab moves the focus to another control. Chrome has it nowhere in between, and a button that loses its press
+   * effect then changes the page: without this, the focus would be pulled back and Tab be needed twice.
+   */
   function onBlur(event: FocusEvent) {
     if (!event.relatedTarget) return;
-    moving = true;
-    window.setTimeout(() => {
-      moving = false;
+    arrived();
+    movingOn = window.setTimeout(() => {
+      movingOn = undefined;
       settle();
     });
   }
 
   function onFocusIn(event: FocusEvent) {
-    moving = false;
+    arrived();
     const element = event.target as HTMLElement;
     fromMessage = Boolean(element.closest('.toast-stack'));
     const place = placeOf(element);
@@ -230,6 +237,7 @@ export function keepPlaces(): () => void {
   return () => {
     observer.disconnect();
     window.clearTimeout(timer);
+    arrived();
     document.removeEventListener('blur', onBlur, true);
     document.removeEventListener('focusin', onFocusIn);
     document.removeEventListener('pointerdown', onPointerDown, true);

@@ -79,7 +79,7 @@ D-117-6. Browser only: no migration, no change in the API, no new library.
 ## 118.0.0 — Staying informed (built; Khmer review and UAT to do)
 
 Implements [BRD 118](BRD%20Sprint%202/BRD_VMS_v118.md) phases 2 to 4, with the recommended choice (A) for each of D-118-1 to
-D-118-6. Migrations `V192` (saved requests) and `V193` (what became of a reminder, pause, stopped devices). No new library.
+D-118-6. Migrations `V193` (saved requests) and `V194` (what became of a reminder, pause, stopped devices). No new library.
 
 **Phase 2, clear words:**
 
@@ -106,8 +106,6 @@ D-118-6. Migrations `V192` (saved requests) and `V193` (what became of a reminde
 - Today says once a week at most that the reminders do not arrive.
 - **Fewer or no reminders** in a message offers **only this kind**, **pause for a week** and **turn off all**, each with Undo.
 - The evening message is not sent when the day is closed or the reflection is answered. It opens **Close the day**.
-- Fixed on the way: after V116 and V117 came together, one press of Tab could be lost when leaving the help icon of an
-  obstacle, because the focus was put back while it was still moving (`keepPlace.ts`).
 
 ## 109.0.0 — People and resources who can help: the patch (built; Khmer review and UAT to do)
 
@@ -119,6 +117,26 @@ Implements WP1 of [BRD 109.0.0](BRD%20Sprint%202/BRD_VMS_v109.md), FR-109-01 to 
   organizations are not lost, they are under People. A category without resources says so and leads to those people.
 - Filter choices that could never match (the kinds Person and Organization, and Partner) are gone from Resources.
 - **People** can be filtered by **Helps with**.
+
+## 119.0.0 — Admin settings that save clearly (built; Khmer review and UAT to do)
+
+Implements [BRD 119](BRD%20Sprint%202/BRD_VMS_v119.md) phases 2 to 4, with the recommended choice A for each of
+D-119-1 to D-119-6. Migration `V192`. Only the pages where an admin changes VMS for everybody are touched.
+
+- **Nothing typed is lost without a word.** AI settings, Security access, Interface text, Module content and the role windows
+  ask before a link, the menu, search, Back, or closing the tab. The question never shows a key. The saved report uses the
+  same question instead of the browser's own.
+- **One way to save.** Each group says **Saves at once** or **Waits for Save**. AI settings and Security access have one bar
+  of unsaved changes, always in view. The Security access window lists the changes by section and says which part was
+  saved. The Claude connector's choice waits for that window too.
+- **AI settings** has the tabs **Settings** and **Reports**. The first line says whether AI is on and what it cost.
+- **Interface text** is one line for each text, one open at a time, with **Changed** and **No Khmer yet**, a check of the
+  placeholders while typing, and **Undo**.
+- **Module content**: text and language always belong together. A new order is a draft until **Save order**. The text from
+  before the last save can be brought back, and a save on top of someone else's change is refused.
+
+Not done by the build: the try-out with an admin and a Khmer editor (FR-119-34), and the safeguarding lead's word on the
+place of the help lines (FR-119-21).
 
 ## 106.0.0 — Getting help from other people (built; Khmer review and UAT to do)
 

@@ -35,6 +35,31 @@ const button = (name: string) => screen.getByRole('button', { name });
 const bringBack = () => act(() => button('Bring back').click());
 
 describe('keepPlaces', () => {
+  it('leaves the focus alone while it is on its way to another control, as with Tab in Chrome', async () => {
+    render(<List />);
+    const from = button('Remove One');
+    from.focus();
+    // Chrome: the focus is nowhere until it arrives, and the button changes the page in between.
+    from.blur();
+    from.dispatchEvent(new FocusEvent('blur', { relatedTarget: button('Save One') }));
+    from.append(document.createElement('span'));
+    await Promise.resolve();
+    expect(document.body).toHaveFocus();
+    button('Save One').focus();
+    from.append(document.createElement('span'));
+    await Promise.resolve();
+    expect(button('Save One')).toHaveFocus();
+  });
+
+  it('still keeps the place when the focus never arrives', async () => {
+    render(<List />);
+    const from = button('Remove One');
+    from.focus();
+    from.blur();
+    from.dispatchEvent(new FocusEvent('blur', { relatedTarget: button('Save One') }));
+    await waitFor(() => expect(from).toHaveFocus());
+  });
+
   it('goes to the same button of the next row (FR-116-07)', async () => {
     render(<List />);
     await remove('One');

@@ -2567,3 +2567,18 @@ number. Numbers belong to one person and are forgotten after 24 hours.
 | `POST /api/reminders/devices` | Optional `replaces`: the id of the earlier entry of this browser |
 | `POST /api/public/reminder-links/{token}?choice=` | For "Fewer or no reminders": `KIND`, `PAUSE` or `ALL` (default). The answer has `kind`, `choice` and `pausedUntil`. `/undo` takes it back for 10 minutes |
 | `GET /api/admin/growth-metrics` | Each reminder week has `less` and `paused` |
+
+## Module content: version and the text from before (V119)
+
+`GET /api/v1/admin/modules?language=` and `PUT /api/v1/admin/modules/{number}/content/{language}` also answer:
+
+| Field | Meaning |
+|---|---|
+| `version` | The version of the text in this language; `0` while the language has no text of its own |
+| `previous` | The text from before the last save: `title`, `summary`, `guidance`, `exerciseInstructions`, `fields`, `replacedAt`, `replacedBy`. `null` when there is none |
+
+- `PUT` takes an optional `version`. When the text was changed by someone else since that version, the answer is `409` and
+  nothing is saved. Without it, the save works as before.
+- `POST /api/v1/admin/modules/{number}/content/{language}/restore` with `{ "version": 3 }` swaps the text with the one from
+  before. It needs **Manage module content**, answers the module, and is written to the security log as a content change.
+  `400` when there is no earlier text, `409` when the version is not the newest.
