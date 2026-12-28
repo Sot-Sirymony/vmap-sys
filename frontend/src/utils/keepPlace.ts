@@ -88,6 +88,8 @@ export function keepPlaces(): () => void {
   let gone: Gone | null = null;
   let fromMessage = false;
   let timer: number | undefined;
+  /** The focus is on its way from one control to another; for that moment it is nowhere. */
+  let moving = false;
 
   const forget = () => {
     onPage = null;
@@ -161,6 +163,8 @@ export function keepPlaces(): () => void {
   }
 
   function settle(late = false) {
+    // Leaving a control can change the page, such as a hint that closes. Putting the focus back then would lose the Tab press.
+    if (moving) return;
     comeBack();
     if (!nowhere()) return;
     const place = current();
@@ -183,7 +187,17 @@ export function keepPlaces(): () => void {
     }
   }
 
+  function onBlur(event: FocusEvent) {
+    if (!event.relatedTarget) return;
+    moving = true;
+    window.setTimeout(() => {
+      moving = false;
+      settle();
+    });
+  }
+
   function onFocusIn(event: FocusEvent) {
+    moving = false;
     const element = event.target as HTMLElement;
     fromMessage = Boolean(element.closest('.toast-stack'));
     const place = placeOf(element);
@@ -210,11 +224,13 @@ export function keepPlaces(): () => void {
 
   const observer = new MutationObserver(() => settle());
   observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+  document.addEventListener('blur', onBlur, true);
   document.addEventListener('focusin', onFocusIn);
   document.addEventListener('pointerdown', onPointerDown, true);
   return () => {
     observer.disconnect();
     window.clearTimeout(timer);
+    document.removeEventListener('blur', onBlur, true);
     document.removeEventListener('focusin', onFocusIn);
     document.removeEventListener('pointerdown', onPointerDown, true);
   };

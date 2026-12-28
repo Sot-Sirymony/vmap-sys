@@ -100,6 +100,8 @@ D-118-6. Migrations `V192` (saved requests) and `V193` (what became of a reminde
 - Today says once a week at most that the reminders do not arrive.
 - **Fewer or no reminders** in a message offers **only this kind**, **pause for a week** and **turn off all**, each with Undo.
 - The evening message is not sent when the day is closed or the reflection is answered. It opens **Close the day**.
+- Fixed on the way: after V116 and V117 came together, one press of Tab could be lost when leaving the help icon of an
+  obstacle, because the focus was put back while it was still moving (`keepPlace.ts`).
 
 ## 109.0.0 — People and resources who can help: the patch (built; Khmer review and UAT to do)
 
