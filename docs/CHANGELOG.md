@@ -32,6 +32,9 @@ Finishes BRD 69 (in git history at commit `7176da6`). Most of the server side wa
 - Differences from the BRD's words: screens say **barrier** where it says chain (as V107), and an empty dream reads "has no steps yet" rather than "every step is done".
 
 ---
+## Unreleased — BRD 112, paused dreams and the "come back" reminder
+
+- The reminder sent after quiet days no longer names a step or a task of a paused dream (FR-112-30).
 
 ## 109.3.0 — People and resources who can help: one set of words and stages (built; Khmer review and UAT to do)
 

@@ -106,9 +106,13 @@ public interface TaskItemRepository extends JpaRepository<TaskItem, Long>, Coded
     /** V87 (NFR-87-10): a reminder's link reaches only its own person's record. */
     java.util.Optional<TaskItem> findByIdAndUser_Id(Long id, Long userId);
 
-    /** V87 (FR-87-26): the shortest open task first; one without an estimate comes after those with one. */
+    /**
+     * V87 (FR-87-26): the shortest open task first; one without an estimate comes after those with one.
+     * V112 (FR-112-30): not one under a paused dream.
+     */
     @Query("""
-            select i from TaskItem i where i.user.id = :userId and i.archived = false and i.status not in :excluded and
+            select i from TaskItem i where i.user.id = :userId and i.archived = false and i.status not in :excluded
+              and i.step.goal.dream.status <> com.visionmapping.entity.enums.DreamStatus.PAUSED and
             """ + InView.OWN_TASK_I + """
 
             order by i.estimatedHours asc nulls last, i.dueDate asc, i.id asc

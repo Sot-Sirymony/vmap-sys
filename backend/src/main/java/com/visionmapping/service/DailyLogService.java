@@ -250,7 +250,8 @@ public class DailyLogService {
     @Nullable
     public StepRef nextDreamStepFor(Long userId, LocalDate date) {
         Dream current = dreamRepository.findFirstByUser_IdAndCurrentTrueAndArchivedFalse(userId).orElse(null);
-        if (current == null) {
+        // V112 (FR-112-30): a paused dream rests, so no reminder names its steps.
+        if (current == null || current.isResting()) {
             return null;
         }
         VisionStep step = pick(userId, current, date).step();

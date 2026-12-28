@@ -64,6 +64,15 @@ class ReminderQuietV87FlowTests extends ReminderFlowSupport {
         assertThat(sentAt(email, on(3, 9)).text()).contains("A good one to start with: A step.").doesNotContain("Call the bank");
     }
 
+    /** V112 (FR-112-30): neither the next step nor the shortest task of a paused dream is named. */
+    @Test
+    void aPausedDreamIsNotNamed() throws Exception {
+        task(step(TODAY.minusDays(1)), "Call the bank", TODAY.minusDays(1), "HIGH");
+        remindersOn(token, Map.of("enabled", true));
+        jdbc.update("update dreams set status = 'PAUSED' where user_id = ?", userId(email));
+        assertThat(sentAt(email, on(3, 9)).text()).doesNotContain("A step", "Call the bank", "A good one to start with");
+    }
+
     /** AC-87-11: opening Today ends the spell, and the reminders are back the day after. */
     @Test
     void reminderStartAgainTheDayAfterAVisit() throws Exception {
