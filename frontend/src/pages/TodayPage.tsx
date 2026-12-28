@@ -421,6 +421,14 @@ export function TodayPage() {
   // FR-55-06: the invitation, on the first visit of a day, until a Focus is saved or Not today.
   const invite = plan && !plan.focusPlanned && focusTotal === 0 && !inviteHidden && inMotion > 0;
 
+  /**
+   * V69 (DC-FR-05, D-69-5): the dream's next step comes first, above the day's lists; hiding the wisdom tools keeps
+   * it. On a phone it follows Focus, which stays on the first screen (V86, AC-86-05).
+   */
+  const dreamStep = !isNew && token
+    ? <Box sx={{ mt: isPhone ? 1 : 0 }}><NextDreamStepCard token={token} reloadOn={plan} onChanged={() => void day.load()} /></Box>
+    : null;
+
   const openDay = panel && typeof panel === 'object' ? panel.day : null;
   const reminders = plan && token ? (
     <>
@@ -486,8 +494,7 @@ export function TodayPage() {
             </Box>
           </Box>}
 
-          {/* V69 (DC-FR-05, D-69-5): the dream's step comes first, above the day's lists; hiding the wisdom tools keeps it. */}
-          {!isNew && <NextDreamStepCard token={token} reloadOn={plan} onChanged={() => void day.load()} />}
+          {!isPhone && dreamStep}
 
           {banner ? <Box className="today-pair-frame"><Box className="today-pair">{reminders}</Box></Box> : !isPhone && reminders}
 
@@ -521,6 +528,7 @@ export function TodayPage() {
               {nothingDue ? (
                 <Box sx={{ mt: 1 }} data-testid="today-empty">
                   <EmptyState>{isNew ? tr('Your tasks for the day show here once you have a plan.') : tr('Nothing is due today.')}</EmptyState>
+                  {isPhone && dreamStep}
                   {isPhone && !banner && reminderFold}
                   {plan.nextDue ? (
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', mt: 1 }}>
@@ -560,6 +568,7 @@ export function TodayPage() {
                   {focusTotal > 0 && groups.focus.length === 0 && day.focusDone === focusTotal && (
                     <Alert severity="success" sx={{ mt: 1 }} role="status">{tr('Focus done. Anything else is a bonus.')}</Alert>
                   )}
+                  {isPhone && dreamStep}
                   {isPhone && !banner && reminderFold}
                   <DayGroup id="today-stuck" title={tr('Stuck')} count={groups.stuck.length}>
                     {renderRows(groups.stuck, 'stuck')}
