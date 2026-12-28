@@ -45,7 +45,7 @@ public class ReminderLinkService {
     }
 
     /** choice counts only for "Fewer or no reminders" (V118); a link from before V118 is pressed without one and turns off all. */
-    public ReminderLinkResponse press(String token, ReminderChoice choice, String clientIp) {
+    public ReminderLinkResponse press(String token, ReminderChoice choice, String clientIp, boolean nextMonday) {
         ReminderLink link = find(token, clientIp).orElse(null);
         if (link == null) {
             return unknown();
@@ -55,14 +55,15 @@ public class ReminderLinkService {
             return look.answer();
         }
         try {
-            if (!actions.press(link.getId(), choice)) {
+            if (!actions.press(link.getId(), choice, nextMonday)) {
                 return ReminderLinkResponse.of(State.USED, language(link));
             }
         } catch (BusinessRuleException refused) {
             return answer(link, look.target(), State.REFUSED, refused.getMessage(), false);
         }
         boolean past = link.getAction() == ReminderAction.MOVE && look.target() != null && look.target().stepDay() != null
-                && LocalDate.now(clock.withZone(ReminderLinkActions.zone(link.getUser()))).plusDays(1).isAfter(look.target().stepDay());
+                && ReminderLinkActions.movedTo(LocalDate.now(clock.withZone(ReminderLinkActions.zone(link.getUser()))), nextMonday)
+                        .isAfter(look.target().stepDay());
         // Read again: the press noted what was chosen.
         return answer(links.findByHash(link.getTokenHash()).orElseThrow(), look.target(), State.DONE, null, past);
     }
@@ -85,7 +86,7 @@ public class ReminderLinkService {
     /** FR-87-10 and RFC 8058: the mail program's own unsubscribe button. Pressing it twice is fine. */
     public void unsubscribe(String token, String clientIp) {
         find(token, clientIp).filter(link -> link.getAction() == ReminderAction.TURN_OFF && look(link).answer().state() == State.READY)
-                .ifPresent(link -> actions.press(link.getId(), ReminderChoice.ALL));
+                .ifPresent(link -> actions.press(link.getId(), ReminderChoice.ALL, false));
     }
 
     /** Where a person who opens the unsubscribe address in a browser goes: the page with the button. */

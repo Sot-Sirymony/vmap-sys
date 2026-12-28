@@ -23,10 +23,12 @@ import com.visionmapping.service.VisionStepService;
 import com.visionmapping.service.support.ProgressOverride;
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -100,7 +102,7 @@ class ReminderLinkActions {
 
     /** False when someone else's press was first. */
     @Transactional
-    public boolean press(Long linkId, ReminderChoice choice) {
+    public boolean press(Long linkId, ReminderChoice choice, boolean nextMonday) {
         if (links.use(linkId, Instant.now(clock)) == 0) {
             return false;
         }
@@ -111,7 +113,7 @@ class ReminderLinkActions {
             counts.chose(link.getUser(), link.getChannel(), counted(choice));
             return true;
         }
-        String before = ActingAs.user(link.getUser(), () -> change(link).saved());
+        String before = ActingAs.user(link.getUser(), () -> change(link, nextMonday).saved());
         counts.used(link.getUser(), link.getChannel());
         // Read again: saving the Focus clears what this transaction had loaded, and the link with it.
         links.findById(linkId).orElseThrow().setBeforeState(before);
@@ -195,29 +197,29 @@ class ReminderLinkActions {
         return day.isEmpty() ? null : LocalDate.parse(day);
     }
 
-    private Before change(ReminderLink link) {
+    private Before change(ReminderLink link, boolean nextMonday) {
         boolean move = link.getAction() == ReminderAction.MOVE;
         LocalDate today = LocalDate.now(clock.withZone(zone(link.getUser())));
-        // BR-87-4: the day after the press, not after the email.
-        LocalDate tomorrow = today.plusDays(1);
+        // BR-87-4: the day after the press, not after the email. V112 (FR-112-34): or the Monday after it.
+        LocalDate to = movedTo(today, nextMonday);
         List<ItemRef> focus = move ? focus(link.getUser(), today) : List.of();
         int position = positionOf(link, focus);
         Before before;
         if (Kind.TASK.name().equals(link.getItemKind())) {
             TaskItem task = task(link).orElseThrow();
-            before = new Before(task.getStatus(), task.getProgressPercent(), task.getDueDate(), move ? tomorrow : null,
+            before = new Before(task.getStatus(), task.getProgressPercent(), task.getDueDate(), move ? to : null,
                     position < 0 ? null : today, position);
             if (move) {
-                taskService.updateTask(task.getId(), request(task, tomorrow, task.getStatus(), task.getProgressPercent()));
+                taskService.updateTask(task.getId(), request(task, to, task.getStatus(), task.getProgressPercent()));
             } else {
                 taskService.updateTaskStatus(task.getId(), WorkStatus.COMPLETED);
             }
         } else {
             VisionStep step = step(link).orElseThrow();
-            before = new Before(step.getStatus(), step.getProgressPercent(), step.getTargetDate(), move ? tomorrow : null,
+            before = new Before(step.getStatus(), step.getProgressPercent(), step.getTargetDate(), move ? to : null,
                     position < 0 ? null : today, position);
             if (move) {
-                stepService.updateStep(step.getId(), request(step, tomorrow));
+                stepService.updateStep(step.getId(), request(step, to));
             } else {
                 stepService.updateStepStatus(step.getId(), WorkStatus.COMPLETED, ProgressOverride.NONE);
             }
@@ -227,6 +229,11 @@ class ReminderLinkActions {
             dailyPlan.saveFocus(today, focus.stream().filter(item -> !same(link, item)).toList());
         }
         return before;
+    }
+
+    /** Where a Move link puts an item when it is pressed on this day. */
+    static LocalDate movedTo(LocalDate today, boolean nextMonday) {
+        return nextMonday ? today.with(TemporalAdjusters.next(DayOfWeek.MONDAY)) : today.plusDays(1);
     }
 
     private boolean putBack(ReminderLink link, Before before) {

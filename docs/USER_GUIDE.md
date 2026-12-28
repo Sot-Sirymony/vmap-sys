@@ -2015,6 +2015,15 @@ Finished items keep their dates. Tick **Only what is late** to leave the rest wh
 In **Catch up**, late items are listed by goal first. **Move them together** opens this window for that goal,
 **One by one** goes through its items, and **Skip** leaves them for later.
 
+## Items with no date and paused dreams (V112)
+
+**Items with no date** (the line on Today, or the Timeline) lists dreams, goals and steps without a date. Each line may
+hold a suggested date with its reason. Nothing is saved until you press **Save** or **Save all**; both can be undone.
+**Not now** hides a line for 30 days on this device.
+
+A **paused** dream rests: its steps and tasks are not on Today, not in reminders and not called late. When you make it
+active again, you are offered once to move its open dates later.
+
 ## Reminders (V87)
 
 The **Reminders** card is in **Account**. It has three parts.

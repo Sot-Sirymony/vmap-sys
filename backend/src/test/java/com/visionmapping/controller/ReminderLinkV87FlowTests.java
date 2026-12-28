@@ -69,6 +69,18 @@ class ReminderLinkV87FlowTests extends ReminderFlowSupport {
         assertThat(focusCount()).isEqualTo(1);
     }
 
+    /** V112 (FR-112-34, AC-112-17): the same link also moves to next Monday, and Undo works. */
+    @Test
+    void movesToNextMondayAndCanBeUndone() throws Exception {
+        long task = task(step(TODAY.plusDays(30)), "Late work", TODAY.minusDays(2), "HIGH");
+        String link = link(mail(), "Move to tomorrow");
+
+        assertThat(read(post(LINKS + link + "?nextMonday=true")).get("state").asString()).isEqualTo("DONE");
+        assertThat(due(task)).isEqualTo(TODAY.with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY)).toString());
+        assertThat(undo(link).get("state").asString()).isEqualTo("UNDONE");
+        assertThat(due(task)).isEqualTo(TODAY.minusDays(2).toString());
+    }
+
     /** FR-87-11: a step without tasks can be done and moved; one with tasks has Open only. */
     @Test
     void aStepWithTasksHasOnlyOpen() throws Exception {

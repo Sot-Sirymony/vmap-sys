@@ -73,7 +73,7 @@ export const PAGE_WORDS: Record<string, SearchWords> = {
 
 /** FR-117-09: pages that are in no menu. `name` is the name of the page in config/pageNames.ts. */
 export const OTHER_PAGES: ({ to: string; name: string; permission?: Permission } & SearchWords)[] = [
-  { to: '/steps/undated', name: 'Steps with no date', km: 'ជំហានគ្មានកាលបរិច្ឆេទ', en: 'undated, missing dates', kh: 'គ្មានថ្ងៃ, ខ្វះកាលបរិច្ឆេទ' },
+  { to: '/steps/undated', name: 'Items with no date', km: 'ធាតុដែលគ្មានកាលបរិច្ឆេទ', en: 'undated, missing dates, steps with no date', kh: 'គ្មានថ្ងៃ, ខ្វះកាលបរិច្ឆេទ' },
   { to: '/reviews/history', name: 'Past reviews', km: 'ការពិនិត្យមុនៗ', en: 'earlier reviews, old reviews, history', kh: 'ការពិនិត្យចាស់ៗ, ប្រវត្តិ' },
   { to: '/connect/claude', name: 'Use VMS in Claude', km: 'ប្រើ VMS ក្នុង Claude', en: 'connector, ai, connect claude', kh: 'ឧបករណ៍ភ្ជាប់, ភ្ជាប់ Claude' },
   { to: '/settings/module-content', name: 'Module content', permission: 'MANAGE_MODULE_CONTENT', km: 'ខ្លឹមសារមេរៀន', en: 'edit lessons, edit modules', kh: 'កែមេរៀន, អត្ថបទមេរៀន' },

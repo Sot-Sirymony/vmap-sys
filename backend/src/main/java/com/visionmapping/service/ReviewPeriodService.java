@@ -127,7 +127,7 @@ public class ReviewPeriodService {
 
     private List<ReviewPeriodItem> overdue(Long userId, LocalDate today) {
         return inView(tasks.findByUser_IdAndArchivedFalseAndDueDateBeforeAndStatusNotOrderByDueDateAscIdAsc(userId, today, WorkStatus.COMPLETED))
-                .stream().map(task -> item(task, null, null)).toList();
+                .stream().filter(task -> !task.isResting()).map(task -> item(task, null, null)).toList();
     }
 
     /** FR-81-19: important gaps with no way to cover them, then open obstacles with no helper. */

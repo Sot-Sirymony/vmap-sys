@@ -72,16 +72,16 @@ public class CoachRiskSignals {
 
         long slipping = steps.stream()
                 .filter(step -> step.getStatus() != WorkStatus.COMPLETED && step.getOverdueReschedules() >= 1
-                        && step.getTargetDate() != null && step.getTargetDate().isBefore(today))
+                        && step.getTargetDate() != null && step.getTargetDate().isBefore(today) && !step.isResting())
                 .count();
         if (slipping > 0) {
             reasons.add(new Signal("SLIPPING", "%s overdue again after being given a new date.".formatted(Plurals.count(slipping, "step", "steps"))));
         }
 
         long overdue = tasks.stream().filter(task -> task.getStatus() != WorkStatus.COMPLETED
-                && task.getDueDate() != null && task.getDueDate().isBefore(today)).count()
+                && task.getDueDate() != null && task.getDueDate().isBefore(today) && !task.isResting()).count()
                 + steps.stream().filter(step -> step.getStatus() != WorkStatus.COMPLETED
-                && step.getTargetDate() != null && step.getTargetDate().isBefore(today)).count();
+                && step.getTargetDate() != null && step.getTargetDate().isBefore(today) && !step.isResting()).count();
         if (overdue >= OVERDUE_PILE) {
             reasons.add(new Signal("OVERDUE", "%d items overdue.".formatted(overdue)));
         }

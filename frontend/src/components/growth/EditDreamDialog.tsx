@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { announceResume } from '../move/resumeOffer';
+import { useEffect, useState, useRef } from 'react';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -6,6 +7,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import { listDreams, updateDream } from '../../api/dreamApi';
+import type { Dream } from '../../types/vision';
 import { useFormDraft } from '../../hooks/useFormDraft';
 import { useI18n } from '../../i18n/I18nContext';
 import type { DreamRequest } from '../../types/vision';
@@ -19,6 +21,7 @@ import { Loading } from '../common/Loading';
  * as they are. Also opened by a monthly review's Revise (V81 D-81-4).
  */
 export function EditDreamDialog({ token, dreamId, onClose, onSaved }: { token: string; dreamId: number; onClose: () => void; onSaved: () => Promise<void> }) {
+  const loaded = useRef<Dream | undefined>(undefined);
   const { t } = useI18n();
   const [request, setRequest] = useState<DreamRequest | null>(null);
   const [error, setError] = useState('');
@@ -30,6 +33,7 @@ export function EditDreamDialog({ token, dreamId, onClose, onSaved }: { token: s
       .then((dreams) => {
         const dream = dreams.find((item) => item.id === dreamId);
         if (!live) return;
+        loaded.current = dream;
         if (dream) setRequest({ ...(dream as unknown as DreamRequest) });
         else setError(t('This dream is no longer available.'));
       })
@@ -56,7 +60,7 @@ export function EditDreamDialog({ token, dreamId, onClose, onSaved }: { token: s
     setError('');
     const forgetDraft = draft.saving();
     try {
-      await updateDream(token, dreamId, request);
+      announceResume(loaded.current, await updateDream(token, dreamId, request));
       forgetDraft();
       await onSaved();
     } catch (failure) {

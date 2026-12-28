@@ -460,7 +460,7 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "reminderDeviceApi.getReminderExample(token) -> GET /reminders/example [auth]",
   "reminderDeviceApi.removeReminderDevice(token, id) -> DELETE /reminders/devices/11 [auth]",
   "reminderLinkApi.getReminderLink(linkToken) -> GET /public/reminder-links/linkToken-value",
-  "reminderLinkApi.pressReminderLink(linkToken, choice) -> POST /public/reminder-links/linkToken-value?choice=text",
+  "reminderLinkApi.pressReminderLink(linkToken, choice, nextMonday) -> POST /public/reminder-links/linkToken-value?choice=text",
   "reminderLinkApi.undoReminderLink(linkToken) -> POST /public/reminder-links/linkToken-value/undo",
   "reportApi.downloadManagementReport(token, filter, format, language, deck) -> GET /reports/management.text?language=km [auth]",
   "reportApi.fetchReportFile(path, token, format) -> GET text [auth]",

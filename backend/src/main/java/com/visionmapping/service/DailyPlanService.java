@@ -11,6 +11,7 @@ import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.Review;
 import com.visionmapping.entity.TaskItem;
 import com.visionmapping.entity.VisionStep;
+import com.visionmapping.entity.enums.DreamStatus;
 import com.visionmapping.entity.enums.ReviewType;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.exception.BusinessRuleException;
@@ -92,12 +93,13 @@ public class DailyPlanService {
         TodayInMotion.Day day = inMotion.build(lookup.currentUser(), date, zone);
         return new DailyPlanResponse(date, items, attitude, habitService.listHabits(date, ArchiveFilter.ACTIVE_ONLY),
                 weeklyReviewDueFor(userId, date), lastWeeklyReview,
-                visionStepRepository.countByUser_IdAndArchivedFalseAndTargetDateIsNull(userId),
+                visionStepRepository.countOpenWithoutDate(userId),
                 streamlineReminders.dueFor(userId, date),
                 day.late(), day.dueToday(), doneOn(userId, date, zone), nextDue(userId, date),
                 dailyReviewId(userId, date), day.groups(), day.load(), day.week(), day.focusPlanned(), day.yesterdayFocus(),
                 daysSinceActivity(zone, date), planned.map(reviewLinks::topItemsOf).orElse(List.of()),
-                planned.map(Review::getNextWeekFocus).orElse(null), day.dayHours(), day.comingDays());
+                planned.map(Review::getNextWeekFocus).orElse(null), day.dayHours(), day.comingDays(),
+                dreamRepository.countByUser_IdAndArchivedFalseAndStatus(userId, DreamStatus.PAUSED));
     }
 
     /**
