@@ -2,6 +2,7 @@ package com.visionmapping.service.support;
 
 import com.visionmapping.util.Copies;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,13 +17,15 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * V137 (BRD 137, section 5.2): loads the Khmer Proverbs at start from the private file named by
- * {@code PROVERBS_KM_FILE}. The text is used by permission of its rights holder, so it is not in the repository.
+ * {@code PROVERBS_KM_FILE}; a text used by permission of its rights holder comes only this way. Without a file, the
+ * app's own AI translation of the public-domain English is loaded, with a notice that says what it is.
  *
  * <p>The file is UTF-8. {@code # version:} and {@code # notice:} lines name the version and give its notice; every
  * other line is {@code chapter TAB verse TAB text}, where verse is one number or a joined range such as
@@ -38,34 +41,53 @@ public class KhmerProverbsLoader implements ApplicationRunner {
     private static final int MAX_VERSION = 200;
     private static final int MAX_NOTICE = 1000;
     private static final int MAX_TEXT = 4000;
+    /** The AI translation that comes with the app (D-137-1 B), used when no private file is named. */
+    private static final String BUNDLED = "proverbs/km-ai.tsv";
 
     private final JdbcTemplate jdbcTemplate;
     private final TransactionTemplate transaction;
     private final String file;
+    private final boolean bundled;
 
     public KhmerProverbsLoader(JdbcTemplate jdbcTemplate, TransactionTemplate transaction,
-            @Value("${app.proverbs.khmer-file:}") String file) {
+            @Value("${app.proverbs.khmer-file:}") String file,
+            @Value("${app.proverbs.khmer-bundled:true}") boolean bundled) {
         this.jdbcTemplate = jdbcTemplate;
         this.transaction = transaction;
         this.file = file;
+        this.bundled = bundled;
     }
 
     @Override
     public void run(ApplicationArguments args) {
-        if (file.isBlank()) {
+        if (file.isBlank() && !bundled) {
             return;
         }
+        String source = file.isBlank() ? BUNDLED : file.trim();
         // A wrong file must not stop the app: the text loaded before, or English, stays.
         try {
-            load(Path.of(file.trim()));
+            if (file.isBlank()) {
+                store(read(bundledLines()));
+            } else {
+                load(Path.of(source));
+            }
         } catch (IOException | IllegalArgumentException error) {
-            log.error("Khmer Proverbs not loaded from {}: {}", file, error.toString());
+            log.error("Khmer Proverbs not loaded from {}: {}", source, error.toString());
+        }
+    }
+
+    private static List<String> bundledLines() throws IOException {
+        try (InputStream in = new ClassPathResource(BUNDLED).getInputStream()) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
         }
     }
 
     /** Replaces the Khmer text with the file's, and returns how many English verses it covers. */
     int load(Path path) throws IOException {
-        Text text = read(Files.readAllLines(path, StandardCharsets.UTF_8));
+        return store(read(Files.readAllLines(path, StandardCharsets.UTF_8)));
+    }
+
+    private int store(Text text) {
         transaction.executeWithoutResult(status -> {
             jdbcTemplate.update("delete from proverbs_verses_km");
             jdbcTemplate.update("delete from proverbs_km_edition");

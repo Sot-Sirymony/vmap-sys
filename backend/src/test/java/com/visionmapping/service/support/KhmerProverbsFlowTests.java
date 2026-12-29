@@ -150,13 +150,23 @@ class KhmerProverbsFlowTests {
     void atStartTheConfiguredFileIsLoadedAndAMissingOneDoesNotStopTheApp() throws Exception {
         Path path = file(HEADER + "1\t1\tសាកល្បង\n");
 
-        new KhmerProverbsLoader(jdbc, transaction, "").run(new DefaultApplicationArguments());
-        new KhmerProverbsLoader(jdbc, transaction, folder.resolve("absent.tsv").toString())
+        new KhmerProverbsLoader(jdbc, transaction, "", false).run(new DefaultApplicationArguments());
+        new KhmerProverbsLoader(jdbc, transaction, folder.resolve("absent.tsv").toString(), true)
                 .run(new DefaultApplicationArguments());
         assertThat(jdbc.queryForObject("select count(*) from proverbs_verses_km", Integer.class)).isZero();
 
-        new KhmerProverbsLoader(jdbc, transaction, path.toString()).run(new DefaultApplicationArguments());
+        new KhmerProverbsLoader(jdbc, transaction, path.toString(), true).run(new DefaultApplicationArguments());
         assertThat(jdbc.queryForObject("select count(*) from proverbs_verses_km", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    void withoutAPrivateFileTheAppsOwnTranslationIsLoadedAndSaysWhatItIs() {
+        new KhmerProverbsLoader(jdbc, transaction, "", true).run(new DefaultApplicationArguments());
+
+        assertThat(jdbc.queryForObject("select count(*) from proverbs_verses_km where chapter in (30, 31)",
+                Integer.class)).isEqualTo(64);
+        assertThat(jdbc.queryForObject("select notice from proverbs_km_edition", String.class))
+                .contains("not a Bible version", "not yet checked");
     }
 
     private Path file(String content) throws IOException {
