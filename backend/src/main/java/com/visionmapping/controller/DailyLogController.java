@@ -6,6 +6,7 @@ import com.visionmapping.dto.request.GrowthRequests.TimeZoneRequest;
 import com.visionmapping.dto.response.GrowthResponses.DailyLogResponse;
 import com.visionmapping.dto.response.GrowthResponses.TopThreeResponse;
 import com.visionmapping.service.DailyLogService;
+import com.visionmapping.service.support.KhmerProverbsText;
 import com.visionmapping.service.TopThreeService;
 import com.visionmapping.web.ApiPaths;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,25 +36,26 @@ public class DailyLogController {
 
     private final DailyLogService dailyLogService;
     private final TopThreeService topThreeService;
+    private final KhmerProverbsText khmerProverbs;
 
     @Operation(summary = "One Daily Log day; today in the user's time zone when no date is given")
     @GetMapping
     public ResponseEntity<DailyLogResponse> day(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return ResponseEntity.ok(dailyLogService.day(date));
+        return ResponseEntity.ok(khmerProverbs.addTo(dailyLogService.day(date)));
     }
 
     @Operation(summary = "Save what changed on one Daily Log day")
     @PutMapping(value = "/{date}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<DailyLogResponse> save(@PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @Valid @RequestBody DailyEntryRequest request) {
-        return ResponseEntity.ok(dailyLogService.save(date, request));
+        return ResponseEntity.ok(khmerProverbs.addTo(dailyLogService.save(date, request)));
     }
 
     @Operation(summary = "Save the browser's time zone when the user has none yet (BR-01)")
     @PutMapping(value = "/time-zone", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<DailyLogResponse> saveTimeZone(@Valid @RequestBody TimeZoneRequest request) {
-        return ResponseEntity.ok(dailyLogService.saveTimeZone(request.timeZone()));
+        return ResponseEntity.ok(khmerProverbs.addTo(dailyLogService.saveTimeZone(request.timeZone())));
     }
 
     @Operation(summary = "Today's Next dream step, the same on Today and in the Daily Log (V69)")

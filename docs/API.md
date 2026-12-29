@@ -1879,6 +1879,11 @@ record; it stays in the account export.
 | PUT | `/api/v1/verses/{id}/translation` | `{ verseText, ownWords, whyMatters, edited, source }` | V136: keeps the Khmer beside the originals. `source` comes from the draft or the verse |
 | DELETE | `/api/v1/verses/{id}/translation` | | V136: removes the Khmer only |
 
+**V137 (BRD 137).** Once a Khmer text is loaded, the `daily-log` answers above also carry `khmer` (`version`, `notice`,
+and `verseOfDay` with the Khmer words of the saved verse), and each verse line may carry `textKm` with `kmFrom` and
+`kmTo`, the verses those words cover. Without a text none of these fields is sent. The connected Claude app and the
+exports keep English.
+
 ### Assessments and chain plans
 
 | Method | Path | Body | What it does |

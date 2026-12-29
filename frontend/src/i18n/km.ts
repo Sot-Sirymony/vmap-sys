@@ -10163,4 +10163,7 @@ export const km: Record<string, string> = {
   'Allow AI in Account settings to translate.': 'អនុញ្ញាត AI ក្នុងការកំណត់គណនី ដើម្បីបកប្រែ។',
   'AI is not available now.': 'AI មិនអាចប្រើបាននៅពេលនេះទេ។',
   'Verses in Khmer': 'ខគម្ពីរជាភាសាខ្មែរ',
+  // V137 (BRD V137.0.0): Proverbs in English and Khmer (docs/km-review-v137.csv).
+  'Language of the Proverbs': 'ភាសានៃសុភាសិត',
+  'One chapter for each day of the month ({version})': 'មួយជំពូកសម្រាប់ថ្ងៃនីមួយៗនៃខែ ({version})',
 };

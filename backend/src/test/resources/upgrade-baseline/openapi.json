@@ -65719,6 +65719,9 @@
             "items" : {
               "$ref" : "#/components/schemas/ExtraChapter"
             }
+          },
+          "khmer" : {
+            "$ref" : "#/components/schemas/KhmerProverbs"
           }
         }
       },
@@ -65737,6 +65740,20 @@
           }
         }
       },
+      "KhmerProverbs" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : "string"
+          },
+          "notice" : {
+            "type" : "string"
+          },
+          "verseOfDay" : {
+            "$ref" : "#/components/schemas/ProverbLine"
+          }
+        }
+      },
       "ProverbLine" : {
         "type" : "object",
         "properties" : {
@@ -65746,6 +65763,17 @@
           },
           "text" : {
             "type" : "string"
+          },
+          "textKm" : {
+            "type" : "string"
+          },
+          "kmFrom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "kmTo" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },

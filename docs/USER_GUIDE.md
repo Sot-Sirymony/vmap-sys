@@ -1882,6 +1882,11 @@ allow AI in Account settings.
 A day with Read, Capture, Plan and Reflect is **complete**; complete days in a row make your **streak**. Today does not break the streak until
 it is over. **Today** shows a short Daily Log card.
 
+**Proverbs in Khmer (V137).** When your installation has a Khmer Bible text, **English / ខ្មែរ** appears above the
+chapter. It starts in the app's language and then remembers your choice on this device, without changing the app
+language. A verse you saved, your own words and its reference stay as they are. A verse without Khmer text shows in
+English. Where the Khmer version joins verses, they show as one line with both numbers.
+
 ### Today's top 3 and task diligence
 
 On **Tasks (diligence)**, the **Today's top 3** panel above the board lets you score each of your three daily focus items: was it the

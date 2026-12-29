@@ -17,6 +17,18 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 137.0.0 — Proverbs in English and Khmer (built; waits for the Khmer text)
+
+[BRD 137](BRD%20Sprint%202/BRD_VMS_v137.md). Checklist: [UAT_V137.md](UAT_V137.md).
+
+- **English / ខ្មែរ** above the Proverbs chapter of the Daily Log, also for the extra reading and the verse of the day
+  (FR-137-01 to FR-137-10). The choice is kept on the device.
+- **Nothing shows yet:** no Khmer scripture is in the app. Loading the permitted text is described in
+  [KHMER_PROVERBS.md](KHMER_PROVERBS.md) (`PROVERBS_KM_FILE`).
+- Database: `V200__proverbs_khmer.sql` adds two empty tables. API: the Daily Log gains optional fields only.
+
+---
+
 ## 136.0.0 — Verse Library in Khmer (built; 50-verse review and UAT to do)
 
 [BRD 136](BRD%20Sprint%202/BRD_VMS_v136.md). Checklist: [UAT_V136.md](UAT_V136.md).
@@ -29,6 +41,9 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 - Admins can switch **Verses in Khmer** off with the other page switches.
 - **API:** only additions: three `/api/verses` paths, `/api/ai/verses/{verseId}/khmer`, and `source` and `translation` on a verse.
   The upgrade baseline `openapi.json` was recorded again.
+- Database: `V201__verse_khmer.sql`.
+
+---
 
 ## 135.0.0 — One window for every record (built; UAT to do)
 

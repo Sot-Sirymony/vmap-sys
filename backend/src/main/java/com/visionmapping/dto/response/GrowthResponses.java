@@ -1,5 +1,6 @@
 package com.visionmapping.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.util.Copies;
 import java.time.Instant;
@@ -13,8 +14,22 @@ public final class GrowthResponses {
     private GrowthResponses() {
     }
 
-    /** One verse of the day's Proverbs chapter (World English Bible, D-66-2). */
-    public record ProverbLine(int verse, String text) {
+    /**
+     * One verse of Proverbs: the World English Bible text (D-66-2). V137 (BRD 137): the web app's Daily Log also carries the Khmer words. {@code kmFrom} and
+     * {@code kmTo} are the verses those words cover: the same number, unless the Khmer version joins verses.
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record ProverbLine(int verse, String text, String textKm, Integer kmFrom, Integer kmTo) {
+        public ProverbLine(int verse, String text) {
+            this(verse, text, null, null, null);
+        }
+    }
+
+    /**
+     * V137 (FR-137-01, FR-137-08): the Khmer version on this server, with the notice its rights holder asks for,
+     * and the Khmer words of the day's saved verse.
+     */
+    public record KhmerProverbs(String version, String notice, ProverbLine verseOfDay) {
     }
 
     /** A step with where it sits, for the Daily Log's top dream step. */
@@ -63,7 +78,9 @@ public final class GrowthResponses {
             boolean complete,
             int streak,
             // V67 (GW-FR-01): only on the last day of a month shorter than 31 days.
-            List<ExtraChapter> extraReading) {
+            List<ExtraChapter> extraReading,
+            // V137: only on the web app's endpoints, and only once a Khmer text is loaded.
+            @JsonInclude(JsonInclude.Include.NON_NULL) KhmerProverbs khmer) {
         public DailyLogResponse {
             chapterText = Copies.list(chapterText);
             extraReading = Copies.list(extraReading);
