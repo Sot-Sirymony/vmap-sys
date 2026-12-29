@@ -228,6 +228,9 @@
     "name" : "Interface text",
     "description" : "Interface text changes, needed to draw any page"
   }, {
+    "name" : "Current situation",
+    "description" : "What I have today: work, background, skills, resources and my own fields"
+  }, {
     "name" : "Admin: AI settings",
     "description" : "The Claude key, model, budget and AI switches"
   }, {
@@ -9949,6 +9952,173 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/DailyLogResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/current-situation/parts/{part}" : {
+      "put" : {
+        "tags" : [ "Current situation" ],
+        "summary" : "Save one part of my current situation",
+        "operationId" : "savePart",
+        "parameters" : [ {
+          "name" : "part",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "WORK", "BACKGROUND", "SKILLS", "RESOURCES" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SituationPartRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CurrentSituationResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/current-situation/fields" : {
+      "put" : {
+        "tags" : [ "Current situation" ],
+        "summary" : "Save my own fields, at most 10",
+        "operationId" : "saveFields",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SituationFieldsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CurrentSituationResponse"
                 }
               }
             }
@@ -26744,6 +26914,75 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/DateMoveResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/current-situation/still-right" : {
+      "post" : {
+        "tags" : [ "Current situation" ],
+        "summary" : "Say that my current situation is still right",
+        "operationId" : "stillRight",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CurrentSituationResponse"
                 }
               }
             }
@@ -50479,6 +50718,75 @@
         }
       }
     },
+    "/api/v1/current-situation" : {
+      "get" : {
+        "tags" : [ "Current situation" ],
+        "summary" : "Get my current situation",
+        "operationId" : "mine_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CurrentSituationResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/connector/status" : {
       "get" : {
         "tags" : [ "Connected apps" ],
@@ -51015,7 +51323,7 @@
       "get" : {
         "tags" : [ "My cohort" ],
         "summary" : "Get my cohort",
-        "operationId" : "mine_1",
+        "operationId" : "mine_2",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -63013,6 +63321,196 @@
           }
         },
         "required" : [ "timeZone" ]
+      },
+      "Entry" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "EARLIER_ROLE", "EDUCATION", "CERTIFICATE", "LANGUAGE", "SKILL", "PERSON" ]
+          },
+          "title" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "details" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "endDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "evidence" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "TYPED", "RESUME", "COVER_LETTER" ]
+          },
+          "partnerId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          },
+          "helperId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        },
+        "required" : [ "kind", "title" ]
+      },
+      "SituationPartRequest" : {
+        "type" : "object",
+        "properties" : {
+          "roleTitle" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "organisation" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "roleSince" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "duties" : {
+            "type" : "string",
+            "maxLength" : 3000,
+            "minLength" : 0
+          },
+          "background" : {
+            "type" : "string",
+            "maxLength" : 3000,
+            "minLength" : 0
+          },
+          "tools" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "limits" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "hoursPerWeek" : {
+            "type" : "number",
+            "maximum" : 100.0,
+            "minimum" : 0.5
+          },
+          "entries" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Entry"
+            },
+            "maxItems" : 60,
+            "minItems" : 0
+          },
+          "noAi" : {
+            "type" : "boolean"
+          },
+          "keepPrivate" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "CurrentSituationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "started" : {
+            "type" : "boolean"
+          },
+          "roleTitle" : {
+            "type" : "string"
+          },
+          "organisation" : {
+            "type" : "string"
+          },
+          "roleSince" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "duties" : {
+            "type" : "string"
+          },
+          "background" : {
+            "type" : "string"
+          },
+          "tools" : {
+            "type" : "string"
+          },
+          "limits" : {
+            "type" : "string"
+          },
+          "hoursPerWeek" : {
+            "type" : "number"
+          },
+          "entries" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Entry"
+            }
+          },
+          "fields" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Field"
+            }
+          },
+          "noAiParts" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "WORK", "BACKGROUND", "SKILLS", "RESOURCES" ]
+            }
+          },
+          "privateParts" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "WORK", "BACKGROUND", "SKILLS", "RESOURCES" ]
+            }
+          },
+          "checkedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "checkDue" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "SituationFieldsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "fields" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Field"
+            },
+            "maxItems" : 10,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "fields" ]
       },
       "CommunicationMessageRequest" : {
         "type" : "object",
@@ -79335,6 +79833,9 @@
           },
           "behaviourCheck" : {
             "$ref" : "#/components/schemas/BehaviourExport"
+          },
+          "currentSituation" : {
+            "$ref" : "#/components/schemas/CurrentSituationResponse"
           }
         }
       },

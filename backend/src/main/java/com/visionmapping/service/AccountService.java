@@ -71,6 +71,8 @@ public class AccountService {
 
     /** Children before parents. A test fails if a table with a user_id is missing here. */
     static final List<String> USER_TABLES_IN_DELETE_ORDER = List.of(
+            // V134: My situation; its rows point at partners and helpers, so before them.
+            "situation_entries", "situation_custom_fields", "current_situations",
             // V118: the save numbers of the last 24 hours, no text.
             "saved_requests",
             // V87: which reminders were sent, no text.
@@ -242,6 +244,7 @@ public class AccountService {
     private final com.visionmapping.service.twofactor.TwoFactorService twoFactorService;
     private final AccountNotices accountNotices;
     private final com.visionmapping.service.behaviour.BehaviourConsentService behaviourConsentService;
+    private final CurrentSituationService currentSituationService;
 
     /**
      * The password hash is deliberately never part of this. Archived records are.
@@ -326,6 +329,7 @@ public class AccountService {
                 .helpers(helperService.forExport(userId))
                 .growth(growthExportService.export(userId))
                 .behaviourCheck(behaviourConsentService.forExport(userId))
+                .currentSituation(currentSituationService.forUser(userId))
                 .build();
     }
 

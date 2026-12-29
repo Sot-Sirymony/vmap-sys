@@ -3,7 +3,7 @@ import { api, createSeedAccount, deleteSeedAccount, settle, signIn, type Seed } 
 
 /** V101 (BRD 101, WP1): a name for every page, the skip link, and the focus after a change of page. */
 const PAGES: ((seed: Seed) => string)[] = [
-  () => '/', () => '/today', () => '/journal', () => '/assessment', () => '/strengths', () => '/modules', () => '/plan',
+  () => '/', () => '/today', () => '/journal', () => '/assessment', () => '/strengths', () => '/my-situation', () => '/modules', () => '/plan',
   () => '/vision-areas', () => '/dreams', (seed) => `/dreams/${seed.dreamId}`, () => '/vision-map', () => '/vision-map/timeline',
   () => '/vision-map/report', () => '/goals', (seed) => `/goals/${seed.goalId}`, () => '/steps', () => '/steps/undated',
   () => '/tasks', () => '/obstacles', () => '/partners', () => '/helpers', (seed) => `/partners/${seed.partnerId}`,

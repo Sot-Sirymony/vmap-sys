@@ -1825,7 +1825,7 @@ every page you used before is still there, most of them under **More tools** in 
 ### The sidebar
 
 At the top, with no heading: **Today**, **Tasks**, **Dashboard** and **Ask the coach**. Below them, groups you can
-fold: **My plan** (Vision Areas, Dreams, Goals, Steps, Vision Map, Build my plan, Plan checklist), **Get unstuck**
+fold: **My plan** (My situation, Vision Areas, Dreams, Goals, Steps, Vision Map, Build my plan, Plan checklist), **Get unstuck**
 (Obstacles, Helpers, Partners, Requests), **Look back** (Weekly Review, Monthly Review, Streamline, Insights, Journal),
 then **Wisdom**, **Super-achiever** and **Dream conversion**. Hover a short heading to see its full name. My plan starts
 open; the group that holds the page you are on always stays open.
@@ -2807,3 +2807,16 @@ A task's **Due date** cannot be removed, only changed. A step may be saved witho
 - **All conversations** opens your saved ones in the same panel. The one you had open comes back until you close the browser
   tab or sign out.
 - As before, your plan changes only after **Approve**, and you can undo each change for 7 days.
+
+## My situation: what you have today (V134)
+
+**My situation** is the first page of **My plan**. Write down what you have today, once, for all your dreams: your work, your
+background, your skills, and your resources (time, tools, people, and what limits you).
+
+- Nothing is required. Each part has its own **Save**, so you can fill in one part now and the rest later.
+- **Hours a week for your plans** is the same number that Build my plan uses.
+- A person can be picked from **Who can help**, or typed.
+- **Your own fields** are for anything else, up to ten: "Driving licence: Yes, it helps", or "Money for tools: 200 USD".
+- **Don't send to AI** keeps a part or a field away from AI. **Keep private from my coach** keeps it from your coach.
+- Do not write ID or bank numbers, your salary or total savings, or anything about religion, health or family status.
+- After 30 days the page asks "Is this still right?". Press **Yes, still right**, or change what is different.

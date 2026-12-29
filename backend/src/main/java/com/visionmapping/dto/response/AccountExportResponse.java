@@ -59,7 +59,9 @@ public record AccountExportResponse(
         // V66 (GS-NFR-07): the personal growth records.
         GrowthResponses.GrowthExport growth,
         // V92 (FR-92-26): the behaviour check: consent history, states, dates and the profile numbers.
-        BehaviourExport behaviourCheck
+        BehaviourExport behaviourCheck,
+        // V134 (NFR-134-07): what the person has today.
+        CurrentSituationResponse currentSituation
 ) {
 
     /** V21 (TF-FR-41). */

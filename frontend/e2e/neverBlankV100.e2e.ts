@@ -67,7 +67,7 @@ test('offline: no page of the menu is ever blank (BO-100-1)', async ({ page, con
   await settle(page);
   await context.setOffline(true);
   const paths = ['/', '/today', '/daily-log', '/verses', '/profile-assessment', '/chain-plans', '/passion-check', '/setbacks', '/criticism-log',
-    '/character-log', '/relationship-log', '/build-my-plan', '/journal', '/assessment', '/strengths', '/modules', '/plan', '/vision-areas', '/dreams',
+    '/character-log', '/relationship-log', '/build-my-plan', '/journal', '/assessment', '/strengths', '/my-situation', '/modules', '/plan', '/vision-areas', '/dreams',
     '/vision-map', '/vision-map/timeline', '/vision-map/report', '/vision-map/reports', '/goals', '/steps', '/tasks', '/who-can-help', '/partners',
     '/work-style', '/obstacles', '/helpers', '/communication', '/reviews', '/reviews/history', '/streamline', '/insights', '/issue-reports',
     '/import-export', '/settings/appearance', '/settings/security', '/dream-coach', '/connect/claude'];

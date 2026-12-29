@@ -17,6 +17,16 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 134.0.0 — My current situation, compared with a dream (in progress)
+
+[BRD 134](BRD%20Sprint%202/BRD_VMS_v134.md). Checklist: [UAT_V134.md](UAT_V134.md).
+
+- **Phase 1, My situation:** a page, first in **My plan**, for what a person has today: work, background, skills, resources and
+  up to ten fields of their own (FR-134-01 to FR-134-08). Nothing is required and each part saves by itself. The hours a week
+  are the plan's own hours. Any part or field can be kept from AI, or from a coach. After 30 days it asks if it is still right.
+- New: `GET /api/current-situation`, `PUT /parts/{part}`, `PUT /fields`, `POST /still-right`. The situation is in the data
+  export and goes with the account. Migration V195.
+
 ## 133.0.0 — Helper suggestions that fit the obstacle (built; UAT to do)
 
 [BRD 133](BRD%20Sprint%202/BRD_VMS_v133.md). Checklist: [UAT_V133.md](UAT_V133.md).
