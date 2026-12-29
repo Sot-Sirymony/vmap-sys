@@ -10,6 +10,7 @@ import com.visionmapping.util.Copies;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -185,10 +186,22 @@ public record PlanDraftContent(
             // V76 (FR-76-27): the participant's own answer to "When these tasks are done, is the step done?", never a gate.
             @Pattern(regexp = "^(|YES|NOT_YET)$") String coverAnswer,
             // V76 (FR-76-17, D-76-5): a step already in the plan that becomes complex when the plan is added; its only change.
-            boolean makeComplex) {
+            boolean makeComplex,
+            // V134 (FR-134-25): in the dream's currency; empty means not known. It is never sent to AI.
+            @DecimalMin("0.00") @Digits(integer = 12, fraction = 2) BigDecimal estimatedCost) {
         public DraftStep {
             tasks = Copies.list(tasks);
             gaps = Copies.list(gaps);
+        }
+
+        /** Before V134: no cost. */
+        @SuppressWarnings("java:S107") // one argument per draft field, as the record has
+        public DraftStep(String key, Long existingId, String title, String description, String owner, LocalDate targetDate,
+                         Priority priority, boolean complex, String resources, Long requestId, boolean edited, boolean locked,
+                         List<DraftTask> tasks, BigDecimal estimatedHours, String startsAfterKey, String gapKind, boolean approved,
+                         String reason, String needsAnswer, List<DraftGap> gaps, String coverAnswer, boolean makeComplex) {
+            this(key, existingId, title, description, owner, targetDate, priority, complex, resources, requestId, edited, locked,
+                    tasks, estimatedHours, startsAfterKey, gapKind, approved, reason, needsAnswer, gaps, coverAnswer, makeComplex, null);
         }
 
         /** V76 Phase 1: no answer on whether the tasks finish the step, and no change to a saved step. */

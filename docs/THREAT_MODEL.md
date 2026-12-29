@@ -359,6 +359,14 @@ the batch of another connection (refused); a read-only connection starts a batch
 | I: contact details reach the AI service | Emails, phone numbers and web addresses are taken out, the person sees and can shorten the exact text, and AI consent is needed. Names and street addresses cannot be found reliably, so the page asks the person to remove them |
 | T: text in the resume that instructs the AI | The text is data in the request; the answer is only a list of facts; a fact whose words are not in the text is dropped; nothing is saved without a press |
 
+## 16. Costs and money for a dream (V134)
+
+| Threat | Answer |
+| --- | --- |
+| I: a coach, a shared plan, a report, the PDF or the connector shows an amount | Amounts are in tables of their own (`step_costs`, `dream_money`), not on steps or dreams. Only the owner's endpoints, Excel file and data export read them; a test fails when any other class does |
+| I: amounts in logs | No log line and no error text has an amount; a hidden warning keeps a fingerprint, not its figures |
+| T, E: another person's step or dream | Every endpoint finds the step or dream of the caller first and answers 404 for any other |
+
 ## Residual risks
 
 | Risk | Why accepted or open | Owner |
