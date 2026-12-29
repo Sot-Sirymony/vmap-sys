@@ -22,7 +22,7 @@
 | 9 | Try a renamed picture, a file above 5 MB and a PDF with a password | Each is refused with its reason | |
 | 10 | Press **Read it for me** on a Word resume with your email and phone number | The text shows without them. Nothing was sent yet (AC-134-04) | |
 | 11 | Remove your name, send it, press **Use this** on two facts and **Leave out** on one | Only the two are saved, each with the words it came from (AC-134-05) | |
-| 12 | Upload a Khmer PDF, then paste its text | The page says why; the pasted text is read | |
+| 12 | Upload your own Khmer PDF and an English one, and press **Read it for me** | The words are right, or the page says why they cannot be read and that you can paste them | |
 | 13 | Delete the resume | It is gone; the facts stay | |
 
 ## Phase 3: Compare with a dream

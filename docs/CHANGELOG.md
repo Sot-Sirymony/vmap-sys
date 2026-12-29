@@ -37,6 +37,13 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 - `render.yaml` sets `SWAGGER_ENABLED=true`, so Swagger UI and `/v3/api-docs` are public on the live backend.
 
+## Unreleased — The words of a PDF resume
+
+- **Read it for me** works on a PDF too, in English and Khmer (FR-134-13). In a test with 40 made-up resumes it refused four
+  whose Khmer is broken inside, and found 330 of 336 English and 214 of 216 Khmer facts word for word in the others. A scan and
+  a file made to be heavy are refused with the reason too, and the text can be pasted as before.
+- New dependency, approved by the product owner: Apache PDFBox 3.0.8 (Apache License 2.0).
+
 ## 134.0.0 — My current situation, compared with a dream
 
 [BRD 134](BRD%20Sprint%202/BRD_VMS_v134.md). Checklist: [UAT_V134.md](UAT_V134.md).
@@ -49,7 +56,7 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 - **Phase 2, resume and cover letter:** Word or PDF up to 5 MB, encrypted in the database, for the owner only; the present and
   one earlier version are kept (FR-134-09 to FR-134-12). **Read it for me** shows the exact text first, without emails, phone
   numbers and web addresses; AI proposes facts with the words they came from, and nothing is saved before **Use this**
-  (FR-134-13 to FR-134-15). The words of a PDF are pasted: the present PDF library does not read them reliably, and loses Khmer.
+  (FR-134-13 to FR-134-15).
 - New: `/api/current-situation/files` and `POST /api/ai/current-situation/read`. Migration V196.
 - **Phase 3, compare with a dream:** **Compare with my situation** on Strengths & gaps and on a dream. For a dream about work or
   study, AI lists what it asks for as **Have it**, **Partly** or **Not shown**, with the person's own words as evidence and no

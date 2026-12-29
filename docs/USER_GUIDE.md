@@ -2826,8 +2826,8 @@ background, your skills, and your resources (time, tools, people, and what limit
 Optional. **Upload** a Word (.docx) or PDF file of at most 5 MB. The file and one earlier version are kept, encrypted, and only
 you can open them. **Delete** removes a file for good; the facts you took from it stay.
 
-To save typing, press **Read it for me** on a Word file. For a PDF, press **Paste the text**: the words of a PDF cannot be read
-reliably.
+To save typing, press **Read it for me** on the file. A scan or a photo has no words to read, and some PDF files, mostly Khmer ones
+from online resume builders, are broken inside. VMS then says so: upload the document as a Word file, or press **Paste the text**.
 
 1. The page shows the exact text that would be sent. Emails, phone numbers and web addresses are already taken out. Remove your
    name, your street and anything else you do not want to send.

@@ -114,14 +114,11 @@ function FileKind({ token, kind, files, onChanged, onRead, onDelete }: Readonly<
                 : t('Earlier version, added on {date}', { date: formatDate(new Date(file.uploadedAt)) })}
             </Typography>
           </Typography>
-          {file.latest && file.type === 'DOCX' && <Button variant="secondary" onClick={() => onRead(file)}>{t('Read it for me')}</Button>}
+          {file.latest && <Button variant="secondary" onClick={() => onRead(file)}>{t('Read it for me')}</Button>}
           <Button variant="text" aria-label={t('Download {name}', { name: file.fileName })} disabled={action.running} onClick={() => void download(file)}>{t('Download')}</Button>
           <Button variant="dangerOutline" aria-label={t('Delete {name}', { name: file.fileName })} onClick={() => onDelete(file)}>{t('Delete')}</Button>
         </Box>
       ))}
-      {present?.type === 'PDF' && (
-        <Typography variant="body2" color="text.secondary">{t('The words of a PDF cannot be read reliably. To have it read, open it, copy the text and paste it.')}</Typography>
-      )}
       <FormError failure={action.failure} slow={action.slow} />
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1 }}>
         <input ref={chooser} type="file" hidden accept=".docx,.pdf" data-testid={`file-${kind}`} onChange={(event) => void upload(event.target.files?.[0])} />

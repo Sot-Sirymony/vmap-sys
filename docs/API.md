@@ -2634,7 +2634,7 @@ What a person has today, one for each person and private to them. Every call ans
 | `GET /api/current-situation/files` | The kept files: `kind` (`RESUME`, `COVER_LETTER`), `fileName`, `type`, `sizeBytes`, `latest`, `uploadedAt` |
 | `POST /api/current-situation/files?kind=` | Multipart `file`, `.docx` or `.pdf`, at most 5 MB, 10 an hour. The file before it becomes the earlier version; an older one is deleted. Answers the list |
 | `GET /api/current-situation/files/{id}/content` | The same bytes, as a download |
-| `GET /api/current-situation/files/{id}/text` | `{ text, shortened }` of a Word file without contact details. A PDF answers 400: paste its text |
+| `GET /api/current-situation/files/{id}/text` | `{ text, shortened }` of a Word or PDF file without contact details. A scan, or a PDF whose words are broken inside, answers 400: paste its text |
 | `POST /api/current-situation/files/pasted-text` | `{ text }` cleaned in the same way. Nothing is stored |
 | `DELETE /api/current-situation/files/{id}` | Deletes it for good |
 | `POST /api/ai/current-situation/read?language=` | `{ kind, text }` → `{ facts: [{ kind, title, organisation, details, startDate, endDate, evidence }] }`. Counts as an AI request. Nothing is saved |

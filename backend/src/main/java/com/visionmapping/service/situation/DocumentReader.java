@@ -10,6 +10,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
@@ -25,10 +26,8 @@ import javax.xml.stream.XMLStreamReader;
 import org.springframework.stereotype.Component;
 
 /**
- * V134 (FR-134-12, NFR-134-03): checks an uploaded Word or PDF file and reads the text of a Word file.
- *
- * <p>The words of a PDF are not read: in the test of 29 Dec 2026 the present PDF library broke English words and lost
- * all Khmer, so the person pastes the text instead (R-3).
+ * V134 (FR-134-12, FR-134-13, NFR-134-03): checks an uploaded Word or PDF file and reads its text; {@link PdfWords}
+ * reads a PDF.
  */
 @Component
 public class DocumentReader {
@@ -68,9 +67,21 @@ public class DocumentReader {
         return type;
     }
 
-    /** The text of a Word file that was checked before. */
-    public String text(byte[] content) {
-        return limited(() -> docxText(content));
+    /** The text of a file that was checked before. */
+    public String text(SituationFileType type, byte[] content) {
+        return limited(() -> type == SituationFileType.PDF ? pdfText(content) : docxText(content));
+    }
+
+    private static String pdfText(byte[] content) {
+        try {
+            String text = tidy(PdfWords.read(content, Duration.ofSeconds(READING_SECONDS)));
+            if (text.isEmpty()) {
+                throw new BusinessRuleException(NO_TEXT);
+            }
+            return text;
+        } catch (IOException exception) {
+            throw new BusinessRuleException(DAMAGED);
+        }
     }
 
     private static void checkPdf(byte[] content) {
@@ -150,7 +161,7 @@ public class DocumentReader {
         return size;
     }
 
-    private static BusinessRuleException tooLarge() {
+    static BusinessRuleException tooLarge() {
         return new BusinessRuleException("This file is too large when it is unpacked.");
     }
 
@@ -185,7 +196,11 @@ public class DocumentReader {
                 default -> { }
             }
         }
-        return text.toString().replaceAll("[ \\t\\u00A0]+", " ").replaceAll(" ?\\n[ \\n]*", "\n").strip();
+        return tidy(text.toString());
+    }
+
+    private static String tidy(String text) {
+        return text.replaceAll("\\r\\n?", "\n").replaceAll("[ \\t\\u00A0]+", " ").replaceAll(" ?\\n[ \\n]*", "\n").strip();
     }
 
     private static boolean startsWith(byte[] content, byte[] mark) {

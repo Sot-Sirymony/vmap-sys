@@ -55,7 +55,7 @@ describe('V134: resume and cover letter (FR-134-09 to 15)', () => {
     expect(await screen.findByText(/larger than 5 MB/)).toBeInTheDocument();
     expect(uploadSituationFile).not.toHaveBeenCalled();
     fireEvent.change(screen.getByTestId('file-RESUME'), { target: { files: [new File(['x'], 'cv.pdf')] } });
-    expect(await screen.findByText(/The words of a PDF cannot be read reliably/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Read it for me' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Replace: Resume' })).toBeInTheDocument();
   });
 
@@ -121,6 +121,15 @@ describe('V134: resume and cover letter (FR-134-09 to 15)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Use this' }));
     await expectErrorInDialog('Too many rows.');
     expect(screen.getByRole('button', { name: 'Use this' })).toBeInTheDocument();
+  });
+
+  it('says why a PDF cannot be read, and what to do instead', async () => {
+    vi.mocked(listSituationFiles).mockResolvedValue([{ ...word, type: 'PDF', fileName: 'cv.pdf' }]);
+    vi.mocked(getSituationFileText).mockRejectedValue(new Error('The words of this PDF cannot be read reliably. Upload the document as a Word file, or paste its text.'));
+    show();
+    await userEvent.click(await screen.findByRole('button', { name: 'Read it for me' }));
+    await expectErrorInDialog('or paste its text');
+    expect(screen.queryByRole('button', { name: 'Send to AI' })).not.toBeInTheDocument();
   });
 
   it('takes a pasted text, and cannot send it without consent', async () => {
