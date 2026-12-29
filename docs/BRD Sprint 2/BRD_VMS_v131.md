@@ -15,7 +15,8 @@
 > **Checked against** `main` at `9f9a497`, by reading the code. The prototype was opened in Chromium at 320, 390, 768,
 > 1,024, 1,280 and 1,440 px. The running VMS app was not used, and no user was asked.
 >
-> **Document ID:** BRD_VMS_v131 · **Status:** Draft; D-131-1 to D-131-7 **wait for the product owner**; nothing is built ·
+> **Document ID:** BRD_VMS_v131 · **Status:** Approved; D-131-1 to D-131-7 **answered with the recommended choice** by the
+> product owner (29 Dec 2026); nothing is built ·
 > **Date:** 29 Dec 2026
 
 ---
@@ -135,6 +136,8 @@ server rules that decide which group an item is in; storing data in the browser;
 
 ### 5.3 Decisions for the product owner
 
+**Answered on 29 Dec 2026:** the product owner took every recommended choice (D-131-1 to D-131-7).
+
 | ID | Question | Choices | Recommended |
 |---|---|---|---|
 | D-131-1 | Which interface styles get the new layout? | **A.** All; colours and shapes follow each style. **B.** Modern only | **A**: one page to keep and test |
@@ -251,7 +254,7 @@ Written for the recommended choice of each decision.
 
 | Phase | Work | Size |
 |---|---|---|
-| 1 Confirm | D-131-1 to 7; measure the present page (BO-131-2); confirm no API change | Small |
+| 1 Confirm | Measure the present page (BO-131-2); confirm no API change | Small |
 | 2 Layout and head | WP1, WP2, WP5 | Medium |
 | 3 Tasks | WP3 | Medium |
 | 4 Practice, reflection, checks | WP4, tests, documents, UAT | Medium |
