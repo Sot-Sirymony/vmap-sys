@@ -251,6 +251,7 @@ class AccessControlSweepTests {
         create("obstacles", Map.of("title", "No time", "obstacleType", "TIME", "severity", "HIGH", "status", "OPEN",
                 "relatedTaskId", taskId, "expectation", "It should be easy"));
         create("progress-logs", Map.of("relatedTaskId", taskId, "progressPercentBefore", 0, "progressPercentAfter", 10));
+        create("plan-comments", Map.of("place", "STEP", "recordId", stepId, "body", "Ask the bank first"));
         create("gratitude-entries", Map.of("category", "PERSON", "description", "My mentor",
                 "entryDate", LocalDate.now().toString()));
         create("self-assessment-items", Map.of("dreamId", dreamId, "kind", "WEAKNESS", "description", "Bookkeeping",
@@ -496,6 +497,7 @@ class AccessControlSweepTests {
                 with(createBodies.get("communication-messages"), "partnerId", ownerIds.get("partners")));
         attempts.put("/api/obstacles", with(createBodies.get("obstacles"), "relatedTaskId", ownerIds.get("tasks")));
         attempts.put("/api/progress-logs", with(createBodies.get("progress-logs"), "relatedTaskId", ownerIds.get("tasks")));
+        attempts.put("/api/plan-comments", with(createBodies.get("plan-comments"), "recordId", ownerIds.get("steps")));
         attempts.put("/api/ideal-partner-profiles",
                 with(createBodies.get("ideal-partner-profiles"), "stepId", ownerIds.get("steps")));
         attempts.put("/api/self-assessment-items", with(createBodies.get("self-assessment-items"), "dreamId", ownerIds.get("dreams")));
@@ -962,7 +964,7 @@ class AccessControlSweepTests {
         Map<String, String> snapshot = new LinkedHashMap<>();
         for (String resource : List.of("vision-areas", "dreams", "goals", "steps", "tasks", "partners",
                 "communication-messages", "reviews", "obstacles", "progress-logs", "gratitude-entries",
-                "ideal-partner-profiles", "issue-reports", "helpers", "ai/conversations")) {
+                "ideal-partner-profiles", "issue-reports", "helpers", "ai/conversations", "plan-comments")) {
             MockHttpServletResponse response = perform(new Route(HttpMethod.GET, "/api/" + resource + "/{id}"),
                     "/api/" + resource + "/" + ownerIds.get(resource), ownerToken, "{}");
             assertThat(response.getStatus()).as("owner reads own " + resource).isEqualTo(200);

@@ -2900,5 +2900,7 @@ The count uses the start date of a step, or its target date when it has no start
 - **Closing with changes** asks first. If you go to the next record, your changes wait in this browser tab.
 - **The amber card** on a step says what is still needed and who could help. **Review gap** leads to the fields about it.
 - **Notes:** on a task, write one under **Activity** and press **Add note**.
+- **Comments (V138):** on a goal or step, write one under **Activity** and press **Add comment**. Only you see your comments;
+  your coach does not. The **×** beside a comment removes it, and **Undo** brings it back.
 - **More actions (…)** has **Read-only view**, **Open as a page**, **Copy details** and **Export as JSON**. **Expand** makes the
   window as wide as the screen.

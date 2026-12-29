@@ -10,6 +10,7 @@ import com.visionmapping.service.HabitService;
 import com.visionmapping.service.HelperService;
 import com.visionmapping.service.ObstacleService;
 import com.visionmapping.service.PartnerService;
+import com.visionmapping.service.PlanCommentService;
 import com.visionmapping.service.ProgressLogService;
 import com.visionmapping.service.ReviewService;
 import com.visionmapping.service.TaskItemService;
@@ -37,6 +38,7 @@ public class SavedRecords {
     private final HabitService habits;
     private final GratitudeEntryService gratitude;
     private final FearEntryService fears;
+    private final PlanCommentService planComments;
 
     public Object read(SavedKind kind, Long id) {
         return switch (kind) {
@@ -54,6 +56,7 @@ public class SavedRecords {
             case HABIT -> habits.getHabit(id);
             case GRATITUDE_ENTRY -> gratitude.getGratitudeEntry(id);
             case FEAR_ENTRY -> fears.getFearEntry(id);
+            case PLAN_COMMENT -> planComments.get(id);
         };
     }
 }

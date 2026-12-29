@@ -10166,4 +10166,12 @@ export const km: Record<string, string> = {
   // V137 (BRD V137.0.0): Proverbs in English and Khmer (docs/km-review-v137.csv).
   'Language of the Proverbs': 'ភាសានៃសុភាសិត',
   'One chapter for each day of the month ({version})': 'មួយជំពូកសម្រាប់ថ្ងៃនីមួយៗនៃខែ ({version})',
+  // V138 (BRD V138.0.0): comments on goals and steps (docs/km-review-v138.csv).
+  'You': 'អ្នក',
+  'New comment': 'មតិថ្មី',
+  'Write a comment…': 'សរសេរមតិ…',
+  'Add comment': 'បន្ថែមមតិ',
+  'Only you see your comments.': 'មានតែអ្នកទេដែលឃើញមតិរបស់អ្នក។',
+  'Remove comment': 'ដកមតិចេញ',
+  'Comment removed.': 'បានដកមតិចេញ។',
 };
