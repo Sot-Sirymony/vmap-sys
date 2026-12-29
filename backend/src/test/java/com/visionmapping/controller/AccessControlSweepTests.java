@@ -770,6 +770,13 @@ class AccessControlSweepTests {
         if (pattern.endsWith("/visibility")) {
             return json(Map.of("hidden", true));
         }
+        // V134: another person's dream, and a gap of another person's top 3.
+        if (pattern.endsWith("/top-gap")) {
+            return json(Map.of("topGap", true));
+        }
+        if (pattern.endsWith("/about-work")) {
+            return json(Map.of("aboutWork", true));
+        }
         // V91 (FR-91-21): renaming another person's fingerprint or face device.
         if (pattern.startsWith("/api/account/biometric-devices/")) {
             return json(Map.of("name", "Not mine"));

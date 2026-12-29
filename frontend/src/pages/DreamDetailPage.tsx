@@ -572,6 +572,7 @@ export function DreamDetailPage() {
           </Typography>
           {/* V35 (D-35-8): what this dream's plan has and still needs. */}
           <Link component={RouterLink} to={`/plan?dreamId=${selectedDream.id}`} variant="body2" className="touch-link">{tr('Plan checklist')}</Link>
+          <Link component={RouterLink} to={`/strengths?dreamId=${selectedDream.id}&compare=1`} variant="body2" className="touch-link">{tr('Compare with my situation')}</Link>
         </Box>
       )}
       {assistantOn && !selectedDream.archived && token && (

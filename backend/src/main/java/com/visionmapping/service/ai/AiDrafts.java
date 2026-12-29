@@ -620,6 +620,20 @@ public final class AiDrafts {
             @JsonPropertyDescription("The exact words of the text this comes from, copied unchanged") String evidence) {
     }
 
+    /** V134 (FR-134-17): one thing a dream asks for, beside what the person wrote. */
+    public record ComparisonLineDraft(
+            @JsonPropertyDescription("One skill, study, certificate, language, experience or resource the dream asks for, in a few words") String asks,
+            @JsonPropertyDescription("HAVE, PARTLY or NOT_SHOWN") String level,
+            @JsonPropertyDescription("The exact words of the situation that show it, copied unchanged; empty for NOT_SHOWN") String evidence,
+            @JsonPropertyDescription("One plain sentence on why") String reason) {
+    }
+
+    public record ComparisonDraft(@JsonPropertyDescription("What the dream asks for, the most important first; at most 12") List<ComparisonLineDraft> lines) {
+        public ComparisonDraft {
+            lines = Copies.list(lines);
+        }
+    }
+
     public record SituationFactsDraft(@JsonPropertyDescription("The facts found, in the order of the text") List<SituationFactDraft> facts) {
         public SituationFactsDraft {
             facts = Copies.list(facts);

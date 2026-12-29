@@ -24,3 +24,15 @@
 | 11 | Remove your name, send it, press **Use this** on two facts and **Leave out** on one | Only the two are saved, each with the words it came from (AC-134-05) | |
 | 12 | Upload a Khmer PDF, then paste its text | The page says why; the pasted text is read | |
 | 13 | Delete the resume | It is gone; the facts stay | |
+
+## Phase 3: Compare with a dream
+
+| # | Do | Expect | Result |
+|---|---|---|---|
+| 14 | Open a dream, press **Compare with my situation**, answer Yes, paste a job description and compare | Each line says Have it, Partly or Not shown, with your own words or "Not shown in what you wrote". No score (AC-134-06) | |
+| 15 | Accept one, edit one, reject one, then compare again | Two are on your list, and they are not suggested again | |
+| 16 | Do the same for a family dream and answer No | No AI; your situation stands above the form | |
+| 17 | Put three gaps in your top 3, then try a fourth | The fourth cannot be added | |
+| 18 | Give each a next action with a date, and find help | Your own fitting partners and helpers come first, each with a reason (AC-134-07) | |
+| 19 | Remove the help of a gap that uses a partner you already had | The partner stays | |
+| 20 | Press **Make it an obstacle on this step** | The obstacle form opens on that step with the gap as its title | |

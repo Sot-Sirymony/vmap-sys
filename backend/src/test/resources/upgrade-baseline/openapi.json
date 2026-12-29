@@ -1727,6 +1727,88 @@
         }
       }
     },
+    "/api/v1/strengths-profiles/{dreamId}/about-work" : {
+      "put" : {
+        "tags" : [ "Strengths profiles" ],
+        "summary" : "Say whether a dream is about work or study",
+        "operationId" : "aboutWork",
+        "parameters" : [ {
+          "name" : "dreamId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AboutWorkRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/streamline-reviews/{id}/target" : {
       "put" : {
         "tags" : [ "Streamline reviews" ],
@@ -3281,6 +3363,184 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/GapCoverRemovalResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/self-assessment-items/{id}/top-gap" : {
+      "put" : {
+        "tags" : [ "Self-assessment items" ],
+        "summary" : "Put a gap in the top 3 of its dream, or take it out",
+        "operationId" : "setTopGap",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TopGapRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SelfAssessmentItemResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/self-assessment-items/{id}/next-action" : {
+      "put" : {
+        "tags" : [ "Self-assessment items" ],
+        "summary" : "Set the next action of a gap",
+        "operationId" : "setNextAction",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GapActionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SelfAssessmentItemResponse"
                 }
               }
             }
@@ -35155,6 +35415,104 @@
         }
       }
     },
+    "/api/v1/ai/dreams/{dreamId}/compare" : {
+      "post" : {
+        "tags" : [ "AI current situation" ],
+        "summary" : "Compare a dream about work or study with my situation",
+        "operationId" : "compare",
+        "parameters" : [ {
+          "name" : "dreamId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        }, {
+          "name" : "language",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "en",
+            "pattern" : "en|km"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CompareRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ComparisonResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ai/daily/weekly-review-draft" : {
       "post" : {
         "tags" : [ "AI daily help" ],
@@ -45254,6 +45612,88 @@
         }
       }
     },
+    "/api/v1/self-assessment-items/{id}/helper-matches" : {
+      "get" : {
+        "tags" : [ "Self-assessment items" ],
+        "summary" : "List my partners and helpers who fit a gap",
+        "operationId" : "helperMatches",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/GapHelperMatchResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/search" : {
       "get" : {
         "tags" : [ "Search" ],
@@ -48055,7 +48495,7 @@
       "get" : {
         "tags" : [ "Obstacle support" ],
         "summary" : "List my helpers that fit an obstacle",
-        "operationId" : "helperMatches",
+        "operationId" : "helperMatches_1",
         "parameters" : [ {
           "name" : "obstacleType",
           "in" : "query",
@@ -58699,6 +59139,15 @@
           }
         }
       },
+      "AboutWorkRequest" : {
+        "type" : "object",
+        "properties" : {
+          "aboutWork" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "aboutWork" ]
+      },
       "Target" : {
         "type" : "object",
         "properties" : {
@@ -59432,7 +59881,7 @@
           },
           "source" : {
             "type" : "string",
-            "enum" : [ "MANUAL", "WORK_STYLE", "SIX_CHAIN" ]
+            "enum" : [ "MANUAL", "WORK_STYLE", "SIX_CHAIN", "CURRENT_SITUATION" ]
           },
           "outsideBy" : {
             "type" : "string",
@@ -59446,9 +59895,33 @@
           },
           "outsideAgrees" : {
             "type" : "boolean"
+          },
+          "level" : {
+            "type" : "string",
+            "enum" : [ "HAVE", "PARTLY", "NOT_SHOWN" ]
           }
         },
         "required" : [ "description", "dreamId", "kind" ]
+      },
+      "NextAction" : {
+        "type" : "object",
+        "properties" : {
+          "stepId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "taskId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
       },
       "SelfAssessmentItemResponse" : {
         "type" : "object",
@@ -59477,7 +59950,7 @@
           },
           "source" : {
             "type" : "string",
-            "enum" : [ "MANUAL", "WORK_STYLE", "SIX_CHAIN" ]
+            "enum" : [ "MANUAL", "WORK_STYLE", "SIX_CHAIN", "CURRENT_SITUATION" ]
           },
           "outsideBy" : {
             "type" : "string"
@@ -59510,6 +59983,30 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "level" : {
+            "type" : "string",
+            "enum" : [ "HAVE", "PARTLY", "NOT_SHOWN" ]
+          },
+          "topGap" : {
+            "type" : "boolean"
+          },
+          "needs" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "ACTION", "DATE", "HELPER" ]
+            }
+          },
+          "nextAction" : {
+            "$ref" : "#/components/schemas/NextAction"
+          },
+          "linkedHelperId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "coverExisting" : {
+            "type" : "boolean"
+          },
           "archived" : {
             "type" : "boolean"
           },
@@ -59520,6 +60017,41 @@
           "updatedAt" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "TopGapRequest" : {
+        "type" : "object",
+        "properties" : {
+          "topGap" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "topGap" ]
+      },
+      "GapActionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "stepId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "taskId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "goalId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string",
+            "maxLength" : 220,
+            "minLength" : 0
+          },
+          "targetDate" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       },
@@ -59551,6 +60083,14 @@
           "targetDate" : {
             "type" : "string",
             "format" : "date"
+          },
+          "partnerId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "helperId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
         "required" : [ "method" ]
@@ -66768,6 +67308,9 @@
             "items" : {
               "$ref" : "#/components/schemas/Change"
             }
+          },
+          "aboutWork" : {
+            "type" : "boolean"
           }
         }
       },
@@ -73164,6 +73707,45 @@
         },
         "required" : [ "flowKey", "mode", "outcome" ]
       },
+      "CompareRequest" : {
+        "type" : "object",
+        "properties" : {
+          "jobText" : {
+            "type" : "string",
+            "maxLength" : 6000,
+            "minLength" : 0
+          }
+        }
+      },
+      "ComparisonResponse" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Line"
+            }
+          }
+        }
+      },
+      "Line" : {
+        "type" : "object",
+        "properties" : {
+          "asks" : {
+            "type" : "string"
+          },
+          "level" : {
+            "type" : "string",
+            "enum" : [ "HAVE", "PARTLY", "NOT_SHOWN" ]
+          },
+          "evidence" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        }
+      },
       "WeeklyReviewDraft" : {
         "type" : "object",
         "properties" : {
@@ -75912,6 +76494,32 @@
           }
         }
       },
+      "GapHelperMatchResponse" : {
+        "type" : "object",
+        "properties" : {
+          "partnerId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "helperId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "PERSON", "ORGANIZATION", "BOOK", "COURSE", "TOOL", "PROCESS", "RULE", "ACCESS", "FUNDING", "OTHER" ]
+          },
+          "matchedOn" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
       "SearchResultResponse" : {
         "type" : "object",
         "properties" : {
@@ -76370,20 +76978,6 @@
           "compareTo" : {
             "type" : "integer",
             "format" : "int64"
-          }
-        }
-      },
-      "Line" : {
-        "type" : "object",
-        "properties" : {
-          "text" : {
-            "type" : "string"
-          },
-          "buttons" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string"
-            }
           }
         }
       },

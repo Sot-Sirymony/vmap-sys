@@ -10,7 +10,7 @@ import { Disclosure } from '../common/Disclosure';
 import { Input } from '../common/Input';
 import { Textarea } from '../common/Textarea';
 import { useI18n } from '../../i18n/I18nContext';
-import type { Relevance, SelfAssessmentItemRequest, SelfAssessmentSource, StrengthKind } from '../../types/vision';
+import type { Relevance, SelfAssessmentItemRequest, SelfAssessmentSource, SituationLevel, StrengthKind } from '../../types/vision';
 import { strengthKindLabels } from '../../utils/enumLabels';
 
 export type StrengthFormValues = {
@@ -22,6 +22,8 @@ export type StrengthFormValues = {
   outsideBy: string;
   outsideView: string;
   outsideAgrees: boolean | null;
+  /** V134 (FR-134-18): set when the item comes from the comparison. */
+  level?: SituationLevel;
 };
 
 export const EMPTY_STRENGTH_FORM: StrengthFormValues = {
@@ -84,6 +86,7 @@ export function StrengthItemForm({ dreamId, initial, editing, saving, locked = f
       evidence: values.evidence.trim(),
       relevance: values.relevance,
       source: values.source,
+      level: values.level,
       outsideBy: hasOutsideView ? values.outsideBy.trim() : undefined,
       outsideView: hasOutsideView ? values.outsideView.trim() : undefined,
       outsideAgrees: hasOutsideView ? values.outsideAgrees : null,

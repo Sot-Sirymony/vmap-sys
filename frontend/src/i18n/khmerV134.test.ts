@@ -9,7 +9,9 @@ const CHANGED = [
   'pages/MySituationPage.tsx', 'pages/BuildMyPlanPage.tsx', 'components/situation/situationParts.ts', 'components/situation/EntryRows.tsx',
   'components/situation/SituationCard.tsx', 'components/situation/PartCard.tsx', 'components/situation/MarkBoxes.tsx',
   'components/situation/OwnFieldsCard.tsx', 'components/situation/FilesCard.tsx', 'components/situation/ReadDialog.tsx',
-  'components/situation/FactRow.tsx',
+  'components/situation/FactRow.tsx', 'components/strengths/CompareDialog.tsx', 'components/strengths/ComparisonRow.tsx',
+  'components/strengths/SituationSummary.tsx', 'components/strengths/TopGaps.tsx', 'components/strengths/GapActionDialog.tsx',
+  'components/strengths/GapCoverDialog.tsx', 'pages/StrengthsPage.tsx',
 ];
 
 describe('V134 Khmer entries', () => {

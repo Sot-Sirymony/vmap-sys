@@ -183,6 +183,10 @@ public class Dream extends HideableEntity {
     @Column(name = "is_current", nullable = false)
     private boolean current;
 
+    /** V134 (D-134-1): the comparison by AI is only for work and study; null until the person was asked. */
+    @Column(name = "about_work")
+    private Boolean aboutWork;
+
     @Column(nullable = false)
     @Setter(AccessLevel.NONE)
     private boolean archived;

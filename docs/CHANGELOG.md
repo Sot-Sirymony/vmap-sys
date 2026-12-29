@@ -35,6 +35,13 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
   numbers and web addresses; AI proposes facts with the words they came from, and nothing is saved before **Use this**
   (FR-134-13 to FR-134-15). The words of a PDF are pasted: the present PDF library does not read them reliably, and loses Khmer.
 - New: `/api/current-situation/files` and `POST /api/ai/current-situation/read`. Migration V196.
+- **Phase 3, compare with a dream:** **Compare with my situation** on Strengths & gaps and on a dream. For a dream about work or
+  study, AI lists what it asks for as **Have it**, **Partly** or **Not shown**, with the person's own words as evidence and no
+  score; each line is accepted, changed or rejected (FR-134-16 to FR-134-20). Other dreams use the present form beside the
+  situation. **My top 3 gaps** each ask for a next action with a date, and for help or a reason to accept the gap; own partners
+  and helpers that fit come first, with the reason (FR-134-21 to FR-134-24). Migration V197.
+- New: `POST /api/ai/dreams/{id}/compare`, `PUT /api/strengths-profiles/{id}/about-work`, and `top-gap`, `next-action` and
+  `helper-matches` of `/api/self-assessment-items/{id}`.
 - Fixed: after a change of `SETTINGS_ENCRYPTION_KEY` the re-seal at start-up counted the stored secrets but did not save them,
   so removing the previous key would have made them unreadable. It saves them now, and the files too.
 

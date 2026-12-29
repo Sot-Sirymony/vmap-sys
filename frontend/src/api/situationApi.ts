@@ -1,6 +1,6 @@
 import { apiClient, authorizedFetch, reportSessionEnded } from './apiClient';
 import type {
-  CurrentSituation, SituationFact, SituationField, SituationFile, SituationFileKind, SituationPart, SituationPartRequest, SituationText,
+  ComparisonLine, CurrentSituation, SituationFact, SituationField, SituationFile, SituationFileKind, SituationPart, SituationPartRequest, SituationText,
 } from '../types/situation';
 
 // V134 (FR-134-01 to 07): My situation.
@@ -57,4 +57,9 @@ export function preparePastedText(token: string, text: string) {
 /** FR-134-13: only the text the person saw is sent. */
 export function readSituationText(token: string, kind: SituationFileKind, text: string, language: string) {
   return apiClient<{ facts: SituationFact[] }>(`/ai/current-situation/read?language=${language}`, { method: 'POST', token, body: JSON.stringify({ kind, text }) });
+}
+
+/** FR-134-16: the job text goes with this request only; it is not stored. */
+export function compareWithSituation(token: string, dreamId: number, jobText: string, language: string) {
+  return apiClient<{ lines: ComparisonLine[] }>(`/ai/dreams/${dreamId}/compare?language=${language}`, { method: 'POST', token, body: JSON.stringify({ jobText }) });
 }
