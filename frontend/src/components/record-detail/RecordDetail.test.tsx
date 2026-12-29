@@ -19,6 +19,11 @@ import { aDream, aGoal, aStep, aTask, aVisionArea } from '../../test/builders';
 import { currentLocation, renderPage } from '../../test/render';
 import { RecordDetail } from './RecordDetail';
 
+// V134: no money and no early warnings, unless a test is about them.
+vi.mock('../../api/moneyApi', async () => {
+  const { aCost, aMoney } = await import('../../test/money');
+  return { getDreamMoney: vi.fn(async () => aMoney()), getStepCost: vi.fn(async () => aCost()), listEarlyWarnings: vi.fn(async () => []) };
+});
 vi.mock('../../api/archiveApi');
 vi.mock('../../api/cohortApi');
 vi.mock('../../api/dreamApi');

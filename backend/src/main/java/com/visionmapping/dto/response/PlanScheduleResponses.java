@@ -40,5 +40,11 @@ public final class PlanScheduleResponses {
         public boolean anyFull() {
             return weeks.stream().anyMatch(LoadWeek::full);
         }
+
+        /** V134 (6.5): the weeks that ask for more than the hours a week, in saved plans too. */
+        public List<LoadWeek> overHours() {
+            return hoursPerWeek == null ? List.of()
+                    : weeks.stream().filter(week -> week.saved().add(week.draft()).compareTo(hoursPerWeek) > 0).toList();
+        }
     }
 }

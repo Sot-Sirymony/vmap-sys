@@ -40,6 +40,7 @@ import com.visionmapping.service.stepup.StepUpService;
 import com.visionmapping.util.UserScope;
 import jakarta.persistence.EntityManager;
 import java.util.List;
+import com.visionmapping.service.money.DreamMoneyService;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -72,6 +73,8 @@ public class AccountService {
     /** Children before parents. A test fails if a table with a user_id is missing here. */
     static final List<String> USER_TABLES_IN_DELETE_ORDER = List.of(
             // V134: My situation; its rows point at partners and helpers, so before them.
+            // V134: what steps cost and the money for a dream, so before steps and dreams.
+            "step_costs", "dream_money", "hidden_early_warnings",
             "situation_entries", "situation_custom_fields", "current_situations",
             // Their sealed contents go with them (ON DELETE CASCADE).
             "situation_files",
@@ -248,6 +251,7 @@ public class AccountService {
     private final com.visionmapping.service.behaviour.BehaviourConsentService behaviourConsentService;
     private final CurrentSituationService currentSituationService;
     private final SituationFileService situationFileService;
+    private final DreamMoneyService dreamMoneyService;
 
     /**
      * The password hash is deliberately never part of this. Archived records are.
@@ -334,6 +338,11 @@ public class AccountService {
                 .behaviourCheck(behaviourConsentService.forExport(userId))
                 .currentSituation(currentSituationService.forUser(userId))
                 .situationFiles(situationFileService.forExport(userId))
+                .stepCosts(dreamMoneyService.stepsForExport(userId))
+                .dreamMoney(dreamMoneyService.moneyForExport(userId).stream()
+                        .map(money -> new AccountExportResponse.DreamMoney(money.getDreamId(), money.getCurrency(), money.getMoneyLeft(),
+                                money.getMoneyMonthly(), money.getGivenOn()))
+                        .toList())
                 .build();
     }
 

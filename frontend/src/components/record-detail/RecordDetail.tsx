@@ -59,6 +59,8 @@ import { RelativeDate } from '../common/RelativeDate';
 import { StatusBadge } from '../common/StatusBadge';
 import { InlineEditText } from './InlineEditText';
 import { RecordProgress } from './RecordProgress';
+import { GoalCostLine } from '../money/GoalCostLine';
+import { StepCostLine } from '../money/StepCostLine';
 import { RecordWay } from './RecordWay';
 import { RecordKeyContext } from './useKeptText';
 import { goalExtraRows, stepSupportRows, taskExtraRows, type Row } from './planFields';
@@ -798,6 +800,8 @@ export function RecordDetail({
       targetRow,
       progressRow(<RecordProgress token={token} kind="step" record={shown} plan={plan} locked={locked}
         onChange={(progressPercent) => change({ progressPercent })} onChanged={() => afterSave()} />),
+      // V134 (FR-134-25): never on a page for somebody else.
+      ...(step && !readOnly ? [{ label: tr('Estimated cost'), value: <StepCostLine key={step.id} token={token} stepId={step.id} locked={locked} />, wide: true }] : []),
     );
   } else {
     detailRows.push(
@@ -807,6 +811,8 @@ export function RecordDetail({
       targetRow,
       progressRow(<RecordProgress token={token} kind="goal" record={shown} plan={plan} locked={locked}
         onChange={(progressPercent) => change({ progressPercent })} onChanged={() => afterSave()} />),
+      // V134 (FR-134-28)
+      ...(goal && dream && !readOnly ? [{ label: tr('What the steps cost'), value: <GoalCostLine key={goal.id} token={token} dreamId={dream.id} goalId={goal.id} />, wide: true }] : []),
       ...goalExtraRows(shown, locked, (next) => change(next as Changes)),
     );
   }

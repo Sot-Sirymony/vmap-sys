@@ -110,4 +110,16 @@ public interface ObstacleRepository extends JpaRepository<Obstacle, Long>, UserS
             order by o.id
             """)
     java.util.List<Obstacle> findOpenWithoutHelper(@Param("userId") Long userId);
+
+    /** V134 (6.5): the same for one dream, only obstacles on a step or on a task of a step that is still in the plan. */
+    @Query("""
+            select o from Obstacle o left join o.relatedTask t left join t.step ts left join ts.goal tg left join o.relatedStep s left join s.goal sg
+            where o.user.id = :userId and o.archived = false
+              and o.status in (com.visionmapping.entity.enums.ObstacleStatus.OPEN, com.visionmapping.entity.enums.ObstacleStatus.IN_PROGRESS)
+              and o.helperLinks is empty
+              and ((s.id is not null and s.archived = false and sg.dream.id = :dreamId)
+                or (ts.id is not null and t.archived = false and ts.archived = false and tg.dream.id = :dreamId))
+            order by o.id
+            """)
+    java.util.List<Obstacle> findOpenOfDreamWithoutHelper(@Param("userId") Long userId, @Param("dreamId") Long dreamId);
 }

@@ -2644,5 +2644,15 @@ What a person has today, one for each person and private to them. Every call ans
 | `PUT /api/self-assessment-items/{id}/next-action` | `{ stepId }`, `{ taskId }`, or `{ goalId, title, targetDate }` for a new step |
 | `GET /api/self-assessment-items/{id}/helper-matches` | The person's own partners and helpers that fit the gap, each with `matchedOn` |
 
+**Money (V134 phase 4), for the owner only.** No other answer has an amount: not a step, a dream, a coach page or a shared plan.
+
+| Endpoint | What |
+|---|---|
+| `GET`, `PUT /api/dreams/{id}/money` | `{ currency, moneyLeft, moneyMonthly }`; `moneyLeft` is what is left **today**, so saving it starts the count again. Answers also `leftNow`, `total`, `paid`, `withoutDate`, `withoutCost`, and the sums of `goals` and the costs of `steps` |
+| `GET`, `PUT /api/steps/{id}/cost` | `{ estimatedCost }`; `null` is not known, `0` is free |
+| `PUT`, `DELETE /api/steps/{id}/payment` | `{ paidCost, paidOn }`; `DELETE` takes it back |
+| `GET /api/dreams/{id}/early-warnings` | `[{ kind, figures, hidden, on, amount, currency, count, items }]`; `kind` is `MONEY_SHORT`, `HOURS`, `COSTS_MISSING`, `TOP_GAP`, `NO_HELPER` or `SITUATION_OLD`. For `MONEY_SHORT`, `on` is the first day of the short month and each item has `fitsFrom` |
+| `PUT /api/dreams/{id}/early-warnings` | `{ kind, figures, hidden }`; hidden while `figures`, a fingerprint, stays the same |
+
 An item answers `level`, `topGap`, `nextAction`, `needs` (`ACTION`, `DATE`, `HELPER`), `linkedHelperId` and `coverExisting`. A
 cover (`PUT …/cover`) also takes `partnerId` or `helperId`, for somebody or something that is there already.

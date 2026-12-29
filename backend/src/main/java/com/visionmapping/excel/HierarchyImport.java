@@ -22,6 +22,8 @@ import com.visionmapping.dto.request.VisionStepRequest;
 import com.visionmapping.dto.response.ExcelImportCheckResponse;
 import com.visionmapping.dto.response.HelperResponse;
 import com.visionmapping.dto.response.ImportRemark;
+import com.visionmapping.dto.response.StepCostResponse;
+import com.visionmapping.entity.enums.Currency;
 import com.visionmapping.entity.enums.DreamStatus;
 import com.visionmapping.entity.enums.DreamType;
 import com.visionmapping.entity.enums.HelpStatus;
@@ -50,6 +52,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.LongFunction;
@@ -263,12 +266,37 @@ class HierarchyImport {
                 reader.dateOrNull(12));
         VisionStepRequest checked = valid(request.apply(goal.idToCheck()));
         requireDatesInOrder(checked.startDate(), checked.targetDate());
-        ImportRow row = item(Kind.STEP, goal.place(), title, reader, () -> services.steps().createStep(request.apply(goal.id())).id());
+        Optional<StepCostResponse> cost = costOf(reader);
+        ImportRow row = item(Kind.STEP, goal.place(), title, reader, () -> {
+            Long id = services.steps().createStep(request.apply(goal.id())).id();
+            cost.ifPresent(amounts -> services.money().imported(id, amounts));
+            return id;
+        });
         remember(reader, steps, row);
         if (!row.alreadyThere() && checked.status() == WorkStatus.COMPLETED) {
             addedCompleted.add(row);
         }
         return row;
+    }
+
+    /** V134 (FR-134-32): the last columns, when the workbook has them. An amount without a currency is in US dollars. */
+    private static Optional<StepCostResponse> costOf(RowReader reader) {
+        BigDecimal estimated = reader.amountOrNull(13);
+        BigDecimal paid = reader.amountOrNull(14);
+        if (estimated == null && paid == null) {
+            return Optional.empty();
+        }
+        Currency currency = reader.textOrNull(15) == null ? Currency.USD : reader.enumValue(Currency.class, 15);
+        return Optional.of(new StepCostResponse(null, currency, wholeWhenRiel(reader, 13, estimated, currency),
+                wholeWhenRiel(reader, 14, paid, currency), reader.dateOrNull(16)));
+    }
+
+    @Nullable
+    private static BigDecimal wholeWhenRiel(RowReader reader, int column, @Nullable BigDecimal amount, Currency currency) {
+        if (amount != null && currency == Currency.KHR && amount.stripTrailingZeros().scale() > 0) {
+            throw reader.wrong(ImportReasons.NOT_AN_AMOUNT, column, amount.toPlainString());
+        }
+        return amount;
     }
 
     private ImportRow readTask(RowReader reader) {

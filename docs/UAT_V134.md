@@ -36,3 +36,15 @@
 | 18 | Give each a next action with a date, and find help | Your own fitting partners and helpers come first, each with a reason (AC-134-07) | |
 | 19 | Remove the help of a gap that uses a partner you already had | The partner stays | |
 | 20 | Press **Make it an obstacle on this step** | The obstacle form opens on that step with the gap as its title | |
+
+## Phase 4: Step cost and early warnings
+
+| # | Do | Expect | Result |
+|---|---|---|---|
+| 21 | Give a dream $1,500 left and $100 a month. Add steps: $300 this month; $500 and a $900 course next month; $400 in seven months | "Short by $100" for next month (AC-134-08) | |
+| 22 | Press **Choose what to do**, keep the suggested date for the course, press **Move the step** | The warning goes | |
+| 23 | Leave one step without a cost | It is named as missing, never counted as free (AC-134-09) | |
+| 24 | Press **Paid** on a step, change the amount, save, then **Undo the payment** | Left now goes down, then up again | |
+| 25 | Hide a warning, reload the page, then change a cost | It stays hidden, and comes back after the change | |
+| 26 | Open the same dream as your coach, in a shared plan, in the PDF and through Claude | No cost and no amount anywhere (AC-134-10) | |
+| 27 | Export to Excel, look at the last columns of **Steps**, and import the file into another account | The costs are there, also after the import | |

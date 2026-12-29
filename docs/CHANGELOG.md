@@ -58,6 +58,15 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
   and helpers that fit come first, with the reason (FR-134-21 to FR-134-24). Migration V197.
 - New: `POST /api/ai/dreams/{id}/compare`, `PUT /api/strengths-profiles/{id}/about-work`, and `top-gap`, `next-action` and
   `helper-matches` of `/api/self-assessment-items/{id}`.
+- **Phase 4, step cost and early warnings:** a step has an **Estimated cost** (empty is "not known", 0 is free) and **Paid** with
+  Undo; a dream has **Money for this dream** in one currency, USD or KHR; goals and dreams show the sums and say how many steps
+  have no cost yet (FR-134-25 to FR-134-28). **Early warnings** on the dream and on the Plan checklist: money runs short, hours do
+  not fit, costs missing, a top gap waits, an obstacle without a helper, an old situation. Each has its reason and one way to act,
+  and can be hidden until its figures change (FR-134-29 to FR-134-31). No AI and no notifications. The Excel export has the costs
+  in new last columns of **Steps**, and import reads them (FR-134-32). Amounts are kept apart from steps, so a coach, a shared
+  plan, a report, the PDF and the connector cannot show them (BR-134-2, BR-134-3). Migration V198.
+- New: `GET` and `PUT /api/dreams/{id}/money`, `/api/dreams/{id}/early-warnings`, `/api/steps/{id}/cost`, and `PUT` and
+  `DELETE /api/steps/{id}/payment`.
 - Fixed: after a change of `SETTINGS_ENCRYPTION_KEY` the re-seal at start-up counted the stored secrets but did not save them,
   so removing the previous key would have made them unreadable. It saves them now, and the files too.
 

@@ -15,6 +15,11 @@ import { localDateIso } from '../utils/localDate';
 import { dreamThatNeedsWork, planPdfName, rowDetail } from '../components/plan-checklist/checklistText';
 import { PlanPage } from './PlanPage';
 
+// V134: no money and no early warnings, unless a test is about them.
+vi.mock('../api/moneyApi', async () => {
+  const { aCost, aMoney } = await import('../test/money');
+  return { getDreamMoney: vi.fn(async () => aMoney()), getStepCost: vi.fn(async () => aCost()), listEarlyWarnings: vi.fn(async () => []) };
+});
 vi.mock('../api/accountApi');
 vi.mock('../api/aiApi');
 vi.mock('../api/aiPlanApi');

@@ -2428,6 +2428,8 @@ export type DraftStep = {
   coverAnswer?: '' | 'YES' | 'NOT_YET' | null;
   // V76 (FR-76-17, D-76-5): a step already in the plan that becomes complex on Add plan.
   makeComplex?: boolean;
+  // V134 (FR-134-25): in the dream's currency; empty means not known.
+  estimatedCost?: number | null;
 };
 
 /** V76 (FR-76-06): a gap on a draft step. One suggested by AI counts only once approved or edited. */

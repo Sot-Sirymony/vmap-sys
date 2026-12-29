@@ -60,14 +60,14 @@ function TopGap({ item, onAct, onCover, onLeave }: Readonly<Omit<TopGapsProps, '
       </Typography>
       <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
         {!accepted && (
-          <Button variant={next ? 'text' : 'secondary'} aria-label={t('Next action for {name}', { name })} onClick={() => onAct(item)}>
+          <Button variant={next ? 'text' : 'secondary'} aria-label={next ? t('Change the action: {name}', { name }) : t('Choose the next action: {name}', { name })} onClick={() => onAct(item)}>
             {next ? t('Change the action') : t('Choose the next action')}
           </Button>
         )}
         {!item.coverMethod && <Button variant="secondary" aria-label={t('Find help for {name}', { name })} onClick={() => onCover(item)}>{t('Find help')}</Button>}
         {/* D-17-1: an obstacle always stands on a step. */}
         {obstacle && !accepted && <Link component={RouterLink} to={obstacle} variant="body2" className="touch-link">{t('Make it an obstacle on this step')}</Link>}
-        <Button variant="text" aria-label={t('Take {name} out of my top 3', { name })} onClick={() => onLeave(item)}>{t('Take out')}</Button>
+        <Button variant="text" aria-label={t('Take out: {name}', { name })} onClick={() => onLeave(item)}>{t('Take out')}</Button>
       </Box>
     </Box>
   );

@@ -12,6 +12,7 @@ final class ImportReasons {
     static final String TOO_LONG = "\"{column}\" is too long. It can have at most {max} characters.";
     static final String NOT_VALID = "\"{column}\" is not valid.";
     static final String NOT_A_DATE = "\"{value}\" in \"{column}\" is not a date. Write it as 2026-12-31.";
+    static final String NOT_AN_AMOUNT = "\"{value}\" in \"{column}\" is not an amount of money. Use dollars with at most two decimals, or whole riel.";
     static final String NOT_A_NUMBER = "\"{value}\" in \"{column}\" is not a number.";
     static final String NOT_A_CHOICE = "\"{value}\" is not one of the choices for \"{column}\".";
     static final String LINK_START = "A link must start with http:// or https://.";

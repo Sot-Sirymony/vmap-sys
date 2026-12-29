@@ -26,6 +26,9 @@ import { type NeedsActions, StepNeeds } from './StepNeeds';
 import { CoverQuestion } from './StepsCoverage';
 import { DETAIL_FIELDS, type Problem, fieldId, goalProblemCount } from './problems';
 import { useOpenOnFocus } from './focus';
+import type { Currency } from '../../types/situation';
+import { readAmount } from '../../utils/money';
+import { useDreamCurrency } from '../money/useDreamCurrency';
 import { AiFailed } from '../ai/AiStateLine';
 import { useAiAction } from './useAiAction';
 
@@ -154,6 +157,7 @@ export function StepsStage({ dream, content, onChange, existingSteps, planGoals 
   const saved = savedFor(goal);
   const fresh = goal.steps.filter((step) => step.existingId == null);
   const waiting = fresh.filter(awaitsApproval);
+  const currency = useDreamCurrency(token, dream.id);
   const update = (step: DraftStep, patch: Partial<DraftStep>) => onChange((current) => updateStep(current, goal.key, step.key, patch));
   const next = nextGoalKey(switcher, goal.key);
   const measure = (goal.successCriteria ?? planGoals.find((item) => item.id === goal.existingId)?.successCriteria ?? '').trim() || goal.title;
@@ -250,6 +254,7 @@ export function StepsStage({ dream, content, onChange, existingSteps, planGoals 
         )}
         {fresh.map((step) => (
           <StepCard key={step.key} step={step} goal={goal} others={choicesOf(step)} looped={looped.has(step.key)} content={content}
+            currency={currency}
             onChange={onChange} update={(patch) => update(step, patch)} busy={ai.busy !== null}
             onAnother={aiReady && isReplaceable(step) ? () => void refine(goal, 'ANOTHER', '', step) : undefined}
             loading={ai.busy === step.key}
@@ -329,12 +334,13 @@ type StepChoice = { key: string; title: string };
  * view while a suggestion waits, and what the step needs sits at its end. A
  * suggested step is approved, edited or removed.
  */
-function StepCard({ step, goal, others, looped, content, onChange, update, busy, onAnother, loading, needs }: {
+function StepCard({ step, goal, others, looped, content, currency, onChange, update, busy, onAnother, loading, needs }: {
   step: DraftStep;
   goal: DraftGoal;
   others: StepChoice[];
   looped: boolean;
   content: PlanDraftContent;
+  currency: Currency | null;
   onChange: (update: DraftUpdate) => void;
   update: (patch: Partial<DraftStep>) => void;
   busy: boolean;
@@ -388,6 +394,12 @@ function StepCard({ step, goal, others, looped, content, onChange, update, busy,
             <TextField size="small" type="number" label={tr('Estimated hours')} value={step.estimatedHours ?? ''}
               slotProps={{ htmlInput: { min: 0, max: 999, step: 0.5 } }}
               onChange={(event) => update({ estimatedHours: event.target.value === '' ? null : Number(event.target.value) })} />
+            {/* V134 (FR-134-25): empty means the cost is not known. */}
+            {currency && (
+              <TextField size="small" type="number" label={tr('Estimated cost ({currency})', { currency })} value={step.estimatedCost ?? ''}
+                slotProps={{ htmlInput: { min: 0, step: currency === 'USD' ? 0.01 : 1 } }}
+                onChange={(event) => update({ estimatedCost: readAmount(event.target.value, currency) ?? null })} />
+            )}
             <TextField select size="small" label={tr('Starts after')} value={after} id={fieldId(step.key, 'after')} error={looped}
               onChange={(event) => update({ startsAfterKey: event.target.value || null })}>
               <MenuItem value="">{tr('Can start any time')}</MenuItem>
