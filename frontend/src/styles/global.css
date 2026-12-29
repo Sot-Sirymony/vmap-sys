@@ -1007,7 +1007,7 @@ html[data-style="tracker"] {
   --style-radius-button-lines: var(--radius-button);
   --style-radius-card: 12px;
   --style-radius-chip: 999px;
-  --style-radius-dialog: 16px;
+  --style-radius-dialog: 20px;
   --style-radius-menu: 8px;
   --style-radius-nav: 999px;
   --style-nav-bar: 0px;
@@ -1065,7 +1065,7 @@ html[data-style="tracker"] {
   --style-radius-button-lines: var(--radius-button);
   --style-radius-card: 12px;
   --style-radius-chip: 999px;
-  --style-radius-dialog: 16px;
+  --style-radius-dialog: 20px;
   --style-radius-menu: 8px;
   --style-radius-nav: 999px;
   --style-nav-bar: 0px;
@@ -6484,13 +6484,6 @@ td :is(.link-button, .record-open, .blocker-rollup, .MuiLink-button) {
 
 .support-record__fact {
   display: contents;
-}
-
-.support-record__body {
-  display: grid;
-  gap: 16px;
-  padding: 16px;
-  overflow-y: auto;
 }
 
 .support-record__facts {

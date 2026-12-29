@@ -57,21 +57,21 @@ describe('RecordDetail: the fields the Tree\'s forms had (BRD 47, A-02)', () => 
   const open = (kind: RecordKind, id: number) =>
     renderPage(<RecordDetail kind={kind} id={id} token="token" userName="Test Participant" variant="drawer" onClose={vi.fn()} />);
 
-  it('edits a goal\'s rank, moonshot and date scheduling', async () => {
+  it('edits a goal\'s rank, moonshot and date scheduling in one save', async () => {
     const user = userEvent.setup();
     open('goal', 3);
     const rank = await screen.findByRole('textbox', { name: 'Rank' });
     expect(rank).toHaveValue('B');
     await user.clear(rank);
     await user.type(rank, 'a');
-    await user.tab();
-    await waitFor(() => expect(goalApi.updateGoal).toHaveBeenCalledWith('token', 3, expect.objectContaining({ letterRank: 'A' })));
-
-    expect(screen.getByRole('button', { name: 'Edit Moonshot vision' })).toHaveTextContent('A study the ministry adopts');
+    expect(screen.getByRole('textbox', { name: 'Moonshot vision' })).toHaveValue('A study the ministry adopts');
     await user.selectOptions(screen.getByRole('combobox', { name: 'Target date scheduling' }), 'TOP_DOWN_FIXED');
-    await waitFor(() => expect(goalApi.updateGoal).toHaveBeenCalledWith('token', 3, expect.objectContaining({ scheduleMode: 'TOP_DOWN_FIXED' })));
     await user.selectOptions(screen.getByRole('combobox', { name: 'Moonshot goal' }), 'no');
-    await waitFor(() => expect(goalApi.updateGoal).toHaveBeenCalledWith('token', 3, expect.objectContaining({ moonshot: false })));
+    expect(goalApi.updateGoal).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(goalApi.updateGoal).toHaveBeenCalledWith('token', 3,
+      expect.objectContaining({ letterRank: 'A', scheduleMode: 'TOP_DOWN_FIXED', moonshot: false })));
+    expect(goalApi.updateGoal).toHaveBeenCalledTimes(1);
   });
 
   it('edits a step\'s owner, kind of gap and what is missing, keeping the gap on other saves', async () => {
@@ -79,27 +79,26 @@ describe('RecordDetail: the fields the Tree\'s forms had (BRD 47, A-02)', () => 
     open('step', 4);
     const owner = await screen.findByRole('textbox', { name: 'Owner' });
     expect(owner).toHaveValue('Sok');
-    expect(screen.getByText(/^Suggested helper:/)).toBeInTheDocument();
+    expect(screen.getAllByText(/^Suggested helper:/).length).toBeGreaterThan(0);
     await user.clear(owner);
     await user.type(owner, 'Dara');
-    await user.tab();
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(stepApi.updateStep).toHaveBeenCalledWith('token', 4, expect.objectContaining({ owner: 'Dara', gapKind: 'SKILL' })));
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Kind of gap' }), '');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(stepApi.updateStep).toHaveBeenCalledWith('token', 4, expect.objectContaining({ gapKind: '' })));
-    expect(screen.getByRole('button', { name: 'Edit What is missing, and who or what could supply it?' }))
-      .toHaveTextContent('A librarian who knows PubMed');
+    expect(screen.getByRole('textbox', { name: 'What is missing, and who or what could supply it?' }))
+      .toHaveValue('A librarian who knows PubMed');
   });
 
   it('edits a task\'s rank and energy', async () => {
     const user = userEvent.setup();
     open('task', 5);
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Energy' }), 'DRAIN');
-    await waitFor(() => expect(taskApi.updateTask).toHaveBeenCalledWith('token', 5, expect.objectContaining({ energyDemand: 'DRAIN' })));
-    const rank = screen.getByRole('textbox', { name: 'Rank' });
-    await user.type(rank, 'c');
-    await user.tab();
-    await waitFor(() => expect(taskApi.updateTask).toHaveBeenCalledWith('token', 5, expect.objectContaining({ letterRank: 'C' })));
+    await user.type(screen.getByRole('textbox', { name: 'Rank' }), 'c');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(taskApi.updateTask).toHaveBeenCalledWith('token', 5, expect.objectContaining({ energyDemand: 'DRAIN', letterRank: 'C' })));
   });
 
   it('asks what changed when a task leaves Blocked, and sends it with the status (BL-FR-27)', async () => {

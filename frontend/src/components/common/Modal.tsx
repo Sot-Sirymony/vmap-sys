@@ -1,5 +1,5 @@
 import type { SetURLSearchParams } from 'react-router';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
@@ -52,7 +52,11 @@ type ModalProps = {
   fullScreenOnPhone?: boolean;
   /** V94 (FR-94-32): a request is running, so Escape, a tap outside and Close do nothing. */
   locked?: boolean;
+  /** V135 (FR-135-15): the two-column window of a record, with the icon of its kind and its own look. */
+  record?: RecordFrame;
 };
+
+export type RecordFrame = { icon: ReactNode; className?: string; style?: CSSProperties };
 
 /** V71 (FR-71-20): the widths where a sheet fills the screen. */
 export const PHONE_QUERY = '(max-width:599.95px)';
@@ -60,7 +64,7 @@ export const PHONE_QUERY = '(max-width:599.95px)';
 /** V116 (FR-116-14): above an open keyboard the title and the buttons stay in view only when this much is left for the fields. */
 const ROOM_FOR_FIELDS = 160;
 
-export function Modal({ title, children, onClose, footer, fullScreenOnPhone = false, locked = false }: ModalProps) {
+export function Modal({ title, children, onClose, footer, fullScreenOnPhone = false, locked = false, record }: ModalProps) {
   // State, not a ref: the dialog's content is put on the page after the first effects have run.
   const [content, setContent] = useState<HTMLDivElement | null>(null);
   const phone = useMediaQuery(PHONE_QUERY);
@@ -106,11 +110,12 @@ export function Modal({ title, children, onClose, footer, fullScreenOnPhone = fa
   }, [content]);
 
   return (
-    <Dialog open onClose={locked ? undefined : onClose} maxWidth="sm" fullWidth fullScreen={fullScreenOnPhone && phone}
+    <Dialog open onClose={locked ? undefined : onClose} maxWidth={record ? false : 'sm'} fullWidth fullScreen={fullScreenOnPhone && phone}
+      slotProps={record && { paper: { className: `record-form-window ${record.className ?? ''}`, style: record.style } }}
       className={low ? 'dialog--low' : undefined}
       sx={keyboardInset > 0 ? { bottom: `${keyboardInset}px` } : undefined}>
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
-        {title}
+        {record ? <span className="record-form-title"><span className="record-kind-icon">{record.icon}</span>{title}</span> : title}
         <IconButton aria-label={tr('Close')} onClick={onClose} disabled={locked} size="small" sx={{ minWidth: 44, minHeight: 44 }}>
           <X size={ICON_SIZE.nav} />
         </IconButton>

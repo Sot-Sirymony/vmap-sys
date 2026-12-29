@@ -2820,3 +2820,15 @@ background, your skills, and your resources (time, tools, people, and what limit
 - **Don't send to AI** keeps a part or a field away from AI. **Keep private from my coach** keeps it from your coach.
 - Do not write ID or bank numbers, your salary or total savings, or anything about religion, health or family status.
 - After 30 days the page asks "Is this still right?". Press **Yes, still right**, or change what is different.
+
+## The window of a goal, step, task or dream (V135)
+
+- **Left:** the title, status and priority, buttons to add something, the description, what stands under it, and the activity.
+  **Right:** owner, dates, progress and other details, in cards that fold. On a phone they stand below each other.
+- **Change what you want, then press Save changes.** The foot of the window says **Unsaved changes** until you do. The message
+  after it has **Undo** for 10 seconds. The status, the checklist and the add buttons work at once, as before.
+- **Closing with changes** asks first. If you go to the next record, your changes wait in this browser tab.
+- **The amber card** on a step says what is still needed and who could help. **Review gap** leads to the fields about it.
+- **Notes:** on a task, write one under **Activity** and press **Add note**.
+- **More actions (…)** has **Read-only view**, **Open as a page**, **Copy details** and **Export as JSON**. **Expand** makes the
+  window as wide as the screen.

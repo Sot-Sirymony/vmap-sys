@@ -102,7 +102,7 @@ describe('style tokens (BRD 26)', () => {
   });
 
   it('gives each style the shape the matrix sets (§3.1)', () => {
-    expect(styleTokens.modern.light).toMatchObject({ radiusControl: 8, radiusCard: 12, radiusChip: 999, radiusDialog: 16, radiusMenu: 8, navShape: 'pill', header: 'greeting' });
+    expect(styleTokens.modern.light).toMatchObject({ radiusControl: 8, radiusCard: 12, radiusChip: 999, radiusDialog: 20, radiusMenu: 8, navShape: 'pill', header: 'greeting' });
     expect(styleTokens.classic.light).toMatchObject({ radiusControl: 4, radiusCard: 4, radiusChip: 4, radiusDialog: 4, radiusMenu: 4, navShape: 'rect', header: 'breadcrumbs' });
     expect(styleTokens.glass.light).toMatchObject({ radiusControl: 12, radiusCard: 18, radiusChip: 999, radiusDialog: 24, radiusMenu: 14, navShape: 'pill', header: 'greeting' });
   });

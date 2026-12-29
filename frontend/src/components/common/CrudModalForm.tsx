@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from './Button';
-import { Modal } from './Modal';
+import { Modal, type RecordFrame } from './Modal';
 import { FormError } from './FormError';
 import { focusFirstField } from './focusFirstField';
 import { StillSaving } from './StillSaving';
@@ -45,6 +45,8 @@ type CrudModalFormProps = {
   draft?: FormDraft;
   /** V99 (FR-99-22): the create form was closed without saving. */
   onCancelCreate?: () => void;
+  /** V135 (FR-135-15): edits in the two-column window of a record; the children are its columns. */
+  record?: RecordFrame;
   children: ReactNode;
 };
 
@@ -79,6 +81,7 @@ export function CrudModalForm({
   onCancelEdit,
   draft,
   onCancelCreate,
+  record,
   children,
 }: CrudModalFormProps) {
   const [creatingInternal, setCreatingInternal] = useState(false);
@@ -184,15 +187,17 @@ export function CrudModalForm({
   }
 
   if (editing) {
+    const cancel = <Button type="button" variant="secondary" disabled={locked} onClick={onCancelEdit}>{tr('Cancel')}</Button>;
     return (
       <FormErrorScope failure={failure}>
-        <Modal title={editTitle} onClose={onCancelEdit} locked={locked} fullScreenOnPhone footer={(
+        <Modal title={editTitle} onClose={onCancelEdit} locked={locked} fullScreenOnPhone record={record} footer={(
           <FormActions failure={failure} slow={slow} running={running}>
+            {record && cancel}
             <Button type="submit" form={formId} busy={running}>{running ? tr('Saving...') : again ?? tr('Save changes')}</Button>
-            <Button type="button" variant="secondary" disabled={locked} onClick={onCancelEdit}>{tr('Cancel')}</Button>
+            {!record && cancel}
           </FormActions>
         )}>
-          <form className="form-grid" id={formId} key={formKey} ref={formRef} onSubmit={(event) => void submitOnce(event)}>
+          <form className={record ? 'record-form' : 'form-grid'} id={formId} key={formKey} ref={formRef} onSubmit={(event) => void submitOnce(event)}>
             {draftBar}
             {children}
           </form>
