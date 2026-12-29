@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -44,15 +45,7 @@ public class SituationFileService {
     private final RequestRateLimiter rateLimiter;
 
     /** A file as it was given. */
-    public record Download(String fileName, String mediaType, byte[] content) {
-        public Download {
-            content = content.clone();
-        }
-
-        @Override
-        public byte[] content() {
-            return content.clone();
-        }
+    public record Download(String fileName, String mediaType, ByteArrayResource content) {
     }
 
     @Transactional(readOnly = true)
@@ -94,7 +87,7 @@ public class SituationFileService {
     @Transactional(readOnly = true)
     public Download download(Long id) {
         SituationFile file = own(id);
-        return new Download(file.getFileName(), file.getType().mediaType(), open(file));
+        return new Download(file.getFileName(), file.getType().mediaType(), new ByteArrayResource(open(file)));
     }
 
     /** FR-134-11: for good; the facts that were confirmed from it stay. */

@@ -53,7 +53,7 @@ public class SituationFileController {
     @GetMapping(value = "/{id}/content", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public ResponseEntity<ByteArrayResource> download(@PathVariable @Positive Long id) {
         SituationFileService.Download file = service.download(id);
-        return FileDownloads.attachment(file.fileName(), file.content(), file.mediaType());
+        return FileDownloads.attachment(file.fileName(), file.content().getByteArray(), file.mediaType());
     }
 
     @Operation(summary = "Get the text of a Word file as it could be sent to AI")
