@@ -54,6 +54,12 @@ spring:
     properties:
       jakarta.persistence.query.timeout: ${DB_QUERY_TIMEOUT_MS:30000}
 
+# V134: PDFBox warns about single letters of a document; the text of a resume is never logged.
+logging:
+  level:
+    org.apache.pdfbox: "off"
+    org.apache.fontbox: "off"
+
 server:
   port: ${PORT:8080}
   # The API's replies are JSON, and the big ones — the dashboard payload, the

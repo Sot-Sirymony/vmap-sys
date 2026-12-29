@@ -353,7 +353,7 @@ the batch of another connection (refused); a read-only connection starts a batch
 | Threat | Control |
 | --- | --- |
 | T: a harmful or disguised file | The content must match the name; macros, passwords and damaged files are refused; the file is never opened in the browser, only downloaded |
-| D: a zip bomb or an endless document | 5 MB, limits on the unpacked size and the pages, a time limit on reading, 10 uploads an hour |
+| D: a zip bomb or an endless document | 5 MB, limits on the unpacked size and the pages, a time limit on reading, 10 uploads an hour. What a PDF unpacks to is counted before PDFBox opens it, and its drawing commands are counted while it is read |
 | I: another person, a coach or an admin reads the file | Every path checks the owner (404 for anyone else); no coach, share, report or connector path reads the tables |
 | I: the database is copied | The bytes are sealed with a key that is not in the database; the file name is not sealed |
 | I: contact details reach the AI service | Emails, phone numbers and web addresses are taken out, the person sees and can shorten the exact text, and AI consent is needed. Names and street addresses cannot be found reliably, so the page asks the person to remove them |

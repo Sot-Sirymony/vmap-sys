@@ -334,7 +334,7 @@ Where the build differs from this document:
 | Topic | What was built, and why |
 |---|---|
 | Amounts (section 9) | Costs and money are in tables of their own (`step_costs`, `dream_money`), not in new columns of `VisionStep` and `Dream`. A page that shows steps then cannot show an amount by mistake (BR-134-2, R-5) |
-| PDF (FR-134-13) | The present PDF library does not read the words of a PDF reliably, and loses Khmer. The file is kept, and the person pastes the words. Word files are read. A better library needs the product owner's approval |
+| PDF (FR-134-13) | The PDF library of that time broke words and lost Khmer, so at first the person pasted the words. After a test with 40 files the product owner approved Apache PDFBox, which reads them. A PDF whose Khmer is broken inside is recognised and refused, and pasting stays the way round |
 | Excel (FR-134-32) | A last column **Paid On** was added beside the costs, so that an exported file can be imported without losing the day |
 | Payment on the day the money is typed (FR-134-26) | A payment recorded before **Left today** was typed is not taken off again, because the person already counted it |
 | Closing a gap (FR-134-33) | A new comparison asks before a gap becomes a strength. An archived gap is listed with the closed ones |

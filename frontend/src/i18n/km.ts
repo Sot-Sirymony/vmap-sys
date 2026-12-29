@@ -9912,7 +9912,7 @@ export const km: Record<string, string> = {
   'Replace: {name}': 'ជំនួស៖ {name}',
   'Paste the text': 'បិទភ្ជាប់អត្ថបទ',
   'Paste the text: {name}': 'បិទភ្ជាប់អត្ថបទ៖ {name}',
-  'The words of a PDF cannot be read reliably. To have it read, open it, copy the text and paste it.': 'មិនអាចអានពាក្យក្នុង PDF ឱ្យបានត្រឹមត្រូវទេ។ ដើម្បីឱ្យអាន សូមបើកវា ចម្លងអត្ថបទ ហើយបិទភ្ជាប់។',
+  'The words of this PDF cannot be read reliably. Upload the document as a Word file, or paste its text.': 'មិនអាចអានពាក្យក្នុង PDF នេះឱ្យបានត្រឹមត្រូវទេ។ សូមបង្ហោះឯកសារជា Word ឬបិទភ្ជាប់អត្ថបទរបស់វា។',
   'This file is larger than 5 MB.': 'ឯកសារនេះធំជាង 5 MB។',
   'The file could not be uploaded.': 'មិនអាចបង្ហោះឯកសារបានទេ។',
   'The file could not be downloaded.': 'មិនអាចទាញយកឯកសារបានទេ។',

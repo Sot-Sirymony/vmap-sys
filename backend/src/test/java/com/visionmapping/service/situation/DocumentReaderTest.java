@@ -21,7 +21,7 @@ class DocumentReaderTest {
     void readsAWordFileInBothLanguages() throws Exception {
         byte[] file = ResumeFiles.word("Data officer", "រៀបចំរបាយការណ៍ប្រចាំខែ");
         assertThat(reader.check("Resume.DOCX", file)).isEqualTo(SituationFileType.DOCX);
-        assertThat(reader.text(file)).isEqualTo("Data officer\nរៀបចំរបាយការណ៍ប្រចាំខែ");
+        assertThat(reader.text(SituationFileType.DOCX, file)).isEqualTo("Data officer\nរៀបចំរបាយការណ៍ប្រចាំខែ");
     }
 
     @Test
@@ -29,12 +29,60 @@ class DocumentReaderTest {
         String box = "<w:p><mc:AlternateContent><mc:Choice><w:p><w:r><w:t>Excel</w:t></w:r></w:p></mc:Choice>"
                 + "<mc:Fallback><w:p><w:r><w:t>Excel</w:t></w:r></w:p></mc:Fallback></mc:AlternateContent></w:p>";
         String table = "<w:tbl><w:tr><w:tc><w:p><w:r><w:t>2019</w:t><w:tab/><w:t>Clerk</w:t><w:br/><w:t>Market</w:t></w:r></w:p></w:tc></w:tr></w:tbl>";
-        assertThat(reader.text(ResumeFiles.zip("word/document.xml", W.formatted(box + table)))).isEqualTo("Excel\n2019 Clerk\nMarket");
+        assertThat(reader.text(SituationFileType.DOCX, ResumeFiles.zip("word/document.xml", W.formatted(box + table)))).isEqualTo("Excel\n2019 Clerk\nMarket");
     }
 
     @Test
     void takesAPdfWithWords() throws Exception {
         assertThat(reader.check("cv.pdf", ResumeFiles.pdf(2, "Data officer"))).isEqualTo(SituationFileType.PDF);
+    }
+
+    @Test
+    void readsTheWordsOfAPdf() throws Exception {
+        assertThat(pdf("english.pdf")).contains("Primary School Teacher", "October 2016 - Present", "Planned lessons for a class of 42 students",
+                "Teacher Training Certificate, Battambang, 2016");
+        // The main column first and then the side column, not line by line across both.
+        assertThat(pdf("english-two-columns.pdf")).contains("Data Officer\nExample Health Office", "Prepared monthly reports in Excel for 12 health centres");
+    }
+
+    @Test
+    void readsKhmerInAPdfWithoutSpacesInsideWords() throws Exception {
+        assertThat(pdf("khmer.pdf")).contains("គ្រូបង្រៀនបឋមសិក្សា", "សាលាបឋមសិក្សាគំរូ");
+        // Its icons for bullets are left out.
+        assertThat(pdf("khmer-word.pdf")).contains("មន្ត្រីទិន្នន័យ\nការិយាល័យសុខភាពគំរូ", "\nរៀបចំរបាយការណ៍ប្រចាំខែសម្រាប់មណ្ឌលសុខភាពចំនួន ១២", "ពិនិត្យកំណត់ត្រាអ្នកជំងឺ និងកែតម្លៃដែលខ្វះ");
+    }
+
+    @Test
+    void refusesAPdfWhoseKhmerIsBrokenInside() {
+        assertThatThrownBy(() -> pdf("khmer-broken.pdf")).isInstanceOf(BusinessRuleException.class).hasMessage(PdfWords.NOT_RELIABLE);
+        assertThat(PdfWords.isBroken("Data officer")).isFalse();
+        assertThat(PdfWords.isBroken("ខ្មែរ អង់គ្លេស")).isFalse();
+        assertThat(PdfWords.isBroken("ែខ្មរ អង់េគ្លស")).isTrue();
+    }
+
+    @Test
+    void readsNoMoreOfALongPdfThanCanBeSent() throws Exception {
+        String line = "words ".repeat(1000);
+        assertThat(reader.text(SituationFileType.PDF, ResumeFiles.pdf(30, line)).length()).isBetween(ResumeText.MAX_LENGTH, ResumeText.MAX_PASTED + 7000);
+    }
+
+    @Test
+    void stopsAtAPdfThatIsMadeToBeHeavy() throws Exception {
+        unread(ResumeFiles.pdfOf("", "BT ET\n".repeat(PdfWords.MAX_OPERATORS)), "takes too long");
+        unread(ResumeFiles.pdfOf("", "(" + "a".repeat((int) DocumentReader.MAX_UNPACKED + 10) + ") Tj"), "too large when it is unpacked");
+        unread(ResumeFiles.pdfOf("/FlateDecode", "BT ET"), "cannot be read reliably");
+        unread(ResumeFiles.pdfOf("", "BT ET"), "Paste the text instead");
+        unread("%PDF-1.7 nothing else".getBytes(StandardCharsets.US_ASCII), "damaged");
+    }
+
+    private void unread(byte[] content, String reason) {
+        assertThatThrownBy(() -> reader.text(SituationFileType.PDF, content)).as(reason).isInstanceOf(BusinessRuleException.class).hasMessageContaining(reason);
+    }
+
+    private String pdf(String name) throws java.io.IOException {
+        byte[] content = new org.springframework.core.io.ClassPathResource("resumes/" + name).getContentAsByteArray();
+        assertThat(reader.check(name, content)).isEqualTo(SituationFileType.PDF);
+        return reader.text(SituationFileType.PDF, content);
     }
 
     @Test
@@ -76,7 +124,7 @@ class DocumentReaderTest {
     void neverOpensWhatADocumentPointsAt() throws Exception {
         byte[] file = ResumeFiles.zip("word/document.xml", "<!DOCTYPE d [<!ENTITY x SYSTEM \"file:///etc/hostname\">]>" + W.formatted("<w:p><w:t>A&x;</w:t></w:p>"));
         try {
-            assertThat(reader.text(file)).isIn("A", "");
+            assertThat(reader.text(SituationFileType.DOCX, file)).isIn("A", "");
         } catch (BusinessRuleException refused) {
             assertThat(refused).hasMessageContaining("damaged");
         }

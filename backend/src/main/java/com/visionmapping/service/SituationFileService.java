@@ -95,14 +95,11 @@ public class SituationFileService {
         remove(own(id));
     }
 
-    /** FR-134-13: the text of a Word file as it could be sent, for its owner to read and shorten first. */
+    /** FR-134-13: the text of a file as it could be sent, for its owner to read and shorten first. */
     @Transactional(readOnly = true)
     public SituationTextResponse text(Long id) {
         SituationFile file = own(id);
-        if (file.getType() != SituationFileType.DOCX) {
-            throw new BusinessRuleException("The text of a PDF file cannot be read reliably. Open it, copy the text and paste it here.");
-        }
-        return cleaned(reader.text(open(file)));
+        return cleaned(reader.text(file.getType(), open(file)));
     }
 
     /** FR-134-09, FR-134-13: the same for a pasted text. Nothing is stored. */

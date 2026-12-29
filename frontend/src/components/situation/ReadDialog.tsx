@@ -20,7 +20,7 @@ import { partOf, presentValue, withFact } from './partValues';
 type ReadDialogProps = {
   token: string;
   kind: SituationFileKind;
-  /** The Word file to read, or null to paste a text. */
+  /** The file to read, or null to paste a text. */
   file: SituationFile | null;
   situation: CurrentSituation;
   onSaved: (situation: CurrentSituation) => void;

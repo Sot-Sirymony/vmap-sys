@@ -160,8 +160,7 @@ class SituationFileFlowTests {
         client.send(get(FILES + "/" + word + "/text"), token, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.text").value("Sok Dara\n[…]\nData officer")).andExpect(jsonPath("$.shortened").value(false));
         long pdf = client.read(upload(token, "RESUME", "cv.pdf", ResumeFiles.pdf(1, "Data officer"))).get(0).get("id").asLong();
-        client.send(get(FILES + "/" + pdf + "/text"), token, null).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value(containsString("paste it here")));
+        client.send(get(FILES + "/" + pdf + "/text"), token, null).andExpect(status().isOk()).andExpect(jsonPath("$.text").value("Data officer"));
         client.send(post(FILES + "/pasted-text"), token, Map.of("text", "Call 012 345 678")).andExpect(jsonPath("$.text").value("Call […]"));
         verifyNoInteractions(claudeClient);
     }

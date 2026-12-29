@@ -140,6 +140,12 @@
             <artifactId>openpdf</artifactId>
             <version>2.0.3</version>
         </dependency>
+        <!-- V134 (FR-134-13): reads the words of a PDF; OpenPDF breaks them and loses Khmer. Approved on 29 Dec 2026. -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>3.0.8</version>
+        </dependency>
         <!-- V9: the official Claude API SDK. The API key never leaves the backend. -->
         <dependency>
             <groupId>com.anthropic</groupId>
