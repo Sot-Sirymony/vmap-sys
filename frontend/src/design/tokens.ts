@@ -430,7 +430,7 @@ const modernLight: StyleTokens = {
   radiusControl: 8,
   radiusCard: 12,
   radiusChip: 999,
-  radiusDialog: 16,
+  radiusDialog: 20,
   radiusMenu: 8,
   navShape: 'pill',
   // BRD 131 (D-131-2): Modern heads Today with the navy banner too.
@@ -1035,3 +1035,16 @@ export const assistantTokens = {
     darkHighContrast: { from: '#FFFFFF', to: '#FFFFFF', ink: '#000000' },
   },
 } as const;
+
+/**
+ * V135 (BRD 135): the window of a record (dream, goal, step, task, obstacle, helper, partner, message). The shape is the
+ * same in every style and is also in components/record-detail/record-window.css, checked by recordWindow.v135.test.ts.
+ * The colours are for Modern only (D-135-2); `canvas` is the ground of the side column.
+ */
+export const recordWindowTokens = {
+  width: '1170px', side: '365px', inset: '14px', radius: '20px', cardRadius: '13px', buttonRadius: '9px',
+} as const;
+export const recordLook: Record<Mode, { primary: string; primaryContrast: string; canvas: string; surface: string; text: string }> = {
+  light: { primary: '#315BD2', primaryContrast: '#FFFFFF', canvas: '#F5F7FB', surface: '#FFFFFF', text: '#172640' },
+  dark: { primary: '#8FAEFF', primaryContrast: '#0B1020', canvas: '#0F1422', surface: '#161B2C', text: '#E8EBF5' },
+};

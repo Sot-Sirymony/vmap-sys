@@ -17,6 +17,22 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 135.0.0 — One window for every record (built; UAT to do)
+
+[BRD 135](BRD%20Sprint%202/BRD_VMS_v135.md). Checklist: [UAT_V135.md](UAT_V135.md).
+
+- **Dreams, goals, steps, tasks, obstacles, helpers, partners and messages open in one design:** a floating window with a top
+  bar, the work at the left, details in cards at the right, and buttons that stay in view (FR-135-01 to FR-135-05, FR-135-15,
+  FR-135-17).
+- **Save changes** sends all changed fields together, with **Undo**. Before, each field saved itself. The status, the checklist
+  and what stands under a record are still saved at once (FR-135-10 to FR-135-12).
+- **Nothing is lost by accident:** Close, Cancel and Esc ask first; going to another record keeps the changes in this tab
+  (FR-135-13, FR-135-14).
+- New: an amber card for what a step needs, a progress slider, notes on tasks, a read-only view, Copy details and Export as
+  JSON (FR-135-06 to FR-135-09).
+- Every other dialog has a soft blur behind it and its title in a bar; dialog corners in Modern are 20px (FR-135-16).
+- API: no change. No database change. Khmer texts are drafts: `km-review-v135.csv`.
+
 ## Unreleased — Swagger UI in production
 
 - `render.yaml` sets `SWAGGER_ENABLED=true`, so Swagger UI and `/v3/api-docs` are public on the live backend.

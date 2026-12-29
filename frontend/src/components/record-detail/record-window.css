@@ -1,0 +1,743 @@
+/* V135 (BRD 135): one window for every record: dream, goal, step, task, obstacle, helper, partner and message. The
+   shape is that of recordWindowTokens in design/tokens.ts (recordWindow.v135.test.ts); colours come from the style, and
+   in Modern from recordLook. */
+:root {
+  --record-width: 1170px;
+  --record-side: 365px;
+  --record-inset: 14px;
+  --record-radius: 20px;
+  --record-card-radius: 13px;
+}
+
+.record-look--inter.record-look--inter,
+.record-look--inter.record-look--inter :not(code):not(:lang(km)) {
+  font-family: "Inter Variable", "Noto Sans Khmer Variable", system-ui, sans-serif;
+}
+
+/* ---------- The floating panel ---------- */
+.record-backdrop.MuiBackdrop-root {
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+:root[data-contrast="high"] .record-backdrop.MuiBackdrop-root {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .record-backdrop.MuiBackdrop-root {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.record-drawer.MuiDrawer-paper {
+  top: var(--record-inset);
+  right: var(--record-inset);
+  width: min(var(--record-width), 94vw, 100vw - 2 * var(--record-inset));
+  height: calc(100dvh - 2 * var(--record-inset));
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--record-radius);
+}
+
+.record-drawer--wide.MuiDrawer-paper {
+  width: calc(100vw - 2 * var(--record-inset));
+}
+
+.record-drawer > .record-detail {
+  flex: 1;
+  height: auto;
+}
+
+/* ---------- Top bar ---------- */
+.record-detail .record-topbar {
+  flex: none;
+  gap: 10px;
+  padding: 12px 20px;
+}
+
+.record-kind-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  color: var(--primary);
+}
+
+.record-topbar .record-breadcrumbs,
+.record-topbar .support-record__kind {
+  flex: 1;
+  min-width: 0;
+}
+
+.record-topbar .support-record__kind {
+  color: var(--foreground);
+  font-size: var(--font-body-sm);
+  font-weight: 600;
+}
+
+.record-topbar .record-breadcrumbs ol {
+  flex-wrap: nowrap;
+}
+
+.record-topbar .record-breadcrumbs li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.record-topbar .record-breadcrumbs li:last-child {
+  flex: none;
+}
+
+.record-topbar .record-breadcrumbs li > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Two columns ---------- */
+.record-detail {
+  container: record / inline-size;
+}
+
+.record-detail .record-way {
+  flex: none;
+  padding: 8px 24px 0;
+}
+
+/* It goes to a line of its own before its words break. */
+.record-way-map {
+  white-space: nowrap;
+}
+
+.record-detail .record-columns {
+  grid-template-columns: minmax(0, 1fr) var(--record-side);
+}
+
+.record-detail .record-main {
+  padding: 14px 30px 28px;
+}
+
+.record-detail .record-side {
+  padding: 20px;
+  background: var(--record-side-bg, var(--style-inset-bg));
+}
+
+.record-main .record-status {
+  position: static;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  padding: 0;
+  background: none;
+}
+
+.record-status-code {
+  color: var(--muted-foreground);
+  font-size: var(--font-meta);
+  font-weight: 600;
+}
+
+.record-main .inline-edit--title,
+.record-main .inline-edit-input--title {
+  margin-inline: -6px;
+  font-size: var(--font-title-page);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.28;
+}
+
+.record-main .inline-edit-input--title {
+  width: calc(100% + 12px);
+  field-sizing: content;
+  resize: none;
+}
+
+:lang(km) .record-main .inline-edit--title,
+:lang(km) .record-main .inline-edit-input--title {
+  letter-spacing: 0;
+  line-height: 1.55;
+}
+
+.record-detail .record-quick-add {
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.record-detail .record-quick-add-link {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  background: var(--card);
+  font-size: var(--font-meta);
+  font-weight: 600;
+}
+
+.record-detail .record-quick-add-link svg {
+  color: var(--primary);
+}
+
+.record-detail .record-quick-add-link:hover {
+  background: var(--style-hover-bg);
+}
+
+.record-detail .record-section {
+  margin-top: 24px;
+}
+
+.record-detail .record-section > h2,
+.record-detail .record-activity-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: var(--font-title-card);
+  font-weight: 700;
+}
+
+.record-detail .record-section > h2 svg,
+.record-detail .record-activity-head h2 svg {
+  color: var(--muted-foreground);
+}
+
+.record-detail .inline-edit-input:not(.inline-edit-input--title) {
+  display: block;
+  padding: 10px 12px;
+  border-color: var(--border);
+  font-size: var(--font-input);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.record-detail ::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
+/* ---------- What is still needed ---------- */
+.record-gap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--st-waiting-fg) 25%, transparent);
+  border-radius: var(--record-card-radius);
+  background: var(--st-waiting-bg);
+  color: var(--st-waiting-fg);
+  font-size: var(--font-body-sm);
+}
+
+.record-gap > div {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.record-gap p {
+  margin: 2px 0 0;
+  font-size: var(--font-meta);
+}
+
+.record-gap .MuiButton-root {
+  color: inherit;
+}
+
+.record-gap-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--st-waiting-fg) 14%, transparent);
+}
+
+/* ---------- Activity ---------- */
+.record-detail .record-activity-head {
+  gap: 4px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.record-detail .record-activity-head h2 {
+  margin: 0;
+}
+
+.record-detail .record-tab {
+  min-height: 40px;
+  margin-bottom: -1px;
+  font-size: var(--font-meta);
+}
+
+.record-detail .record-tab--active {
+  color: var(--primary);
+}
+
+.record-detail .record-activity-list {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.record-detail .record-activity-item {
+  font-size: var(--font-meta);
+}
+
+.record-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--record-card-radius);
+  background: var(--card);
+}
+
+.record-note:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+.record-note textarea {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--font-input);
+  resize: vertical;
+}
+
+/* ---------- Cards of the side column ---------- */
+.record-detail .record-panel {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--record-card-radius);
+}
+
+.record-detail .record-panel-toggle {
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: var(--record-card-radius);
+  font-size: var(--font-body-sm);
+  font-weight: 700;
+}
+
+.record-detail .record-count {
+  border-radius: 7px;
+}
+
+.record-detail .record-fields,
+.record-detail .record-panel-list {
+  padding: 0 14px 14px;
+}
+
+.record-detail .record-field {
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 8px;
+  padding: 5px 0;
+}
+
+.record-detail .record-field--wide {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.record-detail .record-field dt,
+.record-detail .record-field dd {
+  font-size: var(--font-meta);
+}
+
+.record-detail .record-field-input {
+  min-height: 38px;
+  border-color: var(--border);
+  font-size: var(--font-meta);
+}
+
+/* The window itself has the focus when it opens; its first control shows the ring after Tab. */
+.record-drawer.MuiDrawer-paper:focus-visible {
+  outline: none;
+}
+
+.record-detail .record-side .MuiSelect-select.MuiSelect-select {
+  font-size: var(--font-meta);
+}
+
+.record-detail .record-owner {
+  flex-wrap: nowrap;
+}
+
+.record-slider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.record-slider input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.record-slider-value {
+  min-width: 38px;
+  color: var(--primary);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.record-detail .record-audit {
+  color: var(--muted-foreground);
+  text-align: center;
+}
+
+/* ---------- Footer ---------- */
+.record-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border);
+  background: var(--style-floating-bg);
+}
+
+.record-footer .form-error {
+  flex-basis: 100%;
+}
+
+.record-footer-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  color: var(--muted-foreground);
+  font-size: var(--font-meta);
+}
+
+.record-footer-state--dirty {
+  color: var(--st-waiting-fg);
+  font-weight: 600;
+}
+
+/* The page of a record: the window's own corners are those of a card. */
+.record-detail--page .record-footer {
+  border-radius: 0 0 var(--style-radius-card) var(--style-radius-card);
+}
+
+/* ---------- Obstacle, helper, partner, message ---------- */
+.support-record .support-record__content {
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) var(--record-side);
+  align-content: stretch;
+  gap: 0;
+  padding: 0;
+}
+
+.support-record__main {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  min-width: 0;
+  padding: 24px 30px 30px;
+}
+
+.support-record__side {
+  padding: 20px;
+  border-left: 1px solid var(--border);
+  background: var(--record-side-bg, var(--style-inset-bg));
+}
+
+.support-record__heading,
+.record-form-card h2 {
+  margin: 0;
+  font-size: var(--font-body-sm);
+  font-weight: 700;
+}
+
+.support-record__text {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.support-record .support-record__title {
+  font-size: var(--font-title-page);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+:lang(km) .support-record .support-record__title {
+  letter-spacing: 0;
+  line-height: 1.55;
+}
+
+.support-record .support-record__facts {
+  gap: 10px 20px;
+}
+
+/* ---------- The form of a dream: the same two columns ---------- */
+.record-form-window.MuiPaper-root {
+  width: min(var(--record-width), 94vw);
+  border-radius: var(--record-radius);
+}
+
+.record-form-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.MuiDialog-paper.record-form-window > .MuiDialogContent-root.MuiDialogContent-root {
+  container: record-form / inline-size;
+  padding: 0;
+}
+
+/* As in the footer of a record: at the right, the main button last. */
+.record-form-window .form-actions .row-actions {
+  justify-content: flex-end;
+}
+
+.record-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--record-side);
+  min-height: 100%;
+}
+
+.record-form > .field-full {
+  grid-column: 1 / -1;
+  padding: 16px 30px 0;
+}
+
+.record-form-main {
+  padding: 20px 30px 28px;
+}
+
+.record-form-main .record-status {
+  position: static;
+  flex-wrap: wrap;
+  background: none;
+}
+
+.record-form-main input[required] {
+  font-size: var(--font-title-panel);
+  font-weight: 700;
+}
+
+.record-form-side {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 20px;
+  border-left: 1px solid var(--border);
+  background: var(--record-side-bg, var(--style-inset-bg));
+}
+
+.record-form-card {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--record-card-radius);
+  background: var(--card);
+}
+
+.record-form-card h3 {
+  margin: 0;
+  font-size: var(--font-body-sm);
+  font-weight: 700;
+}
+
+.record-form-card label {
+  color: var(--muted-foreground);
+  font-size: var(--font-meta);
+  font-weight: 600;
+}
+
+@container record-form (max-width: 799.95px) {
+  .record-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .record-form-main {
+    padding: 16px;
+  }
+
+  .record-form-side {
+    padding: 14px;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+}
+
+/* ---------- Narrower: one column, the work first ---------- */
+@container record (max-width: 859.95px) {
+  .record-columns.record-columns {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    align-content: start;
+    overflow-y: auto;
+  }
+
+  .record-columns .record-main.record-main,
+  .record-columns .record-side.record-side {
+    order: 0;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .record-columns .record-side.record-side {
+    border-top: 1px solid var(--border);
+    border-bottom: 0;
+    border-left: 0;
+  }
+}
+
+@container record (max-width: 859.95px) {
+  .support-record .support-record__content {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .support-record__side {
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+}
+
+/* The page shares its room with the sidebar: two columns as soon as they fit. */
+@container record (min-width: 860px) {
+  .record-columns.record-columns {
+    grid-template-columns: minmax(0, 1fr) var(--record-side);
+    overflow: visible;
+  }
+
+  .record-columns .record-main.record-main,
+  .record-columns .record-side.record-side {
+    order: 0;
+    overflow-y: auto;
+  }
+
+  .record-columns .record-side.record-side {
+    border-bottom: 0;
+    border-left: 1px solid var(--border);
+  }
+}
+
+@media (max-width: 599.95px) {
+  .record-drawer.MuiDrawer-paper {
+    top: 0;
+    right: 0;
+    width: 100vw;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .record-expand.MuiIconButton-root {
+    display: none;
+  }
+
+  .record-form-window.MuiPaper-root {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  /* One line that slides: the title below it matters more. */
+  .record-topbar .record-breadcrumbs ol {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .record-topbar .record-breadcrumbs li {
+    flex: none;
+  }
+
+  .record-detail .record-topbar {
+    padding: 8px 12px;
+  }
+
+  .record-detail .record-way {
+    padding: 4px 12px 0;
+  }
+
+  .record-detail .record-main {
+    padding: 10px 16px 20px;
+  }
+
+  .record-detail .record-side {
+    padding: 14px;
+  }
+
+  .support-record__main {
+    padding: 16px;
+  }
+
+  .support-record__side {
+    padding: 14px;
+  }
+
+  /* The bar with the main action stands here while nothing waits to be saved. */
+  .record-detail--drawer .record-footer--clean {
+    display: none;
+  }
+
+  .record-footer {
+    padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (pointer: coarse), (max-width: 599.95px) {
+  .record-footer .MuiButton-root,
+  .record-note .MuiButton-root,
+  .record-gap .MuiButton-root,
+  .record-slider input {
+    min-height: 44px;
+  }
+
+  .record-detail .record-quick-add-link,
+  .record-detail .record-tab,
+  .record-detail .record-field-input {
+    min-height: 44px;
+  }
+}
+
+/* Too low for bars that stay: they scroll with the rest (V116). */
+@media (max-height: 479.95px) {
+  .record-drawer.MuiDrawer-paper {
+    overflow-y: auto;
+  }
+
+  .record-drawer > .record-detail {
+    flex: none;
+    container-type: normal;
+  }
+
+  .record-drawer .record-footer {
+    position: static;
+  }
+}

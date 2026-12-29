@@ -2847,3 +2847,15 @@ Press **Compare with my situation** on a dream or on **Strengths & gaps**. The f
 **My top 3 gaps** are the ones you work on first. Each asks for a **next action** with a date, and for help: your own partners and
 helpers that fit come first, with the reason. Or accept the gap and write why. A gap that holds up a step can be made an obstacle
 on that step.
+
+## The window of a goal, step, task or dream (V135)
+
+- **Left:** the title, status and priority, buttons to add something, the description, what stands under it, and the activity.
+  **Right:** owner, dates, progress and other details, in cards that fold. On a phone they stand below each other.
+- **Change what you want, then press Save changes.** The foot of the window says **Unsaved changes** until you do. The message
+  after it has **Undo** for 10 seconds. The status, the checklist and the add buttons work at once, as before.
+- **Closing with changes** asks first. If you go to the next record, your changes wait in this browser tab.
+- **The amber card** on a step says what is still needed and who could help. **Review gap** leads to the fields about it.
+- **Notes:** on a task, write one under **Activity** and press **Add note**.
+- **More actions (…)** has **Read-only view**, **Open as a page**, **Copy details** and **Export as JSON**. **Expand** makes the
+  window as wide as the screen.
