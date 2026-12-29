@@ -1,6 +1,6 @@
 import { apiClient, authorizedFetch, reportSessionEnded } from './apiClient';
 import type {
-  ComparisonLine, CurrentSituation, SituationFact, SituationField, SituationFile, SituationFileKind, SituationPart, SituationPartRequest, SituationText,
+  ComparisonLine, CurrentSituation, SituationFact, SituationField, SituationFile, SituationFileKind, SituationPart, SituationPartRequest, SituationShare, SituationText,
 } from '../types/situation';
 
 // V134 (FR-134-01 to 07): My situation.
@@ -62,4 +62,13 @@ export function readSituationText(token: string, kind: SituationFileKind, text: 
 /** FR-134-16: the job text goes with this request only; it is not stored. */
 export function compareWithSituation(token: string, dreamId: number, jobText: string, language: string) {
   return apiClient<{ lines: ComparisonLine[] }>(`/ai/dreams/${dreamId}/compare?language=${language}`, { method: 'POST', token, body: JSON.stringify({ jobText }) });
+}
+
+/** FR-134-34: with what my coach would read, so that I see it first. */
+export function getSituationShare(token: string) {
+  return apiClient<SituationShare>('/current-situation/share', { token });
+}
+
+export function shareSituation(token: string, shared: boolean) {
+  return apiClient<SituationShare>('/current-situation/share', { method: 'PUT', token, body: JSON.stringify({ shared }) });
 }

@@ -10941,6 +10941,152 @@
         }
       }
     },
+    "/api/v1/current-situation/share" : {
+      "get" : {
+        "tags" : [ "Current situation" ],
+        "summary" : "See whether my coach can read my situation, and what they would read",
+        "operationId" : "share",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SituationShareResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "Current situation" ],
+        "summary" : "Share my situation with my coach, or stop",
+        "operationId" : "share_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SituationShareRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SituationShareResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/current-situation/parts/{part}" : {
       "put" : {
         "tags" : [ "Current situation" ],
@@ -19453,7 +19599,7 @@
       "post" : {
         "tags" : [ "Saved reports" ],
         "summary" : "Make a share link for a final report",
-        "operationId" : "share",
+        "operationId" : "share_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -53394,6 +53540,85 @@
         }
       }
     },
+    "/api/v1/coach/participants/{id}/situation" : {
+      "get" : {
+        "tags" : [ "Coach" ],
+        "summary" : "Open the situation a participant shared with me",
+        "operationId" : "situation",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CoachSituationResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/coach/participants/{id}/reports" : {
       "get" : {
         "tags" : [ "Coach" ],
@@ -65245,27 +65470,100 @@
         },
         "required" : [ "timeZone" ]
       },
+      "SituationShareRequest" : {
+        "type" : "object",
+        "properties" : {
+          "shared" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "CoachSituationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "roleTitle" : {
+            "type" : "string"
+          },
+          "organisation" : {
+            "type" : "string"
+          },
+          "roleSince" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "duties" : {
+            "type" : "string"
+          },
+          "background" : {
+            "type" : "string"
+          },
+          "tools" : {
+            "type" : "string"
+          },
+          "limits" : {
+            "type" : "string"
+          },
+          "hoursPerWeek" : {
+            "type" : "number"
+          },
+          "entries" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Entry"
+            }
+          },
+          "fields" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Field"
+            }
+          },
+          "dreams" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DreamItems"
+            }
+          },
+          "checkedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "DreamItems" : {
+        "type" : "object",
+        "properties" : {
+          "dreamId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Item"
+            }
+          }
+        }
+      },
       "Entry" : {
         "type" : "object",
         "properties" : {
           "id" : {
             "type" : "integer",
-            "format" : "int64",
-            "exclusiveMinimum" : 0
+            "format" : "int64"
           },
           "kind" : {
             "type" : "string",
             "enum" : [ "EARLIER_ROLE", "EDUCATION", "CERTIFICATE", "LANGUAGE", "SKILL", "PERSON" ]
           },
           "title" : {
-            "type" : "string",
-            "maxLength" : 200,
-            "minLength" : 0
+            "type" : "string"
           },
           "details" : {
-            "type" : "string",
-            "maxLength" : 2000,
-            "minLength" : 0
+            "type" : "string"
           },
           "startDate" : {
             "type" : "string",
@@ -65274,28 +65572,29 @@
           "endDate" : {
             "type" : "string",
             "format" : "date"
-          },
-          "evidence" : {
-            "type" : "string",
-            "maxLength" : 1000,
-            "minLength" : 0
-          },
-          "source" : {
-            "type" : "string",
-            "enum" : [ "TYPED", "RESUME", "COVER_LETTER" ]
-          },
-          "partnerId" : {
-            "type" : "integer",
-            "format" : "int64",
-            "exclusiveMinimum" : 0
-          },
-          "helperId" : {
-            "type" : "integer",
-            "format" : "int64",
-            "exclusiveMinimum" : 0
           }
-        },
-        "required" : [ "kind", "title" ]
+        }
+      },
+      "SituationShareResponse" : {
+        "type" : "object",
+        "properties" : {
+          "available" : {
+            "type" : "boolean"
+          },
+          "coachName" : {
+            "type" : "string"
+          },
+          "shared" : {
+            "type" : "boolean"
+          },
+          "sharedOn" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "preview" : {
+            "$ref" : "#/components/schemas/CoachSituationResponse"
+          }
+        }
       },
       "SituationPartRequest" : {
         "type" : "object",
@@ -74558,6 +74857,10 @@
           },
           "reason" : {
             "type" : "string"
+          },
+          "gapId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
@@ -77265,7 +77568,7 @@
         "properties" : {
           "kind" : {
             "type" : "string",
-            "enum" : [ "PLAN", "REPORT", "COACH" ]
+            "enum" : [ "PLAN", "REPORT", "COACH", "SITUATION" ]
           },
           "id" : {
             "type" : "integer",
@@ -80460,6 +80763,9 @@
           "today" : {
             "type" : "string",
             "format" : "date"
+          },
+          "situationShared" : {
+            "type" : "boolean"
           }
         }
       },

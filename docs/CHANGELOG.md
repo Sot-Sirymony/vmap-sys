@@ -21,7 +21,7 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 - `render.yaml` sets `SWAGGER_ENABLED=true`, so Swagger UI and `/v3/api-docs` are public on the live backend.
 
-## 134.0.0 — My current situation, compared with a dream (in progress)
+## 134.0.0 — My current situation, compared with a dream
 
 [BRD 134](BRD%20Sprint%202/BRD_VMS_v134.md). Checklist: [UAT_V134.md](UAT_V134.md).
 
@@ -51,6 +51,15 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
   plan, a report, the PDF and the connector cannot show them (BR-134-2, BR-134-3). Migration V198.
 - New: `GET` and `PUT /api/dreams/{id}/money`, `/api/dreams/{id}/early-warnings`, `/api/steps/{id}/cost`, and `PUT` and
   `DELETE /api/steps/{id}/payment`.
+- **Phase 5, repeat and share:** 12 weeks after a comparison, the dream offers a new one. It finds the gaps that are closed, asks
+  before one becomes a strength, and **What changed** lists new strengths, closed gaps, gaps still open and new gaps (FR-134-33).
+  **Share with my coach** on My situation is off until the person has seen exactly what the coach will read and turns it on. It
+  covers their facts and their assessed strengths and gaps, read-only, for the present coach only, and stops at once
+  (FR-134-34). Files, amounts, warnings about money and private parts are never in it (FR-134-35). It is listed in **Shared by me**.
+  This is the one exception to BR-64 (D-134-4). Migration V199.
+- New: `GET` and `PUT /api/current-situation/share`, `GET /api/coach/participants/{id}/situation`; `situationShared` on a coach's
+  participant, `gapId` on a line of a comparison.
+- Fixed: on the Vision Map a row in focus could stop behind the toolbar.
 - Fixed: after a change of `SETTINGS_ENCRYPTION_KEY` the re-seal at start-up counted the stored secrets but did not save them,
   so removing the previous key would have made them unreadable. It saves them now, and the files too.
 

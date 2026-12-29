@@ -48,3 +48,15 @@
 | 25 | Hide a warning, reload the page, then change a cost | It stays hidden, and comes back after the change | |
 | 26 | Open the same dream as your coach, in a shared plan, in the PDF and through Claude | No cost and no amount anywhere (AC-134-10) | |
 | 27 | Export to Excel, look at the last columns of **Steps**, and import the file into another account | The costs are there, also after the import | |
+
+## Phase 5: Repeat, and share with my coach
+
+| # | Do | Expect | Result |
+|---|---|---|---|
+| 28 | Open **Strengths & gaps** of a dream whose last snapshot is 12 weeks old | A notice with **Compare again** | |
+| 29 | Add a skill to My situation that was a gap, and compare again | It asks if the gap is closed; **Yes** makes it a strength, and **What changed** names it as a new strength and a closed gap | |
+| 30 | As a participant with a coach, open My situation | **Share with my coach** is off; **See what {coach} will see** opens before anything is shared | |
+| 31 | Mark one part **Keep private from my coach**, add an own field with money, then share | Neither is in the preview, nor on the coach's page | |
+| 32 | As the coach, open the participant and press **Open the situation** | The same words as the preview; no file, cost or amount (AC-134-10) | |
+| 33 | Stop sharing, and as the coach reload and open it | The card is gone, and the address answers 404 (AC-134-11) | |
+| 34 | Do 1 to 33 in Khmer on a phone | Everything is in Khmer and fits (AC-134-14) | |

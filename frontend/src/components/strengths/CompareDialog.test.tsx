@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAiStatus } from '../../api/aiApi';
 import { compareWithSituation, getCurrentSituation } from '../../api/situationApi';
-import { createSelfAssessmentItem, setDreamAboutWork } from '../../api/strengthsApi';
+import { createSelfAssessmentItem, setDreamAboutWork, updateSelfAssessmentItem } from '../../api/strengthsApi';
 import { expectErrorInDialog } from '../../test/dialogErrors';
 import { renderPage } from '../../test/render';
 import type { CurrentSituation } from '../../types/situation';
@@ -118,5 +118,24 @@ describe('V134: compare a dream with my situation (FR-134-16 to 20)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Nothing is written there yet.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Fill in My situation first' })).toHaveAttribute('href', '/my-situation');
+  });
+
+  it('closes a gap that what I wrote shows now, with my own words for it (FR-134-33)', async () => {
+    const gap = { id: 9, dreamId: 2, kind: 'WEAKNESS', description: 'SQL for reports', relevance: 'LOW', source: 'MANUAL', outsideView: 'You learn fast', outsideBy: 'Sok', outsideAgrees: true } as never;
+    const line = { asks: 'sql for reports', level: 'HAVE' as const, evidence: 'SQL course', reason: null, gapId: 9 };
+    vi.mocked(compareWithSituation).mockResolvedValue({ lines: [line, { ...line, asks: 'Statistics', gapId: 10 }] });
+    vi.mocked(updateSelfAssessmentItem).mockResolvedValue({} as never);
+    renderPage(<CompareDialog token="token" profile={{ ...profile, aboutWork: true, recordedOnly: [gap] }} onChanged={onChanged} onClose={onClose} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Compare with AI' })).toBeEnabled());
+    await userEvent.click(screen.getByRole('button', { name: 'Compare with AI' }));
+    await userEvent.click(within(await screen.findByRole('group', { name: 'Statistics' })).getByRole('button', { name: 'No, still a gap' }));
+    expect(updateSelfAssessmentItem).not.toHaveBeenCalled();
+    await userEvent.click(within(screen.getByRole('group', { name: 'sql for reports' })).getByRole('button', { name: 'Yes, it is a strength now' }));
+    expect(updateSelfAssessmentItem).toHaveBeenCalledWith('token', 9, { dreamId: 2, kind: 'STRENGTH', description: 'SQL for reports', evidence: 'SQL course',
+      relevance: 'LOW', source: 'CURRENT_SITUATION', level: 'HAVE', outsideBy: 'Sok', outsideView: 'You learn fast', outsideAgrees: true });
+    expect(await screen.findByText('Closed: sql for reports')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    // True: the page keeps a snapshot of what was compared.
+    expect(onClose).toHaveBeenCalledWith(true);
   });
 });

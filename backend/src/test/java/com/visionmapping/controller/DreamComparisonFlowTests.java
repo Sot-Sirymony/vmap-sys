@@ -116,6 +116,30 @@ class DreamComparisonFlowTests {
         client.send(get("/api/self-assessment-items?dreamId=" + dream), token, null).andExpect(jsonPath("$.length()").value(1));
     }
 
+    /** FR-134-33: a gap that what I wrote shows now can be closed; one that is still open is not shown again as something new. */
+    @Test
+    void aRepeatedComparisonFindsTheGapsThatAreClosed() throws Exception {
+        AiTestSettings.turnOn(jdbc, cipher);
+        client.send(put("/api/ai/consent"), token, Map.of("consent", true)).andExpect(status().isOk());
+        client.send(put("/api/strengths-profiles/" + dream + "/about-work"), token, Map.of("aboutWork", true)).andExpect(status().isNoContent());
+        savePart("SKILLS", Map.of("entries", List.of(Map.of("kind", "SKILL", "title", "SQL course finished"))));
+        long sql = item("WEAKNESS", "SQL");
+        item("WEAKNESS", "Statistics");
+        item("STRENGTH", "Excel");
+        when(claudeClient.structured(anyString(), anyString(), anyString(), anyString(), eq(AiDrafts.ComparisonDraft.class)))
+                .thenReturn(new ClaudeClient.Structured<>(new AiDrafts.ComparisonDraft(List.of(
+                        new ComparisonLineDraft("sql", "HAVE", "SQL course finished", "You finished a course."),
+                        new ComparisonLineDraft("Statistics", "HAVE", "made up words", "Not true."),
+                        new ComparisonLineDraft("Excel", "HAVE", "SQL course finished", null),
+                        new ComparisonLineDraft("English", "NOT_SHOWN", null, null))), "test-model", 10, 10, false));
+
+        JsonNode lines = client.read(compare("").andExpect(status().isOk())).get("lines");
+
+        assertThat(lines.valueStream().map(line -> line.get("asks").asString()).toList()).containsExactly("sql", "English");
+        assertThat(lines.get(0).get("gapId").asLong()).isEqualTo(sql);
+        assertThat(lines.get(1).get("gapId").isNull()).isTrue();
+    }
+
     @Test
     void anAcceptedLineIsAnItemAndAtMostThreeGapsComeFirst() throws Exception {
         JsonNode accepted = client.read(client.send(post("/api/self-assessment-items"), token, Map.of("dreamId", dream, "kind", "WEAKNESS",

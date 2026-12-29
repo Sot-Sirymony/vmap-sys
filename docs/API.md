@@ -1042,7 +1042,7 @@ the server's date is rejected for check-ins and habit checks.
 
 ## Strengths and Gaps (V8.1)
 
-Private to the account (BR-64); no coach endpoint reads them.
+Private to the account (BR-64). The one exception (V134, D-134-4): a coach reads them while the person shares My situation.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -2643,6 +2643,11 @@ What a person has today, one for each person and private to them. Every call ans
 | `PUT /api/self-assessment-items/{id}/top-gap` | `{ topGap }`. At most three gaps of a dream, and only ones that matter a lot |
 | `PUT /api/self-assessment-items/{id}/next-action` | `{ stepId }`, `{ taskId }`, or `{ goalId, title, targetDate }` for a new step |
 | `GET /api/self-assessment-items/{id}/helper-matches` | The person's own partners and helpers that fit the gap, each with `matchedOn` |
+
+**Sharing My situation with a coach (V134 phase 5).** `GET /api/current-situation/share` answers `{ available, coachName, shared,
+sharedOn, preview }`; `preview` is exactly what the coach would read. `PUT` with `{ shared }` turns it on or off; without a coach
+it answers 400. The coach reads it at `GET /api/coach/participants/{id}/situation`, which answers 404 unless it is shared with
+that coach. It has no files, no `MONEY` fields, no private parts, and does not say that something was left out.
 
 **Money (V134 phase 4), for the owner only.** No other answer has an amount: not a step, a dream, a coach page or a shared plan.
 

@@ -79,6 +79,7 @@ public class CoachService {
     private final PermissionService permissions;
     private final InnerBlockerService innerBlockerService;
     private final HelperService helperService;
+    private final com.visionmapping.repository.SituationCoachShareRepository situationShares;
 
     public List<CoachParticipantResponse> participants() {
         AppUser coach = requireCoach();
@@ -111,7 +112,8 @@ public class CoachService {
                 guidePlans(id),
                 shared ? innerBlockerService.forParticipant(id) : null,
                 helperService.forParticipant(id),
-                GrowthClock.today(clock, participant));
+                GrowthClock.today(clock, participant),
+                situationShares.findByUser_IdAndCoach_Id(id, lookup.userId()).isPresent());
     }
 
     /** V31 v2 (DC-FR-67): the latest guided plan per dream, for dreams still in the plan. Never the draft or the chat. */

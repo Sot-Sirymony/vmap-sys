@@ -118,6 +118,8 @@ public class AccountService {
             "report_exports",
             "report_share_links",
             "report_coach_shares",
+            // V134 (FR-134-34)
+            "situation_coach_shares",
             "management_reports",
             "plan_builder_drafts",
             // V108: the ids of an Excel import that can still be undone.

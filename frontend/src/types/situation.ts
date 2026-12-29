@@ -1,4 +1,4 @@
-import type { SituationLevel } from './vision';
+import type { Relevance, SituationLevel, StrengthKind } from './vision';
 
 /** V134 (FR-134-01 to 07): My situation, what a person has today. */
 export type SituationPart = 'WORK' | 'BACKGROUND' | 'SKILLS' | 'RESOURCES';
@@ -83,4 +83,29 @@ export type SituationFact = {
 };
 
 /** V134 (FR-134-17): one thing a dream asks for. Without evidence nothing was found in what the person wrote. */
-export type ComparisonLine = { asks: string; level: SituationLevel; evidence: string | null; reason: string | null };
+export type ComparisonLine = { asks: string; level: SituationLevel; evidence: string | null; reason: string | null;
+  /** FR-134-33: the gap on the list that this shows as closed. */
+  gapId?: number | null };
+
+/** V134 (FR-134-34, FR-134-35): what a coach reads; it has no place for a file, an amount or a private part. */
+export type CoachSituationItem = {
+  id: number;
+  kind: StrengthKind;
+  description: string;
+  evidence: string | null;
+  relevance: Relevance;
+  level: SituationLevel | null;
+  topGap: boolean;
+  covered: boolean;
+  nextAction: string | null;
+  nextActionDue: string | null;
+};
+
+export type CoachSituation = SituationTexts & {
+  entries: Pick<SituationEntry, 'id' | 'kind' | 'title' | 'details' | 'startDate' | 'endDate'>[];
+  fields: Pick<SituationField, 'id' | 'name' | 'type' | 'value'>[];
+  dreams: { dreamId: number; title: string; items: CoachSituationItem[] }[];
+  checkedAt: string | null;
+};
+
+export type SituationShare = { available: boolean; coachName: string | null; shared: boolean; sharedOn: string | null; preview: CoachSituation };

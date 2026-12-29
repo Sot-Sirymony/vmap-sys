@@ -49,7 +49,8 @@ import tools.jackson.databind.ObjectMapper;
  * evidence (BR-61). Only a high-relevance weakness is given a way to cover it,
  * and exactly one (FR-82); "Learn" is limited to {@value #LEARN_LIMIT} at a
  * time (BR-62), which is the rule that stops the user trying to fix every gap.
- * Private to the account like the journals (BR-64): no coach endpoint reads it.
+ * Private to the account like the journals (BR-64). The one exception is V134's D-134-4: a coach reads the items while the
+ * person shares My situation with them ({@link SituationShareService}).
  */
 @Service
 @Transactional
@@ -119,6 +120,10 @@ public class SelfAssessmentService {
         apply(item, request);
         if (request.level() != null) {
             item.setLevel(request.level());
+        }
+        if (request.source() == SelfAssessmentSource.CURRENT_SITUATION) {
+            // FR-134-33: a closed gap takes its example from My situation, and a coach is not shown words of a private part.
+            item.setSource(SelfAssessmentSource.CURRENT_SITUATION);
         }
         if (!item.isHighWeakness()) {
             item.setTopGap(false);

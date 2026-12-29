@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { listHelpers } from '../api/helperApi';
 import { listPartners } from '../api/partnerApi';
-import { confirmSituation, getCurrentSituation, listSituationFiles, saveSituationFields, saveSituationPart } from '../api/situationApi';
+import { confirmSituation, getCurrentSituation, getSituationShare, listSituationFiles, saveSituationFields, saveSituationPart } from '../api/situationApi';
 import { renderPage } from '../test/render';
 import type { CurrentSituation, SituationEntry } from '../types/situation';
 import { MySituationPage } from './MySituationPage';
@@ -25,6 +25,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getCurrentSituation).mockResolvedValue(EMPTY);
   vi.mocked(listSituationFiles).mockResolvedValue([]);
+  // Without a coach there is nothing to share.
+  vi.mocked(getSituationShare).mockResolvedValue({ available: false } as never);
   vi.mocked(listPartners).mockResolvedValue({ content: [{ id: 3, name: 'Dara' }] } as never);
   vi.mocked(listHelpers).mockResolvedValue({ content: [{ id: 4, name: 'English course' }] } as never);
 });

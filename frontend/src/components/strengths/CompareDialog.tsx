@@ -5,7 +5,7 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { compareWithSituation, getCurrentSituation } from '../../api/situationApi';
-import { createSelfAssessmentItem, setDreamAboutWork } from '../../api/strengthsApi';
+import { createSelfAssessmentItem, setDreamAboutWork, updateSelfAssessmentItem } from '../../api/strengthsApi';
 import { useDialogAction } from '../../hooks/useDialogAction';
 import { useI18n } from '../../i18n/I18nContext';
 import type { ComparisonLine, CurrentSituation } from '../../types/situation';
@@ -23,7 +23,8 @@ import { ComparisonRow } from './ComparisonRow';
 import { SituationSummary } from './SituationSummary';
 import { EMPTY_STRENGTH_FORM, StrengthItemForm } from './StrengthItemForm';
 
-type CompareDialogProps = { token: string; profile: StrengthsProfile; onChanged: () => Promise<void>; onClose: () => void };
+type CompareDialogProps = { token: string; profile: StrengthsProfile; onChanged: () => Promise<void>; /** With true when items were added or closed. */
+  onClose: (changed: boolean) => void };
 
 const MAX_JOB_TEXT = 6000;
 
@@ -65,6 +66,18 @@ export function CompareDialog({ token, profile, onChanged, onClose }: Readonly<C
     void ai.refresh();
   }
 
+  /** FR-134-33: what I wrote shows now what was a gap, so the same item becomes a strength. */
+  const closeGap = (line: ComparisonLine, gapId: number) => action.run(async () => {
+    const gap = [...profile.whatILack, ...profile.recordedOnly].find((item) => item.id === gapId);
+    await updateSelfAssessmentItem(token, gapId, {
+      dreamId: profile.dreamId, kind: 'STRENGTH', description: gap?.description ?? line.asks, evidence: line.evidence ?? undefined, relevance: gap?.relevance,
+      source: 'CURRENT_SITUATION', level: 'HAVE', outsideBy: gap?.outsideBy ?? undefined, outsideView: gap?.outsideView ?? undefined, outsideAgrees: gap?.outsideAgrees,
+    });
+    setLines((current) => current?.filter((one) => one !== line) ?? null);
+    setAdded(t('Closed: {name}', { name: line.asks }));
+    void onChanged();
+  }, t('Unable to save this item.'));
+
   async function add(request: SelfAssessmentItemRequest) {
     const done = await action.run(() => createSelfAssessmentItem(token, request), t('Unable to save this item.'));
     if (done) {
@@ -74,13 +87,15 @@ export function CompareDialog({ token, profile, onChanged, onClose }: Readonly<C
     return done;
   }
 
+  const close = () => onClose(added !== '');
+
   const byHand = (
     <StrengthItemForm dreamId={profile.dreamId} initial={blank} editing={false} saving={action.running} locked={action.locked}
-      onSubmit={(request) => void add(request).then((done) => done && setBlank({ ...EMPTY_STRENGTH_FORM }))} onCancel={onClose} />
+      onSubmit={(request) => void add(request).then((done) => done && setBlank({ ...EMPTY_STRENGTH_FORM }))} onCancel={close} />
   );
 
   return (
-    <Modal title={t('Compare with my situation')} onClose={onClose} locked={action.locked} fullScreenOnPhone>
+    <Modal title={t('Compare with my situation')} onClose={close} locked={action.locked} fullScreenOnPhone>
       <Stack spacing={2}>
         <Typography variant="body2" sx={{ fontWeight: 600 }}>{profile.dreamTitle}</Typography>
         {failed && <LoadFailed text={t('Your situation could not be loaded.')} onRetry={() => void load()} />}
@@ -116,6 +131,7 @@ export function CompareDialog({ token, profile, onChanged, onClose }: Readonly<C
             </Typography>
             {lines.map((line) => (
               <ComparisonRow key={line.asks} line={line} dreamId={profile.dreamId} busy={action.running}
+                onClosed={line.gapId ? () => void closeGap(line, line.gapId!) : undefined}
                 onAccept={(request) => void add(request).then((done) => done && setLines((current) => current?.filter((one) => one !== line) ?? null))}
                 onReject={() => setLines(lines.filter((one) => one !== line))} />
             ))}
