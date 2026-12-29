@@ -9812,6 +9812,9 @@ export const km: Record<string, string> = {
   'Clear {label}': 'សម្អាត {label}',
   'Date cleared.': 'បានសម្អាតកាលបរិច្ឆេទ។',
 
+  // V131 Today as a dashboard
+  'Show all groups': 'បង្ហាញក្រុមទាំងអស់',
+
   // V132 the assistant's chat (docs/km-review-v132.csv)
   'Expand': 'ពង្រីក',
   'Collapse': 'បង្រួម',

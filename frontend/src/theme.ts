@@ -1308,6 +1308,8 @@ export type AppThemeOptions = {
   density?: Density;
   highContrast?: boolean;
   tone?: BackgroundToneId;
+  /** BRD 131 (D-131-3): a page's own primary and surfaces, over the accent's and the style's. */
+  look?: { primary: string; primaryContrast: string; canvas: string; surface: string; text: string };
 };
 
 /**
@@ -1322,6 +1324,7 @@ export function createAppTheme({
   density = 'comfortable',
   highContrast = false,
   tone = 'neutral',
+  look,
 }: AppThemeOptions) {
   const dark = mode === 'dark';
   // BRD 26: the style's numbers, for the one place MUI needs a number
@@ -1339,7 +1342,7 @@ export function createAppTheme({
   const trackerSurface = shape.neutralSet === 'tracker' && !highContrast && tone === 'neutral' ? trackerNeutrals[mode] : null;
   const baseTokens = surfaceTokens(mode, highContrast);
   const ownSurface = own && !highContrast ? own.neutrals[mode] : trackerSurface;
-  const tokens: SurfaceTokens = ownSurface
+  const styled: SurfaceTokens = ownSurface
     ? {
         ...baseTokens,
         background: ownSurface.canvas,
@@ -1350,7 +1353,9 @@ export function createAppTheme({
         border: ownSurface.border,
       }
     : baseTokens;
-  const baseBrand = own ? own.brand[mode] : accentOptions[accent][mode];
+  const tokens: SurfaceTokens = look ? { ...styled, background: look.canvas, card: look.surface, foreground: look.text } : styled;
+  const accentRamp = own ? own.brand[mode] : accentOptions[accent][mode];
+  const baseBrand = look ? { ...accentRamp, main: look.primary, contrastText: look.primaryContrast } : accentRamp;
   // FR-39.3: high contrast takes the accent one step further along its own ramp
   // rather than substituting a different colour — darker in light mode, lighter
   // in dark mode. The accent the user picked is still recognisably theirs.

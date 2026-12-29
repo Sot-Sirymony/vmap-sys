@@ -282,12 +282,3 @@
 :root[data-style="premium"] .bottom-nav-item--active {
   color: var(--primary);
 }
-
-/* Today's sticky counts are a glass pill, not a flat band across the backdrop. */
-:root[data-style="premium"] .today-summary {
-  padding-inline: 16px;
-  border-radius: var(--style-radius-control);
-  background: var(--style-floating-bg) !important;
-  backdrop-filter: var(--style-blur);
-  -webkit-backdrop-filter: var(--style-blur);
-}

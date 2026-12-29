@@ -16,7 +16,7 @@
 > 1,024, 1,280 and 1,440 px. The running VMS app was not used, and no user was asked.
 >
 > **Document ID:** BRD_VMS_v131 · **Status:** Approved; D-131-1 to D-131-7 **answered with the recommended choice** by the
-> product owner (29 Dec 2026); nothing is built ·
+> product owner (29 Dec 2026); **built** (see section 10.1); UAT and Khmer review to do ·
 > **Date:** 29 Dec 2026
 
 ---
@@ -97,12 +97,12 @@ No sideways scroll and no script error was found at the six widths. Keyboard, sc
 
 | ID | Objective | Measure | Today | Target |
 |---|---|---|---|---|
-| BO-131-1 | Daily practice is reachable without a long scroll | At 1,280 × 800, the Daily Log starts on the first screen | Below the task list | **Visible without scrolling** |
-| BO-131-2 | A shorter page | Page height for the same plan at 1,280 px | Measured in phase 1 | **At least 25% less** |
+| BO-131-1 | Daily practice is reachable without a long scroll | At 1,280 × 800, the Daily Log starts on the first screen | Already visible: it sat above the task list, at 588 px (corrected in the build) | **Visible without scrolling** |
+| BO-131-2 | A shorter page | Page height for the same plan at 1,280 px | 3,046 px (measured in phase 1) | **At least 25% less** |
 | BO-131-3 | The state of the day is read at once | All five indicators on the first screen, 390 and 1,280 px | Stuck hidden at 0; text only outside Orbit | **5 of 5** |
 | BO-131-4 | Nothing is lost | Actions and figures of today's page present after the change | — | **All** |
 
-The targets are proposals. BO-131-2 was not tried.
+The targets are proposals.
 
 ## 4. Project Scope & Deliverables
 
@@ -258,6 +258,14 @@ Written for the recommended choice of each decision.
 | 2 Layout and head | WP1, WP2, WP5 | Medium |
 | 3 Tasks | WP3 | Medium |
 | 4 Practice, reflection, checks | WP4, tests, documents, UAT | Medium |
+
+### 10.1 Build notes (29 Dec 2026)
+
+- **Measured** with the same sample plan at 1,280 px: the page went from 3,046 px to 2,046 px (33% shorter); the Daily Log starts at 554 px.
+- **No API or database change.**
+- **Checked** in Chromium at 320, 390, 768, 1,024, 1,280 and 1,440 px with no sideways scroll, and by screenshot in dark mode, High contrast, Orbit and Classic.
+- **Differences from the text above:** the sticky one-line summary is gone and the indicators do not stay on screen while scrolling; Orbit's side-by-side Reminders and Daily Log (FR-102.2-16) are replaced by the practice column; the catch-up offer and coach wellbeing alert are the notices kept above both columns.
+- **Not checked:** a screen reader, real phones, and the Khmer draft by a Khmer reader.
 
 ## 11. Risks and Mitigation
 

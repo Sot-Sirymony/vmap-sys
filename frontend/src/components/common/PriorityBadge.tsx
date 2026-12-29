@@ -1,4 +1,6 @@
 import './StateChip.css';
+import { Flag } from 'lucide-react';
+import { ICON_SIZE } from '../../design/sizes';
 import { useThemeSettings } from '../../context/ThemeModeContext';
 import { PRIORITY_LEVELS, type PriorityLevel } from '../../design/tokens';
 import { priorityColor, type PriorityToken } from '../../theme';
@@ -25,12 +27,16 @@ export function usePriorityChipStyle() {
   };
 }
 
-export function PriorityBadge({ priority }: Readonly<{ priority: string }>) {
+export function PriorityBadge({ priority, flag = false }: Readonly<{
+  priority: string;
+  /** BRD 131 (FR-131-14): Today marks every priority with a flag beside its word. */
+  flag?: boolean;
+}>) {
   const style = usePriorityChipStyle()(priority);
   const level = priorityLevel(priority);
   return (
     <span className="state-chip" data-priority={level} style={style}>
-      {level && <PriorityIcon level={level} />}
+      {level && (flag ? <Flag size={ICON_SIZE.inline} aria-hidden="true" /> : <PriorityIcon level={level} />)}
       {statusLabel(priority)}
     </span>
   );

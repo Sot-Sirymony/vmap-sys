@@ -184,13 +184,25 @@ Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px 
 - The screen changes only after the server has answered. If reading again fails, the old content stays with **Try again**.
 - A renewed sign-in reloads nothing.
 
+## Today (BRD 131)
+
+Today is a dashboard in every style (D-131-1): head, two columns, Close the day across the bottom. The rules above hold; on Today only, these differ. The product owner approved them on 29 Dec 2026 (D-131-1 to D-131-7).
+
+- **Navy banner in Modern too** (D-131-2), with the Orbit waves on `#121E3A`. Classic, Glass, Tracker and Premium have the same parts without a banner. High contrast draws it flat black.
+- **Own values in Modern** (D-131-3): blue `#3056CB`, page `#F4F6FB`, text `#182440`, cards `#FFFFFF` with 17px corners, buttons with 9px corners, Inter with Noto Sans Khmer. Dark has its own set (`todayLook` in `design/tokens.ts`). A chosen accent, background tone or High contrast keeps the app's look; a chosen font keeps that font.
+- **Columns.** Two when the page content is at least 900px wide: work about two thirds, practice at least 320px, 16 to 18px apart. Otherwise one column.
+- **Five indicators** always, icon, number and word; a press shows that group only, with **Show all groups**.
+- **One solid button** (D-131-5): Plan my day until a Focus is saved, Close the day from 17:00; the other is outlined.
+- **Rows.** A priority chip with a flag and its word, a red late chip with its words, a blue In progress chip. Never colour alone. No coloured rows.
+- **Groups** have an icon, a name and a count, and fold.
+
 ## Orbit style (BRD 102.2)
 
 Orbit is an opt-in interface style. The rules above still hold for every other style; inside Orbit only, these differ:
 
 - **Own blue and surfaces.** Buttons `#2754F7`, navy current page `#182039`, page `#F5F6FA`; dark mode has its own set. The saved accent and background are kept for the other styles.
-- **One dark banner.** Today starts with a navy banner with abstract blue and cyan waves, in both modes. It holds the title (`--font-title-hero`, 36px), date, counts and day actions. It is the only gradient and illustration in the app; text sits on a navy wash, never on a bare wave, and High contrast draws it flat black.
-- **Two cards.** Reminders and Daily Log sit side by side when the content is at least 860px wide; one alone takes the full width.
+- **One dark banner.** (BRD 131 also gives it to Modern.) Today starts with a navy banner with abstract blue and cyan waves, in both modes. It holds the title (`--font-title-hero`, 36px), date, counts and day actions. It is the only gradient and illustration in the app; text sits on a navy wash, never on a bare wave, and High contrast draws it flat black.
+- **Reminders and Daily Log** are cards in Today's practice column (BRD 131 replaces the side-by-side pair).
 - **Compact sidebar.** 38px rows on a computer (44px on a phone), dark current page.
 - **Shape.** Cards 18px, fields and navigation 10px, buttons fully round.
 
@@ -314,4 +326,5 @@ assistants and in the weekly review. Values: `assistantTokens` in `design/tokens
 | 2026-12-27 | V127: a new account and a browser with no saved choice start in Light, as the Light or dark rule says | BRD V127.0.0; the product owner's request. Existing accounts keep their setting. |
 | 2026-12-27 | V116: the 44px sizes of a phone are for every device whose main pointer is a finger, at any width (D-116-3) | BRD V116.0.0, option A chosen by the product owner; `src/styles/touchSizes.test.ts` and `e2e/everyPersonV116.e2e.ts` guard it. |
 | 2026-12-27 | V118: a save is said beside its control: Saving…, Still saving… after 5 seconds, then Saved or the reason with Try again; the system banner has a green tone for "You are connected again." | BRD V118.0.0, recommended answers; `SaveState`, `StillSaving`, `failureText`, checked by `e2e/stayInformedV118.e2e.ts` and `src/test/errorMessages.test.ts`. |
+| 2026-12-29 | V131: Today is a two-column dashboard with five filtering indicators; Modern gets the navy banner and its own values on Today | BRD V131.0.0, D-131-1 to D-131-7 answered with the recommended choice; `TodayPage.tsx`, `TodayLook.tsx`, checked by `TodayPage.v131.test.tsx` and `e2e/todayV131.e2e.ts`. |
 | 2026-12-29 | V132: the assistant's panel floats with 22px corners, its cards and bubbles have 15px, and its icon has a gradient, each a named exception | BRD V132.0.0, option A of all seven questions, from the product owner's go-ahead to build; checked by `assistantTokens.v132.test.ts` and `e2e/assistantV132.e2e.ts`. |
