@@ -2638,3 +2638,11 @@ What a person has today, one for each person and private to them. Every call ans
 | `POST /api/current-situation/files/pasted-text` | `{ text }` cleaned in the same way. Nothing is stored |
 | `DELETE /api/current-situation/files/{id}` | Deletes it for good |
 | `POST /api/ai/current-situation/read?language=` | `{ kind, text }` → `{ facts: [{ kind, title, organisation, details, startDate, endDate, evidence }] }`. Counts as an AI request. Nothing is saved |
+| `POST /api/ai/dreams/{dreamId}/compare?language=` | `{ jobText }` (optional, at most 6,000 characters, not stored) → `{ lines: [{ asks, level, evidence, reason }] }`. `level` is `HAVE`, `PARTLY` or `NOT_SHOWN`; `evidence` is always in the person's own words. Only for a dream marked as about work or study. Nothing is saved |
+| `PUT /api/strengths-profiles/{dreamId}/about-work` | `{ aboutWork }` |
+| `PUT /api/self-assessment-items/{id}/top-gap` | `{ topGap }`. At most three gaps of a dream, and only ones that matter a lot |
+| `PUT /api/self-assessment-items/{id}/next-action` | `{ stepId }`, `{ taskId }`, or `{ goalId, title, targetDate }` for a new step |
+| `GET /api/self-assessment-items/{id}/helper-matches` | The person's own partners and helpers that fit the gap, each with `matchedOn` |
+
+An item answers `level`, `topGap`, `nextAction`, `needs` (`ACTION`, `DATE`, `HELPER`), `linkedHelperId` and `coverExisting`. A
+cover (`PUT …/cover`) also takes `partnerId` or `helperId`, for somebody or something that is there already.

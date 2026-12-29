@@ -46,6 +46,8 @@ public interface HelperRepository extends JpaRepository<Helper, Long>, CodedRepo
     Optional<Helper> findFirstByUser_IdAndPartner_IdOrderByIdAsc(Long userId, Long partnerId);
 
     /** BR-38-6 and the permanent partner delete: every helper pointing at a partner. */
+    List<Helper> findByUser_IdAndArchivedFalse(Long userId);
+
     List<Helper> findByUser_IdAndPartner_Id(Long userId, Long partnerId);
 
     /** V38.2: every reference code the user has given a helper, archived ones included. */

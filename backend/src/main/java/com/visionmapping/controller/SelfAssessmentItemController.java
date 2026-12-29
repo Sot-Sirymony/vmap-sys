@@ -1,10 +1,13 @@
 package com.visionmapping.controller;
 
+import com.visionmapping.dto.request.GapActionRequest;
 import com.visionmapping.dto.request.GapCoverRequest;
 import com.visionmapping.dto.request.InnerBlockerRequest;
 import com.visionmapping.dto.response.InnerBlockerResponse;
 import com.visionmapping.dto.request.SelfAssessmentItemRequest;
+import com.visionmapping.dto.request.TopGapRequest;
 import com.visionmapping.dto.response.GapCoverRemovalResponse;
+import com.visionmapping.dto.response.GapHelperMatchResponse;
 import com.visionmapping.dto.response.SelfAssessmentItemResponse;
 import com.visionmapping.service.SelfAssessmentService;
 import com.visionmapping.service.support.ArchiveFilter;
@@ -63,6 +66,24 @@ public class SelfAssessmentItemController {
     @PutMapping(value = "/{id}/cover", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<SelfAssessmentItemResponse> setCover(@PathVariable @Positive Long id, @Valid @RequestBody GapCoverRequest request) {
         return ResponseEntity.ok(service.setCover(id, request));
+    }
+
+    @Operation(summary = "Put a gap in the top 3 of its dream, or take it out")
+    @PutMapping(value = "/{id}/top-gap", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<SelfAssessmentItemResponse> setTopGap(@PathVariable @Positive Long id, @Valid @RequestBody TopGapRequest request) {
+        return ResponseEntity.ok(service.setTopGap(id, request.topGap()));
+    }
+
+    @Operation(summary = "Set the next action of a gap")
+    @PutMapping(value = "/{id}/next-action", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<SelfAssessmentItemResponse> setNextAction(@PathVariable @Positive Long id, @Valid @RequestBody GapActionRequest request) {
+        return ResponseEntity.ok(service.setNextAction(id, request));
+    }
+
+    @Operation(summary = "List my partners and helpers who fit a gap")
+    @GetMapping("/{id}/helper-matches")
+    public ResponseEntity<List<GapHelperMatchResponse>> helperMatches(@PathVariable @Positive Long id) {
+        return ResponseEntity.ok(service.helperMatches(id));
     }
 
     /** removeLinked=true also archives the partner or step, or removes the exercise row, the cover created. */

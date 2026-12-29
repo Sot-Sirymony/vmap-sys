@@ -1,3 +1,5 @@
+import type { SituationLevel } from './vision';
+
 /** V134 (FR-134-01 to 07): My situation, what a person has today. */
 export type SituationPart = 'WORK' | 'BACKGROUND' | 'SKILLS' | 'RESOURCES';
 export type SituationEntryKind = 'EARLIER_ROLE' | 'EDUCATION' | 'CERTIFICATE' | 'LANGUAGE' | 'SKILL' | 'PERSON';
@@ -79,3 +81,6 @@ export type SituationFact = {
   endDate: string | null;
   evidence: string;
 };
+
+/** V134 (FR-134-17): one thing a dream asks for. Without evidence nothing was found in what the person wrote. */
+export type ComparisonLine = { asks: string; level: SituationLevel; evidence: string | null; reason: string | null };

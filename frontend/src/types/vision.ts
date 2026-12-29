@@ -2781,7 +2781,11 @@ export type ModuleContentDraft = {
 export type StrengthKind = 'STRENGTH' | 'WEAKNESS';
 export type Relevance = 'HIGH' | 'MEDIUM' | 'LOW';
 export type GapCoverMethod = 'PARTNER' | 'DELEGATE' | 'RESOURCE' | 'LEARN' | 'ACCEPT';
-export type SelfAssessmentSource = 'MANUAL' | 'WORK_STYLE' | 'SIX_CHAIN';
+export type SelfAssessmentSource = 'MANUAL' | 'WORK_STYLE' | 'SIX_CHAIN' | 'CURRENT_SITUATION';
+/** V134 (FR-134-17, FR-134-22). */
+export type SituationLevel = 'HAVE' | 'PARTLY' | 'NOT_SHOWN';
+export type TopGapNeed = 'ACTION' | 'DATE' | 'HELPER';
+export type GapNextAction = { stepId: number; taskId?: number | null; title: string; dueOn?: string | null };
 
 export type SelfAssessmentItem = {
   id: number;
@@ -2801,6 +2805,14 @@ export type SelfAssessmentItem = {
   linkedPartnerId?: number | null;
   linkedStepId?: number | null;
   linkedModuleNumber?: number | null;
+  /** V134 (FR-134-17, 21 to 23). */
+  level?: SituationLevel | null;
+  topGap?: boolean;
+  needs?: TopGapNeed[];
+  nextAction?: GapNextAction | null;
+  linkedHelperId?: number | null;
+  /** The partner or helper was there before, so removing the plan leaves it. */
+  coverExisting?: boolean;
   archived: boolean;
   createdAt: string;
   updatedAt: string;
@@ -2817,6 +2829,7 @@ export type SelfAssessmentItemRequest = {
   outsideBy?: string;
   outsideView?: string;
   outsideAgrees?: boolean | null;
+  level?: SituationLevel;
 };
 
 export type GapCoverRequest = {
@@ -2826,7 +2839,15 @@ export type GapCoverRequest = {
   partnerSupportType?: PartnerSupportType;
   goalId?: number;
   targetDate?: string;
+  partnerId?: number;
+  helperId?: number;
 };
+
+/** V134 (FR-134-22): a step or task that is there, or a new step. */
+export type GapActionRequest = { stepId?: number; taskId?: number; goalId?: number; title?: string; targetDate?: string };
+
+/** V134 (FR-134-23): one of the person's own partners or helpers, and the words that made it fit. */
+export type GapHelperMatch = { partnerId?: number | null; helperId?: number | null; name: string; kind: HelperKind; matchedOn: string[] };
 
 export type GapCoverRemoval = {
   linkedItemRemoved: boolean;
@@ -2859,6 +2880,8 @@ export type StrengthsProfile = {
   comparedWith?: string | null;
   retakeSuggested: boolean;
   changes: StrengthsProfileChange[];
+  /** V134 (D-134-1): null until the person was asked. */
+  aboutWork?: boolean | null;
 };
 
 /** Diagnostics: one request that failed in the browser. status 0 = server not reached. */

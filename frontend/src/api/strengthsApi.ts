@@ -1,7 +1,9 @@
 import { apiClient } from './apiClient';
 import type {
+  GapActionRequest,
   GapCoverRemoval,
   GapCoverRequest,
+  GapHelperMatch,
   InnerBlocker,
   InnerBlockerRequest,
   SelfAssessmentItem,
@@ -50,4 +52,22 @@ export function getStrengthsProfile(token: string, dreamId: number) {
 
 export function saveStrengthsProfile(token: string, dreamId: number) {
   return apiClient<StrengthsProfile>(`/strengths-profiles/${dreamId}/snapshots`, { method: 'POST', token });
+}
+
+// V134 (FR-134-16 to 24): the comparison with My situation, and the top 3 gaps.
+
+export function setDreamAboutWork(token: string, dreamId: number, aboutWork: boolean) {
+  return apiClient<void>(`/strengths-profiles/${dreamId}/about-work`, { method: 'PUT', token, body: JSON.stringify({ aboutWork }) });
+}
+
+export function setTopGap(token: string, id: number, topGap: boolean) {
+  return apiClient<SelfAssessmentItem>(`/self-assessment-items/${id}/top-gap`, { method: 'PUT', token, body: JSON.stringify({ topGap }) });
+}
+
+export function setGapNextAction(token: string, id: number, request: GapActionRequest) {
+  return apiClient<SelfAssessmentItem>(`/self-assessment-items/${id}/next-action`, { method: 'PUT', token, body: JSON.stringify(request) });
+}
+
+export function listGapHelperMatches(token: string, id: number) {
+  return apiClient<GapHelperMatch[]>(`/self-assessment-items/${id}/helper-matches`, { token });
 }

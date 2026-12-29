@@ -305,7 +305,10 @@ public class VisionMappingMapper {
                 entity.getOutsideBy(), entity.getOutsideView(), entity.getOutsideAgrees(),
                 entity.getOutsideView() != null && Boolean.FALSE.equals(entity.getOutsideAgrees()),
                 entity.getCoverMethod(), entity.getCoverNote(), id(entity.getLinkedPartner()), id(entity.getLinkedStep()),
-                entity.getLinkedModuleNumber(), entity.isArchived(), entity.getCreatedAt(), entity.getUpdatedAt());
+                entity.getLinkedModuleNumber(), entity.getLevel(), entity.isTopGap(), entity.needs(),
+                entity.nextAction().map(next -> new SelfAssessmentItemResponse.NextAction(next.stepId(), next.taskId(), next.title(), next.dueOn()))
+                        .orElse(null),
+                entity.getLinkedHelper() == null ? null : entity.getLinkedHelper().getId(), entity.isCoverExisting(), entity.isArchived(), entity.getCreatedAt(), entity.getUpdatedAt());
     }
 
     public AttitudeCheckInResponse toResponse(AttitudeCheckIn entity) {

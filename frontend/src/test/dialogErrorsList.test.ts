@@ -19,6 +19,8 @@ const TESTED: Record<string, string> = {
   'components/communication/FollowUpDialog.tsx': 'components/support/answering.test.tsx',
   'components/support/useAnswerDialog.tsx': 'components/support/answering.test.tsx',
   'components/admin/ClaudeConnectorAdminCard.tsx': 'components/admin/ClaudeConnectorAdminCard.test.tsx',
+  'components/strengths/CompareDialog.tsx': 'components/strengths/CompareDialog.test.tsx',
+  'components/strengths/GapActionDialog.tsx': 'components/strengths/GapActionDialog.test.tsx',
   'components/situation/FilesCard.tsx': 'components/situation/FilesCard.test.tsx',
   'components/situation/ReadDialog.tsx': 'components/situation/FilesCard.test.tsx',
   'components/common/BulkArchiveAction.tsx': 'components/common/BulkArchiveAction.test.tsx',

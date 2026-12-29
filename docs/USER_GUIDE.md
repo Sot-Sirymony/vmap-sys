@@ -2834,3 +2834,16 @@ reliably.
 2. Press **Send to AI**. This counts as one AI request.
 3. Each fact shows the words it came from. Correct it if needed, then press **Use this** or **Leave out**. Nothing is saved
    before you press **Use this**.
+
+### Compare a dream with your situation
+
+Press **Compare with my situation** on a dream or on **Strengths & gaps**. The first time, say if the dream is about work or study.
+
+- **Work or study:** paste a job or course description if you have one, and press **Compare with AI**. Each line says **Have
+  it**, **Partly** or **Not shown**, with the words you wrote. It says what is shown in what you wrote, not how good you are.
+  Accept, edit or reject each line.
+- **Any other dream:** your situation stands beside the dream, and you add strengths and gaps yourself.
+
+**My top 3 gaps** are the ones you work on first. Each asks for a **next action** with a date, and for help: your own partners and
+helpers that fit come first, with the reason. Or accept the gap and write why. A gap that holds up a step can be made an obstacle
+on that step.

@@ -80,7 +80,14 @@ public class StrengthsProfileService {
                 latest.map(SelfAssessmentSnapshot::getTakenOn).orElse(null),
                 earlier.map(SelfAssessmentSnapshot::getTakenOn).orElse(null),
                 latest.map(snapshot -> !snapshot.getTakenOn().plusDays(RETAKE_AFTER_DAYS).isAfter(today)).orElse(false),
-                earlier.map(snapshot -> changes(read(snapshot.getItemsJson()), items)).orElse(List.of()));
+                earlier.map(snapshot -> changes(read(snapshot.getItemsJson()), items)).orElse(List.of()),
+                dream.getAboutWork());
+    }
+
+    /** V134 (D-134-1): asked once for each dream, and can be changed. */
+    @Transactional
+    public void setAboutWork(Long dreamId, boolean aboutWork) {
+        lookup.dream(dreamId).setAboutWork(aboutWork);
     }
 
     /** Saves the profile as it stands today. A second save on the same day replaces that day's. */

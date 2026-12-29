@@ -18,6 +18,9 @@ public record GapCoverRequest(
         @Size(max = 180) String partnerName,
         PartnerSupportType partnerSupportType,
         Long goalId,
-        LocalDate targetDate
+        LocalDate targetDate,
+        // V134 (FR-134-23): somebody or something already on the person's own lists; at most one of the two.
+        Long partnerId,
+        Long helperId
 ) {
 }
