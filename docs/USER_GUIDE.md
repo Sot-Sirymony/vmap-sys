@@ -2776,3 +2776,18 @@ An optional date that is filled in has a **×** (Clear) button beside it.
 - In the record window, the date is removed at once. Press **Undo** to bring it back.
 
 A task's **Due date** cannot be removed, only changed. A step may be saved without a **Target Date**.
+
+## The Assistant's new chat (V132)
+
+- **Open it** with the round button. It floats at the right; **Expand** makes it wider, and it stays wide on this device.
+  On a phone it fills the screen. **Esc** closes it.
+- **Work with my plan (MCP)** says On or Off. **Choose what it may do**, later **Permissions**, leads to your account settings.
+- **Say "hi" on Today** and it sums up your day. Late, stuck, waiting and due items stand in cards, with the same steps and
+  tasks as Today. "and 4 more" means that the list is shortened; the number at the top counts all of them.
+- **Under a reply:** Helpful, Not helpful, **Copy** (clean text, without marks) and **Response context**, which shows what the
+  reply was based on.
+- **Enter** sends, **Shift + Enter** starts a new line. **Stop** ends a reply. If you scroll up while it writes, it stays where
+  you read; **Jump to latest** takes you back.
+- **All conversations** opens your saved ones in the same panel. The one you had open comes back until you close the browser
+  tab or sign out.
+- As before, your plan changes only after **Approve**, and you can undo each change for 7 days.

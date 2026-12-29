@@ -61,18 +61,21 @@ describe('The assistant in the chat (V83 Phase 4)', () => {
     vi.mocked(getAiConversation).mockResolvedValue({ id: 7, title: 'Late tasks', messages: [] } as never);
   });
 
-  it('shows the first-open line once, and the line while it looks something up', async () => {
+  it('shows what the switch means until it is closed (FR-132-08), and the line while it looks something up', async () => {
     let finish: (turn: AiChatTurn) => void = () => undefined;
     vi.mocked(streamAiMessage).mockImplementation((_t, _c, _m, _l, _f, _onText, onEvent) => {
       onEvent?.('tool', { label: 'Looking up late tasks', group: 'PLAN_READ', status: 'RUNNING', codes: [] });
       return new Promise((resolve) => { finish = resolve; });
     });
     renderChat();
-    expect(screen.getByText(/The assistant can now look things up in your plan/)).toBeInTheDocument();
+    const meaning = 'On: the Assistant can look things up and propose changes.';
+    expect(screen.getByText(meaning)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Choose what it may do' })).toHaveAttribute('href', '/settings/account#assistant');
     expect(screen.getByPlaceholderText('Ask the assistant…')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.queryByText(/The assistant can now look things up in your plan/)).not.toBeInTheDocument();
-    expect(window.localStorage.getItem('vm.assistantIntroSeen')).toBe('yes');
+    expect(screen.queryByText(meaning)).not.toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Work with my plan (MCP)' })).toBeChecked();
+    expect(window.localStorage.getItem('vms.assistant.planHintClosed')).toBe('yes');
 
     await ask();
     expect(await screen.findByText('Looking up late tasks…')).toHaveAttribute('role', 'status');

@@ -9811,4 +9811,17 @@ export const km: Record<string, string> = {
   // V129 clear a date
   'Clear {label}': 'សម្អាត {label}',
   'Date cleared.': 'បានសម្អាតកាលបរិច្ឆេទ។',
+
+  // V132 the assistant's chat (docs/km-review-v132.csv)
+  'Expand': 'ពង្រីក',
+  'Collapse': 'បង្រួម',
+  'Permissions': 'ការអនុញ្ញាត',
+  'Response context': 'បរិបទនៃចម្លើយ',
+  'Jump to latest': 'ទៅសារចុងក្រោយ',
+  '{count} characters left': 'នៅសល់ {count} តួអក្សរ',
+  'The assistant is writing a reply.': 'ជំនួយការកំពុងសរសេរចម្លើយ។',
+  'Your browser did not allow copying. Select the text and copy it yourself.': 'កម្មវិធីរុករករបស់អ្នកមិនអនុញ្ញាតឲ្យចម្លងទេ។ សូមជ្រើសរើសអត្ថបទ ហើយចម្លងដោយខ្លួនឯង។',
+  'Back to the chat': 'ត្រឡប់ទៅការជជែក',
+  'Open the Assistant page': 'បើកទំព័រជំនួយការ',
+  'Your conversations could not be loaded.': 'មិនអាចផ្ទុកការសន្ទនារបស់អ្នកបានទេ។',
 };

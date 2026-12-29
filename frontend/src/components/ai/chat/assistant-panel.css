@@ -1,0 +1,187 @@
+/* V132: the assistant's panel. The values are those of assistantTokens in design/tokens.ts (assistantTokens.v132.test.ts). */
+:root {
+  --assistant-width: 532px;
+  --assistant-width-wide: 745px;
+  --assistant-inset: 12px;
+  --assistant-panel-radius: 22px;
+  --assistant-card-radius: 15px;
+  --assistant-mark-from: #2855D9;
+  --assistant-mark-to: #7A3FD0;
+  --assistant-mark-ink: #FFFFFF;
+}
+
+:root[data-theme="dark"] {
+  --assistant-mark-from: #2F62DE;
+  --assistant-mark-to: #8650D8;
+}
+
+/* High contrast: one plain colour behind the icon. */
+:root[data-contrast="high"] {
+  --assistant-mark-from: #00378A;
+  --assistant-mark-to: #00378A;
+}
+
+:root[data-theme="dark"][data-contrast="high"] {
+  --assistant-mark-from: #FFFFFF;
+  --assistant-mark-to: #FFFFFF;
+  --assistant-mark-ink: #000000;
+}
+
+.ai-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  color: var(--assistant-mark-ink);
+  background: linear-gradient(135deg, var(--assistant-mark-from), var(--assistant-mark-to));
+}
+
+.assistant-backdrop.MuiBackdrop-root {
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+:root[data-contrast="high"] .assistant-backdrop.MuiBackdrop-root {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .assistant-backdrop.MuiBackdrop-root {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.assistant-panel.MuiDrawer-paper {
+  top: var(--assistant-inset);
+  right: var(--assistant-inset);
+  width: min(var(--assistant-width), 100vw - 2 * var(--assistant-inset));
+  height: calc(100dvh - 2 * var(--assistant-inset));
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--assistant-panel-radius);
+}
+
+.assistant-panel--wide.MuiDrawer-paper {
+  width: min(var(--assistant-width-wide), 96vw, 100vw - 2 * var(--assistant-inset));
+}
+
+.assistant-panel-head {
+  flex: none;
+  padding: 12px 16px 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.assistant-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.assistant-panel-title h2 {
+  flex: 1;
+  min-width: 0;
+  outline: none;
+}
+
+.assistant-panel-title .MuiIconButton-root {
+  min-width: 41px;
+  min-height: 41px;
+}
+
+.assistant-panel-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  margin-inline: -6px;
+}
+
+.assistant-panel-tools .MuiButton-root {
+  padding-inline: 8px;
+}
+
+.assistant-panel-chat {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.assistant-panel-chat[hidden] {
+  display: none;
+}
+
+.assistant-history {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 16px 16px;
+  overflow-y: auto;
+}
+
+.assistant-history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.assistant-history-head a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 41px;
+}
+
+.assistant-history-row {
+  display: flex;
+  align-items: center;
+}
+
+.assistant-history-row .MuiListItemButton-root {
+  min-width: 0;
+  border-radius: var(--style-radius-control);
+}
+
+.assistant-history-row .MuiIconButton-root {
+  min-width: 41px;
+  min-height: 41px;
+}
+
+@media (max-width: 599.95px) {
+  .assistant-panel.MuiDrawer-paper {
+    top: var(--assistant-view-top, 0);
+    right: 0;
+    width: 100%;
+    height: var(--assistant-view-height, 100dvh);
+    border: 0;
+    border-radius: 0;
+    padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+  }
+
+  .assistant-panel-head {
+    padding-inline: 12px;
+  }
+
+  /* The three actions stand in one row at 390 px. */
+  .assistant-panel-tools .MuiButton-startIcon {
+    display: none;
+  }
+
+  .assistant-panel-tools .MuiButton-root {
+    padding-inline: 5px;
+  }
+}
+
+@media (pointer: coarse), (max-width: 599.95px) {
+  .assistant-panel-title .MuiIconButton-root,
+  .assistant-history-row .MuiIconButton-root {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .assistant-history-head a {
+    min-height: 44px;
+  }
+}

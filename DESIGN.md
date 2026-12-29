@@ -120,7 +120,7 @@ components:
 
 ## Colors
 
-**Strategy:** Restrained. Blue is the only accent and it means "act". Green, amber and red describe state (done, waiting or late, blocked or overdue) and appear only on labels, dates and notices, never as row backgrounds or side stripes. The only colours that are not states are the moonshot violet, the vision area dots and the priority scale, each kept to a small mark or chip (D-105-5); there are no other exceptions.
+**Strategy:** Restrained. Blue is the only accent and it means "act". Green, amber and red describe state (done, waiting or late, blocked or overdue) and appear only on labels, dates and notices, never as row backgrounds or side stripes. The only colours that are not states are the moonshot violet, the vision area dots and the priority scale, each kept to a small mark or chip (D-105-5); there are no other exceptions than the assistant's icon (see Assistant, D-132-6).
 **Light or dark:** Light by default, because most use is desk work in daylight and quick phone check-ins. Dark is offered, not pushed.
 Neutrals are cool greys, matched to the blue so they never look warm next to it. The primary tint marks the current next step and the current page in the sidebar; nothing else uses it. In dark mode, surfaces get lighter as they rise (canvas, then surface) instead of inverting, text is off-white rather than pure white, and the blue is lighter and softer so it holds contrast without glowing. Muted text keeps at least 4.5:1 on every surface it sits on.
 
@@ -263,6 +263,22 @@ reader's preview, a shared link and the coach's view, so its layout follows its 
 - **Summary / Details** is a two-part switch on the scope line (full width on a phone). It is a tab list.
 - **One solid button:** Prepare a report.
 
+## Assistant (BRD 132)
+
+`components/ai/chat/`: one conversation design in the panel, on the Assistant page, in Build my plan, in the page
+assistants and in the weekly review. Values: `assistantTokens` in `design/tokens.ts` and `assistant-panel.css`.
+
+- **Panel:** floats at the right with 12px around it, 532px wide, 745px after Expand. Corners 22px, an exception to the
+  12px of surfaces; none on a phone, where it fills the screen. The page behind is dimmed and slightly blurred; no blur in
+  High contrast. Head and message box stay; only the messages scroll.
+- **Messages:** the person's words in a solid blue bubble at the right; a reply at the left without one. Bubbles, cards and
+  the message box have 15px corners. Reply text is 14px with a line height of 1.56 (Khmer 1.7).
+- **Groups in a reply** (late, stuck, waiting, due today, done…): a card with an icon, the word and a number in the colours
+  of the states. The app counts; the number is never Claude's.
+- **Icon:** a blue to violet gradient behind the assistant's icon, the one gradient outside Orbit. One plain colour in High
+  contrast. No emoji.
+- **One solid button:** Send, or Approve while the message box is empty.
+
 ## Decisions Log
 | Date | Decision | Rationale |
 |------|----------|-----------|
@@ -298,3 +314,4 @@ reader's preview, a shared link and the coach's view, so its layout follows its 
 | 2026-12-27 | V127: a new account and a browser with no saved choice start in Light, as the Light or dark rule says | BRD V127.0.0; the product owner's request. Existing accounts keep their setting. |
 | 2026-12-27 | V116: the 44px sizes of a phone are for every device whose main pointer is a finger, at any width (D-116-3) | BRD V116.0.0, option A chosen by the product owner; `src/styles/touchSizes.test.ts` and `e2e/everyPersonV116.e2e.ts` guard it. |
 | 2026-12-27 | V118: a save is said beside its control: Saving…, Still saving… after 5 seconds, then Saved or the reason with Try again; the system banner has a green tone for "You are connected again." | BRD V118.0.0, recommended answers; `SaveState`, `StillSaving`, `failureText`, checked by `e2e/stayInformedV118.e2e.ts` and `src/test/errorMessages.test.ts`. |
+| 2026-12-29 | V132: the assistant's panel floats with 22px corners, its cards and bubbles have 15px, and its icon has a gradient, each a named exception | BRD V132.0.0, option A of all seven questions, from the product owner's go-ahead to build; checked by `assistantTokens.v132.test.ts` and `e2e/assistantV132.e2e.ts`. |

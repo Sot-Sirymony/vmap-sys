@@ -113,9 +113,11 @@ export function DreamCoachPage() {
                 )}
               </CardContent>
             </Card>
-            <Card>
+            {/* The box sticks to the foot of the screen, which a card that hides its overflow would stop. */}
+            <Card sx={{ overflow: 'visible', minWidth: 0 }}>
               <CardContent>
                 <DreamCoachChat
+                  layout="page"
                   token={token}
                   status={status}
                   onStatusChange={setStatus}

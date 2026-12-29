@@ -17,6 +17,25 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 132.0.0 — A modern Assistant chat (built; test set with a Claude key and UAT to do)
+
+[BRD 132](BRD%20Sprint%202/BRD_VMS_v132.md). Checklist: [UAT_V132.md](UAT_V132.md).
+
+- **The Assistant and Today agree.** The day's records given to Claude hold steps as well as tasks, in the groups of Today,
+  with the full number of each group (FR-132-19 to FR-132-22). Before, late steps were missing.
+- **Formatted replies** instead of `**` marks: bold, lists, headings, and groups as cards with an icon and a number the app
+  counts. Drawn as elements, never as HTML; earlier replies look the same (FR-132-13 to FR-132-18).
+- **A floating panel**, 532 px or 745 px with Expand, full screen on a phone; the head and the message box stay in view
+  (FR-132-01 to FR-132-07).
+- **Welcome card and permission line**, question cards, one row of actions under a reply with **Response context**
+  (FR-132-08 to FR-132-12, FR-132-23).
+- **Message box:** grows to five lines, Stop in the place of Send, characters left, no sending in the middle of a composed
+  word, **Jump to latest** instead of being pulled down (FR-132-24 to FR-132-29).
+- **All conversations** inside the panel, and the open one is remembered for the tab (FR-132-30 to FR-132-32).
+- API: no change. No database change. Khmer texts are drafts: `km-review-v132.csv`.
+
+---
+
 ## 130.0.0 — Faster daily pages (built in part; live measurement and UAT to do)
 
 [BRD 130](BRD%20Sprint%202/BRD_VMS_v130.md). Figures, how to take them, and what is not built: [SPEED_V130.md](SPEED_V130.md).

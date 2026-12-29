@@ -269,7 +269,7 @@ public class DreamCoachService {
         List<ClaudeClient.Turn> turns = new ArrayList<>(conversationId == null ? List.of() : history(conversationId));
         turns.add(new ClaudeClient.Turn(true, text));
         String system = CoachingGuidelines.system(language, firstName(user.getFullName()), settings.getCoachingGuidelines())
-                + "\n\n" + contextText;
+                + "\n\n" + CoachingGuidelines.REPLY_FORMAT + "\n\n" + contextText;
         if (scope.toolsOff() && assistantLoop.active(user, FEATURE)) {
             system = system + "\n\n" + TOOLS_OFF;
         }
