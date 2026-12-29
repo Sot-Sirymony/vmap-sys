@@ -68,6 +68,7 @@ import { GapCard } from './GapCard';
 import { ProgressSlider } from './ProgressSlider';
 import { RecordFooter } from './RecordFooter';
 import { RecordNote } from './RecordNote';
+import { archivePlanComment, createPlanComment, listPlanComments, restorePlanComment, type PlanComment } from '../../api/planCommentApi';
 import { RequiredInput } from './RequiredInput';
 import { recordSheet, recordText } from './recordCopy';
 import { useRecordDraft } from './useRecordDraft';
@@ -134,7 +135,7 @@ function recordIn(plan: RecordPlan, kind: RecordKind, id: number): Goal | Vision
 /** What was changed in the window of a record of any of the three kinds. */
 type Changes = Partial<TaskItem & VisionStep & Goal>;
 
-type ActivityEntry = { key: string; kind: 'progress' | 'history' | 'comment'; at: string; content: ReactNode };
+type ActivityEntry = { key: string; kind: 'progress' | 'history' | 'comment'; at: string; content: ReactNode; own?: PlanComment };
 
 /** Optional lists fail soft: a missing side panel must not hide the record. */
 function soft<T>(promise: Promise<T[]>): Promise<T[]> {
@@ -218,6 +219,7 @@ export function RecordDetail({
   const lozenges = styleTokens[settings.interfaceStyle][resolvedMode].statusShape === 'lozenge';
   const [plan, setPlan] = useState<RecordPlan | null>(() => (kept?.current && recordIn(kept.current, kind, id) ? kept.current : null));
   const [activity, setActivity] = useState<TaskActivity | null>(null);
+  const [ownComments, setOwnComments] = useState<PlanComment[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [statusMenu, setStatusMenu] = useState<HTMLElement | null>(null);
   const [moreMenu, setMoreMenu] = useState<HTMLElement | null>(null);
@@ -247,7 +249,9 @@ export function RecordDetail({
 
   const loadActivity = useCallback(async () => {
     if (kind === 'task') setActivity(await getTaskActivity(token, id).catch(() => ({ progress: [], history: [] })));
-  }, [token, kind, id]);
+    // V138 (D-138-1): they are for their writer only, so a coach's view does not ask for them.
+    else if (!readOnly) setOwnComments(await soft(listPlanComments(token, PLAN_RECORD_KIND[kind], id)));
+  }, [token, kind, id, readOnly]);
 
   const load = useCallback(async () => {
     try {
@@ -456,10 +460,28 @@ export function RecordDetail({
   }
 
   async function addNote(note: string) {
+    if (kind !== 'task') {
+      await createPlanComment(token, { place: PLAN_RECORD_KIND[kind], recordId: id, body: note });
+      await loadActivity();
+      return;
+    }
     if (!task) return;
     const percent = Number(task.progressPercent);
     await createProgressLog(token, { relatedTaskId: task.id, progressPercentBefore: percent, progressPercentAfter: percent, note });
     await loadActivity();
+  }
+
+  /** V138 (FR-138-03): removed with one press; Undo brings it back. */
+  async function removeComment(comment: PlanComment) {
+    const failed = (caught: unknown) => showToast(failureText(caught, tr('Could not save. Please try again.')), { kind: 'error' });
+    const bringBack = () => restorePlanComment(token, comment.id).then(loadActivity).catch(failed);
+    try {
+      await archivePlanComment(token, comment.id);
+      await loadActivity();
+      showToast(tr('Comment removed.'), { duration: UNDO_MS, key: `comment-${comment.id}`, action: { label: tr('Undo'), onClick: () => void bringBack() } });
+    } catch (caught) {
+      failed(caught);
+    }
   }
 
   async function changeStatus(next: WorkStatus) {
@@ -664,6 +686,18 @@ export function RecordDetail({
         </span>
       ) : (
         <span className="record-activity-move">{tr('Created as')} <StatusBadge status={entry.toStatus} /></span>
+      ),
+    })),
+    ...ownComments.filter((comment) => comment.recordId === id && comment.place === commentTarget?.type).map((comment) => ({
+      key: `o-${comment.id}`,
+      kind: 'comment' as const,
+      at: comment.createdAt,
+      own: comment,
+      content: (
+        <>
+          <strong>{tr('You')}</strong>
+          <span className="record-activity-note">{comment.body}</span>
+        </>
       ),
     })),
     ...comments.map((comment) => ({
@@ -1055,12 +1089,18 @@ export function RecordDetail({
                   <li key={entry.key} className={`record-activity-item record-activity-item--${entry.kind}`}>
                     <div className="record-activity-body">{entry.content}</div>
                     <time dateTime={entry.at} title={exactTime(entry.at)} className="record-activity-time">{relativeInstant(entry.at)}</time>
+                    {entry.own && !locked && (
+                      <Tooltip title={tr('Remove comment')}>
+                        <IconButton size="small" className="record-comment-remove" aria-label={tr('Remove comment')}
+                          onClick={() => void removeComment(entry.own as PlanComment)}><X size={ICON_SIZE.inline} aria-hidden /></IconButton>
+                      </Tooltip>
+                    )}
                   </li>
                 ))}
               </ol>
             )}
-            {/* A note at 100% would move the time the task was completed. */}
-            {kind === 'task' && !locked && Number(record.progressPercent) < 100 && <RecordNote onPost={addNote} />}
+            {/* A note on a task at 100% would move the time the task was completed. */}
+            {!locked && (kind !== 'task' || Number(record.progressPercent) < 100) && <RecordNote comment={kind !== 'task'} onPost={addNote} />}
           </section>
         </section>
 

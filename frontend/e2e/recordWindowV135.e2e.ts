@@ -110,3 +110,23 @@ test.describe('on a phone', () => {
     expect((await page.locator('.record-form-window').boundingBox())!.width).toBe(360);
   });
 });
+
+test('a comment on a step stays after a reload, and Undo brings a removed one back (AC-138-01, AC-138-02)', async ({ page }) => {
+  const stepId = (await api<{ id: number }[]>(seed.token, '/steps'))[0].id;
+  await signIn(page, seed.email);
+  await page.goto(`/steps?open=${stepId}&openKind=step`);
+  await drawer(page).getByRole('textbox', { name: 'New comment' }).fill('The first bank was closed');
+  await drawer(page).getByRole('button', { name: 'Add comment' }).click();
+  const comment = drawer(page).locator('.record-activity-note', { hasText: 'The first bank was closed' });
+  await expect(comment).toBeVisible();
+  await page.reload();
+  await expect(comment).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 780 });
+  await settle(page);
+  await expectNoSidewaysScroll(page);
+  await expectNoAccessibilityViolations(page);
+  await drawer(page).getByRole('button', { name: 'Remove comment' }).click();
+  await expect(comment).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(comment).toBeVisible();
+});
