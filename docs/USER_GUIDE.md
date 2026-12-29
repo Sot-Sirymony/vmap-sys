@@ -143,6 +143,16 @@ V55 adds to Today. Everything above still works the same way.
   week, and turn on **Start on Today** to open Today first after you sign in (the Dashboard stays in the sidebar).
   Your choices follow you to every device. A hidden block keeps its data.
 
+## Today as a dashboard (V131)
+
+V131 rearranges Today. Everything described above still works; where the order above differs, this section is right.
+
+- **At the top:** the date, **Customise Today** (⋯), **Tomorrow** (and **Close the day** after 17:00), and five numbers: **to do**, **late**, **done today**, **stuck** and **waiting**. Press one to see only that group. Press it again, or **Show all groups**, to see everything. A number that is 0 says "Nothing here."
+- **On a wide screen** your day is on the left. The Daily Log, Reminders, Check-in, Habits and This week are on the right. **Close the day** is across the bottom.
+- **On a narrow screen or a phone** there is one column: Focus, your next dream step, the reminders line, the other groups, then check-in, habits, the week and Close the day.
+- **Groups** open and fold when you press their heading. Today remembers this on the device until the date changes.
+- **In the Modern style** Today has its own colours and the Inter font. If you choose your own accent, background, font or High contrast in Appearance, your choice is used.
+
 ## Create a Vision Map
 
 1. Open `Vision Areas`.

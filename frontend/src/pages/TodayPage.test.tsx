@@ -105,7 +105,6 @@ describe('TodayPage (V52)', () => {
     await waitFor(() => expect(hero).toHaveTextContent('1 to do'));
     expect(hero).toHaveTextContent('1 late');
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(screen.queryByTestId('day-summary')).not.toBeInTheDocument();
     expect(screen.getByTestId('today-notices')).toBeInTheDocument();
   });
 

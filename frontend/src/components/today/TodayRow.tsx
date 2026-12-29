@@ -23,7 +23,7 @@ import { PriorityBadge } from '../common/PriorityBadge';
 import { TintedChip } from '../common/TintedChip';
 import { useDialogAction } from '../../hooks/useDialogAction';
 import { tr } from '../../i18n/translate';
-import { statusColors } from '../../theme';
+import { priorityColors, statusColors } from '../../theme';
 import type { DailyPlanItem } from '../../types/vision';
 import { priorityLabels, workStatusLabels } from '../../utils/enumLabels';
 import { mondayOf } from '../../utils/growthContent';
@@ -174,9 +174,10 @@ export function TodayRow({
           sx={{ width: 44, height: 44 }}
           slotProps={{ input: { 'aria-label': tr('Complete {title}', { title: item.title }) } }}
         />}
-        <Box sx={{ flex: 1, minWidth: 0, pt: phone ? 0 : 0.75 }}>
+        <Box className="today-row__main" sx={{ flex: 1, minWidth: 0, pt: phone ? 0 : 0.75 }}>
           <Box
             component="button"
+            className="today-row__title"
             type="button"
             onClick={() => onOpen(item)}
             sx={{
@@ -198,9 +199,10 @@ export function TodayRow({
             {item.dreamId ? <> · <Link className="touch-link" to={`/dreams/${item.dreamId}`}>{item.dreamTitle}</Link></> : null}
           </Typography>}
           {!done && !phone && (
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mt: 0.5 }}>
-              <PriorityBadge priority={tr(priorityLabels[item.priority])} />
-              {late && <TintedChip label={late} hue={statusColors.WAITING} />}
+            <Box className="today-row__tags" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mt: 0.5 }}>
+              <PriorityBadge flag priority={tr(priorityLabels[item.priority])} />
+              {/* BRD 131 (FR-131-14): late is red. */}
+              {late && <TintedChip label={late} hue={priorityColors.CRITICAL} />}
               {statusShown && <TintedChip label={tr(workStatusLabels[item.status])} hue={statusColors[item.status]} />}
               {group === 'waiting' && details?.followUpDate && (
                 <TintedChip label={tr('Follow up {date}', { date: dayText(details.followUpDate, 'short') })} hue={statusColors.WAITING} />

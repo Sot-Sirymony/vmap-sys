@@ -17,6 +17,17 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 131.0.0 — Today as a dashboard (UAT and Khmer review to do)
+
+[BRD 131](BRD%20Sprint%202/BRD_VMS_v131.md). No API or database change.
+
+- **Layout.** A head, then two columns on a wide page (work on the left; Daily Log, Reminders, Check-in, Habits and This week on the right), one column on a narrow one, and Close the day across the bottom.
+- **Head.** Five indicators, always shown; a press shows only that group, with **Show all groups**. The navy banner now also heads Today in the Modern style.
+- **Look (Modern only).** Today's own blue, page colour, corners and Inter. A chosen accent, background, font or High contrast still wins.
+- **Tasks.** Every group has an icon and a count and folds; the choice is kept on the device for the day. Priority has a flag, late is red.
+- **Also.** Next dream step is highlighted; the Daily Log shows four step segments; the reminders are in a card headed Reminders, with Catch up and wellbeing alerts above both columns.
+- **Removed.** The sticky one-line summary under the date: the indicators replace it, and they do not stay on screen while scrolling.
+
 ## 130.0.0 — Faster daily pages (built in part; live measurement and UAT to do)
 
 [BRD 130](BRD%20Sprint%202/BRD_VMS_v130.md). Figures, how to take them, and what is not built: [SPEED_V130.md](SPEED_V130.md).
