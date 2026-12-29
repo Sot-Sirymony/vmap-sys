@@ -292,9 +292,9 @@ node scripts/export-km-review.mjs V38 > ../docs/km-review-v38.csv
 <http://localhost:8080/v3/api-docs>. To call protected endpoints from the page: run `POST /api/auth/login`,
 copy the `token` from the answer, choose **Authorize** and paste it (without `Bearer`).
 
-Swagger is on in the `local` and `test` profiles and **off in production**, because a public map of every
-endpoint helps an attacker more than a participant. Set `SWAGGER_ENABLED=true` to turn it on deliberately
-(and `SWAGGER_ENABLED=false` to turn it off locally). The docs pages get their own Content-Security-Policy;
+Swagger is on in the `local` and `test` profiles, and in production because `render.yaml` sets
+`SWAGGER_ENABLED=true` (<https://vision-mapping-backend-sg.onrender.com/swagger-ui.html>). This makes the
+map of every endpoint public; remove the variable to turn it off (`SWAGGER_ENABLED=false` turns it off locally). The docs pages get their own Content-Security-Policy;
 every API answer keeps the strict one.
 
 Public:
@@ -410,7 +410,7 @@ Everything that differs between local dev and Render is env-driven — nothing i
 | `PORT` | Set by Render automatically | Backend binds to it via `server.port: ${PORT:8080}` |
 | `SPRING_PROFILES_ACTIVE` | `prod` (in `render.yaml`) | Activates the Postgres-from-parts profile instead of `local`/`test` |
 | `CACHE_TYPE`, `REDIS_URL` | Set in `render.yaml`; `REDIS_URL` auto-injected from `vision-mapping-cache-sg` via `fromService` | FR-30 Redis cache. Both unset → the backend runs uncached, exactly as before. Locally: start Redis and set `CACHE_TYPE=redis` to enable |
-| `SWAGGER_ENABLED` | Not set in `render.yaml` (off) | Turns on Swagger UI and `/v3/api-docs`. Leave it unset in production unless the API description should be public |
+| `SWAGGER_ENABLED` | `true` in `render.yaml` | Turns on Swagger UI and `/v3/api-docs`, which makes the API description public. Remove it to turn them off |
 | `CORS_ALLOWED_ORIGINS` | Set in `render.yaml`, defaults to the predicted frontend URL | Comma-separated list; must include the frontend's real Render URL |
 | `VITE_API_BASE_URL` | Set in `render.yaml`, defaults to the predicted backend URL + `/api` | Baked into the frontend bundle at **build** time, not runtime |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Set in the Render dashboard (`sync: false`); never commit the secret | V14 Sign in with Google. On only when both are set **and** mail is set up (`MAIL_HOST`) with "Verify it's you" on (D-14-5); otherwise off (the button is hidden and the endpoints answer 503, and the log says why). Create them in Google Cloud as in BRD 14 Appendix A |
