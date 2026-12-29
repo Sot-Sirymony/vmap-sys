@@ -73,13 +73,13 @@ describe('Obstacle helpers (V15 Phase 2, V38)', () => {
     vi.mocked(getAiStatus).mockResolvedValue(off);
     vi.mocked(getHelperMatches).mockResolvedValue({
       obstacleType: 'KNOWLEDGE',
-      helpers: [{ id: 3, code: 'H-003', name: 'Dr Lina', kind: 'PERSON', category: 'KNOWLEDGE', sameCategory: true, openObstacles: 2 }],
+      helpers: [{ id: 3, code: 'H-003', name: 'Dr Lina', kind: 'PERSON', category: 'KNOWLEDGE', sameCategory: true, openObstacles: 2, named: false, matchedOn: [] }],
       partners: [],
     });
     render(<Form />);
     expect(screen.getByText('Who could help: Mentor / Expert / Book / Course')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Match my helpers' }));
-    expect(getHelperMatches).toHaveBeenCalledWith('token', 'KNOWLEDGE', 7);
+    expect(getHelperMatches).toHaveBeenCalledWith('token', 'KNOWLEDGE', 7, 'No library access');
     expect(await screen.findByText(/helping 2 open/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Add to this obstacle' }));
     expect(screen.getByText('Chosen: 3')).toBeInTheDocument();

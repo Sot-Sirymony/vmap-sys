@@ -320,7 +320,7 @@ public class GetHelpAssistantService {
             throw new BusinessRuleException("Choose what kind of blocker it is first.");
         }
         ObstacleType type = ObstacleType.valueOf(typeName);
-        HelperMatches matches = support.helperMatches(type, request.obstacleId());
+        HelperMatches matches = support.helperMatches(type, request.obstacleId(), request.title());
         limit(user, "MATCH", context.limitKey());
         Map<Long, Helper> details = Objects.requireNonNull(transactions.execute(status -> helperRepository
                 .findByUser_IdAndArchivedFalse(user.getId()).stream().collect(Collectors.toMap(Helper::getId, helper -> helper))));
@@ -333,6 +333,7 @@ public class GetHelpAssistantService {
             records.append("H").append(helper.id()).append(": ").append(clip(helper.name())).append(", kind ").append(helper.kind())
                     .append(", for ").append(helper.category()).append(" blockers, helping with ").append(helper.openObstacles())
                     .append(" open obstacle(s)")
+                    .append(helper.named() ? ", named in the participant's own notes on this obstacle" : "")
                     .append(full == null || blank(full.getDetails()) ? "" : ", details: " + clip(full.getDetails())).append('\n');
         }
         for (var partner : matches.partners()) {

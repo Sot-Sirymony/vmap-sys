@@ -13,8 +13,10 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.RequestMapping;
+import com.visionmapping.dto.response.HelperFitCount;
 import com.visionmapping.dto.response.HelperMatches;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -36,12 +38,20 @@ public class ObstacleSupportController {
         return ResponseEntity.ok(supportService.partnerMatches(obstacleType));
     }
 
-    /** V38 (D-38-10): the participant's helpers ranked for an obstacle type, and partners not yet helpers. */
-    @Operation(summary = "Rank my helpers for an obstacle type")
+    /** V38 (D-38-10), V133: the participant's helpers that fit the obstacle, and partners not yet helpers. */
+    @Operation(summary = "List my helpers that fit an obstacle")
     @GetMapping("/helper-matches")
     public ResponseEntity<HelperMatches> helperMatches(@RequestParam ObstacleType obstacleType,
-                                                       @RequestParam(required = false) @Positive Long obstacleId) {
-        return ResponseEntity.ok(supportService.helperMatches(obstacleType, obstacleId));
+                                                       @RequestParam(required = false) @Positive Long obstacleId,
+                                                       @RequestParam(required = false) @Size(max = 500) String title) {
+        return ResponseEntity.ok(supportService.helperMatches(obstacleType, obstacleId, title));
+    }
+
+    /** V133 (FR-133-08): the numbers behind "n helpers fit". Bounded: open obstacles with no helper only. */
+    @Operation(summary = "Count the helpers that fit each open obstacle with none")
+    @GetMapping("/helper-fits")
+    public ResponseEntity<List<HelperFitCount>> helperFitCounts() {
+        return ResponseEntity.ok(supportService.helperFitCounts());
     }
 
     /** AH-FR-41: open obstacles in the rule order. Bounded: open obstacles only. */

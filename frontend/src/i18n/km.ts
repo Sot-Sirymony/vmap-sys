@@ -9827,4 +9827,8 @@ export const km: Record<string, string> = {
   'Back to the chat': 'ត្រឡប់ទៅការជជែក',
   'Open the Assistant page': 'បើកទំព័រជំនួយការ',
   'Your conversations could not be loaded.': 'មិនអាចផ្ទុកការសន្ទនារបស់អ្នកបានទេ។',
+  // V133: helpers that fit an obstacle.
+  'Matches: {words}': 'ត្រូវគ្នានឹង៖ {words}',
+  'Show other helpers ({count})': 'បង្ហាញអ្នកជួយផ្សេងទៀត ({count})',
+  'Hide other helpers': 'លាក់អ្នកជួយផ្សេងទៀត',
 };

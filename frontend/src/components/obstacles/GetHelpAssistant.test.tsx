@@ -85,8 +85,8 @@ describe('Get help assistant (BRD 40)', { timeout: 30000 }, () => {
     vi.mocked(getHelperMatches).mockResolvedValue({
       obstacleType: 'KNOWLEDGE',
       helpers: [
-        { id: 52, code: 'H-052', name: 'Research Design', kind: 'BOOK', category: 'KNOWLEDGE', sameCategory: true, openObstacles: 0 },
-        { id: 60, code: 'H-060', name: 'Dr Lina', kind: 'PERSON', category: 'KNOWLEDGE', sameCategory: true, openObstacles: 0 },
+        { id: 52, code: 'H-052', name: 'Research Design', kind: 'BOOK', category: 'KNOWLEDGE', sameCategory: true, openObstacles: 0, named: false, matchedOn: [] },
+        { id: 60, code: 'H-060', name: 'Dr Lina', kind: 'PERSON', category: 'KNOWLEDGE', sameCategory: true, openObstacles: 0, named: false, matchedOn: [] },
       ],
       partners: [{ id: 11, name: 'Mr Dara', role: 'Statistician', supportType: 'EXPERT', status: 'TO_CONTACT' }],
     });

@@ -155,6 +155,7 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
   const [peopleAttempt, setPeopleAttempt] = useState(0);
   const [pickedHelpers, setPickedHelpers] = useState<number[]>([]);
   const [pickedPartners, setPickedPartners] = useState<number[]>([]);
+  const [showOthers, setShowOthers] = useState(false);
   const [created, setCreated] = useState<Helper[]>([]);
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState('');
@@ -220,13 +221,14 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
       return;
     }
     setPeopleState('loading');
-    Promise.all([getHelperMatches(token, obstacleType, obstacle?.id ?? null), listHelpers(token, { size: 500 })])
+    Promise.all([getHelperMatches(token, obstacleType, obstacle?.id ?? null, obstacle?.title ?? title), listHelpers(token, { size: 500 })])
       .then(([found, page]) => {
         setMatches(found);
         setAllHelpers(page.content);
         setPeopleState('ready');
       })
       .catch(() => setPeopleState('failed'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, stage, obstacleType, obstacle?.id, peopleAttempt]);
 
   // Step 3 fills the message for a helper who stands for a partner. It starts
@@ -298,11 +300,16 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
 
   const existingCount = obstacle?.helpers?.length ?? 0;
   const partnerIdsWithHelper = new Set(allHelpers.filter((helper) => helper.partnerId && !helper.archived).map((helper) => helper.partnerId));
+  // V133: the server's order is kept, best match first.
   const suggestedHelpers = [
-    ...created.map((helper) => ({ id: helper.id, name: helper.name, kind: helper.kind, sameCategory: true })),
-    ...(matches?.helpers ?? []).filter((helper) => !created.some((item) => item.id === helper.id))
-      .sort((a, b) => Number(b.sameCategory) - Number(a.sameCategory) || a.name.localeCompare(b.name)),
+    ...created.map((helper) => ({ id: helper.id, name: helper.name, kind: helper.kind, matchedOn: [] as string[] })),
+    ...(matches?.helpers ?? []).filter((helper) => !created.some((item) => item.id === helper.id)),
   ];
+  // V133 (FR-133-11): the rest stay one click away, and are never mixed into the suggestions.
+  const linkedIds = new Set((obstacle?.helpers ?? []).map((item) => item.helperId));
+  const suggestedIds = new Set(suggestedHelpers.map((helper) => helper.id));
+  const otherHelpers = allHelpers.filter((helper) => !helper.archived && !suggestedIds.has(helper.id) && !linkedIds.has(helper.id))
+    .sort((a, b) => a.name.localeCompare(b.name));
   const suggestedPartners = (matches?.partners ?? []).filter((item) => !partnerIdsWithHelper.has(item.id));
   // V40 (GA-FR-04): with a ranking, the lists follow it, and each item shows why; poor fits move down, never away.
   const ranking = useMemo(() => {
@@ -811,14 +818,37 @@ export function GetHelpDialog({ token, obstacle: startObstacle = null, fromTask 
                 <LoadFailed text={tr('Could not load your helpers.')} onRetry={() => setPeopleAttempt((count) => count + 1)} />
               )}
               {peopleState === 'ready' && suggestedHelpers.length === 0 && (
-                <Typography variant="body2" color="text.secondary">{tr('No helpers yet. Add one below.')}</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {otherHelpers.length === 0 ? tr('No helpers yet. Add one below.') : tr('None of your helpers fits this yet. Use Add a new helper below.')}
+                </Typography>
               )}
               {suggestedHelpers.map((helper) => (
                 <FormControlLabel key={`h-${helper.id}`} sx={{ display: 'flex' }}
                   control={<Checkbox checked={pickedHelpers.includes(helper.id)} disabled={full && !pickedHelpers.includes(helper.id)}
                     onChange={() => toggle(pickedHelpers, helper.id, setPickedHelpers)} />}
-                  label={<>{`${helper.name} · ${HELPER_KIND_LABELS[helper.kind]}${helper.sameCategory ? ` · ${tr('suggested')}` : ''}`}{rankNote(`h-${helper.id}`)}</>} />
+                  label={<>
+                    {`${helper.name} · ${HELPER_KIND_LABELS[helper.kind]}`}
+                    {helper.matchedOn.length > 0 && (
+                      <Typography variant="caption" color="text.secondary" component="span" sx={{ display: 'block' }}>
+                        {tr('Matches: {words}', { words: helper.matchedOn.join(', ') })}
+                      </Typography>
+                    )}
+                    {rankNote(`h-${helper.id}`)}
+                  </>} />
               ))}
+              {peopleState === 'ready' && otherHelpers.length > 0 && (
+                <>
+                  <Button variant="secondary" aria-expanded={showOthers} onClick={() => setShowOthers((shown) => !shown)}>
+                    {showOthers ? tr('Hide other helpers') : tr('Show other helpers ({count})', { count: otherHelpers.length })}
+                  </Button>
+                  {showOthers && otherHelpers.map((helper) => (
+                    <FormControlLabel key={`o-${helper.id}`} sx={{ display: 'flex' }}
+                      control={<Checkbox checked={pickedHelpers.includes(helper.id)} disabled={full && !pickedHelpers.includes(helper.id)}
+                        onChange={() => toggle(pickedHelpers, helper.id, setPickedHelpers)} />}
+                      label={`${helper.name} · ${HELPER_KIND_LABELS[helper.kind]}`} />
+                  ))}
+                </>
+              )}
             </Box>
             {suggestedPartners.length > 0 && (
               <Box component="section" aria-label={tr('Partners who could help')}>

@@ -899,7 +899,10 @@ export type HelperRequest = {
 };
 
 /** D-38-10: Match my helpers. */
-export type HelperMatch = { id: number; code: string; name: string; kind: HelperKind; category: ObstacleType; sameCategory: boolean; openObstacles: number };
+export type HelperMatch = { id: number; code: string; name: string; kind: HelperKind; category: ObstacleType; sameCategory: boolean; openObstacles: number;
+  /** V133: the obstacle names this helper; matchedOn holds the shared codes or words. */
+  named: boolean; matchedOn: string[] };
+export type HelperFitCount = { obstacleId: number; fits: number };
 export type HelperMatches = { obstacleType: ObstacleType; helpers: HelperMatch[]; partners: ObstaclePartnerMatch[] };
 
 export type DreamCommitmentRequest = {

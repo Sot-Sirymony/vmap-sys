@@ -24,7 +24,7 @@ import {
   archiveObstacle, permanentlyDeleteObstacle, createObstacle, listObstacles, listRelatedObstacles, releaseExpectation,
   restoreObstacle, updateObstacle,
 } from '../api/obstacleApi';
-import { listHelpers } from '../api/helperApi';
+import { getHelperFitCounts, listHelpers } from '../api/helperApi';
 import { listPartners } from '../api/partnerApi';
 import { listSteps } from '../api/stepApi';
 import { listTaskLinks } from '../api/planNamesApi';
@@ -114,6 +114,7 @@ export function ObstaclesPage() {
   const [tasks, setTasks] = useState<TaskLink[]>([]);
   // V38 (D-38-3): the user's active helpers. V38.12: a new person helper can stand for one of the partners.
   const [helpers, setHelpers] = useState<Helper[]>([]);
+  const [helperFits, setHelperFits] = useState<ReadonlyMap<number, number>>(new Map());
   const [partners, setPartners] = useState<Partner[]>([]);
   // FR-36.2: the user's own resolved obstacles of the same type, so a prior root cause is at hand.
   const [relatedObstacles, setRelatedObstacles] = useState<Obstacle[]>([]);
@@ -483,14 +484,24 @@ export function ObstaclesPage() {
     visibleIds: filteredObstacles.map((obstacle) => obstacle.id),
     ready: !crud.loading,
   });
+  // V133 (FR-133-08): counted again when an obstacle or a helper changes. A failure only hides the numbers.
+  useEffect(() => {
+    if (!token) {
+      return;
+    }
+    const load = async () => {
+      const counts = await getHelperFitCounts(token);
+      setHelperFits(new Map(counts.map((count) => [count.obstacleId, count.fits])));
+    };
+    load().catch(() => setHelperFits(new Map()));
+  }, [token, crud.items, helpers]);
   const inRow = useRowChange(changes);
   const noteLine = (id: number) => inRow.note(id) && <RowNoteLine note={inRow.note(id)} onClose={() => inRow.dismiss(id)} />;
 
   const unplacedCount = crud.items.filter(needsPlacing).length;
   const openInDrawer = (obstacle: Obstacle) => drawer.open('obstacle', obstacle.id);
-  // FR-70-10: an open obstacle with no helpers points to the helpers already kept for its kind.
-  const fitsFor = (obstacle: Obstacle) => (isOpenObstacle(obstacle) && !obstacle.archived
-    ? helpers.filter((helper) => !helper.archived && helper.category === obstacle.obstacleType).length : 0);
+  // FR-70-10, V133: an open obstacle with no helpers points to the helpers that fit it, counted by the server.
+  const fitsFor = (obstacle: Obstacle) => (isOpenObstacle(obstacle) && !obstacle.archived ? helperFits.get(obstacle.id) ?? 0 : 0);
   const columns = obstacleColumns({ steps, tasks, actionsBySource, shown: shownColumns, onOpen: openInDrawer, renderActions: renderObstacleRowActions,
     fitsFor, onFindHelp: (obstacle) => setGetHelp({ obstacle }), renderStatus: statusCell, renderSeverity: severityCell });
   function statusCell(obstacle: Obstacle) {
