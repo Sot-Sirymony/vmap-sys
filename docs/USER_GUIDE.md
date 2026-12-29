@@ -2868,7 +2868,7 @@ share it with them.
 ### What a dream costs, and early warnings
 
 - On a step, type the **Estimated cost**. Leave it empty when you do not know; type 0 when it is free. **Paid** asks what it really
-  cost and when. **Undo the payment** takes it back.
+  cost and when. **Undo the payment** takes it back. The cost is saved when you leave its field, also before **Save changes**.
 - The cards below are on the **Plan checklist** (early warnings) and in the dream's own panel: on a computer, open the dream on the
   Vision Map and choose **View**, **Show dream panel**; on a phone, press **Dream details**.
 - **Money for this dream** asks what you have left today for this dream, and what you add each month. Only you see it.
@@ -2877,3 +2877,15 @@ share it with them.
 - **Hide until it changes** hides a warning. It comes back when its figures change. VMS sends no emails about warnings.
 
 The count uses the start date of a step, or its target date when it has no start date. A step without a date is in the total only.
+
+## The window of a goal, step, task or dream (V135)
+
+- **Left:** the title, status and priority, buttons to add something, the description, what stands under it, and the activity.
+  **Right:** owner, dates, progress and other details, in cards that fold. On a phone they stand below each other.
+- **Change what you want, then press Save changes.** The foot of the window says **Unsaved changes** until you do. The message
+  after it has **Undo** for 10 seconds. The status, the checklist and the add buttons work at once, as before.
+- **Closing with changes** asks first. If you go to the next record, your changes wait in this browser tab.
+- **The amber card** on a step says what is still needed and who could help. **Review gap** leads to the fields about it.
+- **Notes:** on a task, write one under **Activity** and press **Add note**.
+- **More actions (…)** has **Read-only view**, **Open as a page**, **Copy details** and **Export as JSON**. **Expand** makes the
+  window as wide as the screen.

@@ -49,6 +49,7 @@ describe('RecordDetail (BRD 41 §5.1)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    sessionStorage.clear();
     mockArchiveApi();
     answerEmptyLists([cohortApi, dreamApi, goalApi, obstacleApi, stepApi, taskApi, visionAreaApi]);
     vi.mocked(cohortApi.listMyCoachComments).mockResolvedValue([
@@ -79,7 +80,7 @@ describe('RecordDetail (BRD 41 §5.1)', () => {
 
   it('shows the breadcrumbs, the title, the code and the Details panel', async () => {
     openTask();
-    expect(await screen.findByRole('button', { name: 'Edit Title' })).toHaveTextContent('Search PubMed');
+    expect(await screen.findByRole('button', { name: /^Edit Title/ })).toHaveTextContent('Search PubMed');
     const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
     expect(within(crumbs).getByText('Career')).toBeInTheDocument();
     expect(within(crumbs).getByText('Become a researcher')).toBeInTheDocument();
@@ -93,22 +94,25 @@ describe('RecordDetail (BRD 41 §5.1)', () => {
   it('saves a title through the existing update request (click-to-edit)', async () => {
     const user = userEvent.setup();
     openTask();
-    await user.click(await screen.findByRole('button', { name: 'Edit Title' }));
+    await user.click(await screen.findByRole('button', { name: /^Edit Title/ }));
     const field = screen.getByLabelText('Title');
     await user.clear(field);
     await user.type(field, 'Search PubMed and Scopus{Enter}');
+    expect(taskApi.updateTask).not.toHaveBeenCalled();
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(taskApi.updateTask).toHaveBeenCalledWith('token', 5, expect.objectContaining({ title: 'Search PubMed and Scopus', stepId: 4, owner: 'Sok' }));
   });
 
   it('cancels click-to-edit with Esc and rejects an empty title', async () => {
     const user = userEvent.setup();
     openTask();
-    await user.click(await screen.findByRole('button', { name: 'Edit Title' }));
+    await user.click(await screen.findByRole('button', { name: /^Edit Title/ }));
     await user.clear(screen.getByLabelText('Title'));
     await user.keyboard('{Enter}');
     expect(screen.getByRole('alert')).toHaveTextContent('Title cannot be empty.');
     await user.keyboard('{Escape}');
-    expect(screen.getByRole('button', { name: 'Edit Title' })).toHaveTextContent('Search PubMed');
+    expect(screen.getByRole('button', { name: /^Edit Title/ })).toHaveTextContent('Search PubMed');
     expect(taskApi.updateTask).not.toHaveBeenCalled();
   });
 
@@ -254,6 +258,7 @@ describe('RecordDetail (BRD 41 §5.1)', () => {
     const user = userEvent.setup();
     openTask();
     await user.click(await screen.findByRole('button', { name: 'Me' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(taskApi.updateTask).toHaveBeenCalledWith('token', 5, expect.objectContaining({ owner: 'Test Participant' }));
   });
 
@@ -273,14 +278,14 @@ describe('RecordDetail (BRD 41 §5.1)', () => {
 
   it('hides empty child sections', async () => {
     openTask();
-    await screen.findByRole('button', { name: 'Edit Title' });
+    await screen.findByRole('button', { name: /^Edit Title/ });
     expect(screen.queryByRole('heading', { name: 'Obstacles on this task' })).not.toBeInTheDocument();
   });
 
   it('shows a coach a read-only record with no edit controls (rule 14)', async () => {
     openTask({ readOnly: true });
     expect(await screen.findByText('Search PubMed')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Edit Title' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Edit Title/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Status:/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: /Add to this/ })).not.toBeInTheDocument();
@@ -305,7 +310,11 @@ describe('RecordDetail (BRD 41 §5.1)', () => {
   describe('dates (V112, FR-112-06)', () => {
     const open = (kind: 'task' | 'step' | 'goal', id: number) =>
       renderPage(<RecordDetail kind={kind} id={id} token="token" userName="Test Participant" variant="drawer" onClose={vi.fn()} />);
-    const choose = async (label: string, date: string) => fireEvent.change(await screen.findByLabelText(label), { target: { value: date } });
+    const choose = async (label: string, date: string) => {
+      fireEvent.change(await screen.findByLabelText(label), { target: { value: date } });
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled());
+      await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    };
 
     beforeEach(() => {
       vi.mocked(recordChangeApi.applyRecordChanges).mockResolvedValue([{ saved: true } as never]);
@@ -342,14 +351,14 @@ describe('RecordDetail (BRD 41 §5.1)', () => {
       expect(stepApi.updateStep).toHaveBeenLastCalledWith('token', 4, expect.objectContaining({ startDate: null }));
     });
 
-    it('shows the old date again when the server refuses the new one', async () => {
+    it('keeps the new date, not saved, when the server refuses it', async () => {
       vi.mocked(recordChangeApi.applyRecordChanges).mockRejectedValue(new Error('Too late.'));
       open('task', 5);
       const field = await screen.findByLabelText<HTMLInputElement>('Due date');
-      const before = field.value;
       await choose('Due date', '2027-02-15');
       expect(await screen.findByText('Too late.')).toBeInTheDocument();
-      expect(field).toHaveValue(before);
+      expect(field).toHaveValue('2027-02-15');
+      expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
     });
   });
 });
