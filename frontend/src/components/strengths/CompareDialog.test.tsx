@@ -89,7 +89,12 @@ describe('V134: compare a dream with my situation (FR-134-16 to 20)', () => {
 
   it('works without AI for another kind of dream, with the present form', async () => {
     show(false);
-    fireEvent.change(await screen.findByLabelText(/^What do you bring/), { target: { value: 'Patience' } });
+    const text = await screen.findByLabelText(/^What do you bring/);
+    // The form sets its first values just after it is drawn; on a slow machine that can be after this change.
+    await waitFor(() => {
+      fireEvent.change(text, { target: { value: 'Patience' } });
+      expect(screen.getByRole('button', { name: 'Add' })).toBeEnabled();
+    });
     expect(screen.queryByRole('button', { name: 'Compare with AI' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(createSelfAssessmentItem).toHaveBeenCalledWith('token', expect.objectContaining({ dreamId: 2, description: 'Patience', source: 'MANUAL' }));
