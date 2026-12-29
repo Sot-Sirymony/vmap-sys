@@ -12,7 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** V138: a person's own comments on their goals and steps. A coach does not see them (D-138-1). */
+/** V138: a person's own comments on their dreams, goals and steps. A coach does not see them (D-138-1). */
 @Service
 @Transactional
 @RequiredArgsConstructor
@@ -27,6 +27,7 @@ public class PlanCommentService {
         requireOwn(place, recordId);
         Long userId = lookup.userId();
         List<PlanComment> found = switch (place) {
+            case DREAM -> repository.findByUserIdAndDreamIdAndArchivedFalseOrderByCreatedAtDescIdDesc(userId, recordId);
             case GOAL -> repository.findByUserIdAndGoalIdAndArchivedFalseOrderByCreatedAtDescIdDesc(userId, recordId);
             case STEP -> repository.findByUserIdAndStepIdAndArchivedFalseOrderByCreatedAtDescIdDesc(userId, recordId);
         };
@@ -57,9 +58,10 @@ public class PlanCommentService {
         return repository.findByUserIdOrderById(userId).stream().map(PlanCommentService::toResponse).toList();
     }
 
-    /** Answers 404 for a goal or step of another person. */
+    /** Answers 404 for a dream, goal or step of another person. */
     private void requireOwn(PlanCommentPlace place, Long recordId) {
         switch (place) {
+            case DREAM -> lookup.dream(recordId);
             case GOAL -> lookup.goal(recordId);
             case STEP -> lookup.step(recordId);
         }
@@ -71,10 +73,15 @@ public class PlanCommentService {
     }
 
     private static PlanCommentResponse toResponse(PlanComment comment) {
-        Long goalId = comment.getGoalId();
-        return goalId != null
-                ? new PlanCommentResponse(comment.getId(), PlanCommentPlace.GOAL, goalId, comment.getBody(), comment.isArchived(), comment.getCreatedAt())
-                : new PlanCommentResponse(comment.getId(), PlanCommentPlace.STEP, comment.getStepId(), comment.getBody(), comment.isArchived(),
-                        comment.getCreatedAt());
+        if (comment.getDreamId() != null) {
+            return toResponse(comment, PlanCommentPlace.DREAM, comment.getDreamId());
+        }
+        return comment.getGoalId() != null
+                ? toResponse(comment, PlanCommentPlace.GOAL, comment.getGoalId())
+                : toResponse(comment, PlanCommentPlace.STEP, comment.getStepId());
+    }
+
+    private static PlanCommentResponse toResponse(PlanComment comment, PlanCommentPlace place, Long recordId) {
+        return new PlanCommentResponse(comment.getId(), place, recordId, comment.getBody(), comment.isArchived(), comment.getCreatedAt());
     }
 }

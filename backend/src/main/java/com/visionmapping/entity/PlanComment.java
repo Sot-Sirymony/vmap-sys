@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.jspecify.annotations.Nullable;
 
-/** V138 (FR-138-01): what a person writes under their own goal or step; exactly one of the two is set. */
+/** V138 (FR-138-01), V139 (FR-139-01): what a person writes under their own dream, goal or step; exactly one of the three is set. */
 @Getter
 @NoArgsConstructor
 @Entity
@@ -25,6 +25,10 @@ public class PlanComment extends BaseAuditableEntity {
 
     @Column(name = "user_id", nullable = false)
     private Long userId;
+
+    @Nullable
+    @Column(name = "dream_id")
+    private Long dreamId;
 
     @Nullable
     @Column(name = "goal_id")
@@ -43,6 +47,7 @@ public class PlanComment extends BaseAuditableEntity {
 
     public PlanComment(Long userId, PlanCommentPlace place, Long recordId, String body) {
         this.userId = userId;
+        this.dreamId = place == PlanCommentPlace.DREAM ? recordId : null;
         this.goalId = place == PlanCommentPlace.GOAL ? recordId : null;
         this.stepId = place == PlanCommentPlace.STEP ? recordId : null;
         this.body = body;

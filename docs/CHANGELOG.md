@@ -17,6 +17,16 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 139.0.0 — Comments on dreams
+
+[BRD 139](BRD%20Sprint%202/BRD_VMS_v139.md). Checklist: [UAT_V139.md](UAT_V139.md).
+
+- **Comments** under the fields of a dream that is changed, as on goals and steps (FR-139-01 to FR-139-03). They are saved
+  at once and only their writer sees them. The coach's comments on the dream stand among them.
+- Database: `V203__plan_comments_on_dreams.sql` adds one column. API: `/api/plan-comments` takes `place=DREAM`.
+
+---
+
 ## 138.0.0 — Comments on goals and steps
 
 [BRD 138](BRD%20Sprint%202/BRD_VMS_v138.md). Checklist: [UAT_V138.md](UAT_V138.md).

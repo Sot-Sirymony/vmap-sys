@@ -23,7 +23,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.ObjectMapper;
 
-/** V138: a person's own comments on goals and steps. */
+/** V138: a person's own comments on goals and steps; V139: on dreams too. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -40,6 +40,7 @@ class PlanCommentFlowTests {
 
     private FlowClient client;
     private String token;
+    private long dream;
     private long goal;
     private long step;
 
@@ -48,7 +49,7 @@ class PlanCommentFlowTests {
         client = new FlowClient(mockMvc, objectMapper);
         token = client.register("Writer");
         long area = id(post("/api/vision-areas"), Map.of("name", "Home", "priority", "HIGH", "status", "ACTIVE"));
-        long dream = id(post("/api/dreams"), Map.of("visionAreaId", area, "title", "Own a home", "whyImportant", "For my family",
+        dream = id(post("/api/dreams"), Map.of("visionAreaId", area, "title", "Own a home", "whyImportant", "For my family",
                 "successDefinition", "Keys in hand", "dreamType", "LONG_TERM", "priority", "HIGH", "status", "ACTIVE", "moonshot", false,
                 "scheduleMode", "BOTTOM_UP"));
         goal = id(post("/api/goals"), Map.of("dreamId", dream, "title", "Save a deposit", "priority", "HIGH", "status", "IN_PROGRESS",
@@ -67,6 +68,23 @@ class PlanCommentFlowTests {
         list("STEP", step).andExpect(jsonPath("$.length()").value(2)).andExpect(jsonPath("$[0].body").value("The second one answered"))
                 .andExpect(jsonPath("$[0].place").value("STEP")).andExpect(jsonPath("$[0].recordId").value(step));
         list("GOAL", goal).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].recordId").value(goal));
+    }
+
+    @Test
+    void aDreamHasItsOwnComments() throws Exception {
+        long comment = client.read(add("DREAM", dream, "Start with the deposit").andExpect(status().isCreated())).get("id").asLong();
+        add("GOAL", goal, "On the goal").andExpect(status().isCreated());
+
+        list("DREAM", dream).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].place").value("DREAM"))
+                .andExpect(jsonPath("$[0].recordId").value(dream)).andExpect(jsonPath("$[0].body").value("Start with the deposit"));
+        client.send(delete("/api/plan-comments/" + comment), token, null).andExpect(status().isNoContent());
+        list("DREAM", dream).andExpect(jsonPath("$.length()").value(0));
+        client.send(post("/api/plan-comments/" + comment + "/restore"), token, null).andExpect(jsonPath("$.place").value("DREAM"));
+        client.send(get("/api/account/export"), token, null).andExpect(jsonPath("$.planComments.length()").value(2));
+
+        client.send(delete("/api/dreams/" + dream), token, null).andExpect(status().isNoContent());
+        client.send(delete("/api/dreams/" + dream + "/permanent"), token, null).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("select count(*) from plan_comments where id = ? or goal_id = ?", Long.class, comment, goal)).isZero();
     }
 
     @Test
@@ -90,6 +108,8 @@ class PlanCommentFlowTests {
         token = client.register("Other");
         list("STEP", step).andExpect(status().isNotFound());
         list("GOAL", goal).andExpect(status().isNotFound());
+        list("DREAM", dream).andExpect(status().isNotFound());
+        add("DREAM", dream, "Not mine").andExpect(status().isNotFound());
         add("STEP", step, "Not mine").andExpect(status().isNotFound());
         client.send(delete("/api/plan-comments/" + comment), token, null).andExpect(status().isNotFound());
         client.send(post("/api/plan-comments/" + comment + "/restore"), token, null).andExpect(status().isNotFound());

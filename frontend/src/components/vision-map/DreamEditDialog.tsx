@@ -23,6 +23,7 @@ import { dreamFormValues } from '../forms/DreamFormFields';
 import { tr } from '../../i18n/translate';
 import { ClearableDate } from '../common/ClearableDate';
 import { RecordTheme, useRecordLook } from '../record-detail/RecordLook';
+import { DreamComments } from './DreamComments';
 import { DreamColumns, dreamFrame } from './DreamWindow';
 
 const DREAM_STATUSES: { value: DreamStatus; label: string }[] = [
@@ -134,6 +135,7 @@ export function DreamEditDialog({ token, dream, initialStatus, onClose, onSaved 
       onCancelEdit={() => { form.close(); onClose(); }}
       draft={draft}
       record={dreamFrame(look)}
+      below={<DreamComments key={dream.id} token={token} dream={dream} />}
     >
       <DreamColumns code={dream.code} status={values.status} priority={values.priority}
         main={<>
