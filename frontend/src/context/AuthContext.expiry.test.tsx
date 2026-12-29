@@ -138,6 +138,8 @@ describe('session renewal (V10, SEC-07-04)', () => {
     storeSession();
     renderApp();
     await screen.findByText(/You are still signed in/);
+    // The page listens for the connection just after it is drawn; let that happen first, also on a slow machine.
+    await act(async () => undefined);
 
     act(() => retry());
 

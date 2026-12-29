@@ -291,6 +291,7 @@ export function DataTable<T extends { id: number }>({
     window.clearTimeout(followTimer.current);
     followed.current = rowId;
   }
+  useEffect(() => () => window.clearTimeout(followTimer.current), []);
   useEffect(() => {
     if (followed.current === null || serverPaging) return;
     const at = sortedRows.findIndex((row) => row.id === followed.current);

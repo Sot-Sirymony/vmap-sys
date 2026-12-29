@@ -364,6 +364,14 @@ export function VisionMapTree({
     rowRefs.current.get(key)?.focus();
   }
 
+  /** After the row is drawn again. Not when the map is gone by then. */
+  const focusTimer = useRef<number | undefined>(undefined);
+  function focusRowSoon(key: string) {
+    window.clearTimeout(focusTimer.current);
+    focusTimer.current = window.setTimeout(() => focusRow(key), 50);
+  }
+  useEffect(() => () => window.clearTimeout(focusTimer.current), []);
+
   /** FR-47-03: Enter / Shift+Enter in Find moves to the next or previous match. */
   function jump(direction: 1 | -1) {
     if (matchKeys.length === 0) return;
@@ -530,7 +538,7 @@ export function VisionMapTree({
     if (title && title !== titleOf(row)) {
       await mutations.rename(row.kind, idOf(row.key), title);
     }
-    setTimeout(() => focusRow(row.key), 50);
+    focusRowSoon(row.key);
   }
 
   function changeStatus(row: { key: string; kind: RowKind }, status: string, progress?: number) {
@@ -660,7 +668,7 @@ export function VisionMapTree({
 
   /** What a row calls. A row is drawn again only when it changes (KeptRow), so these are always the newest. */
   const act = useLatestCallbacks({
-    toggleCollapsed, select, saveRename, focusRow, startRename, openTitle, openAdd, openEdit, changeStatus, tick, showMoved, clearFilters,
+    toggleCollapsed, select, saveRename, focusRow, focusRowSoon, startRename, openTitle, openAdd, openEdit, changeStatus, tick, showMoved, clearFilters,
     hide: (kind: RowKind, id: number) => visibility.change(PLAN_KIND[kind], id, true),
     refresh: () => onDataChange(),
   });
@@ -720,7 +728,7 @@ export function VisionMapTree({
     return (
       <RowTitle title={title} find={find} archived={archived} editing={editingKey === row.key} value={editValue} onOpen={() => act.openTitle(row)}
         onChange={setEditValue} onSave={() => void act.saveRename(row)}
-        onCancel={() => { setEditingKey(null); setTimeout(() => act.focusRow(row.key), 30); }} />
+        onCancel={() => { setEditingKey(null); act.focusRowSoon(row.key); }} />
     );
   }
 
