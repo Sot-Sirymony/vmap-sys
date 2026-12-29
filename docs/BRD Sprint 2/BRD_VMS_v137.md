@@ -14,7 +14,12 @@
 >
 > **Checked against** `main` at `2fec047`, by reading the code. The running app was not used.
 >
-> **Document ID:** BRD_VMS_v137 · **Status:** draft; D-137-1 to D-137-4 open; not built · **Date:** 29 Dec 2026
+> **Document ID:** BRD_VMS_v137 · **Status:** built; phase 1 (permission for the Khmer text) and the text checks open;
+> UAT to do · **Date:** 29 Dec 2026
+>
+> **Build note:** built with the recommended choice of D-137-2 to D-137-4. D-137-1 stays open: the build takes either
+> source, as a private file ([KHMER_PROVERBS.md](../KHMER_PROVERBS.md)). Until a text is loaded the choice of FR-137-01
+> is not shown.
 
 ---
 
