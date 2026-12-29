@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAiStatus } from '../../api/aiApi';
@@ -90,11 +90,9 @@ describe('V134: compare a dream with my situation (FR-134-16 to 20)', () => {
   it('works without AI for another kind of dream, with the present form', async () => {
     show(false);
     const text = await screen.findByLabelText(/^What do you bring/);
-    // The form sets its first values just after it is drawn; on a slow machine that can be after this change.
-    await waitFor(() => {
-      fireEvent.change(text, { target: { value: 'Patience' } });
-      expect(screen.getByRole('button', { name: 'Add' })).toBeEnabled();
-    });
+    // The form sets its first values just after it is drawn; let that happen first, also on a slow machine.
+    await act(async () => undefined);
+    fireEvent.change(text, { target: { value: 'Patience' } });
     expect(screen.queryByRole('button', { name: 'Compare with AI' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(createSelfAssessmentItem).toHaveBeenCalledWith('token', expect.objectContaining({ dreamId: 2, description: 'Patience', source: 'MANUAL' }));
