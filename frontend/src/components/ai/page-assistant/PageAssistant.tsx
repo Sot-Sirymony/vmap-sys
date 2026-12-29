@@ -25,7 +25,7 @@ import { ErrorMessage } from '../../common/ErrorMessage';
 import { AiStatusNotice } from '../AiStatusNotice';
 import { AiFailed } from '../AiStateLine';
 import { aiFailureText, useAiState } from '../aiState';
-import { DreamCoachChat } from '../DreamCoachChat';
+import { LazyDreamCoachChat } from '../LazyDreamCoachChat';
 import { SuggestionRating } from '../SuggestionRating';
 import { aiOnFor, basedOn } from '../aiFocus';
 import { PageChangeCard } from './PageChangeCard';
@@ -438,7 +438,7 @@ function AssistantPanel({ token, page, pageItemId, topic, formRef, keepTopic, on
               <Button variant="secondary" onClick={() => setConversationId(null)}>{tr('New conversation')}</Button>
             )}
           </Box>
-          <DreamCoachChat
+          <LazyDreamCoachChat
             toolsSwitch={false}
             token={token}
             status={status}

@@ -99,7 +99,16 @@ public class DailyPlanService {
                 dailyReviewId(userId, date), day.groups(), day.load(), day.week(), day.focusPlanned(), day.yesterdayFocus(),
                 daysSinceActivity(zone, date), planned.map(reviewLinks::topItemsOf).orElse(List.of()),
                 planned.map(Review::getNextWeekFocus).orElse(null), day.dayHours(), day.comingDays(),
-                dreamRepository.countByUser_IdAndArchivedFalseAndStatus(userId, DreamStatus.PAUSED));
+                dreamRepository.countByUser_IdAndArchivedFalseAndStatus(userId, DreamStatus.PAUSED), 0);
+    }
+
+    /** V130 (FR-130-26): the private texts of a day's plan, read live for a cached plan. */
+    @Transactional(readOnly = true)
+    public DailyPlanResponse privatePartOf(DailyPlanResponse plan) {
+        Long userId = lookup.userId();
+        return plan.withPrivate(
+                attitudeCheckInRepository.findByUser_IdAndCheckInDate(userId, plan.date()).map(mapper::toResponse).orElse(null),
+                reviewOfWeekBefore(userId, plan.date()).map(Review::getNextWeekFocus).orElse(null));
     }
 
     /**

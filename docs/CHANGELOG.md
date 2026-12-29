@@ -17,14 +17,49 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-## 130.0.0 — Faster daily pages (phase 1 of 6: measure)
+## 130.0.0 — Faster daily pages (built in part; live measurement and UAT to do)
 
-[BRD 130](BRD%20Sprint%202/BRD_VMS_v130.md). No page is faster yet: this phase makes speed visible. Figures and how to take them: [SPEED_V130.md](SPEED_V130.md).
+[BRD 130](BRD%20Sprint%202/BRD_VMS_v130.md). Figures, how to take them, and what is not built: [SPEED_V130.md](SPEED_V130.md).
+
+**Phase 1: measure**
 
 - `npm run measure:speed` makes a large test plan and records load times, requests, data and database queries (FR-130-01). With `--site` it measures a running site with a test account, reading only.
 - The server logs each API call with its time, by route pattern, and marks calls over one second (FR-130-03).
 - The browser reports how long the first page of a visit took, for the daily pages only, to the VMS server log (FR-130-04, D-130-4). No person, address or plan text.
 - API: new `POST /api/page-timings`. No database change.
+
+**Phase 2: server**
+
+- The dreams and goals lists use the same database queries for any number of rows; a test now fails when a main list grows (FR-130-05, FR-130-20).
+- Growth figures: 87 queries to 25. Menu numbers: 16 (FR-130-06).
+- Today asks for each item once and shows the first 20 done items, with **Show all** (FR-130-07, D-130-3). `GET /api/daily-plan` takes optional `compact` and `allDone`.
+- New `GET /api/plan-names`: names and links for pickers and filters (FR-130-08).
+- No new index: the query plans on the test data showed no need (FR-130-09).
+
+**Phase 3: Redis cache**
+
+- Kept for each person: Today, the growth figures, the menu numbers, and the pages of tasks, people and obstacles (FR-130-22 to 24). A repeated Today call runs 7 database queries, down from 37.
+- A saved record clears the cache of the person it belongs to, whoever saves it (FR-130-25).
+- Never kept: the day's mood note, the week's focus sentence, verses and named conflicts, which are read each time, and the coach's alert count. Reviews and gratitude entries are **no longer cached** (FR-130-26).
+- The server logs cache hits, misses, errors, memory and dropped entries every 15 minutes, and warns at the first dropped entry (FR-130-27, D-130-6).
+- Not built: moving the cache stamp into Redis (FR-130-29). It is required only before a second server instance runs.
+
+**Phase 4: screens ask for less (part)**
+
+- The Obstacles and Who can help pages fill their task pickers from task names, not from every task (FR-130-10).
+- Today waits for the day before it checks whether you are new, so it no longer reads every dream, step and task, archived ones included, for somebody with a plan (FR-130-11).
+- Long lists ask for their later pages side by side (FR-130-14).
+- **Not built:** Vision Map loading tasks by open branch (FR-130-12) and server-side filtering on the Tasks page (FR-130-13).
+
+**Phase 5: first visit (part)**
+
+- The assistant's conversation and the menu editor are downloaded when first opened (FR-130-17). The files of a page are already asked for together (FR-130-16).
+- **Not built:** the record drawer still loads with its pages (loading it later changed how a record opens), and the Khmer texts are still one file (FR-130-18).
+
+**Phase 6: keep it fast**
+
+- A browser test fails when Today, Vision Map or Tasks asks for more requests, data or app files than its limit (FR-130-19). Limits are raised only with the product owner's approval, written in BRD V130 (FR-130-21).
+- A server test fails when a main list's queries grow with its rows (FR-130-20).
 
 ---
 

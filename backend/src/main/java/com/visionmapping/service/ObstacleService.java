@@ -99,6 +99,8 @@ public class ObstacleService {
      * pages the obstacles that still need a step (BL-FR-05), which are few, in
      * memory; any other value pages every obstacle in the database.
      */
+    // V130 (FR-130-24): kept per person, page, filter and sort.
+    @Cacheable(CacheConfig.OBSTACLE_PAGE_CACHE)
     @Transactional(readOnly = true)
     public PagedResponse<ObstacleResponse> pageObstacles(ArchiveFilter archiveFilter, @Nullable String placement, Pageable pageable) {
         Pageable checked = Pageables.whitelist(pageable, OBSTACLE_SORTS);

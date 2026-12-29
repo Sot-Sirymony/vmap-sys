@@ -1,5 +1,6 @@
 package com.visionmapping.repository;
 
+import java.util.Collection;
 import org.springframework.data.jpa.repository.EntityGraph;
 import java.time.LocalDate;
 import com.visionmapping.entity.enums.WorkStatus;
@@ -139,5 +140,11 @@ public interface VisionStepRepository extends JpaRepository<VisionStep, Long>, C
     @Override
     @EntityGraph(attributePaths = "goal.dream.visionArea")
     List<VisionStep> findByUser_IdAndArchivedFalse(Long userId);
+
+
+    /** V130 (FR-130-05): for each parent, the latest target date of its children that are not archived. */
+    @Query("select new com.visionmapping.repository.LatestDate(c.goal.id, max(c.targetDate)) from VisionStep c "
+            + "where c.user.id = :userId and c.archived = false and c.goal.id in :parentIds group by c.goal.id")
+    List<LatestDate> latestActiveTargetDates(@Param("userId") Long userId, @Param("parentIds") Collection<Long> parentIds);
 
 }

@@ -98,12 +98,12 @@ export function groupFor(item: DailyPlanItem, today: string): DayGroupName {
  * as to do or late; Stuck and Waiting are not work the user can do now
  * (BR-55-05), so they have their own counts.
  */
-export function dayCounts(groups: DayGroups, today: string) {
+export function dayCounts(groups: DayGroups, today: string, doneMore = 0) {
   const focusLate = groups.focus.filter((item) => isLate(item, today)).length;
   return {
     toDo: groups.dueToday.length + groups.focus.length - focusLate,
     late: groups.late.length + focusLate,
-    done: groups.doneToday.length,
+    done: groups.doneToday.length + doneMore,
     stuck: groups.stuck.length,
     waiting: groups.waiting.length,
   };

@@ -150,6 +150,21 @@ describe('apiClient GET caching', () => {
     expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/progress-logs\?page=0&size=200$/);
   });
 
+  it('asks for the pages after the first side by side (V130)', async () => {
+    let waiting = 0;
+    let most = 0;
+    fetchMock.mockImplementation(async (url: string) => {
+      const page = Number(/page=(\d+)/.exec(String(url))?.[1]);
+      most = Math.max(most, ++waiting);
+      await Promise.resolve();
+      waiting--;
+      return jsonResponse({ content: [page], last: page === 3, totalPages: 4 });
+    });
+
+    await expect(fetchAllPages<number>('/tasks', 'token-a')).resolves.toEqual([0, 1, 2, 3]);
+    expect(most).toBe(3);
+  });
+
   it('does not leave a failed GET cached', async () => {
     fetchMock.mockResolvedValueOnce({
       ok: false,

@@ -511,4 +511,14 @@ describe('TodayPage (V52)', () => {
     expect(await screen.findByText('It is a new day.')).toBeInTheDocument();
     await waitFor(() => expect(getDailyPlan).toHaveBeenLastCalledWith('token', addDaysIso(TODAY, 1)));
   });
+
+  it('says how many done items there are and asks for the rest (V130)', async () => {
+    vi.mocked(getDailyPlan).mockResolvedValue({ ...plan, doneTodayMore: 3 });
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: `Done today (${(plan.doneToday?.length ?? 0) + 3})` }));
+    await userEvent.click(screen.getByRole('button', { name: 'Show all' }));
+
+    await waitFor(() => expect(getDailyPlan).toHaveBeenLastCalledWith('token', TODAY, true));
+  });
 });

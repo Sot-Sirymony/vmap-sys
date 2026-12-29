@@ -30,6 +30,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.NavigableSet;
+import java.util.TreeSet;
 import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -180,44 +182,72 @@ public class DailyLogService {
     /** BR-02: complete days in a row up to today; an unfinished today does not break the streak. */
     @Transactional(readOnly = true)
     public int streak(Long userId, LocalDate today) {
-        Set<LocalDate> verseDays = new HashSet<>(verseRepository.findVerseOfDayDates(userId));
-        Set<LocalDate> complete = new HashSet<>();
-        for (DailyEntry entry : dailyEntryRepository.findByUser_IdAndEntryDateLessThanOrderByEntryDateDesc(userId, today.plusDays(1))) {
-            if (isComplete(entry, verseDays)) {
-                complete.add(entry.getEntryDate());
-            }
-        }
-        int streak = complete.contains(today) ? 1 : 0;
-        for (LocalDate day = today.minusDays(1); complete.contains(day); day = day.minusDays(1)) {
-            streak++;
-        }
-        return streak;
+        return completeDaysUpTo(userId, today).streak(today);
     }
 
     /** V67 (GW-FR-12): the longest run of complete days in a row, up to today. */
     @Transactional(readOnly = true)
     public int longestStreak(Long userId, LocalDate today) {
-        Set<LocalDate> verseDays = new HashSet<>(verseRepository.findVerseOfDayDates(userId));
-        List<LocalDate> complete = dailyEntryRepository.findByUser_IdAndEntryDateLessThanOrderByEntryDateDesc(userId, today.plusDays(1))
-                .stream().filter(entry -> isComplete(entry, verseDays)).map(DailyEntry::getEntryDate).sorted().toList();
-        int longest = 0;
-        int run = 0;
-        LocalDate previous = null;
-        for (LocalDate day : complete) {
-            run = previous != null && previous.plusDays(1).equals(day) ? run + 1 : 1;
-            longest = Math.max(longest, run);
-            previous = day;
-        }
-        return longest;
+        return completeDaysUpTo(userId, today).longest(today);
     }
 
     /** BR-02: the complete days between two dates, both included. */
     @Transactional(readOnly = true)
     public int completeDays(Long userId, LocalDate from, LocalDate to) {
+        return completeDaysUpTo(userId, to).between(from, to);
+    }
+
+    /** V130 (FR-130-06): the complete days up to a date, read once for figures that ask about many days. */
+    @Transactional(readOnly = true)
+    public CompleteDays completeDaysUpTo(Long userId, LocalDate upTo) {
         Set<LocalDate> verseDays = new HashSet<>(verseRepository.findVerseOfDayDates(userId));
-        return (int) dailyEntryRepository.findByUser_IdAndEntryDateBetweenOrderByEntryDateAsc(userId, from, to).stream()
-                .filter(entry -> isComplete(entry, verseDays))
-                .count();
+        TreeSet<LocalDate> complete = new TreeSet<>();
+        List<DailyEntry> entries = dailyEntryRepository.findByUser_IdAndEntryDateLessThanOrderByEntryDateDesc(userId, upTo.plusDays(1));
+        for (DailyEntry entry : entries) {
+            if (isComplete(entry, verseDays)) {
+                complete.add(entry.getEntryDate());
+            }
+        }
+        return new CompleteDays(complete, entries);
+    }
+
+    /** The complete days of one person. */
+    public record CompleteDays(NavigableSet<LocalDate> days, List<DailyEntry> entries) {
+
+        public CompleteDays {
+            entries = Copies.list(entries);
+        }
+
+        /** The minutes noted between two dates, both included. */
+        public int minutes(LocalDate from, LocalDate to) {
+            return entries.stream()
+                    .filter(entry -> !entry.getEntryDate().isBefore(from) && !entry.getEntryDate().isAfter(to))
+                    .map(DailyEntry::getMinutes).filter(Objects::nonNull).mapToInt(Integer::intValue).sum();
+        }
+
+        public int streak(LocalDate today) {
+            int streak = days.contains(today) ? 1 : 0;
+            for (LocalDate day = today.minusDays(1); days.contains(day); day = day.minusDays(1)) {
+                streak++;
+            }
+            return streak;
+        }
+
+        public int longest(LocalDate upTo) {
+            int longest = 0;
+            int run = 0;
+            LocalDate previous = null;
+            for (LocalDate day : days.headSet(upTo, true)) {
+                run = previous != null && previous.plusDays(1).equals(day) ? run + 1 : 1;
+                longest = Math.max(longest, run);
+                previous = day;
+            }
+            return longest;
+        }
+
+        public int between(LocalDate from, LocalDate to) {
+            return days.subSet(from, true, to, true).size();
+        }
     }
 
     private static boolean isComplete(DailyEntry entry, Set<LocalDate> verseDays) {

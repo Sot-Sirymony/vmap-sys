@@ -49,8 +49,13 @@ public record DailyPlanResponse(
         // V111 (FR-111-14, FR-111-17): the same for each of the seven days after the date, for the strip and Pick a day.
         List<DayHours> comingDays,
         // V112 (FR-112-30): dreams that are paused, so Today can say so in one quiet line.
-        long pausedDreamCount
+        long pausedDreamCount,
+        // V130 (FR-130-07): done items left out of doneToday by a compact answer; 0 when all are there.
+        int doneTodayMore
 ) {
+
+    /** V130 (D-130-3): how many done items a compact answer holds before "Show all". */
+    public static final int DONE_SHOWN = 20;
 
     public DailyPlanResponse {
         items = Copies.list(items);
@@ -63,6 +68,26 @@ public record DailyPlanResponse(
         yesterdayFocus = Copies.list(yesterdayFocus);
         weekTopItems = Copies.list(weekTopItems);
         comingDays = Copies.list(comingDays);
+    }
+
+    /** V130 (FR-130-26): the same plan with these two private texts, or with neither for the cache. */
+    public DailyPlanResponse withPrivate(AttitudeCheckInResponse mood, String focus) {
+        return new DailyPlanResponse(date, items, mood, habits, weeklyReviewDue, lastWeeklyReviewDate,
+                undatedStepCount, streamlineReminders, late, dueToday, doneToday, nextDue, dailyReviewId, groups, load, week,
+                focusPlanned, yesterdayFocus, daysSinceActivity, weekTopItems, focus, dayHours, comingDays,
+                pausedDreamCount, doneTodayMore);
+    }
+
+    /**
+     * V130 (FR-130-07): each item once. {@code items} repeats what late, dueToday and groups hold, so it is left
+     * out; unless all are asked for, doneToday holds the first {@link #DONE_SHOWN} and counts the rest.
+     */
+    public DailyPlanResponse compact(boolean allDone) {
+        List<Item> done = allDone || doneToday.size() <= DONE_SHOWN ? doneToday : doneToday.subList(0, DONE_SHOWN);
+        return new DailyPlanResponse(date, List.of(), attitude, habits, weeklyReviewDue, lastWeeklyReviewDate,
+                undatedStepCount, streamlineReminders, late, dueToday, done, nextDue, dailyReviewId, groups, load, week,
+                focusPlanned, yesterdayFocus, daysSinceActivity, weekTopItems, weekFocus, dayHours, comingDays,
+                pausedDreamCount, doneToday.size() - done.size());
     }
 
     /** V55 (FR-55-03): the groups beyond Late, Due today and Done today, plus Focus's done count. */

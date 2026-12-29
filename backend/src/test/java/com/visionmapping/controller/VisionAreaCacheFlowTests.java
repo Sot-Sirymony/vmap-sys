@@ -5,7 +5,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.visionmapping.repository.VisionAreaRepository;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,8 +14,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -38,10 +35,7 @@ class VisionAreaCacheFlowTests {
     private ObjectMapper objectMapper;
 
     @Autowired
-    private VisionAreaRepository visionAreaRepository;
-
-    @Autowired
-    private PlatformTransactionManager transactionManager;
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
     @Test
     void listAndGetAreServedFromCacheAndEvictedByAnyServiceWrite() throws Exception {
@@ -95,8 +89,8 @@ class VisionAreaCacheFlowTests {
     }
 
     private void renameDirectlyInDatabase(long areaId, String newName) {
-        new TransactionTemplate(transactionManager).executeWithoutResult(tx ->
-                visionAreaRepository.findById(areaId).orElseThrow().setName(newName));
+        // Plain SQL: a saved entity clears its owner's cache, whoever saves it (V130, FR-130-25).
+        jdbcTemplate.update("update vision_areas set name = ? where id = ?", newName, areaId);
     }
 
     private void postDreamUnder(String token, long areaId) throws Exception {

@@ -332,6 +332,9 @@ export type GapStepResult = {
   obstacle: Obstacle | null;
 };
 
+/** V130 (FR-130-10): a task as pickers and placement lines need it. */
+export type TaskLink = Pick<TaskItem, 'id' | 'code' | 'title' | 'stepId' | 'status' | 'archived'>;
+
 export type TaskItem = {
   /** V102.1: its own setting. */
   hidden?: boolean;
@@ -1464,6 +1467,8 @@ export type DailyPlan = {
   dueToday?: DailyPlanItem[];
   /** V52 (FR-52-04): completed on the date. */
   doneToday?: DailyPlanItem[];
+  /** V130 (BR-130-2): done items not in doneToday; "Show all" asks for them. */
+  doneTodayMore?: number;
   /** V52 (FR-52-16): the first open item due after the date. */
   nextDue?: DailyPlanItem | null;
   /** V52 (FR-52-18): the date's Daily review, while the day is closed. */

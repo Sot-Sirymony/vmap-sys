@@ -15,6 +15,7 @@ import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.Goal;
 import com.visionmapping.entity.Partner;
 import com.visionmapping.entity.VisionArea;
+import com.visionmapping.repository.LatestDate;
 import com.visionmapping.entity.enums.ArchivedKind;
 import com.visionmapping.entity.enums.DreamStatus;
 import com.visionmapping.entity.enums.PartnerSupportType;
@@ -35,6 +36,7 @@ import com.visionmapping.service.support.PlanDates;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -68,9 +70,8 @@ public class DreamService {
     @Cacheable(CacheConfig.DREAM_LIST_CACHE)
     @Transactional(readOnly = true)
     public List<DreamResponse> listDreams(ArchiveFilter archiveFilter) {
-        return findAllForUser(dreamRepository, lookup.userId(), archiveFilter).stream()
-                .map(this::toResponse)
-                .toList();
+        Long userId = lookup.userId();
+        return toResponses(userId, findAllForUser(dreamRepository, userId, archiveFilter));
     }
 
     /** CLAUDE.md Core Business Rule 1: the new record belongs to one vision area, which must be the caller's own. */
@@ -409,7 +410,22 @@ public class DreamService {
     // FR-51: overrun is informational only — true when TOP_DOWN_FIXED lets a
     // parent date stand even though a child's date now runs past it.
     DreamResponse toResponse(Dream entity) {
-        LocalDate latestGoalDate = latestActiveGoalDate(entity);
+        return toResponse(entity, latestActiveGoalDate(entity));
+    }
+
+    /** V130 (FR-130-05): the same answers as {@link #toResponse(Dream)}, with one query for the whole list. */
+    private List<DreamResponse> toResponses(Long userId, List<Dream> entities) {
+        if (entities.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, LocalDate> latest = new HashMap<>();
+        for (LatestDate row : goalRepository.latestActiveTargetDates(userId, entities.stream().map(Dream::getId).toList())) {
+            latest.put(row.parentId(), row.latest());
+        }
+        return entities.stream().map(entity -> toResponse(entity, latest.get(entity.getId()))).toList();
+    }
+
+    private DreamResponse toResponse(Dream entity, LocalDate latestGoalDate) {
         boolean overrun = entity.getScheduleMode() == ScheduleMode.TOP_DOWN_FIXED
                 && entity.getTargetDate() != null && latestGoalDate != null
                 && entity.getTargetDate().isBefore(latestGoalDate);

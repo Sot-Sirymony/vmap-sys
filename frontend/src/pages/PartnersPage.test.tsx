@@ -33,6 +33,11 @@ beforeEach(() => vi.mocked(followUpsDueApi.listFollowUpsDue).mockResolvedValue([
 vi.mock('../api/followUpApi');
 vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
+// V130: pickers ask for task names; here they come from the same made-up tasks.
+vi.mock('../api/planNamesApi', () => ({
+  listTaskLinks: async (token: string) => (await import('../api/taskApi')).listTasks(token),
+  getPlanNames: async (token: string) => ({ tasks: await (await import('../api/taskApi')).listTasks(token) }),
+}));
 vi.mock('../api/visionAreaApi');
 
 const mentor = aPartner({ id: 1, code: 'P-001', name: 'Dr. Mentor', role: 'Research lead', organization: 'NIPH', supportType: 'MENTOR', status: 'TO_CONTACT', relatedDreamId: 1 });

@@ -6,13 +6,15 @@ import com.visionmapping.dto.response.DashboardSummaryResponse;
 import com.visionmapping.dto.response.DreamResponse;
 import com.visionmapping.dto.response.GoalResponse;
 import com.visionmapping.dto.response.GoalSynergyLinkResponse;
-import com.visionmapping.dto.response.GratitudeEntryResponse;
 import com.visionmapping.dto.response.IdealPartnerProfileResponse;
 import com.visionmapping.dto.response.IssueReportResponse;
 import com.visionmapping.dto.response.ObstacleResponse;
 import com.visionmapping.dto.response.PartnerResponse;
 import com.visionmapping.dto.response.ProgressLogResponse;
-import com.visionmapping.dto.response.ReviewResponse;
+import com.visionmapping.dto.response.DailyPlanResponse;
+import com.visionmapping.dto.response.GrowthResponses.GrowthDashboardResponse;
+import com.visionmapping.dto.response.NavResponses.NavAttentionResponse;
+import com.visionmapping.dto.response.PagedResponse;
 import com.visionmapping.dto.response.TaskItemResponse;
 import com.visionmapping.dto.response.VisionAreaResponse;
 import com.visionmapping.dto.response.VisionStepResponse;
@@ -68,8 +70,6 @@ public class CacheConfig implements CachingConfigurer {
     public static final String TASK_CACHE = "task";
     public static final String TASK_LIST_CACHE = "taskList";
     public static final String PARTNER_CACHE = "partner";
-    public static final String REVIEW_CACHE = "review";
-    public static final String REVIEW_LIST_CACHE = "reviewList";
     public static final String OBSTACLE_CACHE = "obstacle";
     public static final String OBSTACLE_LIST_CACHE = "obstacleList";
     public static final String PROGRESS_LOG_CACHE = "progressLog";
@@ -77,8 +77,6 @@ public class CacheConfig implements CachingConfigurer {
     public static final String COMMUNICATION_MESSAGE_CACHE = "communicationMessage";
     public static final String IDEAL_PARTNER_PROFILE_CACHE = "idealPartnerProfile";
     public static final String IDEAL_PARTNER_PROFILE_LIST_CACHE = "idealPartnerProfileList";
-    public static final String GRATITUDE_ENTRY_CACHE = "gratitudeEntry";
-    public static final String GRATITUDE_ENTRY_LIST_CACHE = "gratitudeEntryList";
     // Single-row-per-user reads, fetched on nearly every page load — worth
     // caching even though there's no "list" counterpart.
     public static final String WORK_STYLE_PROFILE_CACHE = "workStyleProfile";
@@ -88,6 +86,15 @@ public class CacheConfig implements CachingConfigurer {
     public static final String GOAL_SYNERGY_LINK_LIST_CACHE = "goalSynergyLinkList";
     public static final String ISSUE_REPORT_CACHE = "issueReport";
     public static final String ISSUE_REPORT_LIST_CACHE = "issueReportList";
+
+    // V130 (WP6): what the daily pages ask for. Reviews and gratitude entries are reflections and are no
+    // longer cached (FR-130-26).
+    public static final String DAILY_PLAN_CACHE = "dailyPlan";
+    public static final String GROWTH_DASHBOARD_CACHE = "growthDashboard";
+    public static final String ATTENTION_CACHE = "attention";
+    public static final String TASK_PAGE_CACHE = "taskPage";
+    public static final String PARTNER_PAGE_CACHE = "partnerPage";
+    public static final String OBSTACLE_PAGE_CACHE = "obstaclePage";
 
     /** Backstop for missed evictions; explicit eviction is the primary freshness mechanism. */
     private static final Duration CACHE_TTL = Duration.ofMinutes(10);
@@ -104,7 +111,7 @@ public class CacheConfig implements CachingConfigurer {
     /** Cache failures degrade to a miss, never to a failed request (BR-21). */
     @Override
     public CacheErrorHandler errorHandler() {
-        return new LoggingCacheErrorHandler();
+        return new CountingCacheErrorHandler();
     }
 
     @Bean
@@ -122,8 +129,6 @@ public class CacheConfig implements CachingConfigurer {
                 Map.entry(TASK_CACHE, dtoCache(objectMapper, TaskItemResponse.class)),
                 Map.entry(TASK_LIST_CACHE, listCache(objectMapper, TaskItemResponse.class)),
                 Map.entry(PARTNER_CACHE, dtoCache(objectMapper, PartnerResponse.class)),
-                Map.entry(REVIEW_CACHE, dtoCache(objectMapper, ReviewResponse.class)),
-                Map.entry(REVIEW_LIST_CACHE, listCache(objectMapper, ReviewResponse.class)),
                 Map.entry(OBSTACLE_CACHE, dtoCache(objectMapper, ObstacleResponse.class)),
                 Map.entry(OBSTACLE_LIST_CACHE, listCache(objectMapper, ObstacleResponse.class)),
                 Map.entry(PROGRESS_LOG_CACHE, dtoCache(objectMapper, ProgressLogResponse.class)),
@@ -131,14 +136,19 @@ public class CacheConfig implements CachingConfigurer {
                 Map.entry(COMMUNICATION_MESSAGE_CACHE, dtoCache(objectMapper, CommunicationMessageResponse.class)),
                 Map.entry(IDEAL_PARTNER_PROFILE_CACHE, dtoCache(objectMapper, IdealPartnerProfileResponse.class)),
                 Map.entry(IDEAL_PARTNER_PROFILE_LIST_CACHE, listCache(objectMapper, IdealPartnerProfileResponse.class)),
-                Map.entry(GRATITUDE_ENTRY_CACHE, dtoCache(objectMapper, GratitudeEntryResponse.class)),
-                Map.entry(GRATITUDE_ENTRY_LIST_CACHE, listCache(objectMapper, GratitudeEntryResponse.class)),
                 Map.entry(WORK_STYLE_PROFILE_CACHE, dtoCache(objectMapper, WorkStyleProfileResponse.class)),
                 Map.entry(APPEARANCE_PREFERENCE_CACHE, dtoCache(objectMapper, AppearancePreferencesResponse.class)),
                 Map.entry(GOAL_SYNERGY_LINK_LIST_CACHE, listCache(objectMapper, GoalSynergyLinkResponse.class)),
                 Map.entry(ISSUE_REPORT_CACHE, dtoCache(objectMapper, IssueReportResponse.class)),
-                Map.entry(ISSUE_REPORT_LIST_CACHE, listCache(objectMapper, IssueReportResponse.class)));
-        return builder -> builder.withInitialCacheConfigurations(configs);
+                Map.entry(ISSUE_REPORT_LIST_CACHE, listCache(objectMapper, IssueReportResponse.class)),
+                Map.entry(DAILY_PLAN_CACHE, dtoCache(objectMapper, DailyPlanResponse.class)),
+                Map.entry(GROWTH_DASHBOARD_CACHE, dtoCache(objectMapper, GrowthDashboardResponse.class)),
+                Map.entry(ATTENTION_CACHE, dtoCache(objectMapper, NavAttentionResponse.class)),
+                Map.entry(TASK_PAGE_CACHE, pageCache(objectMapper, TaskItemResponse.class)),
+                Map.entry(PARTNER_PAGE_CACHE, pageCache(objectMapper, PartnerResponse.class)),
+                Map.entry(OBSTACLE_PAGE_CACHE, pageCache(objectMapper, ObstacleResponse.class)));
+        // FR-130-27: hits and misses are counted by name, never by key.
+        return builder -> builder.withInitialCacheConfigurations(configs).enableStatistics();
     }
 
     private static RedisCacheConfiguration dtoCache(ObjectMapper objectMapper, Class<?> valueType) {
@@ -147,6 +157,18 @@ public class CacheConfig implements CachingConfigurer {
                 .prefixCacheNameWith(KEY_PREFIX)
                 .serializeValuesWith(SerializationPair.fromSerializer(
                         new JacksonJsonRedisSerializer<>(objectMapper, valueType)));
+    }
+
+    static RedisCacheConfiguration pageCache(ObjectMapper objectMapper, Class<?> elementType) {
+        return typedCache(objectMapper, objectMapper.getTypeFactory().constructParametricType(PagedResponse.class, elementType));
+    }
+
+    private static RedisCacheConfiguration typedCache(ObjectMapper objectMapper, JavaType type) {
+        return RedisCacheConfiguration.defaultCacheConfig()
+                .entryTtl(CACHE_TTL)
+                .prefixCacheNameWith(KEY_PREFIX)
+                .serializeValuesWith(SerializationPair.fromSerializer(
+                        new JacksonJsonRedisSerializer<>(objectMapper, type)));
     }
 
     private static RedisCacheConfiguration listCache(ObjectMapper objectMapper, Class<?> elementType) {

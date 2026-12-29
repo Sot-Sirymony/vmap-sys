@@ -34,6 +34,9 @@ vi.mock('../../api/recordChangeApi');
 vi.mock('../../api/stepApi');
 vi.mock('../../api/storyApi');
 vi.mock('../../api/taskApi');
+vi.mock('../../api/planNamesApi', () => ({
+  listTaskLinks: async () => [],
+}));
 vi.mock('../../api/visionAreaApi');
 
 const mentor = aPartner({ id: 5, name: 'Dr Mentor' });

@@ -28,6 +28,11 @@ vi.mock('../api/stepApi');
 vi.mock('../api/storyApi');
 vi.mock('../api/followUpsDueApi');
 vi.mock('../api/taskApi');
+// V130: pickers ask for task names; here they come from the same made-up tasks.
+vi.mock('../api/planNamesApi', () => ({
+  listTaskLinks: async (token: string) => (await import('../api/taskApi')).listTasks(token),
+  getPlanNames: async (token: string) => ({ tasks: await (await import('../api/taskApi')).listTasks(token) }),
+}));
 vi.mock('../api/followUpApi');
 // V39: the Get help dialog has its own tests; here only that the page opens it, and for what.
 vi.mock('../components/obstacles/GetHelpDialog', () => ({

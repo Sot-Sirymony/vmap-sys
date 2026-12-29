@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent } from 'react';
+import { useRef, useState, type MouseEvent, Suspense } from 'react';
 import { ChevronsUpDown, LogOut } from 'lucide-react';
 import { flushSync } from 'react-dom';
 import { NavLink, useLocation, useNavigate } from 'react-router';
@@ -30,12 +30,15 @@ import {
 } from './nav-items';
 import { useCommandPalette } from './command-palette-context';
 import { useSidebarState } from './sidebar-context';
-import { CustomiseSidebarDialog } from './CustomiseSidebarDialog';
 import { ChevronIcon, CustomiseIcon, SearchIcon } from '../common/concept-icons';
 import { BrandMark, SidebarLogo } from '../common/BrandMark';
 import { LOGO_SIZE } from '../../design/sizes';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
+import { lazyPart } from '../common/lazyPart';
+
+// V130 (FR-130-17): downloaded when the person asks to change the menu.
+const CustomiseSidebarDialog = lazyPart(() => import('./CustomiseSidebarDialog').then((module) => ({ default: module.CustomiseSidebarDialog })));
 
 // V77 (FR-77-18): DESIGN.md's sidebar width.
 const DRAWER_WIDTH = 232;
@@ -648,7 +651,7 @@ export function Sidebar() {
       >
         <SidebarContents collapsed={!open} onNavigate={() => {}} />
       </Drawer>
-      {customising && <CustomiseSidebarDialog onClose={() => setCustomising(false)} />}
+      {customising && <Suspense fallback={null}><CustomiseSidebarDialog onClose={() => setCustomising(false)} /></Suspense>}
     </>
   );
 }

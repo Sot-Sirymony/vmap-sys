@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
 /** V112 (FR-112-30, FR-112-31, AC-112-15): a paused dream rests: nothing under it is late, asked for or listed. */
+// The test changes rows behind the app, which the app itself never does, so nothing is kept (V130).
+@org.springframework.test.context.TestPropertySource(properties = "spring.cache.type=none")
 class PausedDreamV112FlowTests extends ArchivePlanSupport {
 
     @Test

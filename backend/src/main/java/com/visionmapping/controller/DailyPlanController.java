@@ -31,17 +31,21 @@ import org.springframework.validation.annotation.Validated;
 @Tag(name = "Daily plan", description = "The plan for one day")
 public class DailyPlanController {
 
+    private final com.visionmapping.service.CachedViews views;
     private final DailyPlanService service;
     private final ReminderQuiet visits;
 
     @Operation(summary = "Get the plan for a day")
     @GetMapping
     public ResponseEntity<DailyPlanResponse> get(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-                                                 @RequestParam(required = false) @jakarta.validation.constraints.Size(max = 60) String tz) {
+                                                 @RequestParam(required = false) @jakarta.validation.constraints.Size(max = 60) String tz,
+                                                 @RequestParam(defaultValue = "false") boolean compact,
+                                                 @RequestParam(defaultValue = "false") boolean allDone) {
         // V87 (FR-87-25): opening Today counts as being here, so reminders do not rest.
         visits.seen();
         // V52 (FR-52-22): tz is the browser's time zone, so "Done today" is the user's own day.
-        return ResponseEntity.ok(service.planFor(date, tz));
+        DailyPlanResponse plan = service.privatePartOf(views.dailyPlan(date, tz));
+        return ResponseEntity.ok(compact ? plan.compact(allDone) : plan);
     }
 
     @Operation(summary = "Save the day's Focus (V55, up to three items)")

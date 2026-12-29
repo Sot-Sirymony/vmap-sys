@@ -1,4 +1,4 @@
-import type { Dream, Goal, Obstacle, ObstaclePlacement, TaskItem, VisionStep } from '../types/vision';
+import type { Dream, Goal, Obstacle, ObstaclePlacement, VisionStep, TaskLink } from '../types/vision';
 import { tr } from '../i18n/translate';
 
 /**
@@ -43,7 +43,7 @@ export function canTurnIntoStep(obstacle: Obstacle): boolean {
 }
 
 /** A short "where it sits" text for tables and cards. */
-export function placementText(obstacle: Obstacle, steps: VisionStep[], tasks: TaskItem[]): string {
+export function placementText(obstacle: Obstacle, steps: VisionStep[], tasks: TaskLink[]): string {
   const placement = placementOf(obstacle);
   if (placement === 'TASK') {
     const task = tasks.find((item) => item.id === obstacle.relatedTaskId);
