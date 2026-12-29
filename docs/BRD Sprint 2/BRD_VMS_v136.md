@@ -15,7 +15,8 @@
 > **Checked against** `main` at `2fec047`, by reading the code. The running app was not used, no AI request was sent,
 > and no user was asked.
 >
-> **Document ID:** BRD_VMS_v136 · **Status:** draft; D-136-1 to D-136-5 open; not built · **Date:** 29 Dec 2026
+> **Document ID:** BRD_VMS_v136 · **Status:** D-136-1 to D-136-5 answered: option A of each, by
+> the product owner on 29 Dec 2026; not built · **Date:** 29 Dec 2026
 
 ---
 
@@ -106,9 +107,11 @@ Proverbs; sound; sharing a verse; translation through the connected Claude app (
 - A published Khmer Bible text may be under copyright. None is copied into VMS without a licence.
 - New-code coverage at least 80%.
 
-### 5.3 Decisions for the product owner
+### 5.3 Decisions of the product owner
 
-| ID | Question | Choices | Recommended |
+The product owner accepted the recommendation, option A, for all five on 29 Dec 2026.
+
+| ID | Question | Choices | Decided |
 |---|---|---|---|
 | D-136-1 | What is translated? | **A.** Verse text, own words and why it matters, each shown apart. **B.** The verse text only, so no personal text goes to the AI | **A**: the whole card can be read; the person has given AI consent |
 | D-136-2 | Where does Khmer scripture come from? | **A.** An AI translation of the World English Bible, labelled as not a Bible version. **B.** A licensed Khmer Bible | **A** now; B can follow once a licence is found |
@@ -118,7 +121,7 @@ Proverbs; sound; sharing a verse; translation through the connected Claude app (
 
 ## 6. Functional Requirements
 
-Written for the recommended choice of each decision.
+Written for the decided choice of each decision.
 
 ### 6.1 WP1 Translate a verse
 
@@ -203,7 +206,7 @@ Written for the recommended choice of each decision.
 
 | Phase | Work | Size |
 |---|---|---|
-| 1 Confirm | D-136-1 to 5; translate the 50 test verses; reviewer judges them; measure tokens. **Stop if BO-136-2 is not met** | Small |
+| 1 Confirm | Translate the 50 test verses; reviewer judges them; measure tokens. **Stop if BO-136-2 is not met** | Small |
 | 2 Translate and keep | WP1 and WP3 | Medium |
 | 3 Assistant follow-ups | WP2 | Small |
 | 4 Page and checks | WP4, documents, Khmer review, UAT | Small |
