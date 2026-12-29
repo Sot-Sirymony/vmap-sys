@@ -20,6 +20,10 @@
 > **Build note:** built with the recommended choice of D-137-2 to D-137-4. D-137-1 stays open: the build takes either
 > source, as a private file ([KHMER_PROVERBS.md](../KHMER_PROVERBS.md)). Until a text is loaded the choice of FR-137-01
 > is not shown.
+>
+> **D-137-1, 30 Dec 2026:** the product owner asked for it to work now, so **B** is used: an AI translation of the
+> World English Bible, built into the app and labelled. First sample: chapters 30 and 31. It is **not yet checked** by a
+> Khmer reader, which B requires; the label says so. A permitted published text replaces it as a private file.
 
 ---
 

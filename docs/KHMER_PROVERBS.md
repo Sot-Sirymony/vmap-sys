@@ -1,7 +1,8 @@
 # Loading the Khmer Proverbs (V137)
 
-The app holds **no Khmer scripture**. The Daily Log offers **English / ខ្មែរ** only after a text has been loaded from a
-private file. [BRD 137](BRD%20Sprint%202/BRD_VMS_v137.md), section 5.2.
+The app comes with an **AI translation** of the public-domain English (`backend/src/main/resources/proverbs/km-ai.tsv`,
+so far chapters 30 and 31, not yet checked by a Khmer reader). It loads by itself. No published Khmer Bible text is in
+the repository: that comes only from a private file, which replaces the AI translation. [BRD 137](BRD%20Sprint%202/BRD_VMS_v137.md), section 5.2.
 
 ## Before anything
 
@@ -36,7 +37,7 @@ mistake changes nothing. Each start replaces the stored text with the file's.
 
 ## Removing it
 
-Unset `PROVERBS_KM_FILE`, then on the database:
+Unset `PROVERBS_KM_FILE`, set `PROVERBS_KM_BUNDLED=false` (or the AI translation loads again), then on the database:
 
 ```sql
 delete from proverbs_km_edition;
