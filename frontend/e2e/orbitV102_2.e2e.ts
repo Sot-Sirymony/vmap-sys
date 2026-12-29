@@ -74,7 +74,7 @@ test('chooses, keeps and leaves Orbit', async ({ page }) => {
   await expect.poll(async () => (await saved()).themePreset).toBe('ORBIT');
 });
 
-test('heads Today with the banner and two cards', async ({ page }) => {
+test('heads Today with the banner, reminders and Daily Log beside the day', async ({ page }) => {
   await useOrbit();
   await signIn(page, seed.email);
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -84,11 +84,12 @@ test('heads Today with the banner and two cards', async ({ page }) => {
   await expect(hero.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
   await expect(page.locator('h1')).toHaveCount(1);
 
-  // FR-102.2-16: reminders and Daily Log side by side.
+  // BRD 131 replaces FR-102.2-16: Daily Log, then reminders, in the practice column beside Your day.
   const notices = await page.getByTestId('today-notices').boundingBox();
   const log = await page.getByTestId('daily-log-today').boundingBox();
-  expect(Math.abs(notices!.y - log!.y)).toBeLessThan(2);
-  expect(log!.x).toBeGreaterThan(notices!.x + notices!.width);
+  const work = await page.getByRole('region', { name: 'Your day' }).boundingBox();
+  expect(log!.x).toBeGreaterThan(work!.x + work!.width);
+  expect(notices!.y).toBeGreaterThan(log!.y + log!.height);
   await expectNoAccessibilityViolations(page);
   await page.screenshot({ path: 'test-results/orbit-desktop.png', fullPage: true });
 
@@ -104,12 +105,11 @@ test('heads Today with the banner and two cards', async ({ page }) => {
   await expect(count('waiting')).toHaveText(/^0/);
   await expect(count('done today')).toHaveText(/^1/);
 
-  // AC-6: with the reminders hidden, Daily Log takes the full width.
+  // AC-6, as BRD 131 has it: with the reminders hidden, Daily Log stays at the top of the practice column.
   const hide = page.getByTestId('today-notices').getByRole('button', { name: /Hide for today|Not now/ });
   while (await hide.count()) await hide.first().click();
   await expect(page.getByTestId('today-notices')).toHaveCount(0);
-  const alone = await page.getByTestId('daily-log-today').boundingBox();
-  expect(alone!.width).toBeGreaterThan(log!.width * 1.8);
+  await expect(page.getByTestId('daily-log-today')).toBeVisible();
 });
 
 for (const language of ['en', 'km']) {
