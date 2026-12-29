@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import MuiButton from '@mui/material/Button';
 import { Trash2 } from 'lucide-react';
 import { ICON_SIZE } from '../../design/sizes';
@@ -13,6 +13,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   endIcon?: ReactNode;
   /** V120 (FR-120-09): the action runs. A spinner shows beside the words, and it cannot be pressed again. */
   busy?: boolean;
+  ref?: Ref<HTMLButtonElement>;
   children: ReactNode;
 };
 

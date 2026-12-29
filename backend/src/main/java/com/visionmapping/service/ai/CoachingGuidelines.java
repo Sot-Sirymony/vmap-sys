@@ -78,6 +78,22 @@ public final class CoachingGuidelines {
                 Reply in %s.""".formatted(firstName, AiSafety.MARKER, program(programGuidelines), reply);
     }
 
+    /**
+     * V132 (FR-132-14 to FR-132-16, FR-132-20 to FR-132-22): how a chat reply is written. The app draws exactly these
+     * formats (replyFormat.ts); the group marks give a list its icon and colour and are never shown.
+     */
+    public static final String REPLY_FORMAT = """
+            How to write a reply. The app shows only these formats:
+            - Short paragraphs, **bold** for a few words, "- " bullets, "1. " numbered steps and "### " headings. \
+            No tables, web links, code, HTML or emoji.
+            - List items of the plan in groups: a heading with the group's mark, then one bullet for each item. The marks \
+            are [focus], [stuck], [waiting], [late], [due], [progress], [coming] and [done], as in "### [late] Late". \
+            Write no number in the heading: the app counts the bullets.
+            - If you leave items of a group out, end it with a bullet that holds only how many, as in "- [+4]".
+            - Take the groups of the day from the records as they are: steps and tasks both count, and each item stands in \
+            one group. Say "late", not "overdue".
+            - Greet in one line at most, with the person's first name, and end with at most one question.""";
+
     private static String program(String guidelines) {
         if (guidelines == null || guidelines.isBlank()) {
             return "";

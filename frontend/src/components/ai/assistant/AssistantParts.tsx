@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -26,25 +26,6 @@ const BOXES: Record<string, string> = {
   sharing: 'Share links',
   criticism: 'Criticism log',
 };
-
-const CODE = /\b(?:VA|D|G|S|T|P)-\d{1,6}\b/g;
-
-/** FR-83-20: item codes in the text become links to their pages. */
-export function LinkedText({ text, links }: { text: string; links: Record<string, string> }) {
-  const parts: ReactNode[] = [];
-  let last = 0;
-  for (const match of text.matchAll(CODE)) {
-    const path = links[match[0]];
-    if (!path || match.index === undefined) {
-      continue;
-    }
-    parts.push(text.slice(last, match.index));
-    parts.push(<Link key={`${match[0]}-${match.index}`} component={RouterLink} to={path}>{match[0]}</Link>);
-    last = match.index + match[0].length;
-  }
-  parts.push(text.slice(last));
-  return <>{parts.map((part, index) => <Fragment key={index}>{part}</Fragment>)}</>;
-}
 
 function Codes({ codes, links }: { codes: string[]; links: Record<string, string> }) {
   if (codes.length === 0) {
@@ -131,7 +112,7 @@ export function ApprovalCard({ approval, links, now = new Date(), onApprove, onD
     <Box
       component="section"
       aria-label={heading}
-      sx={{ border: 1, borderColor: 'divider', borderRadius: 'var(--style-radius-control)', p: 1.5, display: 'grid', gap: 1 }}
+      sx={{ border: 1, borderColor: 'divider', borderRadius: 'var(--assistant-card-radius)', p: 1.5, bgcolor: 'var(--style-card-bg)', display: 'grid', gap: 1 }}
     >
       <Typography variant="subtitle2" component="h4">
         {heading}
@@ -321,7 +302,7 @@ type ExtrasProps = {
   onApproveAll?: (approvals: AssistantApproval[]) => Promise<void>;
 };
 
-/** Everything the assistant adds under one reply: what it looked up, its cards and its changes. */
+/** The assistant's cards and changes under one reply. V132: what it looked up stands in Response context (ReplyActions). */
 export function AssistantExtras({ turn, onApprove, onDecline, onUndo, onApproveAll }: ExtrasProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -345,7 +326,6 @@ export function AssistantExtras({ turn, onApprove, onDecline, onUndo, onApproveA
 
   return (
     <Box sx={{ display: 'grid', gap: 1, mt: 0.5 }}>
-      <ToolSummary lines={turn.toolCalls} links={turn.links} />
       {fills.length > 0 && (
         <Typography variant="caption" color="text.secondary">
           {tr('Filled in on the form: {fields}. Nothing is saved until you save.', { fields: fills.map((fill) => fill.field).join(', ') })}
@@ -366,35 +346,5 @@ export function AssistantExtras({ turn, onApprove, onDecline, onUndo, onApproveA
       {(turn.answered ?? []).map((answered) => <AnsweredNote key={answered.callId} answered={answered} />)}
       {turn.needsPermission && <PermissionNotice scope={turn.needsPermission} />}
     </Box>
-  );
-}
-
-const INTRO_KEY = 'vm.assistantIntroSeen';
-
-/** FR-83-21: the line shown the first time the Assistant opens. */
-export function AssistantIntro() {
-  const [seen, setSeen] = useState(() => {
-    try {
-      return window.localStorage.getItem(INTRO_KEY) === 'yes';
-    } catch {
-      return false;
-    }
-  });
-  if (seen) {
-    return null;
-  }
-  function dismiss() {
-    try {
-      window.localStorage.setItem(INTRO_KEY, 'yes');
-    } catch {
-      // Private browsing: show it again next time.
-    }
-    setSeen(true);
-  }
-  return (
-    <Alert severity="info" onClose={dismiss} slotProps={{ closeButton: { 'aria-label': tr('Close') } }}>
-      {tr('The assistant can now look things up in your plan and, when you approve, make changes.')}{' '}
-      <Link component={RouterLink} to={ASSISTANT_SETTINGS_PATH}>{tr('Choose what it may do')}</Link>
-    </Alert>
   );
 }

@@ -91,7 +91,7 @@ export function PlanBatchCard({ token, batch: given, onFix, busyChat = false, on
       aria-live="off"
       className="plan-batch"
       sx={plain ? { display: 'grid', gap: 1, minWidth: 0 }
-        : { border: 1, borderColor: 'divider', borderRadius: 'var(--style-radius-control)', p: 1.5, display: 'grid', gap: 1, minWidth: 0 }}
+        : { border: 1, borderColor: 'divider', borderRadius: 'var(--assistant-card-radius)', bgcolor: 'var(--style-card-bg)', p: 1.5, display: 'grid', gap: 1, minWidth: 0 }}
     >
       {!plain && <Typography variant="subtitle2" component="h4" sx={{ overflowWrap: 'anywhere' }}>{title}</Typography>}
       {choosing && <Typography variant="body2" color="text.secondary">{chosenText(batch, ticked.size)}</Typography>}

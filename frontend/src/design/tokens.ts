@@ -1016,3 +1016,22 @@ export const todayLook: Record<Mode, {
   dark: { primary: '#8FAEFF', primaryContrast: '#0B1020', navy: '#121E3A', canvas: '#0D1120', surface: '#161B2C', text: '#E8EBF5' },
 };
 export const todayLookShape = { radiusCard: '17px', radiusButton: '9px' } as const;
+
+/**
+ * V132 (BRD 132, 6.8): the assistant's chat. The same values are in components/ai/chat/assistant-panel.css, checked by
+ * assistantTokens.v132.test.ts. Its other colours are those of the page (D-132-2). The gradient behind the assistant's
+ * icon is an exception of its own in DESIGN.md (D-132-6); high contrast has one plain colour instead.
+ */
+export const assistantTokens = {
+  width: '532px',
+  wideWidth: '745px',
+  inset: '12px',
+  panelRadius: '22px',
+  cardRadius: '15px',
+  mark: {
+    light: { from: '#2855D9', to: '#7A3FD0', ink: '#FFFFFF' },
+    dark: { from: '#2F62DE', to: '#8650D8', ink: '#FFFFFF' },
+    lightHighContrast: { from: '#00378A', to: '#00378A', ink: '#FFFFFF' },
+    darkHighContrast: { from: '#FFFFFF', to: '#FFFFFF', ink: '#000000' },
+  },
+} as const;

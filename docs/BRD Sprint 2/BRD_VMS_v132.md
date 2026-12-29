@@ -15,7 +15,8 @@
 > **Checked against** `main` at `6f900df`, by reading the code. Both prototypes were opened in Chromium at 320, 390, 768,
 > 1,280 and 1,440 px. The running VMS app was not used, no AI request was sent, and no user was asked.
 >
-> **Document ID:** BRD_VMS_v132 · **Status:** Draft; D-132-1 to D-132-7 **wait for the product owner**; nothing is built ·
+> **Document ID:** BRD_VMS_v132 · **Status:** D-132-1 to D-132-7 answered: option A of each, taken from
+> the product owner's go-ahead of 29 Dec 2026 to build all phases; built (see section 13); UAT to do ·
 > **Date:** 29 Dec 2026
 
 ---
@@ -308,3 +309,19 @@ The values are tokens in `design/tokens.ts` with dark and high-contrast counterp
 | Name | Role | Signature | Date |
 |---|---|---|---|
 |  | Product owner |  |  |
+
+## 13. Record of the Build (29 Dec 2026)
+
+The product owner asked to "start implement all phases of BRD v132" without choosing other options, so each question of
+5.3 is built as recommended (option A). A different answer can still be given.
+
+| Point | What was built or found |
+|---|---|
+| P-1, P-2 | Repaired. The assistant's records of the day come from the same place as Today. A test with 12 steps in every state compares the two, group by group |
+| API and tables | No change |
+| FR-132-08 | The closable sentence is the On or Off sentence of the switch. It replaces the first-time notice of V83 ("The assistant can now look things up…"); that it asks for approval stands in the safety line under the box |
+| FR-132-17 | A line that is bold as a whole, followed by a list, is read as a heading, because earlier replies wrote theirs so |
+| FR-132-06 | On the Assistant page, the message box stays at the foot of the screen while the page scrolls. Inside Build my plan, the page assistants and the weekly review, the chat stays part of the page |
+| NFR-132-07 | **Open.** The instruction adds 819 characters. In a chat without the plan tools and with a small plan, that is about 26% more prompt text, over the 10%; with the tools, the prompt is much longer and the share smaller. To be measured in tokens on the test set |
+| Test set | **Not run.** It needs a Claude key (`AssistantEvalRunTests`). Run it before the release (section 11) |
+| P-3 to P-7 | The new behaviour is checked in a browser with stood-in replies. A real reply from Claude has not been seen yet |

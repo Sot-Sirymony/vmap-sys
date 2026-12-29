@@ -1,0 +1,406 @@
+/* V132: the conversation with the assistant, the same in the panel, on its page and inside other pages (D-132-1). */
+.ai-chat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ai-chat-box,
+.ai-chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.ai-chat-log:empty {
+  display: none;
+}
+
+.ai-chat-foot {
+  position: relative;
+  display: grid;
+  gap: 8px;
+}
+
+.ai-chat p,
+.ai-chat h3,
+.ai-chat h4 {
+  margin: 0;
+}
+
+/* FR-132-06: in the panel only the messages scroll. */
+.ai-chat--panel {
+  gap: 0;
+  min-height: 0;
+}
+
+.ai-chat--panel .ai-chat-box {
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The parts keep their height; the box scrolls. */
+.ai-chat--panel .ai-chat-box > * {
+  flex: none;
+}
+
+.ai-chat--panel .ai-chat-foot {
+  flex: none;
+  max-height: 60%;
+  padding: 8px 16px 12px;
+}
+
+.ai-chat--panel .ai-plan-bar {
+  flex: none;
+  padding-inline: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ai-chat--page .ai-chat-foot {
+  position: sticky;
+  z-index: 1;
+  bottom: var(--bottom-nav-height, 0);
+  padding-block: 8px;
+  background: var(--card);
+}
+
+.ai-chat--page .ai-chat-end {
+  scroll-margin-bottom: 260px;
+}
+
+/* FR-132-08, FR-132-10: the permission card and, once they talk, its line. */
+.ai-plan-card,
+.ai-reply-card {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--assistant-card-radius);
+  background: var(--card);
+}
+
+.ai-plan-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.ai-plan-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ai-plan-card .ai-plan-switch {
+  justify-content: space-between;
+}
+
+.ai-plan-state {
+  font-size: var(--font-meta);
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.ai-plan-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--font-body-sm);
+  color: var(--muted-foreground);
+}
+
+.ai-plan-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 41px;
+}
+
+/* FR-132-09 */
+.ai-welcome {
+  display: grid;
+  gap: 8px;
+}
+
+.ai-welcome h3 {
+  font-size: var(--font-title-card);
+  font-weight: 600;
+}
+
+.ai-question {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--assistant-card-radius);
+  color: var(--foreground);
+  background: var(--card);
+  font: inherit;
+  font-size: var(--font-body-sm);
+  text-align: start;
+  cursor: pointer;
+}
+
+.ai-question svg {
+  flex: none;
+  color: var(--primary);
+}
+
+.ai-question:hover {
+  border-color: var(--border-strong);
+  background: var(--accent);
+}
+
+/* FR-132-13 */
+.ai-bubble {
+  align-self: flex-end;
+  max-width: 88%;
+  padding: 9px 14px;
+  border-radius: var(--assistant-card-radius);
+  color: var(--primary-foreground);
+  background: var(--primary);
+  font-size: var(--font-body-sm);
+  line-height: 1.56;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.ai-reply {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ai-reply-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-reply-name {
+  font-size: var(--font-body-sm);
+  font-weight: 600;
+}
+
+.ai-reply-waiting {
+  font-size: var(--font-body-sm);
+  color: var(--muted-foreground);
+}
+
+.ai-reply-text {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  font-size: var(--font-body-sm);
+  line-height: 1.56;
+  overflow-wrap: anywhere;
+}
+
+.ai-reply-text ul,
+.ai-reply-text ol {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-inline-start: 20px;
+}
+
+/* The app's lists have no marks; those of a reply do. */
+.ai-reply-text ul {
+  list-style: disc;
+}
+
+.ai-reply-text ol {
+  list-style: decimal;
+}
+
+.ai-reply-text .ai-reply-more {
+  list-style: none;
+}
+
+.ai-reply-text ul ul {
+  margin-block-start: 4px;
+}
+
+.ai-reply-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-body-sm);
+  font-weight: 600;
+}
+
+.ai-reply-card .ai-reply-title:not(:last-child) {
+  margin-block-end: 8px;
+}
+
+.ai-reply-title svg {
+  flex: none;
+}
+
+.ai-reply-count {
+  min-width: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: var(--font-meta);
+  text-align: center;
+}
+
+.ai-reply-title[data-tone="declined"] { --tone-fg: var(--st-declined-fg); --tone-bg: var(--st-declined-bg); }
+.ai-reply-title[data-tone="blocked"] { --tone-fg: var(--st-blocked-fg); --tone-bg: var(--st-blocked-bg); }
+.ai-reply-title[data-tone="waiting"] { --tone-fg: var(--st-waiting-fg); --tone-bg: var(--st-waiting-bg); }
+.ai-reply-title[data-tone="moving"] { --tone-fg: var(--st-moving-fg); --tone-bg: var(--st-moving-bg); }
+.ai-reply-title[data-tone="done"] { --tone-fg: var(--st-done-fg); --tone-bg: var(--st-done-bg); }
+.ai-reply-title[data-tone="idle"] { --tone-fg: var(--st-idle-fg); --tone-bg: var(--st-idle-bg); }
+
+.ai-reply-title[data-tone] svg {
+  color: var(--tone-fg);
+}
+
+.ai-reply-title[data-tone] .ai-reply-count {
+  color: var(--tone-fg);
+  background: var(--tone-bg);
+}
+
+.ai-reply-more {
+  color: var(--muted-foreground);
+}
+
+/* FR-132-23 */
+.ai-reply-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: -8px;
+}
+
+.ai-reply-actions .MuiIconButton-root,
+.ai-plan-hint .MuiIconButton-root {
+  min-width: 41px;
+  min-height: 41px;
+}
+
+.ai-reply-note {
+  font-size: var(--font-meta);
+  color: var(--muted-foreground);
+}
+
+.ai-reply-context {
+  font-size: var(--font-meta);
+  color: var(--muted-foreground);
+}
+
+.ai-reply-context[hidden] {
+  display: none;
+}
+
+.ai-turned {
+  transform: rotate(180deg);
+}
+
+.ai-follow-ups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ai-follow-ups .MuiChip-root {
+  height: auto;
+  min-height: 41px;
+  max-width: 100%;
+}
+
+.ai-follow-ups .MuiChip-label {
+  padding-block: 4px;
+  white-space: normal;
+}
+
+/* FR-132-28: over the end of the messages, so nothing moves when it appears. */
+.ai-jump {
+  position: absolute;
+  z-index: 2;
+  bottom: 100%;
+  left: 50%;
+  padding-block-end: 8px;
+  transform: translateX(-50%);
+}
+
+.ai-jump .MuiButton-root {
+  background: var(--popover);
+  box-shadow: var(--style-shadow-overlay);
+  white-space: nowrap;
+}
+
+/* FR-132-24 to FR-132-27 */
+.ai-composer {
+  display: grid;
+  gap: 4px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--assistant-card-radius);
+  background: var(--card);
+}
+
+.ai-composer:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+.ai-composer .MuiInputBase-root {
+  padding: 4px 0;
+  font-size: var(--font-input);
+}
+
+/* The box around the text shows the focus. */
+.ai-composer .MuiInputBase-input:focus-visible {
+  outline: none;
+}
+
+.ai-composer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ai-composer-foot .MuiButton-root {
+  flex: none;
+}
+
+.ai-composer-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  font-size: var(--font-caption);
+  color: var(--muted-foreground);
+}
+
+:root:lang(km) .ai-bubble,
+:root:lang(km) .ai-reply-text {
+  line-height: 1.7;
+}
+
+@media (pointer: coarse), (max-width: 599.95px) {
+  .ai-reply-actions .MuiIconButton-root,
+  .ai-plan-hint .MuiIconButton-root {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .ai-plan-link,
+  .ai-follow-ups .MuiChip-root {
+    min-height: 44px;
+  }
+}

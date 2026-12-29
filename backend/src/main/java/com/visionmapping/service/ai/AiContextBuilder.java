@@ -1,6 +1,7 @@
 package com.visionmapping.service.ai;
 
 import static com.visionmapping.entity.HideableEntity.inView;
+import com.visionmapping.dto.response.DailyPlanResponse.Item;
 import com.visionmapping.dto.response.LearningModuleDetailResponse;
 import com.visionmapping.dto.response.LearningModuleSummaryResponse;
 import com.visionmapping.entity.AppUser;
@@ -9,7 +10,6 @@ import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.FearEntry;
 import com.visionmapping.entity.Goal;
 import com.visionmapping.entity.Obstacle;
-import com.visionmapping.entity.TaskItem;
 import com.visionmapping.entity.VisionStep;
 import com.visionmapping.entity.enums.DreamStatus;
 import com.visionmapping.entity.enums.ModuleStatus;
@@ -22,8 +22,8 @@ import com.visionmapping.repository.DreamRepository;
 import com.visionmapping.repository.FearEntryRepository;
 import com.visionmapping.repository.GoalRepository;
 import com.visionmapping.repository.ObstacleRepository;
-import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.repository.VisionStepRepository;
+import com.visionmapping.service.DailyPlanService;
 import com.visionmapping.service.LearningModuleService;
 import com.visionmapping.util.Copies;
 import java.time.Clock;
@@ -64,17 +64,18 @@ public class AiContextBuilder {
     static final int MAX_DREAMS = 5;
     static final int MAX_GOALS = 6;
     static final int MAX_STEPS = 10;
-    static final int MAX_TASKS = 10;
+    static final int MAX_DAY_ITEMS = 10;
+    static final int MAX_LATER_ITEMS = 5;
     private static final Set<Integer> JOURNAL_MODULES = Set.of(2, 3, 10);
 
     private final DreamRepository dreamRepository;
     private final GoalRepository goalRepository;
     private final VisionStepRepository visionStepRepository;
-    private final TaskItemRepository taskItemRepository;
     private final AttitudeCheckInRepository attitudeCheckInRepository;
     private final FearEntryRepository fearEntryRepository;
     private final ObstacleRepository obstacleRepository;
     private final LearningModuleService learningModuleService;
+    private final DailyPlanService dailyPlanService;
     private final Clock personClock;
 
     /** text is the records wrapped as data for a system prompt; records is the same content unwrapped. */
@@ -110,7 +111,7 @@ public class AiContextBuilder {
         } else if (appendPlan(out, user)) {
             sources.add(PLAN);
         }
-        if ((topic == Topic.TODAY || topic == Topic.PLAN || topic == Topic.REVIEW || topic == Topic.OTHER) && appendTasks(out, user)) {
+        if ((topic == Topic.TODAY || topic == Topic.PLAN || topic == Topic.REVIEW || topic == Topic.OTHER) && appendDay(out, user)) {
             sources.add(TASKS);
         }
         if ((topic == Topic.TODAY || topic == Topic.JOURNAL || topic == Topic.REVIEW || journalModule) && appendAttitude(out, user)) {
@@ -194,28 +195,49 @@ public class AiContextBuilder {
         return true;
     }
 
-    private boolean appendTasks(StringBuilder out, AppUser user) {
-        LocalDate today = LocalDate.now(personClock);
-        List<TaskItem> tasks = inView(taskItemRepository.findByUser_IdAndArchivedFalse(user.getId())).stream()
-                .filter(task -> task.getStatus() != WorkStatus.COMPLETED)
-                .filter(task -> task.getDueDate() != null && !task.getDueDate().isAfter(today.plusDays(7)))
-                .sorted(Comparator.comparing(TaskItem::getDueDate))
-                .limit(MAX_TASKS)
-                .toList();
-        if (tasks.isEmpty()) {
+    /**
+     * V132 (FR-132-19 to FR-132-21): the day as Today shows it, steps and tasks, each in one group. A group carries its
+     * full number, and says how many items are left out, so a reply never gives a wrong total.
+     */
+    private boolean appendDay(StringBuilder out, AppUser user) {
+        DailyPlanService.DayGroups day = dailyPlanService.groupsFor(user, LocalDate.now(personClock));
+        StringBuilder groups = new StringBuilder();
+        appendGroup(groups, "Focus", day.focus(), MAX_DAY_ITEMS);
+        appendGroup(groups, "Stuck", day.stuck(), MAX_DAY_ITEMS);
+        appendGroup(groups, "Waiting on others", day.waiting(), MAX_DAY_ITEMS);
+        appendGroup(groups, "Late", day.late(), MAX_DAY_ITEMS);
+        appendGroup(groups, "Due today", day.dueToday(), MAX_DAY_ITEMS);
+        appendGroup(groups, "In progress", day.inProgress(), MAX_LATER_ITEMS);
+        appendGroup(groups, "Coming up", day.comingUp(), MAX_LATER_ITEMS);
+        if (groups.isEmpty()) {
             return false;
         }
-        out.append("\nOpen tasks due within a week or overdue:\n");
-        for (TaskItem task : tasks) {
-            out.append("- ").append(clip(task.getTitle())).append(" | due ").append(task.getDueDate())
-                    .append(task.getDueDate().isBefore(today) ? " (overdue)" : "")
-                    .append(" | ").append(task.getStatus());
-            if (task.getStatus() == WorkStatus.BLOCKED && task.getBlockerReason() != null) {
-                out.append(" | blocked: ").append(clip(task.getBlockerReason()));
+        out.append("\nThe day, as the Today page shows it (steps and tasks, each in one group):\n").append(groups);
+        return true;
+    }
+
+    private static void appendGroup(StringBuilder out, String name, List<Item> items, int limit) {
+        if (items.isEmpty()) {
+            return;
+        }
+        out.append(name).append(" (").append(items.size()).append("):\n");
+        for (Item item : items.stream().limit(limit).toList()) {
+            out.append("- ").append(item.code()).append(' ').append(clip(item.title()));
+            if (item.dueDate() != null) {
+                out.append(" | due ").append(item.dueDate());
+                if (item.overdue()) {
+                    out.append(" (late)");
+                }
+            }
+            out.append(" | ").append(item.status());
+            if (item.status() == WorkStatus.BLOCKED && item.details() != null && item.details().blockerReason() != null) {
+                out.append(" | blocked: ").append(clip(item.details().blockerReason()));
             }
             out.append('\n');
         }
-        return true;
+        if (items.size() > limit) {
+            out.append("- [+").append(items.size() - limit).append("] more, not listed here\n");
+        }
     }
 
     private boolean appendAttitude(StringBuilder out, AppUser user) {
