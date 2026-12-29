@@ -40,6 +40,7 @@ import { getPlanDraft } from '../api/aiPlanApi';
 import { shortDate } from '../i18n/formatDate';
 import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { ChecklistRow } from '../components/plan-checklist/ChecklistRow';
+import { EarlyWarnings } from '../components/money/EarlyWarnings';
 import { MilestonesCard } from '../components/plan-checklist/MilestonesCard';
 import { NothingNeededDialog } from '../components/plan-checklist/NothingNeededDialog';
 import { coreLabel, dreamThatNeedsWork, planPdfName, rowsOf, stateOf } from '../components/plan-checklist/checklistText';
@@ -298,6 +299,8 @@ export function PlanPage() {
             </Menu>
           </Box>
           {pdfError && <Alert severity="error">{pdfError}</Alert>}
+          {/* V134 (FR-134-29) */}
+          <EarlyWarnings key={`warnings-${dreamId}`} token={token} dreamId={dreamId} version={version} onPlanChanged={reload} />
 
           <Card>
             <CardHeader title={t('Your plan')}

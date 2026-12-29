@@ -2848,6 +2848,19 @@ Press **Compare with my situation** on a dream or on **Strengths & gaps**. The f
 helpers that fit come first, with the reason. Or accept the gap and write why. A gap that holds up a step can be made an obstacle
 on that step.
 
+### What a dream costs, and early warnings
+
+- On a step, type the **Estimated cost**. Leave it empty when you do not know; type 0 when it is free. **Paid** asks what it really
+  cost and when. **Undo the payment** takes it back. The cost is saved when you leave its field, also before **Save changes**.
+- The cards below are on the **Plan checklist** (early warnings) and in the dream's own panel: on a computer, open the dream on the
+  Vision Map and choose **View**, **Show dream panel**; on a phone, press **Dream details**.
+- **Money for this dream** asks what you have left today for this dream, and what you add each month. Only you see it.
+- **Early warnings** say what may go wrong, for example "Money runs short in February: short by $100". **Choose what to do** lets you
+  move a step, change its cost, ask somebody for help, archive the step or make it an obstacle. Nothing changes until you press.
+- **Hide until it changes** hides a warning. It comes back when its figures change. VMS sends no emails about warnings.
+
+The count uses the start date of a step, or its target date when it has no start date. A step without a date is in the total only.
+
 ## The window of a goal, step, task or dream (V135)
 
 - **Left:** the title, status and priority, buttons to add something, the description, what stands under it, and the activity.

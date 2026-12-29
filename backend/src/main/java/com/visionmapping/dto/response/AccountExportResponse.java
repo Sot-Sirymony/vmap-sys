@@ -63,8 +63,16 @@ public record AccountExportResponse(
         // V134 (NFR-134-07): what the person has today.
         CurrentSituationResponse currentSituation,
         // V134 (NFR-134-07): the kept resume and cover letter, with their content.
-        List<SituationFileResponse> situationFiles
+        List<SituationFileResponse> situationFiles,
+        // V134 (NFR-134-07): what steps cost, and the money for each dream.
+        List<StepCostResponse> stepCosts,
+        List<DreamMoney> dreamMoney
 ) {
+
+    public record DreamMoney(Long dreamId, com.visionmapping.entity.enums.Currency currency, java.math.@org.jspecify.annotations.Nullable BigDecimal moneyLeft,
+                             java.math.@org.jspecify.annotations.Nullable BigDecimal moneyMonthly,
+                             java.time.@org.jspecify.annotations.Nullable LocalDate givenOn) {
+    }
 
     /** V21 (TF-FR-41). */
     public record TwoFactor(boolean enabled, @org.jspecify.annotations.Nullable String method,
@@ -109,6 +117,8 @@ public record AccountExportResponse(
         selfAssessmentSnapshots = Copies.list(selfAssessmentSnapshots);
         linkedAccounts = Copies.list(linkedAccounts);
         situationFiles = Copies.list(situationFiles);
+        stepCosts = Copies.list(stepCosts);
+        dreamMoney = Copies.list(dreamMoney);
         innerBlockers = Copies.list(innerBlockers);
         innerBlockerCheckins = Copies.list(innerBlockerCheckins);
         helpers = Copies.list(helpers);

@@ -57,6 +57,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import com.visionmapping.service.money.DreamMoneyService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -84,6 +85,7 @@ public class PlanBuilderDraftService {
     private final VisionStepRepository stepRepository;
     private final EntityLookup lookup;
     private final GoalService goalService;
+    private final DreamMoneyService moneyService;
     private final VisionStepService stepService;
     private final TaskItemService taskService;
     private final AiPlanFeedbackService feedback;
@@ -273,6 +275,9 @@ public class PlanBuilderDraftService {
                     check(request, "Step", draftStep.title());
                     stepId = stepService.createStep(request).id();
                     stepIds.add(stepId);
+                    if (draftStep.estimatedCost() != null) {
+                        moneyService.saveEstimate(stepId, draftStep.estimatedCost());
+                    }
                     count(outcomes, draftStep.requestId(), draftStep.edited());
                     if (blankToNull(draftStep.startsAfterKey()) != null) {
                         waits.put(stepId, draftStep.startsAfterKey());

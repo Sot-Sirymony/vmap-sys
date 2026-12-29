@@ -461,7 +461,7 @@ describe('cutAtWord', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Put SQL in my top 3' }));
     expect(strengthsApi.setTopGap).toHaveBeenCalledWith('token', 9, true);
-    await userEvent.click(top.getByRole('button', { name: 'Take English out of my top 3' }));
+    await userEvent.click(top.getByRole('button', { name: 'Take out: English' }));
     expect(strengthsApi.setTopGap).toHaveBeenLastCalledWith('token', 8, false);
 
     // Somebody who was there before is never offered for removal.
@@ -472,7 +472,7 @@ describe('cutAtWord', () => {
     await userEvent.click(top.getByRole('button', { name: 'Find help for Bookkeeping' }));
     expect(await screen.findByRole('radio', { name: /Sok/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    await userEvent.click(top.getByRole('button', { name: 'Next action for Bookkeeping' }));
+    await userEvent.click(top.getByRole('button', { name: /^(Choose the next|Change the) action: Bookkeeping$/ }));
     expect(screen.getByRole('dialog', { name: 'What will you do next?' })).toBeInTheDocument();
   });
 

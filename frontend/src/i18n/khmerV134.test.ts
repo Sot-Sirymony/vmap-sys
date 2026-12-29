@@ -12,6 +12,9 @@ const CHANGED = [
   'components/situation/FactRow.tsx', 'components/strengths/CompareDialog.tsx', 'components/strengths/ComparisonRow.tsx',
   'components/strengths/SituationSummary.tsx', 'components/strengths/TopGaps.tsx', 'components/strengths/GapActionDialog.tsx',
   'components/strengths/GapCoverDialog.tsx', 'pages/StrengthsPage.tsx',
+  'components/money/AmountField.tsx', 'components/money/DreamMoneyDialog.tsx', 'components/money/CostSum.tsx', 'components/money/DreamMoneyCard.tsx',
+  'components/money/EarlyWarnings.tsx', 'components/money/warningTexts.ts', 'components/money/ShortageDialog.tsx',
+  'components/money/StepCostLine.tsx', 'components/money/PaidDialog.tsx', 'components/money/GoalCostLine.tsx',
 ];
 
 describe('V134 Khmer entries', () => {

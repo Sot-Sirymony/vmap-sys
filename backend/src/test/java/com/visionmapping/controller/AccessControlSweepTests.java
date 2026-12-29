@@ -774,6 +774,15 @@ class AccessControlSweepTests {
         if (pattern.endsWith("/top-gap")) {
             return json(Map.of("topGap", true));
         }
+        if (pattern.endsWith("/{id}/money")) {
+            return json(Map.of("currency", "USD", "moneyLeft", 5));
+        }
+        if (pattern.endsWith("/early-warnings")) {
+            return json(Map.of("kind", "HOURS", "figures", "x", "hidden", true));
+        }
+        if (pattern.endsWith("/payment")) {
+            return json(Map.of("paidCost", 5, "paidOn", "2026-01-01"));
+        }
         if (pattern.endsWith("/about-work")) {
             return json(Map.of("aboutWork", true));
         }

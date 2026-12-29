@@ -42,7 +42,7 @@ class RowReader {
         return name.isEmpty() ? CellReference.convertNumToColString(column) : name;
     }
 
-    private RowParseException wrong(String reason, int column, String value) {
+    RowParseException wrong(String reason, int column, String value) {
         String shown = value.length() > SHOWN_VALUE ? value.substring(0, SHOWN_VALUE) + "…" : value;
         return new RowParseException(reason, Map.of(COLUMN, heading(column), "value", shown));
     }
@@ -155,6 +155,24 @@ class RowReader {
         } catch (NumberFormatException exception) {
             throw wrong(ImportReasons.NOT_A_NUMBER, column, value);
         }
+    }
+
+    /** V134: an amount of money; empty when the cell is empty or the workbook does not have the column. */
+    @Nullable
+    BigDecimal amountOrNull(int column) {
+        String value = text(column);
+        if (value.isEmpty()) {
+            return null;
+        }
+        try {
+            BigDecimal amount = new BigDecimal(value).stripTrailingZeros();
+            if (amount.signum() >= 0 && amount.scale() <= 2 && amount.precision() - amount.scale() <= 12) {
+                return amount;
+            }
+        } catch (NumberFormatException exception) {
+            throw wrong(ImportReasons.NOT_A_NUMBER, column, value);
+        }
+        throw wrong(ImportReasons.NOT_AN_AMOUNT, column, value);
     }
 
     int intOrDefault(int column, int fallback) {

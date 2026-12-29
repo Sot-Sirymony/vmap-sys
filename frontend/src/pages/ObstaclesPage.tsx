@@ -176,8 +176,10 @@ export function ObstaclesPage() {
       // V108 (FR-108-06): "Name the obstacle" on a blocked step.
       form.set('relatedStepId')(searchParams.get('stepId') ?? '');
       form.set('title')(searchParams.get('title') ?? '');
+      // V134 (FR-134-30): "Make it an obstacle" for a money shortage.
+      if (searchParams.get('type') === 'MONEY') form.apply('obstacleType', 'MONEY');
     }
-    stripParams(['create', 'taskId', 'stepId', 'title']);
+    stripParams(['create', 'taskId', 'stepId', 'title', 'type']);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 

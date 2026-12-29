@@ -29,6 +29,7 @@ import com.visionmapping.dto.response.ObstacleResponse;
 import com.visionmapping.dto.response.PartnerResponse;
 import com.visionmapping.dto.response.ProgressLogResponse;
 import com.visionmapping.dto.response.ReviewResponse;
+import com.visionmapping.dto.response.StepCostResponse;
 import com.visionmapping.dto.response.TaskItemResponse;
 import com.visionmapping.dto.response.VisionAreaResponse;
 import com.visionmapping.dto.response.VisionStepResponse;
@@ -153,6 +154,7 @@ public class ExcelService {
     private final com.visionmapping.service.StreamlineReviewService streamlineReviewService;
     private final com.visionmapping.service.StreamlineGroundViews streamlineGroundViews;
     private final com.visionmapping.service.HelperService helperService;
+    private final com.visionmapping.service.money.DreamMoneyService dreamMoneyService;
     private final com.visionmapping.service.FollowUpService followUpService;
     private final com.visionmapping.service.GrowthExportService growthExportService;
     private final Validator validator;
@@ -228,6 +230,8 @@ public class ExcelService {
             List<GoalResponse> goals = goalService.listGoals(ArchiveFilter.ACTIVE_ONLY);
             List<VisionStepResponse> steps = visionStepService.listSteps(ArchiveFilter.ACTIVE_ONLY);
             List<TaskItemResponse> tasks = taskItemService.listTasks(ArchiveFilter.ACTIVE_ONLY);
+            java.util.Map<Long, StepCostResponse> costs = dreamMoneyService.stepsForExport(userScope.currentUser().getId()).stream()
+                    .collect(java.util.stream.Collectors.toMap(StepCostResponse::stepId, java.util.function.Function.identity()));
             // V42 (D-42-11): what each follow-up task or step acts on. Read-only; import ignores it.
             java.util.Map<String, String> sources = followUpSources();
 
@@ -242,9 +246,11 @@ public class ExcelService {
                             .map(item -> List.of(item.id(), item.code(), item.dreamId(), item.title(), value(item.successCriteria()), item.priority(), value(item.targetDate()), item.status(), item.progressPercent(), value(item.startDate())))
                             .toList(), headerStyle);
 
-            writeRows(workbook, STEPS, List.of("ID", CODE, "Goal ID", TITLE, "Sequence", "Complex", PRIORITY, "Target Date", STATUS, "Progress", "Owner", "Source", START_DATE),
+            writeRows(workbook, STEPS, List.of("ID", CODE, "Goal ID", TITLE, "Sequence", "Complex", PRIORITY, "Target Date", STATUS, "Progress", "Owner", "Source", START_DATE,
+                            // V134 (FR-134-32): the owner's own amounts, last, so older workbooks keep their column positions.
+                            "Estimated Cost", "Paid Cost", "Currency", "Paid On"),
                     steps.stream()
-                            .map(item -> List.of(item.id(), item.code(), item.goalId(), item.title(), item.sequenceNumber(), item.complex(), item.priority(), value(item.targetDate()), item.status(), item.progressPercent(), value(item.owner()), sources.getOrDefault("STEP:" + item.id(), ""), value(item.startDate())))
+                            .map(item -> withCost(List.of(item.id(), item.code(), item.goalId(), item.title(), item.sequenceNumber(), item.complex(), item.priority(), value(item.targetDate()), item.status(), item.progressPercent(), value(item.owner()), sources.getOrDefault("STEP:" + item.id(), ""), value(item.startDate())), costs.get(item.id())))
                             .toList(), headerStyle);
 
             // V27 SR-FR-16: "Started" and "Cycle Days" are added last, so older workbooks keep their column positions. Import ignores them.
@@ -625,5 +631,13 @@ public class ExcelService {
 
     private Object value(@Nullable Object value) {
         return value == null ? "" : value;
+    }
+
+    private List<Object> withCost(List<Object> cells, @org.jspecify.annotations.Nullable StepCostResponse cost) {
+        List<Object> row = new ArrayList<>(cells);
+        if (cost != null) {
+            row.addAll(List.of(value(cost.estimatedCost()), value(cost.paidCost()), cost.currency(), value(cost.paidOn())));
+        }
+        return row;
     }
 }

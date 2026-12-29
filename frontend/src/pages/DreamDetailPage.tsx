@@ -61,6 +61,7 @@ import { useUrlFilter, useUrlFilterBatch } from '../hooks/useUrlFilter';
 import type { Dream, Goal, TaskItem, VisionArea, VisionStep } from '../types/vision';
 import { archiveQuestion, deleteQuestion } from '../utils/archiveTexts';
 import { priorityLabels, workStatusLabels } from '../utils/enumLabels';
+import { DreamMoneyCard } from '../components/money/DreamMoneyCard';
 import { DreamCommitmentCard } from '../components/vision-map/DreamCommitmentCard';
 import { PlanShareCard } from '../components/vision-map/PlanShareCard';
 import { AiPlanAssistant } from '../components/ai/AiPlanAssistant';
@@ -544,6 +545,11 @@ export function DreamDetailPage() {
 
   const supportCards = selectedDream && (
     <>
+      {/* V134 (FR-134-27 to FR-134-29): early warnings, and what this dream costs. */}
+      {!selectedDream.archived && token && (
+        <DreamMoneyCard key={`money-${selectedDream.id}`} token={token} dreamId={selectedDream.id}
+          goals={goals.filter((goal) => goal.dreamId === selectedDream.id && !goal.archived)} steps={steps} onPlanChanged={load} />
+      )}
       {!selectedDream.archived && (
         <Box sx={{ mb: 2 }}>
           <DreamCommitmentCard
