@@ -33,6 +33,8 @@ public class RequestRateLimiter {
         EXCEL_IMPORT("Too many imports in a short time. Try again later."),
         // V108 (FR-110-06): a check reads a whole workbook too; people may try a few files for each import.
         EXCEL_CHECK("Too many files checked in a short time. Try again later."),
+        // V134 (NFR-134-03): each upload is unpacked and checked.
+        SITUATION_FILE("You have uploaded 10 files in the last hour. Try again later."),
         // V18 MR-NFR-05: each report download builds a whole workbook or deck.
         REPORT_EXPORT("Too many report downloads in a short time. Try again in a few minutes."),
         // V19 RM-NFR-07: share links made per account per day, and views of one shared report per minute.
@@ -176,6 +178,7 @@ public class RequestRateLimiter {
                 Map.entry(Action.BIOMETRIC_SIGN_IN, new Limit(twoFactorVerifyLimit, Duration.ofMinutes(twoFactorVerifyWindow))),
                 Map.entry(Action.BIOMETRIC_ADD, new Limit(10, Duration.ofHours(1))),
                 Map.entry(Action.USER_ADMIN, new Limit(userAdminLimit, Duration.ofMinutes(userAdminWindow))),
+                Map.entry(Action.SITUATION_FILE, new Limit(10, Duration.ofHours(1))),
                 Map.entry(Action.INVITATION, new Limit(20, Duration.ofMinutes(15))),
                 Map.entry(Action.RESET_LINK, new Limit(20, Duration.ofMinutes(15))),
                 Map.entry(Action.CONNECTOR_CALL, new Limit(60, Duration.ofMinutes(1))),

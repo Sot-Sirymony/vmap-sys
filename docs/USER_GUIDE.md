@@ -2820,3 +2820,17 @@ background, your skills, and your resources (time, tools, people, and what limit
 - **Don't send to AI** keeps a part or a field away from AI. **Keep private from my coach** keeps it from your coach.
 - Do not write ID or bank numbers, your salary or total savings, or anything about religion, health or family status.
 - After 30 days the page asks "Is this still right?". Press **Yes, still right**, or change what is different.
+
+### Resume and cover letter
+
+Optional. **Upload** a Word (.docx) or PDF file of at most 5 MB. The file and one earlier version are kept, encrypted, and only
+you can open them. **Delete** removes a file for good; the facts you took from it stay.
+
+To save typing, press **Read it for me** on a Word file. For a PDF, press **Paste the text**: the words of a PDF cannot be read
+reliably.
+
+1. The page shows the exact text that would be sent. Emails, phone numbers and web addresses are already taken out. Remove your
+   name, your street and anything else you do not want to send.
+2. Press **Send to AI**. This counts as one AI request.
+3. Each fact shows the words it came from. Correct it if needed, then press **Use this** or **Leave out**. Nothing is saved
+   before you press **Use this**.

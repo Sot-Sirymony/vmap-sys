@@ -26,6 +26,13 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
   are the plan's own hours. Any part or field can be kept from AI, or from a coach. After 30 days it asks if it is still right.
 - New: `GET /api/current-situation`, `PUT /parts/{part}`, `PUT /fields`, `POST /still-right`. The situation is in the data
   export and goes with the account. Migration V195.
+- **Phase 2, resume and cover letter:** Word or PDF up to 5 MB, encrypted in the database, for the owner only; the present and
+  one earlier version are kept (FR-134-09 to FR-134-12). **Read it for me** shows the exact text first, without emails, phone
+  numbers and web addresses; AI proposes facts with the words they came from, and nothing is saved before **Use this**
+  (FR-134-13 to FR-134-15). The words of a PDF are pasted: the present PDF library does not read them reliably, and loses Khmer.
+- New: `/api/current-situation/files` and `POST /api/ai/current-situation/read`. Migration V196.
+- Fixed: after a change of `SETTINGS_ENCRYPTION_KEY` the re-seal at start-up counted the stored secrets but did not save them,
+  so removing the previous key would have made them unreadable. It saves them now, and the files too.
 
 ## 133.0.0 — Helper suggestions that fit the obstacle (built; UAT to do)
 

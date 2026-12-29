@@ -12,3 +12,15 @@
 | 4 | In Resources, change the hours a week. Open Build my plan, When | The same number is there | |
 | 5 | Add a person from **Who can help**, and one typed by name | Both are saved | |
 | 6 | Repeat step 2 in Khmer on a phone | The words read correctly and nothing overflows (AC-134-14) | |
+
+## Phase 2: Resume and cover letter
+
+| # | Do | Expect | Result |
+|---|---|---|---|
+| 7 | Upload a Word resume, then download it | The same file comes back (AC-134-03) | |
+| 8 | Upload a second and a third one | The new one and one earlier version are listed, no more | |
+| 9 | Try a renamed picture, a file above 5 MB and a PDF with a password | Each is refused with its reason | |
+| 10 | Press **Read it for me** on a Word resume with your email and phone number | The text shows without them. Nothing was sent yet (AC-134-04) | |
+| 11 | Remove your name, send it, press **Use this** on two facts and **Leave out** on one | Only the two are saved, each with the words it came from (AC-134-05) | |
+| 12 | Upload a Khmer PDF, then paste its text | The page says why; the pasted text is read | |
+| 13 | Delete the resume | It is gone; the facts stay | |

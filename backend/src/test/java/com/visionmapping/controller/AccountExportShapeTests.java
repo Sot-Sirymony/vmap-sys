@@ -103,7 +103,7 @@ class AccountExportShapeTests {
                 // V92 (FR-92-26).
                 "behaviourCheck",
                 // V134 (NFR-134-07).
-                "currentSituation");
+                "currentSituation", "situationFiles");
         assertThat(fieldNames(export.get("account"))).containsExactly(
                 "fullName", "email", "reminderEmail", "aiConsentAt", "cohort", "shareJournalsWithCoach", "createdAt");
         assertThat(export.toString()).doesNotContainIgnoringCase("passwordHash").doesNotContainIgnoringCase("tokenHash");
