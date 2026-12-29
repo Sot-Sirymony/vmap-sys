@@ -3,11 +3,13 @@ package com.visionmapping.service.support;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.visionmapping.entity.AiSettings;
 import com.visionmapping.entity.UserTwoFactor;
 import com.visionmapping.repository.AiSettingsRepository;
+import com.visionmapping.repository.SituationFileContentRepository;
 import com.visionmapping.repository.UserTwoFactorRepository;
 import com.visionmapping.service.twofactor.TwoFactorProperties;
 import java.util.List;
@@ -58,7 +60,11 @@ class SecretRotationTest {
         when(aiRepository.findAll()).thenReturn(List.of(ai));
         when(twoFactorRepository.findAll()).thenReturn(List.of(twoFactor));
 
-        int changed = new SecretResealJob(during, aiRepository, twoFactorRepository).resealAll();
+        int changed = new SecretResealJob(during, aiRepository, twoFactorRepository, mock(SituationFileContentRepository.class)).resealAll();
+
+        // V134: start-up has no transaction, so what is not saved here is lost.
+        verify(aiRepository).save(ai);
+        verify(twoFactorRepository).save(twoFactor);
 
         assertThat(changed).isEqualTo(2);
         assertThat(after.decrypt(ai.getApiKeyEncrypted())).contains("sk-ant-value");

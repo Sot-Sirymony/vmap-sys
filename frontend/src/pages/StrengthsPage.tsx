@@ -22,12 +22,14 @@ import {
   archiveSelfAssessmentItem,
   createSelfAssessmentItem,
   getStrengthsProfile,
+  listGapHelperMatches,
   listSelfAssessmentItems,
   moveToInnerBlocker,
   removeGapCover,
   restoreSelfAssessmentItem,
   saveStrengthsProfile,
   setGapCover,
+  setTopGap,
   updateSelfAssessmentItem,
 } from '../api/strengthsApi';
 import { getWorkStyleProfile } from '../api/workStyleProfileApi';
@@ -60,6 +62,7 @@ import type {
   Dream,
   GapCoverMethod,
   GapCoverRequest,
+  GapHelperMatch,
   Goal,
   SelfAssessmentItem,
   SelfAssessmentItemRequest,
@@ -70,6 +73,9 @@ import type {
 } from '../types/vision';
 import { gapCoverMethodLabels, relevanceLabels, strengthKindLabels } from '../utils/enumLabels';
 import { StrengthSuggestion, chainForGapText, checkSuggestsInnerBlocker, strengthSuggestions } from '../utils/strengthSuggestions';
+import { CompareDialog } from '../components/strengths/CompareDialog';
+import { GapActionDialog } from '../components/strengths/GapActionDialog';
+import { MAX_TOP_GAPS, TopGaps } from '../components/strengths/TopGaps';
 import { PageSection } from './PageSection';
 import { guidePath } from '../utils/planChain';
 
@@ -174,6 +180,10 @@ export function StrengthsPage() {
   const [quickKind, setQuickKind] = useState<StrengthKind>('STRENGTH');
   const [quickText, setQuickText] = useState('');
   const quickInput = useRef<HTMLInputElement>(null);
+  // V134 (FR-134-16, FR-134-22, FR-134-23): the comparison window, the next action, and who fits the gap being covered.
+  const [comparing, setComparing] = useState(searchParams.get('compare') === '1');
+  const [acting, setActing] = useState<SelfAssessmentItem | null>(null);
+  const [matches, setMatches] = useState<GapHelperMatch[]>([]);
   // FR-79-07: the item open in the edit dialog.
   const [editing, setEditing] = useState<SelfAssessmentItem | null>(null);
   // Kept while the dialog is open: a new object would put the form back to the saved text.
@@ -318,6 +328,18 @@ export function StrengthsPage() {
     }
   }
 
+  /** FR-134-23: the way to cover it opens at once; the own helpers that fit appear when they are known. */
+  function openCover(item: SelfAssessmentItem) {
+    setCoverError('');
+    setMatches([]);
+    setCovering(item);
+    if (token) listGapHelperMatches(token, item.id).then(setMatches).catch(() => setMatches([]));
+  }
+
+  /** FR-134-21: the person's own choice. */
+  const markTop = (item: SelfAssessmentItem, topGap: boolean) =>
+    run(() => setTopGap(token ?? '', item.id, topGap), t('Your top 3 could not be changed.'));
+
   const archivesLinked = Boolean(pendingRemoval?.item.coverMethod && ARCHIVES_LINKED.includes(pendingRemoval.item.coverMethod));
 
   function closeDialog() {
@@ -328,7 +350,7 @@ export function StrengthsPage() {
 
   /** Asks about the linked record only when there is one (AC-10). */
   function requestRemoval(item: SelfAssessmentItem, action: PendingRemoval['action']) {
-    if (item.coverMethod && LINKED_RECORD[item.coverMethod]) {
+    if (item.coverMethod && !item.coverExisting && LINKED_RECORD[item.coverMethod]) {
       setPendingRemoval({ item, action });
     } else {
       void finishRemoval({ item, action }, false);
@@ -429,12 +451,18 @@ export function StrengthsPage() {
               )}
               {showCover && !item.coverMethod && <Typography variant="body2" sx={{ fontWeight: 600 }}>{t('Needs a plan')}</Typography>}
             </Box>
-            {(showCover && !item.coverMethod) || canMove(item) ? (
+            {(showCover && (!item.coverMethod || !item.topGap)) || canMove(item) ? (
               <Box sx={{ mt: 1, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
                 {showCover && !item.coverMethod && (
                   <Button variant="secondary" aria-label={t('Cover {name}', { name: item.description })}
-                    onClick={() => { setCoverError(''); setCovering(item); }}>
+                    onClick={() => openCover(item)}>
                     {t('Cover it')}
+                  </Button>
+                )}
+                {showCover && !item.topGap && (
+                  <Button variant="text" aria-label={t('Put {name} in my top 3', { name: item.description })} disabled={topGaps.length >= MAX_TOP_GAPS}
+                    onClick={() => void markTop(item, true)}>
+                    {t('Put in my top 3')}
                   </Button>
                 )}
                 {canMove(item) && moving?.id !== item.id && (
@@ -491,6 +519,7 @@ export function StrengthsPage() {
     return t('Changed: {name} ({detail})', { name: change.description, detail: parts.join(', ') });
   }
 
+  const topGaps = (profile?.whatILack ?? []).filter((item) => item.topGap);
   const showInnerBlockerHint = checkSuggestsInnerBlocker(latestAssessment);
 
   return (
@@ -534,6 +563,9 @@ export function StrengthsPage() {
               <Typography role="status" aria-label={t('Profile summary')} variant="body1" sx={{ fontWeight: 600 }}>
                 {profileSummary(profile, t)}
               </Typography>
+
+              {/* V134 (FR-134-16): what the dream asks for, beside what I have. */}
+              <Box><Button variant="secondary" onClick={() => setComparing(true)}>{t('Compare with my situation')}</Button></Box>
 
               {/* FR-79-05: one line adds an item; Add is the page's only solid button (NFR-79-01). */}
               <Box component="form" className="strengths-quick-add" aria-label={t('Add a strength or gap')} onSubmit={(event: FormEvent) => void handleQuickAdd(event)}>
@@ -601,6 +633,10 @@ export function StrengthsPage() {
                   ? <Typography variant="body2" color="text.secondary">{t('No strengths that matter a lot yet. Add one above.')}</Typography>
                   : profile.whatIBring.map((item) => itemRow(item, false))}
               </Box>
+
+              {profile.whatILack.length > 0 && (
+                <TopGaps items={topGaps} onAct={setActing} onCover={openCover} onLeave={(item) => void markTop(item, false)} />
+              )}
 
               <Box component="section" aria-label={t('What I lack')} sx={sectionSx}>
                 <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 700 }}>{t('What I lack')}</Typography>
@@ -707,10 +743,21 @@ export function StrengthsPage() {
         </Modal>
       )}
 
+      {comparing && profile && profile.dreamId === dreamId && token && (
+        <CompareDialog token={token} profile={profile} onChanged={load} onClose={() => {
+          setComparing(false);
+          setSearchParams({ dreamId: String(dreamId) }, { replace: true });
+        }} />
+      )}
+      {acting && token && (
+        <GapActionDialog token={token} item={acting} goals={goals} onSaved={load} onClose={() => setActing(null)} />
+      )}
+
       {covering && profile && (
         <GapCoverDialog
           item={covering}
           goals={goals}
+          matches={matches}
           learnInUse={profile.learnInUse}
           learnLimit={profile.learnLimit}
           saving={saving}

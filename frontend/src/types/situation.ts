@@ -1,3 +1,5 @@
+import type { SituationLevel } from './vision';
+
 /** V134 (FR-134-01 to 07): My situation, what a person has today. */
 export type SituationPart = 'WORK' | 'BACKGROUND' | 'SKILLS' | 'RESOURCES';
 export type SituationEntryKind = 'EARLIER_ROLE' | 'EDUCATION' | 'CERTIFICATE' | 'LANGUAGE' | 'SKILL' | 'PERSON';
@@ -53,3 +55,32 @@ export type CurrentSituation = SituationTexts & {
 };
 
 export type SituationPartRequest = Partial<SituationTexts> & { entries: SituationEntry[]; noAi: boolean; keepPrivate: boolean };
+
+/** V134 (FR-134-09 to 15): the kept documents, and what AI finds in their text. */
+export type SituationFileKind = 'RESUME' | 'COVER_LETTER';
+
+export type SituationFile = {
+  id: number;
+  kind: SituationFileKind;
+  fileName: string;
+  type: 'DOCX' | 'PDF';
+  sizeBytes: number;
+  latest: boolean;
+  uploadedAt: string;
+};
+
+/** The text that would be sent, without emails, phone numbers and web addresses. */
+export type SituationText = { text: string; shortened: boolean };
+
+export type SituationFact = {
+  kind: SituationEntryKind | 'CURRENT_ROLE' | 'BACKGROUND';
+  title: string;
+  organisation: string | null;
+  details: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  evidence: string;
+};
+
+/** V134 (FR-134-17): one thing a dream asks for. Without evidence nothing was found in what the person wrote. */
+export type ComparisonLine = { asks: string; level: SituationLevel; evidence: string | null; reason: string | null };

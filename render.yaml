@@ -41,6 +41,10 @@ services:
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
+      # Swagger UI (/swagger-ui.html) and /v3/api-docs, public in production by the
+      # owner's choice. Every API call from the page still needs a token. Remove to turn off.
+      - key: SWAGGER_ENABLED
+        value: "true"
       # The four secrets were copied by hand from the Oregon service, so saved
       # settings and recovery codes still open. Never generate new ones here.
       - key: JWT_SECRET

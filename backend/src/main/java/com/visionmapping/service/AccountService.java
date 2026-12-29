@@ -73,6 +73,8 @@ public class AccountService {
     static final List<String> USER_TABLES_IN_DELETE_ORDER = List.of(
             // V134: My situation; its rows point at partners and helpers, so before them.
             "situation_entries", "situation_custom_fields", "current_situations",
+            // Their sealed contents go with them (ON DELETE CASCADE).
+            "situation_files",
             // V118: the save numbers of the last 24 hours, no text.
             "saved_requests",
             // V87: which reminders were sent, no text.
@@ -245,6 +247,7 @@ public class AccountService {
     private final AccountNotices accountNotices;
     private final com.visionmapping.service.behaviour.BehaviourConsentService behaviourConsentService;
     private final CurrentSituationService currentSituationService;
+    private final SituationFileService situationFileService;
 
     /**
      * The password hash is deliberately never part of this. Archived records are.
@@ -330,6 +333,7 @@ public class AccountService {
                 .growth(growthExportService.export(userId))
                 .behaviourCheck(behaviourConsentService.forExport(userId))
                 .currentSituation(currentSituationService.forUser(userId))
+                .situationFiles(situationFileService.forExport(userId))
                 .build();
     }
 

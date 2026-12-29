@@ -11,6 +11,10 @@ import * as partnerApi from '../api/partnerApi';
 import * as strengthsApi from '../api/strengthsApi';
 import * as workStyleProfileApi from '../api/workStyleProfileApi';
 import { aDream, aGoal } from '../test/builders';
+import { getAiStatus } from '../api/aiApi';
+import { getCurrentSituation } from '../api/situationApi';
+import { listSteps } from '../api/stepApi';
+import { listTasks } from '../api/taskApi';
 import { currentLocation, renderPage } from '../test/render';
 import type { SelfAssessmentItem, StrengthsProfile } from '../types/vision';
 import { StrengthsPage, cutAtWord } from './StrengthsPage';
@@ -23,6 +27,10 @@ vi.mock('../api/growthApi');
 vi.mock('../api/helperApi');
 vi.mock('../api/partnerApi');
 vi.mock('../api/strengthsApi');
+vi.mock('../api/situationApi');
+vi.mock('../api/stepApi');
+vi.mock('../api/taskApi');
+vi.mock('../api/aiApi');
 vi.mock('../api/workStyleProfileApi');
 
 function anItem(overrides: Partial<SelfAssessmentItem> = {}): SelfAssessmentItem {
@@ -70,6 +78,11 @@ describe('StrengthsPage (V8.1 Strengths and Gaps, simplified by V79)', () => {
     });
     vi.mocked(strengthsApi.getStrengthsProfile).mockResolvedValue(aProfile());
     vi.mocked(strengthsApi.listSelfAssessmentItems).mockResolvedValue([]);
+    vi.mocked(strengthsApi.listGapHelperMatches).mockResolvedValue([]);
+    vi.mocked(listSteps).mockResolvedValue([]);
+    vi.mocked(listTasks).mockResolvedValue([]);
+    vi.mocked(getAiStatus).mockResolvedValue({ available: false, reason: 'OFF' } as never);
+    vi.mocked(getCurrentSituation).mockResolvedValue({ started: false, entries: [], fields: [], noAiParts: [], privateParts: [] } as never);
     vi.mocked(strengthsApi.createSelfAssessmentItem).mockResolvedValue(anItem());
   });
 
@@ -428,5 +441,46 @@ describe('cutAtWord', () => {
     expect(cutAtWord('short', 10)).toBe('short');
     expect(cutAtWord('one two three four', 12)).toBe('one two');
     expect(cutAtWord('abcdefghijklmnop', 5)).toBe('abcde');
+  });
+
+  it('keeps at most three gaps on top, each with what it still needs (V134 FR-134-21 to 24)', async () => {
+    const waiting = anItem({ ...gap, topGap: true, needs: ['ACTION', 'HELPER'] });
+    const planned = anItem({ ...gap, id: 8, description: 'English', topGap: true, needs: [], coverMethod: 'PARTNER', coverNote: 'Sok', coverExisting: true,
+      nextAction: { stepId: 5, title: 'Take a course', dueOn: '2027-02-01' } });
+    const other = anItem({ ...gap, id: 9, description: 'SQL' });
+    vi.mocked(strengthsApi.getStrengthsProfile).mockResolvedValue(aProfile({ whatILack: [waiting, planned, other] }));
+    vi.mocked(strengthsApi.setTopGap).mockResolvedValue(other);
+    vi.mocked(strengthsApi.listGapHelperMatches).mockResolvedValue([{ partnerId: 4, name: 'Sok', kind: 'PERSON', matchedOn: ['sql'] }]);
+    vi.mocked(strengthsApi.removeGapCover).mockResolvedValue({ linkedItemRemoved: false });
+    renderPage(<StrengthsPage />);
+    const top = within(await screen.findByRole('region', { name: 'My top 3 gaps' }));
+    expect(top.getByText('No next action yet.')).toBeInTheDocument();
+    expect(top.getByText('Nobody and nothing helps with this yet.')).toBeInTheDocument();
+    expect(top.getByRole('link', { name: 'Take a course' })).toHaveAttribute('href', '/steps/5');
+    expect(top.getByRole('link', { name: 'Make it an obstacle on this step' })).toHaveAttribute('href', '/obstacles?create=obstacle&stepId=5&title=English');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Put SQL in my top 3' }));
+    expect(strengthsApi.setTopGap).toHaveBeenCalledWith('token', 9, true);
+    await userEvent.click(top.getByRole('button', { name: 'Take English out of my top 3' }));
+    expect(strengthsApi.setTopGap).toHaveBeenLastCalledWith('token', 8, false);
+
+    // Somebody who was there before is never offered for removal.
+    await userEvent.click(screen.getByLabelText('Change how English is covered'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(strengthsApi.removeGapCover).toHaveBeenCalledWith('token', 8, false));
+
+    await userEvent.click(top.getByRole('button', { name: 'Find help for Bookkeeping' }));
+    expect(await screen.findByRole('radio', { name: /Sok/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(top.getByRole('button', { name: 'Next action for Bookkeeping' }));
+    expect(screen.getByRole('dialog', { name: 'What will you do next?' })).toBeInTheDocument();
+  });
+
+  it('opens the comparison from a link on the dream (V134 FR-134-16)', async () => {
+    renderPage(<StrengthsPage />, { route: '/strengths?dreamId=2&compare=1' });
+    expect(await screen.findByRole('dialog', { name: 'Compare with my situation' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^Close/ }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Compare with my situation' })).toBeInTheDocument();
   });
 });

@@ -2821,6 +2821,33 @@ background, your skills, and your resources (time, tools, people, and what limit
 - Do not write ID or bank numbers, your salary or total savings, or anything about religion, health or family status.
 - After 30 days the page asks "Is this still right?". Press **Yes, still right**, or change what is different.
 
+### Resume and cover letter
+
+Optional. **Upload** a Word (.docx) or PDF file of at most 5 MB. The file and one earlier version are kept, encrypted, and only
+you can open them. **Delete** removes a file for good; the facts you took from it stay.
+
+To save typing, press **Read it for me** on a Word file. For a PDF, press **Paste the text**: the words of a PDF cannot be read
+reliably.
+
+1. The page shows the exact text that would be sent. Emails, phone numbers and web addresses are already taken out. Remove your
+   name, your street and anything else you do not want to send.
+2. Press **Send to AI**. This counts as one AI request.
+3. Each fact shows the words it came from. Correct it if needed, then press **Use this** or **Leave out**. Nothing is saved
+   before you press **Use this**.
+
+### Compare a dream with your situation
+
+Press **Compare with my situation** on a dream or on **Strengths & gaps**. The first time, say if the dream is about work or study.
+
+- **Work or study:** paste a job or course description if you have one, and press **Compare with AI**. Each line says **Have
+  it**, **Partly** or **Not shown**, with the words you wrote. It says what is shown in what you wrote, not how good you are.
+  Accept, edit or reject each line.
+- **Any other dream:** your situation stands beside the dream, and you add strengths and gaps yourself.
+
+**My top 3 gaps** are the ones you work on first. Each asks for a **next action** with a date, and for help: your own partners and
+helpers that fit come first, with the reason. Or accept the gap and write why. A gap that holds up a step can be made an obstacle
+on that step.
+
 ## The window of a goal, step, task or dream (V135)
 
 - **Left:** the title, status and priority, buttons to add something, the description, what stands under it, and the activity.

@@ -281,6 +281,12 @@ class AccessControlSweepTests {
         createBodies.put("habits", habit);
         create("ideal-partner-profiles", Map.of("stepId", stepId, "requiredExperience", "Research"));
         create("issue-reports", Map.of("reportType", "IMPROVEMENT", "title", "Something broke", "description", "Details"));
+        // V134: a kept resume, which only its owner may download, read or delete.
+        ownerIds.put("current-situation/files", objectMapper.readTree(mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .multipart("/api/current-situation/files").file(new org.springframework.mock.web.MockMultipartFile("file", "cv.docx", null,
+                                com.visionmapping.support.ResumeFiles.word("Data officer"))).param("kind", "RESUME")
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andReturn().getResponse().getContentAsString()).get(0).get("id").asLong());
         create("milestones", Map.of("dreamId", dreamId, "title", "First draft", "achievedOn", LocalDate.now().toString()));
         create("plan-shares", Map.of("dreamId", dreamId, "expiresInDays", 7));
         // V21 TF-FR-23: a remembered browser, which only its owner may remove.
@@ -763,6 +769,13 @@ class AccessControlSweepTests {
         // V102.1: showing or hiding another person's record.
         if (pattern.endsWith("/visibility")) {
             return json(Map.of("hidden", true));
+        }
+        // V134: another person's dream, and a gap of another person's top 3.
+        if (pattern.endsWith("/top-gap")) {
+            return json(Map.of("topGap", true));
+        }
+        if (pattern.endsWith("/about-work")) {
+            return json(Map.of("aboutWork", true));
         }
         // V91 (FR-91-21): renaming another person's fingerprint or face device.
         if (pattern.startsWith("/api/account/biometric-devices/")) {

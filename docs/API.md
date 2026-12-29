@@ -8,7 +8,8 @@ http://localhost:8080/api
 
 Interactive documentation: <http://localhost:8080/swagger-ui.html> (OpenAPI description at
 `/v3/api-docs`). It is generated from the controllers, so it is always current. It is on in the `local`
-and `test` profiles and off in production unless `SWAGGER_ENABLED=true`. In Swagger UI, sign in with
+and `test` profiles, and in production because `render.yaml` sets `SWAGGER_ENABLED=true`
+(<https://vision-mapping-backend-sg.onrender.com/swagger-ui.html>). In Swagger UI, sign in with
 `POST /api/auth/login`, then use **Authorize** and paste the `token`.
 
 Protected endpoints require:
@@ -2630,3 +2631,18 @@ What a person has today, one for each person and private to them. Every call ans
 | `PUT /api/current-situation/parts/{part}` | `WORK`, `BACKGROUND`, `SKILLS` or `RESOURCES`. Saves that part as sent: a row in `entries` with an `id` is changed, one without is added, one left out is removed. `noAi` and `keepPrivate` belong to the part. `hoursPerWeek` is the plan's own hours |
 | `PUT /api/current-situation/fields` | `{ "fields": [...] }`, at most 10, in order. `type` is `TEXT`, `NUMBER`, `MONEY` (needs `currency` `USD` or `KHR`), `DATE` or `YES_NO` (`YES` or `NO`); `effect` is `HELPS`, `LIMITS` or `INFO` |
 | `POST /api/current-situation/still-right` | Says that it is still right today |
+| `GET /api/current-situation/files` | The kept files: `kind` (`RESUME`, `COVER_LETTER`), `fileName`, `type`, `sizeBytes`, `latest`, `uploadedAt` |
+| `POST /api/current-situation/files?kind=` | Multipart `file`, `.docx` or `.pdf`, at most 5 MB, 10 an hour. The file before it becomes the earlier version; an older one is deleted. Answers the list |
+| `GET /api/current-situation/files/{id}/content` | The same bytes, as a download |
+| `GET /api/current-situation/files/{id}/text` | `{ text, shortened }` of a Word file without contact details. A PDF answers 400: paste its text |
+| `POST /api/current-situation/files/pasted-text` | `{ text }` cleaned in the same way. Nothing is stored |
+| `DELETE /api/current-situation/files/{id}` | Deletes it for good |
+| `POST /api/ai/current-situation/read?language=` | `{ kind, text }` → `{ facts: [{ kind, title, organisation, details, startDate, endDate, evidence }] }`. Counts as an AI request. Nothing is saved |
+| `POST /api/ai/dreams/{dreamId}/compare?language=` | `{ jobText }` (optional, at most 6,000 characters, not stored) → `{ lines: [{ asks, level, evidence, reason }] }`. `level` is `HAVE`, `PARTLY` or `NOT_SHOWN`; `evidence` is always in the person's own words. Only for a dream marked as about work or study. Nothing is saved |
+| `PUT /api/strengths-profiles/{dreamId}/about-work` | `{ aboutWork }` |
+| `PUT /api/self-assessment-items/{id}/top-gap` | `{ topGap }`. At most three gaps of a dream, and only ones that matter a lot |
+| `PUT /api/self-assessment-items/{id}/next-action` | `{ stepId }`, `{ taskId }`, or `{ goalId, title, targetDate }` for a new step |
+| `GET /api/self-assessment-items/{id}/helper-matches` | The person's own partners and helpers that fit the gap, each with `matchedOn` |
+
+An item answers `level`, `topGap`, `nextAction`, `needs` (`ACTION`, `DATE`, `HELPER`), `linkedHelperId` and `coverExisting`. A
+cover (`PUT …/cover`) also takes `partnerId` or `helperId`, for somebody or something that is there already.

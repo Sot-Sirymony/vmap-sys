@@ -608,4 +608,35 @@ public final class AiDrafts {
             possiblyBlocked = Copies.list(possiblyBlocked);
         }
     }
+
+    /** V134 (FR-134-14): one fact Claude found in a resume or cover letter. */
+    public record SituationFactDraft(
+            @JsonPropertyDescription("CURRENT_ROLE, EARLIER_ROLE, EDUCATION, CERTIFICATE, LANGUAGE, SKILL or BACKGROUND") String kind,
+            @JsonPropertyDescription("The role, study, certificate, language or skill, in the words of the text") String title,
+            @JsonPropertyDescription("The organisation or school; empty when the text does not say") String organisation,
+            @JsonPropertyDescription("Main work, result, level or example in one or two sentences; empty when the text does not say") String details,
+            @JsonPropertyDescription("Start as YYYY or YYYY-MM; empty when the text does not say") String startDate,
+            @JsonPropertyDescription("End as YYYY or YYYY-MM; empty when it goes on or the text does not say") String endDate,
+            @JsonPropertyDescription("The exact words of the text this comes from, copied unchanged") String evidence) {
+    }
+
+    /** V134 (FR-134-17): one thing a dream asks for, beside what the person wrote. */
+    public record ComparisonLineDraft(
+            @JsonPropertyDescription("One skill, study, certificate, language, experience or resource the dream asks for, in a few words") String asks,
+            @JsonPropertyDescription("HAVE, PARTLY or NOT_SHOWN") String level,
+            @JsonPropertyDescription("The exact words of the situation that show it, copied unchanged; empty for NOT_SHOWN") String evidence,
+            @JsonPropertyDescription("One plain sentence on why") String reason) {
+    }
+
+    public record ComparisonDraft(@JsonPropertyDescription("What the dream asks for, the most important first; at most 12") List<ComparisonLineDraft> lines) {
+        public ComparisonDraft {
+            lines = Copies.list(lines);
+        }
+    }
+
+    public record SituationFactsDraft(@JsonPropertyDescription("The facts found, in the order of the text") List<SituationFactDraft> facts) {
+        public SituationFactsDraft {
+            facts = Copies.list(facts);
+        }
+    }
 }

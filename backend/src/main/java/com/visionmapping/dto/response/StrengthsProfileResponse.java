@@ -20,6 +20,7 @@ import java.util.List;
  * @param lastSavedOn    when the profile was last saved, or null if never
  * @param comparedWith   the save that changes are measured from: the latest one before today, or null
  * @param retakeSuggested the last save is old enough to look again, as with the six-chain retake
+ * @param aboutWork      V134 (D-134-1): whether the dream is about work or study; null until the person was asked
  * @param changes        what differs from the comparedWith save; empty when there is none
  */
 public record StrengthsProfileResponse(
@@ -36,7 +37,8 @@ public record StrengthsProfileResponse(
         LocalDate lastSavedOn,
         LocalDate comparedWith,
         boolean retakeSuggested,
-        List<Change> changes
+        List<Change> changes,
+        Boolean aboutWork
 ) {
 
     public StrengthsProfileResponse {
