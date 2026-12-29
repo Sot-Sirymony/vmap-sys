@@ -17,6 +17,17 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 130.0.0 — Faster daily pages (phase 1 of 6: measure)
+
+[BRD 130](BRD%20Sprint%202/BRD_VMS_v130.md). No page is faster yet: this phase makes speed visible. Figures and how to take them: [SPEED_V130.md](SPEED_V130.md).
+
+- `npm run measure:speed` makes a large test plan and records load times, requests, data and database queries (FR-130-01). With `--site` it measures a running site with a test account, reading only.
+- The server logs each API call with its time, by route pattern, and marks calls over one second (FR-130-03).
+- The browser reports how long the first page of a visit took, for the daily pages only, to the VMS server log (FR-130-04, D-130-4). No person, address or plan text.
+- API: new `POST /api/page-timings`. No database change.
+
+---
+
 ## 129.0.0 — Clear a date (built; UAT and Khmer review to do)
 
 [BRD 129](BRD%20Sprint%202/BRD_VMS_v129.md). Some browsers' calendars offer no way to empty a date, so optional dates now have their own **Clear** button (×).
