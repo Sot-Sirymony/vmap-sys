@@ -20,7 +20,7 @@ test.afterEach(async () => {
 const LONG = 'នេះជាអត្ថបទសាកល្បងវែងមួយ សម្រាប់ពិនិត្យការបង្ហាញអក្សរខ្មែរនៅលើទូរស័ព្ទ និងកុំព្យូទ័រ ដើម្បីកុំឱ្យបន្ទាត់ជាន់គ្នា។';
 
 async function addTestKhmer(page: Page) {
-  await page.route(/\/api\/v1\/daily-log(\?.*)?$/, async (route) => {
+  await page.route(/\/api(\/v1)?\/daily-log(\?.*)?$/, async (route) => {
     const response = await route.fetch();
     const day = await response.json();
     day.khmer = { version: 'ការបោះពុម្ពសាកល្បង', notice: 'អត្ថបទសាកល្បងប៉ុណ្ណោះ' };
