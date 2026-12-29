@@ -16,9 +16,9 @@ import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.TextPosition;
 
 /**
- * V134 (FR-134-13, R-3): the words of a PDF, read with Apache PDFBox. In the test of 29 Dec 2026 it found 353 of 362
- * English and 226 of 252 Khmer facts word for word. Files whose Khmer is broken inside are recognised and refused, so
- * nobody gets wrong words.
+ * V134 (FR-134-13, R-3): the words of a PDF, read with Apache PDFBox. Of the 40 resumes in the test of 29 Dec 2026 it
+ * refused four whose Khmer is broken inside, and found 330 of 336 English and 214 of 216 Khmer facts word for word in the
+ * others.
  */
 final class PdfWords extends PDFTextStripper {
 

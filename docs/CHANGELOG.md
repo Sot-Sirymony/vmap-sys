@@ -39,9 +39,9 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ## Unreleased — The words of a PDF resume
 
-- **Read it for me** works on a PDF too, in English and Khmer (FR-134-13). In a test with 40 made-up resumes it found 353 of 362
-  English and 226 of 252 Khmer facts word for word; the present library found 180 and 11. A PDF whose Khmer is broken inside, a
-  scan, and a file made to be heavy are refused with the reason, and the text can be pasted as before.
+- **Read it for me** works on a PDF too, in English and Khmer (FR-134-13). In a test with 40 made-up resumes it refused four
+  whose Khmer is broken inside, and found 330 of 336 English and 214 of 216 Khmer facts word for word in the others. A scan and
+  a file made to be heavy are refused with the reason too, and the text can be pasted as before.
 - New dependency, approved by the product owner: Apache PDFBox 3.0.8 (Apache License 2.0).
 
 ## 134.0.0 — My current situation, compared with a dream
