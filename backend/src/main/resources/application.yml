@@ -88,6 +88,10 @@ springdoc:
   paths-to-match: /api/**
 
 app:
+  # V137 (BRD 137): the private file with the Khmer Proverbs, loaded at start. Blank: the app keeps what it has
+  # (nothing until a file was loaded once). See docs/KHMER_PROVERBS.md.
+  proverbs:
+    khmer-file: ${PROVERBS_KM_FILE:}
   # V90 (FR-90-14): saves approved batches of plan changes in the background, at most "parallel" at once on this server,
   # so web pages keep free database connections. cron looks for work left by a restart or waiting to be tried again.
   batch:

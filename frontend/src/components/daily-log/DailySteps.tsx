@@ -10,6 +10,7 @@ import { CaptureStep } from './CaptureStep';
 import { DailyStep } from './DailyStep';
 import { ExecuteStep } from './ExecuteStep';
 import { PlanStep } from './PlanStep';
+import { useProverbsLanguage } from './proverbsLanguage';
 import { ReadStep, type PickedVerse } from './ReadStep';
 import { ReflectStep } from './ReflectStep';
 import { itemScored, stepDone, stepToOpen, stepWithBlueButton, type DailyStepId, type TopState } from './steps';
@@ -55,7 +56,8 @@ export function DailySteps({ log, token, areas, steps, goals, evening, onLog, on
   onReload: () => Promise<DailyLog | null>;
   onAreasAdded: (added: VisionArea[]) => void;
 }>) {
-  const { t } = useI18n();
+  const { t, language: appLanguage } = useI18n();
+  const [proverbs, chooseProverbs] = useProverbsLanguage(appLanguage, Boolean(log.khmer));
   const [top, setTop] = useState<TopState>(undefined);
   const [open, setOpen] = useState<ReadonlySet<DailyStepId>>(() => {
     const first = evening ? 'reflect' : stepToOpen(log, undefined, new Date(), true);
@@ -178,14 +180,14 @@ export function DailySteps({ log, token, areas, steps, goals, evening, onLog, on
     <>
       <DayLine log={log} />
       <DailyStep title={t('1. Read: Proverbs {chapter}', { chapter: log.chapter })} {...step('read')}>
-        <ReadStep log={log} primary={blue === 'read'} picked={picked} onPick={setPicked} onRead={() => void save('read', { readDone: true })}
+        <ReadStep log={log} primary={blue === 'read'} language={proverbs} onLanguage={chooseProverbs} picked={picked} onPick={setPicked} onRead={() => void save('read', { readDone: true })}
           onCapture={() => {
             show('capture', 'read');
             setGoTo({ step: 'capture' });
           }} />
       </DailyStep>
       <DailyStep title={t('2. Capture: your verse of the day')} {...step('capture')}>
-        <CaptureStep log={log} primary={blue === 'capture'} areas={areas} token={token} picked={picked} onPick={setPicked} onAreasAdded={onAreasAdded}
+        <CaptureStep log={log} primary={blue === 'capture'} language={proverbs} areas={areas} token={token} picked={picked} onPick={setPicked} onAreasAdded={onAreasAdded}
           onSaved={() => {
             const typing = document.activeElement;
             void onReload().then((next) => next && goOn('capture', next, typing));

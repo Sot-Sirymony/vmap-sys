@@ -1875,6 +1875,11 @@ record; it stays in the account export.
 | POST | `/api/v1/verses` | `VerseRequest`: `reference`, `ownWords`, `visionAreaId`, `whyMatters`, `ofTheDay`, `verseDate` | Saves a verse. One verse of the day per date (BR-03): when the day already has one, the new verse goes to the library only |
 | PUT / DELETE | `/api/v1/verses/{id}` | as POST | Change / archive |
 
+**V137 (BRD 137).** Once a Khmer text is loaded, the `daily-log` answers above also carry `khmer` (`version`, `notice`,
+and `verseOfDay` with the Khmer words of the saved verse), and each verse line may carry `textKm` with `kmFrom` and
+`kmTo`, the verses those words cover. Without a text none of these fields is sent. The connected Claude app and the
+exports keep English.
+
 ### Assessments and chain plans
 
 | Method | Path | Body | What it does |

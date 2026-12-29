@@ -10125,4 +10125,7 @@ export const km: Record<string, string> = {
   'Write a note…': 'សរសេរកំណត់ចំណាំ…',
   'Moonshot and picture': 'គោលបំណងធំ និងរូបភាព',
   'Edit {label}: {value}': 'កែ{label}៖ {value}',
+  // V137 (BRD V137.0.0): Proverbs in English and Khmer (docs/km-review-v137.csv).
+  'Language of the Proverbs': 'ភាសានៃសុភាសិត',
+  'One chapter for each day of the month ({version})': 'មួយជំពូកសម្រាប់ថ្ងៃនីមួយៗនៃខែ ({version})',
 };

@@ -1,7 +1,17 @@
 /** V66 (BRD 66.0.0): the personal growth tools. Mirrors backend GrowthResponses / GrowthRequests. */
 import type { ChainScoreKey, WorkStatus } from './vision';
 
-export type ProverbLine = { verse: number; text: string };
+export type ProverbLine = {
+  verse: number;
+  text: string;
+  /** V137: the Khmer words, and the verses they cover when the Khmer version joins several. */
+  textKm?: string;
+  kmFrom?: number;
+  kmTo?: number;
+};
+
+/** V137: the Khmer version on the server; absent until its text is loaded. */
+export type KhmerProverbs = { version: string; notice: string; verseOfDay?: ProverbLine | null };
 
 export type StepRef = {
   id: number;
@@ -95,6 +105,8 @@ export type DailyLog = {
   streak: number;
   /** V67 GW-FR-01. */
   extraReading?: ExtraChapter[];
+  /** V137 (FR-137-01). */
+  khmer?: KhmerProverbs;
 };
 
 export type DailyEntryRequest = {

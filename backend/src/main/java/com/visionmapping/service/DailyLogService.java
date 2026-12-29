@@ -81,7 +81,7 @@ public class DailyLogService {
                 suggested == null ? null : stepRef(suggested), suggested != null && plannedFor(suggested, date),
                 current == null ? null : current.getId(), current == null ? null : current.getTitle(),
                 read, captured, planned, reflected, read && captured && planned && reflected,
-                streak(user.getId(), today), extraReading(date));
+                streak(user.getId(), today), extraReading(date), null);
     }
 
     /**
