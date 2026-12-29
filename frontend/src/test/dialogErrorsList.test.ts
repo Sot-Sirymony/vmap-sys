@@ -23,6 +23,7 @@ const TESTED: Record<string, string> = {
   'components/money/DreamMoneyDialog.tsx': 'components/money/DreamMoneyCard.test.tsx',
   'components/money/PaidDialog.tsx': 'components/money/StepCostLine.test.tsx',
   'components/money/ShortageDialog.tsx': 'components/money/ShortageDialog.test.tsx',
+  'components/situation/ShareSituationDialog.tsx': 'components/situation/ShareWithCoachCard.test.tsx',
   'components/strengths/GapActionDialog.tsx': 'components/strengths/GapActionDialog.test.tsx',
   'components/situation/FilesCard.tsx': 'components/situation/FilesCard.test.tsx',
   'components/situation/ReadDialog.tsx': 'components/situation/FilesCard.test.tsx',

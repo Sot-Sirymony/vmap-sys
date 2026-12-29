@@ -73,6 +73,7 @@ import type {
 } from '../types/vision';
 import { gapCoverMethodLabels, relevanceLabels, strengthKindLabels } from '../utils/enumLabels';
 import { StrengthSuggestion, chainForGapText, checkSuggestsInnerBlocker, strengthSuggestions } from '../utils/strengthSuggestions';
+import { ChangesSummary } from '../components/strengths/ChangesSummary';
 import { CompareDialog } from '../components/strengths/CompareDialog';
 import { GapActionDialog } from '../components/strengths/GapActionDialog';
 import { MAX_TOP_GAPS, TopGaps } from '../components/strengths/TopGaps';
@@ -505,7 +506,6 @@ export function StrengthsPage() {
   }
 
   function changeText(change: StrengthsProfileChange) {
-    if (change.type === 'ADDED') return t('Added: {name}', { name: change.description });
     if (change.type === 'REMOVED') return t('No longer listed: {name}', { name: change.description });
     const parts: string[] = [];
     if (change.relevanceBefore !== change.relevanceAfter && change.relevanceBefore && change.relevanceAfter) {
@@ -601,7 +601,8 @@ export function StrengthsPage() {
                 Boolean(notice) && { key: 'notice', text: notice, onClose: () => setNotice('') },
                 profile.retakeSuggested && {
                   key: 'retake',
-                  text: t('Your last snapshot is 12 weeks old or more. Look at your list again and save a new snapshot.'),
+                  text: t('Your last snapshot is 12 weeks old or more. Compare again to see which gaps are closed.'),
+                  action: <Button variant="text" onClick={() => setComparing(true)}>{t('Compare again')}</Button>,
                 },
               ]} />
               {actionError && <Alert severity="error">{t(actionError)}</Alert>}
@@ -670,15 +671,7 @@ export function StrengthsPage() {
                   <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 700 }}>
                     {t('What changed since your snapshot of {date}', { date: profile.comparedWith })}
                   </Typography>
-                  {profile.changes.length === 0 ? (
-                    <Typography variant="body2" color="text.secondary">{t('Nothing has changed.')}</Typography>
-                  ) : (
-                    <Stack spacing={0.5}>
-                      {profile.changes.map((change, index) => (
-                        <Typography variant="body2" key={`${change.type}-${change.description}-${index}`}>{changeText(change)}</Typography>
-                      ))}
-                    </Stack>
-                  )}
+                  <ChangesSummary profile={profile} textOf={changeText} />
                 </Box>
               )}
 
@@ -744,8 +737,10 @@ export function StrengthsPage() {
       )}
 
       {comparing && profile && profile.dreamId === dreamId && token && (
-        <CompareDialog token={token} profile={profile} onChanged={load} onClose={() => {
+        <CompareDialog token={token} profile={profile} onChanged={load} onClose={(added) => {
           setComparing(false);
+          // V134 (FR-134-33): a snapshot of what was compared, so that 12 weeks later a new comparison is offered and has something to compare with.
+          if (added) void handleSaveSnapshot();
           setSearchParams({ dreamId: String(dreamId) }, { replace: true });
         }} />
       )}

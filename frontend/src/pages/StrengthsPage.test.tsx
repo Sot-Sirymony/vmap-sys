@@ -355,13 +355,19 @@ describe('StrengthsPage (V8.1 Strengths and Gaps, simplified by V79)', () => {
       changes: [
         { type: 'ADDED', kind: 'WEAKNESS', description: 'Patience', relevanceAfter: 'LOW' },
         { type: 'REMOVED', kind: 'STRENGTH', description: 'Cooking' },
+        { type: 'ADDED', kind: 'STRENGTH', description: 'Reading', relevanceAfter: 'HIGH' },
+        { type: 'REMOVED', kind: 'WEAKNESS', description: 'Reading' },
         { type: 'CHANGED', kind: 'WEAKNESS', description: 'Bookkeeping', relevanceBefore: 'HIGH', relevanceAfter: 'HIGH', coverBefore: null, coverAfter: 'ACCEPT' },
         { type: 'CHANGED', kind: 'WEAKNESS', description: 'Taxes', relevanceBefore: 'HIGH', relevanceAfter: 'LOW', coverBefore: 'ACCEPT', coverAfter: null },
       ],
     }));
     renderPage(<StrengthsPage />);
     expect(await screen.findByText('What changed since your snapshot of 2026-08-01')).toBeInTheDocument();
-    expect(screen.getByText('Added: Patience')).toBeInTheDocument();
+    // V134 (FR-134-33): what is new, closed and still open, each under its own name.
+    expect(screen.getByRole('list', { name: 'New gaps' })).toHaveTextContent('Patience');
+    expect(screen.getByRole('list', { name: 'New strengths' })).toHaveTextContent('Reading');
+    expect(screen.getByRole('list', { name: 'Gaps that are closed, or not listed any more' })).toHaveTextContent('Reading');
+    expect(screen.getByRole('list', { name: 'Gaps still open' })).toHaveTextContent(gap.description);
     expect(screen.getByText('No longer listed: Cooking')).toBeInTheDocument();
     expect(screen.getByText('Changed: Bookkeeping (Not covered → Accept it)')).toBeInTheDocument();
     expect(screen.getByText('Changed: Taxes (Matters a lot → Matters little, Accept it → Not covered)')).toBeInTheDocument();
@@ -383,6 +389,7 @@ describe('StrengthsPage (V8.1 Strengths and Gaps, simplified by V79)', () => {
     renderPage(<StrengthsPage />);
 
     expect(await screen.findByText(/Your last snapshot is 12 weeks old or more/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Compare again' })).toBeInTheDocument();
     expect(screen.getByText('My manager said: You rush')).toBeInTheDocument();
     expect(screen.getByText('Someone said: Strong closer')).toBeInTheDocument();
     expect(screen.getByText('Outside view differs')).toBeInTheDocument();

@@ -2,9 +2,12 @@ package com.visionmapping.controller;
 
 import com.visionmapping.dto.request.SituationFieldsRequest;
 import com.visionmapping.dto.request.SituationPartRequest;
+import com.visionmapping.dto.request.SituationShareRequest;
 import com.visionmapping.dto.response.CurrentSituationResponse;
+import com.visionmapping.dto.response.SituationShareResponse;
 import com.visionmapping.entity.enums.SituationPart;
 import com.visionmapping.service.CurrentSituationService;
+import com.visionmapping.service.SituationShareService;
 import com.visionmapping.web.ApiPaths;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -30,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class CurrentSituationController {
 
     private final CurrentSituationService service;
+    private final SituationShareService shares;
 
     @Operation(summary = "Get my current situation")
     @GetMapping
@@ -54,5 +58,18 @@ public class CurrentSituationController {
     @PostMapping("/still-right")
     public ResponseEntity<CurrentSituationResponse> stillRight() {
         return ResponseEntity.ok(service.stillRight());
+    }
+
+    /** FR-134-34: also what the coach would read, so it is seen before it is shared. */
+    @Operation(summary = "See whether my coach can read my situation, and what they would read")
+    @GetMapping("/share")
+    public ResponseEntity<SituationShareResponse> share() {
+        return ResponseEntity.ok(shares.status());
+    }
+
+    @Operation(summary = "Share my situation with my coach, or stop")
+    @PutMapping(value = "/share", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<SituationShareResponse> share(@Valid @RequestBody SituationShareRequest request) {
+        return ResponseEntity.ok(request.shared() ? shares.share() : shares.stop());
     }
 }

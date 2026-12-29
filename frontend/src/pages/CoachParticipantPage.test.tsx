@@ -1,3 +1,4 @@
+import { aCoachSituation } from '../test/situation';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -284,5 +285,25 @@ describe('CoachParticipantPage (V9 FR-17; BR-14, D-6)', () => {
     const plan = screen.getByRole('region', { name: 'Plan' });
     expect(within(plan).getByText('Visit five shops')).toBeInTheDocument();
     expect(within(plan).queryByText('Compare the rents')).not.toBeInTheDocument();
+  });
+
+  it('opens a shared situation only on a press, and says when the sharing stopped (V134 FR-134-34)', async () => {
+    vi.mocked(cohortApi.getCoachParticipant).mockResolvedValue(detail({ situationShared: true }));
+    vi.mocked(cohortApi.getCoachSituation).mockRejectedValueOnce(new Error('Situation not found.')).mockResolvedValueOnce(aCoachSituation());
+    open();
+    const card = within(await screen.findByRole('region', { name: 'Situation today' }));
+    expect(cohortApi.getCoachSituation).not.toHaveBeenCalled();
+    await userEvent.click(card.getByRole('button', { name: 'Open the situation' }));
+    expect(await card.findByText('Situation not found.')).toBeInTheDocument();
+    await userEvent.click(card.getByRole('button', { name: 'Open the situation' }));
+    expect(cohortApi.getCoachSituation).toHaveBeenLastCalledWith('token', 11);
+    expect(await card.findByText(/Clerk, Market/)).toBeInTheDocument();
+    expect(card.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('shows no situation card while it is not shared', async () => {
+    open();
+    expect(await screen.findByRole('heading', { name: 'Sok Chan' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Situation today' })).not.toBeInTheDocument();
   });
 });

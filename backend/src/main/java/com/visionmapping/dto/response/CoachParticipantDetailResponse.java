@@ -26,7 +26,9 @@ public record CoachParticipantDetailResponse(
         // V38 (D-38-9): the participant's active helpers with counts, read-only; no obstacle titles.
         List<HelperResponse> helpers,
         // V111 (FR-111-08): which day it is for the participant; late work is counted from it, not from the coach's day.
-        java.time.LocalDate today) {
+        java.time.LocalDate today,
+        // V134 (FR-134-34): there is a situation to open; what is in it has its own address and its own line in the security log.
+        boolean situationShared) {
 
     /** A dream whose plan was saved from Build my plan, with the latest time. */
     public record GuidePlan(Long dreamId, java.time.Instant finishedAt) {

@@ -367,6 +367,14 @@ the batch of another connection (refused); a read-only connection starts a batch
 | I: amounts in logs | No log line and no error text has an amount; a hidden warning keeps a fingerprint, not its figures |
 | T, E: another person's step or dream | Every endpoint finds the step or dream of the caller first and answers 404 for any other |
 
+## 17. My situation shared with a coach (V134)
+
+| Threat | Answer |
+| --- | --- |
+| I: a coach reads more than the person meant | The preview and the coach's page are the same record, made in one place (`SituationShareService`). It has no field for a file or an amount. When anything is private, examples that a comparison copied are left out too |
+| I: a former or new coach reads it | The share names one coach. Leaving the cohort deletes it, and another coach gets 404 |
+| R: a coach denies having read it | The coach opens it with a press, and that is a line of its own in the security log; so are turning it on and off |
+
 ## Residual risks
 
 | Risk | Why accepted or open | Owner |

@@ -6,6 +6,7 @@ import * as dreamApi from '../api/dreamApi';
 import * as partnerApi from '../api/partnerApi';
 import * as planShareApi from '../api/planShareApi';
 import * as savedReportApi from '../api/savedReportApi';
+import * as situationApi from '../api/situationApi';
 import { PlanShareCard } from '../components/vision-map/PlanShareCard';
 import { expectErrorInDialog } from '../test/dialogErrors';
 import type { Dream, PlanShare, SharedItem } from '../types/vision';
@@ -56,6 +57,19 @@ describe('Shared by me (V108 FR-108-16 to 18, AC-108-10)', () => {
     await userEvent.click(dialog.getByRole('button', { name: 'Stop sharing' }));
     await waitFor(() => expect(revoke).toHaveBeenLastCalledWith('t', 5, 1));
     await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+  });
+
+  it('lists My situation when a coach reads it, and stops it (V134 FR-134-34)', async () => {
+    vi.spyOn(planShareApi, 'listSharedByMe').mockResolvedValue([item({ kind: 'SITUATION', id: 3, recordId: 1, title: 'My situation', sharedFor: 'Lina', expiresAt: null, viewCount: null, lastViewedAt: null })]);
+    const stop = vi.spyOn(situationApi, 'shareSituation').mockResolvedValue({} as never);
+    page();
+    expect(await screen.findByRole('link', { name: 'My situation' })).toHaveAttribute('href', '/my-situation');
+    expect(screen.getByText('Your situation, strengths and gaps · For Lina')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Stop: My situation' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByText('Your coach can no longer read your situation, strengths and gaps.')).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole('button', { name: 'Stop sharing' }));
+    await waitFor(() => expect(stop).toHaveBeenCalledWith('t', false));
   });
 
   it('says when nothing is shared, and lets a failed page be tried again', async () => {

@@ -13,6 +13,7 @@ import type { KnownPerson } from '../components/situation/EntryRows';
 import { FilesCard } from '../components/situation/FilesCard';
 import { OwnFieldsCard } from '../components/situation/OwnFieldsCard';
 import { PartCard } from '../components/situation/PartCard';
+import { ShareWithCoachCard } from '../components/situation/ShareWithCoachCard';
 import { useAuth } from '../context/AuthContext';
 import { useDialogAction } from '../hooks/useDialogAction';
 import { formatDate } from '../i18n/formatDate';
@@ -82,6 +83,7 @@ export function MySituationPage() {
             <PartCard key={part} token={token} part={part} situation={situation} people={people} onSaved={setSituation} />
           ))}
           <OwnFieldsCard token={token} situation={situation} onSaved={setSituation} />
+          <ShareWithCoachCard token={token} />
         </Stack>
       )}
     </PageSection>

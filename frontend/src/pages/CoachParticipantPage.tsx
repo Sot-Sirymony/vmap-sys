@@ -19,6 +19,7 @@ import { HelpersCard } from '../components/coaching/participant/HelpersCard';
 import { JournalsCard } from '../components/coaching/participant/JournalsCard';
 import { PitchCard } from '../components/coaching/participant/PitchCard';
 import { PlanCard } from '../components/coaching/participant/PlanCard';
+import { SituationCard } from '../components/coaching/participant/SituationCard';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { Button } from '../components/common/Button';
 import { Loading } from '../components/common/Loading';
@@ -144,6 +145,7 @@ function Participant({ userId }: Readonly<{ userId: number }>) {
             </CardContent>
           </Card>
           <PlanCard detail={detail} onComment={comment} />
+          {detail.situationShared && <SituationCard token={token} userId={userId} />}
           <CoachNextActionsCard token={token} participantId={userId} onPart={onPart} />
           <WhenAiOn token={token}>
             <ParticipantSummaryCard token={token} userId={userId} aiConsent={detail.summary.aiConsent} />

@@ -11,7 +11,10 @@ public record ComparisonResponse(List<Line> lines) {
         lines = Copies.list(lines);
     }
 
-    /** {@code evidence} is in the person's own words; null, like {@code reason}, when nothing was found. */
-    public record Line(String asks, SituationLevel level, String evidence, String reason) {
+    /**
+     * {@code evidence} is in the person's own words; null, like {@code reason}, when nothing was found. {@code gapId} is a gap on
+     * the list that the situation shows now, so that a repeated comparison can close it (FR-134-33); null for something new.
+     */
+    public record Line(String asks, SituationLevel level, String evidence, String reason, Long gapId) {
     }
 }

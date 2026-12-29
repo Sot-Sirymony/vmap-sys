@@ -2848,6 +2848,23 @@ Press **Compare with my situation** on a dream or on **Strengths & gaps**. The f
 helpers that fit come first, with the reason. Or accept the gap and write why. A gap that holds up a step can be made an obstacle
 on that step.
 
+### Compare again after 12 weeks
+
+Twelve weeks after your last snapshot, Strengths & gaps offers **Compare again**. When My situation now shows something that was a
+gap, it asks if the gap is closed. **What changed** then lists new strengths, closed gaps, and gaps that are still open. After a
+comparison VMS keeps a snapshot by itself.
+
+### Share your situation with your coach
+
+If you have a coach, **Share with my coach** is at the end of My situation. It is off until you turn it on.
+
+1. Press **See what {your coach} will see**. This is exactly what they read: your facts, and your strengths and gaps.
+2. Something should not be there? Tick **Keep private from my coach** on that part and save it.
+3. Press **Share with {your coach}**. They can read it, not change it. **Stop sharing** works at once.
+
+Your coach never sees your files, any amount of money, warnings about money, or a private part. A new coach sees nothing until you
+share it with them.
+
 ### What a dream costs, and early warnings
 
 - On a step, type the **Estimated cost**. Leave it empty when you do not know; type 0 when it is free. **Paid** asks what it really

@@ -1159,6 +1159,8 @@ export type CoachParticipantDetail = {
   helpers?: Helper[] | null;
   // V111 (FR-111-08): which day it is for the participant.
   today?: string;
+  // V134 (FR-134-34): there is a situation to open.
+  situationShared?: boolean;
 };
 
 // V9 (v0.1 FR-11): a participant's saved pitch (module 11) and the coach's rating.
@@ -1190,9 +1192,9 @@ export type PlanShare = {
 
 /** V108 (FR-108-16): one thing the person shares. */
 export type SharedItem = {
-  kind: 'PLAN' | 'REPORT' | 'COACH';
+  kind: 'PLAN' | 'REPORT' | 'COACH' | 'SITUATION';
   id: number;
-  /** The dream or the report. */
+  /** The dream or the report; the person for My situation. */
   recordId: number;
   title: string;
   sharedFor?: string | null;

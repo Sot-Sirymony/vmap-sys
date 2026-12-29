@@ -326,6 +326,21 @@ Custom fields of type money are for information and AI only. The money check use
 | R-8 | Seen as a fifth assessment beside four others | The result lives in Strengths & gaps; no new result page |
 | R-9 | V133 or another open change touches the same helper and obstacle files | Merge `main` before each phase |
 
+## 12a. Record of the Build
+
+All five phases were built in December 2026 (migrations V195 to V199). `docs/UAT_V134.md` has the checks for the product owner.
+Where the build differs from this document:
+
+| Topic | What was built, and why |
+|---|---|
+| Amounts (section 9) | Costs and money are in tables of their own (`step_costs`, `dream_money`), not in new columns of `VisionStep` and `Dream`. A page that shows steps then cannot show an amount by mistake (BR-134-2, R-5) |
+| PDF (FR-134-13) | The present PDF library does not read the words of a PDF reliably, and loses Khmer. The file is kept, and the person pastes the words. Word files are read. A better library needs the product owner's approval |
+| Excel (FR-134-32) | A last column **Paid On** was added beside the costs, so that an exported file can be imported without losing the day |
+| Payment on the day the money is typed (FR-134-26) | A payment recorded before **Left today** was typed is not taken off again, because the person already counted it |
+| Closing a gap (FR-134-33) | A new comparison asks before a gap becomes a strength. An archived gap is listed with the closed ones |
+| Coach's view (FR-134-34) | Outside views and notes on how a gap is covered are left out, because they are often about other people |
+| Key change (NFR-134-01) | A present fault was found and fixed: after a change of the encryption key, some values could not be sealed again |
+
 ## 13. Project Sign Off Sheet
 
 | Name | Role | Signature | Date |

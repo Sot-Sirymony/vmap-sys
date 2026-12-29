@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
@@ -18,16 +18,13 @@ type ComparisonRowProps = {
   busy: boolean;
   onAccept: (request: SelfAssessmentItemRequest) => void;
   onReject: () => void;
+  /** FR-134-33: there when this is a gap on the list that is shown now. */
+  onClosed?: () => void;
 };
 
-/** V134 (FR-134-18): one thing the dream asks for, with where it was found, and the person's choice. */
-export function ComparisonRow({ line, dreamId, busy, onAccept, onReject }: Readonly<ComparisonRowProps>) {
+/** What is asked, and where it was found. */
+function LineBox({ line, children }: Readonly<{ line: ComparisonLine; children: ReactNode }>) {
   const { t } = useI18n();
-  const [editing, setEditing] = useState(false);
-  const kind = line.level === 'HAVE' ? 'STRENGTH' : 'WEAKNESS';
-  const initial = useMemo(() => ({
-    ...EMPTY_STRENGTH_FORM, kind, description: line.asks, evidence: line.evidence ?? '', source: 'CURRENT_SITUATION' as const, level: line.level,
-  } as const), [kind, line]);
   return (
     <Box role="group" aria-label={line.asks} sx={{ borderTop: 1, borderColor: 'divider', pt: 1.5, display: 'grid', gap: 0.5 }}>
       <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -38,6 +35,32 @@ export function ComparisonRow({ line, dreamId, busy, onAccept, onReject }: Reado
         {line.evidence ? t('You wrote: “{words}”', { words: line.evidence }) : t('Not shown in what you wrote.')}
       </Typography>
       {line.reason && <Typography variant="body2">{line.reason}</Typography>}
+      {children}
+    </Box>
+  );
+}
+
+/** V134 (FR-134-18): one thing the dream asks for, with where it was found, and the person's choice. */
+export function ComparisonRow({ line, dreamId, busy, onAccept, onReject, onClosed }: Readonly<ComparisonRowProps>) {
+  const { t } = useI18n();
+  const [editing, setEditing] = useState(false);
+  const kind = line.level === 'HAVE' ? 'STRENGTH' : 'WEAKNESS';
+  const initial = useMemo(() => ({
+    ...EMPTY_STRENGTH_FORM, kind, description: line.asks, evidence: line.evidence ?? '', source: 'CURRENT_SITUATION' as const, level: line.level,
+  } as const), [kind, line]);
+  if (onClosed) {
+    return (
+      <LineBox line={line}>
+        <Typography variant="body2">{t('This is on your list as a gap. Is it closed now?')}</Typography>
+        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+          <Button variant="secondary" disabled={busy} onClick={onClosed}>{t('Yes, it is a strength now')}</Button>
+          <Button variant="text" disabled={busy} onClick={onReject}>{t('No, still a gap')}</Button>
+        </Box>
+      </LineBox>
+    );
+  }
+  return (
+    <LineBox line={line}>
       {editing ? <StrengthItemForm dreamId={dreamId} initial={initial} editing={false} saving={busy} onSubmit={onAccept} onCancel={() => setEditing(false)} /> : (
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           <Button variant="secondary" disabled={busy}
@@ -48,6 +71,6 @@ export function ComparisonRow({ line, dreamId, busy, onAccept, onReject }: Reado
           <Button variant="text" disabled={busy} onClick={onReject}>{t('Reject')}</Button>
         </Box>
       )}
-    </Box>
+    </LineBox>
   );
 }
