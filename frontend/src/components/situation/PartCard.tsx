@@ -1,31 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import { saveSituationPart } from '../../api/situationApi';
 import { useDialogAction } from '../../hooks/useDialogAction';
 import { useI18n } from '../../i18n/I18nContext';
-import type { CurrentSituation, SituationPart, SituationPartRequest, SituationTexts } from '../../types/situation';
+import type { CurrentSituation, SituationPart, SituationPartRequest } from '../../types/situation';
 import { Input } from '../common/Input';
 import { Textarea } from '../common/Textarea';
 import { EntryRows, type KnownPerson } from './EntryRows';
 import { MarkBoxes } from './MarkBoxes';
+import { keepTyped, valuesOf } from './partValues';
 import { SituationCard } from './SituationCard';
 import { PARTS, hasText } from './situationParts';
-
-const TEXTS: Record<SituationPart, (keyof SituationTexts)[]> = {
-  WORK: ['roleTitle', 'organisation', 'roleSince', 'duties'],
-  BACKGROUND: ['background'],
-  SKILLS: [],
-  RESOURCES: ['hoursPerWeek', 'tools', 'limits'],
-};
-
-function valuesOf(part: SituationPart, situation: CurrentSituation): SituationPartRequest {
-  return {
-    ...Object.fromEntries(TEXTS[part].map((key) => [key, situation[key]])),
-    entries: situation.entries.filter((entry) => PARTS[part].kinds.includes(entry.kind)),
-    noAi: situation.noAiParts.includes(part),
-    keepPrivate: situation.privateParts.includes(part),
-  };
-}
 
 type PartCardProps = {
   token: string;
@@ -43,6 +28,16 @@ export function PartCard({ token, part, situation, people, onSaved }: Readonly<P
   const [saved, setSaved] = useState(false);
   const action = useDialogAction();
   const changed = JSON.stringify(values) !== JSON.stringify(start);
+  const latest = useRef({ start, values });
+  latest.current = { start, values };
+
+  // FR-134-14: a fact taken from the resume is saved outside this card. What is typed here stays.
+  useEffect(() => {
+    const now = valuesOf(part, situation);
+    setValues(keepTyped(latest.current.start, latest.current.values, now));
+    setStart(now);
+  }, [part, situation]);
+
   const set = (change: Partial<SituationPartRequest>) => setValues((current) => ({ ...current, ...change }));
 
   async function save() {
@@ -52,6 +47,7 @@ export function PartCard({ token, part, situation, people, onSaved }: Readonly<P
     }, t('This part could not be saved.'));
     if (!done || !answer) return;
     const now = valuesOf(part, answer);
+    latest.current = { start: now, values: now };
     setStart(now);
     setValues(now);
     setSaved(true);

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { listHelpers } from '../api/helperApi';
 import { listPartners } from '../api/partnerApi';
-import { confirmSituation, getCurrentSituation, saveSituationFields, saveSituationPart } from '../api/situationApi';
+import { confirmSituation, getCurrentSituation, listSituationFiles, saveSituationFields, saveSituationPart } from '../api/situationApi';
 import { renderPage } from '../test/render';
 import type { CurrentSituation, SituationEntry } from '../types/situation';
 import { MySituationPage } from './MySituationPage';
@@ -24,6 +24,7 @@ const part = (name: string) => within(screen.getByRole('region', { name }));
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getCurrentSituation).mockResolvedValue(EMPTY);
+  vi.mocked(listSituationFiles).mockResolvedValue([]);
   vi.mocked(listPartners).mockResolvedValue({ content: [{ id: 3, name: 'Dara' }] } as never);
   vi.mocked(listHelpers).mockResolvedValue({ content: [{ id: 4, name: 'English course' }] } as never);
 });

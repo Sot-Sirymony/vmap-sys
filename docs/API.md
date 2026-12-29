@@ -2631,3 +2631,10 @@ What a person has today, one for each person and private to them. Every call ans
 | `PUT /api/current-situation/parts/{part}` | `WORK`, `BACKGROUND`, `SKILLS` or `RESOURCES`. Saves that part as sent: a row in `entries` with an `id` is changed, one without is added, one left out is removed. `noAi` and `keepPrivate` belong to the part. `hoursPerWeek` is the plan's own hours |
 | `PUT /api/current-situation/fields` | `{ "fields": [...] }`, at most 10, in order. `type` is `TEXT`, `NUMBER`, `MONEY` (needs `currency` `USD` or `KHR`), `DATE` or `YES_NO` (`YES` or `NO`); `effect` is `HELPS`, `LIMITS` or `INFO` |
 | `POST /api/current-situation/still-right` | Says that it is still right today |
+| `GET /api/current-situation/files` | The kept files: `kind` (`RESUME`, `COVER_LETTER`), `fileName`, `type`, `sizeBytes`, `latest`, `uploadedAt` |
+| `POST /api/current-situation/files?kind=` | Multipart `file`, `.docx` or `.pdf`, at most 5 MB, 10 an hour. The file before it becomes the earlier version; an older one is deleted. Answers the list |
+| `GET /api/current-situation/files/{id}/content` | The same bytes, as a download |
+| `GET /api/current-situation/files/{id}/text` | `{ text, shortened }` of a Word file without contact details. A PDF answers 400: paste its text |
+| `POST /api/current-situation/files/pasted-text` | `{ text }` cleaned in the same way. Nothing is stored |
+| `DELETE /api/current-situation/files/{id}` | Deletes it for good |
+| `POST /api/ai/current-situation/read?language=` | `{ kind, text }` → `{ facts: [{ kind, title, organisation, details, startDate, endDate, evidence }] }`. Counts as an AI request. Nothing is saved |

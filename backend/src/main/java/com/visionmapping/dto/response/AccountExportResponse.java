@@ -61,7 +61,9 @@ public record AccountExportResponse(
         // V92 (FR-92-26): the behaviour check: consent history, states, dates and the profile numbers.
         BehaviourExport behaviourCheck,
         // V134 (NFR-134-07): what the person has today.
-        CurrentSituationResponse currentSituation
+        CurrentSituationResponse currentSituation,
+        // V134 (NFR-134-07): the kept resume and cover letter, with their content.
+        List<SituationFileResponse> situationFiles
 ) {
 
     /** V21 (TF-FR-41). */
@@ -106,6 +108,7 @@ public record AccountExportResponse(
         selfAssessmentItems = Copies.list(selfAssessmentItems);
         selfAssessmentSnapshots = Copies.list(selfAssessmentSnapshots);
         linkedAccounts = Copies.list(linkedAccounts);
+        situationFiles = Copies.list(situationFiles);
         innerBlockers = Copies.list(innerBlockers);
         innerBlockerCheckins = Copies.list(innerBlockerCheckins);
         helpers = Copies.list(helpers);

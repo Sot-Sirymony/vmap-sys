@@ -72,7 +72,8 @@ class AiPlanFlowTests {
 
     @Test
     void visionAreaSuggestionsKnowExistingAreasAndNothingIsSaved() throws Exception {
-        String user = consented(email("areas"));
+        String address = email("areas");
+        String user = consented(address);
         dream(user);
         List<AiDrafts.AreaDraft> drafts = new java.util.ArrayList<>();
         for (int index = 1; index <= 7; index++) {
@@ -92,7 +93,8 @@ class AiPlanFlowTests {
         ArgumentCaptor<String> system = ArgumentCaptor.forClass(String.class);
         verify(claudeClient).structured(anyString(), anyString(), system.capture(), anyString(), eq(AiDrafts.AreaDrafts.class));
         assertThat(system.getValue()).contains("Home").contains("Own a home");
-        assertThat(jdbcTemplate.queryForObject("select count(*) from vision_areas where name = 'Area 1'", Integer.class)).isZero();
+        assertThat(jdbcTemplate.queryForObject("select count(*) from vision_areas a join app_users u on u.id = a.user_id"
+                + " where a.name = 'Area 1' and u.email = ?", Integer.class, address)).isZero();
         assertThat(jdbcTemplate.queryForObject("select feature from ai_usage_logs order by id desc limit 1", String.class))
                 .isEqualTo("AREA_BUILDER");
     }

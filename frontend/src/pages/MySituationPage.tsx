@@ -10,6 +10,7 @@ import { ErrorMessage } from '../components/common/ErrorMessage';
 import { FormError } from '../components/common/FormError';
 import { Loading } from '../components/common/Loading';
 import type { KnownPerson } from '../components/situation/EntryRows';
+import { FilesCard } from '../components/situation/FilesCard';
 import { OwnFieldsCard } from '../components/situation/OwnFieldsCard';
 import { PartCard } from '../components/situation/PartCard';
 import { useAuth } from '../context/AuthContext';
@@ -76,6 +77,7 @@ export function MySituationPage() {
           {!situation.checkDue && situation.checkedAt && (
             <Typography variant="body2" color="text.secondary">{t('Last checked on {date}', { date: formatDate(new Date(situation.checkedAt)) })}</Typography>
           )}
+          <FilesCard token={token} situation={situation} onSaved={setSituation} />
           {ORDER.map((part) => (
             <PartCard key={part} token={token} part={part} situation={situation} people={people} onSaved={setSituation} />
           ))}

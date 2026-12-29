@@ -344,6 +344,21 @@ approves → rows wait in `plan_batch_items` → a worker saves each as that per
 **Abuse cases tested.** Another person opens, approves, stops, retries, undoes or follows a batch (404); a connection reads
 the batch of another connection (refused); a read-only connection starts a batch (refused).
 
+## 15. Resume and cover letter (V134)
+
+**Data flow.** The signed-in person uploads a Word or PDF file, or pastes a text → checked → sealed in
+`situation_file_contents`. **Read it for me** → the text without contact details is shown → the person shortens it and sends it
+→ Claude proposes facts → each is saved only when the person presses **Use this**.
+
+| Threat | Control |
+| --- | --- |
+| T: a harmful or disguised file | The content must match the name; macros, passwords and damaged files are refused; the file is never opened in the browser, only downloaded |
+| D: a zip bomb or an endless document | 5 MB, limits on the unpacked size and the pages, a time limit on reading, 10 uploads an hour |
+| I: another person, a coach or an admin reads the file | Every path checks the owner (404 for anyone else); no coach, share, report or connector path reads the tables |
+| I: the database is copied | The bytes are sealed with a key that is not in the database; the file name is not sealed |
+| I: contact details reach the AI service | Emails, phone numbers and web addresses are taken out, the person sees and can shorten the exact text, and AI consent is needed. Names and street addresses cannot be found reliably, so the page asks the person to remove them |
+| T: text in the resume that instructs the AI | The text is data in the request; the answer is only a list of facts; a fact whose words are not in the text is dropped; nothing is saved without a press |
+
 ## Residual risks
 
 | Risk | Why accepted or open | Owner |

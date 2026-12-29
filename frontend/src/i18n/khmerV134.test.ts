@@ -8,7 +8,8 @@ import { km } from './km';
 const CHANGED = [
   'pages/MySituationPage.tsx', 'pages/BuildMyPlanPage.tsx', 'components/situation/situationParts.ts', 'components/situation/EntryRows.tsx',
   'components/situation/SituationCard.tsx', 'components/situation/PartCard.tsx', 'components/situation/MarkBoxes.tsx',
-  'components/situation/OwnFieldsCard.tsx',
+  'components/situation/OwnFieldsCard.tsx', 'components/situation/FilesCard.tsx', 'components/situation/ReadDialog.tsx',
+  'components/situation/FactRow.tsx',
 ];
 
 describe('V134 Khmer entries', () => {
