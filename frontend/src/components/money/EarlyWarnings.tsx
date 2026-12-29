@@ -78,7 +78,7 @@ export function EarlyWarnings({ token, dreamId, version = 0, changedWith, onPlan
                     {way.to ? <Link component={RouterLink} to={way.to} variant="body2" className="touch-link">{way.label}</Link>
                       : <Button variant="secondary" onClick={() => setShortage(warning)}>{way.label}</Button>}
                     <Button variant="text" disabled={action.running} onClick={() => void hide(warning, !warning.hidden)}
-                      aria-label={warning.hidden ? t('Show again: {title}', { title }) : t('Hide: {title}', { title })}>
+                      aria-label={warning.hidden ? t('Show again: {title}', { title }) : t('Hide until it changes: {title}', { title })}>
                       {warning.hidden ? t('Show again') : t('Hide until it changes')}
                     </Button>
                   </Box>

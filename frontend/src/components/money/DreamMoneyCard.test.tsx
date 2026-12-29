@@ -107,7 +107,7 @@ describe('V134: early warnings (FR-134-29, FR-134-31)', () => {
     vi.mocked(listEarlyWarnings).mockResolvedValueOnce([warning]).mockResolvedValue([{ ...warning, hidden: true }]);
     show();
     const title = 'Money runs short in Feb 2027: short by $100';
-    await userEvent.click(await screen.findByRole('button', { name: `Hide: ${title}` }));
+    await userEvent.click(await screen.findByRole('button', { name: `Hide until it changes: ${title}` }));
     expect(hideEarlyWarning).toHaveBeenCalledWith('token', 2, warning, true);
     await waitFor(() => expect(screen.queryByText(title)).not.toBeInTheDocument());
     await userEvent.click(screen.getByRole('button', { name: 'Show hidden warnings (1)' }));
