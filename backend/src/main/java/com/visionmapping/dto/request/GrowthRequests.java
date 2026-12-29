@@ -53,6 +53,15 @@ public final class GrowthRequests {
             Integer verseNumber) {
     }
 
+    /** V136 (FR-136-10): Keep. source says which originals the translation was made from. */
+    public record VerseTranslationRequest(
+            @Size(max = 4000) String verseText,
+            @Size(max = 4000) String ownWords,
+            @Size(max = 4000) String whyMatters,
+            boolean edited,
+            @NotBlank @Pattern(regexp = "^[0-9a-f]{64}$") String source) {
+    }
+
     /** GS-FR-15: scores for one of today's top 3. */
     public record FocusScoreRequest(
             @NotNull @Pattern(regexp = "^(STEP|TASK)$") String kind,

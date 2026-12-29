@@ -1819,7 +1819,7 @@ export type AiFocus = {
 // V15 (AH-FR-01): the pages that have the page assistant.
 export type AssistantPage = 'MODULES' | 'MODULE' | 'ASSESSMENT' | 'OBSTACLES' | 'COMMUNICATION' | 'WORK_STYLE' | 'STREAMLINE';
 /** V40: every key an admin can switch AI off for: the page assistant's pages and the Get help assistant. */
-export type SwitchablePage = AssistantPage | 'GET_HELP';
+export type SwitchablePage = AssistantPage | 'GET_HELP' | 'VERSES';
 
 export type PageAssistantRequest = {
   page: AssistantPage;

@@ -1874,6 +1874,10 @@ record; it stays in the account export.
 | GET | `/api/v1/verses?q=&visionAreaId=` | | Verse Library, newest first |
 | POST | `/api/v1/verses` | `VerseRequest`: `reference`, `ownWords`, `visionAreaId`, `whyMatters`, `ofTheDay`, `verseDate` | Saves a verse. One verse of the day per date (BR-03): when the day already has one, the new verse goes to the library only |
 | PUT / DELETE | `/api/v1/verses/{id}` | as POST | Change / archive |
+| GET | `/api/v1/verses/proverbs/{chapter}` | | V136: the verses of a chapter (1–31), to pick one |
+| POST | `/api/v1/ai/verses/{id}/khmer?language=` | `{ action (TRANSLATE, SIMPLER, FORMAL, ANOTHER, EXPLAIN), verseText, ownWords, whyMatters, word }` | V136: a Khmer draft or the explanation of a word, or `crisisReply`. Saves nothing. Needs AI consent; counts against the daily limit; page switch `VERSES` |
+| PUT | `/api/v1/verses/{id}/translation` | `{ verseText, ownWords, whyMatters, edited, source }` | V136: keeps the Khmer beside the originals. `source` comes from the draft or the verse |
+| DELETE | `/api/v1/verses/{id}/translation` | | V136: removes the Khmer only |
 
 ### Assessments and chain plans
 

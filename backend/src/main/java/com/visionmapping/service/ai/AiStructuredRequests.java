@@ -54,6 +54,14 @@ public class AiStructuredRequests {
     public record Tracked<T>(T value, AiUsageLog usage) {
     }
 
+    /**
+     * V136 (FR-136-03): the same request with the feature's own instructions and no name or coaching guidelines, for
+     * work that must send nothing but its records.
+     */
+    public <T> T askPlain(String system, AppUser user, String apiKey, String feature, String records, String task, Class<T> type) {
+        return askWith(system, user, apiKey, feature, records, task, type).value();
+    }
+
     /** Phase 8: the same request with the coach co-pilot's guidelines; user is the coach. */
     public <T> T askForCoach(AppUser coach, String apiKey, String feature, String language, String records, String task, Class<T> type) {
         return askWith(CoachingGuidelines.coPilot(language, firstName(coach.getFullName()), aiSettingsService.current().getCoachingGuidelines()),

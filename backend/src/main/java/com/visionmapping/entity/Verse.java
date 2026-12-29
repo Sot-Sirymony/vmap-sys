@@ -65,4 +65,8 @@ public class Verse extends BaseAuditableEntity {
 
     @Column(name = "verse_number")
     private Integer verseNumber;
+
+    /** V136: the kept Khmer translation; null when there is none. */
+    @jakarta.persistence.Embedded
+    private VerseKhmer khmer;
 }

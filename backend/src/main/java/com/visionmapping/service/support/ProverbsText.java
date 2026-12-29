@@ -30,6 +30,14 @@ public class ProverbsText {
         return all().getOrDefault(chapter, Map.of()).get(verse);
     }
 
+    /** V136 (FR-136-17): the chapter's verses in order; refused when Proverbs has no such chapter. */
+    public java.util.List<com.visionmapping.dto.response.GrowthResponses.ProverbLine> lines(int chapter) {
+        requireVerse(chapter, 1);
+        return all().get(chapter).entrySet().stream().sorted(Map.Entry.comparingByKey())
+                .map(entry -> new com.visionmapping.dto.response.GrowthResponses.ProverbLine(entry.getKey(), entry.getValue()))
+                .toList();
+    }
+
     /** BR-67-2: both numbers must point at a verse that exists, with a sentence that says how to fix it. */
     public void requireVerse(int chapter, int verse) {
         if (chapter < 1 || chapter > CHAPTERS) {
