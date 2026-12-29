@@ -15,7 +15,8 @@
 > **Checked against** `main` at `f6ed10b`, by reading the code. The app was not run, no AI request was sent, no file was
 > read as a test, and no user was asked.
 >
-> **Document ID:** BRD_VMS_v134 · **Status:** Draft for review; D-134-1 to D-134-8 to answer; nothing built ·
+> **Document ID:** BRD_VMS_v134 · **Status:** D-134-1 to D-134-8 answered by the product owner on
+> 29 Dec 2026: option A of each; nothing built ·
 > **Date:** 29 Dec 2026
 
 ---
@@ -118,14 +119,16 @@ a chance of success; reading the situation through the Claude connector.
 - V133 changes how helpers are matched. If it is merged first, V134 uses its rule and adds no second one.
 - New-code coverage at least 80%.
 
-### 5.3 Decisions to confirm
+### 5.3 Decisions
 
-| ID | Question | Choices | Recommended |
+**Answered by the product owner on 29 Dec 2026: option A of each**, as recommended.
+
+| ID | Question | Choices | Decided |
 |---|---|---|---|
 | D-134-1 | Which dreams can be compared by AI? | **A.** Dreams about work or study: the person answers "Is this dream about work or study?" once. **B.** Every dream | **A.** A resume says little about health or family. VMS has no "career" mark today, because area names are free text |
 | D-134-2 | Compare with a job description too? | **A.** Optional pasted text. **B.** The dream only | **A.** Much sharper gaps |
 | D-134-3 | May a coach see the situation? | **A.** Only after the person shares it, and never files, amounts or private fields. **B.** Never | **A** |
-| D-134-4 | Do coaches see the assessed strengths and gaps? They are private today (BR-64) | **A.** Only with the sharing of D-134-3. **B.** They stay private | **A.** This is a new exception to BR-64, so it needs a clear yes |
+| D-134-4 | Do coaches see the assessed strengths and gaps? They are private today (BR-64) | **A.** Only with the sharing of D-134-3. **B.** They stay private | **A.** This is a new exception to BR-64, approved by the product owner |
 | D-134-5 | Currency | **A.** One for each dream, USD or KHR. **B.** Both in one dream, with a rate | **A.** No rate to keep up to date |
 | D-134-6 | Where are files kept? | **A.** Encrypted in PostgreSQL. **B.** Separate file storage | **A** for now. No new service; the limits keep it small. Change to B if the database grows too much |
 | D-134-7 | How many versions of a file? | **A.** The present one and one before it. **B.** The present one only | **A** |
@@ -133,7 +136,7 @@ a chance of success; reading the situation through the Claude connector.
 
 ## 6. Functional Requirements
 
-Written for the recommended choice of each decision.
+Written for the decisions in 5.3.
 
 ### 6.1 WP1 My current situation (phase 1)
 
