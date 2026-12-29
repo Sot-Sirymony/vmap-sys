@@ -35,14 +35,14 @@ describe('every destination (V37 D-37-6, BR-37-1)', () => {
     const groups = navGroupsFor(user('USER'));
     const labels = (id: string) => groups.find((group) => group.id === id)?.items.map((item) => item.label);
     expect(labels('home')).toEqual(['Today', 'Tasks', 'Dashboard']);
-    expect(labels('plan')).toEqual(['Vision Areas', 'Dreams', 'Goals', 'Steps', 'Vision Map', 'Build my plan', 'Plan checklist']);
+    expect(labels('plan')).toEqual(['My situation', 'Vision Areas', 'Dreams', 'Goals', 'Steps', 'Vision Map', 'Build my plan', 'Plan checklist']);
     // V80 (D-80-5, AC-80-07): three links.
     expect(labels('unstuck')).toEqual(['Obstacles', 'Who can help', 'Requests']);
     expect(labels('back')).toEqual(['Weekly Review', 'Monthly Review', 'Streamline', 'Insights', 'Journal']);
     expect(labels('wisdom')).toEqual(['Daily Log', 'Verse Library', 'Character Log', 'Relationship Log']);
     expect(labels('achiever')).toEqual(['Profile Assessment', 'Session Path', 'Strengths & gaps', 'Setbacks & Attempts', 'Work Style']);
     expect(labels('conversion')).toEqual(['Chain Assessment', 'Chain Plans', 'Criticism Log', 'Passion Check']);
-    expect(groups.flatMap((group) => group.items)).toHaveLength(31);
+    expect(groups.flatMap((group) => group.items)).toHaveLength(32);
     expect(groupIdFor('/helpers', groups)).toBe('unstuck');
     expect(groupIdFor('/partners/7', groups)).toBe('unstuck');
   });

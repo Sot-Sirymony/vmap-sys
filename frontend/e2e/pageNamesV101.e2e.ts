@@ -3,7 +3,7 @@ import { api, createSeedAccount, deleteSeedAccount, settle, signIn, type Seed } 
 
 /** V101 (BRD 101, WP1): a name for every page, the skip link, and the focus after a change of page. */
 const PAGES: ((seed: Seed) => string)[] = [
-  () => '/', () => '/today', () => '/journal', () => '/assessment', () => '/strengths', () => '/modules', () => '/plan',
+  () => '/', () => '/today', () => '/journal', () => '/assessment', () => '/strengths', () => '/my-situation', () => '/modules', () => '/plan',
   () => '/vision-areas', () => '/dreams', (seed) => `/dreams/${seed.dreamId}`, () => '/vision-map', () => '/vision-map/timeline',
   () => '/vision-map/report', () => '/goals', (seed) => `/goals/${seed.goalId}`, () => '/steps', () => '/steps/undated',
   () => '/tasks', () => '/obstacles', () => '/partners', () => '/helpers', (seed) => `/partners/${seed.partnerId}`,
@@ -28,7 +28,7 @@ const focused = (page: Page) => page.evaluate(() => {
   return { tag: active?.tagName ?? '', text: active?.textContent ?? '', inMain: Boolean(active?.closest('main')) };
 });
 
-test('each of the 32 pages has its own name, and no private one (AC-101-01, AC-101-03)', async ({ page }) => {
+test('each of the 33 pages has its own name, and no private one (AC-101-01, AC-101-03)', async ({ page }) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1280, height: 800 });
   await signIn(page, seed.email);
@@ -39,7 +39,7 @@ test('each of the 32 pages has its own name, and no private one (AC-101-01, AC-1
     names.push(await page.title());
   }
   expect(names.filter((name, index) => names.indexOf(name) !== index)).toEqual([]);
-  expect(names).toHaveLength(32);
+  expect(names).toHaveLength(33);
   for (const name of names) expect(name).toMatch(/Vision Map$/);
   expect(names).toContain('Own a home | Vision Map');
   expect(names).toContain('Save a deposit | Vision Map');

@@ -20,6 +20,7 @@ export const PAGE_WORDS: Record<string, SearchWords> = {
   '/today': { km: 'ថ្ងៃនេះ', en: 'my day, daily plan, habits, to do today', kh: 'ផែនការប្រចាំថ្ងៃ, ទម្លាប់' },
   '/tasks': { km: 'កិច្ចការ', en: 'to do, todo, board, kanban, this week, archive', kh: 'ការងារត្រូវធ្វើ, ក្តារ, បណ្ណសារ' },
   '/': { km: 'ផ្ទាំងគ្រប់គ្រង', en: 'home, overview, progress, statistics', kh: 'ទំព័រដើម, វឌ្ឍនភាព, ស្ថិតិ' },
+  '/my-situation': { km: 'ស្ថានភាពរបស់ខ្ញុំ', en: 'resume, cv, background, current role, skills, about me', kh: 'ប្រវត្តិរូបសង្ខេប, ប្រវត្តិ, តួនាទីបច្ចុប្បន្ន, ជំនាញ' },
   '/vision-areas': { km: 'ផ្នែកចក្ខុវិស័យ', en: 'life areas, categories', kh: 'ផ្នែកជីវិត, ប្រភេទ' },
   '/dreams': { km: 'ក្តីស្រមៃ', en: 'wishes, vision, archive', kh: 'បំណងប្រាថ្នា, បណ្ណសារ' },
   '/goals': { km: 'គោលដៅ', en: 'targets, objectives, archive', kh: 'គោលបំណង, បណ្ណសារ' },

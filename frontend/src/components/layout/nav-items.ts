@@ -4,7 +4,7 @@ import { Bug, ChartGantt, FileBarChart, FileSpreadsheet, KeyRound, LockKeyhole, 
 import { tr } from '../../i18n/translate';
 import {
   BuildPlanIcon, ChainAssessmentIcon, ChainPlansIcon, CharacterIcon, ChecklistIcon, CoachIcon, CriticismIcon, DailyLogIcon,
-  DashboardIcon, DreamsIcon, GoalsIcon, HelpersIcon, InsightsIcon, JournalIcon, MonthlyReviewIcon, MyPlanIcon, ObstaclesIcon,
+  DashboardIcon, DreamsIcon, GoalsIcon, HelpersIcon, InsightsIcon, JournalIcon, MonthlyReviewIcon, MyPlanIcon, MySituationIcon, ObstaclesIcon,
   PartnersIcon, PassionIcon, ProfileIcon, RelationshipIcon, RequestsIcon, SessionPathIcon, SetbacksIcon, StepsIcon,
   StreamlineIcon, StrengthsIcon, TasksIcon, TodayIcon, VersesIcon, VisionAreasIcon, VisionMapIcon, WeeklyReviewIcon,
   WorkStyleIcon,
@@ -102,6 +102,8 @@ export const navGroups: NavGroup[] = [
     label: tr('My plan'),
     icon: MyPlanIcon,
     items: [
+      // V134 (D-134-8): what a person has today comes before the plan.
+      { to: '/my-situation', label: tr('My situation'), icon: MySituationIcon },
       { to: '/vision-areas', label: tr('Vision Areas'), icon: VisionAreasIcon },
       { to: '/dreams', label: tr('Dreams'), icon: DreamsIcon },
       { to: '/goals', label: tr('Goals'), icon: GoalsIcon },

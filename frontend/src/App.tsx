@@ -32,6 +32,7 @@ const DashboardPage = lazyPart(() => import('./pages/DashboardPage').then((m) =>
 const RecordDetailPage = lazyPart(() => import('./pages/RecordDetailPage').then((m) => ({ default: m.RecordDetailPage })));
 const TodayPage = lazyPart(() => import('./pages/TodayPage').then((m) => ({ default: m.TodayPage })));
 const JournalPage = lazyPart(() => import('./pages/JournalPage').then((m) => ({ default: m.JournalPage })));
+const MySituationPage = lazyPart(() => import('./pages/MySituationPage').then((m) => ({ default: m.MySituationPage })));
 const StrengthsPage = lazyPart(() => import('./pages/StrengthsPage').then((m) => ({ default: m.StrengthsPage })));
 const AssessmentPage = lazyPart(() => import('./pages/AssessmentPage').then((m) => ({ default: m.AssessmentPage })));
 const ModulesPage = lazyPart(() => import('./pages/ModulesPage').then((m) => ({ default: m.ModulesPage })));
@@ -198,6 +199,7 @@ export function App() {
             <Route path="/build-my-plan" element={<BuildMyPlanPage />} />
             <Route path="/journal" element={<JournalPage />} />
             <Route path="/assessment" element={<AssessmentPage />} />
+            <Route path="/my-situation" element={<MySituationPage />} />
             <Route path="/strengths" element={<StrengthsPage />} />
             <Route path="/modules" element={<ModulesPage />} />
             <Route path="/modules/:moduleNumber" element={<ModuleDetailPage />} />

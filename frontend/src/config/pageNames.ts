@@ -57,6 +57,7 @@ const NAMES = {
   '/tasks': 'Tasks',
   '/tasks/:recordId': 'Task',
   '/vision-areas': 'Vision Areas',
+  '/my-situation': 'My situation',
   '/dreams': 'Dreams',
   '/dreams/:dreamId': 'Dream',
   '/dreams/:dreamId/build': 'Plan builder',

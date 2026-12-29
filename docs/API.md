@@ -2619,3 +2619,14 @@ number. Numbers belong to one person and are forgotten after 24 hours.
 `POST /api/page-timings` — signed in. Body: `{"page":"today","contentMs":3200,"loadMs":4100}`, where `page` is one of
 `today`, `dashboard`, `vision-map`, `tasks`, `goals`, `obstacles`, `partners` and the times are 0 to 600000. Answers
 `204`. The times are written to the server log only; nothing is saved.
+
+## Current situation (V134)
+
+What a person has today, one for each person and private to them. Every call answers the whole situation.
+
+| Call | What it does |
+|---|---|
+| `GET /api/current-situation` | `started` is false when nothing was saved. `checkDue` is true 30 days after `checkedAt` |
+| `PUT /api/current-situation/parts/{part}` | `WORK`, `BACKGROUND`, `SKILLS` or `RESOURCES`. Saves that part as sent: a row in `entries` with an `id` is changed, one without is added, one left out is removed. `noAi` and `keepPrivate` belong to the part. `hoursPerWeek` is the plan's own hours |
+| `PUT /api/current-situation/fields` | `{ "fields": [...] }`, at most 10, in order. `type` is `TEXT`, `NUMBER`, `MONEY` (needs `currency` `USD` or `KHR`), `DATE` or `YES_NO` (`YES` or `NO`); `effect` is `HELPS`, `LIMITS` or `INFO` |
+| `POST /api/current-situation/still-right` | Says that it is still right today |
