@@ -8,7 +8,7 @@ import { FormError } from '../common/FormError';
 import { useKeptText } from './useKeptText';
 
 /**
- * V135 (FR-135-08), V138 (FR-138-02): a note on a task, or a comment on a goal or step, kept in its activity. What is
+ * V135 (FR-135-08), V138 (FR-138-02): a note on a task, or a comment on a dream, goal or step. What is
  * typed stays when the person goes on.
  */
 export function RecordNote({ comment = false, onPost }: Readonly<{ comment?: boolean; onPost: (note: string) => Promise<void> }>) {

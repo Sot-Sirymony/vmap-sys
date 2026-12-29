@@ -284,7 +284,8 @@
   overflow-y: auto;
 }
 
-.record-detail .record-activity-item {
+.record-detail .record-activity-item,
+.record-form-comments .record-activity-item {
   font-size: var(--font-meta);
 }
 
@@ -308,11 +309,13 @@
   font-size: var(--font-caption);
 }
 
-.record-detail .record-activity-time {
+.record-detail .record-activity-time,
+.record-form-comments .record-activity-time {
   margin-inline-start: auto;
 }
 
-.record-detail .record-comment-remove {
+.record-detail .record-comment-remove,
+.record-form-comments .record-comment-remove {
   flex: none;
   align-self: flex-start;
   margin-block: -4px;
@@ -591,7 +594,25 @@
   font-weight: 600;
 }
 
+.record-form-comments {
+  padding: 20px 30px 28px;
+  border-top: 1px solid var(--border);
+}
+
+.record-form-comments h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--font-body-sm);
+  font-weight: 700;
+}
+
 @container record-form (max-width: 799.95px) {
+  .record-form-comments {
+    padding: 16px;
+  }
+
   .record-form {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -737,7 +758,8 @@
     min-height: 44px;
   }
 
-  .record-detail .record-comment-remove {
+  .record-detail .record-comment-remove,
+  .record-form-comments .record-comment-remove {
     min-width: 44px;
     min-height: 44px;
     margin-block: -10px;

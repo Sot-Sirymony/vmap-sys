@@ -2902,5 +2902,6 @@ The count uses the start date of a step, or its target date when it has no start
 - **Notes:** on a task, write one under **Activity** and press **Add note**.
 - **Comments (V138):** on a goal or step, write one under **Activity** and press **Add comment**. Only you see your comments;
   your coach does not. The **×** beside a comment removes it, and **Undo** brings it back.
+  On a dream (V139), **Comments** stands under its fields; a comment there is saved at once, without **Save changes**.
 - **More actions (…)** has **Read-only view**, **Open as a page**, **Copy details** and **Export as JSON**. **Expand** makes the
   window as wide as the screen.

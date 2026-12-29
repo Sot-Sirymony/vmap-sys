@@ -26,23 +26,23 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** V138: a person's own comments on their goals and steps. */
+/** V138: a person's own comments on their dreams, goals and steps. */
 @RestController
 @RequestMapping(value = ApiPaths.V1 + "/plan-comments", produces = MediaType.APPLICATION_JSON_VALUE)
 @Validated
 @RequiredArgsConstructor
-@Tag(name = "Plan comments", description = "A person's own comments on their goals and steps")
+@Tag(name = "Plan comments", description = "A person's own comments on their dreams, goals and steps")
 public class PlanCommentController {
 
     private final PlanCommentService service;
 
-    @Operation(summary = "List the comments on one goal or step, newest first")
+    @Operation(summary = "List the comments on one dream, goal or step, newest first")
     @GetMapping
     public ResponseEntity<List<PlanCommentResponse>> list(@RequestParam PlanCommentPlace place, @RequestParam @Positive Long recordId) {
         return ResponseEntity.ok(service.of(place, recordId));
     }
 
-    @Operation(summary = "Add a comment to a goal or step")
+    @Operation(summary = "Add a comment to a dream, goal or step")
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @SavedOnce(SavedKind.PLAN_COMMENT)
     public ResponseEntity<PlanCommentResponse> create(@Valid @RequestBody PlanCommentRequest request) {

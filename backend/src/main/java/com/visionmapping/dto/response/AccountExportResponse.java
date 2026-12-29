@@ -67,7 +67,7 @@ public record AccountExportResponse(
         // V134 (NFR-134-07): what steps cost, and the money for each dream.
         List<StepCostResponse> stepCosts,
         List<DreamMoney> dreamMoney,
-        // V138 (FR-138-05): the person's own comments on goals and steps.
+        // V138 (FR-138-05): the person's own comments on dreams, goals and steps.
         List<PlanCommentResponse> planComments
 ) {
 

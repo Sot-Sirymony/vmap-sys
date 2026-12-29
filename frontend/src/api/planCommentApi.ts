@@ -1,10 +1,10 @@
 import { apiClient } from './apiClient';
 import { createOnce } from './createOnce';
 
-export type PlanCommentPlace = 'GOAL' | 'STEP';
+export type PlanCommentPlace = 'DREAM' | 'GOAL' | 'STEP';
 export type PlanComment = { id: number; place: PlanCommentPlace; recordId: number; body: string; archived: boolean; createdAt: string };
 
-/** V138: the person's own comments on one goal or step, newest first. */
+/** V138: the person's own comments on one dream, goal or step, newest first. */
 export function listPlanComments(token: string, place: PlanCommentPlace, recordId: number) {
   return apiClient<PlanComment[]>(`/plan-comments?place=${place}&recordId=${recordId}`, { token });
 }

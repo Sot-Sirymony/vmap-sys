@@ -47,6 +47,8 @@ type CrudModalFormProps = {
   onCancelCreate?: () => void;
   /** V135 (FR-135-15): edits in the two-column window of a record; the children are its columns. */
   record?: RecordFrame;
+  /** V139 (FR-139-02): stands under the fields of a record that is edited, outside the form, as it saves by itself. */
+  below?: ReactNode;
   children: ReactNode;
 };
 
@@ -82,6 +84,7 @@ export function CrudModalForm({
   draft,
   onCancelCreate,
   record,
+  below,
   children,
 }: CrudModalFormProps) {
   const [creatingInternal, setCreatingInternal] = useState(false);
@@ -201,6 +204,7 @@ export function CrudModalForm({
             {draftBar}
             {children}
           </form>
+          {below}
         </Modal>
       </FormErrorScope>
     );

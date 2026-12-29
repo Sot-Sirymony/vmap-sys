@@ -130,3 +130,23 @@ test('a comment on a step stays after a reload, and Undo brings a removed one ba
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(comment).toBeVisible();
 });
+
+test('a comment on a dream is saved at once, and stays after a reload (AC-139-01, AC-139-02)', async ({ page }) => {
+  await signIn(page, seed.email);
+  await page.goto(`/dreams/${seed.dreamId}?edit=dream-${seed.dreamId}`);
+  const comments = page.getByRole('dialog').getByRole('region', { name: 'Comments' });
+  await comments.getByRole('textbox', { name: 'New comment' }).fill('Start with the deposit');
+  await comments.getByRole('button', { name: 'Add comment' }).click();
+  const comment = comments.locator('.record-activity-note', { hasText: 'Start with the deposit' });
+  await expect(comment).toBeVisible();
+  await page.goto(`/dreams/${seed.dreamId}?edit=dream-${seed.dreamId}`);
+  await expect(comment).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 780 });
+  await settle(page);
+  await expectNoSidewaysScroll(page);
+  await expectNoAccessibilityViolations(page);
+  await comments.getByRole('button', { name: 'Remove comment' }).click();
+  await expect(comment).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(comment).toBeVisible();
+});

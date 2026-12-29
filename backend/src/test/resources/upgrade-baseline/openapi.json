@@ -36,6 +36,9 @@
     "name" : "Archive",
     "description" : "Records archived and restored together"
   }, {
+    "name" : "Plan comments",
+    "description" : "A person's own comments on their dreams, goals and steps"
+  }, {
     "name" : "Claude connector settings",
     "description" : "Turn the Claude connector on or off, and manage the pilot"
   }, {
@@ -356,9 +359,6 @@
   }, {
     "name" : "AI current situation",
     "description" : "AI help with what I have today"
-  }, {
-    "name" : "Plan comments",
-    "description" : "A person's own comments on their goals and steps"
   }, {
     "name" : "Tasks",
     "description" : "Tasks under a step"
@@ -21458,7 +21458,7 @@
     "/api/v1/plan-comments" : {
       "get" : {
         "tags" : [ "Plan comments" ],
-        "summary" : "List the comments on one goal or step, newest first",
+        "summary" : "List the comments on one dream, goal or step, newest first",
         "operationId" : "list_12",
         "parameters" : [ {
           "name" : "place",
@@ -21466,7 +21466,7 @@
           "required" : true,
           "schema" : {
             "type" : "string",
-            "enum" : [ "GOAL", "STEP" ]
+            "enum" : [ "DREAM", "GOAL", "STEP" ]
           }
         }, {
           "name" : "recordId",
@@ -21546,7 +21546,7 @@
       },
       "post" : {
         "tags" : [ "Plan comments" ],
-        "summary" : "Add a comment to a goal or step",
+        "summary" : "Add a comment to a dream, goal or step",
         "operationId" : "create_9",
         "requestBody" : {
           "content" : {
@@ -70452,7 +70452,7 @@
         "properties" : {
           "place" : {
             "type" : "string",
-            "enum" : [ "GOAL", "STEP" ]
+            "enum" : [ "DREAM", "GOAL", "STEP" ]
           },
           "recordId" : {
             "type" : "integer",
@@ -70476,7 +70476,7 @@
           },
           "place" : {
             "type" : "string",
-            "enum" : [ "GOAL", "STEP" ]
+            "enum" : [ "DREAM", "GOAL", "STEP" ]
           },
           "recordId" : {
             "type" : "integer",

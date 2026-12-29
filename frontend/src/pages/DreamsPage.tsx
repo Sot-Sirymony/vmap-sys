@@ -27,6 +27,7 @@ import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { EmptyState } from '../components/common/EmptyState';
 import { RecordTheme, useRecordLook } from '../components/record-detail/RecordLook';
+import { DreamComments } from '../components/vision-map/DreamComments';
 import { dreamFrame } from '../components/vision-map/DreamWindow';
 import { DreamFormFields, dreamFormValues, NEW_DREAM } from '../components/forms/DreamFormFields';
 import { DataTable, type DataTableColumn, type RowTools } from '../components/common/DataTable';
@@ -548,10 +549,11 @@ export function DreamsPage() {
   ];
   const hiddenColumns = useHiddenColumns('dreams', columns);
 
+  const editedDream = crud.items.find((dream) => dream.id === crud.editingId);
   const formFields = (
     <>
       <DreamFormFields values={form} change={changeForm} visionAreas={visionAreas} editingId={crud.editingId}
-        code={crud.items.find((dream) => dream.id === crud.editingId)?.code}
+        code={editedDream?.code}
         asksDecision={showDecisionChecklist} decisions={decisionAnswers} onDecisions={setDecisionAnswers} />
     </>
   );
@@ -599,6 +601,7 @@ export function DreamsPage() {
         onCancelEdit={cancelEdit}
         draft={draft}
         record={dreamFrame(look)}
+        below={token && editedDream && <DreamComments key={editedDream.id} token={token} dream={editedDream} />}
       >
         {formFields}
       </CrudModalForm>
