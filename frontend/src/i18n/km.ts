@@ -9811,4 +9811,7 @@ export const km: Record<string, string> = {
   // V129 clear a date
   'Clear {label}': 'សម្អាត {label}',
   'Date cleared.': 'បានសម្អាតកាលបរិច្ឆេទ។',
+
+  // V131 Today as a dashboard
+  'Show all groups': 'បង្ហាញក្រុមទាំងអស់',
 };

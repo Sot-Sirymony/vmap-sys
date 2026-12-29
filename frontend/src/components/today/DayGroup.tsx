@@ -3,15 +3,22 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { ICON_SIZE } from '../../design/sizes';
+import { saveFold, savedFolds } from './todayModel';
 
 /**
  * V52 (FR-52-04, NFR-52-03): one headed region of Your day. An empty group is
- * not shown. Done today starts folded; V55 (BR-55-08) folds In progress and
- * Coming up too, with a disclosure button that says the count ("3 in
- * progress"). Focus adds its own line and Change button in `extra`.
+ * not shown. Focus adds its own line and Change button in `extra`.
+ *
+ * BRD 131 (FR-131-16, D-131-7): every group folds, and the choice is kept on
+ * this device for the day. Done today, In progress and Coming up start closed
+ * (`startsClosed`); the others start open. A fold never changes a count.
  */
-export function DayGroup({ id, title, count, collapsible = false, label, extra, children }: Readonly<{
-  id: string; title: string; count: number; collapsible?: boolean;
+export function DayGroup({ id, date, title, count, icon, startsClosed = false, forceOpen = false, label, extra, children }: Readonly<{
+  id: string; date: string; title: string; count: number;
+  icon?: ReactNode;
+  startsClosed?: boolean;
+  /** An indicator's filter, or the row just added, shows the group whatever its fold. */
+  forceOpen?: boolean;
   /** V55: the heading text instead of "{title} ({count})". */
   label?: string;
   /** V55: shown beside the heading, e.g. Focus's "1 of 3 done" and Change. */
@@ -19,25 +26,34 @@ export function DayGroup({ id, title, count, collapsible = false, label, extra, 
   children: ReactNode;
 }>) {
   const headingId = useId();
-  const [open, setOpen] = useState(!collapsible);
+  const [open, setOpen] = useState(() => savedFolds(date)[id] ?? !startsClosed);
   if (count === 0 && !extra) return null;
-  const text = label ?? `${title} (${count})`;
+  const shown = open || forceOpen;
+  const Chevron = shown ? ChevronDown : ChevronRight;
+  const toggle = () => {
+    setOpen(!shown);
+    saveFold(date, id, !shown);
+  };
   return (
-    <Box component="section" id={id} aria-labelledby={headingId} sx={{ scrollMarginTop: 72, mt: 1.5 }}>
+    <Box component="section" id={id} className="today-group" aria-labelledby={headingId} sx={{ scrollMarginTop: 72 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-        <Typography id={headingId} variant="subtitle2" component="h3" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-          {collapsible ? (
-            <Box component="button" type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open}
-              sx={{ all: 'unset', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 0.5, minHeight: 44,
-                '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
-              {open ? <ChevronDown size={ICON_SIZE.control} aria-hidden /> : <ChevronRight size={ICON_SIZE.control} aria-hidden />}
-              {text}
-            </Box>
-          ) : text}
+        <Typography id={headingId} variant="subtitle2" component="h3" sx={{ flex: extra ? '0 1 auto' : '1 1 auto' }}>
+          <button type="button" className="today-group__toggle" onClick={toggle} aria-expanded={shown}>
+            {icon && <span className="today-group__icon" aria-hidden="true">{icon}</span>}
+            {label ?? (
+              <>
+                {title}
+                {' '}
+                <span className="sr-only">{`(${count})`}</span>
+                <span className="today-group__count" aria-hidden="true">{count}</span>
+              </>
+            )}
+            <Chevron className="today-group__chevron" size={ICON_SIZE.control} aria-hidden />
+          </button>
         </Typography>
         {extra}
       </Box>
-      {open && <Box component="ul" sx={{ m: 0, p: 0 }}>{children}</Box>}
+      {shown && <Box component="ul" sx={{ m: 0, p: 0 }}>{children}</Box>}
     </Box>
   );
 }

@@ -433,7 +433,8 @@ const modernLight: StyleTokens = {
   radiusDialog: 16,
   radiusMenu: 8,
   navShape: 'pill',
-  todayHead: 'plain',
+  // BRD 131 (D-131-2): Modern heads Today with the navy banner too.
+  todayHead: 'banner',
   header: 'greeting',
   shadowRest: '0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06)',
   shadowHover: '0 4px 12px rgba(16, 24, 40, 0.08)',
@@ -1003,3 +1004,15 @@ export const legacyStyleAliases: Record<string, string> = {
   '--motion-slow': 'var(--style-motion-slow)',
   '--motion-ease': 'var(--style-ease)',
 };
+
+/**
+ * BRD 131 (D-131-3, FR-131-25): the values of Today in the Modern style. They apply only while the person keeps
+ * the default accent and background tone and High contrast is off, so a choice of their own always wins.
+ */
+export const todayLook: Record<Mode, {
+  primary: string; primaryContrast: string; navy: string; canvas: string; surface: string; text: string;
+}> = {
+  light: { primary: '#3056CB', primaryContrast: '#FFFFFF', navy: '#121E3A', canvas: '#F4F6FB', surface: '#FFFFFF', text: '#182440' },
+  dark: { primary: '#8FAEFF', primaryContrast: '#0B1020', navy: '#121E3A', canvas: '#0D1120', surface: '#161B2C', text: '#E8EBF5' },
+};
+export const todayLookShape = { radiusCard: '17px', radiusButton: '9px' } as const;

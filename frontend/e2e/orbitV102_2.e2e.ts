@@ -41,9 +41,9 @@ test('chooses, keeps and leaves Orbit', async ({ page }) => {
   await signIn(page, seed.email);
   await page.goto('/today');
   await settle(page);
-  // AC-9: nothing of Orbit before it is chosen.
+  // AC-9: nothing of Orbit before it is chosen. BRD 131 (D-131-2) gives Modern the banner too.
   expect(await styleOf(page)).toBe('modern');
-  await expect(page.getByTestId('today-hero')).toHaveCount(0);
+  await expect(page.getByTestId('today-hero')).toHaveCount(1);
 
   await openThemes(page);
   const orbit = page.getByRole('button', { name: /Orbit/ });

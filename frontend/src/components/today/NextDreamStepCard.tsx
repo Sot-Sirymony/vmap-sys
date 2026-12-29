@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Lightbulb } from 'lucide-react';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -14,6 +15,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import type { DailyEntryRequest, NextDreamStep } from '../../types/growth';
 import { failureText } from '../../utils/formErrors';
 import { Button } from '../common/Button';
+import { ICON_SIZE } from '../../design/sizes';
 
 /**
  * V69 (DC-FR-05, D-69-5, D-69-9): the current dream's next step, first on Today. The server picks it, the same as
@@ -75,8 +77,11 @@ export function NextDreamStepCard({ token, reloadOn, onChanged }: Readonly<{
   const { step } = next;
 
   return (
-    <Card component="section" aria-labelledby="next-dream-step-heading" data-testid="next-dream-step">
-      <CardContent>
+    <Card component="section" aria-labelledby="next-dream-step-heading" data-testid="next-dream-step" className="today-next">
+      <CardContent className="today-next__content">
+        {/* BRD 131 (FR-131-11): the highlighted recommendation. */}
+        <span className="today-next__mark" aria-hidden="true"><Lightbulb size={ICON_SIZE.bar} /></span>
+        <div className="today-next__text">
         <Typography id="next-dream-step-heading" variant="h6" component="h2">{t('Next dream step')}</Typography>
         {!next.dreamId && (
           <Typography variant="body2" sx={{ mt: 1 }}>
@@ -117,6 +122,7 @@ export function NextDreamStepCard({ token, reloadOn, onChanged }: Readonly<{
             </Menu>
           </Box>
         )}
+        </div>
       </CardContent>
     </Card>
   );

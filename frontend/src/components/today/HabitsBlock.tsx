@@ -36,7 +36,7 @@ function WeekDots({ days, date }: Readonly<{ days: boolean[]; date: string }>) {
     return `${day}: ${kept ? tr('kept') : tr('not kept')}`;
   });
   return (
-    <Box component="span" role="img" aria-label={tr('Last 7 days: {days}', { days: labels.join(', ') })}
+    <Box component="span" className="week-dots" role="img" aria-label={tr('Last 7 days: {days}', { days: labels.join(', ') })}
       sx={{ display: 'inline-flex', gap: '3px' }}>
       {days.map((kept, index) => (
         <Box key={index} component="span" aria-hidden title={labels[index]}
@@ -108,7 +108,7 @@ export function HabitsBlock({ token, date, habits, initialName = '', onChanged }
           {habits.map((habit) => {
             const isChecked = checked[habit.id] ?? habit.checkedOnDate;
             return (
-              <Box key={habit.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+              <Box key={habit.id} className="habit-row" sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                 <Checkbox
                   checked={isChecked}
                   sx={{ width: 44, height: 44 }}
@@ -124,15 +124,15 @@ export function HabitsBlock({ token, date, habits, initialName = '', onChanged }
                   }}
                   slotProps={{ input: { 'aria-label': habit.name } }}
                 />
-                <Typography variant="body2" sx={{ flex: 1, minWidth: '8rem' }}>{habit.name}</Typography>
+                <Typography className="habit-row__name" variant="body2" sx={{ flex: 1, minWidth: '8rem' }}>{habit.name}</Typography>
                 {habit.lastSevenDays && <WeekDots days={habit.lastSevenDays} date={date} />}
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <Box className="habit-row__streak" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                   <Flame size={ICON_SIZE.inline} aria-hidden />
                   <Typography variant="caption">
                     {tr(habit.currentStreak === 1 ? '{count} day' : '{count} days', { count: habit.currentStreak })}
                   </Typography>
                 </Box>
-                <IconButton aria-label={tr('More actions for {title}', { title: habit.name })} sx={{ width: 44, height: 44 }}
+                <IconButton className="habit-row__more" aria-label={tr('More actions for {title}', { title: habit.name })} sx={{ width: 44, height: 44 }}
                   onClick={(event) => setMenu({ anchor: event.currentTarget, habit })}>
                   <MoreHorizontal size={ICON_SIZE.control} />
                 </IconButton>
