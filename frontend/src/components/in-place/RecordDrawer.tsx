@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import Drawer from '@mui/material/Drawer';
 import { useAuth } from '../../context/AuthContext';
@@ -6,6 +6,7 @@ import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
 import { PartErrorBoundary } from '../common/PartErrorBoundary';
 import { RecordDetail, type RecordPlan } from '../record-detail/RecordDetail';
+import { RecordTheme, useRecordLook } from '../record-detail/RecordLook';
 import { RECORD_PLACE_ID } from '../record-detail/RecordWay';
 import { SupportRecordView } from '../support/SupportRecordView';
 import type { SupportKind } from '../../types/vision';
@@ -51,6 +52,10 @@ export function RecordDrawer({ stack, options = {} }: Readonly<{ stack: RecordSt
   const outer = useInPlace();
   const formWindow = useFormLayer();
   const { openId, openKind, trail, open, back, close } = stack;
+  const look = useRecordLook();
+  const [expanded, setExpanded] = useState(false);
+  // V135: a record with changes that are not saved asks first.
+  const guard = useRef<(() => void) | null>(null);
   const paper = useTitleFocus(openId === null ? null : `${openKind}-${openId}`);
   // V115 (NFR-115-03): the plan is read once while the drawer is open, and again after a change.
   const plan = useRef<RecordPlan | null>(null);
@@ -67,10 +72,11 @@ export function RecordDrawer({ stack, options = {} }: Readonly<{ stack: RecordSt
   const backTo = trail[trail.length - 1];
   return (
     <InPlaceContext.Provider value={inPlace}>
-      <Drawer anchor="right" open onClose={close}
+      <RecordTheme look={look}>
+      <Drawer anchor="right" open onClose={() => (guard.current ?? close)()}
         // Level with the windows, so that the one opened last is on top.
         sx={{ zIndex: (theme) => theme.zIndex.modal }}
-        slotProps={{ paper: { ref: paper, className: 'record-drawer', role: 'dialog', 'aria-modal': true,
+        slotProps={{ backdrop: { className: 'record-backdrop' }, paper: { ref: paper, className: `record-drawer${expanded ? ' record-drawer--wide' : ''} ${look.surface.className}`, style: look.surface.style, role: 'dialog', 'aria-modal': true,
           ...(!planKind && { 'aria-labelledby': 'support-record-title' }) } as object }}>
         {trail.length > 0 && (
           <button type="button" className="record-drawer__back" onClick={back}>
@@ -80,7 +86,8 @@ export function RecordDrawer({ stack, options = {} }: Readonly<{ stack: RecordSt
         <PartErrorBoundary>
           {openKind === 'goal' || openKind === 'step' || openKind === 'task' ? (
             <RecordDetail key={`${openKind}-${openId}`} kind={openKind} id={openId} token={token} userName={user?.fullName}
-              variant="drawer" onClose={close} onChanged={options.onChanged} kept={plan} />
+              variant="drawer" onClose={close} onChanged={options.onChanged} kept={plan}
+              expanded={expanded} onExpand={() => setExpanded((wide) => !wide)} closeGuard={guard} />
           ) : (
             <SupportRecordView key={`${openKind}-${openId}`} token={token} kind={openKind} id={openId} onClose={close}
               onOpen={(kind, id) => open(kind, id)}
@@ -88,6 +95,7 @@ export function RecordDrawer({ stack, options = {} }: Readonly<{ stack: RecordSt
           )}
         </PartErrorBoundary>
       </Drawer>
+      </RecordTheme>
     </InPlaceContext.Provider>
   );
 }

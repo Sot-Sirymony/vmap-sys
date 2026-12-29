@@ -30,6 +30,8 @@ import { showDay } from './storyLine';
 import { PhoneLink } from '../common/PhoneLink';
 import { useAnswerDialog } from './useAnswerDialog';
 import { ICON_SIZE } from '../../design/sizes';
+import { HelpersIcon, ObstaclesIcon, PartnersIcon, RequestsIcon } from '../common/concept-icons';
+import '../record-detail/record-window.css';
 
 /** V115 (FR-115-20): what an obstacle stands on, and the goal and dream above it. */
 type StandsOn = { label: 'Task' | 'Step' | 'Goal' | 'Dream'; title: string; to: string };
@@ -48,6 +50,8 @@ export const SUPPORT_KIND_LABELS: Record<SupportKind, string> = {
   partner: 'Person',
   message: 'Message',
 };
+
+const KIND_ICONS = { obstacle: ObstaclesIcon, helper: HelpersIcon, partner: PartnersIcon, message: RequestsIcon };
 
 /** Where a record of each kind is edited when the page showing the drawer does not edit it itself. */
 export function editPathFor(kind: SupportKind, id: number): string {
@@ -112,22 +116,25 @@ export function SupportRecordView({ token, kind, id, onClose, onOpen, onChanged,
     go(editPathFor(kind, id));
   }
 
+  const KindIcon = KIND_ICONS[kind];
   const title = loaded ? titleOf(loaded) : '';
   return (
     <article className="record-detail record-detail--drawer support-record" aria-labelledby="support-record-title">
       <header className="record-topbar">
+        <span className="record-kind-icon"><KindIcon size={ICON_SIZE.control} aria-hidden /></span>
         <span className="support-record__kind">{tr(loaded?.kind === 'helper' && (loaded.record.kind === 'PERSON' || loaded.record.kind === 'ORGANIZATION')
           ? 'Person' : SUPPORT_KIND_LABELS[kind])}</span>
         <IconButton size="small" aria-label={tr('Close')} onClick={onClose}><X size={ICON_SIZE.control} aria-hidden /></IconButton>
       </header>
-      {/* FR-70-01: one padded body under the top bar. */}
+      {/* FR-70-01: one padded body under the top bar. V135 (FR-135-17): its facts stand in the side column. */}
       <div className="support-record__content">
+      <div className="support-record__main">
       <h1 className="support-record__title" id="support-record-title">{title || '…'}</h1>
       {error && <ErrorMessage message={error} onRetry={() => void load()} />}
       {!loaded && !error && <Loading />}
       {loaded && (
         <>
-          <Facts loaded={loaded} />
+          <Texts loaded={loaded} />
           <div className="support-record__actions">
             <Button variant="secondary" onClick={edit}>{tr('Edit')}</Button>
             {loaded.kind === 'message' && !loaded.record.archived
@@ -156,6 +163,15 @@ export function SupportRecordView({ token, kind, id, onClose, onOpen, onChanged,
         </>
       )}
       </div>
+      {loaded && (
+        <aside className="support-record__side" aria-label={tr('Details')}>
+          <section className="record-form-card">
+            <h2>{tr('Details')}</h2>
+            <Facts loaded={loaded} />
+          </section>
+        </aside>
+      )}
+      </div>
       {answering.dialog}
     </article>
   );
@@ -176,6 +192,29 @@ function HelperActions({ token, helper, story, onChanged }: Readonly<{ token: st
   return kindCanBePartner(helper.kind) ? <LinkPartnerControl token={token} helper={helper} onLinked={onChanged} /> : null;
 }
 
+/** V135: what is written about the record, at its full width. */
+function textsOf(loaded: Loaded): [string, string | null | undefined][] {
+  switch (loaded.kind) {
+    case 'obstacle':
+      return [[tr('Description'), loaded.record.description], [tr('Solution'), loaded.record.solution]];
+    case 'helper':
+      return [[tr('Description'), loaded.record.details]];
+    case 'message':
+      return [[tr('Message'), loaded.record.messageBody]];
+    default:
+      return [[tr('Notes'), loaded.record.notes]];
+  }
+}
+
+function Texts({ loaded }: Readonly<{ loaded: Loaded }>) {
+  return textsOf(loaded).filter(([, text]) => text).map(([label, text]) => (
+    <section key={label}>
+      <h2 className="support-record__heading">{label}</h2>
+      <p className="support-record__text">{text}</p>
+    </section>
+  ));
+}
+
 function Facts({ loaded }: Readonly<{ loaded: Loaded }>) {
   const rows: [string, ReactNode][] = [];
   switch (loaded.kind) {
@@ -186,8 +225,6 @@ function Facts({ loaded }: Readonly<{ loaded: Loaded }>) {
       loaded.standsOn.forEach(({ label, title, to }) => {
         rows.push([tr(label), <PlaceLink key={label} from={obstacle.title} to={to}>{title}</PlaceLink>]);
       });
-      if (obstacle.description) rows.push([tr('Description'), obstacle.description]);
-      if (obstacle.solution) rows.push([tr('Solution'), obstacle.solution]);
       break;
     }
     case 'helper': {
@@ -199,7 +236,6 @@ function Facts({ loaded }: Readonly<{ loaded: Loaded }>) {
         if (helper.partnerEmail) rows.push([tr('Email'), helper.partnerEmail]);
         if (helper.partnerStatus) rows.push([tr('Stage'), stageWords(helper.partnerStatus)]);
       }
-      if (helper.details) rows.push([tr('Details'), helper.details]);
       break;
     }
     case 'partner': {
@@ -216,7 +252,6 @@ function Facts({ loaded }: Readonly<{ loaded: Loaded }>) {
       if (message.sentOn) rows.push([tr('Sent'), showDay(message.sentOn)]);
       if (message.followUpDate) rows.push([tr('Follow up'), showDay(message.followUpDate)]);
       if (message.noFollowUp) rows.push([tr('Follow up'), tr('No follow-up')]);
-      if (message.messageBody) rows.push([tr('Message'), <span key="b" className="support-record__body">{message.messageBody}</span>]);
     }
   }
   return (

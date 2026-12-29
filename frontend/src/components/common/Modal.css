@@ -1,3 +1,30 @@
+/* V135 (FR-135-16): every window stands over a slightly blurred page, with its title and its buttons in bars of their own. */
+.MuiDialog-root > .MuiBackdrop-root:not(.MuiBackdrop-invisible) {
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+:root[data-contrast="high"] .MuiDialog-root > .MuiBackdrop-root:not(.MuiBackdrop-invisible) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .MuiDialog-root > .MuiBackdrop-root:not(.MuiBackdrop-invisible) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.MuiDialog-paper > .MuiDialogTitle-root:has(> .MuiIconButton-root) {
+  padding: 12px 14px 12px 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.MuiDialog-paper > .MuiDialogTitle-root:has(> .MuiIconButton-root) + .MuiDialogContent-root {
+  padding-top: 20px;
+}
+
 /*
  * V116 (FR-116-13, FR-116-14): in a window lower than 480 px, or above an open keyboard that leaves too little for the
  * fields, a window fills the screen, and its title and buttons scroll with what is between them.

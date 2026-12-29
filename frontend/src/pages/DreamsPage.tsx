@@ -26,6 +26,8 @@ import { Button } from '../components/common/Button';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { EmptyState } from '../components/common/EmptyState';
+import { RecordTheme, useRecordLook } from '../components/record-detail/RecordLook';
+import { dreamFrame } from '../components/vision-map/DreamWindow';
 import { DreamFormFields, dreamFormValues, NEW_DREAM } from '../components/forms/DreamFormFields';
 import { DataTable, type DataTableColumn, type RowTools } from '../components/common/DataTable';
 import { bySortOrder, orderWithin, saveMove, type Reordered } from '../utils/reorder';
@@ -77,6 +79,7 @@ export function DreamsPage() {
   const go = useGo();
   const { showToast } = useToast();
   const known = useRef<Dream[]>([]);
+  const look = useRecordLook();
   const crud = useCrudEntity<Dream, DreamRequest>({
     token,
     entityLabel: 'dreams',
@@ -548,6 +551,7 @@ export function DreamsPage() {
   const formFields = (
     <>
       <DreamFormFields values={form} change={changeForm} visionAreas={visionAreas} editingId={crud.editingId}
+        code={crud.items.find((dream) => dream.id === crud.editingId)?.code}
         asksDecision={showDecisionChecklist} decisions={decisionAnswers} onDecisions={setDecisionAnswers} />
     </>
   );
@@ -580,6 +584,7 @@ export function DreamsPage() {
         />
       )}
     >
+      <RecordTheme look={crud.editingId === null ? { ...look, theme: null } : look}>
       <CrudModalForm
         editing={crud.editingId !== null}
         createLabel={tr('Create dream')}
@@ -593,9 +598,11 @@ export function DreamsPage() {
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
         draft={draft}
+        record={dreamFrame(look)}
       >
         {formFields}
       </CrudModalForm>
+      </RecordTheme>
       {flatCreateOpen && parentFirst.missing && (
         <ParentFirstDialog wanted="dream" missing={parentFirst.missing} onGo={parentFirst.goToMissing} onClose={() => {
           setFlatCreateOpen(false);

@@ -291,6 +291,21 @@ assistants and in the weekly review. Values: `assistantTokens` in `design/tokens
   contrast. No emoji.
 - **One solid button:** Send, or Approve while the message box is empty.
 
+## Record window (BRD 135)
+
+One window for a dream, goal, step, task, obstacle, helper, partner and message. Values: `recordWindowTokens` and `recordLook`
+in `design/tokens.ts`, and `record-window.css`.
+
+- **Shape, in every style:** at most 1170px wide, side column 365px, 14px from the edges, corners 20px, cards 13px, buttons
+  9px in Modern. A phone gets the whole screen and one column.
+- **Four areas:** top bar (icon, path, copy, expand, more, close), main column, side column of folding cards, foot with
+  "Unsaved changes", Cancel and Save changes. The main button is last, at the right.
+- **Colour, Modern with its default accent only:** primary #315BD2, text #172640, side column #F5F7FB, Inter; dark values are
+  in the tokens. Another style, accent, background tone or High contrast keeps its own.
+- **Amber** stands only for something a step still needs. The page behind is blurred 3px, not in High contrast or with reduced
+  transparency.
+- Other dialogs keep their size and get the same blur, title bar and, in Modern, 20px corners.
+
 ## Decisions Log
 | Date | Decision | Rationale |
 |------|----------|-----------|
@@ -328,3 +343,4 @@ assistants and in the weekly review. Values: `assistantTokens` in `design/tokens
 | 2026-12-27 | V118: a save is said beside its control: Saving…, Still saving… after 5 seconds, then Saved or the reason with Try again; the system banner has a green tone for "You are connected again." | BRD V118.0.0, recommended answers; `SaveState`, `StillSaving`, `failureText`, checked by `e2e/stayInformedV118.e2e.ts` and `src/test/errorMessages.test.ts`. |
 | 2026-12-29 | V131: Today is a two-column dashboard with five filtering indicators; Modern gets the navy banner and its own values on Today | BRD V131.0.0, D-131-1 to D-131-7 answered with the recommended choice; `TodayPage.tsx`, `TodayLook.tsx`, checked by `TodayPage.v131.test.tsx` and `e2e/todayV131.e2e.ts`. |
 | 2026-12-29 | V132: the assistant's panel floats with 22px corners, its cards and bubbles have 15px, and its icon has a gradient, each a named exception | BRD V132.0.0, option A of all seven questions, from the product owner's go-ahead to build; checked by `assistantTokens.v132.test.ts` and `e2e/assistantV132.e2e.ts`. |
+| 2026-12-29 | V135: one floating two-column window for every record, with its own blue, Inter and 20px corners in Modern, and one Save changes for all fields | BRD V135.0.0; the product owner's mock and its values; checked by `recordWindow.v135.test.ts` and `e2e/recordWindowV135.e2e.ts`. |

@@ -36,16 +36,16 @@ describe('ClearableDate (BRD V129)', () => {
 });
 
 describe('clearing a date in the record window (FR-129-04, FR-129-06)', () => {
-  it('saves the empty date at once', () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
-    render(<RecordDateInput label="Start date" value="2027-01-10" disabled={false} onSave={onSave} />);
+  it('takes the empty date as a change', () => {
+    const onChange = vi.fn();
+    render(<RecordDateInput label="Start date" value="2027-01-10" disabled={false} onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'Clear Start date' }));
-    expect(onSave).toHaveBeenCalledTimes(1);
-    expect(onSave).toHaveBeenCalledWith('');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith('');
   });
 
   it('offers no Clear for a required date', () => {
-    render(<RecordDateInput label="Due date" value="2027-01-10" disabled={false} required onSave={vi.fn()} />);
+    render(<RecordDateInput label="Due date" value="2027-01-10" disabled={false} required onChange={vi.fn()} />);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });

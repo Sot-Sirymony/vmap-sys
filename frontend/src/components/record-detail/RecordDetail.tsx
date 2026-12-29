@@ -1,5 +1,5 @@
 import { useAuth } from '../../context/AuthContext';
-import { useCallback, useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { isInView } from '../../utils/visibility';
 import { VisibilityControl } from '../common/VisibilityControl';
 import { useMoveWindow } from '../move/useMoveWindow';
@@ -14,16 +14,16 @@ import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 import FormControl from '@mui/material/FormControl';
 import Select from '@mui/material/Select';
-import { ChevronDown, ChevronRight, Copy, Maximize2, MoreHorizontal, Plus, X } from 'lucide-react';
+import { AlignLeft, ChevronDown, ChevronRight, Copy, Maximize2, MessagesSquare, Minimize2, MoreHorizontal, Plus, X } from 'lucide-react';
 import { applyRecordChanges, type RecordKind as ChangeKind } from '../../api/recordChangeApi';
 import { refusalText } from '../../utils/recordChanges';
 import { fetchAllPages } from '../../api/apiClient';
 import { listMyCoachComments } from '../../api/cohortApi';
 import { listDreams } from '../../api/dreamApi';
-import { listGoals, updateGoal, updateGoalStatus, archiveGoal } from '../../api/goalApi';
+import { listGoals, setGoalProgress, updateGoal, updateGoalStatus, archiveGoal } from '../../api/goalApi';
 import { listObstacles } from '../../api/obstacleApi';
 import { createProgressLog } from '../../api/progressLogApi';
-import { listSteps, updateStep, updateStepStatus, archiveStep } from '../../api/stepApi';
+import { listSteps, setStepProgress, updateStep, updateStepStatus, archiveStep } from '../../api/stepApi';
 import { archiveTask, getTaskActivity, listTasks, updateTask, updateTaskStatus } from '../../api/taskApi';
 import { listVisionAreas } from '../../api/visionAreaApi';
 import { listFollowUps } from '../../api/followUpApi';
@@ -53,6 +53,7 @@ import { Lozenge } from '../common/Lozenge';
 import { OwnerInitials } from '../common/OwnerInitials';
 import { PriorityBadge } from '../common/PriorityBadge';
 import { ProgressBar } from '../common/ProgressBar';
+import { GoalsIcon, StepsIcon, TasksIcon } from '../common/concept-icons';
 import { RecordCode } from '../common/RecordCode';
 import { RelativeDate } from '../common/RelativeDate';
 import { StatusBadge } from '../common/StatusBadge';
@@ -62,9 +63,20 @@ import { GoalCostLine } from '../money/GoalCostLine';
 import { StepCostLine } from '../money/StepCostLine';
 import { RecordWay } from './RecordWay';
 import { RecordKeyContext } from './useKeptText';
-import { goalExtraRows, stepExtraRows, taskExtraRows } from './planFields';
+import { goalExtraRows, stepSupportRows, taskExtraRows, type Row } from './planFields';
+import { GapCard } from './GapCard';
+import { ProgressSlider } from './ProgressSlider';
+import { RecordFooter } from './RecordFooter';
+import { RecordNote } from './RecordNote';
+import { RequiredInput } from './RequiredInput';
+import { recordSheet, recordText } from './recordCopy';
+import { useRecordDraft } from './useRecordDraft';
+import { useRecordLook, RecordTheme } from './RecordLook';
+import { useDialogAction } from '../../hooks/useDialogAction';
+import { saveBlob } from '../../utils/saveBlob';
+import './record-window.css';
 import { usePageTitle } from '../../hooks/usePageTitle';
-import { askServer } from '../../utils/formErrors';
+import { askServer, failureText } from '../../utils/formErrors';
 import { BlockerReasonDialog } from './BlockerReasonDialog';
 import { useStatusUndo } from '../../hooks/useStatusUndo';
 import type { StatusChange } from '../../utils/statusChange';
@@ -89,6 +101,9 @@ import { ICON_SIZE } from '../../design/sizes';
 export type RecordKind = 'task' | 'step' | 'goal';
 
 const WORK_STATUSES: WorkStatus[] = ['NOT_STARTED', 'IN_PROGRESS', 'WAITING', 'BLOCKED', 'COMPLETED', 'PAUSED'];
+/** How long the Undo offer stays, as on the Timeline. */
+const UNDO_MS = 10_000;
+const KIND_ICONS = { goal: GoalsIcon, step: StepsIcon, task: TasksIcon };
 const PRIORITIES: Priority[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 
 /** The URL of a record's full page (BRD 41 §5.1). */
@@ -115,6 +130,9 @@ function recordIn(plan: RecordPlan, kind: RecordKind, id: number): Goal | Vision
   const list: (Goal | VisionStep | TaskItem)[] = { task: plan.tasks, step: plan.steps, goal: plan.goals }[kind];
   return list.find((item) => item.id === id) ?? null;
 }
+
+/** What was changed in the window of a record of any of the three kinds. */
+type Changes = Partial<TaskItem & VisionStep & Goal>;
 
 type ActivityEntry = { key: string; kind: 'progress' | 'history' | 'comment'; at: string; content: ReactNode };
 
@@ -144,11 +162,13 @@ function exactTime(iso: string): string {
 const PLAN_RECORD_KIND = { goal: 'GOAL', step: 'STEP', task: 'TASK' } as const;
 
 /**
- * BRD 41 §5.1 — the record detail for a task, step or goal: a sticky top bar
- * (breadcrumbs and actions), a left column (about 65%) for what the record is
- * and what happened, and a right column (about 35%) for its status and
- * structured fields. Both columns scroll on their own. It is a layout, so it
- * works in every interface style (D-41-11); Tracker only styles it.
+ * BRD 41 §5.1, V135 — the record detail for a task, step or goal: a top bar
+ * (breadcrumbs and actions), a main column for what the record is and what
+ * happened, a side column of cards for its fields, and a footer that is always
+ * in view. It is a layout, so it works in every interface style (D-41-11).
+ *
+ * V135 (FR-135-10): changed fields are kept together and sent by Save changes.
+ * The status, and what stands under the record, are saved at once.
  *
  * Every save uses the existing update or status endpoint, so the business
  * rules run as they do elsewhere: a Blocked task needs a blocker reason
@@ -165,6 +185,9 @@ export function RecordDetail({
   onClose,
   onChanged,
   kept,
+  expanded = false,
+  onExpand,
+  closeGuard,
 }: {
   kind: RecordKind;
   id: number;
@@ -178,6 +201,11 @@ export function RecordDetail({
   onChanged?: () => void;
   /** Where the plan is kept from one record to the next. */
   kept?: RefObject<RecordPlan | null>;
+  /** The drawer has its full width. */
+  expanded?: boolean;
+  onExpand?: () => void;
+  /** Gets the drawer's way to close: it asks first when something is not saved. */
+  closeGuard?: RefObject<(() => void) | null>;
 }) {
   const archives = useArchive();
   const [archiveAsk, setArchiveAsk] = useState<string | null>(null);
@@ -209,6 +237,13 @@ export function RecordDetail({
   const [partnersOpen, setPartnersOpen] = useState(false);
   const [activityTab, setActivityTab] = useState<'all' | 'progress' | 'history' | 'comments'>('all');
   const [newestFirst, setNewestFirst] = useState(true);
+  const [supportOpen, setSupportOpen] = useState(true);
+  // V135: the person's own choice to look only, so that nothing is changed by accident.
+  const [viewing, setViewing] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
+  const saving = useDialogAction();
+  const look = useRecordLook();
+  const article = useRef<HTMLElement>(null);
 
   const loadActivity = useCallback(async () => {
     if (kind === 'task') setActivity(await getTaskActivity(token, id).catch(() => ({ progress: [], history: [] })));
@@ -260,7 +295,38 @@ export function RecordDetail({
   const goal = plan ? (kind === 'goal' ? (record as Goal | null) : step ? plan.goals.find((item) => item.id === step.goalId) ?? null : null) : null;
   const dream = plan && goal ? plan.dreams.find((item) => item.id === goal.dreamId) ?? null : null;
   const area = plan && dream ? plan.areas.find((item) => item.id === dream.visionAreaId) ?? null : null;
-  const locked = readOnly || Boolean(record?.archived);
+  const locked = readOnly || viewing || Boolean(record?.archived);
+
+  /** V135: the record as it is on the screen: what is saved, with the changes that are not. */
+  const draft = useRecordDraft<TaskItem & VisionStep & Goal>(`${kind}-${id}`, record as (TaskItem & VisionStep & Goal) | null, readOnly || Boolean(record?.archived));
+  const { changes, change, dirty } = draft;
+  const shown = record ? { ...record, ...changes } as TaskItem & VisionStep & Goal : null;
+
+  // Leaving with changes: they stay in this tab, and the person is told (FR-135-13).
+  const leaving = useRef<string | null>(null);
+  useEffect(() => { leaving.current = dirty && record ? record.code : null; }, [dirty, record]);
+  useEffect(() => () => {
+    if (leaving.current) showToast(tr('The changes to {code} are not saved yet. Open it again to go on.', { code: leaving.current }), { key: 'record-draft' });
+  }, [showToast]);
+
+  /** Cancel, Close, Escape and a press outside ask before changes are lost (FR-135-14). */
+  function leave() {
+    if (dirty) setDiscarding(true);
+    else onClose?.();
+  }
+  useEffect(() => {
+    if (!closeGuard) return undefined;
+    closeGuard.current = leave;
+    return () => { closeGuard.current = null; };
+  });
+
+  function discard() {
+    leaving.current = null;
+    draft.discard();
+    saving.close();
+    setDiscarding(false);
+    onClose?.();
+  }
 
   async function afterSave(message?: string) {
     await load();
@@ -302,45 +368,98 @@ export function RecordDetail({
    * V103 (FR-103-08): the priority or the date alone goes through the same call as in the lists, so that nothing else
    * of the record is sent. Answers false for any other change.
    */
-  async function saveOneField(recordKind: ChangeKind, saved: { id: number; priority: Priority; date?: string }, changes: object) {
-    const [name, ...others] = Object.keys(changes);
+  async function sendOneField(recordKind: ChangeKind, saved: { id: number; priority: Priority; date?: string }, fields: object) {
+    const [name, ...others] = Object.keys(fields);
     if (others.length > 0 || !['priority', 'dueDate', 'targetDate'].includes(name)) return false;
     const field = name === 'priority' ? 'PRIORITY' as const : 'DATE' as const;
-    const to = (changes as Record<string, string | undefined>)[name] || null;
+    const to = (fields as Record<string, string | undefined>)[name] || null;
     const from = (field === 'PRIORITY' ? saved.priority : saved.date) ?? null;
-    if (from === to) return true;
     const [result] = await applyRecordChanges(token, [{ kind: recordKind, id: saved.id, field, from, to }]);
-    await afterSave();
     if (!result.saved) throw new Error(result.reason ?? refusalText(result, (value) => value));
     return true;
   }
 
-  async function saveTask(changes: Partial<TaskItem>) {
-    if (!task) return;
-    const next = { ...task, ...changes };
-    const request = taskRequest(next);
-    // V68 GM-FR-02: the planned week is sent only when it is the change ('' clears it).
-    if ('plannedWeek' in changes) request.plannedWeek = changes.plannedWeek ?? '';
-    if (!await saveOneField('TASK', { id: task.id, priority: task.priority, date: task.dueDate }, changes)) {
+  async function sendFields(fields: Changes) {
+    if (kind === 'task' && task) {
+      if (await sendOneField('TASK', { id: task.id, priority: task.priority, date: task.dueDate }, fields)) return;
+      const request = taskRequest({ ...task, ...fields });
+      // V68 GM-FR-02: the planned week is sent only when it is the change ('' clears it).
+      if ('plannedWeek' in fields) request.plannedWeek = fields.plannedWeek ?? '';
       await updateTask(token, task.id, request);
+    } else if (kind === 'step' && step) {
+      if (await sendOneField('STEP', { id: step.id, priority: step.priority, date: step.targetDate }, fields)) return;
+      await updateStep(token, step.id, stepRequest({ ...step, ...fields }));
+    } else if (goal) {
+      if (await sendOneField('GOAL', { id: goal.id, priority: goal.priority, date: goal.targetDate }, fields)) return;
+      await updateGoal(token, goal.id, goalRequest({ ...goal, ...fields }));
+    }
+  }
+
+  async function sendProgress(percent: number) {
+    if (kind === 'task' && task) {
+      await createProgressLog(token, { relatedTaskId: task.id, progressPercentBefore: Number(task.progressPercent), progressPercentAfter: percent });
+    } else await (kind === 'step' ? setStepProgress : setGoalProgress)(token, id, percent);
+  }
+
+  /**
+   * V135 (FR-135-10): the fields go in one request. The progress has its own, sent last: 100% completes a task, which
+   * the other request would take back. What was saved is no longer a change, also when the second one is refused.
+   */
+  async function send({ progressPercent, ...fields }: Changes) {
+    let sent: Changes = {};
+    try {
+      if (Object.keys(fields).length > 0) {
+        await sendFields(fields);
+        sent = fields;
+      }
+      if (progressPercent !== undefined && progressPercent !== null) {
+        await sendProgress(Number(progressPercent));
+        sent = { ...sent, progressPercent };
+      }
+    } finally {
+      // Read first, so that the old values are not seen in between; also after a refusal, to show what is saved now.
       await afterSave();
+      draft.sent(sent);
     }
+  }
+
+  /** The send of the latest render, so that Undo works on the record as it is now. */
+  const latestSend = useRef(send);
+  useEffect(() => { latestSend.current = send; });
+
+  async function saveChanges() {
+    // A date that cannot be right is shown at its field, and nothing is sent.
+    const wrong = article.current?.querySelector<HTMLElement>('.record-columns [aria-invalid="true"]');
+    if (wrong) {
+      wrong.focus();
+      return;
+    }
+    if (!record || !dirty) return;
+    const next = Object.fromEntries(Object.entries(changes)
+      .map(([name, value]) => [name, typeof value === 'string' ? value.trim() : value])) as Changes;
+    const before = Object.fromEntries(Object.keys(next).map((name) => [name, record[name as keyof typeof record]])) as Changes;
+    if (!await saving.run(() => send(next), tr('Could not save. Please try again.'))) return;
+    showToast(tr('Changes saved.'), {
+      duration: UNDO_MS, key: `record-${kind}-${id}`,
+      action: {
+        label: tr('Undo'),
+        onClick: () => {
+          latestSend.current(before).catch((caught: unknown) => showToast(failureText(caught, tr('Could not save. Please try again.')), { kind: 'error' }));
+        },
+      },
+    });
     // FR-34.4: a DRAIN task that tips its week over the limit gets a prompt; it never blocks the save.
-    if (plan && ('energyDemand' in changes || 'dueDate' in changes)) {
-      energyNudge.maybeNudge(next.dueDate, next.energyDemand, task.id, plan.tasks);
+    if (task && plan && ('energyDemand' in next || 'dueDate' in next)) {
+      const { dueDate, energyDemand } = { ...task, ...next };
+      energyNudge.maybeNudge(dueDate, energyDemand, task.id, plan.tasks);
     }
   }
 
-  async function saveStep(changes: Partial<VisionStep>) {
-    if (!step || await saveOneField('STEP', { id: step.id, priority: step.priority, date: step.targetDate }, changes)) return;
-    await updateStep(token, step.id, stepRequest({ ...step, ...changes }));
-    await afterSave();
-  }
-
-  async function saveGoal(changes: Partial<Goal>) {
-    if (!goal || await saveOneField('GOAL', { id: goal.id, priority: goal.priority, date: goal.targetDate }, changes)) return;
-    await updateGoal(token, goal.id, goalRequest({ ...goal, ...changes }));
-    await afterSave();
+  async function addNote(note: string) {
+    if (!task) return;
+    const percent = Number(task.progressPercent);
+    await createProgressLog(token, { relatedTaskId: task.id, progressPercentBefore: percent, progressPercentAfter: percent, note });
+    await loadActivity();
   }
 
   async function changeStatus(next: WorkStatus) {
@@ -442,6 +561,29 @@ export function RecordDetail({
     }
   }
 
+  async function copyDetails() {
+    setMoreMenu(null);
+    if (!shown) return;
+    try {
+      await navigator.clipboard.writeText(recordText(recordSheet(kind, shown, [area?.name, dream?.title, kind === 'goal' ? undefined : goal?.title])));
+      showToast(tr('Details copied.'));
+    } catch {
+      showToast(tr('Could not copy.'), { kind: 'error' });
+    }
+  }
+
+  function exportDetails() {
+    setMoreMenu(null);
+    if (!shown) return;
+    const sheet = recordSheet(kind, shown, [area?.name, dream?.title, kind === 'goal' ? undefined : goal?.title]);
+    saveBlob(new Blob([JSON.stringify(sheet, null, 2)], { type: 'application/json' }), `${shown.code}.json`);
+  }
+
+  function reviewGap() {
+    setSupportOpen(true);
+    setTimeout(() => article.current?.querySelector<HTMLElement>('.record-support select')?.focus(), 0);
+  }
+
   async function copyLink() {
     const url = `${window.location.origin}${recordPath(kind, id)}`;
     try {
@@ -458,7 +600,7 @@ export function RecordDetail({
   if (!plan) {
     return <div className="record-detail record-detail--message"><Loading /></div>;
   }
-  if (!record) {
+  if (!record || !shown) {
     return (
       <div className="record-detail record-detail--message">
         <MissingRecord kind={kind}>
@@ -497,9 +639,15 @@ export function RecordDetail({
   const entries: ActivityEntry[] = [
     ...(activity?.progress ?? []).map((entry) => ({
       key: `p-${entry.id}`,
-      kind: 'progress' as const,
+      // The same number before and after: it is a note.
+      kind: Number(entry.before) === Number(entry.after) && entry.note ? 'comment' as const : 'progress' as const,
       at: entry.loggedAt,
-      content: (
+      content: Number(entry.before) === Number(entry.after) && entry.note ? (
+        <>
+          <strong>{tr('Note')}</strong>
+          <span className="record-activity-note">{entry.note}</span>
+        </>
+      ) : (
         <>
           <strong>{tr('Progress {before}% → {after}%', { before: Math.round(Number(entry.before)), after: Math.round(Number(entry.after)) })}</strong>
           {entry.note && <span className="record-activity-note">{entry.note}</span>}
@@ -560,175 +708,135 @@ export function RecordDetail({
         : [];
 
   /* ---------- Details fields ---------- */
-  const detailRows: { label: string; value: ReactNode }[] = [];
+  const detailRows: Row[] = [];
   if (createdFrom) {
     detailRows.push({ label: tr('Created from'), value: <FollowUpSourceLink followUp={createdFrom} /> });
   }
-  const prioritySelect = (value: Priority, onChange: (next: Priority) => void) => (
-    <FormControl size="small" fullWidth>
-      <Select SelectDisplayProps={{ 'aria-label': tr('Priority') }} value={value} disabled={locked} onChange={(event) => onChange(event.target.value as Priority)}>
-        {PRIORITIES.map((priority) => <MenuItem key={priority} value={priority}>{priorityLabels[priority]}</MenuItem>)}
-      </Select>
-    </FormControl>
-  );
-  const dateInput = (label: string, value: string | undefined, onSave: (next: string) => Promise<void>, required = false) => (
-    <RecordDateInput key={`${kind}-${(task ?? step ?? goal)?.id}-${label}`} label={label} value={value} disabled={locked}
-      required={required} onSave={(next) => onSave(next).catch((caught: unknown) => {
-        showToast(caught instanceof Error ? caught.message : tr('Could not save. Please try again.'), { kind: 'error' });
-        throw caught;
-      })} />
-  );
-  const save = (fn: () => Promise<void>) => () => {
-    fn().catch((caught) => showToast(caught instanceof Error ? caught.message : tr('Could not save. Please try again.'), { kind: 'error' }));
+  const priorityRow: Row = {
+    label: tr('Priority'),
+    value: (
+      <FormControl size="small" fullWidth>
+        <Select SelectDisplayProps={{ 'aria-label': tr('Priority') }} value={shown.priority} disabled={locked}
+          onChange={(event) => change({ priority: event.target.value as Priority })}>
+          {PRIORITIES.map((priority) => <MenuItem key={priority} value={priority}>{priorityLabels[priority]}</MenuItem>)}
+        </Select>
+      </FormControl>
+    ),
   };
+  const dateInput = (label: string, name: 'startDate' | 'dueDate' | 'targetDate', required = false) => (
+    <RecordDateInput label={label} value={shown[name]} disabled={locked} required={required}
+      onChange={(next) => change({ [name]: next || undefined })} />
+  );
+  const startRow: Row = { label: tr('Start date'), value: dateInput(tr('Start date'), 'startDate') };
+  const targetRow: Row = { label: tr('Target date'), value: dateInput(tr('Target date'), 'targetDate') };
+  const hoursRow = (label: string, name: 'estimatedHours' | 'actualHours'): Row => ({
+    label,
+    value: (
+      <input type="number" min={0} step={0.5} className="record-field-input record-field-input--short" aria-label={label}
+        value={shown[name] ?? ''} disabled={locked}
+        onChange={(event) => change({ [name]: event.target.value === '' ? undefined : Number(event.target.value) })} />
+    ),
+  });
+  const ownerRow: Row = {
+    label: tr('Owner'),
+    value: (
+      <span className="record-owner">
+        <RequiredInput label={tr('Owner')} value={shown.owner ?? ''} disabled={locked} onChange={(owner) => change({ owner })} />
+        {!locked && userName && userName !== shown.owner && (
+          <Button type="button" variant="text" onClick={() => change({ owner: userName })}>{tr('Me')}</Button>
+        )}
+      </span>
+    ),
+  };
+  const progressRow = (value: ReactNode): Row => ({ label: tr('Progress'), value });
 
-  if (kind === 'task' && task) {
+  if (kind === 'task') {
     detailRows.push(
-      {
-        label: tr('Owner'),
-        value: (
-          <span className="record-owner">
-            <input
-              className="record-field-input"
-              aria-label={tr('Owner')}
-              defaultValue={task.owner}
-              key={`owner-${task.owner}`}
-              disabled={locked}
-              onBlur={(event) => {
-                const next = event.target.value.trim();
-                if (next && next !== task.owner) save(() => saveTask({ owner: next }))();
-                if (!next) event.target.value = task.owner;
-              }}
-            />
-            {!locked && userName && userName !== task.owner && (
-              <Button type="button" variant="text" onClick={save(() => saveTask({ owner: userName }))}>{tr('Me')}</Button>
-            )}
-          </span>
-        ),
-      },
-      { label: tr('Priority'), value: prioritySelect(task.priority, (next) => save(() => saveTask({ priority: next }))()) },
-      { label: tr('Start date'), value: dateInput(tr('Start date'), task.startDate, (next) => saveTask({ startDate: next || undefined })) },
+      ownerRow,
+      priorityRow,
+      startRow,
       {
         label: tr('Due date'),
         value: (
           <span className="record-due">
-            {dateInput(tr('Due date'), task.dueDate, (next) => saveTask({ dueDate: next }), true)}
-            <RelativeDate date={task.dueDate} completed={task.status === 'COMPLETED'} />
+            {dateInput(tr('Due date'), 'dueDate', true)}
+            <RelativeDate date={shown.dueDate} completed={status === 'COMPLETED'} />
           </span>
         ),
       },
-      {
-        label: tr('Progress'),
-        value: (
-          <span className="record-progress">
-            <input
-              type="number"
-              min={0}
-              max={100}
-              className="record-field-input record-field-input--short"
-              aria-label={tr('Progress %')}
-              defaultValue={Math.round(Number(task.progressPercent))}
-              key={`progress-${task.progressPercent}`}
-              disabled={locked}
-              onBlur={(event) => {
-                const next = Math.min(100, Math.max(0, Math.round(Number(event.target.value))));
-                if (Number.isFinite(next) && next !== Math.round(Number(task.progressPercent))) {
-                  save(async () => {
-                    await createProgressLog(token, { relatedTaskId: task.id, progressPercentBefore: Number(task.progressPercent), progressPercentAfter: next });
-                    await afterSave();
-                  })();
-                }
-              }}
-            />
-            <span aria-hidden>%</span>
-            <ProgressBar value={Number(task.progressPercent)} />
-          </span>
-        ),
-      },
-      {
-        label: tr('Estimated hours'),
-        value: (
-          <input type="number" min={0} step={0.5} className="record-field-input record-field-input--short" aria-label={tr('Estimated hours')}
-            defaultValue={task.estimatedHours ?? ''} key={`est-${task.estimatedHours}`} disabled={locked}
-            onBlur={(event) => {
-              const next = event.target.value === '' ? undefined : Number(event.target.value);
-              if (next !== task.estimatedHours) save(() => saveTask({ estimatedHours: next }))();
-            }} />
-        ),
-      },
-      {
-        label: tr('Actual hours'),
-        value: (
-          <input type="number" min={0} step={0.5} className="record-field-input record-field-input--short" aria-label={tr('Actual hours')}
-            defaultValue={task.actualHours ?? ''} key={`act-${task.actualHours}`} disabled={locked}
-            onBlur={(event) => {
-              const next = event.target.value === '' ? undefined : Number(event.target.value);
-              if (next !== task.actualHours) save(() => saveTask({ actualHours: next }))();
-            }} />
-        ),
-      },
+      progressRow(<ProgressSlider value={Number(shown.progressPercent)} disabled={locked} onChange={(progressPercent) => change({ progressPercent })} />),
+      hoursRow(tr('Estimated hours'), 'estimatedHours'),
+      hoursRow(tr('Actual hours'), 'actualHours'),
     );
-    if (task.status === 'BLOCKED') {
+    if (status === 'BLOCKED') {
       detailRows.push({
         label: tr('Blocker reason'),
-        value: <InlineEditText label={tr('Blocker reason')} value={task.blockerReason ?? ''} required multiline readOnly={locked} onSave={(next) => saveTask({ blockerReason: next })} />,
+        wide: true,
+        value: <InlineEditText label={tr('Blocker reason')} value={shown.blockerReason ?? ''} required readOnly={locked} rows={2} onChange={(blockerReason) => change({ blockerReason })} />,
       });
     }
-    detailRows.push(...taskExtraRows(task, locked, save, saveTask));
-  } else if (kind === 'step' && step) {
+    detailRows.push(...taskExtraRows(shown, locked, change));
+  } else if (kind === 'step') {
     detailRows.push(
-      { label: tr('Sequence'), value: <span>{step.sequenceNumber}</span> },
+      ownerRow,
+      priorityRow,
+      { label: tr('Sequence'), value: <span>{shown.sequenceNumber}</span> },
       {
         label: tr('Complex'),
         value: (
           <span className="record-complex">
-            <select className="record-field-input" aria-label={tr('Complex')} value={step.complex ? 'yes' : 'no'} disabled={locked}
-              onChange={(event) => save(() => saveStep({ complex: event.target.value === 'yes' }))()}>
+            <select className="record-field-input" aria-label={tr('Complex')} value={shown.complex ? 'yes' : 'no'} disabled={locked}
+              onChange={(event) => change({ complex: event.target.value === 'yes' })}>
               <option value="no">{tr('No')}</option>
               <option value="yes">{tr('Yes')}</option>
             </select>
-            {step.complex && childTasks.length === 0 && (
+            {shown.complex && childTasks.length === 0 && (
               <span className="record-hint">{tr('This step is complex. Break it into tasks.')}</span>
             )}
           </span>
         ),
       },
-      { label: tr('Priority'), value: prioritySelect(step.priority, (next) => save(() => saveStep({ priority: next }))()) },
-      // V72.1 (FR-72.1-35): the start date, beside the target date.
-      { label: tr('Start date'), value: dateInput(tr('Start date'), step.startDate ?? undefined, (next) => saveStep({ startDate: next || null })) },
-      { label: tr('Target date'), value: dateInput(tr('Target date'), step.targetDate, (next) => saveStep({ targetDate: next || undefined })) },
-      {
-        label: tr('Progress'),
-        value: <RecordProgress token={token} kind="step" record={step} plan={plan} locked={locked} onChanged={() => afterSave()} />,
-      },
+      startRow,
+      targetRow,
+      progressRow(<RecordProgress token={token} kind="step" record={shown} plan={plan} locked={locked}
+        onChange={(progressPercent) => change({ progressPercent })} onChanged={() => afterSave()} />),
       // V134 (FR-134-25): never on a page for somebody else.
-      ...(readOnly ? [] : [{ label: tr('Estimated cost'), value: <StepCostLine key={step.id} token={token} stepId={step.id} locked={locked} /> }]),
-      ...stepExtraRows(step, locked, save, saveStep),
+      ...(step && !readOnly ? [{ label: tr('Estimated cost'), value: <StepCostLine key={step.id} token={token} stepId={step.id} locked={locked} />, wide: true }] : []),
     );
-  } else if (goal) {
+  } else {
     detailRows.push(
       { label: tr('Dream'), value: dream ? <PlaceLink to={`/dreams/${dream.id}?edit=dream`}>{dream.title}</PlaceLink> : <span>—</span> },
-      { label: tr('Priority'), value: prioritySelect(goal.priority, (next) => save(() => saveGoal({ priority: next }))()) },
-      // V72.1 (FR-72.1-35): the start date, beside the target date.
-      { label: tr('Start date'), value: dateInput(tr('Start date'), goal.startDate ?? undefined, (next) => saveGoal({ startDate: next || null })) },
-      { label: tr('Target date'), value: dateInput(tr('Target date'), goal.targetDate, (next) => saveGoal({ targetDate: next || undefined })) },
-      {
-        label: tr('Progress'),
-        value: <RecordProgress token={token} kind="goal" record={goal} plan={plan} locked={locked} onChanged={() => afterSave()} />,
-      },
+      priorityRow,
+      startRow,
+      targetRow,
+      progressRow(<RecordProgress token={token} kind="goal" record={shown} plan={plan} locked={locked}
+        onChange={(progressPercent) => change({ progressPercent })} onChanged={() => afterSave()} />),
       // V134 (FR-134-28)
-      ...(readOnly || !dream ? [] : [{ label: tr('What the steps cost'), value: <GoalCostLine key={goal.id} token={token} dreamId={dream.id} goalId={goal.id} /> }]),
-      ...goalExtraRows(goal, locked, save, saveGoal),
+      ...(goal && dream && !readOnly ? [{ label: tr('What the steps cost'), value: <GoalCostLine key={goal.id} token={token} dreamId={dream.id} goalId={goal.id} />, wide: true }] : []),
+      ...goalExtraRows(shown, locked, (next) => change(next as Changes)),
     );
   }
+  const fields = (rows: Row[]) => (
+    <dl className="record-fields">
+      {rows.map((row) => (
+        <div key={row.label} className={`record-field${row.wide ? ' record-field--wide' : ''}`}>
+          <dt>{row.label}</dt>
+          <dd>{row.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 
   const statusLabel = workStatusLabels[status] ?? status;
+  const KindIcon = KIND_ICONS[kind];
   const timestamps = record as { createdAt?: string; updatedAt?: string };
 
   return (
     <RecordKeyContext.Provider value={`${kind}-${id}`}>
-    <article className={`record-detail record-detail--${variant}`} aria-label={`${kindLabel} ${record.code}`}>
+    <RecordTheme look={look}>
+    <article ref={article} className={`record-detail record-detail--${variant} ${look.surface.className}`} style={look.surface.style} aria-label={`${kindLabel} ${record.code}`}>
       <header className="record-topbar">
+        <span className="record-kind-icon"><KindIcon size={ICON_SIZE.control} aria-hidden /></span>
         <nav aria-label={tr('Breadcrumb')} className="record-breadcrumbs">
           <ol>
             {area && <li><PlaceLink to={`/vision-areas?edit=${area.id}`}>{area.name}</PlaceLink></li>}
@@ -742,9 +850,11 @@ export function RecordDetail({
           <Tooltip title={tr('Copy link')}>
             <IconButton size="small" aria-label={tr('Copy link')} onClick={() => void copyLink()}><Copy size={ICON_SIZE.control} /></IconButton>
           </Tooltip>
-          {variant === 'drawer' && (
-            <Tooltip title={tr('Full screen')}>
-              <IconButton size="small" aria-label={tr('Full screen')} component={Link} to={recordPath(kind, id)}><Maximize2 size={ICON_SIZE.control} /></IconButton>
+          {onExpand && (
+            <Tooltip title={expanded ? tr('Make smaller') : tr('Expand')}>
+              <IconButton size="small" className="record-expand" aria-label={expanded ? tr('Make smaller') : tr('Expand')} onClick={onExpand}>
+                {expanded ? <Minimize2 size={ICON_SIZE.control} /> : <Maximize2 size={ICON_SIZE.control} />}
+              </IconButton>
             </Tooltip>
           )}
           {!readOnly && (
@@ -767,13 +877,19 @@ export function RecordDetail({
                     {tr('Move dates…')}
                   </MenuItem>
                 )}
+                {!record.archived && (
+                  <MenuItem onClick={() => { setMoreMenu(null); setViewing((now) => !now); }}>{viewing ? tr('Edit again') : tr('Read-only view')}</MenuItem>
+                )}
+                {variant === 'drawer' && <MenuItem component={Link} to={recordPath(kind, id)}>{tr('Open as a page')}</MenuItem>}
+                <MenuItem onClick={() => void copyDetails()}>{tr('Copy details')}</MenuItem>
+                <MenuItem onClick={exportDetails}>{tr('Export as JSON')}</MenuItem>
                 <MenuItem onClick={() => void archiveOrRestore()}>{record.archived ? tr('Restore') : tr('Archive')}</MenuItem>
               </Menu>
             </>
           )}
           {variant === 'drawer' && onClose && (
             <Tooltip title={tr('Close')}>
-              <IconButton size="small" aria-label={tr('Close')} onClick={onClose}><X size={ICON_SIZE.control} /></IconButton>
+              <IconButton size="small" aria-label={tr('Close')} onClick={leave}><X size={ICON_SIZE.control} /></IconButton>
             </Tooltip>
           )}
         </div>
@@ -785,18 +901,6 @@ export function RecordDetail({
         </RecordWay>
       )}
       {!readOnly && !isInView(record) && <HiddenBanner kind={PLAN_RECORD_KIND[kind]} record={record} onChanged={load} />}
-
-      {/* V71 (FR-71-20): on a phone the drawer's main action stays at the bottom, in reach. */}
-      {variant === 'drawer' && !readOnly && !locked && !record.archived && (stuckRecord || status !== 'COMPLETED') && (
-        <div className="record-phone-bar" data-testid="record-phone-bar">
-          {stuckRecord ? (
-            <Button type="button" onClick={() => setGettingHelp(true)}>{tr(STUCK_ACTIONS.getHelp)}</Button>
-          ) : (
-            <Button type="button" onClick={() => void changeStatus('COMPLETED')}>{tr('Mark complete')}</Button>
-          )}
-          {onClose && <Button type="button" variant="secondary" onClick={onClose}>{tr('Close')}</Button>}
-        </div>
-      )}
 
       {record.archived && (
         <div className="record-banner" role="status">
@@ -815,15 +919,34 @@ export function RecordDetail({
 
       <div className="record-columns">
         <section className="record-main" aria-label={tr('Details of the {kind}', { kind: kindLabel.toLowerCase() })}>
-          <InlineEditText
-            as="h1"
-            label={tr('Title')}
-            value={record.title}
-            required
-            maxLength={220}
-            readOnly={locked}
-            onSave={(next) => (kind === 'task' ? saveTask({ title: next }) : kind === 'step' ? saveStep({ title: next }) : saveGoal({ title: next }))}
-          />
+          <div className="record-status">
+            <span className="record-status-code"><RecordCode code={record.code} /></span>
+            {readOnly ? (
+              <StatusBadge status={status} bold />
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="record-status-button"
+                  aria-haspopup="menu"
+                  aria-label={tr('Status: {status}. Change status', { status: statusLabel })}
+                  onClick={(event) => setStatusMenu(event.currentTarget)}
+                  disabled={locked}
+                >
+                  {lozenges ? <Lozenge label={statusLabel} family={statusFamily(status)} bold mode={resolvedMode} highContrast={settings.highContrast} /> : <StatusBadge status={status} />}
+                  <ChevronDown size={ICON_SIZE.inline} aria-hidden />
+                </button>
+                <Menu anchorEl={statusMenu} open={Boolean(statusMenu)} onClose={() => setStatusMenu(null)}>
+                  {WORK_STATUSES.filter((option) => option !== status).map((option) => (
+                    <MenuItem key={option} onClick={() => void changeStatus(option)}>{workStatusLabels[option]}</MenuItem>
+                  ))}
+                </Menu>
+              </>
+            )}
+            <PriorityBadge priority={shown.priority} flag />
+          </div>
+          <InlineEditText as="h1" label={tr('Title')} value={shown.title} required maxLength={220} readOnly={locked}
+            onChange={(title) => change({ title })} />
           {quickAdd.length > 0 && (
             <div className="record-quick-add" role="group" aria-label={tr('Add to this {kind}', { kind: kindLabel.toLowerCase() })}>
               {quickAdd.map((item) => (
@@ -832,27 +955,24 @@ export function RecordDetail({
             </div>
           )}
           <section className="record-section">
-            <h2>{tr('Description')}</h2>
-            <InlineEditText
-              label={tr('Description')}
-              value={record.description ?? ''}
-              multiline
-              maxLength={3000}
-              readOnly={locked}
-              onSave={(next) => (kind === 'task' ? saveTask({ description: next }) : kind === 'step' ? saveStep({ description: next }) : saveGoal({ description: next }))}
-            />
+            <h2><AlignLeft size={ICON_SIZE.control} aria-hidden /> {tr('Description')}</h2>
+            <InlineEditText label={tr('Description')} value={shown.description ?? ''} maxLength={3000} readOnly={locked}
+              placeholder={tr('Add {label}', { label: tr('Description').toLowerCase() })} onChange={(description) => change({ description })} />
           </section>
-          {kind === 'task' && task && (
+          {kind === 'step' && shown.gapKind && <GapCard gapKind={shown.gapKind} onReview={reviewGap} />}
+          {kind === 'task' && (
             <section className="record-section">
               <h2>{tr('Next action')}</h2>
-              <InlineEditText label={tr('Next action')} value={task.nextAction ?? ''} multiline readOnly={locked} onSave={(next) => saveTask({ nextAction: next })} />
+              <InlineEditText label={tr('Next action')} value={shown.nextAction ?? ''} rows={2} readOnly={locked}
+                placeholder={tr('Add {label}', { label: tr('Next action').toLowerCase() })} onChange={(nextAction) => change({ nextAction })} />
             </section>
           )}
           {kind === 'task' && task && <TaskChecklist token={token} taskId={task.id} readOnly={locked} />}
           {kind === 'goal' && goal && (
             <section className="record-section">
               <h2>{tr("How you'll know it's done")}</h2>
-              <InlineEditText label={tr("How you'll know it's done")} value={goal.successCriteria ?? ''} multiline readOnly={locked} onSave={(next) => saveGoal({ successCriteria: next })} />
+              <InlineEditText label={tr("How you'll know it's done")} value={shown.successCriteria ?? ''} rows={2} readOnly={locked}
+                placeholder={tr('Add {label}', { label: tr("How you'll know it's done").toLowerCase() })} onChange={(successCriteria) => change({ successCriteria })} />
               <GoalSetbacksLine token={token} goalId={goal.id} />
             </section>
           )}
@@ -908,7 +1028,7 @@ export function RecordDetail({
 
           <section className="record-section record-activity">
             <div className="record-activity-head">
-              <h2>{tr('Activity')}</h2>
+              <h2><MessagesSquare size={ICON_SIZE.control} aria-hidden /> {tr('Activity')}</h2>
               <div role="tablist" aria-label={tr('Activity')} className="record-tabs">
                 {tabs.map((tab) => (
                   <button
@@ -939,53 +1059,31 @@ export function RecordDetail({
                 ))}
               </ol>
             )}
+            {/* A note at 100% would move the time the task was completed. */}
+            {kind === 'task' && !locked && Number(record.progressPercent) < 100 && <RecordNote onPost={addNote} />}
           </section>
         </section>
 
-        <aside className="record-side" aria-label={tr('Status and fields')}>
-          <div className="record-status">
-            {readOnly ? (
-              <StatusBadge status={status} bold />
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className="record-status-button"
-                  aria-haspopup="menu"
-                  aria-label={tr('Status: {status}. Change status', { status: statusLabel })}
-                  onClick={(event) => setStatusMenu(event.currentTarget)}
-                  disabled={locked}
-                >
-                  {lozenges ? <Lozenge label={statusLabel} family={statusFamily(status)} bold mode={resolvedMode} highContrast={settings.highContrast} /> : <StatusBadge status={status} />}
-                  <ChevronDown size={ICON_SIZE.inline} aria-hidden />
-                </button>
-                <Menu anchorEl={statusMenu} open={Boolean(statusMenu)} onClose={() => setStatusMenu(null)}>
-                  {WORK_STATUSES.filter((option) => option !== status).map((option) => (
-                    <MenuItem key={option} onClick={() => void changeStatus(option)}>{workStatusLabels[option]}</MenuItem>
-                  ))}
-                </Menu>
-              </>
-            )}
-            <PriorityBadge priority={record.priority} />
-          </div>
-
+        <aside className="record-side" aria-label={tr('Details')}>
           <section className="record-panel">
             <h2>
               <button type="button" className="record-panel-toggle" aria-expanded={detailsOpen} onClick={() => setDetailsOpen((open) => !open)}>
                 {detailsOpen ? <ChevronDown size={ICON_SIZE.inline} aria-hidden /> : <ChevronRight size={ICON_SIZE.inline} aria-hidden />} {tr('Details')}
               </button>
             </h2>
-            {detailsOpen && (
-              <dl className="record-fields">
-                {detailRows.map((row) => (
-                  <div key={row.label} className="record-field">
-                    <dt>{row.label}</dt>
-                    <dd>{row.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
+            {detailsOpen && fields(detailRows)}
           </section>
+
+          {kind === 'step' && (
+            <section className="record-panel record-support">
+              <h2>
+                <button type="button" className="record-panel-toggle" aria-expanded={supportOpen} onClick={() => setSupportOpen((open) => !open)}>
+                  {supportOpen ? <ChevronDown size={ICON_SIZE.inline} aria-hidden /> : <ChevronRight size={ICON_SIZE.inline} aria-hidden />} {tr('Support needed')}
+                </button>
+              </h2>
+              {supportOpen && fields(stepSupportRows(shown, locked, (next) => change(next as Changes)))}
+            </section>
+          )}
 
           {/* V115 (FR-115-24): on a task they stand in the main column already. */}
           {kind !== 'task' && (
@@ -1053,6 +1151,27 @@ export function RecordDetail({
         </aside>
       </div>
 
+      {/* V71 (FR-71-20): on a phone the drawer's main action stays at the bottom, in reach; V135: with
+          unsaved changes Save changes stands there instead. */}
+      {variant === 'drawer' && !readOnly && !locked && !dirty && !saving.running && !record.archived && (stuckRecord || status !== 'COMPLETED') && (
+        <div className="record-phone-bar" data-testid="record-phone-bar">
+          {stuckRecord ? (
+            <Button type="button" onClick={() => setGettingHelp(true)}>{tr(STUCK_ACTIONS.getHelp)}</Button>
+          ) : (
+            <Button type="button" onClick={() => void changeStatus('COMPLETED')}>{tr('Mark complete')}</Button>
+          )}
+          {onClose && <Button type="button" variant="secondary" onClick={onClose}>{tr('Close')}</Button>}
+        </div>
+      )}
+
+      {!readOnly && !record.archived && (
+        <RecordFooter dirty={dirty} action={saving} onSave={() => void saveChanges()} onCancel={dirty || onClose ? leave : undefined} />
+      )}
+      {discarding && (
+        <ConfirmDialog title={tr('Discard your changes?')} message={tr('What you changed here is not saved.')} danger
+          confirmLabel={tr('Discard changes')} cancelLabel={tr('Keep editing')} onConfirm={discard} onClose={() => setDiscarding(false)} />
+      )}
+
       {blockerFor !== null && (
         <BlockerReasonDialog initial={blockerFor} onCancel={() => setBlockerFor(null)} onSave={saveBlocked} />
       )}
@@ -1086,6 +1205,7 @@ export function RecordDetail({
       )}
       {mover.window}
     </article>
+    </RecordTheme>
     </RecordKeyContext.Provider>
   );
 }

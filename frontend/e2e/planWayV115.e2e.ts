@@ -55,7 +55,6 @@ test('Next goes through the tasks and keeps what is typed (AC-115-07, AC-115-14)
   await page.goto(`/steps?open=${seed.stepId}&openKind=step`);
   await drawer(page).getByRole('link', { name: 'Call the bank' }).click();
   await expect(drawer(page).getByText('Task 1 of 3')).toBeVisible();
-  await drawer(page).getByRole('button', { name: 'Edit Description' }).click();
   await drawer(page).getByRole('textbox', { name: 'Description' }).fill('Ask about the rate');
   await drawer(page).getByRole('button', { name: /^Next: / }).click();
   await expect(title(page)).toHaveText('Write to the bank');
@@ -68,7 +67,7 @@ test('Next goes through the tasks and keeps what is typed (AC-115-07, AC-115-14)
   await expect(drawer(page).getByText('Task 2 of 3')).toBeVisible();
   await drawer(page).getByRole('button', { name: /^Previous: / }).click();
   await expect(drawer(page).getByText('Task 1 of 3')).toBeVisible();
-  await drawer(page).getByRole('button', { name: 'Restore what you typed' }).click();
+  await expect(drawer(page).getByText('Unsaved changes')).toBeVisible();
   await expect(drawer(page).getByRole('textbox', { name: 'Description' })).toHaveValue('Ask about the rate');
 });
 
