@@ -17,6 +17,17 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 138.0.0 — Comments on goals and steps
+
+[BRD 138](BRD%20Sprint%202/BRD_VMS_v138.md). Checklist: [UAT_V138.md](UAT_V138.md).
+
+- **Add comment** under Activity on a goal or step, as a task has its notes (FR-138-01, FR-138-02). Remove takes one
+  press, and Undo brings the comment back (FR-138-03).
+- Only their writer sees them: not a coach, a shared plan or the Claude connector (D-138-1).
+- Database: `V202__plan_comments.sql` adds one table. API: `/api/plan-comments`; the data export gains `planComments`.
+
+---
+
 ## 137.0.0 — Proverbs in English and Khmer (built; waits for the Khmer text)
 
 [BRD 137](BRD%20Sprint%202/BRD_VMS_v137.md). Checklist: [UAT_V137.md](UAT_V137.md).

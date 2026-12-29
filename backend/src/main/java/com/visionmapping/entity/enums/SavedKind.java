@@ -15,5 +15,6 @@ public enum SavedKind {
     PROGRESS_LOG,
     HABIT,
     GRATITUDE_ENTRY,
-    FEAR_ENTRY
+    FEAR_ENTRY,
+    PLAN_COMMENT
 }

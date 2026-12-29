@@ -72,6 +72,8 @@ public class AccountService {
 
     /** Children before parents. A test fails if a table with a user_id is missing here. */
     static final List<String> USER_TABLES_IN_DELETE_ORDER = List.of(
+            // V138: comments on goals and steps, so before those.
+            "plan_comments",
             // V134: My situation; its rows point at partners and helpers, so before them.
             // V134: what steps cost and the money for a dream, so before steps and dreams.
             "step_costs", "dream_money", "hidden_early_warnings",
@@ -254,6 +256,7 @@ public class AccountService {
     private final CurrentSituationService currentSituationService;
     private final SituationFileService situationFileService;
     private final DreamMoneyService dreamMoneyService;
+    private final PlanCommentService planCommentService;
 
     /**
      * The password hash is deliberately never part of this. Archived records are.
@@ -340,6 +343,7 @@ public class AccountService {
                 .behaviourCheck(behaviourConsentService.forExport(userId))
                 .currentSituation(currentSituationService.forUser(userId))
                 .situationFiles(situationFileService.forExport(userId))
+                .planComments(planCommentService.forExport(userId))
                 .stepCosts(dreamMoneyService.stepsForExport(userId))
                 .dreamMoney(dreamMoneyService.moneyForExport(userId).stream()
                         .map(money -> new AccountExportResponse.DreamMoney(money.getDreamId(), money.getCurrency(), money.getMoneyLeft(),

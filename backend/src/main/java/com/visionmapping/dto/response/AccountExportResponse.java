@@ -66,7 +66,9 @@ public record AccountExportResponse(
         List<SituationFileResponse> situationFiles,
         // V134 (NFR-134-07): what steps cost, and the money for each dream.
         List<StepCostResponse> stepCosts,
-        List<DreamMoney> dreamMoney
+        List<DreamMoney> dreamMoney,
+        // V138 (FR-138-05): the person's own comments on goals and steps.
+        List<PlanCommentResponse> planComments
 ) {
 
     public record DreamMoney(Long dreamId, com.visionmapping.entity.enums.Currency currency, java.math.@org.jspecify.annotations.Nullable BigDecimal moneyLeft,
@@ -119,6 +121,7 @@ public record AccountExportResponse(
         situationFiles = Copies.list(situationFiles);
         stepCosts = Copies.list(stepCosts);
         dreamMoney = Copies.list(dreamMoney);
+        planComments = Copies.list(planComments);
         innerBlockers = Copies.list(innerBlockers);
         innerBlockerCheckins = Copies.list(innerBlockerCheckins);
         helpers = Copies.list(helpers);

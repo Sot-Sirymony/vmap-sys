@@ -357,6 +357,9 @@
     "name" : "AI current situation",
     "description" : "AI help with what I have today"
   }, {
+    "name" : "Plan comments",
+    "description" : "A person's own comments on their goals and steps"
+  }, {
     "name" : "Tasks",
     "description" : "Tasks under a step"
   }, {
@@ -21452,11 +21455,257 @@
         }
       }
     },
+    "/api/v1/plan-comments" : {
+      "get" : {
+        "tags" : [ "Plan comments" ],
+        "summary" : "List the comments on one goal or step, newest first",
+        "operationId" : "list_12",
+        "parameters" : [ {
+          "name" : "place",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "GOAL", "STEP" ]
+          }
+        }, {
+          "name" : "recordId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PlanCommentResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Plan comments" ],
+        "summary" : "Add a comment to a goal or step",
+        "operationId" : "create_9",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanCommentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanCommentResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan-comments/{id}/restore" : {
+      "post" : {
+        "tags" : [ "Plan comments" ],
+        "summary" : "Bring back a removed comment",
+        "operationId" : "restore_7",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanCommentResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/partners" : {
       "get" : {
         "tags" : [ "Partners" ],
         "summary" : "List partners, one page at a time",
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "parameters" : [ {
           "name" : "pageable",
           "in" : "query",
@@ -21594,7 +21843,7 @@
       "post" : {
         "tags" : [ "Partners" ],
         "summary" : "Create a partner",
-        "operationId" : "create_9",
+        "operationId" : "create_10",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -21673,7 +21922,7 @@
       "post" : {
         "tags" : [ "Partners" ],
         "summary" : "Restore an archived partner",
-        "operationId" : "restore_7",
+        "operationId" : "restore_8",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21906,7 +22155,7 @@
       "get" : {
         "tags" : [ "Obstacles" ],
         "summary" : "List obstacles, one page at a time; placement=UNPLACED lists those that still need a step",
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "parameters" : [ {
           "name" : "includeArchived",
           "in" : "query",
@@ -21996,7 +22245,7 @@
       "post" : {
         "tags" : [ "Obstacles" ],
         "summary" : "Create an obstacle",
-        "operationId" : "create_10",
+        "operationId" : "create_11",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -22264,7 +22513,7 @@
       "post" : {
         "tags" : [ "Obstacles" ],
         "summary" : "Restore an archived obstacle",
-        "operationId" : "restore_8",
+        "operationId" : "restore_9",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -22691,7 +22940,7 @@
       "get" : {
         "tags" : [ "Milestones" ],
         "summary" : "List a dream's milestones",
-        "operationId" : "list_14",
+        "operationId" : "list_15",
         "parameters" : [ {
           "name" : "dreamId",
           "in" : "query",
@@ -22770,7 +23019,7 @@
       "post" : {
         "tags" : [ "Milestones" ],
         "summary" : "Create a milestone",
-        "operationId" : "create_11",
+        "operationId" : "create_12",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -22849,7 +23098,7 @@
       "post" : {
         "tags" : [ "Milestones" ],
         "summary" : "Restore an archived milestone (V54 Undo)",
-        "operationId" : "restore_9",
+        "operationId" : "restore_10",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -23007,7 +23256,7 @@
       "post" : {
         "tags" : [ "Issue reports" ],
         "summary" : "Create an issue report",
-        "operationId" : "create_12",
+        "operationId" : "create_13",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -23086,7 +23335,7 @@
       "post" : {
         "tags" : [ "Issue reports" ],
         "summary" : "Restore an archived issue report",
-        "operationId" : "restore_10",
+        "operationId" : "restore_11",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -23158,7 +23407,7 @@
       "get" : {
         "tags" : [ "Inner blockers" ],
         "summary" : "List inner blockers, newest first, one page at a time. date (the user's local day) adds the habit streak; dreamId with includeAllDreams adds the blockers for all dreams",
-        "operationId" : "list_15",
+        "operationId" : "list_16",
         "parameters" : [ {
           "name" : "status",
           "in" : "query",
@@ -23274,7 +23523,7 @@
       "post" : {
         "tags" : [ "Inner blockers" ],
         "summary" : "Add an inner blocker (at most 10 active)",
-        "operationId" : "create_13",
+        "operationId" : "create_14",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -23353,7 +23602,7 @@
       "post" : {
         "tags" : [ "Inner blockers" ],
         "summary" : "Restore an archived inner blocker",
-        "operationId" : "restore_11",
+        "operationId" : "restore_12",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -23602,7 +23851,7 @@
       "get" : {
         "tags" : [ "Ideal partner profiles" ],
         "summary" : "List ideal partner profiles",
-        "operationId" : "list_16",
+        "operationId" : "list_17",
         "parameters" : [ {
           "name" : "includeArchived",
           "in" : "query",
@@ -23681,7 +23930,7 @@
       "post" : {
         "tags" : [ "Ideal partner profiles" ],
         "summary" : "Create an ideal partner profile",
-        "operationId" : "create_14",
+        "operationId" : "create_15",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -23760,7 +24009,7 @@
       "post" : {
         "tags" : [ "Ideal partner profiles" ],
         "summary" : "Restore an archived ideal partner profile",
-        "operationId" : "restore_12",
+        "operationId" : "restore_13",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -23832,7 +24081,7 @@
       "get" : {
         "tags" : [ "Helpers" ],
         "summary" : "List helpers, one page at a time",
-        "operationId" : "list_17",
+        "operationId" : "list_18",
         "parameters" : [ {
           "name" : "pageable",
           "in" : "query",
@@ -23947,7 +24196,7 @@
       "post" : {
         "tags" : [ "Helpers" ],
         "summary" : "Create a helper",
-        "operationId" : "create_15",
+        "operationId" : "create_16",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -24026,7 +24275,7 @@
       "post" : {
         "tags" : [ "Helpers" ],
         "summary" : "Restore an archived helper",
-        "operationId" : "restore_13",
+        "operationId" : "restore_14",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -24186,7 +24435,7 @@
       "get" : {
         "tags" : [ "Habits" ],
         "summary" : "List habits with their state on a day",
-        "operationId" : "list_18",
+        "operationId" : "list_19",
         "parameters" : [ {
           "name" : "date",
           "in" : "query",
@@ -24273,7 +24522,7 @@
       "post" : {
         "tags" : [ "Habits" ],
         "summary" : "Create a habit",
-        "operationId" : "create_16",
+        "operationId" : "create_17",
         "parameters" : [ {
           "name" : "date",
           "in" : "query",
@@ -24361,7 +24610,7 @@
       "post" : {
         "tags" : [ "Habits" ],
         "summary" : "Restore an archived habit",
-        "operationId" : "restore_14",
+        "operationId" : "restore_15",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -25804,7 +26053,7 @@
       "get" : {
         "tags" : [ "Gratitude entries" ],
         "summary" : "List gratitude entries, one page at a time",
-        "operationId" : "list_19",
+        "operationId" : "list_20",
         "parameters" : [ {
           "name" : "includeArchived",
           "in" : "query",
@@ -25887,7 +26136,7 @@
       "post" : {
         "tags" : [ "Gratitude entries" ],
         "summary" : "Create a gratitude entry",
-        "operationId" : "create_17",
+        "operationId" : "create_18",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -25966,7 +26215,7 @@
       "post" : {
         "tags" : [ "Gratitude entries" ],
         "summary" : "Restore an archived gratitude entry",
-        "operationId" : "restore_15",
+        "operationId" : "restore_16",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -26038,7 +26287,7 @@
       "get" : {
         "tags" : [ "Goals" ],
         "summary" : "List goals",
-        "operationId" : "list_20",
+        "operationId" : "list_21",
         "parameters" : [ {
           "name" : "includeArchived",
           "in" : "query",
@@ -26117,7 +26366,7 @@
       "post" : {
         "tags" : [ "Goals" ],
         "summary" : "Create a goal",
-        "operationId" : "create_18",
+        "operationId" : "create_19",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -26196,7 +26445,7 @@
       "get" : {
         "tags" : [ "Goal synergy links" ],
         "summary" : "List a goal's synergy links",
-        "operationId" : "list_21",
+        "operationId" : "list_22",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -26276,7 +26525,7 @@
       "post" : {
         "tags" : [ "Goal synergy links" ],
         "summary" : "Link a goal to another goal",
-        "operationId" : "create_19",
+        "operationId" : "create_20",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -26365,7 +26614,7 @@
       "post" : {
         "tags" : [ "Goals" ],
         "summary" : "Restore an archived goal",
-        "operationId" : "restore_16",
+        "operationId" : "restore_17",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -26526,7 +26775,7 @@
       "get" : {
         "tags" : [ "Follow-ups" ],
         "summary" : "List follow-up actions, newest first: one source's, or all of them when no source is given",
-        "operationId" : "list_22",
+        "operationId" : "list_23",
         "parameters" : [ {
           "name" : "sourceType",
           "in" : "query",
@@ -26623,7 +26872,7 @@
       "post" : {
         "tags" : [ "Follow-ups" ],
         "summary" : "Add a follow-up task or step for a source",
-        "operationId" : "create_20",
+        "operationId" : "create_21",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -26934,7 +27183,7 @@
       "get" : {
         "tags" : [ "Fear entries" ],
         "summary" : "List fear entries, newest first, one page at a time",
-        "operationId" : "list_23",
+        "operationId" : "list_24",
         "parameters" : [ {
           "name" : "includeArchived",
           "in" : "query",
@@ -27017,7 +27266,7 @@
       "post" : {
         "tags" : [ "Fear entries" ],
         "summary" : "Create a fear entry",
-        "operationId" : "create_21",
+        "operationId" : "create_22",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -27096,7 +27345,7 @@
       "post" : {
         "tags" : [ "Fear entries" ],
         "summary" : "Restore an archived fear entry",
-        "operationId" : "restore_17",
+        "operationId" : "restore_18",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -27498,7 +27747,7 @@
       "get" : {
         "tags" : [ "Dreams" ],
         "summary" : "List dreams",
-        "operationId" : "list_24",
+        "operationId" : "list_25",
         "parameters" : [ {
           "name" : "includeArchived",
           "in" : "query",
@@ -27577,7 +27826,7 @@
       "post" : {
         "tags" : [ "Dreams" ],
         "summary" : "Create a dream",
-        "operationId" : "create_22",
+        "operationId" : "create_23",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -27656,7 +27905,7 @@
       "post" : {
         "tags" : [ "Dreams" ],
         "summary" : "Restore an archived dream",
-        "operationId" : "restore_18",
+        "operationId" : "restore_19",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -28537,7 +28786,7 @@
       "get" : {
         "tags" : [ "Contact logs" ],
         "summary" : "List one partner's contacts, newest first",
-        "operationId" : "list_25",
+        "operationId" : "list_26",
         "parameters" : [ {
           "name" : "partnerId",
           "in" : "query",
@@ -28617,7 +28866,7 @@
       "post" : {
         "tags" : [ "Contact logs" ],
         "summary" : "Log a contact; ticked agreed points become tasks",
-        "operationId" : "create_23",
+        "operationId" : "create_24",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -28696,7 +28945,7 @@
       "post" : {
         "tags" : [ "Contact logs" ],
         "summary" : "Restore an archived contact",
-        "operationId" : "restore_19",
+        "operationId" : "restore_20",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -29015,7 +29264,7 @@
       "get" : {
         "tags" : [ "Communication messages" ],
         "summary" : "List messages, one page at a time",
-        "operationId" : "list_26",
+        "operationId" : "list_27",
         "parameters" : [ {
           "name" : "pageable",
           "in" : "query",
@@ -29130,7 +29379,7 @@
       "post" : {
         "tags" : [ "Communication messages" ],
         "summary" : "Create a message",
-        "operationId" : "create_24",
+        "operationId" : "create_25",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -29386,7 +29635,7 @@
       "post" : {
         "tags" : [ "Communication messages" ],
         "summary" : "Restore an archived message",
-        "operationId" : "restore_20",
+        "operationId" : "restore_21",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -32941,7 +33190,7 @@
       "post" : {
         "tags" : [ "Archive" ],
         "summary" : "Restore records with what was archived with them, or whole groups, and answer what came back",
-        "operationId" : "restore_21",
+        "operationId" : "restore_22",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -37956,7 +38205,7 @@
       "get" : {
         "tags" : [ "Admin: users" ],
         "summary" : "List accounts, one page at a time, with counts",
-        "operationId" : "list_27",
+        "operationId" : "list_28",
         "parameters" : [ {
           "name" : "q",
           "in" : "query",
@@ -38096,7 +38345,7 @@
       "post" : {
         "tags" : [ "Admin: users" ],
         "summary" : "Invite a new account",
-        "operationId" : "create_25",
+        "operationId" : "create_26",
         "parameters" : [ {
           "name" : "X-Step-Up",
           "in" : "header",
@@ -38780,7 +39029,7 @@
       "get" : {
         "tags" : [ "Admin: roles" ],
         "summary" : "List roles",
-        "operationId" : "list_28",
+        "operationId" : "list_29",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -38850,7 +39099,7 @@
       "post" : {
         "tags" : [ "Admin: roles" ],
         "summary" : "Create a role",
-        "operationId" : "create_26",
+        "operationId" : "create_27",
         "parameters" : [ {
           "name" : "X-Step-Up",
           "in" : "header",
@@ -39341,7 +39590,7 @@
       "get" : {
         "tags" : [ "Admin: cohorts" ],
         "summary" : "List cohorts",
-        "operationId" : "list_29",
+        "operationId" : "list_30",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -39411,7 +39660,7 @@
       "post" : {
         "tags" : [ "Admin: cohorts" ],
         "summary" : "Create a cohort",
-        "operationId" : "create_27",
+        "operationId" : "create_28",
         "parameters" : [ {
           "name" : "X-Step-Up",
           "in" : "header",
@@ -39499,7 +39748,7 @@
       "post" : {
         "tags" : [ "Admin: cohorts" ],
         "summary" : "Restore an archived cohort",
-        "operationId" : "restore_22",
+        "operationId" : "restore_23",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -41302,7 +41551,7 @@
       "get" : {
         "tags" : [ "Biometric devices" ],
         "summary" : "List my fingerprint or face devices",
-        "operationId" : "list_30",
+        "operationId" : "list_31",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -43038,7 +43287,7 @@
       "patch" : {
         "tags" : [ "Saved reports" ],
         "summary" : "Restore an archived report",
-        "operationId" : "restore_23",
+        "operationId" : "restore_24",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -45758,7 +46007,7 @@
       "get" : {
         "tags" : [ "Task repeat rules" ],
         "summary" : "List repeat rules",
-        "operationId" : "list_31",
+        "operationId" : "list_32",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -46705,7 +46954,7 @@
       "get" : {
         "tags" : [ "Shared by me" ],
         "summary" : "List everything I share",
-        "operationId" : "list_32",
+        "operationId" : "list_33",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -49183,6 +49432,155 @@
         }
       }
     },
+    "/api/v1/plan-comments/{id}" : {
+      "get" : {
+        "tags" : [ "Plan comments" ],
+        "summary" : "Get a comment",
+        "operationId" : "get_25",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanCommentResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "Plan comments" ],
+        "summary" : "Remove a comment; it can be restored",
+        "operationId" : "delete_22",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/partners/{id}/story" : {
       "get" : {
         "tags" : [ "Partners" ],
@@ -49893,7 +50291,7 @@
       "get" : {
         "tags" : [ "Learning modules" ],
         "summary" : "List modules",
-        "operationId" : "list_33",
+        "operationId" : "list_34",
         "parameters" : [ {
           "name" : "language",
           "in" : "query",
@@ -49974,7 +50372,7 @@
       "get" : {
         "tags" : [ "Learning modules" ],
         "summary" : "Get a module",
-        "operationId" : "get_25",
+        "operationId" : "get_26",
         "parameters" : [ {
           "name" : "number",
           "in" : "path",
@@ -50219,7 +50617,7 @@
       "get" : {
         "tags" : [ "Issue reports" ],
         "summary" : "Get an issue report",
-        "operationId" : "get_26",
+        "operationId" : "get_27",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -50296,7 +50694,7 @@
       "delete" : {
         "tags" : [ "Issue reports" ],
         "summary" : "Archive an issue report",
-        "operationId" : "delete_22",
+        "operationId" : "delete_23",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -51171,7 +51569,7 @@
       "get" : {
         "tags" : [ "Growth logs" ],
         "summary" : "List the tasks the user's entries of one kind led to (V107)",
-        "operationId" : "list_34",
+        "operationId" : "list_35",
         "parameters" : [ {
           "name" : "kind",
           "in" : "path",
@@ -52336,7 +52734,7 @@
       "get" : {
         "tags" : [ "Daily plan" ],
         "summary" : "Get the plan for a day",
-        "operationId" : "get_27",
+        "operationId" : "get_28",
         "parameters" : [ {
           "name" : "date",
           "in" : "query",
@@ -54681,7 +55079,7 @@
       "get" : {
         "tags" : [ "Attitude check-ins" ],
         "summary" : "List attitude check-ins, newest first, one page at a time",
-        "operationId" : "list_35",
+        "operationId" : "list_36",
         "parameters" : [ {
           "name" : "pageable",
           "in" : "query",
@@ -55665,7 +56063,7 @@
       "delete" : {
         "tags" : [ "AI and Dream Coach" ],
         "summary" : "Delete one AI conversation",
-        "operationId" : "delete_23",
+        "operationId" : "delete_24",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -56168,7 +56566,7 @@
       "get" : {
         "tags" : [ "Admin: modules" ],
         "summary" : "List the modules' content",
-        "operationId" : "list_36",
+        "operationId" : "list_37",
         "parameters" : [ {
           "name" : "language",
           "in" : "query",
@@ -58109,7 +58507,7 @@
       "delete" : {
         "tags" : [ "Milestones" ],
         "summary" : "Archive a milestone",
-        "operationId" : "delete_24",
+        "operationId" : "delete_25",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -58613,7 +59011,7 @@
       "delete" : {
         "tags" : [ "Goal synergy links" ],
         "summary" : "Remove a synergy link",
-        "operationId" : "delete_25",
+        "operationId" : "delete_26",
         "parameters" : [ {
           "name" : "linkId",
           "in" : "path",
@@ -58901,7 +59299,7 @@
       "delete" : {
         "tags" : [ "Current situation files" ],
         "summary" : "Delete one of my files for good",
-        "operationId" : "delete_26",
+        "operationId" : "delete_27",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -70048,6 +70446,53 @@
           }
         },
         "required" : [ "undo" ]
+      },
+      "PlanCommentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "place" : {
+            "type" : "string",
+            "enum" : [ "GOAL", "STEP" ]
+          },
+          "recordId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          },
+          "body" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "body", "place", "recordId" ]
+      },
+      "PlanCommentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "place" : {
+            "type" : "string",
+            "enum" : [ "GOAL", "STEP" ]
+          },
+          "recordId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "archived" : {
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
       },
       "PlanActionRequest" : {
         "type" : "object",
@@ -82780,6 +83225,12 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/DreamMoney"
+            }
+          },
+          "planComments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanCommentResponse"
             }
           }
         }

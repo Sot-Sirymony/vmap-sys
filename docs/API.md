@@ -2670,3 +2670,13 @@ that coach. It has no files, no `MONEY` fields, no private parts, and does not s
 
 An item answers `level`, `topGap`, `nextAction`, `needs` (`ACTION`, `DATE`, `HELPER`), `linkedHelperId` and `coverExisting`. A
 cover (`PUT …/cover`) also takes `partnerId` or `helperId`, for somebody or something that is there already.
+
+**Comments on goals and steps (V138), for their writer only.** `place` is `GOAL` or `STEP`. Another person's goal, step or
+comment answers 404. A task keeps its notes in `/api/progress-logs`.
+
+| Endpoint | What |
+|---|---|
+| `GET /api/plan-comments?place=STEP&recordId=4` | `[{ id, place, recordId, body, archived, createdAt }]`, newest first, without removed ones |
+| `POST /api/plan-comments` | `{ place, recordId, body }`, 1 to 2,000 characters; takes an `Idempotency-Key` |
+| `GET /api/plan-comments/{id}` | One comment |
+| `DELETE /api/plan-comments/{id}`, `POST /api/plan-comments/{id}/restore` | Removes it, and brings it back |
