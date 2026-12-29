@@ -17,6 +17,10 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## Unreleased — Swagger UI in production
+
+- `render.yaml` sets `SWAGGER_ENABLED=true`, so Swagger UI and `/v3/api-docs` are public on the live backend.
+
 ## 134.0.0 — My current situation, compared with a dream (in progress)
 
 [BRD 134](BRD%20Sprint%202/BRD_VMS_v134.md). Checklist: [UAT_V134.md](UAT_V134.md).
