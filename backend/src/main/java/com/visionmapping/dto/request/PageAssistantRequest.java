@@ -26,7 +26,7 @@ public record PageAssistantRequest(
 
     /** V40: every key AI can be switched off for: the pages above and the Get help assistant (BRD 40 section 7). */
 
-    public static final String SWITCHES = PAGES + "|GET_HELP";
+    public static final String SWITCHES = PAGES + "|GET_HELP|VERSES";
     public static final String AREA = "[a-zA-Z0-9:_.-]+";
 
     public PageAssistantRequest {

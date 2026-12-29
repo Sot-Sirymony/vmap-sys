@@ -1865,6 +1865,14 @@ it closes and the next one opens. Press the line of any step to open it yourself
    press **Capture this verse**.
 2. **Capture**: write one verse of the day in your own words, with a life area and why it matters. More verses go to the
    **Verse Library**.
+
+#### Verses in Khmer (V136)
+
+On **Verse Library**, press **Translate to Khmer** on a verse, then **Translate**. Claude gets the reference, the verse text,
+your own words and why it matters. The Khmer is an AI draft, not a published Khmer Bible: check it, change it if you like, and
+press **Keep**. Nothing is saved before that. **Simpler words**, **More formal**, **Another wording** and **Explain a word**
+help with the draft. Kept Khmer can be read without AI, found by search and removed with **Remove translation**. You need to
+allow AI in Account settings.
 3. **Plan**: one action for today from the verse, one dream step and your top 3. The log suggests the next open step planned
    for this week; use it or choose another. Mark it done and log your minutes.
 4. **Execute** (optional): score your top 3, then press **Done scoring**. Without a top 3 there is nothing to score.

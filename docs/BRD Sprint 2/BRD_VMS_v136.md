@@ -16,7 +16,7 @@
 > and no user was asked.
 >
 > **Document ID:** BRD_VMS_v136 · **Status:** D-136-1 to D-136-5 answered: option A of each, by
-> the product owner on 29 Dec 2026; not built · **Date:** 29 Dec 2026
+> the product owner on 29 Dec 2026; built (see section 14); 50-verse review and UAT to do · **Date:** 29 Dec 2026
 
 ---
 
@@ -235,3 +235,20 @@ Written for the decided choice of each decision.
 | Name | Role | Signature | Date |
 |---|---|---|---|
 | | Product owner | | |
+
+## 14. Record of the Build (29 Dec 2026)
+
+The product owner asked to implement all phases.
+
+| Point | What was built or found |
+|---|---|
+| Phase 1, BO-136-2 | **Open.** The 50-verse test is ready (`VerseKhmerEvalRunTests`) but was not run: it needs a Claude key and a Khmer reviewer. Phases 2 to 4 were built without waiting for it. Admins can switch **Verses in Khmer** off |
+| Token cost, BO-136-3 | **Not measured**; the same test reports the tokens |
+| Phases 2 to 4 | Built. A real reply from Claude has not been seen; tests use stood-in replies |
+| FR-136-08 | The only free text is the word to explain; a word that is not about the text gets a note pointing to the Assistant |
+| FR-136-13 | A translation remembers which English it was made from. Keeping an edit of it does not clear the mark; **Translate again** does |
+| FR-136-16 | The Khmer is kept on the verse, so export and account deletion cover it |
+| Khmer labels | Drafts in `docs/km-review-v136.csv`, to review |
+| UAT | `docs/UAT_V136.md`, to do |
+| Browser check | Page seen at 1,280 and 360 px against a local database, without AI. Dark mode, high contrast and a screen reader were not checked |
+| Also repaired | The life-area filter was squeezed to "L…" on a wide screen |

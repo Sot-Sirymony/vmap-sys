@@ -72,6 +72,9 @@
     "name" : "Plan status",
     "description" : "A dream plan's status"
   }, {
+    "name" : "AI verse translation",
+    "description" : "Saved verses in Khmer"
+  }, {
     "name" : "Date moves",
     "description" : "Move dates of a dream, goal, step or task, all or nothing"
   }, {
@@ -972,6 +975,172 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/verses/{id}/translation" : {
+      "put" : {
+        "tags" : [ "Verses" ],
+        "summary" : "Keep the Khmer translation of a saved verse (V136)",
+        "operationId" : "keepTranslation",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VerseTranslationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VerseResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "Verses" ],
+        "summary" : "Remove the Khmer translation of a saved verse (V136)",
+        "operationId" : "removeTranslation",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VerseResponse"
+                }
+              }
+            }
           },
           "400" : {
             "description" : "The request is not valid; errors lists the fields",
@@ -32936,6 +33105,104 @@
         }
       }
     },
+    "/api/v1/ai/verses/{verseId}/khmer" : {
+      "post" : {
+        "tags" : [ "AI verse translation" ],
+        "summary" : "Draft a saved verse in Khmer, change the draft, or explain a word",
+        "operationId" : "verseKhmer",
+        "parameters" : [ {
+          "name" : "verseId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          }
+        }, {
+          "name" : "language",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "en",
+            "pattern" : "en|km"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VerseAssistRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VerseAssistResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ai/plan/vision-statement" : {
       "post" : {
         "tags" : [ "AI plan building" ],
@@ -44800,6 +45067,88 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ArchiveImpactResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/verses/proverbs/{chapter}" : {
+      "get" : {
+        "tags" : [ "Verses" ],
+        "summary" : "The verses of a chapter of Proverbs, to pick one (V136)",
+        "operationId" : "chapter",
+        "parameters" : [ {
+          "name" : "chapter",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "exclusiveMinimum" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProverbLine"
+                  }
                 }
               }
             }
@@ -59705,8 +60054,66 @@
           },
           "archived" : {
             "type" : "boolean"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "translation" : {
+            "$ref" : "#/components/schemas/VerseTranslation"
           }
         }
+      },
+      "VerseTranslation" : {
+        "type" : "object",
+        "properties" : {
+          "verseText" : {
+            "type" : "string"
+          },
+          "ownWords" : {
+            "type" : "string"
+          },
+          "whyMatters" : {
+            "type" : "string"
+          },
+          "edited" : {
+            "type" : "boolean"
+          },
+          "outOfDate" : {
+            "type" : "boolean"
+          },
+          "source" : {
+            "type" : "string"
+          }
+        }
+      },
+      "VerseTranslationRequest" : {
+        "type" : "object",
+        "properties" : {
+          "verseText" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 0
+          },
+          "ownWords" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 0
+          },
+          "whyMatters" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 0
+          },
+          "edited" : {
+            "type" : "boolean"
+          },
+          "source" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "^[0-9a-f]{64}$"
+          }
+        },
+        "required" : [ "source" ]
       },
       "TodayPreferencesRequest" : {
         "type" : "object",
@@ -67739,9 +68146,9 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "pattern" : "MODULES|MODULE|ASSESSMENT|OBSTACLES|COMMUNICATION|WORK_STYLE|STREAMLINE|GET_HELP"
+              "pattern" : "MODULES|MODULE|ASSESSMENT|OBSTACLES|COMMUNICATION|WORK_STYLE|STREAMLINE|GET_HELP|VERSES"
             },
-            "maxItems" : 8,
+            "maxItems" : 9,
             "minItems" : 0
           }
         },
@@ -67893,9 +68300,9 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "pattern" : "MODULES|MODULE|ASSESSMENT|OBSTACLES|COMMUNICATION|WORK_STYLE|STREAMLINE|GET_HELP"
+              "pattern" : "MODULES|MODULE|ASSESSMENT|OBSTACLES|COMMUNICATION|WORK_STYLE|STREAMLINE|GET_HELP|VERSES"
             },
-            "maxItems" : 8,
+            "maxItems" : 9,
             "minItems" : 0
           },
           "ownerRoles" : {
@@ -72443,6 +72850,65 @@
             "items" : {
               "$ref" : "#/components/schemas/StylePractice"
             }
+          }
+        }
+      },
+      "VerseAssistRequest" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "type" : "string",
+            "pattern" : "TRANSLATE|SIMPLER|FORMAL|ANOTHER|EXPLAIN"
+          },
+          "verseText" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 0
+          },
+          "ownWords" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 0
+          },
+          "whyMatters" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 0
+          },
+          "word" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "action" ]
+      },
+      "VerseAssistResponse" : {
+        "type" : "object",
+        "properties" : {
+          "verseText" : {
+            "type" : "string"
+          },
+          "ownWords" : {
+            "type" : "string"
+          },
+          "whyMatters" : {
+            "type" : "string"
+          },
+          "explanation" : {
+            "type" : "string"
+          },
+          "crisisReply" : {
+            "type" : "string"
+          },
+          "alreadyKhmer" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "source" : {
+            "type" : "string"
           }
         }
       },

@@ -4,7 +4,7 @@ import type {
   DailyEntryRequest, DailyLog, EntryTask, EntryTaskKind, WhereIAm, FocusScoreRequest, GoalGap, GoalGapRequest, StageHistory, EntryPrivacy, GrowthDashboard, GrowthMetricsReport, GrowthSettings, NextDreamStep,
   MonthlySummary, PassionCheck,
   ProfileAssessment, RelationshipEntry, RelationshipRequest, SetbackRequest, Setback, SetupChecklist, StepPathRequest,
-  TopThree, Verse, VerseRequest, WeeklySummary,
+  TopThree, ProverbLine, Verse, VerseAssist, VerseAssistAction, VerseRequest, WeeklySummary,
 } from '../types/growth';
 import type { Dream, LearningModuleDetail, VisionStep } from '../types/vision';
 
@@ -287,4 +287,25 @@ export function setWeekActionDone(token: string, weekActionId: number, done: boo
 /** V107 (FR-107-28). */
 export function getWhereIAm(token: string, language = 'en') {
   return apiClient<WhereIAm>(`/growth/where-i-am?language=${language}`, { token });
+}
+
+// V136: the Verse Library in Khmer.
+
+export function listProverbChapter(token: string, chapter: number) {
+  return apiClient<ProverbLine[]>(`/verses/proverbs/${chapter}`, { token });
+}
+
+export function assistVerseKhmer(token: string, id: number, request: { action: VerseAssistAction; verseText?: string; ownWords?: string;
+  whyMatters?: string; word?: string }, language: string, signal?: AbortSignal) {
+  return apiClient<VerseAssist>(`/ai/verses/${id}/khmer?language=${language}`,
+    { method: 'POST', token, body: JSON.stringify(request), signal });
+}
+
+export function keepVerseTranslation(token: string, id: number,
+  translation: { verseText: string; ownWords: string; whyMatters: string; edited: boolean; source: string }) {
+  return apiClient<Verse>(`/verses/${id}/translation`, { method: 'PUT', token, body: JSON.stringify(translation) });
+}
+
+export function removeVerseTranslation(token: string, id: number) {
+  return apiClient<Verse>(`/verses/${id}/translation`, { method: 'DELETE', token });
 }

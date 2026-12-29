@@ -67,8 +67,35 @@ export type Verse = {
   chapter?: number | null;
   verseNumber?: number | null;
   verseText?: string | null;
+  /** V136: the fingerprint of the English now, and the kept Khmer translation. */
+  source?: string;
+  translation?: VerseTranslation | null;
   /** V107 (FR-107-02). */
   archived?: boolean;
+};
+
+/** V136 (FR-136-10): a kept Khmer translation. */
+export type VerseTranslation = {
+  verseText?: string | null;
+  ownWords?: string | null;
+  whyMatters?: string | null;
+  edited: boolean;
+  outOfDate: boolean;
+  source: string;
+};
+
+export type VersePart = 'verseText' | 'ownWords' | 'whyMatters';
+export type VerseAssistAction = 'TRANSLATE' | 'SIMPLER' | 'FORMAL' | 'ANOTHER' | 'EXPLAIN';
+
+/** V136: a draft, an explanation or the crisis message. Nothing of it is saved. */
+export type VerseAssist = {
+  verseText?: string | null;
+  ownWords?: string | null;
+  whyMatters?: string | null;
+  explanation?: string | null;
+  crisisReply?: string | null;
+  alreadyKhmer: VersePart[];
+  source: string;
 };
 
 export type VerseRequest = {

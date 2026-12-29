@@ -113,6 +113,7 @@ const OWN_LOOK: Record<string, string> = {
   'components/today/DayLoad.tsx': 'the hours form shows its own error',
   'context/NextActionPromptContext.tsx': 'the question shows its own error',
   'components/ai/chat/ConversationHistory.tsx': 'ConfirmDialog shows it (V132)',
+  'pages/VersesPage.tsx': 'ConfirmDialog shows it (V136)',
   'components/common/LeaveQuestion.tsx': 'only asks; nothing is sent (V119)',
 };
 

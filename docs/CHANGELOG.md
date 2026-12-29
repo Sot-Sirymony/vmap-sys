@@ -29,6 +29,22 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 136.0.0 — Verse Library in Khmer (built; 50-verse review and UAT to do)
+
+[BRD 136](BRD%20Sprint%202/BRD_VMS_v136.md). Checklist: [UAT_V136.md](UAT_V136.md).
+
+- **Translate to Khmer** on a saved verse: an AI draft of the verse text, your own words and why it matters, with simpler,
+  more formal or other wording and the explanation of a word (FR-136-01 to FR-136-09).
+- **Keep** saves the Khmer beside the English, which never changes. Kept Khmer can be edited, searched and removed, and is
+  part of the data export (FR-136-10 to FR-136-16).
+- **The page:** pick a Proverbs verse when adding, readable dates, copy, sort and count (FR-136-17 to FR-136-22).
+- Admins can switch **Verses in Khmer** off with the other page switches.
+- **API:** only additions: three `/api/verses` paths, `/api/ai/verses/{verseId}/khmer`, and `source` and `translation` on a verse.
+  The upgrade baseline `openapi.json` was recorded again.
+- Database: `V201__verse_khmer.sql`.
+
+---
+
 ## 135.0.0 — One window for every record (built; UAT to do)
 
 [BRD 135](BRD%20Sprint%202/BRD_VMS_v135.md). Checklist: [UAT_V135.md](UAT_V135.md).

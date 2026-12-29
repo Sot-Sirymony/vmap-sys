@@ -125,6 +125,7 @@ class AccessControlSweepTests {
      * check does not apply. Each has the reason it is safe.
      */
     private static final Map<String, String> NOT_A_RECORD_ID = Map.ofEntries(
+            Map.entry("/api/verses/proverbs/{chapter}", "Bible text everyone may read (V136)"),
             Map.entry("/api/modules/{number}", "module content is shared program content; the completion is the caller's own"),
             Map.entry("/api/modules/{number}/completion", "always writes the caller's own completion for that module"),
             Map.entry("/api/ai/modules/{number}/help", "helps with the caller's own module work"),
@@ -715,6 +716,7 @@ class AccessControlSweepTests {
             case "optionId" -> ownerIds.get("streamline-options");
             case "reviewId" -> ownerIds.get("reviews");
             case "helperId" -> ownerIds.get("helpers");
+            case "verseId" -> ownerIds.get("verses");
             case "obstacleId" -> ownerIds.get("obstacles");
             // V51 FR-51-04: a report series is named after its first report.
             case "seriesId" -> ownerIds.get("reports/saved");
@@ -782,6 +784,13 @@ class AccessControlSweepTests {
         }
         if (pattern.endsWith("/payment")) {
             return json(Map.of("paidCost", 5, "paidOn", "2026-01-01"));
+        }
+        // V136: a Khmer translation of another person's verse.
+        if (pattern.endsWith("/khmer")) {
+            return json(Map.of("action", "TRANSLATE"));
+        }
+        if (pattern.endsWith("/translation")) {
+            return json(Map.of("ownWords", "x", "edited", true, "source", "a".repeat(64)));
         }
         if (pattern.endsWith("/about-work")) {
             return json(Map.of("aboutWork", true));

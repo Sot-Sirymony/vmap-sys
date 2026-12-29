@@ -14,6 +14,15 @@ public final class AiDrafts {
     private AiDrafts() {
     }
 
+    /** V136: the Khmer texts of a saved verse, or an explanation of a word in them. */
+    public record VerseKhmerDraft(
+            @JsonPropertyDescription("The Bible verse in Khmer; empty when no verse text was given") String verseText,
+            @JsonPropertyDescription("The person's own words in Khmer; empty when not given") String ownWords,
+            @JsonPropertyDescription("Why it matters to the person, in Khmer; empty when not given") String whyMatters,
+            @JsonPropertyDescription("Only when asked to explain a word: two or three sentences in Khmer; otherwise empty") String explanation,
+            @JsonPropertyDescription("true when the word to explain is not about the wording of these texts") boolean offTopic) {
+    }
+
     public record AreaDraft(
             @JsonPropertyDescription("A short area name such as Health or Career, under 40 characters") String name,
             @JsonPropertyDescription("One sentence on what this area covers") String description,

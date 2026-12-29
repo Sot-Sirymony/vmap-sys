@@ -106,6 +106,11 @@ public final class GrowthResponses {
         }
     }
 
+    /** V136 (FR-136-10 to FR-136-13): a kept Khmer translation. */
+    public record VerseTranslation(String verseText, String ownWords, String whyMatters, boolean edited, boolean outOfDate,
+            String source) {
+    }
+
     public record VerseResponse(
             Long id,
             String reference,
@@ -121,7 +126,10 @@ public final class GrowthResponses {
             Integer verseNumber,
             String verseText,
             // V107 (FR-107-02).
-            boolean archived) {
+            boolean archived,
+            // V136: the fingerprint of the originals now, and the kept Khmer translation, if any.
+            String source,
+            VerseTranslation translation) {
     }
 
     /** GS-FR-15, GS-FR-17: one of today's top 3 with its scores. */

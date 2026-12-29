@@ -3,9 +3,13 @@ package com.visionmapping.service;
 import static com.visionmapping.service.support.ServiceSupport.findAllForUser;
 
 import com.visionmapping.dto.request.GrowthRequests.VerseRequest;
+import com.visionmapping.dto.request.GrowthRequests.VerseTranslationRequest;
+import com.visionmapping.dto.response.GrowthResponses.ProverbLine;
 import com.visionmapping.dto.response.GrowthResponses.VerseResponse;
+import com.visionmapping.dto.response.GrowthResponses.VerseTranslation;
 import com.visionmapping.entity.AppUser;
 import com.visionmapping.entity.Verse;
+import com.visionmapping.entity.VerseKhmer;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.exception.ResourceNotFoundException;
 import com.visionmapping.repository.VerseRepository;
@@ -13,6 +17,7 @@ import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.service.support.GrowthClock;
 import com.visionmapping.service.support.ProverbsText;
+import com.visionmapping.service.support.VerseSource;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
@@ -51,6 +56,12 @@ public class VerseService {
                 .sorted(Comparator.comparing(Verse::getVerseDate).reversed().thenComparing(Verse::getId, Comparator.reverseOrder()))
                 .map(this::response)
                 .toList();
+    }
+
+    /** V136 (FR-136-17): a chapter of Proverbs, to pick a verse from. */
+    @Transactional(readOnly = true)
+    public List<ProverbLine> chapter(int chapter) {
+        return proverbs.lines(chapter);
     }
 
     public VerseResponse create(VerseRequest request) {
@@ -100,8 +111,32 @@ public class VerseService {
         verse.setArchived(false);
     }
 
+    /** V136 (FR-136-10): keeps the Khmer texts beside the originals, which stay as they are (BR-136-1). */
+    public VerseResponse keepTranslation(Long id, VerseTranslationRequest request) {
+        Verse verse = verse(id);
+        VerseKhmer khmer = new VerseKhmer(blankToNull(request.verseText()), blankToNull(request.ownWords()),
+                blankToNull(request.whyMatters()), request.edited(), request.source());
+        if (khmer.isEmpty()) {
+            throw new BusinessRuleException("There is no Khmer text to keep.");
+        }
+        verse.setKhmer(khmer);
+        return response(verse);
+    }
+
+    /** V136 (FR-136-14): removes the Khmer texts only. */
+    public VerseResponse removeTranslation(Long id) {
+        Verse verse = verse(id);
+        verse.setKhmer(null);
+        return response(verse);
+    }
+
+    @Nullable
+    private static String blankToNull(@Nullable String text) {
+        return text == null || text.isBlank() ? null : text.strip();
+    }
+
     /** GS-FR-01: another user's verse answers 404. */
-    Verse verse(Long id) {
+    public Verse verse(Long id) {
         return Optional.of(owned(id)).filter(verse -> !verse.isArchived())
                 .orElseThrow(() -> new ResourceNotFoundException("Verse not found: " + id));
     }
@@ -135,18 +170,30 @@ public class VerseService {
     }
 
     public static VerseResponse toResponse(Verse verse, ProverbsText proverbs) {
+        String text = proverbs.text(verse.getChapter(), verse.getVerseNumber());
+        String source = VerseSource.of(text, verse.getOwnWords(), verse.getWhyMatters());
+        VerseKhmer khmer = verse.getKhmer();
+        VerseTranslation translation = khmer == null || khmer.isEmpty() ? null : new VerseTranslation(khmer.getVerseText(),
+                khmer.getOwnWords(), khmer.getWhyMatters(), Boolean.TRUE.equals(khmer.getEdited()), !source.equals(khmer.getSource()), khmer.getSource());
         return new VerseResponse(verse.getId(), verse.getReference(), verse.getOwnWords(),
                 verse.getVisionArea() == null ? null : verse.getVisionArea().getId(),
                 verse.getVisionArea() == null ? null : verse.getVisionArea().getName(),
                 verse.getWhyMatters(), verse.isOfTheDay(), verse.getVerseDate(), verse.getCreatedAt(),
-                verse.getChapter(), verse.getVerseNumber(), proverbs.text(verse.getChapter(), verse.getVerseNumber()),
-                verse.isArchived());
+                verse.getChapter(), verse.getVerseNumber(), text,
+                verse.isArchived(), source, translation);
     }
 
     private boolean contains(Verse verse, String needle) {
         return lower(verse.getReference()).contains(needle) || lower(verse.getOwnWords()).contains(needle)
                 || lower(verse.getWhyMatters()).contains(needle)
-                || lower(proverbs.text(verse.getChapter(), verse.getVerseNumber())).contains(needle);
+                || lower(proverbs.text(verse.getChapter(), verse.getVerseNumber())).contains(needle)
+                || containsKhmer(verse.getKhmer(), needle);
+    }
+
+    /** V136 (FR-136-15). */
+    private static boolean containsKhmer(@Nullable VerseKhmer khmer, String needle) {
+        return khmer != null && (lower(khmer.getVerseText()).contains(needle) || lower(khmer.getOwnWords()).contains(needle)
+                || lower(khmer.getWhyMatters()).contains(needle));
     }
 
     private static String lower(@Nullable String text) {
