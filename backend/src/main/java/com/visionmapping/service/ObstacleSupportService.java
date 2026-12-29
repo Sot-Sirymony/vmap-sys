@@ -1,5 +1,6 @@
 package com.visionmapping.service;
 
+import com.visionmapping.dto.response.HelperFitCount;
 import com.visionmapping.dto.response.HelperMatches;
 import com.visionmapping.dto.response.ObstacleHelpResponses.BlockedTask;
 import com.visionmapping.dto.response.ObstacleHelpResponses.PartnerMatch;
@@ -22,6 +23,7 @@ import com.visionmapping.repository.ObstacleRepository;
 import com.visionmapping.repository.PartnerRepository;
 import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.service.support.EntityLookup;
+import com.visionmapping.service.support.HelperFit;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -56,7 +58,6 @@ public class ObstacleSupportService {
             PartnerStatus.ACTIVE, PartnerStatus.WAITING);
     private static final Set<ObstacleStatus> STILL_OPEN = Set.of(ObstacleStatus.OPEN, ObstacleStatus.IN_PROGRESS);
     static final int MAX_MATCHES = 5;
-    static final int MAX_HELPER_MATCHES = 8;
 
     static {
         SUPPORT_TYPES.put(ObstacleType.KNOWLEDGE, List.of(PartnerSupportType.MENTOR, PartnerSupportType.EXPERT));
@@ -100,30 +101,27 @@ public class ObstacleSupportService {
     }
 
     /**
-     * V38 (D-38-10): Match my helpers. The participant's active helpers ranked
-     * by category match, then by how many open obstacles they already help,
-     * then by name; and the partners that fit the type but stand for no helper
-     * yet, so they can be added as one. Never sent to Claude.
+     * V38 (D-38-10), V133: Match my helpers. The participant's active helpers
+     * that fit this obstacle ({@link HelperFit}), best first; and the partners
+     * that fit the type but stand for no helper yet, so they can be added as
+     * one. {@code title} stands in for an obstacle that is not saved yet. Never
+     * sent to Claude.
      */
     @Transactional(readOnly = true)
-    public HelperMatches helperMatches(ObstacleType type, @Nullable Long obstacleId) {
+    public HelperMatches helperMatches(ObstacleType type, @Nullable Long obstacleId, @Nullable String title) {
         Long userId = lookup.userId();
-        Set<Long> onThisObstacle = obstacleId == null ? Set.of() : lookup.obstacle(obstacleId).getHelperLinks().stream()
-                .map(link -> link.getHelper().getId())
-                .collect(Collectors.toSet());
+        Obstacle obstacle = obstacleId == null ? null : lookup.obstacle(obstacleId);
+        Set<Long> onThisObstacle = obstacle == null ? Set.of() : linkedHelperIds(obstacle);
+        String text = obstacle != null ? HelperFit.textOf(obstacle) : Objects.requireNonNullElse(title, "");
         List<Helper> helpers = helperRepository.findByUser_IdAndArchivedFalse(userId);
-        Map<Long, Long> openCounts = helpers.isEmpty() ? Map.of() : obstacleHelperRepository
-                .findActiveByHelperIds(helpers.stream().map(Helper::getId).toList()).stream()
-                .filter(link -> STILL_OPEN.contains(link.getObstacle().getStatus()))
-                .collect(Collectors.groupingBy(link -> link.getHelper().getId(), Collectors.counting()));
-        List<HelperMatches.HelperMatch> ranked = helpers.stream()
-                .filter(helper -> !onThisObstacle.contains(helper.getId()))
-                .sorted(Comparator.comparing((Helper helper) -> helper.getCategory() != type)
-                        .thenComparing(Comparator.comparingLong((Helper helper) -> openCounts.getOrDefault(helper.getId(), 0L)).reversed())
-                        .thenComparing(Helper::getName, String.CASE_INSENSITIVE_ORDER))
-                .limit(MAX_HELPER_MATCHES)
-                .map(helper -> new HelperMatches.HelperMatch(helper.getId(), helper.getCode(), helper.getName(), helper.getKind(),
-                        helper.getCategory(), helper.getCategory() == type, openCounts.getOrDefault(helper.getId(), 0L).intValue()))
+        Map<Long, Long> openCounts = openCounts(helpers);
+        List<HelperMatches.HelperMatch> ranked = HelperFit.index(helpers).fits(type, text, onThisObstacle, openCounts).stream()
+                .map(fit -> {
+                    Helper helper = fit.helper();
+                    return new HelperMatches.HelperMatch(helper.getId(), helper.getCode(), helper.getName(), helper.getKind(),
+                            helper.getCategory(), helper.getCategory() == type,
+                            openCounts.getOrDefault(helper.getId(), 0L).intValue(), fit.named(), fit.matchedOn());
+                })
                 .toList();
         Set<Long> standing = helpers.stream()
                 .map(Helper::getPartner)
@@ -134,6 +132,41 @@ public class ObstacleSupportService {
                 .filter(partner -> !standing.contains(partner.id()))
                 .toList();
         return new HelperMatches(type, ranked, partners);
+    }
+
+    /**
+     * V133 (FR-133-08): for each open obstacle with no helper yet, how many of
+     * the helpers fit it; obstacles with none are left out. The same rule as
+     * {@link #helperMatches}, so the number is what Get help lists.
+     */
+    @Transactional(readOnly = true)
+    public List<HelperFitCount> helperFitCounts() {
+        Long userId = lookup.userId();
+        List<Helper> helpers = helperRepository.findByUser_IdAndArchivedFalse(userId);
+        if (helpers.isEmpty()) {
+            return List.of();
+        }
+        HelperFit.Index index = HelperFit.index(helpers);
+        return obstacleRepository.findByUser_IdAndArchivedFalse(userId).stream()
+                .filter(obstacle -> STILL_OPEN.contains(obstacle.getStatus()) && obstacle.getHelperLinks().isEmpty())
+                .map(obstacle -> new HelperFitCount(obstacle.getId(), index.fits(
+                        Objects.requireNonNullElse(obstacle.getObstacleType(), ObstacleType.OTHER),
+                        HelperFit.textOf(obstacle), Set.of(), Map.of()).size()))
+                .filter(count -> count.fits() > 0)
+                .toList();
+    }
+
+    private static Set<Long> linkedHelperIds(Obstacle obstacle) {
+        return obstacle.getHelperLinks().stream()
+                .map(link -> link.getHelper().getId())
+                .collect(Collectors.toSet());
+    }
+
+    private Map<Long, Long> openCounts(List<Helper> helpers) {
+        return helpers.isEmpty() ? Map.of() : obstacleHelperRepository
+                .findActiveByHelperIds(helpers.stream().map(Helper::getId).toList()).stream()
+                .filter(link -> STILL_OPEN.contains(link.getObstacle().getStatus()))
+                .collect(Collectors.groupingBy(link -> link.getHelper().getId(), Collectors.counting()));
     }
 
     private static boolean roleFits(@Nullable String role, List<String> words) {

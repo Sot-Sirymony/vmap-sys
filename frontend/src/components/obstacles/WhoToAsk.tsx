@@ -73,7 +73,7 @@ export function WhoToAsk({ token, obstacle, preferred, value, onChange }: Readon
     ...partners.filter((partner) => !partner.archived && !linked.has(partner.id)).map((partner) => ({ name: partner.name, email: partner.email })),
   ];
   const fitting: Asked[] = [
-    ...(matches?.helpers ?? []).filter((match) => askable(match.kind) && match.sameCategory)
+    ...(matches?.helpers ?? []).filter((match) => askable(match.kind))
       .map((match) => asHelper(match.id, match.name, helpers.find((helper) => helper.id === match.id)?.partnerId)),
     ...(matches?.partners ?? []).map((match): Asked => ({ name: match.name, email: emailOf(match.id) })),
     ...everybody,

@@ -17,6 +17,18 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 133.0.0 — Helper suggestions that fit the obstacle (built; UAT to do)
+
+[BRD 133](BRD%20Sprint%202/BRD_VMS_v133.md). Checklist: [UAT_V133.md](UAT_V133.md).
+
+- **"n helpers fit" is what Get help lists.** Before, the number counted every helper of the obstacle's category, while the
+  list showed up to eight helpers of any category.
+- **Suggestions look at the obstacle, not only its type:** helpers it names by code, then, for knowledge and skill gaps,
+  helpers about the same words (FR-133-01 to FR-133-07). Each says why.
+- **Get help keeps the best match first** and holds the other helpers under **Show other helpers**. **Rank with AI** and the
+  Assistant now rank these matches.
+- New read: `GET /api/obstacles/helper-fits`.
+
 ## 132.0.0 — A modern Assistant chat (built; test set with a Claude key and UAT to do)
 
 [BRD 132](BRD%20Sprint%202/BRD_VMS_v132.md). Checklist: [UAT_V132.md](UAT_V132.md).

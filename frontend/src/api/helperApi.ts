@@ -1,6 +1,6 @@
 import { apiClient } from './apiClient';
 import { createOnce } from './createOnce';
-import type { Helper, HelperKind, HelperMatches, HelperRequest, ObstacleType, Page } from '../types/vision';
+import type { Helper, HelperFitCount, HelperKind, HelperMatches, HelperRequest, ObstacleType, Page } from '../types/vision';
 
 /** V38 (D-38-8): one page of helpers, optionally one category. V38.3: or only one obstacle's helpers. */
 export function listHelpers(token: string, options: {
@@ -74,13 +74,20 @@ export function permanentlyDeleteHelper(token: string, id: number) {
   return apiClient<void>(`/helpers/${id}/permanent`, { method: 'DELETE', token });
 }
 
-/** D-38-10: Match my helpers for an obstacle type; helpers already on the obstacle are left out. */
-export function getHelperMatches(token: string, obstacleType: ObstacleType, obstacleId?: number | null) {
+/** D-38-10, V133: the helpers that fit an obstacle; those already on it are left out. {@code title} is for an unsaved one. */
+export function getHelperMatches(token: string, obstacleType: ObstacleType, obstacleId?: number | null, title?: string) {
   const params = new URLSearchParams({ obstacleType });
   if (obstacleId) {
     params.set('obstacleId', String(obstacleId));
+  } else if (title?.trim()) {
+    params.set('title', title.trim().slice(0, 500));
   }
   return apiClient<HelperMatches>(`/obstacles/helper-matches?${params.toString()}`, { token });
+}
+
+/** V133 (FR-133-08): how many helpers fit each open obstacle that has none. */
+export function getHelperFitCounts(token: string) {
+  return apiClient<HelperFitCount[]>('/obstacles/helper-fits', { token });
 }
 
 /** V48 (FR-48-08): link a person or organization helper to a partner, or to a new one made from it (no partnerId). */

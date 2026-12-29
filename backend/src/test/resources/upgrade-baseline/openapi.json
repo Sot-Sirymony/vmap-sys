@@ -47474,7 +47474,7 @@
     "/api/v1/obstacles/helper-matches" : {
       "get" : {
         "tags" : [ "Obstacle support" ],
-        "summary" : "Rank my helpers for an obstacle type",
+        "summary" : "List my helpers that fit an obstacle",
         "operationId" : "helperMatches",
         "parameters" : [ {
           "name" : "obstacleType",
@@ -47493,6 +47493,15 @@
             "format" : "int64",
             "exclusiveMinimum" : 0
           }
+        }, {
+          "name" : "title",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          }
         } ],
         "responses" : {
           "200" : {
@@ -47501,6 +47510,78 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/HelperMatches"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/obstacles/helper-fits" : {
+      "get" : {
+        "tags" : [ "Obstacle support" ],
+        "summary" : "Count the helpers that fit each open obstacle with none",
+        "operationId" : "helperFitCounts",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/HelperFitCount"
+                  }
                 }
               }
             }
@@ -75711,6 +75792,15 @@
           "openObstacles" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "named" : {
+            "type" : "boolean"
+          },
+          "matchedOn" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         }
       },
@@ -75732,6 +75822,19 @@
             "items" : {
               "$ref" : "#/components/schemas/PartnerMatch"
             }
+          }
+        }
+      },
+      "HelperFitCount" : {
+        "type" : "object",
+        "properties" : {
+          "obstacleId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fits" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },

@@ -7,15 +7,23 @@ import com.visionmapping.util.Copies;
 import java.util.List;
 
 /**
- * V38 (D-38-10): Match my helpers. Helpers ranked by category, then by those
- * already helping open obstacles, then by name; and partners that fit the type
- * but are not helpers yet, to add as one.
+ * V38 (D-38-10), V133: Match my helpers. The helpers that fit the obstacle,
+ * best first; and partners that fit the type but are not helpers yet, to add
+ * as one.
  */
 public record HelperMatches(ObstacleType obstacleType, List<HelperMatch> helpers, List<PartnerMatch> partners) {
 
-    /** One helper; {@code sameCategory} is true when its category is the obstacle's type. */
+    /**
+     * One helper that fits (V133); {@code sameCategory} is true when its category
+     * is the obstacle's type, {@code named} when the obstacle names it, and
+     * {@code matchedOn} holds the codes or words the two share.
+     */
     public record HelperMatch(Long id, String code, String name, HelperKind kind, ObstacleType category,
-                              boolean sameCategory, int openObstacles) {
+                              boolean sameCategory, int openObstacles, boolean named, List<String> matchedOn) {
+
+        public HelperMatch {
+            matchedOn = Copies.list(matchedOn);
+        }
     }
 
     public HelperMatches {

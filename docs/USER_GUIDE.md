@@ -1182,8 +1182,14 @@ Each helper sits in one of nine categories, one for each obstacle type:
 - No helper yet? Click **Add a new helper**, type a name and choose its kind. It is saved straight away, in the
   obstacle's category.
 - Give each helper a help status (**To ask**, **Asked**, **Helping**, **Done**) and a short note, then save the obstacle.
-- **Match my helpers** ranks your helpers for this kind of obstacle. It also lists partners who fit but are not helpers
-  yet, so you can add them with **Add as helper**.
+- **Match my helpers** lists up to 10 of your helpers that fit this obstacle, best first. It also lists partners who fit
+  but are not helpers yet, so you can add them with **Add as helper**.
+- **What "fits" means.** A helper the obstacle names (such as its reference code `U1` or `C-05` in **Solution**) always
+  fits. For a knowledge or skill gap, a helper fits when it is about the same words as the obstacle or its step or task.
+  For other kinds, helpers of that category fit. The line **Matches: …** says why. To get better suggestions, write the
+  subject in the obstacle's title or description, or put the helper's code in **Solution**.
+- The **Helpers** column's **n helpers fit** is the number of helpers listed at the second step of **Get help**. Your other
+  helpers are under **Show other helpers**.
 - A helper who is also a partner has **Write a message**, which opens the Communication Builder.
 
 **The Helpers page**
