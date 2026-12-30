@@ -2905,3 +2905,8 @@ The count uses the start date of a step, or its target date when it has no start
   On a dream (V139), **Comments** stands under its fields; a comment there is saved at once, without **Save changes**.
 - **More actions (…)** has **Read-only view**, **Open as a page**, **Copy details** and **Export as JSON**. **Expand** makes the
   window as wide as the screen.
+
+## Bible settings (V140, administrators)
+
+**Admin → Bible settings** holds the YouVersion app key: save or replace it, test it, or remove it, with no redeploy.
+Only the last four characters are shown afterwards. The Daily Log does not read from YouVersion yet.

@@ -131,6 +131,7 @@ const NAMES = {
   '/settings/security-access': 'Security access',
   '/settings/two-factor': 'Two-step sign-in',
   '/settings/ai': 'AI settings',
+  '/settings/bible': 'Bible settings',
   // Any other address.
   '*': 'Page not found',
 };

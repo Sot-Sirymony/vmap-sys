@@ -40,7 +40,7 @@ export function DailyLogTodayCard({ token, visible = true, onShown }: Readonly<{
 
   useEffect(() => {
     let live = true;
-    getDailyLog(token).then((next) => live && setLog(next)).catch(() => live && setLog(null));
+    getDailyLog(token, undefined, { khmer: false }).then((next) => live && setLog(next)).catch(() => live && setLog(null));
     return () => {
       live = false;
     };
@@ -150,7 +150,7 @@ function CaptureForm({ token, log, onCancel, onSaved }: Readonly<{
       await createVerse(token, { reference: reference.trim(), ownWords: ownWords.trim(), visionAreaId: areaId ? Number(areaId) : null,
         whyMatters: why.trim() || null, ofTheDay: true, verseDate: log.date });
       setStatus('saved');
-      onSaved(await getDailyLog(token, log.date));
+      onSaved(await getDailyLog(token, log.date, { khmer: false }));
     } catch (error) {
       setStatus('error');
       setMessage(error instanceof Error ? t(error.message) : '');

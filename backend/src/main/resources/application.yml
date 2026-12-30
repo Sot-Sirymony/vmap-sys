@@ -90,6 +90,9 @@ springdoc:
 app:
   # V137 (BRD 137): the private file with the Khmer Proverbs, loaded at start. Blank: the app keeps what it has
   # (nothing until a file was loaded once). See docs/KHMER_PROVERBS.md.
+  # V140: used only while no key is saved on Settings > Bible.
+  youversion:
+    app-key: ${YOUVERSION_APP_KEY:}
   proverbs:
     khmer-file: ${PROVERBS_KM_FILE:}
     # Without a file, the app's own AI translation (resources/proverbs/km-ai.tsv) is loaded.

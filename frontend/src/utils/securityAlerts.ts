@@ -49,6 +49,10 @@ const ALERTS: [RegExp, string, string[]][] = [
     'The Claude API key was changed by user {actor}.', ['actor']],
   [/^The Claude API key was removed by user (\d+)\.$/,
     'The Claude API key was removed by user {actor}.', ['actor']],
+  [/^The YouVersion app key was changed by user (\d+)\.$/,
+    'The YouVersion app key was changed by user {actor}.', ['actor']],
+  [/^The YouVersion app key was removed by user (\d+)\.$/,
+    'The YouVersion app key was removed by user {actor}.', ['actor']],
 ];
 
 /** An alert is "<time> <message>"; a message without a known pattern is shown as it came. */

@@ -14,8 +14,10 @@ function withArchived(path: string, includeArchived: boolean) {
   return includeArchived ? `${path}?includeArchived=true` : path;
 }
 
-export function getDailyLog(token: string, date?: string) {
-  return apiClient<DailyLog>(date ? `/daily-log?date=${date}` : '/daily-log', { token });
+/** V137: `khmer: false` for a place that does not show the chapter, so the Khmer text is not downloaded. */
+export function getDailyLog(token: string, date?: string, { khmer = true } = {}) {
+  const query = [date && `date=${date}`, !khmer && 'khmer=false'].filter(Boolean).join('&');
+  return apiClient<DailyLog>(query ? `/daily-log?${query}` : '/daily-log', { token });
 }
 
 /** V69 (DC-FR-05): the step Today and the Daily Log both show. */

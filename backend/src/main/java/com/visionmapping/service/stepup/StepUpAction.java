@@ -20,6 +20,8 @@ public enum StepUpAction {
     TWO_FACTOR_SETTINGS(Rule.FRESH, 10, false, "change your two-factor sign-in", "ប្តូរការចូលពីរជំហានរបស់អ្នក"),
     ADMIN_ROLE_CHANGE(Rule.FRESH, 10, false, "change a person's role", "ប្តូរតួនាទីរបស់មនុស្សម្នាក់"),
     ADMIN_AI_KEY(Rule.FRESH, 10, false, "change the AI key", "ប្តូរកូនសោ AI"),
+    /** V140 (FR-140-04): saving or removing the YouVersion app key. */
+    ADMIN_BIBLE_KEY(Rule.FRESH, 10, false, "change the Bible API key", "ប្តូរកូនសោ API ព្រះគម្ពីរ"),
     /** V21 (TF-FR-28): resetting another person's two-step sign-in. */
     ADMIN_TWO_FACTOR_RESET(Rule.FRESH, 10, false, "reset a person's two-step sign-in", "កំណត់ការចូលពីរជំហានរបស់មនុស្សម្នាក់ឡើងវិញ"),
     ADMIN_COHORT_COACH(Rule.FRESH, 10, false, "change a cohort's coach", "ប្តូរគ្រូបង្វឹករបស់ក្រុម"),

@@ -12,7 +12,13 @@
 > **Checked against:** the code on `main`, and the request shapes in the official SDK `@youversion/platform-core` 3.6.0.
 > **No real request has been made**, and YouVersion's terms have not been read (section 5.2).
 >
-> **Document ID:** BRD_VMS_v140 · **Status:** proposed; not built · **Date:** 30 Dec 2026
+> **Document ID:** BRD_VMS_v140 · **Status:** phase 1 (the Settings page) built; phases 0, 2 and 3 open ·
+> **Date:** 30 Dec 2026
+>
+> **Decisions, 30 Dec 2026:** the product owner took the recommendation: **D-140-1 to D-140-4 are all A**.
+>
+> **Build note:** the switch **Use YouVersion for Khmer** of FR-140-06 comes with phase 2, when it has an effect. The
+> page uses the permission "Manage AI settings"
 
 ---
 
