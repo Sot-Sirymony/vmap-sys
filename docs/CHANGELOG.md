@@ -70,8 +70,8 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 - **English / ខ្មែរ** above the Proverbs chapter of the Daily Log, also for the extra reading and the verse of the day
   (FR-137-01 to FR-137-10). The choice is kept on the device.
-- **AI translation for chapters 30 and 31** (D-137-1 B), labelled as not a Bible version and not yet checked; other
-  chapters show in English. A permitted published text replaces it; loading it is described in
+- **AI translation of all 31 chapters** (D-137-1 B; chapters 30 and 31 first, then 1 to 29), labelled as not a Bible
+  version and not yet checked. A permitted published text replaces it; loading it is described in
   [KHMER_PROVERBS.md](KHMER_PROVERBS.md) (`PROVERBS_KM_FILE`).
 - Database: `V200__proverbs_khmer.sql` adds two empty tables. API: the Daily Log gains optional fields only.
 

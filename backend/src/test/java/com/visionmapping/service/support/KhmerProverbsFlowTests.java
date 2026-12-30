@@ -177,8 +177,12 @@ class KhmerProverbsFlowTests {
     void withoutAPrivateFileTheAppsOwnTranslationIsLoadedAndSaysWhatItIs() {
         new KhmerProverbsLoader(jdbc, transaction, "", true).run(new DefaultApplicationArguments());
 
-        assertThat(jdbc.queryForObject("select count(*) from proverbs_verses_km where chapter in (30, 31)",
-                Integer.class)).isEqualTo(64);
+        // Every verse of the English text has its Khmer, so Khmer shows on every day of the month.
+        assertThat(jdbc.queryForObject("select count(*) from proverbs_verses_km", Integer.class)).isEqualTo(915);
+        assertThat(jdbc.queryForObject("""
+                select count(*) from proverbs_verses e
+                where not exists (select 1 from proverbs_verses_km k where k.chapter = e.chapter and k.verse = e.verse)
+                """, Integer.class)).isZero();
         assertThat(jdbc.queryForObject("select notice from proverbs_km_edition", String.class))
                 .contains("not a Bible version", "not yet checked");
     }
