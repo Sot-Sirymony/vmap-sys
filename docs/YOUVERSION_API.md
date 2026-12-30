@@ -11,7 +11,7 @@
 >   `YVP_APP_KEY`, choose one when building). Never commit it or send it to the browser.
 > - **Scope:** BRD v137 asks for Khmer text. KJV and audio are not in any BRD; today's English is the World English
 >   Bible.
-> - **Today's Khmer** is an AI translation of Proverbs 30 and 31: see [KHMER_PROVERBS.md](KHMER_PROVERBS.md).
+> - **Today's Khmer** is an AI translation of all of Proverbs: see [KHMER_PROVERBS.md](KHMER_PROVERBS.md).
 **Focus:** Khmer Standard Version 2005 (គខប) & English King James Version (KJV)
 
 This document provides a complete guide to integrating the **YouVersion Platform REST API** to retrieve both **written verse text** and **chapter/verse audio playback** for the Khmer Standard Version 2005 and the English King James Version.
