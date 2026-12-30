@@ -53,7 +53,7 @@ describe('VisionAreasPage (CLAUDE.md page 2)', () => {
     const careerRow = within(row('Career'));
     expect(careerRow.getByText('VA-001')).toBeInTheDocument();
     expect(careerRow.getByText('A')).toBeInTheDocument();
-    // V95 (FR-95-03): the name opens the area's dreams.
+    // V141 (FR-141-06): the address is for a new tab; a normal press opens the edit window.
     expect(careerRow.getByRole('link', { name: 'Career' })).toHaveAttribute('href', '/dreams?visionAreaId=1');
     expect(await careerRow.findByText('2')).toBeInTheDocument();
     expect(within(row('Health')).getByText('1')).toBeInTheDocument();

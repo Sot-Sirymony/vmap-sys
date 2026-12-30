@@ -94,10 +94,11 @@ describe('Vision Areas table (V95 WP1, WP2)', () => {
       ['', 'Order', 'Code', 'Vision area', 'Priority', 'Rank', 'Status', 'Dreams', 'Progress', 'Next target', 'Action']);
   });
 
-  it('opens the area’s dreams from its name', async () => {
-    renderPage(<VisionAreasPage />);
+  it('opens the area’s edit window from its name (V141)', async () => {
+    renderPage(<VisionAreasPage />, { route: '/vision-areas' });
     await userEvent.click(await screen.findByRole('link', { name: 'Career' }));
-    expect(currentLocation()).toBe('/dreams?visionAreaId=1');
+    expect(within(await screen.findByRole('dialog', { name: 'Edit Vision Area' })).getByRole('textbox', { name: 'Name' })).toHaveValue('Career');
+    expect(currentLocation()).toBe('/vision-areas');
   });
 
   it('shows the vision statement under the name, in full in a tooltip that opens from the keyboard', async () => {
@@ -310,7 +311,7 @@ describe('Vision Areas chips and filters (V95 WP3)', () => {
 });
 
 describe('Vision Areas on a phone (V95 WP4)', () => {
-  const card = (name: string) => screen.getByRole('button', { name }).closest('article') as HTMLElement;
+  const card = (name: string) => screen.getByRole('link', { name }).closest('article') as HTMLElement;
 
   it('shows short cards with status, progress, dreams, date and only high priorities', async () => {
     stubScreen(360);
@@ -323,8 +324,9 @@ describe('Vision Areas on a phone (V95 WP4)', () => {
     expect(within(card('Health')).queryByText(/medium/i)).not.toBeInTheDocument();
     expect(card('Family')).toHaveTextContent('0 dreams');
     expect(within(card('Family')).queryByRole('progressbar')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Health' }));
-    expect(currentLocation()).toBe('/dreams?visionAreaId=2');
+    // V141 (FR-141-03): a tap on the name opens the edit window.
+    await userEvent.click(screen.getByRole('link', { name: 'Health' }));
+    expect(within(await screen.findByRole('dialog', { name: 'Edit Vision Area' })).getByRole('textbox', { name: 'Name' })).toHaveValue('Health');
   });
 
   it('moves a card down and back with Undo (AC-95-12)', async () => {
@@ -357,7 +359,7 @@ describe('Vision Areas on a phone (V95 WP4)', () => {
 });
 
 describe('Vision Areas board and the Archived status (V95 WP4, WP5)', () => {
-  const boardCard = (name: string) => screen.getByText(name, { selector: 'strong' }).closest('article') as HTMLElement;
+  const boardCard = (name: string) => screen.getByText(name, { selector: 'strong *' }).closest('article') as HTMLElement;
   const headings = () => screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent?.replace(/\d+$/, ''));
 
   beforeEach(() => localStorage.setItem('vms-view-vision-areas', JSON.stringify('board')));
@@ -388,7 +390,7 @@ describe('Vision Areas board and the Archived status (V95 WP4, WP5)', () => {
     expect(screen.getByText(/^1 area has the status Archived but is not fully archived/)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Show archived' }));
-    await screen.findByText('Old area', { selector: 'strong' });
+    await screen.findByText('Old area', { selector: 'strong *' });
     expect(headings()).toEqual(['Active', 'Paused', 'Completed', 'Archived']);
     expect(screen.queryByText(/not fully archived/)).not.toBeInTheDocument();
     await userEvent.click(within(boardCard('Career')).getByRole('combobox', { name: 'Move to status' }));

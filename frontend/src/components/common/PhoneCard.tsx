@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { EditTitleLink } from './EditTitleLink';
 import { ProgressBar } from './ProgressBar';
 import { tr } from '../../i18n/translate';
 
@@ -7,10 +8,12 @@ import { tr } from '../../i18n/translate';
  * and obstacles. Line 1 is the title on the full width and the 44 px ⋮; line 2 the
  * status chip and the progress; then small text, only what helps.
  */
-export function PhoneCard({ title, onOpen, menu, status, progress, path, meta, children, done = false }: {
+export function PhoneCard({ title, onOpen, to, menu, status, progress, path, meta, children, done = false }: {
   title: string;
   /** A tap on the title opens the record. */
   onOpen?: () => void;
+  /** V141 (FR-141-06): with an address the title is a link, whose tap opens the edit window. */
+  to?: string;
   /** The ⋮ menu. */
   menu?: ReactNode;
   /** The status chip (or a badge when the record is archived). */
@@ -24,14 +27,13 @@ export function PhoneCard({ title, onOpen, menu, status, progress, path, meta, c
   children?: ReactNode;
   done?: boolean;
 }) {
+  const titleClass = `phone-card-title${done ? ' phone-card-title--done' : ''}`;
   return (
     <div className="phone-card">
       <div className="phone-card-head">
-        {onOpen ? (
-          <button type="button" className={`phone-card-title${done ? ' phone-card-title--done' : ''}`} onClick={onOpen}>{title}</button>
-        ) : (
-          <strong className={`phone-card-title${done ? ' phone-card-title--done' : ''}`}>{title}</strong>
-        )}
+        {onOpen && to && <EditTitleLink className={titleClass} to={to} onEdit={onOpen}>{title}</EditTitleLink>}
+        {onOpen && !to && <button type="button" className={titleClass} onClick={onOpen}>{title}</button>}
+        {!onOpen && <strong className={titleClass}>{title}</strong>}
         {menu && <div className="phone-card-menu">{menu}</div>}
       </div>
       {(status || progress !== undefined) && (

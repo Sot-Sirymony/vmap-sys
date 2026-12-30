@@ -15,7 +15,7 @@
 > **Checked against:** the frontend code on `main` at `e99f117`, by reading it. The app was not run.
 >
 > **Document ID:** BRD_VMS_v141 · **Status:** decisions D-141-1 to D-141-4 answered by
-> the product owner on 30 Dec 2026, all **A**; not built · **Date:** 30 Dec 2026
+> the product owner on 30 Dec 2026, all **A**; built; UAT to do · **Date:** 30 Dec 2026
 
 ---
 
@@ -164,7 +164,7 @@ Written for the chosen answer of each decision.
 | Phase | Work | Depends on |
 |---|---|---|
 | 1 Decide (done, 30 Dec 2026) | D-141-1 to D-141-4 | Product owner |
-| 2 Build | Titles in the six views, the link in both windows, tests | Phase 1 |
+| 2 Build (done, 30 Dec 2026) | Titles in the six views, the link in both windows, tests | Phase 1 |
 | 3 Check | Browser checks on desktop and phone, UAT, documents | Phase 2 |
 
 ## 10. Risks and Mitigation Strategies
