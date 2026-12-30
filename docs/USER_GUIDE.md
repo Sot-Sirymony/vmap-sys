@@ -2909,4 +2909,4 @@ The count uses the start date of a step, or its target date when it has no start
 ## Bible settings (V140, administrators)
 
 **Admin → Bible settings** holds the YouVersion app key: save or replace it, test it, or remove it, with no redeploy.
-Only the last four characters are shown afterwards. The Daily Log does not read from YouVersion yet.
+Only the last four characters are shown afterwards. After a test passes, turn on **Use YouVersion for Khmer**: the Daily Log then shows that version under ខ្មែរ.

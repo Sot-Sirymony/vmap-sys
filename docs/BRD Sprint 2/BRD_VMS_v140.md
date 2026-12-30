@@ -12,13 +12,15 @@
 > **Checked against:** the code on `main`, and the request shapes in the official SDK `@youversion/platform-core` 3.6.0.
 > **No real request has been made**, and YouVersion's terms have not been read (section 5.2).
 >
-> **Document ID:** BRD_VMS_v140 · **Status:** phase 1 (the Settings page) built; phases 0, 2 and 3 open ·
+> **Document ID:** BRD_VMS_v140 · **Status:** built; phase 3 (checks and UAT) open ·
 > **Date:** 30 Dec 2026
 >
 > **Decisions, 30 Dec 2026:** the product owner took the recommendation: **D-140-1 to D-140-4 are all A**.
 >
-> **Build note:** the switch **Use YouVersion for Khmer** of FR-140-06 comes with phase 2, when it has an effect. The
-> page uses the permission "Manage AI settings"
+> **Build note:** the page uses the permission "Manage AI settings". The verse split was built from a real answer for
+> Proverbs 30 in an English version, because the key then had **no licence for version 85** (YouVersion answered "not
+> found" and listed no Khmer Bible). **NFR-140-03, one difference:** the server adds the Khmer text for every reader, so
+> an English reader can also wait, at most once a day for each chapter.
 
 ---
 

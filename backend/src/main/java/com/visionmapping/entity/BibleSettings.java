@@ -31,6 +31,10 @@ public class BibleSettings extends BaseAuditableEntity {
     @Column(name = "khmer_version_id", nullable = false)
     private int khmerVersionId;
 
+    /** FR-140-06: whether the Daily Log reads Khmer from YouVersion. */
+    @Column(name = "use_for_khmer", nullable = false)
+    private boolean useForKhmer;
+
     @Column(name = "app_key_encrypted", length = 1000)
     private String appKeyEncrypted;
 

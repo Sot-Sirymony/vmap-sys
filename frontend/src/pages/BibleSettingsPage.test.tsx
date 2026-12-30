@@ -14,7 +14,7 @@ vi.mock('../api/bibleSettingsApi');
 
 const EMPTY: BibleSettings = {
   keySource: 'NONE', keyReadable: true, keyLast4: null, keyUpdatedAt: null, keyUpdatedBy: null,
-  khmerVersionId: 85, lastTestAt: null, lastTestOk: null, lastTestMessage: null,
+  khmerVersionId: 85, useForKhmer: false, lastTestAt: null, lastTestOk: null, lastTestMessage: null,
 };
 const SAVED: BibleSettings = { ...EMPTY, keySource: 'DATABASE', keyLast4: 'wxyz', keyUpdatedAt: '2026-12-30T01:00:00Z', keyUpdatedBy: 'Ada' };
 
@@ -55,6 +55,16 @@ describe('V140 Bible settings', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Remove key' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Remove key' }));
     expect(await screen.findByText('No key yet')).toBeInTheDocument();
+  });
+
+  it('turns YouVersion on for Khmer only after a passed test (FR-140-06)', async () => {
+    vi.mocked(api.getBibleSettings).mockResolvedValue({ ...SAVED, lastTestOk: true });
+    vi.mocked(api.updateBibleSettings).mockResolvedValue({ ...SAVED, lastTestOk: true, useForKhmer: true });
+    render(<BibleSettingsPage />);
+    const use = await screen.findByRole('switch', { name: 'Use YouVersion for Khmer' });
+    fireEvent.click(use);
+    await waitFor(() => expect(api.updateBibleSettings).toHaveBeenCalledWith('t', 85, true));
+    await waitFor(() => expect(use).toBeChecked());
   });
 
   it('says why it could not load', async () => {
