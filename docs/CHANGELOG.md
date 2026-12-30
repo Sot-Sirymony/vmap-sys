@@ -27,9 +27,9 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 - An archived title opens to read, with **Restore** (D-142-1).
 - `/dreams?open=5` and `/vision-areas?open=5` open the window; `/dreams/5` is still the map (FR-142-10).
 - No change to the API or the database.
+- The window of a dream, vision area, obstacle, helper, partner or message is downloaded only when it is opened, so Today, Tasks and the Vision Map load less than before.
 
 ---
-- The window of a dream, vision area, obstacle, helper, partner or message is downloaded only when it is opened, so Today, Tasks and the Vision Map load less than before.
 
 ## 141.0.0 — A title opens the edit window
 
