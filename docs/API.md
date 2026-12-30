@@ -2692,3 +2692,5 @@ Administrators ("Manage AI settings"). The key is stored AES-GCM encrypted and i
 | PUT | `/api/admin/bible-settings/app-key` | `{ "appKey": "..." }`; takes priority over `YOUVERSION_APP_KEY`; needs a fresh `ADMIN_BIBLE_KEY` code (`X-Step-Up`) |
 | DELETE | `/api/admin/bible-settings/app-key` | Removes the saved key; needs a fresh `ADMIN_BIBLE_KEY` code |
 | POST | `/api/admin/bible-settings/test` | Reads `PRO.1.1` of the version from YouVersion and stores the result |
+
+`GET /api/daily-log?khmer=false` leaves out the Khmer Proverbs text (V137), for pages that do not show the chapter.

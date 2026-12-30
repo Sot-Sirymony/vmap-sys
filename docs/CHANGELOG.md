@@ -25,6 +25,7 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
   FR-140-07). The key is stored encrypted; saving and removing ask to verify and are written to the security log.
 - Database: `V204__bible_settings.sql`. API: `/api/admin/bible-settings`. Optional server setting `YOUVERSION_APP_KEY`.
 - **Not yet:** the Daily Log does not read from YouVersion (phase 2).
+- **Fixed:** on the 30th and 31st, Today no longer downloads the Khmer chapter it does not show.
 
 ---
 

@@ -116,6 +116,20 @@ class KhmerProverbsFlowTests {
         assertThat(day.get("verseOfDay").get("ownWords").asString()).isEqualTo("My words");
     }
 
+    /** Today shows no chapter, so it asks without the Khmer text and downloads less. */
+    @Test
+    void aPageCanAskForTheDayWithoutTheKhmerText() throws Exception {
+        loader.load(file(HEADER + "1\t1\tសាកល្បង\n"));
+        FlowClient client = new FlowClient(mockMvc, objectMapper);
+        String token = client.register("km-without");
+
+        JsonNode day = client.read(client.send(get("/api/daily-log").param("date", "2025-03-01").param("khmer", "false"),
+                token, null).andExpect(status().isOk()));
+
+        assertThat(day.has("khmer")).isFalse();
+        assertThat(day.get("chapterText").get(0).has("textKm")).isFalse();
+    }
+
     @Test
     void theSharedDayThatTheConnectedAppReadsStaysEnglish() throws Exception {
         loader.load(file(HEADER + "1\t1\tសាកល្បង\n"));

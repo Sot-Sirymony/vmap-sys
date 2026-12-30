@@ -307,7 +307,7 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "growthApi.createSetback(token, request) -> POST /growth/setbacks [auth] {"sample":"value"}",
   "growthApi.createVerse(token, request) -> POST /verses [auth] {"sample":"value"}",
   "growthApi.getChainFullCheck(token) -> GET /growth/chain-full-checks [auth]",
-  "growthApi.getDailyLog(token, date) -> GET /daily-log?date=2026-11-07 [auth]",
+  "growthApi.getDailyLog(token, date, {object}) -> GET /daily-log?date=2026-11-07 [auth]",
   "growthApi.getEntryPrivacy(token) -> GET /growth/privacy [auth]",
   "growthApi.getGrowthDashboard(token) -> GET /growth/dashboard [auth]",
   "growthApi.getGrowthMetrics(token, month) -> GET /admin/growth-metrics?month=text [auth]",

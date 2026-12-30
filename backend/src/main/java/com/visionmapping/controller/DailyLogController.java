@@ -41,8 +41,11 @@ public class DailyLogController {
     @Operation(summary = "One Daily Log day; today in the user's time zone when no date is given")
     @GetMapping
     public ResponseEntity<DailyLogResponse> day(
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return ResponseEntity.ok(khmerProverbs.addTo(dailyLogService.day(date)));
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            // V137: a page that does not show the chapter asks without the Khmer text, so it downloads less.
+            @RequestParam(defaultValue = "true") boolean khmer) {
+        DailyLogResponse day = dailyLogService.day(date);
+        return ResponseEntity.ok(khmer ? khmerProverbs.addTo(day) : day);
     }
 
     @Operation(summary = "Save what changed on one Daily Log day")
