@@ -10209,4 +10209,8 @@ export const km: Record<string, string> = {
   'The test was stopped before YouVersion answered.': 'ការសាកល្បងត្រូវបានបញ្ឈប់មុន YouVersion ឆ្លើយ។',
   'There is no app key to test.': 'គ្មានកូនសោដើម្បីសាកល្បងទេ។',
   'That does not look like a YouVersion app key.': 'វាមិនដូចកូនសោ YouVersion ទេ។',
+
+  // V142 (BRD V142.0.0): the window of a dream and of a vision area (docs/km-review-v142.csv).
+  'Dream {position} of {count}': 'ក្តីស្រមៃទី {position} ក្នុងចំណោម {count}',
+  'Vision area {position} of {count}': 'ផ្នែកចក្ខុវិស័យទី {position} ក្នុងចំណោម {count}',
 };

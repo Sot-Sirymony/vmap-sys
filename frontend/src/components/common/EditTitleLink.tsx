@@ -2,7 +2,7 @@ import type { MouseEvent, ReactNode } from 'react';
 import { Link } from 'react-router';
 
 /**
- * V141 (FR-141-01, FR-141-02, FR-141-06): the title of a dream or vision area in its list, which opens the edit window.
+ * V141 (FR-141-06), V142 (FR-142-01): the title of a dream or vision area in its list, which opens its window.
  * It keeps an address, so Ctrl+click, Cmd+click or a middle click opens that page in a new tab.
  */
 export function EditTitleLink({ to, onEdit, className = 'table-title-link', children }: Readonly<{

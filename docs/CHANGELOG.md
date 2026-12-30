@@ -17,6 +17,19 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 142.0.0 — Dreams and Vision Areas have the window of a goal
+
+[BRD 142](BRD%20Sprint%202/BRD_VMS_v142.md). Checklist: [UAT_V142.md](UAT_V142.md).
+
+- A title on **Dreams** or **Vision Areas** opens the record window that Goals, Steps and Tasks have, in place of the edit
+  form of V141 (FR-142-01, FR-142-02). A dream lists its goals, obstacles, partners, messages and comments; an area its dreams.
+- The status is saved at once, with **Undo**; the other fields wait for **Save changes** (D-142-2).
+- An archived title opens to read, with **Restore** (D-142-1).
+- `/dreams?open=5` and `/vision-areas?open=5` open the window; `/dreams/5` is still the map (FR-142-10).
+- No change to the API or the database.
+
+---
+
 ## 141.0.0 — A title opens the edit window
 
 [BRD 141](BRD%20Sprint%202/BRD_VMS_v141.md). Checklist: [UAT_V141.md](UAT_V141.md).

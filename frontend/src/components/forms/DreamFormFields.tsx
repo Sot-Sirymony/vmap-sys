@@ -232,7 +232,8 @@ export function DreamFormFields({ values, change, visionAreas, editingId, code, 
   );
 }
 
-function DecisionQuestions({ decisions, onDecisions }: Readonly<{
+/** FR-55.1: V142 also shows it in the dream's own window. */
+export function DecisionQuestions({ decisions, onDecisions }: Readonly<{
   decisions: Record<DecisionChecklistKey, boolean | null>;
   onDecisions: (decisions: Record<DecisionChecklistKey, boolean | null>) => void;
 }>) {

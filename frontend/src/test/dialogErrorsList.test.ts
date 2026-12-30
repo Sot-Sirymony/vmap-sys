@@ -43,6 +43,7 @@ const TESTED: Record<string, string> = {
   'components/plan-builder/UndoLastAdd.tsx': GROUPS,
   'components/record-detail/BlockerReasonDialog.tsx': 'components/record-detail/RecordDetail.test.tsx',
   'components/record-detail/RecordDetail.tsx': GROUPS,
+  'components/record-detail/TopRecordWindow.tsx': 'components/record-detail/TopRecords.v142.test.tsx',
   'components/report/FinaliseCheckDialog.tsx': GROUPS,
   'components/report/MoveToSeriesDialog.tsx': GROUPS,
   'components/report/ReportReviewDialog.tsx': 'pages/ManagementReportPage.test.tsx',

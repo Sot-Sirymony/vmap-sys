@@ -12,7 +12,7 @@ export type Row = { label: string; value: ReactNode; wide?: boolean };
 type Change<T> = (changes: Partial<T>) => void;
 
 /** A–Z, one letter, or nothing. */
-function rankInput(label: string, value: string | null | undefined, locked: boolean, onChange: (next: string | undefined) => void) {
+export function rankInput(label: string, value: string | null | undefined, locked: boolean, onChange: (next: string | undefined) => void) {
   return (
     <input
       className="record-field-input record-field-input--short"

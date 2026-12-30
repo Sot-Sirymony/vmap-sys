@@ -28,9 +28,9 @@ function DreamsCell({ area, numbers }: { area: VisionArea; numbers: AreaNumbersS
 }
 
 /** V95 WP1: the columns of the Vision Areas table. Unknown values ("—") have no sort value, so they sort last. */
-export function areaColumns({ numbersOf, onEdit, renderActions }: {
+export function areaColumns({ numbersOf, onOpen, renderActions }: {
   numbersOf: (area: VisionArea) => AreaNumbersState;
-  onEdit: (area: VisionArea) => void;
+  onOpen: (area: VisionArea) => void;
   renderActions: (area: VisionArea, tools: RowTools) => ReactNode;
 }): DataTableColumn<VisionArea>[] {
   return [
@@ -52,7 +52,7 @@ export function areaColumns({ numbersOf, onEdit, renderActions }: {
       label: tr('Vision area'),
       sortValue: (area) => area.name,
       sx: { fontWeight: 500 },
-      render: (area) => <VisionAreaNameCell area={area} onEdit={() => onEdit(area)} />,
+      render: (area) => <VisionAreaNameCell area={area} onOpen={() => onOpen(area)} />,
     },
     {
       key: 'priority',

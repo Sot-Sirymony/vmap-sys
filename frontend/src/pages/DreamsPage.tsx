@@ -1,6 +1,6 @@
 import { announceResume } from '../components/move/resumeOffer';
 import { useGo } from '../components/in-place/useGo';
-import { useRecordsChanged } from '../components/in-place/recordsChanged';
+import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { usePageParams } from '../components/in-place/formLayer';
 import { FormEvent, useEffect, useMemo, useState, useRef } from 'react';
 import { isInView } from '../utils/visibility';
@@ -174,7 +174,11 @@ export function DreamsPage() {
   }, [searchParams, crud.loading]);
 
   // V121: something was saved in a window over this page.
-  useRecordsChanged(() => void crud.reload());
+  // V142 (FR-142-01): a title opens the window of its dream, like that of a goal.
+  const recordDrawer = useRecordDrawer('dream', () => {
+    void crud.reload();
+    if (token) void reloadGoalCounts(token);
+  });
 
   useEffect(() => {
     if (!token) {
@@ -460,9 +464,9 @@ export function DreamsPage() {
     );
   }
 
-  /** V141 (FR-141-01, FR-141-05): the title opens the edit window; an archived dream has none. */
+  /** V142 (FR-142-01): the title opens the dream's window. */
   function dreamTitle(dream: Dream) {
-    return dream.archived ? dream.title : <EditTitleLink to={`/dreams/${dream.id}`} onEdit={() => startEdit(dream)}>{dream.title}</EditTitleLink>;
+    return <EditTitleLink to={`/dreams/${dream.id}`} onEdit={() => recordDrawer.open(dream.id)}>{dream.title}</EditTitleLink>;
   }
 
   const columns: DataTableColumn<Dream>[] = [
@@ -752,6 +756,7 @@ export function DreamsPage() {
       )}
       {bulk.dialogs}
       {inRow.dialogs}
+      {recordDrawer.drawer}
     </PageSection>
   );
 }

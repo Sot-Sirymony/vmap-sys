@@ -11,7 +11,12 @@ import { RecordKeyContext } from '../record-detail/useKeptText';
 import { useOwnComments } from '../record-detail/useOwnComments';
 
 /** V139 (FR-139-02): the comments on a dream, under its fields: the person's own and the coach's, newest first. */
-export function DreamComments({ token, dream }: Readonly<{ token: string; dream: Pick<Dream, 'id' | 'archived'> }>) {
+export function DreamComments({ token, dream, inRecord = false }: Readonly<{
+  token: string;
+  dream: Pick<Dream, 'id' | 'archived'>;
+  /** V142: in the main column of the dream's own window, not under a form. */
+  inRecord?: boolean;
+}>) {
   const { comments, load, add, remove } = useOwnComments(token, 'DREAM', dream.id);
   const [fromCoach, setFromCoach] = useState<CoachComment[]>([]);
 
@@ -32,10 +37,11 @@ export function DreamComments({ token, dream }: Readonly<{ token: string; dream:
     ...fromCoach.map((comment) => ({ key: `c-${comment.id}`, at: comment.createdAt, from: comment.coachName ?? tr('Your coach'), body: comment.body, own: null })),
   ].sort((a, b) => b.at.localeCompare(a.at));
 
+  const Heading = inRecord ? 'h2' : 'h3';
   return (
     <RecordKeyContext.Provider value={`dream-${dream.id}`}>
-      <section className="record-form-comments" aria-label={tr('Comments')}>
-        <h3><MessagesSquare size={ICON_SIZE.control} aria-hidden /> {tr('Comments')}</h3>
+      <section className={inRecord ? 'record-section record-activity' : 'record-form-comments'} aria-label={tr('Comments')}>
+        <Heading><MessagesSquare size={ICON_SIZE.control} aria-hidden /> {tr('Comments')}</Heading>
         {entries.length === 0 ? <p className="record-empty">{tr('Nothing here yet.')}</p> : (
           <ol className="record-activity-list">
             {entries.map(({ key, at, from, body, own }) => (
