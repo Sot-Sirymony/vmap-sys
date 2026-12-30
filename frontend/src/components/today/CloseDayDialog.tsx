@@ -130,7 +130,7 @@ export function CloseDayDialog({ token, date, reviewId, day, onClose, onSaved }:
   // FR-71-04: what the Daily Log already holds for the day fills the reflection.
   useEffect(() => {
     if (hideWisdom) return;
-    getDailyLog(token, date)
+    getDailyLog(token, date, { khmer: false })
       .then((found) => {
         setLog(found);
         setReflection(reflectionFrom(found));

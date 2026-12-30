@@ -67,6 +67,7 @@ export const PAGE_WORDS: Record<string, SearchWords> = {
   '/settings/security-access': { km: 'ការចូលប្រើសុវត្ថិភាព', en: 'sign-in methods, google sign-in', kh: 'វិធីចូលគណនី, ចូលតាម Google' },
   '/settings/cohorts': { km: 'ក្រុមសិក្សា', en: 'groups, classes', kh: 'ក្រុម, ថ្នាក់' },
   '/settings/ai': { km: 'ការកំណត់ AI', en: 'assistant settings, model, limits', kh: 'ការកំណត់ជំនួយការ, ដែនកំណត់' },
+  '/settings/bible': { km: 'ការកំណត់ព្រះគម្ពីរ', en: 'youversion, api key, khmer bible, proverbs', kh: 'កូនសោ, ព្រះគម្ពីរ, សុភាសិត' },
   '/settings/security-log': { km: 'កំណត់ហេតុសុវត្ថិភាព', en: 'audit, events, sign-ins', kh: 'សវនកម្ម, ព្រឹត្តិការណ៍' },
   '/settings/growth-metrics': { km: 'រង្វាស់កំណើន', en: 'statistics, figures', kh: 'ស្ថិតិ, តួលេខ' },
   '/settings/two-factor': { km: 'ការចូលពីរជំហាន', en: 'two-factor, 2fa, codes', kh: 'កត្តាពីរ, លេខកូដ' },

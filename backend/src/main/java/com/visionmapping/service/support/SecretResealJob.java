@@ -1,9 +1,11 @@
 package com.visionmapping.service.support;
 
 import com.visionmapping.entity.AiSettings;
+import com.visionmapping.entity.BibleSettings;
 import com.visionmapping.entity.SituationFileContent;
 import com.visionmapping.entity.UserTwoFactor;
 import com.visionmapping.repository.AiSettingsRepository;
+import com.visionmapping.repository.BibleSettingsRepository;
 import com.visionmapping.repository.SituationFileContentRepository;
 import com.visionmapping.repository.UserTwoFactorRepository;
 import java.util.function.Consumer;
@@ -20,7 +22,7 @@ import org.springframework.stereotype.Component;
  * logs how many values it changed, so the operator knows when
  * SETTINGS_ENCRYPTION_KEY_PREVIOUS can be removed.
  *
- * <p>Covers the Claude API key, authenticator secrets (current and pending) and, since V134, kept files.
+ * <p>Covers the Claude API key, the YouVersion app key, authenticator secrets (current and pending) and, since V134, kept files.
  * Google sign-in attempts are left out: they last 10 minutes.
  */
 @Slf4j
@@ -30,6 +32,7 @@ public class SecretResealJob {
 
     private final SecretCipher cipher;
     private final AiSettingsRepository aiSettingsRepository;
+    private final BibleSettingsRepository bibleSettingsRepository;
     private final UserTwoFactorRepository userTwoFactorRepository;
     private final SituationFileContentRepository fileContents;
 
@@ -58,6 +61,13 @@ public class SecretResealJob {
             int fresh = reseal(settings.getApiKeyEncrypted(), settings::setApiKeyEncrypted);
             if (fresh > 0) {
                 aiSettingsRepository.save(settings);
+            }
+            changed += fresh;
+        }
+        for (BibleSettings settings : bibleSettingsRepository.findAll()) {
+            int fresh = reseal(settings.getAppKeyEncrypted(), settings::setAppKeyEncrypted);
+            if (fresh > 0) {
+                bibleSettingsRepository.save(settings);
             }
             changed += fresh;
         }

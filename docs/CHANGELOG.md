@@ -17,6 +17,18 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 140.0.0 — YouVersion key in Settings (phase 1)
+
+[BRD 140](BRD%20Sprint%202/BRD_VMS_v140.md). Checklist: [UAT_V140.md](UAT_V140.md).
+
+- **Admin → Bible settings** saves, replaces, removes and tests the YouVersion app key without a redeploy (FR-140-01 to
+  FR-140-07). The key is stored encrypted; saving and removing ask to verify and are written to the security log.
+- Database: `V204__bible_settings.sql`. API: `/api/admin/bible-settings`. Optional server setting `YOUVERSION_APP_KEY`.
+- **Not yet:** the Daily Log does not read from YouVersion (phase 2).
+- **Fixed:** on the 30th and 31st, Today no longer downloads the Khmer chapter it does not show.
+
+---
+
 ## 139.0.0 — Comments on dreams
 
 [BRD 139](BRD%20Sprint%202/BRD_VMS_v139.md). Checklist: [UAT_V139.md](UAT_V139.md).

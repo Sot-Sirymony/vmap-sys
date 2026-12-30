@@ -62,6 +62,10 @@ public enum SecurityEventType {
     AI_SETTINGS_CHANGED,
     AI_KEY_CHANGED,
     AI_KEY_REMOVED,
+    // V140 (FR-140-04): the YouVersion connection.
+    BIBLE_SETTINGS_CHANGED,
+    BIBLE_KEY_CHANGED,
+    BIBLE_KEY_REMOVED,
     // V10 SEC-09-04: AI spending passed 80% or 100% of the monthly budget, or jumped in one hour.
     AI_BUDGET_WARNING,
     // V23 UM-FR-41: the first admin made from ADMIN_BOOTSTRAP_EMAIL.
