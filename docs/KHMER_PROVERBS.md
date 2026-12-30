@@ -1,7 +1,7 @@
 # Loading the Khmer Proverbs (V137)
 
 The app comes with an **AI translation** of the public-domain English (`backend/src/main/resources/proverbs/km-ai.tsv`,
-so far chapters 30 and 31, not yet checked by a Khmer reader). It loads by itself. No published Khmer Bible text is in
+all 31 chapters, not yet checked by a Khmer reader). It loads by itself. No published Khmer Bible text is in
 the repository: that comes only from a private file, which replaces the AI translation. [BRD 137](BRD%20Sprint%202/BRD_VMS_v137.md), section 5.2.
 
 ## Before anything
