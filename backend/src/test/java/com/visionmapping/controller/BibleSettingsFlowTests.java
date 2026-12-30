@@ -52,7 +52,24 @@ class BibleSettingsFlowTests {
     @BeforeEach
     void reset() {
         jdbcTemplate.update("update bible_settings set khmer_version_id = 85, app_key_encrypted = null, "
-                + "app_key_last4 = null, last_test_at = null, last_test_ok = null, last_test_message = null");
+                + "app_key_last4 = null, last_test_at = null, last_test_ok = null, last_test_message = null, use_for_khmer = false");
+    }
+
+    @Test
+    void theSwitchNeedsAPassedTestAndGoesOffWithAnotherVersionOrNoKey() throws Exception {
+        String admin = admin();
+        Map<String, Object> on = Map.of("khmerVersionId", 85, "useForKhmer", true);
+        send(put("/api/admin/bible-settings"), admin, on).andExpect(status().isBadRequest());
+        send(put("/api/admin/bible-settings/app-key"), admin, Map.of("appKey", KEY)).andExpect(status().isOk());
+        when(keyChecker.check(anyString(), anyInt())).thenReturn(new YouVersionKeyChecker.Result(true, "Connected."));
+        mockMvc.perform(post("/api/admin/bible-settings/test").header("Authorization", "Bearer " + admin));
+        send(put("/api/admin/bible-settings"), admin, on).andExpect(jsonPath("$.useForKhmer").value(true));
+        send(put("/api/admin/bible-settings"), admin, Map.of("khmerVersionId", 1))
+                .andExpect(jsonPath("$.useForKhmer").value(false));
+
+        jdbcTemplate.update("update bible_settings set use_for_khmer = true");
+        mockMvc.perform(delete("/api/admin/bible-settings/app-key").header("Authorization", "Bearer " + admin))
+                .andExpect(jsonPath("$.useForKhmer").value(false));
     }
 
     @Test

@@ -8,8 +8,8 @@ export function getBibleSettings(token: string) {
   return apiClient<BibleSettings>('/admin/bible-settings', { token });
 }
 
-export function updateBibleSettings(token: string, khmerVersionId: number) {
-  return apiClient<BibleSettings>('/admin/bible-settings', { method: 'PUT', token, body: JSON.stringify({ khmerVersionId }) });
+export function updateBibleSettings(token: string, khmerVersionId: number, useForKhmer?: boolean) {
+  return apiClient<BibleSettings>('/admin/bible-settings', { method: 'PUT', token, body: JSON.stringify({ khmerVersionId, useForKhmer }) });
 }
 
 export function saveBibleAppKey(token: string, appKey: string, stepUp?: number) {

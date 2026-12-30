@@ -6,6 +6,7 @@ export type BibleSettings = {
   keyUpdatedAt: string | null;
   keyUpdatedBy: string | null;
   khmerVersionId: number;
+  useForKhmer: boolean;
   lastTestAt: string | null;
   lastTestOk: boolean | null;
   lastTestMessage: string | null;

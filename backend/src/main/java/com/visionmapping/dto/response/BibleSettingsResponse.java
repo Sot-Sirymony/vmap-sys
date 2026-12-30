@@ -14,6 +14,7 @@ public record BibleSettingsResponse(
         @Nullable Instant keyUpdatedAt,
         @Nullable String keyUpdatedBy,
         int khmerVersionId,
+        boolean useForKhmer,
         @Nullable Instant lastTestAt,
         @Nullable Boolean lastTestOk,
         @Nullable String lastTestMessage) {
