@@ -43,3 +43,7 @@ Unset `PROVERBS_KM_FILE`, set `PROVERBS_KM_BUNDLED=false` (or the AI translation
 delete from proverbs_km_edition;
 delete from proverbs_verses_km;
 ```
+
+## Possible source: YouVersion
+
+Notes on reading the 2005 Khmer version from the YouVersion API: [YOUVERSION_API.md](YOUVERSION_API.md).
