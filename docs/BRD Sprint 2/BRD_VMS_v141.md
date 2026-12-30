@@ -14,7 +14,8 @@
 >
 > **Checked against:** the frontend code on `main` at `e99f117`, by reading it. The app was not run.
 >
-> **Document ID:** BRD_VMS_v141 · **Status:** proposed; not built · **Date:** 30 Dec 2026
+> **Document ID:** BRD_VMS_v141 · **Status:** decisions D-141-1 to D-141-4 answered by
+> the product owner on 30 Dec 2026, all **A**; not built · **Date:** 30 Dec 2026
 
 ---
 
@@ -92,16 +93,16 @@ the phone cards and on the board; a link in the two edit windows to the map or t
 
 ### 5.3 Decisions for the product owner
 
-| ID | Question | Choices | Recommended |
-|---|---|---|---|
-| D-141-1 | Does the area's name change too, although it leads to the area's dreams and not to the tree? | **A.** Yes. **B.** No, only the dream's title | **A**: the request names both pages, and both lists then work alike |
-| D-141-2 | Do titles on the board open the window too? | **A.** Yes. **B.** No, they stay plain text | **A**: a title does the same in every view |
-| D-141-3 | What does the title of an **archived** item do? It cannot be edited until it is restored | **A.** Plain text, as an archived area is today. **B.** An archived dream's title still opens its map | **A**. The cost: an archived dream's map can no longer be opened from this page before it is restored |
-| D-141-4 | What does Ctrl+click, Cmd+click or a middle click do? | **A.** Opens today's address in a new tab. **B.** Nothing special; the title becomes a button | **A**: links that open in place already work this way (V121, `PlaceLink`) |
+| ID | Question | Choices | Recommended | Answer |
+|---|---|---|---|---|
+| D-141-1 | Does the area's name change too, although it leads to the area's dreams and not to the tree? | **A.** Yes. **B.** No, only the dream's title | **A**: the request names both pages, and both lists then work alike | **A** (chosen by the product owner) |
+| D-141-2 | Do titles on the board open the window too? | **A.** Yes. **B.** No, they stay plain text | **A**: a title does the same in every view | **A** (chosen by the product owner) |
+| D-141-3 | What does the title of an **archived** item do? It cannot be edited until it is restored | **A.** Plain text, as an archived area is today. **B.** An archived dream's title still opens its map | **A**. The cost: an archived dream's map can no longer be opened from this page before it is restored | **A** (chosen by the product owner) |
+| D-141-4 | What does Ctrl+click, Cmd+click or a middle click do? | **A.** Opens today's address in a new tab. **B.** Nothing special; the title becomes a button | **A**: links that open in place already work this way (V121, `PlaceLink`) | **A** (chosen by the product owner) |
 
 ## 6. Functional Requirements
 
-Written for the recommended choice of each decision.
+Written for the chosen answer of each decision.
 
 ### 6.1 The title
 
@@ -162,7 +163,7 @@ Written for the recommended choice of each decision.
 
 | Phase | Work | Depends on |
 |---|---|---|
-| 1 Decide | D-141-1 to D-141-4 | Product owner |
+| 1 Decide (done, 30 Dec 2026) | D-141-1 to D-141-4 | Product owner |
 | 2 Build | Titles in the six views, the link in both windows, tests | Phase 1 |
 | 3 Check | Browser checks on desktop and phone, UAT, documents | Phase 2 |
 
