@@ -92,6 +92,7 @@ const EmailSignInPage = lazyPart(() => import('./pages/EmailSignInPage').then((m
 const EmailSignInLinkPage = lazyPart(() => import('./pages/EmailSignInLinkPage').then((m) => ({ default: m.EmailSignInLinkPage })));
 const AccountLinkingPage = lazyPart(() => import('./pages/AccountLinkingPage').then((m) => ({ default: m.AccountLinkingPage })));
 const DreamCoachPage = lazyPart(() => import('./pages/DreamCoachPage').then((m) => ({ default: m.DreamCoachPage })));
+const BibleSettingsPage = lazyPart(() => import('./pages/BibleSettingsPage').then((m) => ({ default: m.BibleSettingsPage })));
 const AiSettingsPage = lazyPart(() => import('./pages/AiSettingsPage').then((m) => ({ default: m.AiSettingsPage })));
 const SharedPlanPage = lazyPart(() => import('./pages/SharedPlanPage').then((m) => ({ default: m.SharedPlanPage })));
 const SharedReportPage = lazyPart(() => import('./pages/SharedReportPage').then((m) => ({ default: m.SharedReportPage })));
@@ -261,6 +262,7 @@ export function App() {
             <Route path="/settings/security-access" element={<SecurityAccessPage />} />
             <Route path="/settings/two-factor" element={<TwoFactorAdminPage />} />
             <Route path="/settings/ai" element={<AiSettingsPage />} />
+            <Route path="/settings/bible" element={<BibleSettingsPage />} />
             <Route path="/dream-coach" element={<DreamCoachPage />} />
             <Route path="/coach" element={<CoachPage />} />
             <Route path="/coach/participants/:userId" element={<CoachParticipantPage />} />

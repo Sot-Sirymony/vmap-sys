@@ -2680,3 +2680,15 @@ comment answers 404. A task keeps its notes in `/api/progress-logs`.
 | `POST /api/plan-comments` | `{ place, recordId, body }`, 1 to 2,000 characters; takes an `Idempotency-Key` |
 | `GET /api/plan-comments/{id}` | One comment |
 | `DELETE /api/plan-comments/{id}`, `POST /api/plan-comments/{id}/restore` | Removes it, and brings it back |
+
+## Bible settings (V140)
+
+Administrators ("Manage AI settings"). The key is stored AES-GCM encrypted and is never returned.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/admin/bible-settings` | `keySource` (`DATABASE`, `ENVIRONMENT`, `NONE`), `keyReadable`, `keyLast4`, who and when, `khmerVersionId`, last test |
+| PUT | `/api/admin/bible-settings` | `{ "khmerVersionId": 85 }` |
+| PUT | `/api/admin/bible-settings/app-key` | `{ "appKey": "..." }`; takes priority over `YOUVERSION_APP_KEY`; needs a fresh `ADMIN_BIBLE_KEY` code (`X-Step-Up`) |
+| DELETE | `/api/admin/bible-settings/app-key` | Removes the saved key; needs a fresh `ADMIN_BIBLE_KEY` code |
+| POST | `/api/admin/bible-settings/test` | Reads `PRO.1.1` of the version from YouVersion and stores the result |
