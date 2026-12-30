@@ -713,7 +713,7 @@ export function RecordDetail({
     );
   } else {
     detailRows.push(
-      { label: tr('Dream'), value: dream ? <PlaceLink to={`/dreams?open=${dream.id}`}>{dream.title}</PlaceLink> : <span>—</span> },
+      { label: tr('Dream'), value: dream ? <PlaceLink from={record.code} to={`/dreams?open=${dream.id}`}>{dream.title}</PlaceLink> : <span>—</span> },
       priorityRow,
       startRow,
       targetRow,
@@ -747,8 +747,8 @@ export function RecordDetail({
         <span className="record-kind-icon"><KindIcon size={ICON_SIZE.control} aria-hidden /></span>
         <nav aria-label={tr('Breadcrumb')} className="record-breadcrumbs">
           <ol>
-            {area && <li><PlaceLink to={`/vision-areas?open=${area.id}`}>{area.name}</PlaceLink></li>}
-            {dream && <li><PlaceLink to={`/dreams?open=${dream.id}`}>{dream.title}</PlaceLink></li>}
+            {area && <li><PlaceLink from={record.code} to={`/vision-areas?open=${area.id}`}>{area.name}</PlaceLink></li>}
+            {dream && <li><PlaceLink from={record.code} to={`/dreams?open=${dream.id}`}>{dream.title}</PlaceLink></li>}
             {goal && kind !== 'goal' && <li><PlaceLink from={record.code} to={recordPath('goal', goal.id)}>{goal.title}</PlaceLink></li>}
             {step && kind === 'task' && <li><PlaceLink from={record.code} to={recordPath('step', step.id)}><RecordCode code={step.code} /></PlaceLink></li>}
             <li aria-current="page"><RecordCode code={record.code} /></li>

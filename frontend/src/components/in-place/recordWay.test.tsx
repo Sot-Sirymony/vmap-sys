@@ -165,7 +165,7 @@ describe('the way on from a record (V115)', { timeout: 30000 }, () => {
     await title('No papers yet');
     const drawer = screen.getByRole('dialog');
     expect(await within(drawer).findByRole('link', { name: 'Compare loans' })).toHaveAttribute('href', '/steps/4');
-    expect(within(drawer).getByRole('link', { name: 'Own a home' })).toHaveAttribute('href', '/dreams/2?edit=dream');
+    expect(within(drawer).getByRole('link', { name: 'Own a home' })).toHaveAttribute('href', '/dreams?open=2');
     await user.click(within(drawer).getByRole('link', { name: 'Save a deposit' }));
     await editTitle('Save a deposit');
     expect(screen.getByRole('button', { name: 'Back to No papers yet' })).toBeInTheDocument();

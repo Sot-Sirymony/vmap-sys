@@ -284,7 +284,7 @@ async function readStandsOn(token: string, { relatedTaskId: task, relatedStepId:
     ...(task ? [placeOf('Task', `/tasks/${task}`, () => getTask(token, task))] : []),
     ...(step ? [placeOf('Step', `/steps/${step}`, () => getStep(token, step))] : []),
     ...(goal ? [placeOf('Goal', `/goals/${goal}`, () => getGoal(token, goal))] : []),
-    ...(dream ? [placeOf('Dream', `/dreams/${dream}?edit=dream`, () => getDream(token, dream))] : []),
+    ...(dream ? [placeOf('Dream', `/dreams?open=${dream}`, () => getDream(token, dream))] : []),
   ]);
   return found.flatMap((answer) => (answer.status === 'fulfilled' ? [answer.value] : []));
 }
