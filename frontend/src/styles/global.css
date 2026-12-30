@@ -7144,11 +7144,17 @@ body:has(.dream-coach-fab) .assistant-slot {
   overflow: hidden;
 }
 
+a.phone-card-title {
+  text-decoration: none;
+}
+
+a.phone-card-title,
 button.phone-card-title {
   min-height: 44px;
   cursor: pointer;
 }
 
+a.phone-card-title:focus-visible,
 button.phone-card-title:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
@@ -9255,6 +9261,17 @@ tr:has([data-out-of-view]) td,
 .form-window-link {
   margin: 0 0 8px;
   text-align: right;
+}
+
+.form-window-link a {
+  color: var(--primary);
+  font-size: var(--font-body-sm);
+}
+
+/* V141: the window of a dream has no inner margin of its own. */
+.record-form-window .form-window-link {
+  margin: 0;
+  padding: 12px 20px;
 }
 
 /* V107 (FR-107-22): the end of a check stays in view while its statements are answered. */

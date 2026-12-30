@@ -2,7 +2,7 @@ import { useGo } from '../components/in-place/useGo';
 import { useRecordsChanged } from '../components/in-place/recordsChanged';
 import { usePageParams } from '../components/in-place/formLayer';
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { useNavigate, } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { archiveVisionArea, permanentlyDeleteVisionArea, createVisionArea, listVisionAreas, reorderVisionAreas, updateVisionArea, updateVisionAreaStatus } from '../api/visionAreaApi';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -383,6 +383,7 @@ export function VisionAreasPage() {
         hideTrigger
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
+        editLink={editedArea && <Link to={areaDreamsPath(editedArea.id)}>{tr('View dreams')}</Link>}
         draft={draft}
       >
         {formFields}
@@ -433,13 +434,13 @@ export function VisionAreasPage() {
             <DataTable
               storageKey="vision-areas"
               rows={filteredAreas}
-              columns={areaColumns({ numbersOf, renderActions: (area, tools) => renderAreaActions(area, tools.moveActions) })}
+              columns={areaColumns({ numbersOf, onEdit: startEdit, renderActions: (area, tools) => renderAreaActions(area, tools.moveActions) })}
               mobileCard={(area, tools) => (
                 <VisionAreaPhoneCard
                   area={area}
                   numbers={numbersOf(area)}
                   menu={renderAreaActions(area, tools.moveActions)}
-                  onOpen={() => navigate(areaDreamsPath(area.id))}
+                  onEdit={() => startEdit(area)}
                 />
               )}
               emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : hasFilters ? tr('No vision areas match these filters.') : tr('No vision areas yet.')}
@@ -495,7 +496,7 @@ export function VisionAreasPage() {
           onMove={(area, nextStatus) => handleMove(area, nextStatus)}
           canMove={canMoveOnBoard}
           cardClassName={(area) => (hasOverdueDreams(area) ? 'list-card--overdue' : '')}
-          renderCard={(area) => <VisionAreaBoardCard area={area} numbers={numbersOf(area)} />}
+          renderCard={(area) => <VisionAreaBoardCard area={area} numbers={numbersOf(area)} onEdit={() => startEdit(area)} />}
           cardActions={(area) => renderAreaActions(area)}
         />
         </>

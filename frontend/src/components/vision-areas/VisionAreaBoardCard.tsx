@@ -5,14 +5,14 @@ import { PriorityBadge } from '../common/PriorityBadge';
 import { RecordCode } from '../common/RecordCode';
 import { RelativeDate } from '../common/RelativeDate';
 import { AreaProgress, dreamsText, NumberPlaceholder } from './AreaNumberParts';
-import { AreaDot } from './VisionAreaNameCell';
+import { AreaTitle } from './VisionAreaNameCell';
 
 /** V95 (FR-95-27): one area on the board. */
-export function VisionAreaBoardCard({ area, numbers }: { area: VisionArea; numbers: AreaNumbersState }) {
+export function VisionAreaBoardCard({ area, numbers, onEdit }: Readonly<{ area: VisionArea; numbers: AreaNumbersState; onEdit: () => void }>) {
   const known = typeof numbers === 'object' ? numbers : null;
   return (
     <>
-      <strong className="area-dot-label"><AreaDot areaId={area.id} />{area.name}</strong>
+      <strong><AreaTitle area={area} onEdit={onEdit} /></strong>
       <p>
         <RecordCode code={area.code} />
         {numbers === 'loading' && <> · <NumberPlaceholder /></>}

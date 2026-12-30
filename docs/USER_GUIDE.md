@@ -2247,14 +2247,14 @@ were not. A week with fewer than 10 people is not shown.
 
 **Vision Areas** shows what is happening in each area without opening anything else.
 
-- **Name.** Press it to see the dreams of that area. Your vision statement is on the line below; point at it, or move to it
+- **Name.** Press it to edit the area (V141). To see its dreams, press **View dreams** in that window or in the ⋮ menu. Your vision statement is on the line below; point at it, or move to it
   with the Tab key, to read all of it.
 - **Dreams.** The number of dreams, with the number of goals below. An area without dreams offers **Add dream**.
 - **Progress.** The average of the area's goals, the same number as on the Dashboard. "—" means there are no goals yet.
 - **Next target.** The earliest target date of the dreams that are not completed. A late date is red and says how late it is.
 - **Chips above the table** count your areas. Press one, for example "1 with overdue dreams", to see only those; press it
   again to see all. The filters stay in the page's address, so you can save a filtered list as a bookmark.
-- **On a phone** each area is a short card. Tap the name to open its dreams. The ⋮ menu has **Move up** and **Move down**.
+- **On a phone** each area is a short card. Tap the name to edit it. The ⋮ menu has **Move up** and **Move down**.
 
 If you see "Dream and goal numbers could not be loaded.", your areas still work. Press **Retry**.
 
@@ -2910,3 +2910,12 @@ The count uses the start date of a step, or its target date when it has no start
 
 **Admin → Bible settings** holds the YouVersion app key: save or replace it, test it, or remove it, with no redeploy.
 Only the last four characters are shown afterwards. After a test passes, turn on **Use YouVersion for Khmer**: the Daily Log then shows that version under ខ្មែរ.
+
+## Titles on Dreams and Vision Areas (V141)
+
+Press the title of a dream or the name of a vision area to edit it. You stay on the page, with the same filters and order. It
+works in the table, on the board and on a phone.
+
+- **To go to the map or the dreams**, press **Open the map** or **View dreams** at the top of the window, or use the ⋮ menu.
+  Ctrl+click (Cmd+click on a Mac) on the title opens the same page in a new tab.
+- **Archived items** cannot be edited, so their titles cannot be pressed. **Restore** them first, from the ⋮ menu.

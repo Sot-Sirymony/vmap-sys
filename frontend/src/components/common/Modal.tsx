@@ -54,6 +54,8 @@ type ModalProps = {
   locked?: boolean;
   /** V135 (FR-135-15): the two-column window of a record, with the icon of its kind and its own look. */
   record?: RecordFrame;
+  /** V141 (FR-141-12): the way to the page of what is edited, unless the layer this window is in has its own. */
+  link?: ReactNode;
 };
 
 export type RecordFrame = { icon: ReactNode; className?: string; style?: CSSProperties };
@@ -64,7 +66,7 @@ export const PHONE_QUERY = '(max-width:599.95px)';
 /** V116 (FR-116-14): above an open keyboard the title and the buttons stay in view only when this much is left for the fields. */
 const ROOM_FOR_FIELDS = 160;
 
-export function Modal({ title, children, onClose, footer, fullScreenOnPhone = false, locked = false, record }: ModalProps) {
+export function Modal({ title, children, onClose, footer, fullScreenOnPhone = false, locked = false, record, link }: ModalProps) {
   // State, not a ref: the dialog's content is put on the page after the first effects have run.
   const [content, setContent] = useState<HTMLDivElement | null>(null);
   const phone = useMediaQuery(PHONE_QUERY);
@@ -122,7 +124,7 @@ export function Modal({ title, children, onClose, footer, fullScreenOnPhone = fa
       </DialogTitle>
       {/* A long sheet with no field inside still scrolls from the keyboard. */}
       <DialogContent ref={setContent} tabIndex={scrolls ? 0 : undefined}><PartErrorBoundary>
-        {layer?.link}
+        {layer?.link ?? (link && <p className="form-window-link">{link}</p>)}
         {children}
       </PartErrorBoundary></DialogContent>
       {footer && (

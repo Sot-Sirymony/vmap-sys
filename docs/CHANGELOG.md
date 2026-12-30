@@ -17,6 +17,19 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 141.0.0 — A title opens the edit window
+
+[BRD 141](BRD%20Sprint%202/BRD_VMS_v141.md). Checklist: [UAT_V141.md](UAT_V141.md).
+
+- On **Dreams** and **Vision Areas**, pressing a title opens its edit window on the same page, in the table, on phone cards and
+  on the board (FR-141-01 to FR-141-03). Before, it opened the Vision Map or the area's dreams.
+- The window has **Open the map** or **View dreams** (FR-141-12). Ctrl+click, Cmd+click or a middle click on a title opens
+  the same page in a new tab (FR-141-06).
+- The title of an archived dream or area is plain text (FR-141-05).
+- No change to the API or the database.
+
+---
+
 ## 140.0.0 — Khmer Bible from YouVersion
 
 [BRD 140](BRD%20Sprint%202/BRD_VMS_v140.md). Checklist: [UAT_V140.md](UAT_V140.md).

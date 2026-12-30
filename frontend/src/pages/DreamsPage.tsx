@@ -4,6 +4,7 @@ import { useRecordsChanged } from '../components/in-place/recordsChanged';
 import { usePageParams } from '../components/in-place/formLayer';
 import { FormEvent, useEffect, useMemo, useState, useRef } from 'react';
 import { isInView } from '../utils/visibility';
+import { EditTitleLink } from '../components/common/EditTitleLink';
 import { RecordCode } from '../components/common/RecordCode';
 import { Link, useNavigate, } from 'react-router';
 import { archiveDream, permanentlyDeleteDream, createDream, listDreams, reorderDreams, updateDream } from '../api/dreamApi';
@@ -459,6 +460,11 @@ export function DreamsPage() {
     );
   }
 
+  /** V141 (FR-141-01, FR-141-05): the title opens the edit window; an archived dream has none. */
+  function dreamTitle(dream: Dream) {
+    return dream.archived ? dream.title : <EditTitleLink to={`/dreams/${dream.id}`} onEdit={() => startEdit(dream)}>{dream.title}</EditTitleLink>;
+  }
+
   const columns: DataTableColumn<Dream>[] = [
     {
       key: 'position',
@@ -473,7 +479,6 @@ export function DreamsPage() {
       sortValue: (dream) => dream.title,
       className: 'title-col',
       sx: { fontWeight: 500 },
-      // FR-24.4: the map is a dream's landing surface — its title goes there.
       render: (dream) => (
         <>
           <span className="title-line">
@@ -502,7 +507,7 @@ export function DreamsPage() {
                 </Box>
               </Tooltip>
             )}
-            <Link className="table-title-link" to={`/dreams/${dream.id}`}>{dream.title}</Link>
+            {dreamTitle(dream)}
             {dream.current && <Chip size="small" color="primary" label={tr('Current dream')} />}
           </span>
           <Breadcrumbs crumbs={dreamCrumbs(dream)} />
@@ -599,6 +604,7 @@ export function DreamsPage() {
         hideTrigger
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
+        editLink={editedDream && <Link to={`/dreams/${editedDream.id}`}>{tr('Open the map')}</Link>}
         draft={draft}
         record={dreamFrame(look)}
         below={token && editedDream && <DreamComments key={editedDream.id} token={token} dream={editedDream} />}
@@ -719,7 +725,7 @@ export function DreamsPage() {
                     </Box>
                   </Tooltip>
                 )}
-                {dream.title}
+                {dreamTitle(dream)}
               </strong>
               <p><RecordCode code={dream.code} /> · {countOf('goals', goalCounts.get(dream.id) ?? 0)} {tr('· Target')} {targetCell(dream)}</p>
               <div className="inline-meta">
