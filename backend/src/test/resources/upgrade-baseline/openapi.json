@@ -68998,6 +68998,9 @@
             "format" : "int32",
             "maximum" : 999999,
             "minimum" : 1
+          },
+          "useForKhmer" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "khmerVersionId" ]
@@ -69024,6 +69027,9 @@
           "khmerVersionId" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "useForKhmer" : {
+            "type" : "boolean"
           },
           "lastTestAt" : {
             "type" : "string",

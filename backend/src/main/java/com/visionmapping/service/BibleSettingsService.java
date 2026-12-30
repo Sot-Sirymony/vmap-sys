@@ -17,6 +17,7 @@ import com.visionmapping.service.support.SecretCipher;
 import com.visionmapping.service.support.YouVersionKeyChecker;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
@@ -56,7 +57,15 @@ public class BibleSettingsService {
         BibleSettings settings = settings();
         if (request.khmerVersionId() != settings.getKhmerVersionId()) {
             settings.setKhmerVersionId(request.khmerVersionId());
+            // Another version has not been tested, so it is not shown to anyone yet.
+            settings.setUseForKhmer(false);
             clearTest(settings);
+        }
+        if (request.useForKhmer() != null) {
+            if (request.useForKhmer() && !Boolean.TRUE.equals(settings.getLastTestOk())) {
+                throw new BusinessRuleException("Test the connection before you turn this on.");
+            }
+            settings.setUseForKhmer(request.useForKhmer());
         }
         return toResponse(settings);
     }
@@ -86,7 +95,26 @@ public class BibleSettingsService {
         settings.setAppKeyEncrypted(null);
         settings.setAppKeyLast4(null);
         changedKey(settings);
+        if (key(settings) == null) {
+            settings.setUseForKhmer(false);
+        }
         return toResponse(settings);
+    }
+
+    /** What the Daily Log needs to read Khmer. Never send the key to a client. */
+    public record KhmerConnection(String appKey, int versionId) {
+        @Override
+        public String toString() {
+            return "KhmerConnection[versionId=" + versionId + "]";
+        }
+    }
+
+    /** V140 (FR-140-13): empty while the switch is off or there is no key. */
+    @Transactional(readOnly = true)
+    public Optional<KhmerConnection> khmerConnection() {
+        BibleSettings settings = settings();
+        String key = settings.isUseForKhmer() ? key(settings) : null;
+        return key == null ? Optional.empty() : Optional.of(new KhmerConnection(key, settings.getKhmerVersionId()));
     }
 
     public BibleSettingsResponse test() {
@@ -134,7 +162,7 @@ public class BibleSettingsService {
         return new BibleSettingsResponse(source, !saved || cipher.decrypt(settings.getAppKeyEncrypted()).isPresent(),
                 last4, settings.getAppKeyUpdatedAt(),
                 settings.getAppKeyUpdatedBy() == null ? null : settings.getAppKeyUpdatedBy().getFullName(),
-                settings.getKhmerVersionId(), settings.getLastTestAt(), settings.getLastTestOk(),
+                settings.getKhmerVersionId(), settings.isUseForKhmer(), settings.getLastTestAt(), settings.getLastTestOk(),
                 settings.getLastTestMessage());
     }
 

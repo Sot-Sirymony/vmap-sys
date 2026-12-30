@@ -5,7 +5,9 @@ import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
 import Chip from '@mui/material/Chip';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import Stack from '@mui/material/Stack';
+import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { getBibleSettings, removeBibleAppKey, saveBibleAppKey, testBibleConnection, updateBibleSettings } from '../api/bibleSettingsApi';
@@ -96,6 +98,12 @@ export function BibleSettingsPage() {
     }
   }
 
+  async function setUse(on: boolean) {
+    if (await run(() => updateBibleSettings(token!, settings!.khmerVersionId, on), 'Unable to save the switch.')) {
+      setDone(tr('the switch'));
+    }
+  }
+
   const sources = {
     DATABASE: tr('Saved here'),
     ENVIRONMENT: tr('From the server setting YOUVERSION_APP_KEY'),
@@ -106,9 +114,6 @@ export function BibleSettingsPage() {
   return (
     <PageSection title={title} subtitle={subtitle}>
       <Stack spacing={2} sx={{ maxWidth: 720 }}>
-        <Alert severity="info">
-          {tr('This page sets up the connection. The Daily Log does not read from YouVersion yet.')}
-        </Alert>
         {error && <Alert severity="error">{error}</Alert>}
         <SavedNote text={done} />
         {settings && (
@@ -165,6 +170,20 @@ export function BibleSettingsPage() {
                       {` · ${formatDate(new Date(settings.lastTestAt))}`}
                     </Alert>
                   )}
+                </Stack>
+              </CardContent>
+            </Card>
+            <Card component="section" aria-label={tr('Daily Log')}>
+              <CardContent>
+                <Stack spacing={1}>
+                  <FormControlLabel
+                    control={<Switch checked={settings.useForKhmer} disabled={busy || (!settings.useForKhmer && !settings.lastTestOk)}
+                      onChange={(event) => void setUse(event.target.checked)} />}
+                    label={tr('Use YouVersion for Khmer')}
+                  />
+                  <Typography variant="body2" color="text.secondary">
+                    {tr('The Daily Log then shows this version under ខ្មែរ. Test the connection first.')}
+                  </Typography>
                 </Stack>
               </CardContent>
             </Card>

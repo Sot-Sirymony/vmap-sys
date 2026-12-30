@@ -9263,6 +9263,17 @@ tr:has([data-out-of-view]) td,
   text-align: right;
 }
 
+.form-window-link a {
+  color: var(--primary);
+  font-size: var(--font-body-sm);
+}
+
+/* V141: the window of a dream has no inner margin of its own. */
+.record-form-window .form-window-link {
+  margin: 0;
+  padding: 12px 20px;
+}
+
 /* V107 (FR-107-22): the end of a check stays in view while its statements are answered. */
 .check-footer {
   position: sticky;
