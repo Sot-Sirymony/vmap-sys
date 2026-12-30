@@ -14,6 +14,8 @@
 >
 > **Checked against:** the frontend code on `main` at `e99f117`, by reading it. The app was not run.
 >
+> **Replaced in part by** [BRD_VMS_v142.md](BRD_VMS_v142.md): a title opens the record window, not the edit form.
+>
 > **Document ID:** BRD_VMS_v141 · **Status:** decisions D-141-1 to D-141-4 answered by
 > the product owner on 30 Dec 2026, all **A**; built; UAT to do · **Date:** 30 Dec 2026
 

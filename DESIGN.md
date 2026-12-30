@@ -293,7 +293,7 @@ assistants and in the weekly review. Values: `assistantTokens` in `design/tokens
 
 ## Record window (BRD 135)
 
-One window for a dream, goal, step, task, obstacle, helper, partner and message. Values: `recordWindowTokens` and `recordLook`
+One window for a vision area (V142), dream, goal, step, task, obstacle, helper, partner and message. Values: `recordWindowTokens` and `recordLook`
 in `design/tokens.ts`, and `record-window.css`.
 
 - **Shape, in every style:** at most 1170px wide, side column 365px, 14px from the edges, corners 20px, cards 13px, buttons

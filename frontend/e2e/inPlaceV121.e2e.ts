@@ -92,17 +92,20 @@ test('a linked blocker opens in the drawer, and Edit opens over it (AC-121-04)',
   await expect(drawer(page)).toBeVisible();
 });
 
-test('the dream of a record opens to edit over the drawer, with a way to its map (AC-121-05)', async ({ page }) => {
+test('the dream and the area of a record open in the drawer, with a way to the map (AC-121-05, FR-142-09)', async ({ page }) => {
   await openTask(page);
-  await drawer(page).getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Own a home' }).click();
-  const edit = windowNamed(page, 'Edit Dream');
-  await expect(edit.getByRole('link', { name: 'Open the map' })).toBeVisible();
+  const path = drawer(page).getByRole('navigation', { name: 'Breadcrumb' });
+  await path.getByRole('link', { name: 'Own a home' }).click();
+  await expect(drawer(page).locator('h1')).toHaveText('Own a home');
+  await expect(drawer(page).getByRole('link', { name: 'Open the map' })).toBeVisible();
   expect(new URL(page.url()).pathname).toBe('/tasks');
-  await edit.getByRole('button', { name: 'Close' }).click();
-  await expect(drawer(page)).toBeVisible();
 
-  await drawer(page).getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Career' }).click();
-  await expect(windowNamed(page, /Edit Vision Area/i)).toBeVisible();
+  await path.getByRole('link', { name: 'Career' }).click();
+  await expect(drawer(page).locator('h1')).toHaveText('Career');
+  await drawer(page).getByRole('button', { name: /^Back to D-/ }).click();
+  await expect(drawer(page).locator('h1')).toHaveText('Own a home');
+  await drawer(page).getByRole('button', { name: /^Back to T-/ }).click();
+  await expect(path.getByRole('link', { name: 'Own a home' })).toBeVisible();
 });
 
 test('adding from a row menu keeps the list, and the message shows what was added (AC-121-10)', async ({ page }) => {

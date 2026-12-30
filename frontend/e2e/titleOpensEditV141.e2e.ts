@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { api, createSeedAccount, deleteSeedAccount, expectNoAccessibilityViolations, expectNoSidewaysScroll, settle, signIn, type Seed } from './support';
 
-/** V141 (AC-141-01 to -06, -08 and -10): a title on Dreams and on Vision Areas opens the edit window on the same page. */
+/** V141 (AC-141-01 to -06, -08 and -10), V142 (AC-142-01 to -05): a title on Dreams and on Vision Areas opens its window on the same page. */
 let seed: Seed;
 
 test.beforeAll(async () => {
@@ -41,18 +41,23 @@ test.describe('on a computer', () => {
     expect(scrolled).toBeGreaterThan(0);
 
     await title(page, 'Dream number 09').click();
-    const dialog = page.getByRole('dialog', { name: 'Edit Dream' });
-    await expect(dialog.getByRole('textbox', { name: 'Title Required' })).toHaveValue('Dream number 09');
+    const dialog = page.getByRole('dialog', { name: 'Dream', exact: true });
+    await expect(dialog.locator('h1')).toHaveText('Dream number 09');
     await expect(dialog.getByRole('link', { name: 'Open the map' })).toHaveAttribute('href', /^\/dreams\/\d+$/);
-    expect(page.url()).toBe(address);
+    expect(new URL(page.url()).pathname).toBe('/dreams');
+    await settle(page);
     await expectNoAccessibilityViolations(page);
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(title(page, 'Dream number 09')).toBeFocused();
+    expect(page.url()).toBe(address);
 
     await page.keyboard.press('Enter');
-    await dialog.getByRole('textbox', { name: 'Title Required' }).fill('Dream number 09 changed');
+    await dialog.getByRole('button', { name: /^Edit Title/ }).click();
+    await dialog.getByRole('textbox', { name: 'Title' }).fill('Dream number 09 changed');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText('Changes saved.')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Close' }).click();
     await expect(dialog).toHaveCount(0);
     await expect(title(page, 'Dream number 09 changed')).toBeFocused();
     expect(page.url()).toBe(address);
@@ -71,7 +76,7 @@ test.describe('on a computer', () => {
     await page.goto('/vision-areas');
     await page.getByRole('button', { name: 'Board' }).click();
     await title(page, 'Career').click();
-    const dialog = page.getByRole('dialog', { name: 'Edit Vision Area' });
+    const dialog = page.getByRole('dialog', { name: 'Vision Area', exact: true });
     await expect(dialog.getByRole('link', { name: 'View dreams' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
@@ -86,24 +91,50 @@ test.describe('on a computer', () => {
     await expect(page.locator('[data-column=PAUSED]')).toContainText('Own a home');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await title(page, 'Own a home').click();
-    await expect(page.getByRole('dialog', { name: 'Edit Dream' })).toBeVisible();
-    await expect(page).toHaveURL(/\/dreams$/);
+    await expect(page.getByRole('dialog', { name: 'Dream', exact: true })).toBeVisible();
+    await expect(page).toHaveURL(/\/dreams\?open=/);
   });
 });
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true });
 
-  for (const [path, name, window] of [['/dreams', 'Own a home', 'Edit Dream'], ['/vision-areas', 'Career', 'Edit Vision Area']] as const) {
+  for (const [path, name, window] of [['/dreams', 'Own a home', 'Dream'], ['/vision-areas', 'Career', 'Vision Area']] as const) {
     test(`a tap on a title of ${path} opens the window (AC-141-03)`, async ({ page }) => {
       await page.goto(path);
       await settle(page);
       expect((await title(page, name).boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await title(page, name).tap();
-      await expect(page.getByRole('dialog', { name: window })).toBeVisible();
-      await expect(page).toHaveURL(new RegExp(`${path}$`));
+      await expect(page.getByRole('dialog', { name: window, exact: true })).toBeVisible();
+      await expect(page).toHaveURL(new RegExp(`${path}\\?open=`));
+      await expect(page.locator('.record-drawer h1')).toHaveText(name);
+      await settle(page);
+      expect((await page.locator('.record-drawer').boundingBox())!.width).toBe(360);
       await expectNoSidewaysScroll(page);
       await expectNoAccessibilityViolations(page);
     });
   }
+});
+
+test('an area leads to its dream and back, in light and dark (AC-142-02, -04)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/vision-areas');
+  await title(page, 'Career').click();
+  const drawer = page.locator('.record-drawer');
+  await drawer.getByRole('textbox', { name: 'Vision Statement' }).fill('Work that helps people');
+  await drawer.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Changes saved.')).toBeVisible();
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await settle(page);
+    await expectNoAccessibilityViolations(page);
+    await drawer.getByRole('link', { name: 'Own a home' }).click();
+    await expect(drawer.locator('h1')).toHaveText('Own a home');
+    await settle(page);
+    await expectNoAccessibilityViolations(page);
+    await drawer.getByRole('button', { name: /^Back to VA-/ }).click();
+    await expect(drawer.locator('h1')).toHaveText('Career');
+  }
+  await page.reload();
+  await expect(drawer.getByRole('textbox', { name: 'Vision Statement' })).toHaveValue('Work that helps people');
 });

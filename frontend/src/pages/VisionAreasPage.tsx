@@ -1,5 +1,5 @@
 import { useGo } from '../components/in-place/useGo';
-import { useRecordsChanged } from '../components/in-place/recordsChanged';
+import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { usePageParams } from '../components/in-place/formLayer';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -117,7 +117,8 @@ export function VisionAreasPage() {
   // a refresh doesn't reopen it. Waits for the list to load first so an
   // existing user's areas aren't still empty when the decision is made.
   // V121: something was saved in a window over this page.
-  useRecordsChanged(() => void crud.reload());
+  // V142 (FR-142-01): a name opens the window of its area, like that of a goal.
+  const recordDrawer = useRecordDrawer('area', () => void crud.reload());
 
   useEffect(() => {
     if (searchParams.get('create') !== 'area' || crud.loading) {
@@ -434,13 +435,13 @@ export function VisionAreasPage() {
             <DataTable
               storageKey="vision-areas"
               rows={filteredAreas}
-              columns={areaColumns({ numbersOf, onEdit: startEdit, renderActions: (area, tools) => renderAreaActions(area, tools.moveActions) })}
+              columns={areaColumns({ numbersOf, onOpen: (area) => recordDrawer.open(area.id), renderActions: (area, tools) => renderAreaActions(area, tools.moveActions) })}
               mobileCard={(area, tools) => (
                 <VisionAreaPhoneCard
                   area={area}
                   numbers={numbersOf(area)}
                   menu={renderAreaActions(area, tools.moveActions)}
-                  onEdit={() => startEdit(area)}
+                  onOpen={() => recordDrawer.open(area.id)}
                 />
               )}
               emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : hasFilters ? tr('No vision areas match these filters.') : tr('No vision areas yet.')}
@@ -496,7 +497,7 @@ export function VisionAreasPage() {
           onMove={(area, nextStatus) => handleMove(area, nextStatus)}
           canMove={canMoveOnBoard}
           cardClassName={(area) => (hasOverdueDreams(area) ? 'list-card--overdue' : '')}
-          renderCard={(area) => <VisionAreaBoardCard area={area} numbers={numbersOf(area)} onEdit={() => startEdit(area)} />}
+          renderCard={(area) => <VisionAreaBoardCard area={area} numbers={numbersOf(area)} onOpen={() => recordDrawer.open(area.id)} />}
           cardActions={(area) => renderAreaActions(area)}
         />
         </>
@@ -504,6 +505,7 @@ export function VisionAreasPage() {
       {nothingYet && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       {/* V98 (FR-98-01): under the list, so that the list starts high on the page. */}
       {token && <AiVisionAreaAssistant token={token} onDataChange={() => crud.reload()} />}
+      {recordDrawer.drawer}
     </PageSection>
   );
 }

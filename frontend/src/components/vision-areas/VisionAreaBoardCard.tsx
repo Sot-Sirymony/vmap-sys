@@ -8,11 +8,11 @@ import { AreaProgress, dreamsText, NumberPlaceholder } from './AreaNumberParts';
 import { AreaTitle } from './VisionAreaNameCell';
 
 /** V95 (FR-95-27): one area on the board. */
-export function VisionAreaBoardCard({ area, numbers, onEdit }: Readonly<{ area: VisionArea; numbers: AreaNumbersState; onEdit: () => void }>) {
+export function VisionAreaBoardCard({ area, numbers, onOpen }: Readonly<{ area: VisionArea; numbers: AreaNumbersState; onOpen: () => void }>) {
   const known = typeof numbers === 'object' ? numbers : null;
   return (
     <>
-      <strong><AreaTitle area={area} onEdit={onEdit} /></strong>
+      <strong><AreaTitle area={area} onOpen={onOpen} /></strong>
       <p>
         <RecordCode code={area.code} />
         {numbers === 'loading' && <> · <NumberPlaceholder /></>}

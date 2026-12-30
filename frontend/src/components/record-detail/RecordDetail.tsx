@@ -17,27 +17,20 @@ import Select from '@mui/material/Select';
 import { AlignLeft, ChevronDown, ChevronRight, Copy, Maximize2, MessagesSquare, Minimize2, MoreHorizontal, Plus, X } from 'lucide-react';
 import { applyRecordChanges, type RecordKind as ChangeKind } from '../../api/recordChangeApi';
 import { refusalText } from '../../utils/recordChanges';
-import { fetchAllPages } from '../../api/apiClient';
-import { listMyCoachComments } from '../../api/cohortApi';
-import { listDreams } from '../../api/dreamApi';
-import { listGoals, setGoalProgress, updateGoal, updateGoalStatus, archiveGoal } from '../../api/goalApi';
-import { listObstacles } from '../../api/obstacleApi';
+import { setGoalProgress, updateGoal, updateGoalStatus, archiveGoal } from '../../api/goalApi';
 import { createProgressLog } from '../../api/progressLogApi';
-import { listSteps, setStepProgress, updateStep, updateStepStatus, archiveStep } from '../../api/stepApi';
-import { archiveTask, getTaskActivity, listTasks, updateTask, updateTaskStatus } from '../../api/taskApi';
-import { listVisionAreas } from '../../api/visionAreaApi';
-import { listFollowUps } from '../../api/followUpApi';
+import { setStepProgress, updateStep, updateStepStatus, archiveStep } from '../../api/stepApi';
+import { archiveTask, getTaskActivity, updateTask, updateTaskStatus } from '../../api/taskApi';
 import { FollowUpSourceLink } from '../follow-ups/FollowUpSource';
 import { useNextActionPrompts } from '../../context/NextActionPromptContext';
 import { useArchive } from '../../context/ArchiveContext';
 import { useToast } from '../../context/ToastContext';
 import { useThemeSettings } from '../../context/ThemeModeContext';
-import { formatDate } from '../../i18n/formatDate';
 import { tr } from '../../i18n/translate';
 import { statusFamily } from '../../theme';
 import { styleTokens } from '../../design/tokens';
 import type {
-  CoachComment, CommunicationMessage, Dream, FollowUp, Goal, Obstacle, Partner, Priority, TaskActivity, TaskItem, VisionArea, VisionStep, WorkStatus,
+  Goal, Priority, TaskActivity, TaskItem, VisionStep, WorkStatus,
 } from '../../types/vision';
 import { goalRequest, stepRequest, taskRequest } from '../../utils/entityRequests';
 import { nudgeAfterStepComplete, nudgeAfterTaskComplete } from '../../utils/completionNudge';
@@ -66,6 +59,7 @@ import { RecordKeyContext } from './useKeptText';
 import { goalExtraRows, stepSupportRows, taskExtraRows, type Row } from './planFields';
 import { GapCard } from './GapCard';
 import { ProgressSlider } from './ProgressSlider';
+import { RecordAudit } from './RecordAudit';
 import { RecordFooter } from './RecordFooter';
 import { RecordNote } from './RecordNote';
 import type { PlanComment } from '../../api/planCommentApi';
@@ -74,13 +68,13 @@ import { exactTime, relativeInstant } from './activityTime';
 import { useOwnComments } from './useOwnComments';
 import { RequiredInput } from './RequiredInput';
 import { recordSheet, recordText } from './recordCopy';
-import { useRecordDraft } from './useRecordDraft';
+import { loadRecordPlan, type RecordPlan } from './recordPlan';
+import { useRecordSaving } from './useRecordSaving';
 import { useRecordLook, RecordTheme } from './RecordLook';
-import { useDialogAction } from '../../hooks/useDialogAction';
 import { saveBlob } from '../../utils/saveBlob';
 import './record-window.css';
 import { usePageTitle } from '../../hooks/usePageTitle';
-import { askServer, failureText } from '../../utils/formErrors';
+import { askServer } from '../../utils/formErrors';
 import { BlockerReasonDialog } from './BlockerReasonDialog';
 import { useStatusUndo } from '../../hooks/useStatusUndo';
 import type { StatusChange } from '../../utils/statusChange';
@@ -105,8 +99,6 @@ import { ICON_SIZE } from '../../design/sizes';
 export type RecordKind = 'task' | 'step' | 'goal';
 
 const WORK_STATUSES: WorkStatus[] = ['NOT_STARTED', 'IN_PROGRESS', 'WAITING', 'BLOCKED', 'COMPLETED', 'PAUSED'];
-/** How long the Undo offer stays, as on the Timeline. */
-const UNDO_MS = 10_000;
 const KIND_ICONS = { goal: GoalsIcon, step: StepsIcon, task: TasksIcon };
 const PRIORITIES: Priority[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 
@@ -114,21 +106,6 @@ const PRIORITIES: Priority[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 export function recordPath(kind: RecordKind, id: number): string {
   return `/${kind === 'step' ? 'steps' : kind === 'goal' ? 'goals' : 'tasks'}/${id}`;
 }
-
-/** Everything a record page reads. The drawer keeps it, so that the next record needs no reading (NFR-115-03). */
-export type RecordPlan = {
-  areas: VisionArea[];
-  dreams: Dream[];
-  goals: Goal[];
-  steps: VisionStep[];
-  tasks: TaskItem[];
-  obstacles: Obstacle[];
-  partners: Partner[];
-  messages: CommunicationMessage[];
-  comments: CoachComment[];
-  /** V42 (D-42-7): every follow-up, to say what this record acts on. */
-  followUps: FollowUp[];
-};
 
 function recordIn(plan: RecordPlan, kind: RecordKind, id: number): Goal | VisionStep | TaskItem | null {
   const list: (Goal | VisionStep | TaskItem)[] = { task: plan.tasks, step: plan.steps, goal: plan.goals }[kind];
@@ -139,11 +116,6 @@ function recordIn(plan: RecordPlan, kind: RecordKind, id: number): Goal | Vision
 type Changes = Partial<TaskItem & VisionStep & Goal>;
 
 type ActivityEntry = { key: string; kind: 'progress' | 'history' | 'comment'; at: string; content: ReactNode; own?: PlanComment };
-
-/** Optional lists fail soft: a missing side panel must not hide the record. */
-function soft<T>(promise: Promise<T[]>): Promise<T[]> {
-  return promise.catch(() => [] as T[]);
-}
 
 const PLAN_RECORD_KIND = { goal: 'GOAL', step: 'STEP', task: 'TASK' } as const;
 
@@ -228,8 +200,6 @@ export function RecordDetail({
   const [supportOpen, setSupportOpen] = useState(true);
   // V135: the person's own choice to look only, so that nothing is changed by accident.
   const [viewing, setViewing] = useState(false);
-  const [discarding, setDiscarding] = useState(false);
-  const saving = useDialogAction();
   const look = useRecordLook();
   const article = useRef<HTMLElement>(null);
 
@@ -241,19 +211,7 @@ export function RecordDetail({
 
   const load = useCallback(async () => {
     try {
-      const [areas, dreams, goals, steps, tasks, obstacles, partners, messages, comments, followUps] = await Promise.all([
-        listVisionAreas(token, true),
-        listDreams(token, true),
-        listGoals(token, true),
-        listSteps(token, true),
-        listTasks(token, true),
-        soft(listObstacles(token)),
-        soft(fetchAllPages<Partner>('/partners?includeArchived=false', token)),
-        soft(fetchAllPages<CommunicationMessage>('/communication-messages?includeArchived=false', token)),
-        soft(listMyCoachComments(token)),
-        soft(listFollowUps(token)),
-      ]);
-      const next = { areas, dreams, goals, steps, tasks, obstacles, partners, messages, comments, followUps };
+      const next = await loadRecordPlan(token);
       if (kept) kept.current = next;
       setPlan(next);
       await loadActivity();
@@ -288,35 +246,12 @@ export function RecordDetail({
   const locked = readOnly || viewing || Boolean(record?.archived);
 
   /** V135: the record as it is on the screen: what is saved, with the changes that are not. */
-  const draft = useRecordDraft<TaskItem & VisionStep & Goal>(`${kind}-${id}`, record as (TaskItem & VisionStep & Goal) | null, readOnly || Boolean(record?.archived));
+  const { draft, action: saving, leave, saveChanges, discarding, discard, keepEditing } = useRecordSaving<TaskItem & VisionStep & Goal>({
+    name: `${kind}-${id}`, record: record as (TaskItem & VisionStep & Goal) | null, off: readOnly || Boolean(record?.archived),
+    window: article, send, onSaved: afterFieldsSaved, onClose, closeGuard,
+  });
   const { changes, change, dirty } = draft;
   const shown = record ? { ...record, ...changes } as TaskItem & VisionStep & Goal : null;
-
-  // Leaving with changes: they stay in this tab, and the person is told (FR-135-13).
-  const leaving = useRef<string | null>(null);
-  useEffect(() => { leaving.current = dirty && record ? record.code : null; }, [dirty, record]);
-  useEffect(() => () => {
-    if (leaving.current) showToast(tr('The changes to {code} are not saved yet. Open it again to go on.', { code: leaving.current }), { key: 'record-draft' });
-  }, [showToast]);
-
-  /** Cancel, Close, Escape and a press outside ask before changes are lost (FR-135-14). */
-  function leave() {
-    if (dirty) setDiscarding(true);
-    else onClose?.();
-  }
-  useEffect(() => {
-    if (!closeGuard) return undefined;
-    closeGuard.current = leave;
-    return () => { closeGuard.current = null; };
-  });
-
-  function discard() {
-    leaving.current = null;
-    draft.discard();
-    saving.close();
-    setDiscarding(false);
-    onClose?.();
-  }
 
   async function afterSave(message?: string) {
     await load();
@@ -413,31 +348,7 @@ export function RecordDetail({
     }
   }
 
-  /** The send of the latest render, so that Undo works on the record as it is now. */
-  const latestSend = useRef(send);
-  useEffect(() => { latestSend.current = send; });
-
-  async function saveChanges() {
-    // A date that cannot be right is shown at its field, and nothing is sent.
-    const wrong = article.current?.querySelector<HTMLElement>('.record-columns [aria-invalid="true"]');
-    if (wrong) {
-      wrong.focus();
-      return;
-    }
-    if (!record || !dirty) return;
-    const next = Object.fromEntries(Object.entries(changes)
-      .map(([name, value]) => [name, typeof value === 'string' ? value.trim() : value])) as Changes;
-    const before = Object.fromEntries(Object.keys(next).map((name) => [name, record[name as keyof typeof record]])) as Changes;
-    if (!await saving.run(() => send(next), tr('Could not save. Please try again.'))) return;
-    showToast(tr('Changes saved.'), {
-      duration: UNDO_MS, key: `record-${kind}-${id}`,
-      action: {
-        label: tr('Undo'),
-        onClick: () => {
-          latestSend.current(before).catch((caught: unknown) => showToast(failureText(caught, tr('Could not save. Please try again.')), { kind: 'error' }));
-        },
-      },
-    });
+  function afterFieldsSaved(next: Changes) {
     // FR-34.4: a DRAIN task that tips its week over the limit gets a prompt; it never blocks the save.
     if (task && plan && ('energyDemand' in next || 'dueDate' in next)) {
       const { dueDate, energyDemand } = { ...task, ...next };
@@ -802,7 +713,7 @@ export function RecordDetail({
     );
   } else {
     detailRows.push(
-      { label: tr('Dream'), value: dream ? <PlaceLink to={`/dreams/${dream.id}?edit=dream`}>{dream.title}</PlaceLink> : <span>—</span> },
+      { label: tr('Dream'), value: dream ? <PlaceLink from={record.code} to={`/dreams?open=${dream.id}`}>{dream.title}</PlaceLink> : <span>—</span> },
       priorityRow,
       startRow,
       targetRow,
@@ -836,8 +747,8 @@ export function RecordDetail({
         <span className="record-kind-icon"><KindIcon size={ICON_SIZE.control} aria-hidden /></span>
         <nav aria-label={tr('Breadcrumb')} className="record-breadcrumbs">
           <ol>
-            {area && <li><PlaceLink to={`/vision-areas?edit=${area.id}`}>{area.name}</PlaceLink></li>}
-            {dream && <li><PlaceLink to={`/dreams/${dream.id}?edit=dream`}>{dream.title}</PlaceLink></li>}
+            {area && <li><PlaceLink from={record.code} to={`/vision-areas?open=${area.id}`}>{area.name}</PlaceLink></li>}
+            {dream && <li><PlaceLink from={record.code} to={`/dreams?open=${dream.id}`}>{dream.title}</PlaceLink></li>}
             {goal && kind !== 'goal' && <li><PlaceLink from={record.code} to={recordPath('goal', goal.id)}>{goal.title}</PlaceLink></li>}
             {step && kind === 'task' && <li><PlaceLink from={record.code} to={recordPath('step', step.id)}><RecordCode code={step.code} /></PlaceLink></li>}
             <li aria-current="page"><RecordCode code={record.code} /></li>
@@ -1139,13 +1050,7 @@ export function RecordDetail({
             )}
           </section>
 
-          {(timestamps.createdAt || timestamps.updatedAt) && (
-            <p className="record-audit">
-              {timestamps.createdAt && <span title={exactTime(timestamps.createdAt)}>{tr('Created {date}', { date: formatDate(new Date(timestamps.createdAt)) })}</span>}
-              {timestamps.createdAt && timestamps.updatedAt && ' · '}
-              {timestamps.updatedAt && <span title={exactTime(timestamps.updatedAt)}>{tr('Updated {when}', { when: relativeInstant(timestamps.updatedAt) })}</span>}
-            </p>
-          )}
+          <RecordAudit createdAt={timestamps.createdAt} updatedAt={timestamps.updatedAt} />
         </aside>
       </div>
 
@@ -1167,7 +1072,7 @@ export function RecordDetail({
       )}
       {discarding && (
         <ConfirmDialog title={tr('Discard your changes?')} message={tr('What you changed here is not saved.')} danger
-          confirmLabel={tr('Discard changes')} cancelLabel={tr('Keep editing')} onConfirm={discard} onClose={() => setDiscarding(false)} />
+          confirmLabel={tr('Discard changes')} cancelLabel={tr('Keep editing')} onConfirm={discard} onClose={keepEditing} />
       )}
 
       {blockerFor !== null && (

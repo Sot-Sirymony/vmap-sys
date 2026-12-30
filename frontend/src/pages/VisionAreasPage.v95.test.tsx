@@ -7,6 +7,8 @@ import * as aiApi from '../api/aiApi';
 import * as aiPlanApi from '../api/aiPlanApi';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
+import * as stepApi from '../api/stepApi';
+import * as taskApi from '../api/taskApi';
 import * as visionAreaApi from '../api/visionAreaApi';
 import { answerEmptyLists } from '../test/apiMocks';
 import { aDream, aGoal, aVisionArea } from '../test/builders';
@@ -20,6 +22,8 @@ vi.mock('../api/aiApi');
 vi.mock('../api/aiPlanApi');
 vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
+vi.mock('../api/stepApi');
+vi.mock('../api/taskApi');
 vi.mock('../api/visionAreaApi');
 
 /** A date this many days from today, as the server sends it. */
@@ -62,7 +66,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   mockArchiveApi();
-  answerEmptyLists([aiPlanApi, dreamApi, goalApi, visionAreaApi]);
+  answerEmptyLists([aiPlanApi, dreamApi, goalApi, stepApi, taskApi, visionAreaApi]);
   server = { areas: [career, health, family], dreams, goals };
   vi.mocked(aiApi.getAiStatus).mockResolvedValue({ available: false, reason: 'OFF', consentGiven: false, dailyLimit: 0, messagesLeftToday: 0 });
   vi.mocked(visionAreaApi.listVisionAreas).mockImplementation(async (_token, includeArchived) => server.areas.filter((area) => includeArchived || !area.archived));
@@ -94,11 +98,11 @@ describe('Vision Areas table (V95 WP1, WP2)', () => {
       ['', 'Order', 'Code', 'Vision area', 'Priority', 'Rank', 'Status', 'Dreams', 'Progress', 'Next target', 'Action']);
   });
 
-  it('opens the area’s edit window from its name (V141)', async () => {
+  it('opens the area’s window from its name (V142)', async () => {
     renderPage(<VisionAreasPage />, { route: '/vision-areas' });
     await userEvent.click(await screen.findByRole('link', { name: 'Career' }));
-    expect(within(await screen.findByRole('dialog', { name: 'Edit Vision Area' })).getByRole('textbox', { name: 'Name' })).toHaveValue('Career');
-    expect(currentLocation()).toBe('/vision-areas');
+    expect(await within(await screen.findByRole('dialog', { name: 'Vision Area' })).findByRole('button', { name: 'Edit Name: Career' })).toBeVisible();
+    expect(currentLocation()).toBe('/vision-areas?open=1&openKind=area');
   });
 
   it('shows the vision statement under the name, in full in a tooltip that opens from the keyboard', async () => {
@@ -138,13 +142,12 @@ describe('Vision Areas table (V95 WP1, WP2)', () => {
     expect(shownNames()).toEqual(['Family', 'Health', 'Career']);
   });
 
-  it('keeps an archived area out of the order: plain name, "—" numbers, last in both directions', async () => {
+  it('keeps an archived area out of the order: "—" numbers, last in both directions', async () => {
     server.areas = [oldArea, career, health, family];
     renderPage(<VisionAreasPage />);
     await loadedNumbers();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Show archived' }));
     await screen.findByText('Old area', { selector: '.area-dot-label' });
-    expect(within(row('Old area')).queryByRole('link')).not.toBeInTheDocument();
     // Order, rank, dreams, progress and next target.
     expect(within(row('Old area')).getAllByText('—')).toHaveLength(5);
     expect(shownNames().at(-1)).toBe('Old area');
@@ -324,9 +327,9 @@ describe('Vision Areas on a phone (V95 WP4)', () => {
     expect(within(card('Health')).queryByText(/medium/i)).not.toBeInTheDocument();
     expect(card('Family')).toHaveTextContent('0 dreams');
     expect(within(card('Family')).queryByRole('progressbar')).not.toBeInTheDocument();
-    // V141 (FR-141-03): a tap on the name opens the edit window.
+    // V142 (FR-142-01): a tap on the name opens the window.
     await userEvent.click(screen.getByRole('link', { name: 'Health' }));
-    expect(within(await screen.findByRole('dialog', { name: 'Edit Vision Area' })).getByRole('textbox', { name: 'Name' })).toHaveValue('Health');
+    expect(await within(await screen.findByRole('dialog', { name: 'Vision Area' })).findByRole('button', { name: 'Edit Name: Health' })).toBeVisible();
   });
 
   it('moves a card down and back with Undo (AC-95-12)', async () => {

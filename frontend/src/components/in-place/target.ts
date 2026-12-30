@@ -1,10 +1,10 @@
 /** V121: every kind of record the drawer can show. */
-export type DrawerKind = 'goal' | 'step' | 'task' | 'obstacle' | 'helper' | 'partner' | 'message';
+export type DrawerKind = 'area' | 'dream' | 'goal' | 'step' | 'task' | 'obstacle' | 'helper' | 'partner' | 'message';
 
-export const DRAWER_KINDS: DrawerKind[] = ['goal', 'step', 'task', 'obstacle', 'helper', 'partner', 'message'];
+export const DRAWER_KINDS: DrawerKind[] = ['area', 'dream', 'goal', 'step', 'task', 'obstacle', 'helper', 'partner', 'message'];
 
 /** The windows that open over the page: a list page's own form, or a small one of its own. */
-export type FormName = DrawerKind | 'dream' | 'area' | 'contact';
+export type FormName = DrawerKind | 'contact';
 
 export type InPlaceTarget =
   | { type: 'record'; kind: DrawerKind; id: number }
@@ -13,6 +13,9 @@ export type InPlaceTarget =
 const PAGE_KINDS: Record<string, DrawerKind> = {
   goals: 'goal', steps: 'step', tasks: 'task', obstacles: 'obstacle', helpers: 'helper', partners: 'partner', communication: 'message',
 };
+
+/** V142 (FR-142-10): of these only `?open=5` is the record; `/dreams/5` is the map. */
+const OPEN_KINDS: Record<string, DrawerKind> = { ...PAGE_KINDS, dreams: 'dream', 'vision-areas': 'area' };
 
 /** The parameters with which each list page opens one of its windows. */
 const FORM_PAGES: Record<string, { form: FormName; create: string; open: string[] }> = {
@@ -52,7 +55,7 @@ export function inPlaceTarget(to: string): InPlaceTarget | null {
   if (page === 'partners' && asId(second) !== null && url.searchParams.get('log') === '1') {
     return { type: 'form', form: 'contact', search: `?id=${second}` };
   }
-  const kind = PAGE_KINDS[page];
+  const kind = second === undefined ? OPEN_KINDS[page] : PAGE_KINDS[page];
   if (!kind) return null;
   const keys = [...url.searchParams.keys()];
   if (second !== undefined) {
