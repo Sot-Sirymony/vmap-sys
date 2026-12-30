@@ -29,6 +29,7 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 - No change to the API or the database.
 
 ---
+- The window of a dream, vision area, obstacle, helper, partner or message is downloaded only when it is opened, so Today, Tasks and the Vision Map load less than before.
 
 ## 141.0.0 — A title opens the edit window
 

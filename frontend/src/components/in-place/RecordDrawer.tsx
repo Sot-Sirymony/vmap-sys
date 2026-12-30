@@ -1,22 +1,26 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import Drawer from '@mui/material/Drawer';
 import { useAuth } from '../../context/AuthContext';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
+import { lazyPart } from '../common/lazyPart';
+import { Loading } from '../common/Loading';
 import { PartErrorBoundary } from '../common/PartErrorBoundary';
-import { AreaRecord } from '../record-detail/AreaRecord';
-import { DreamRecord } from '../record-detail/DreamRecord';
 import { RecordDetail } from '../record-detail/RecordDetail';
 import type { RecordPlan } from '../record-detail/recordPlan';
 import { RecordTheme, useRecordLook } from '../record-detail/RecordLook';
 import { RECORD_PLACE_ID } from '../record-detail/RecordWay';
-import { SupportRecordView } from '../support/SupportRecordView';
 import type { SupportKind } from '../../types/vision';
 import { useFormLayer } from '../common/Modal';
 import { InPlaceContext, useInPlace, type InPlace } from './InPlaceContext';
 import { useRecordsChanged } from './recordsChanged';
 import type { RecordStack } from './useRecordStack';
+
+// Read only when one is opened: every page with a drawer stays light (V142, V130).
+const DreamRecord = lazyPart(() => import('../record-detail/DreamRecord').then((module) => ({ default: module.DreamRecord })));
+const AreaRecord = lazyPart(() => import('../record-detail/AreaRecord').then((module) => ({ default: module.AreaRecord })));
+const SupportRecordView = lazyPart(() => import('../support/SupportRecordView').then((module) => ({ default: module.SupportRecordView })));
 
 export type DrawerOptions = {
   onChanged?: () => void;
@@ -94,16 +98,18 @@ export function RecordDrawer({ stack, options = {} }: Readonly<{ stack: RecordSt
           </button>
         )}
         <PartErrorBoundary>
-          {openKind === 'dream' && <DreamRecord key={`dream-${openId}`} {...windowProps} />}
-          {openKind === 'area' && <AreaRecord key={`area-${openId}`} {...windowProps} />}
-          {(openKind === 'goal' || openKind === 'step' || openKind === 'task') && (
-            <RecordDetail key={`${openKind}-${openId}`} kind={openKind} userName={user?.fullName} variant="drawer" {...windowProps} />
-          )}
-          {openKind !== 'dream' && openKind !== 'area' && openKind !== 'goal' && openKind !== 'step' && openKind !== 'task' && (
-            <SupportRecordView key={`${openKind}-${openId}`} token={token} kind={openKind} id={openId} onClose={close}
-              onOpen={(kind, id) => open(kind, id)}
-              onChanged={() => { forgetPlan(); options.onChanged?.(); }} extraActions={options.extraActions} />
-          )}
+          <Suspense fallback={<div className="record-detail record-detail--message"><Loading /></div>}>
+            {openKind === 'dream' && <DreamRecord key={`dream-${openId}`} {...windowProps} />}
+            {openKind === 'area' && <AreaRecord key={`area-${openId}`} {...windowProps} />}
+            {(openKind === 'goal' || openKind === 'step' || openKind === 'task') && (
+              <RecordDetail key={`${openKind}-${openId}`} kind={openKind} userName={user?.fullName} variant="drawer" {...windowProps} />
+            )}
+            {openKind !== 'dream' && openKind !== 'area' && openKind !== 'goal' && openKind !== 'step' && openKind !== 'task' && (
+              <SupportRecordView key={`${openKind}-${openId}`} token={token} kind={openKind} id={openId} onClose={close}
+                onOpen={(kind, id) => open(kind, id)}
+                onChanged={() => { forgetPlan(); options.onChanged?.(); }} extraActions={options.extraActions} />
+            )}
+          </Suspense>
         </PartErrorBoundary>
       </Drawer>
       </RecordTheme>
