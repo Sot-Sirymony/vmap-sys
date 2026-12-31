@@ -14,8 +14,8 @@
   min-width: 0;
 }
 
-/* BRD 143: the tags take a line of their own under the subtitle, so they have room to stand in a row. */
-.page-heading-summary > .summary-strip { flex: 1 0 100%; }
+/* The tags share the subtitle's line (FR-78-05) where there is room for them to stand in a row. */
+.page-heading-summary > .summary-strip { flex: 1 1 540px; }
 
 .summary-tag {
   --radius-tag: var(--radius-button);
