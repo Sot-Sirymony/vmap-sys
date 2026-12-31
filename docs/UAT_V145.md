@@ -12,3 +12,4 @@
 | 6 | Open **Columns**, choose **Compact**, reload | The rows stay compact | |
 | 7 | Scroll 50 goals | The column names stay visible | |
 | 8 | Do 1 on a phone, in dark mode and in Khmer | Usable; nothing is cut | |
+| 9 | Open **Steps**, **Board**, with a complex step that has no tasks | The card says **Complex** and **Break this into tasks** | |
