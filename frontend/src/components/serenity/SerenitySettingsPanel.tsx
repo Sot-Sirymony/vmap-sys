@@ -1,5 +1,5 @@
 import './SerenitySettingsPanel.css';
-import type { CSSProperties } from 'react';
+import { lazy, Suspense, type CSSProperties } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -20,7 +20,11 @@ import {
 import { serenityAccentLabels, serenityIntensityLabels, serenityLightingLabels, serenitySceneLabels } from '../../utils/serenityLabels';
 import { Button } from '../common/Button';
 import { glassFallbackMessage } from '../common/InterfaceStylePicker';
+import { useGlassStrengthened } from '../../utils/serenityGlass';
 import { RadioTiles } from './RadioTiles';
+
+// The drawings come only when the gallery is on screen.
+const ScenePicture = lazy(() => import('./ScenePicture').then((module) => ({ default: module.ScenePicture })));
 
 const SLIDERS: { name: SerenityRange; label: string; unit: '%' | ' px' }[] = [
   { name: 'glassTransparency', label: tr('Glass transparency'), unit: '%' },
@@ -34,8 +38,9 @@ const GLASS_ONLY: readonly SerenityRange[] = ['glassTransparency', 'sidebarTrans
 
 /** BRD V146 (FR-146-04): every change shows on the whole app at once and joins the preview. */
 export function SerenitySettingsPanel() {
-  const { settings, resolvedMode, previewSerenity } = useThemeSettings();
+  const { settings, resolvedMode, previewSerenity, backgroundImage } = useThemeSettings();
   const { glassFallback } = useInterfaceStyle();
+  const strengthened = useGlassStrengthened();
   const serenity = settings.serenity ?? DEFAULT_SERENITY;
   const change = (part: Partial<SerenitySettings>) => previewSerenity(part);
 
@@ -43,10 +48,18 @@ export function SerenitySettingsPanel() {
     <div className="serenity-settings">
       <section>
         <Typography variant="h3" sx={{ mb: 1 }}>{tr('Scene')}</Typography>
+        {(backgroundImage || settings.highContrast) && (
+          <Alert severity="info" sx={{ mb: 1 }}>
+            {settings.highContrast ? tr('High contrast is on, so the scene is hidden.') : tr('Your background image is shown in place of the scene. Remove it under Background image to see the scene.')}
+          </Alert>
+        )}
         <RadioTiles label={tr('Scene')} choices={SERENITY_SCENES} value={serenity.scene} onChange={(scene) => change({ scene })}
           className="serenity-scenes" tileClassName="serenity-scene">
           {(scene, chosen) => (
-            <span className="serenity-scene__name">{serenitySceneLabels[scene]}{chosen && <Check size={ICON_SIZE.control} aria-hidden />}</span>
+            <>
+              <span className="serenity-scene__frame"><Suspense fallback={null}><ScenePicture scene={scene} lighting={serenity.lighting} /></Suspense></span>
+              <span className="serenity-scene__name">{serenitySceneLabels[scene]}{chosen && <Check size={ICON_SIZE.control} aria-hidden />}</span>
+            </>
           )}
         </RadioTiles>
       </section>
@@ -96,6 +109,9 @@ export function SerenitySettingsPanel() {
           control={<Switch checked={serenity.reducedTransparency} onChange={(event) => change({ reducedTransparency: event.target.checked })} />}
           label={tr('Reduced transparency')} />
         {glassFallback !== null && <Alert severity="info">{glassFallbackMessage(glassFallback)}</Alert>}
+        {glassFallback === null && strengthened && (
+          <Typography variant="body2" color="text.secondary" role="status">{tr('Panels are a little more solid here, so text stays readable.')}</Typography>
+        )}
       </section>
 
       <section>

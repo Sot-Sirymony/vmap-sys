@@ -232,3 +232,195 @@
     --style-header-rest-bg: var(--surface-raised);
   }
 }
+
+/* ------------------------------------------------------------------------- */
+/* BRD V146 — Serenity: the look                                             */
+/* `data-glass` is on <html> while panels are really glass; without it every */
+/* surface is the solid one of the blocks above (FR-146-18).                 */
+/* ------------------------------------------------------------------------- */
+
+/* The gradient is on <html> and the scene above it; body lets both through (FR-146-14). */
+:root[data-style="serenity"]:not([data-contrast]) {
+  background: var(--sr-gradient, var(--background)) fixed;
+}
+
+:root[data-style="serenity"]:not([data-contrast]) body {
+  background: transparent;
+}
+
+/* FR-146-34: the background sliders work on the person's own picture too. */
+:root[data-style="serenity"][data-bg-image] body::before {
+  filter: contrast(calc(var(--bg-contrast, 100) * 1%)) var(--sr-own-filter, brightness(1));
+}
+
+:root[data-style="serenity"] .MuiCard-root,
+:root[data-style="serenity"] .MuiDrawer-docked > .app-sidebar,
+:root[data-style="serenity"] .app-header,
+:root[data-style="serenity"] .page-section::before {
+  transition: background-color 300ms var(--style-ease), box-shadow var(--style-motion-base) var(--style-ease);
+}
+
+/* A page other than Today lies on one frosted panel, so nothing inside it needs a blur of its own (NFR-146-06).
+ * A layer behind the page, not the page itself: a blurred element would hold back the fixed bars inside it. */
+:root[data-style="serenity"]:not([data-contrast]) .page-shell .page-section:not(.page-section *, :has(> .today-hero)),
+:root[data-style="serenity"]:not([data-contrast]) .page-shell:not(:has(.page-section)) {
+  position: relative;
+}
+
+:root[data-style="serenity"]:not([data-contrast]) .page-shell .page-section:not(.page-section *, :has(> .today-hero))::before,
+:root[data-style="serenity"]:not([data-contrast]) .page-shell:not(:has(.page-section))::before {
+  content: "";
+  position: absolute;
+  inset: -20px;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--style-floating-bg-canvas);
+  border: var(--style-floating-border);
+  border-radius: 24px;
+  box-shadow: var(--style-highlight), var(--style-shadow-rest);
+  -webkit-backdrop-filter: var(--style-blur);
+  backdrop-filter: var(--style-blur);
+}
+
+/* The few pages without that frame, such as an address that does not exist. */
+:root[data-style="serenity"]:not([data-contrast]) .page-shell:not(:has(.page-section))::before {
+  inset: 8px;
+}
+
+/* Cards that lie on the scene itself carry the blur; a card inside a card does not. */
+:root[data-style="serenity"][data-glass] .page-shell .page-section:has(> .today-hero) .MuiCard-root:not(.MuiCard-root .MuiCard-root) {
+  -webkit-backdrop-filter: blur(calc(24px * var(--sr-blur))) saturate(1.2);
+  backdrop-filter: blur(calc(24px * var(--sr-blur))) saturate(1.2);
+}
+
+:root[data-style="serenity"] .MuiCard-root {
+  box-shadow: var(--style-highlight), var(--style-shadow-rest);
+}
+
+/* Section 7.1: windows 85/32/26, menus 92/24/14, tooltips 95/16/10. Never less, whatever the slider says. */
+:root[data-style="serenity"][data-glass] .MuiDialog-paper {
+  -webkit-backdrop-filter: blur(32px) saturate(1.2);
+  backdrop-filter: blur(32px) saturate(1.2);
+}
+
+:root[data-style="serenity"][data-glass] :is(.MuiMenu-paper, .MuiPopover-paper, .MuiAutocomplete-paper, .MuiPickersPopper-root .MuiPaper-root) {
+  background-color: color-mix(in srgb, var(--surface) max(92%, var(--sr-floating)), transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  backdrop-filter: blur(24px) saturate(1.2);
+  border-radius: var(--style-radius-menu);
+}
+
+/* Text in the accent colour on glass has the accent's deep shade: readable at the opacity of section 7.1. */
+:root[data-style="serenity"][data-glass] :is(.MuiLink-root, .MuiButton-text.MuiButton-colorPrimary, .MuiButton-outlined.MuiButton-colorPrimary, .map-link-button, .page-shell nav a[aria-current="page"], .MuiTab-root.Mui-selected):not(.Mui-disabled) {
+  color: var(--accent-foreground);
+}
+
+/* FR-146-21: fields take the surface only. */
+:root[data-style="serenity"][data-glass] .page-shell .MuiOutlinedInput-root:not(.Mui-disabled) {
+  background-color: color-mix(in srgb, var(--surface) var(--sr-input), transparent);
+}
+
+:root[data-style="serenity"] .MuiOutlinedInput-root {
+  border-radius: var(--style-radius-control);
+}
+
+:root[data-style="serenity"] .app-sidebar .Mui-selected .MuiListItemIcon-root,
+:root[data-style="serenity"] .app-sidebar .Mui-selected > span[aria-hidden] {
+  color: inherit !important;
+}
+
+/* The specification's KPI, page and section sizes (section 8.2). */
+:root[data-style="serenity"] .page-heading h1 {
+  font-size: clamp(1.625rem, 1.2rem + 1.4vw, 2rem);
+}
+
+:root[data-style="serenity"] :is(h1, h2):lang(km) {
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
+/* FR-146-22: on a computer the sidebar and the top bar float, with a gap around them. */
+@media (min-width: 900px) {
+  :root[data-style="serenity"] .MuiDrawer-docked {
+    margin-right: 16px;
+  }
+
+  :root[data-style="serenity"] .MuiDrawer-docked > .app-sidebar {
+    top: 16px;
+    bottom: 16px;
+    left: 16px;
+    height: auto;
+    border: var(--style-floating-border);
+    border-radius: 26px;
+    box-shadow: var(--style-highlight), var(--style-shadow-rest);
+  }
+
+  :root[data-style="serenity"][data-glass] .MuiDrawer-docked > .app-sidebar {
+    -webkit-backdrop-filter: blur(calc(32px * var(--sr-blur))) saturate(1.2);
+    backdrop-filter: blur(calc(32px * var(--sr-blur))) saturate(1.2);
+  }
+
+  :root[data-style="serenity"] .app-header {
+    top: 16px;
+    width: auto;
+    margin: 16px 32px 0;
+    border: var(--style-floating-border);
+    border-radius: 22px;
+    box-shadow: var(--style-highlight), var(--style-shadow-rest);
+    -webkit-backdrop-filter: var(--style-blur) !important;
+    backdrop-filter: var(--style-blur) !important;
+  }
+
+  /* As on the other glass style: the head of a long table stays while its rows scroll. */
+  :root[data-style="serenity"] .MuiTableContainer-root {
+    max-height: 70vh;
+    overflow: auto;
+  }
+
+  :root[data-style="serenity"] .MuiTableContainer-root .MuiTableHead-root .MuiTableCell-root {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: var(--surface-sunken);
+  }
+}
+
+@media (max-width: 899.98px) {
+  :root[data-style="serenity"]:not([data-contrast]) .page-shell .page-section:not(.page-section *, :has(> .today-hero))::before {
+    inset: -10px;
+    border-radius: 20px;
+  }
+
+  :root[data-style="serenity"] .app-header {
+    -webkit-backdrop-filter: var(--style-blur) !important;
+    backdrop-filter: var(--style-blur) !important;
+  }
+}
+
+/* A phone: smaller corners (BRD 2.2 F-10) and a solid drawer, as in the other glass styles. */
+@media (max-width: 599.95px) {
+  :root[data-style="serenity"] {
+    --style-radius-card: 18px;
+  }
+
+  :root[data-style="serenity"] .MuiDrawer-paper {
+    background: var(--surface-raised) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+:root[data-style="serenity"] .bottom-nav-item--active {
+  color: var(--primary);
+}
+
+@media print {
+  :root[data-style="serenity"],
+  :root[data-style="serenity"] body {
+    background: none !important;
+  }
+
+  :root[data-style="serenity"] :is(.page-shell, .page-section)::before {
+    display: none;
+  }
+}
