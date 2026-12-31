@@ -1,0 +1,58 @@
+import IconButton from '@mui/material/IconButton';
+import Tooltip from '@mui/material/Tooltip';
+import { Maximize2 } from 'lucide-react';
+import { ICON_SIZE } from '../../design/sizes';
+import { useStoredState } from '../../hooks/useStoredState';
+import { tr } from '../../i18n/translate';
+import type { ViewChoice } from '../common/ColumnsChooser';
+import { initialsOf } from '../common/OwnerInitials';
+import { ProgressBar } from '../common/ProgressBar';
+
+/** V144 (FR-144-16, FR-144-23): opens the same window as the title. Not an eye: beside it the eye hides the record (V102.1). */
+export function ViewTaskButton({ onClick, className }: Readonly<{ onClick: () => void; className?: string }>) {
+  return (
+    <Tooltip title={tr('View task')}>
+      <IconButton size="small" className={className} aria-label={tr('View task')} onClick={onClick}>
+        <Maximize2 size={ICON_SIZE.control} aria-hidden="true" />
+      </IconButton>
+    </Tooltip>
+  );
+}
+
+/** V144 (FR-144-21): the initials are decoration; the name says who. */
+export function OwnerCell({ owner }: Readonly<{ owner: string }>) {
+  return (
+    <span className="task-owner">
+      <span className="owner-initials" aria-hidden="true">{initialsOf(owner)}</span>
+      <span>{owner}</span>
+    </span>
+  );
+}
+
+export function ProgressCell({ value }: Readonly<{ value: number }>) {
+  return (
+    <span className="task-progress">
+      <ProgressBar value={value} />
+      <span>{value}%</span>
+    </span>
+  );
+}
+
+export type ListDensity = 'standard' | 'compact';
+
+/**
+ * V144 (FR-144-27): Standard or Compact rows, kept on this device. Until chosen, Appearance decides. It stands in the
+ * Columns menu, so the toolbar stays on one line (FR-98-03).
+ */
+export function useListDensity(appearanceCompact: boolean): { density: ListDensity | null; choice: ViewChoice } {
+  const [density, setDensity] = useStoredState<ListDensity | null>('vms-density-tasks', null);
+  return {
+    density,
+    choice: {
+      label: tr('Table density'),
+      value: density ?? (appearanceCompact ? 'compact' : 'standard'),
+      options: [{ value: 'standard', label: tr('Standard') }, { value: 'compact', label: tr('Compact') }],
+      onChange: (value) => setDensity(value as ListDensity),
+    },
+  };
+}

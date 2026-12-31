@@ -2924,6 +2924,16 @@ page, with the same filters and order. It works in the table, on the board and o
   in the list opens the same page in a new tab.
 - **Archived items** open to read only. Press **Restore** to change them.
 
+## The Tasks board and list (V144)
+
+- **Switch** with **Board**, **List** and **This week's plan**.
+- **On the board**, press **+** at the head of a column, or its empty area, to create a task with that status. **Blocked**
+  still asks for the reason. Completed has no **+**.
+- **A card** shows the code, priority, title, step, due date and progress. Change the status at its foot, press **View task** to
+  open it, and **⋮** for the other actions. Drag works as before.
+- **In the list**, open **Columns** and choose **Standard** or **Compact** rows; the choice is kept on this device. When every task on
+  the page has the same area, dream and goal, they show once above the table.
+
 ## The buttons above a list (V143)
 
 Above the lists of Vision Areas, Dreams, Goals, Steps, Tasks, Obstacles, Resources and People, buttons show what needs you:
