@@ -283,3 +283,13 @@
   margin: 0;
   font-size: var(--font-caption);
 }
+
+/* V145: an area's progress fills the card's line, and its percent never breaks. */
+.planning-page .board-card-marks > .area-progress {
+  flex: 1;
+}
+
+.planning-page .area-progress > span:last-child {
+  flex: none;
+  white-space: nowrap;
+}
