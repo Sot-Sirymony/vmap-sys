@@ -94,11 +94,13 @@ for (const width of WIDTHS) {
       if (width === 1920) {
         expect(overflow, 'sideways scroll at 1,920 px').toBeLessThanOrEqual(0);
       }
-      for (const row of await page.locator('.list-card > .row-actions').all()) {
-        const status = (await row.getByRole('combobox').boundingBox())!;
-        const menu = (await row.getByRole('button', { name: 'Task actions' }).boundingBox())!;
-        expect(Math.abs(status.y - menu.y), 'status and menu on one line').toBeLessThan(6);
-        expect(Math.min(status.height, menu.height, menu.width)).toBeGreaterThanOrEqual(43.5);
+      // V144 (FR-144-12): ⋮ stands at the top of the card; the status menu and View task share the foot.
+      for (const one of await page.locator('.list-card').all()) {
+        const status = (await one.getByRole('combobox').boundingBox())!;
+        const view = (await one.getByRole('button', { name: 'View task' }).boundingBox())!;
+        const menu = (await one.getByRole('button', { name: 'Task actions' }).boundingBox())!;
+        expect(Math.abs(status.y - view.y), 'status and view on one line').toBeLessThan(6);
+        expect(Math.min(status.height, view.height, menu.height, menu.width)).toBeGreaterThanOrEqual(43.5);
       }
       await expect(card(page, LONG).locator('.board-card-tag')).toHaveAttribute('title', `Save a deposit › ${STEP}`);
       const due = await card(page, LONG).locator('.board-card-due').boundingBox();

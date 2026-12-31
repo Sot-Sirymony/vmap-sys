@@ -18,8 +18,24 @@ import { useStoredState } from '../../hooks/useStoredState';
 import { statusFamily } from '../../theme';
 import { styleTokens } from '../../design/tokens';
 import { useThemeSettings } from '../../context/ThemeModeContext';
+import { Plus, type LucideIcon } from 'lucide-react';
+import type { StatusFamily } from '../../design/tokens';
+import { ICON_SIZE } from '../../design/sizes';
 
 export type StatusBoardColumn<S extends string> = { value: S; label: string };
+
+/** V144 (FR-144-05 to FR-144-11): the look of a column's head, and its quick-create button where it has one. */
+export type StatusBoardColumnHead = {
+  icon: LucideIcon;
+  /** The colours of the status chip of this column. */
+  family: StatusFamily;
+  /** The name of the quick-create button, such as "Create task in Waiting". Left out where the column has none. */
+  createLabel?: string;
+  onCreate?: () => void;
+};
+
+/** V144: the board's own controls of a card, for a card that places them itself. */
+export type StatusBoardCardParts = { status: ReactNode; menu: ReactNode };
 
 /** V88 (FR-88-22): one column that shows its first cards only, in its own order. */
 export type StatusBoardColumnLimit<T, S extends string> = {
@@ -39,7 +55,11 @@ type StatusBoardProps<T extends { id: number; archived: boolean }, S extends str
   moveOptions?: StatusBoardColumn<S>[];
   statusOf: (item: T) => S;
   /** Card body: title, meta, badges. The board supplies the card shell, drag handling, and the actions row. */
-  renderCard: (item: T) => ReactNode;
+  renderCard: (item: T, parts: StatusBoardCardParts) => ReactNode;
+  /** V144: the card places the status menu and ⋮ itself, so the board draws no row for them. */
+  cardPlacesActions?: boolean;
+  /** V144: gives each column an icon, a tinted count and, where named, a quick-create button. */
+  columnHead?: (status: S) => StatusBoardColumnHead;
   /** Extra class for a card, e.g. "list-card--overdue". Archived styling is applied automatically. */
   cardClassName?: (item: T) => string;
   /** Row actions (edit/archive menu), rendered next to the move dropdown. */
@@ -91,6 +111,8 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
   defaultFolded = [],
   columnLimit,
   movesHaveMessage = false,
+  cardPlacesActions = false,
+  columnHead,
 }: StatusBoardProps<T, S>) {
   const { settings, resolvedMode } = useThemeSettings();
   const statusShape = styleTokens[settings.interfaceStyle][resolvedMode].statusShape;
@@ -314,6 +336,35 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
     const moves = movesOf(item);
     const canChangeStatus = Boolean(onMove) && moves.some((option) => option.value !== statusOf(item));
     const handle = isNarrow ? pointerReorder.handle(item.id) : null;
+    const parts: StatusBoardCardParts = {
+      status: (
+        <>
+          {moving.has(item.id) && <CircularProgress size={16} aria-label={tr('Saving...')} />}
+          {onMove && canChangeStatus && !item.archived && (
+            <FormControl size="small">
+              <Select
+                SelectDisplayProps={{ 'aria-label': tr('Move to status') }}
+                value={statusOf(item)}
+                disabled={moving.has(item.id)}
+                onChange={(event) => {
+                  const next = event.target.value as S;
+                  if (!isNarrow) {
+                    revealAfterMove(item.id, next);
+                  }
+                  sendMove(item, next);
+                  announceMove(next);
+                }}
+              >
+                {moves.map((option) => (
+                  <MenuItem value={option.value} key={option.value}>{option.label}</MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          )}
+        </>
+      ),
+      menu: cardActions?.(item, toolsFor(item)),
+    };
     return (
       <article
         className={`${cardClasses(item)}${dragOverCard === item.id ? ' list-card--drop-target' : ''}${handle ? ' list-card--with-handle' : ''}${pointerReorder.cardClassName(item.id, 'board-card')}`}
@@ -339,32 +390,15 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
       >
         {handle && <div className="list-card-handle">{handle}</div>}
         {item.archived && <span className="archived-word">{tr('Archived')}</span>}
-        {renderCard(item)}
-        <div className="row-actions">
-          {moving.has(item.id) && <CircularProgress size={16} aria-label={tr('Saving...')} />}
-          {onMove && canChangeStatus && !item.archived && (
-            <FormControl size="small">
-              <Select
-                SelectDisplayProps={{ 'aria-label': tr('Move to status') }}
-                value={statusOf(item)}
-                disabled={moving.has(item.id)}
-                onChange={(event) => {
-                  const next = event.target.value as S;
-                  if (!isNarrow) {
-                    revealAfterMove(item.id, next);
-                  }
-                  sendMove(item, next);
-                  announceMove(next);
-                }}
-              >
-                {moves.map((option) => (
-                  <MenuItem value={option.value} key={option.value}>{option.label}</MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-          )}
-          {cardActions?.(item, toolsFor(item))}
-        </div>
+        {cardPlacesActions ? renderCard(item, parts) : (
+          <>
+            {renderCard(item, parts)}
+            <div className="row-actions">
+              {parts.status}
+              {parts.menu}
+            </div>
+          </>
+        )}
       </article>
     );
   }
@@ -375,36 +409,54 @@ export function StatusBoard<T extends { id: number; archived: boolean }, S exten
     const ordered = limit ? [...columnItems].sort(limit.compare) : columnItems;
     const shown = limit && !limit.showAll ? ordered.slice(0, limit.limit) : ordered;
     const isFolded = folded.includes(column.value);
+    const head = columnHead?.(column.value);
+    const HeadIcon = head?.icon;
     const heading = (
       <h2 className="text-sm font-semibold flex items-center gap-1.5">
+        {HeadIcon && <HeadIcon className="kanban-column-icon" size={ICON_SIZE.control} aria-hidden="true" />}
         {/* BRD 41 §4.1: in Tracker the column head is a bold lozenge,
             because the status is the subject of the column. */}
         {statusShape === 'lozenge' ? <Lozenge label={column.label} family={statusFamily(column.value)} bold mode={resolvedMode} /> : column.label}
-        <span className="text-muted-foreground font-normal">{columnItems.length}</span>
+        <span className={head ? 'kanban-count' : 'text-muted-foreground font-normal'}>{columnItems.length}</span>
       </h2>
     );
+    const create = head?.onCreate && (
+      <button type="button" className="kanban-create" aria-label={head.createLabel} title={head.createLabel} onClick={head.onCreate}>
+        <Plus size={ICON_SIZE.control} aria-hidden="true" />
+      </button>
+    );
+    const empty = <EmptyState>{tr(onMove ? 'Drop {items} here' : 'No {items}', { items: entityLabel })}</EmptyState>;
     return (
       <section
         className={`kanban-column${isFolded ? ' kanban-column--folded' : ''}${dragOverColumn === column.value ? ' kanban-column--over' : ''}`}
         key={column.value}
         data-column={column.value}
+        data-status-family={head?.family}
         data-keep-scope={column.value}
         onDragOver={(event) => handleColumnDragOver(event, column.value)}
         onDragLeave={() => setDragOverColumn((current) => (current === column.value ? null : current))}
         onDrop={(event) => handleColumnDrop(event, column.value)}
       >
         {isFolded ? (
-          <BoardFoldedColumn label={column.label} count={columnItems.length} entityLabel={entityLabel} onOpen={() => toggleFold(column.value)} />
+          <BoardFoldedColumn label={column.label} count={columnItems.length} entityLabel={entityLabel} onOpen={() => toggleFold(column.value)} icon={HeadIcon} />
         ) : (
           <>
-            {canFold ? (
+            {canFold || create ? (
               <div className="kanban-column-head">
                 {heading}
-                <BoardFoldButton label={column.label} onFold={() => toggleFold(column.value)} />
+                <span className="kanban-column-tools">
+                  {create}
+                  {canFold && <BoardFoldButton label={column.label} onFold={() => toggleFold(column.value)} />}
+                </span>
               </div>
             ) : heading}
             {columnItems.length === 0 ? (
-              <EmptyState>{tr(onMove ? 'Drop {items} here' : 'No {items}', { items: entityLabel })}</EmptyState>
+              head?.onCreate ? (
+                <button type="button" className="kanban-drop" aria-label={`${tr('Drop {items} here', { items: entityLabel })}. ${head.createLabel}`} onClick={head.onCreate}>
+                  <Plus size={ICON_SIZE.nav} aria-hidden="true" />
+                  {tr('Drop {items} here', { items: entityLabel })}
+                </button>
+              ) : empty
             ) : (
               <div className={`stack-list${pointerReorder.dragging ? ' stack-list--dragging' : ''}`} ref={isNarrow ? pointerReorder.listRef : undefined}>
                 {shown.map(renderCardShell)}

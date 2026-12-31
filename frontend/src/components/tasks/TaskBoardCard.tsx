@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ListChecks } from 'lucide-react';
+import { CalendarDays, ListChecks } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button } from '../common/Button';
 import { OwnerInitials } from '../common/OwnerInitials';
@@ -13,6 +13,7 @@ import { ICON_SIZE } from '../../design/sizes';
 import { tr } from '../../i18n/translate';
 import type { ChecklistCount, FollowUp, TaskItem } from '../../types/vision';
 import { canBreakDown, isRepeatedlyBlocked } from '../../utils/taskBreakdown';
+import { ViewTaskButton } from './ListCells';
 import { STUCK_ACTIONS } from '../../utils/terms';
 
 type TaskBoardCardProps = {
@@ -36,18 +37,32 @@ type TaskBoardCardProps = {
   /** V103 (FR-103-23): the date and the priority, changed on the card. */
   due?: ReactNode;
   priority?: ReactNode;
+  /** V144 (FR-144-12): the board's status menu and ⋮, placed by the card. */
+  status?: ReactNode;
+  menu?: ReactNode;
 };
 
 /**
- * A task on the board (BRD 41 §4.3, V88 FR-88-10): title; step and due date;
- * progress; what blocks it; then code, follow-up, checklist, priority and owner
- * along the bottom. The board adds the status menu and ⋮ under it.
+ * A task on the board (BRD 41 §4.3, V88 FR-88-10, V144 FR-144-12): code,
+ * priority and ⋮; title; step and due date; progress; what blocks it; then the
+ * status menu, the view button and the owner.
  */
 export function TaskBoardCard(props: TaskBoardCardProps) {
   const { task, stepTitle, goalTitle, followUp, checklist, isPhone, onOpen } = props;
   const path = [goalTitle, stepTitle].filter(Boolean).join(' › ');
   return (
     <>
+      <div className="board-card-head">
+        <RecordCode code={task.code} />
+        {props.priority ?? <PriorityBadge priority={task.priority} />}
+        {followUp && <FollowUpSourceIcon followUp={followUp} />}
+        {checklist && (
+          <span className="checklist-count" aria-label={tr('Checklist: {done} of {total} done', { done: checklist.done, total: checklist.total })}>
+            <ListChecks size={ICON_SIZE.inline} aria-hidden />{checklist.done}/{checklist.total}
+          </span>
+        )}
+        {props.menu && <span className="board-card-menu">{props.menu}</span>}
+      </div>
       <strong className="board-card-title">
         <button type="button" className="record-open" onClick={onOpen}>{task.title}</button>
       </strong>
@@ -59,7 +74,7 @@ export function TaskBoardCard(props: TaskBoardCardProps) {
             <span className="sr-only">{path}</span>
           </span>
         ))}
-        <span className="board-card-due">{tr('Due')} {props.due ?? <RelativeDate date={task.dueDate} completed={task.status === 'COMPLETED'} />}</span>
+        <span className="board-card-due"><CalendarDays size={ICON_SIZE.inline} aria-hidden="true" />{tr('Due')} {props.due ?? <RelativeDate date={task.dueDate} completed={task.status === 'COMPLETED'} />}</span>
       </p>
       <div className="board-card-progress">
         <ProgressBar value={Number(task.progressPercent)} />
@@ -68,15 +83,9 @@ export function TaskBoardCard(props: TaskBoardCardProps) {
       {task.status === 'BLOCKED' && props.showBlockedLozenge && <StatusBadge status="BLOCKED" />}
       {task.blockerReason && <p className="task-card-blocker" title={isPhone ? undefined : task.blockerReason}>{task.blockerReason}</p>}
       {isPhone ? <PhoneStuckPart {...props} /> : <StuckPart {...props} />}
-      <div className="board-card-foot">
-        <RecordCode code={task.code} />
-        {followUp && <FollowUpSourceIcon followUp={followUp} />}
-        {checklist && (
-          <span className="checklist-count" aria-label={tr('Checklist: {done} of {total} done', { done: checklist.done, total: checklist.total })}>
-            <ListChecks size={ICON_SIZE.inline} aria-hidden />{checklist.done}/{checklist.total}
-          </span>
-        )}
-        {props.priority ?? <PriorityBadge priority={task.priority} />}
+      <div className="board-card-foot row-actions">
+        {props.status}
+        <ViewTaskButton className="board-card-view" onClick={onOpen} />
         <OwnerInitials owner={task.owner} />
       </div>
     </>

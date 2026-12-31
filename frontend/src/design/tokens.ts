@@ -1089,3 +1089,15 @@ export const tagTokens: Record<Mode | 'lightHighContrast' | 'darkHighContrast', 
     rose: { fg: '#FFCAD5', tint: '#3D2029', edge: '#FFCAD5' },
   },
 };
+
+/**
+ * V144 (BRD 144, D-144-2): the Tasks page's own colours in the Modern style, from the product owner's samples. As with
+ * Today, they apply only with the default accent and background tone and High contrast off. `column` is the ground of a
+ * board column.
+ */
+export const tasksLook: Record<Mode, { primary: string; primaryContrast: string; canvas: string; column: string; surface: string; text: string }> = {
+  light: { primary: '#315AD6', primaryContrast: '#FFFFFF', canvas: '#F6F8FC', column: '#EDF1F8', surface: '#FFFFFF', text: '#162540' },
+  dark: { primary: '#8FAEFF', primaryContrast: '#0B1020', canvas: '#0D1120', column: '#111729', surface: '#161B2C', text: '#E8EBF5' },
+};
+/** D-144-5: a named exception to the 12px of surfaces for the columns. */
+export const tasksLookShape = { radiusCard: '12px', radiusColumn: '14px' } as const;

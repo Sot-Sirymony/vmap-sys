@@ -10217,4 +10217,9 @@ export const km: Record<string, string> = {
   // V143 (BRD V143.0.0): the filter buttons above the lists (docs/km-review-v143.csv).
   'Complex without tasks': 'ស្មុគស្មាញ គ្មានកិច្ចការ',
   'My overdue': 'ហួសកំណត់របស់ខ្ញុំ',
+
+  // V144 (BRD V144.0.0): the board and list of Tasks (docs/km-review-v144.csv).
+  'View task': 'មើលកិច្ចការ',
+  'Table density': 'ភាពណែនរបស់តារាង',
+  'Create task in {status}': 'បង្កើតកិច្ចការក្នុង {status}',
 };

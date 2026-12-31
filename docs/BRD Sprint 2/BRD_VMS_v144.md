@@ -14,7 +14,7 @@
 > `DataTable.tsx`, `ListToolbar.tsx`, `QuickAddRow.tsx`, `SummaryStrip.tsx`, `TaskFormFields.tsx` and `DESIGN.md`. The
 > samples were opened in a browser. The running app was not.
 >
-> **Document ID:** BRD_VMS_v144 · **Status:** approved, not built; option A of all ten decisions, accepted by the product owner on 31 Dec 2026 · **Date:** 31 Dec 2026
+> **Document ID:** BRD_VMS_v144 · **Status:** built (phases 1 to 3), UAT pending ([UAT_V144.md](../UAT_V144.md)); option A of all ten decisions, accepted by the product owner on 31 Dec 2026 · **Date:** 31 Dec 2026
 
 ---
 
@@ -153,7 +153,7 @@ parts go into their own files under `components/tasks/`.
 | FR-144-13 | The title is semibold and never cut (BRD 88). The full goal › step path stays in the tooltip and for screen readers. | Must |
 | FR-144-14 | Nothing on a card is removed: blocker reason, Blocked label where the style has one, **Get help**, **Break it down**, obstacle and ideal partner links, repeated-block note, follow-up mark, checklist count, archived word, save notes. | Must |
 | FR-144-15 | Overdue and blocked stay visible in words or an icon as well as colour. | Must |
-| FR-144-16 | The view button (eye) opens the same record window as the title. Its name is "View task". | Should |
+| FR-144-16 | The view button opens the same record window as the title. Its name is "View task". Its icon is an "open larger" mark, not the sample's eye: every card and row already has an eye that hides the record (V102.1). | Should |
 | FR-144-17 | Priority and due date are still changed on the card; locked for completed or archived tasks as today. | Must |
 | FR-144-18 | Drag and drop, drop on a card to reorder, Move up / Move down, the keyboard moves and "Show all" on Completed work as today. | Must |
 

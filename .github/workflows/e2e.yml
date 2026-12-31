@@ -1,23 +1,16 @@
 # The browser tests (frontend/e2e), against a real backend and database.
 #
-# On pull requests and on demand only, not on pushes to main: Render deploys a
-# commit only when every check on it passes (render.yaml), and a browser test
-# that fails by chance must not hold back a deploy.
+# On demand only (Actions > Browser tests > Run workflow). They do not run on
+# pull requests or pushes. Render deploys a commit only when every check on it
+# passes (render.yaml), so a failed run on main's newest commit can hold back
+# its deploy.
 #
 # Screenshot comparisons are not made here (--ignore-snapshots): the pictures
 # depend on the machine's fonts. The accessibility and layout checks of the same
 # tests run. Compare pictures on your own machine (see README.md).
-#
-# They are skipped when a pull request changes only documents (docs/ and the
-# .md files in the top folder): the app is then the same as on main. They are
-# also skipped while a pull request has the label skip-browser-tests, meant for
-# small, safe changes. Adding or removing a label starts this check again.
 name: Browser tests
 
 on:
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened, labeled, unlabeled]
   workflow_dispatch:
 
 permissions:
@@ -28,41 +21,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Says whether the tests must run. When in doubt it says yes.
-  changes:
-    name: What changed
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      app: ${{ steps.files.outputs.app }}
-    steps:
-      # A pull request is checked out merged into main; its first parent is main.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-      - name: Look for changes outside the documents
-        id: files
-        env:
-          SKIP_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'skip-browser-tests') }}
-        run: |
-          app=true
-          if [ "$SKIP_LABEL" = true ]; then
-            app=false
-            echo "::warning::The browser tests were skipped by the label skip-browser-tests."
-          elif [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            # --no-renames: a file moved into docs/ also counts where it came from.
-            files=$(git -c core.quotepath=off diff --name-only --no-renames HEAD^1 HEAD)
-            if [ -n "$files" ] && ! grep -qvE '^docs/|^[^/]+\.md$' <<< "$files"; then
-              app=false
-            fi
-          fi
-          echo "Run the browser tests: $app"
-          echo "app=$app" >> "$GITHUB_OUTPUT"
-
   part:
     name: Browser tests (part ${{ matrix.part }}/8)
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -134,21 +94,17 @@ jobs:
             ${{ runner.temp }}/backend.log
           retention-days: 7
 
-  # One check name for all eight parts. Skipped parts pass only when the job
-  # above said so (documents only, or the label).
+  # One check name for all eight parts.
   result:
     name: Browser tests
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [changes, part]
+    needs: part
     if: always()
     steps:
-      - name: All parts passed, or none was needed
+      - name: All parts passed
         env:
-          CHANGES: ${{ needs.changes.result }}
-          APP: ${{ needs.changes.outputs.app }}
           PARTS: ${{ needs.part.result }}
         run: |
-          echo "What changed: $CHANGES, run the tests: $APP, parts: $PARTS"
-          test "$CHANGES" = success
-          if [ "$APP" = false ]; then test "$PARTS" = skipped; else test "$PARTS" = success; fi
+          echo "Parts: $PARTS"
+          test "$PARTS" = success

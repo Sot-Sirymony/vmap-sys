@@ -307,6 +307,16 @@ in `design/tokens.ts`, and `record-window.css`.
   transparency.
 - Other dialogs keep their size and get the same blur, title bar and, in Modern, 20px corners.
 
+## Tasks board and list (BRD 144)
+
+- `components/tasks/TasksLook` and `tasks-page.css` style the Tasks page only. Shared board and table parts change only
+  through props that Tasks passes.
+- **In Modern with the default accent and background, High contrast off:** primary `#315AD6`, page `#F6F8FC`, column
+  `#EDF1F8`, card `#FFFFFF`, text `#162540` (dark values in `tasksLook`, `design/tokens.ts`), and Inter unless another
+  font was chosen. Columns have 14px corners (named exception), cards 12px.
+- **Columns:** the colour of the status chip on the icon and the count badge, a thin edge, no side stripes.
+- **Table:** 14px text, 12px headers that stay while the rows scroll.
+
 ## Decisions Log
 | Date | Decision | Rationale |
 |------|----------|-----------|
@@ -346,3 +356,4 @@ in `design/tokens.ts`, and `record-window.css`.
 | 2026-12-29 | V132: the assistant's panel floats with 22px corners, its cards and bubbles have 15px, and its icon has a gradient, each a named exception | BRD V132.0.0, option A of all seven questions, from the product owner's go-ahead to build; checked by `assistantTokens.v132.test.ts` and `e2e/assistantV132.e2e.ts`. |
 | 2026-12-29 | V135: one floating two-column window for every record, with its own blue, Inter and 20px corners in Modern, and one Save changes for all fields | BRD V135.0.0; the product owner's mock and its values; checked by `recordWindow.v135.test.ts` and `e2e/recordWindowV135.e2e.ts`. |
 | 2026-12-31 | V143: the tags above the lists are filter buttons with an icon, a label and a count badge; 12px corners in Modern; one scrolling line on a phone | BRD V143.0.0, option A of all seven decisions, accepted by the product owner; checked by `tagTokens.v143.test.ts` and `e2e/tagButtonsV143.e2e.ts`. |
+| 2026-12-31 | V144: the Tasks board and list have their own colours and Inter in Modern, 14px column corners, and a quick-create + on every column but Completed | BRD V144.0.0, option A of all ten decisions, accepted by the product owner; checked by `tasksLook.v144.test.ts` and `TasksBoardPage.v144.test.tsx`. |
