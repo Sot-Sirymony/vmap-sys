@@ -10277,4 +10277,7 @@ export const km: Record<string, string> = {
   'Pine': 'បៃតងស្រល់',
   'Iris': 'ស្វាយអ៊ីរីស',
   '{setting}: {value}': '{setting}៖ {value}',
+  'Panels are a little more solid here, so text stays readable.': 'ផ្ទាំងនៅទីនេះទឹបជាងបន្តិច ដើម្បីឱ្យអត្ថបទនៅតែអានបាន។',
+  'High contrast is on, so the scene is hidden.': 'បានបើកកម្រិតពណ៌ខ្ពស់ ដូច្នេះទេសភាពត្រូវបានលាក់។',
+  'Your background image is shown in place of the scene. Remove it under Background image to see the scene.': 'រូបភាពផ្ទៃខាងក្រោយរបស់អ្នកត្រូវបានបង្ហាញជំនួសទេសភាព។ ដកវាចេញក្រោម រូបភាពផ្ទៃខាងក្រោយ ដើម្បីឃើញទេសភាព។',
 };

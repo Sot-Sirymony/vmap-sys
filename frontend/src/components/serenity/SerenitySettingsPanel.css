@@ -34,6 +34,21 @@
   border-color: var(--primary);
 }
 
+.serenity-scene__frame {
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--surface-sunken);
+}
+
+.serenity-scene__picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .serenity-scene__name {
   display: flex;
   align-items: center;

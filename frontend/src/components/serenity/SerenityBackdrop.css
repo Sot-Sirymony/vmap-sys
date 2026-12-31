@@ -1,0 +1,41 @@
+/* BRD V146 (FR-146-10, FR-146-14): the landscape behind the whole app. It never takes a click and is not read out. */
+.serenity-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.serenity-backdrop__picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.serenity-backdrop__picture--arriving {
+  animation: serenity-arrive 1000ms ease-in-out both;
+}
+
+@keyframes serenity-arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+:root[data-motion="reduce"] .serenity-backdrop__picture--arriving {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .serenity-backdrop__picture--arriving {
+    animation: none;
+  }
+}
+
+@media print {
+  .serenity-backdrop {
+    display: none;
+  }
+}
