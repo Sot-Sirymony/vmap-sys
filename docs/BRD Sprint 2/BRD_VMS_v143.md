@@ -60,6 +60,9 @@ fixed numbers; **neither is used** (FR-143-08, FR-143-09).
 **Decided 31 Dec 2026:** the product owner asked to build with the proposed answers. **As built, D-143-2:** the tags use
 the button face of BRD 123, so with the default font they are in Inter in every style; a chosen font is kept.
 
+**As built, FR-143-07:** the tags take a line each on a screen narrower than 600px, not by the strip's own width, so that
+on a computer they stay on the subtitle's line (FR-78-05).
+
 Where the sample differs from `DESIGN.md` or from how the app works, the choice is below. The requirements follow
 **Proposed**. `CLAUDE.md` asks for the product owner's agreement before departing from `DESIGN.md`.
 

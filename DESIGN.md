@@ -225,7 +225,7 @@ Still true: 4.5:1 text on any part of the backdrop, one primary button, 32px / 4
 ## Summary strip (BRD 143)
 
 The tags above a list are filter buttons: an outline icon (17px), the label with a capital, and the count in a badge.
-41px tall, 44px for a finger, 10px apart; a line each when the strip is at most 520px wide. Named exceptions: 12px corners
+41px tall, 44px for a finger, 10px apart; a line each on a screen narrower than 600px. Named exceptions: 12px corners
 in Modern, and tones of their own (blue, amber, green, red; blocked is the rose of its label) in
 `components/common/SummaryStrip.css`, with dark and high contrast values. The total is text, not a button.
 
