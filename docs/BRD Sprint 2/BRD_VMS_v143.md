@@ -8,6 +8,8 @@
 >
 > **Changes to earlier rules:** the **look** of the summary chips of BRD 27 (FR-27.1) and BRD 95 (FR-95-17). What they
 > count, when they show and what a press does stay as they are.
+> With D-143-6 A, AC-98-12 (the first person or message starts at most 500px down on a phone) no longer counts the lines of
+> buttons after the first: with two buttons the People list starts at about 531px.
 >
 > **Document ID:** BRD_VMS_v143 · **Status:** built; UAT to do; option A of all seven decisions, accepted by the product owner on 31 Dec 2026 · **Date:** 31 Dec 2026
 
