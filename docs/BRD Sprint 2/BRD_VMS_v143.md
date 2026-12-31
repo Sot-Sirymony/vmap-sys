@@ -84,7 +84,7 @@ Where the sample differs from `DESIGN.md` or from how the app works, the choice 
 | FR-143-04 | Selected: tinted background, tone text and border, and the badge filled with the tone colour with a contrasting number. | Must |
 | FR-143-05 | Keyboard focus: a 3px ring, 3px outside the button, visible on every background, also when selected. | Must |
 | FR-143-06 | Height at least 41px on a computer and 44px where the main pointer is a finger (D-116-3). Gap of 10px between tags. | Must |
-| FR-143-07 | When the strip is at most 520px wide, each tag takes a full line, icon and label at the start and the badge at the end (D-143-6). | Should |
+| FR-143-07 | When the window is narrower than 600px, so that the strip has about 520px or less, each tag takes a full line, icon and label at the start and the badge at the end (D-143-6). | Should |
 
 ### 6.2 Behaviour (unchanged, restated so that it is tested)
 
