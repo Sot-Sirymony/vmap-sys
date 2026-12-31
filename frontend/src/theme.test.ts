@@ -133,6 +133,10 @@ describe('theme presets (FR-39.1)', () => {
     expect(matchPreset('light', 'blue', 'modern')).toBe('FLUENT_LIGHT');
   });
 
+  it('keeps Serenity selected in Light, Dark and System (FR-146-03)', () => {
+    for (const mode of ['light', 'dark', 'system'] as const) expect(matchPreset(mode, 'pink', 'serenity')).toBe('SERENITY');
+  });
+
   it('has no two presets claiming the same combination', () => {
     const combos = themePresets.map((preset) => `${preset.mode}:${preset.accent}:${preset.style}`);
     expect(new Set(combos).size).toBe(combos.length);

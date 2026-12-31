@@ -63450,7 +63450,7 @@
         "properties" : {
           "themePreset" : {
             "type" : "string",
-            "enum" : [ "FLUENT_SYSTEM", "FLUENT_LIGHT", "FLUENT_DARK", "OCEAN", "FOREST", "SLATE", "MIDNIGHT", "STITCH", "ORBIT", "LIQUID_GLASS_PREMIUM", "CUSTOM" ]
+            "enum" : [ "FLUENT_SYSTEM", "FLUENT_LIGHT", "FLUENT_DARK", "OCEAN", "FOREST", "SLATE", "MIDNIGHT", "STITCH", "ORBIT", "LIQUID_GLASS_PREMIUM", "SERENITY", "CUSTOM" ]
           },
           "themeMode" : {
             "type" : "string",
@@ -63478,7 +63478,7 @@
           },
           "interfaceStyle" : {
             "type" : "string",
-            "enum" : [ "CLASSIC", "MODERN", "LIQUID_GLASS", "TRACKER", "ORBIT", "LIQUID_GLASS_PREMIUM" ]
+            "enum" : [ "CLASSIC", "MODERN", "LIQUID_GLASS", "TRACKER", "ORBIT", "LIQUID_GLASS_PREMIUM", "SERENITY" ]
           },
           "highContrast" : {
             "type" : "boolean"
@@ -63488,15 +63488,76 @@
           },
           "solidSurfaces" : {
             "type" : "boolean"
+          },
+          "serenity" : {
+            "$ref" : "#/components/schemas/SerenitySettings"
           }
         }
+      },
+      "SerenitySettings" : {
+        "type" : "object",
+        "properties" : {
+          "scene" : {
+            "type" : "string",
+            "enum" : [ "ALPINE_MEADOW", "MISTY_FOREST", "OCEAN_BREEZE", "CHERRY_BLOSSOM", "GOLDEN_HORIZON", "STARRY_NIGHT", "CLOUD_VALLEY", "KHMER_SERENITY" ]
+          },
+          "lighting" : {
+            "type" : "string",
+            "enum" : [ "AUTO", "MORNING", "DAY", "SUNSET", "NIGHT" ]
+          },
+          "accent" : {
+            "type" : "string",
+            "enum" : [ "OCEAN_BLUE", "PINE", "IRIS" ]
+          },
+          "glassTransparency" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 65,
+            "minimum" : 0
+          },
+          "sidebarTransparency" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 65,
+            "minimum" : 0
+          },
+          "blur" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 40,
+            "minimum" : 0
+          },
+          "brightness" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 120,
+            "minimum" : 70
+          },
+          "saturation" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 130,
+            "minimum" : 50
+          },
+          "animationsEnabled" : {
+            "type" : "boolean"
+          },
+          "animationIntensity" : {
+            "type" : "string",
+            "enum" : [ "LOW", "MEDIUM", "HIGH" ]
+          },
+          "reducedTransparency" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "accent", "animationIntensity", "animationsEnabled", "blur", "brightness", "glassTransparency", "lighting", "reducedTransparency", "saturation", "scene", "sidebarTransparency" ]
       },
       "AppearancePreferencesResponse" : {
         "type" : "object",
         "properties" : {
           "themePreset" : {
             "type" : "string",
-            "enum" : [ "FLUENT_SYSTEM", "FLUENT_LIGHT", "FLUENT_DARK", "OCEAN", "FOREST", "SLATE", "MIDNIGHT", "STITCH", "ORBIT", "LIQUID_GLASS_PREMIUM", "CUSTOM" ]
+            "enum" : [ "FLUENT_SYSTEM", "FLUENT_LIGHT", "FLUENT_DARK", "OCEAN", "FOREST", "SLATE", "MIDNIGHT", "STITCH", "ORBIT", "LIQUID_GLASS_PREMIUM", "SERENITY", "CUSTOM" ]
           },
           "themeMode" : {
             "type" : "string",
@@ -63524,7 +63585,7 @@
           },
           "interfaceStyle" : {
             "type" : "string",
-            "enum" : [ "CLASSIC", "MODERN", "LIQUID_GLASS", "TRACKER", "ORBIT", "LIQUID_GLASS_PREMIUM" ]
+            "enum" : [ "CLASSIC", "MODERN", "LIQUID_GLASS", "TRACKER", "ORBIT", "LIQUID_GLASS_PREMIUM", "SERENITY" ]
           },
           "interfaceStyleSource" : {
             "type" : "string",
@@ -63538,6 +63599,9 @@
           },
           "solidSurfaces" : {
             "type" : "boolean"
+          },
+          "serenity" : {
+            "$ref" : "#/components/schemas/SerenitySettings"
           }
         }
       },

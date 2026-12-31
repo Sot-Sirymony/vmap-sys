@@ -11,7 +11,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { Children, useState, type ChangeEvent } from 'react';
+import { Children, useEffect, useState, type ChangeEvent } from 'react';
 import { fileToBackgroundDataUrl, MAX_BACKGROUND_DATA_URL_LENGTH } from '../utils/backgroundImage';
 import { Check, Monitor, Moon, Sun } from 'lucide-react';
 import { FontPicker } from '../components/common/FontPicker';
@@ -22,11 +22,14 @@ import { AppearancePreview } from '../components/settings/AppearancePreview';
 import { ProgressBar } from '../components/common/ProgressBar';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { PriorityBadge } from '../components/common/PriorityBadge';
-import { accentOptions, backgroundTones, fontFamilies, interfaceStyles, themePresets, isThemeStyle, type AccentId, type ThemePresetDefinition } from '../theme';
-import { orbitBrand, premiumBrand } from '../design/tokens';
+import { accentOptions, backgroundTones, fontFamilies, interfaceStyles, themePresets as allPresets, isThemeStyle, type AccentId, type ThemePresetDefinition } from '../theme';
+import { orbitBrand, premiumBrand, serenityPalettes } from '../design/tokens';
+import { SerenitySaveBar } from '../components/serenity/SerenitySaveBar';
+import { SerenitySettingsPanel } from '../components/serenity/SerenitySettingsPanel';
+import { useUnsavedChangesPrompt } from '../hooks/useUnsavedChangesPrompt';
 import { glassFallbackMessage } from '../components/common/InterfaceStylePicker';
 import { useInterfaceStyle } from '../hooks/useInterfaceStyle';
-import { useThemeSettings, type FontSize, type ThemeMode, type ThemeSettings } from '../context/ThemeModeContext';
+import { useThemeSettings, type FontSize, type Look, type ThemeMode, type ThemeSettings } from '../context/ThemeModeContext';
 import type { Density } from '../theme';
 import { tr } from '../i18n/translate';
 import { useAuth } from '../context/AuthContext';
@@ -74,6 +77,10 @@ function tintedSwatch(accentMain: string, mode: 'light' | 'dark'): [string, stri
   ];
 }
 
+const themePresets = allPresets.filter((preset) => !preset.hidden);
+/** The dot on the card of a theme that brings its own colours. */
+const THEME_DOT = { orbit: orbitBrand.light.main, premium: premiumBrand.light.main, serenity: serenityPalettes.OCEAN_BLUE.brand.light.main } as const;
+
 const FIRST_ACCENTS = 8;
 const FIRST_BACKGROUNDS = 4;
 
@@ -97,35 +104,39 @@ function SettingGroup({ title, hint, children }: { title: string; hint: string; 
  * like, because it is rendered by the same components reading the same theme.
  */
 export function AppearanceSettingsPage() {
-  const { settings, resolvedMode, preset, update, applyPreset, reset, saveError, backgroundImage, backgroundWash, backgroundContrast, setBackgroundImage, setBackgroundWash, setBackgroundContrast } = useThemeSettings();
+  const { settings, resolvedMode, preset, update, applyPreset, reset, look, restoreLook, previewing, previewSerenity, savePreview, cancelPreview, saveError, backgroundImage, backgroundWash, backgroundContrast, setBackgroundImage, setBackgroundWash, setBackgroundContrast } = useThemeSettings();
   const [imageError, setImageError] = useState('');
   const [showAll, setShowAll] = useState({ accent: false, background: false });
-  const [beforeReset, setBeforeReset] = useState<ThemeSettings | null>(null);
+  const [beforeReset, setBeforeReset] = useState<Look | null>(null);
   const { token } = useAuth();
   const { hidden } = useHideWisdom(token);
 
   // FR-105-25: Undo brings every choice back.
   function resetAll() {
-    setBeforeReset(settings);
+    setBeforeReset(look);
     reset();
   }
 
   const { glassFallback: fallbackReason } = useInterfaceStyle();
 
+  // BRD V146 (FR-146-06): the preview belongs to this page. Leaving asks first, and leaving without saving ends it.
+  const { question } = useUnsavedChangesPrompt(previewing ? tr('Your Serenity look is not saved.') : null, savePreview);
+  useEffect(() => cancelPreview, [cancelPreview]);
+
   // FR-102.2-05, FR-102.3-04: leaving a theme's own style by picking another theme can be undone.
-  const [beforeLeavingOrbit, setBeforeLeavingOrbit] = useState<ThemeSettings | null>(null);
+  const [beforeLeavingOrbit, setBeforeLeavingOrbit] = useState<{ style: ThemeSettings['interfaceStyle']; look: Look } | null>(null);
   function choosePreset(option: ThemePresetDefinition) {
-    setBeforeLeavingOrbit(isThemeStyle(settings.interfaceStyle) && !option.style ? settings : null);
+    setBeforeLeavingOrbit(isThemeStyle(settings.interfaceStyle) && !option.style ? { style: settings.interfaceStyle, look } : null);
     applyPreset(option);
   }
 
   function undoLeavingOrbit() {
-    if (beforeLeavingOrbit) update(beforeLeavingOrbit);
+    if (beforeLeavingOrbit) restoreLook(beforeLeavingOrbit.look);
     setBeforeLeavingOrbit(null);
   }
 
   function undoReset() {
-    if (beforeReset) update(beforeReset);
+    if (beforeReset) restoreLook(beforeReset);
     setBeforeReset(null);
   }
 
@@ -153,7 +164,7 @@ export function AppearanceSettingsPage() {
   // into view (FontPicker), so this page no longer loads every font up front.
 
   const neutralSet = styleTokens[settings.interfaceStyle][resolvedMode].neutralSet;
-  const ownColours = neutralSet === 'orbit' || neutralSet === 'premium';
+  const ownColours = neutralSet === 'orbit' || neutralSet === 'premium' || neutralSet === 'serenity';
   const activePresetLabel = preset === 'CUSTOM'
     ? tr('Custom')
     : themePresets.find((option) => option.stored === preset)?.label ?? tr('Custom');
@@ -288,7 +299,7 @@ export function AppearanceSettingsPage() {
                         flexShrink: 0,
                         bgcolor: option.accent
                           ? accentOptions[option.accent][option.mode === 'system' ? resolvedMode : option.mode].main
-                          : option.style === 'premium' ? premiumBrand.light.main : orbitBrand.light.main,
+                          : THEME_DOT[option.style ?? 'orbit'],
                       }}
                     />
                     <Box sx={{ minWidth: 0 }}>
@@ -313,7 +324,8 @@ export function AppearanceSettingsPage() {
               exclusive
               size="small"
               value={settings.mode}
-              onChange={(_, value: ThemeMode | null) => value && update({ mode: value })}
+              // BRD V146 (FR-146-03): the mode is one of Serenity's settings, so there it joins the preview.
+              onChange={(_, value: ThemeMode | null) => value && (settings.interfaceStyle === 'serenity' ? previewSerenity({ mode: value }) : update({ mode: value }))}
             >
               {MODE_OPTIONS.map(({ value, label, icon: Icon }) => (
                 <ToggleButton key={value} value={value} sx={{ gap: 0.75 }}>
@@ -323,6 +335,7 @@ export function AppearanceSettingsPage() {
               ))}
             </ToggleButtonGroup>
           </SettingGroup>,
+          settings.interfaceStyle === 'serenity' && <SerenitySettingsPanel key="serenity" />,
       ),
     },
     {
@@ -331,7 +344,9 @@ export function AppearanceSettingsPage() {
       content: groups(
           ownColours && (
             <Alert severity="info" sx={{ mb: 2 }}>
-              {neutralSet === 'premium'
+              {neutralSet === 'serenity'
+                ? tr('Serenity uses its own accent and surfaces, under Theme and mode. Your accent and background are kept for the other styles.')
+                : neutralSet === 'premium'
                 ? tr('Liquid Glass — Premium uses its own blue and surfaces. Your accent and background are kept for the other styles.')
                 : tr('The Orbit style uses its own blue and surfaces. Your accent and background are kept for the other styles.')}
             </Alert>
@@ -594,7 +609,9 @@ export function AppearanceSettingsPage() {
       {beforeLeavingOrbit && (
         <Alert severity="info" sx={{ mb: 2 }} onClose={() => setBeforeLeavingOrbit(null)}
           action={<Button size="small" variant="outlined" onClick={undoLeavingOrbit}>{tr('Undo')}</Button>}>
-          {beforeLeavingOrbit.interfaceStyle === 'premium'
+          {beforeLeavingOrbit.style === 'serenity'
+            ? tr('Serenity is off. The interface style is now Modern.')
+            : beforeLeavingOrbit.style === 'premium'
             ? tr('Liquid Glass — Premium is off. The interface style is now Modern.')
             : tr('Orbit is off. The interface style is now Modern.')}
         </Alert>
@@ -606,6 +623,8 @@ export function AppearanceSettingsPage() {
         </Alert>
       )}
       <SettingsTopics label={tr('Appearance settings')} topics={topics} preview={previewPanel} phonePreview={phonePreview} />
+      <SerenitySaveBar />
+      {question}
     </PageSection>
   );
 }

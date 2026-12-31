@@ -2694,3 +2694,23 @@ Administrators ("Manage AI settings"). The key is stored AES-GCM encrypted and i
 | POST | `/api/admin/bible-settings/test` | Reads `PRO.1.1` of the version from YouVersion and stores the result |
 
 `GET /api/daily-log?khmer=false` leaves out the Khmer Proverbs text (V137), for pages that do not show the chapter.
+
+## Serenity (V146)
+
+`/api/preferences/appearance`: `themePreset` and `interfaceStyle` also accept `SERENITY`. A new optional field,
+`serenity`, holds the theme's settings. It is `null` until they have been saved once, and a `PUT` without it keeps them.
+
+| Field | Values | Default |
+|---|---|---|
+| `scene` | `ALPINE_MEADOW`, `MISTY_FOREST`, `OCEAN_BREEZE`, `CHERRY_BLOSSOM`, `GOLDEN_HORIZON`, `STARRY_NIGHT`, `CLOUD_VALLEY`, `KHMER_SERENITY` | `ALPINE_MEADOW` |
+| `lighting` | `AUTO`, `MORNING`, `DAY`, `SUNSET`, `NIGHT` | `AUTO` |
+| `accent` | `OCEAN_BLUE`, `PINE`, `IRIS` | `OCEAN_BLUE` |
+| `glassTransparency`, `sidebarTransparency` | 0 to 65 | 45, 40 |
+| `blur` | 0 to 40 | 28 |
+| `brightness` | 70 to 120 | 100 |
+| `saturation` | 50 to 130 | 100 |
+| `animationsEnabled`, `reducedTransparency` | `true`, `false` | `true`, `false` |
+| `animationIntensity` | `LOW`, `MEDIUM`, `HIGH` | `LOW` |
+
+`serenity` is saved as a whole: every field is required, and a value outside its range answers 400.
+Migration `V206` adds one empty column to `app_users`; nothing else in the database changes.

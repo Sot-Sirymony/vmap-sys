@@ -14,6 +14,7 @@ import com.visionmapping.entity.enums.UserRole;
 import com.visionmapping.entity.enums.UserStatus;
 import com.visionmapping.entity.enums.WorkStyleArchetype;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -334,6 +335,11 @@ public class AppUser extends BaseAuditableEntity {
     @Builder.Default
     @Column(name = "solid_surfaces", nullable = false)
     private boolean solidSurfaces = false;
+
+    /** BRD V146: the settings of the Serenity theme; null until the person saves them. */
+    @Convert(converter = SerenitySettingsConverter.class)
+    @Column(name = "serenity_settings", length = 600)
+    private SerenitySettings serenitySettings;
 
     // FR-49.2: a one-time, retakeable work-style self-assessment. All six
     // fields are nullable together — a user who never takes it has no

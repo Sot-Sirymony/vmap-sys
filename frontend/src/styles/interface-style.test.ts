@@ -1,10 +1,10 @@
-import { orbitNeutralCssVariables, orbitNeutralSelector, styleCssVariables, premiumBackdropStops, premiumButtonStops, premiumNeutralCssVariables, premiumNeutralSelector } from '../design/style-css';
+import { orbitNeutralCssVariables, orbitNeutralSelector, styleCssVariables, premiumBackdropStops, premiumButtonStops, premiumNeutralCssVariables, premiumNeutralSelector, serenityChipCssVariables, serenityChipSelector, serenityDialDefaults, serenityNeutralCssVariables, serenityNeutralSelector } from '../design/style-css';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createAppTheme, interfaceStyleFromStored, interfaceStyles } from '../theme';
 import { getContrastRatio } from '@mui/material/styles';
-import { INTERFACE_STYLES, orbitBrand, orbitCurrentPage, orbitNeutrals, styleTokens, premiumBrand, premiumCurrentPage, premiumNeutrals } from '../design/tokens';
+import { INTERFACE_STYLES, orbitBrand, orbitCurrentPage, orbitNeutrals, styleTokens, premiumBrand, premiumCurrentPage, premiumNeutrals, serenityNeutrals, serenityPalettes, serenityPriorityTones, serenityStatusTones } from '../design/tokens';
 
 /**
  * FR-48 as reworked by BRD 26 — the interface style in the MUI theme.
@@ -24,8 +24,8 @@ function overrides(theme: ReturnType<typeof createAppTheme>, component: string):
 }
 
 describe('interface style (FR-48, BRD 26)', () => {
-  it('exposes exactly the six styles the backend enum stores, Modern first', () => {
-    expect(interfaceStyles.map((style) => style.stored)).toEqual(['MODERN', 'CLASSIC', 'LIQUID_GLASS', 'TRACKER', 'ORBIT', 'LIQUID_GLASS_PREMIUM']);
+  it('exposes exactly the seven styles the backend enum stores, Modern first', () => {
+    expect(interfaceStyles.map((style) => style.stored)).toEqual(['MODERN', 'CLASSIC', 'LIQUID_GLASS', 'TRACKER', 'ORBIT', 'LIQUID_GLASS_PREMIUM', 'SERENITY']);
     expect(interfaceStyles.map((style) => style.id)).toEqual([...INTERFACE_STYLES]);
   });
 
@@ -225,5 +225,61 @@ describe('Liquid Glass — Premium (BRD 102.3, FR-102.3-08, -09, NFR-102.3-01)',
       }
       expect(getContrastRatio(premiumCurrentPage[mode].fg, premiumCurrentPage[mode].bg)).toBeGreaterThanOrEqual(4.5);
     }
+  });
+});
+
+describe('Serenity colours (BRD V146, FR-146-19, D-146-7, D-146-8)', () => {
+  const css = readFileSync(resolve(process.cwd(), 'src/styles/serenity.css'), 'utf8');
+  const block = (selector: string) => {
+    const start = css.indexOf(`${selector} {`);
+    expect(start, selector).toBeGreaterThanOrEqual(0);
+    const body = css.slice(css.indexOf('{', start) + 1, css.indexOf('}', start));
+    return Object.fromEntries([...body.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/gi)].map((match) => [match[1], match[2].trim()]));
+  };
+
+  it('carries the surfaces, chips and slider defaults in serenity.css exactly as the tokens define them', () => {
+    for (const mode of ['light', 'dark'] as const) {
+      expect(block(serenityNeutralSelector(mode)), mode).toEqual(serenityNeutralCssVariables(mode));
+    }
+    expect(block(serenityChipSelector)).toEqual(serenityChipCssVariables());
+    expect(block(':root')).toEqual(serenityDialDefaults);
+  });
+
+  it('keeps text and every accent at 4.5:1 and outlines at 3:1 on every solid surface', () => {
+    for (const mode of ['light', 'dark'] as const) {
+      const n = serenityNeutrals[mode];
+      for (const surface of [n.canvas, n.surface, n.surfaceRaised, n.surfaceSunken]) {
+        for (const text of [n.textPrimary, n.textSecondary, n.textTertiary]) {
+          expect(getContrastRatio(text, surface), `${mode} ${text} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+        }
+        expect(getContrastRatio(n.borderStrong, surface), `${mode} outline on ${surface}`).toBeGreaterThanOrEqual(3);
+      }
+      for (const [accent, palette] of Object.entries(serenityPalettes)) {
+        const brand = palette.brand[mode];
+        for (const surface of [n.canvas, n.surface, n.surfaceSunken, brand.tint]) {
+          expect(getContrastRatio(brand.main, surface), `${accent} ${mode} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+        }
+        for (const fill of [brand.main, brand.hover, brand.pressed]) {
+          expect(getContrastRatio(brand.contrastText, fill), `${accent} ${mode} label on ${fill}`).toBeGreaterThanOrEqual(4.5);
+        }
+        expect(getContrastRatio(brand.tintForeground, brand.tint), `${accent} ${mode} tint`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it('keeps every status and priority chip at 4.5:1', () => {
+    for (const [name, tone] of [...Object.entries(serenityStatusTones), ...Object.entries(serenityPriorityTones)]) {
+      expect(getContrastRatio(tone.fg, tone.bg), name).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('uses the chosen accent in the MUI theme, with Lora for large titles only', () => {
+    const pine = createAppTheme({ mode: 'light', style: 'serenity', serenityAccent: 'PINE', accent: 'purple', font: 'nunitoSans' });
+    expect(pine.palette.primary.main).toBe('#206350');
+    expect(createAppTheme({ mode: 'dark', style: 'serenity' }).palette.primary.main).toBe('#A8BEFF');
+    expect(pine.typography.h1.fontFamily).toContain('Lora Variable');
+    expect(pine.typography.h3.fontFamily).toMatch(/^"Inter Variable"/);
+    // A font the person picked stays.
+    expect(createAppTheme({ mode: 'light', style: 'serenity', font: 'merriweather' }).typography.h1.fontFamily).toContain('Merriweather');
   });
 });

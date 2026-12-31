@@ -37,6 +37,7 @@
  * progress; dark mode reverses the lightness where needed. Every pair of work
  * statuses (the six that share one chart) clears ΔE 10 under both simulations.
  */
+import type { SerenityAccent } from '../types/serenity';
 
 export type Mode = 'light' | 'dark';
 
@@ -300,10 +301,12 @@ export function cssVariables(mode: Mode): Record<string, string> {
  *            banner on Today. Opt-in only
  *   premium  BRD 102.3 "Liquid Glass — Premium": translucent cards over a soft
  *            gradient, a floating sidebar and Sapphire Blue. Opt-in only
+ *   serenity BRD V146: frosted panels over a drawn landscape, with settings of
+ *            its own (`types/serenity.ts`) and three accents. Opt-in only
  */
-export type InterfaceStyle = 'modern' | 'classic' | 'glass' | 'tracker' | 'orbit' | 'premium';
+export type InterfaceStyle = 'modern' | 'classic' | 'glass' | 'tracker' | 'orbit' | 'premium' | 'serenity';
 
-export const INTERFACE_STYLES: readonly InterfaceStyle[] = ['modern', 'classic', 'glass', 'tracker', 'orbit', 'premium'];
+export const INTERFACE_STYLES: readonly InterfaceStyle[] = ['modern', 'classic', 'glass', 'tracker', 'orbit', 'premium', 'serenity'];
 
 /**
  * BRD 41 §3.10 — Tracker's font stacks. Inter is self-hosted already
@@ -327,8 +330,8 @@ export type StyleTokens = {
   radiusMenu: number;
   /** Navigation selection shape. `rect` adds a 3px accent bar (Classic); `soft` takes the control radius (Orbit). */
   navShape: 'pill' | 'rect' | 'soft';
-  /** BRD 102.2: Today's head. `banner` adds the wave banner and shows the reminders open, side by side. */
-  todayHead: 'plain' | 'banner';
+  /** BRD 102.2: Today's head. `banner` adds the wave banner and shows the reminders open, side by side; `scene` greets over Serenity's landscape (V146). */
+  todayHead: 'plain' | 'banner' | 'scene';
   /** Header anatomy (D-26-9). */
   header: 'greeting' | 'breadcrumbs';
   shadowRest: string;
@@ -417,7 +420,7 @@ export type StyleTokens = {
   /** Secondary (neutral) buttons: outlined, or a subtle grey fill with no border (Tracker §4.5). */
   neutralButton: 'outline' | 'subtle';
   /** Which neutral set the MUI palette uses: the base neutrals, Tracker's (§3.2) or Orbit's (BRD 102.2). */
-  neutralSet: 'base' | 'tracker' | 'orbit' | 'premium';
+  neutralSet: 'base' | 'tracker' | 'orbit' | 'premium' | 'serenity';
   /** Body text (MUI body1): size in rem and unitless line height (§3.10: Tracker 14px / 20px). */
   bodySize: string;
   bodyLineHeight: number;
@@ -675,6 +678,47 @@ const premiumLight: StyleTokens = {
 };
 
 /**
+ * BRD V146 — Serenity. Opacity, blur and corners are section 7.1 of its
+ * specification. The `--sr-*` variables carry the person's sliders and the
+ * correction that keeps text readable (`utils/serenitySurfaces.ts`); the values
+ * in serenity.css stand until those are set. Its colours are
+ * `serenityNeutrals` and `serenityPalettes`.
+ */
+const serenityLight: StyleTokens = {
+  ...modernLight,
+  radiusControl: 12,
+  radiusCard: 22,
+  radiusDialog: 26,
+  radiusMenu: 14,
+  todayHead: 'scene',
+  header: 'breadcrumbs',
+  shadowRest: '0 8px 28px rgba(38, 58, 102, 0.10)',
+  shadowHover: '0 14px 36px rgba(38, 58, 102, 0.16)',
+  shadowOverlay: '0 28px 64px -12px rgba(23, 33, 58, 0.30)',
+  cardBg: 'color-mix(in srgb, var(--surface) var(--sr-card), transparent)',
+  cardBorder: '1px solid rgba(255, 255, 255, 0.62)',
+  floatingBg: 'color-mix(in srgb, var(--surface) var(--sr-floating), transparent)',
+  floatingBgCanvas: 'color-mix(in srgb, var(--surface) var(--sr-panel), transparent)',
+  blur: 'blur(calc(28px * var(--sr-blur))) saturate(1.2)',
+  floatingBorder: '1px solid rgba(255, 255, 255, 0.62)',
+  highlight: 'inset 0 1px 1px rgba(255, 255, 255, 0.55)',
+  sidebarBg: 'color-mix(in srgb, var(--surface) var(--sr-sidebar), transparent)',
+  headerRestBg: 'color-mix(in srgb, var(--surface) var(--sr-nav), transparent)',
+  heatRadius: 5,
+  floatingTextTertiary: 'var(--muted-foreground)',
+  motionSlow: 300,
+  chartBarRadius: 6,
+  chartTooltipBg: 'color-mix(in srgb, var(--surface) 95%, transparent)',
+  chartTooltipBlur: 'blur(calc(16px * var(--sr-blur))) saturate(1.2)',
+  chartTooltipRadius: 10,
+  tableHeadBg: 'var(--surface-sunken)',
+  floatingAlpha: 0.85,
+  floatingCanvasAlpha: 0.65,
+  scrimAlpha: 0.3,
+  neutralSet: 'serenity',
+};
+
+/**
  * `styleTokens[style][mode]` (BRD 26 §3). global.css carries the same values as
  * `--style-*` variables; `style-tokens.test.ts` keeps the two equal.
  */
@@ -751,6 +795,18 @@ export const styleTokens: Record<InterfaceStyle, Record<Mode, StyleTokens>> = {
       floatingBorder: '1px solid rgba(255, 255, 255, 0.12)',
       highlight: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
       hoverBorder: 'var(--border-strong)',
+    },
+  },
+  serenity: {
+    light: serenityLight,
+    dark: {
+      ...serenityLight,
+      shadowRest: '0 8px 28px rgba(0, 0, 0, 0.35)',
+      shadowHover: '0 14px 36px rgba(0, 0, 0, 0.45)',
+      shadowOverlay: '0 28px 64px -12px rgba(0, 0, 0, 0.70)',
+      cardBorder: '1px solid rgba(255, 255, 255, 0.14)',
+      floatingBorder: '1px solid rgba(255, 255, 255, 0.14)',
+      highlight: 'inset 0 1px 0 rgba(255, 255, 255, 0.10)',
     },
   },
 };
@@ -868,6 +924,68 @@ export const premiumCurrentPage: Record<Mode, { bg: string; fg: string; icon: st
   dark: { bg: '#2A4C9B', fg: '#FFFFFF', icon: '#FFFFFF' },
 };
 
+/* ------------------------------------------------------------------------- */
+/* BRD V146 — Serenity: neutrals and three accents                            */
+/* ------------------------------------------------------------------------- */
+
+/** Sections 6.1 and 6.2 of the specification; the lines between its colours are drawn from the same blue. */
+export const serenityNeutrals: Record<Mode, NeutralTokens & { hovered: string }> = {
+  light: neutralsOf(['#EAF1FA', '#FFFFFF', '#FFFFFF', '#F3F7FC', '#E6EEF8', '#CBD7E8', '#DAE3F0', '#5F6F8A', '#17213A', '#475569', '#475569']),
+  dark: neutralsOf(['#10182B', '#1D2942', '#233150', '#172238', '#2A3958', '#34446A', '#2C3B5C', '#8494BA', '#F5F7FF', '#B8C6DD', '#B8C6DD']),
+};
+
+type OwnBrand = Record<Mode, { main: string; hover: string; pressed: string; contrastText: string; tint: string; tintForeground: string }>;
+type OwnPalette = {
+  neutrals: Record<Mode, NeutralTokens & { hovered: string }>;
+  brand: OwnBrand;
+  currentPage: Record<Mode, { bg: string; fg: string; icon: string }>;
+};
+
+/** In the order of `OwnBrand`. */
+function brandOf([main, hover, pressed, contrastText, tint, tintForeground]: [string, string, string, string, string, string]) {
+  return { main, hover, pressed, contrastText, tint, tintForeground };
+}
+
+function serenityPalette(light: ReturnType<typeof brandOf>, dark: ReturnType<typeof brandOf>): OwnPalette {
+  const current = (brand: ReturnType<typeof brandOf>) => ({ bg: brand.tint, fg: brand.tintForeground, icon: brand.tintForeground });
+  return { neutrals: serenityNeutrals, brand: { light, dark }, currentPage: { light: current(light), dark: current(dark) } };
+}
+
+/** D-146-7: the three accents. The label on a filled button is white in Light and dark in Dark (FR-146-19). */
+export const serenityPalettes: Record<SerenityAccent, OwnPalette> = {
+  OCEAN_BLUE: serenityPalette(
+    brandOf(['#4263B5', '#34519A', '#2A437F', '#ffffff', '#DFE8FA', '#2A437F']),
+    brandOf(['#A8BEFF', '#C4D3FF', '#8AA5F0', '#10182B', '#2B3E6C', '#D6E0FF']),
+  ),
+  PINE: serenityPalette(
+    brandOf(['#206350', '#184F40', '#123D32', '#ffffff', '#DAEFE6', '#123D32']),
+    brandOf(['#8FD9BE', '#B3EAD6', '#6FC4A6', '#0E231C', '#214A3E', '#C6F1E1']),
+  ),
+  IRIS: serenityPalette(
+    brandOf(['#634794', '#50387A', '#3F2C61', '#ffffff', '#EAE2F9', '#3F2C61']),
+    brandOf(['#C9B4F5', '#DDCFFB', '#AF95E6', '#1D1433', '#3D2F61', '#E6DBFC']),
+  ),
+};
+
+/** D-146-8: the specification's status and priority chips, in Light only; Dark keeps the app's. */
+export const serenityStatusTones: Record<StatusFamily, { bg: string; fg: string }> = {
+  idle: { bg: '#EDF1F7', fg: '#475569' },
+  open: { bg: '#EDF1F7', fg: '#475569' },
+  moving: { bg: '#DCEAFF', fg: '#2455A5' },
+  waiting: { bg: '#FFF0CF', fg: '#83500B' },
+  blocked: { bg: '#FFE3E6', fg: '#A6213D' },
+  declined: { bg: '#FFE1E1', fg: '#B42338' },
+  done: { bg: '#D8F5E7', fg: '#086448' },
+  held: { bg: '#EDE5FF', fg: '#6840A8' },
+};
+
+export const serenityPriorityTones: Record<PriorityLevel, { bg: string; fg: string }> = {
+  low: { bg: '#EDF1F7', fg: '#506078' },
+  medium: { bg: '#EEE8FF', fg: '#6341AE' },
+  high: { bg: '#FFE8D5', fg: '#A6430B' },
+  critical: { bg: '#FFE0E5', fg: '#B01839' },
+};
+
 /** Surface, text and line variables of a theme that brings its own neutrals. */
 export function ownNeutralCssVariables(n: NeutralTokens & { hovered: string }): Record<string, string> {
   return {
@@ -903,14 +1021,16 @@ export function ownNeutralCssVariables(n: NeutralTokens & { hovered: string }): 
 }
 
 /** The styles that bring their own colours, by neutral set; the others use the accent and tone. */
-export const ownPalettes: Partial<Record<StyleTokens['neutralSet'], {
-  neutrals: Record<Mode, NeutralTokens & { hovered: string }>;
-  brand: typeof orbitBrand | typeof premiumBrand;
-  currentPage: Record<Mode, { bg: string; fg: string; icon: string }>;
-}>> = {
+export const ownPalettes: Partial<Record<StyleTokens['neutralSet'], OwnPalette>> = {
   orbit: { neutrals: orbitNeutrals, brand: orbitBrand, currentPage: orbitCurrentPage },
   premium: { neutrals: premiumNeutrals, brand: premiumBrand, currentPage: premiumCurrentPage },
+  serenity: serenityPalettes.OCEAN_BLUE,
 };
+
+/** The palette a style brings itself, with the chosen accent when the style is Serenity. */
+export function ownPaletteOf(neutralSet: StyleTokens['neutralSet'], accent?: SerenityAccent): OwnPalette | undefined {
+  return neutralSet === 'serenity' && accent ? serenityPalettes[accent] : ownPalettes[neutralSet];
+}
 
 /** The six lozenge colours (§4.1, §3.9). */
 export type LozengeColor = 'grey' | 'blue' | 'green' | 'yellow' | 'red' | 'purple';

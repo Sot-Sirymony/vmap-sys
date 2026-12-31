@@ -1,19 +1,25 @@
-import { styleCssVariables, orbitNeutralCssVariables, trackerNeutralCssVariables, premiumSolid, premiumNeutralCssVariables } from '../../design/style-css';
+import { serenityChipCssVariables, serenityDialDefaults, serenityNeutralCssVariables, styleCssVariables, orbitNeutralCssVariables, trackerNeutralCssVariables, premiumSolid, premiumNeutralCssVariables } from '../../design/style-css';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { Check } from 'lucide-react';
 import { useRef, type KeyboardEvent } from 'react';
-import { glassFallback, styleTokens, premiumBrand, premiumCurrentPage, orbitBrand, orbitCurrentPage, type InterfaceStyle, type Mode } from '../../design/tokens';
+import { glassFallback, styleTokens, premiumBrand, premiumCurrentPage, serenityPalettes, orbitBrand, orbitCurrentPage, type InterfaceStyle, type Mode } from '../../design/tokens';
 import { surface } from '../../design/surface';
 import { useInterfaceStyle, type GlassFallbackReason } from '../../hooks/useInterfaceStyle';
 import { useThemeSettings } from '../../context/ThemeModeContext';
-import { interfaceStyles } from '../../theme';
+import { interfaceStyles as allStyles } from '../../theme';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
+
+const interfaceStyles = allStyles.filter((option) => !option.hidden);
+/** The styles with translucent panels, which can turn solid. */
+const GLASS_STYLES: readonly InterfaceStyle[] = ['glass', 'premium', 'serenity'];
 
 /** The note shown under Liquid Glass when it is showing solid panels (§7, ISC-03). */
 export function glassFallbackMessage(reason: GlassFallbackReason): string {
   switch (reason) {
+    case 'chosen':
+      return tr('Reduced transparency is on, so panels stay solid.');
     case 'highContrast':
       return tr('High contrast is on, so panels stay solid.');
     case 'unsupported':
@@ -32,7 +38,7 @@ function tokenScope(style: InterfaceStyle, mode: Mode, fallback: boolean, ownNeu
   const t = styleTokens[style][mode];
   return {
     ...styleCssVariables(style, mode),
-    ...(t.blur !== 'none' && fallback ? (style === 'premium' ? premiumSolid : glassFallback) : {}),
+    ...(t.blur !== 'none' && fallback ? (style === 'glass' ? glassFallback : premiumSolid) : {}),
     // BRD 41: Tracker's own neutrals, when they would apply on the page too
     // (Neutral tone, no High contrast).
     ...(t.neutralSet === 'tracker' && ownNeutrals ? trackerNeutralCssVariables(mode) : {}),
@@ -42,6 +48,13 @@ function tokenScope(style: InterfaceStyle, mode: Mode, fallback: boolean, ownNeu
       : {}),
     ...(t.neutralSet === 'premium'
       ? { ...premiumNeutralCssVariables(mode), '--primary': premiumBrand[mode].main, '--accent': premiumCurrentPage[mode].bg }
+      : {}),
+    // BRD V146
+    ...(t.neutralSet === 'serenity'
+      ? {
+        ...serenityDialDefaults, ...serenityNeutralCssVariables(mode), ...(mode === 'light' ? serenityChipCssVariables() : {}),
+        '--primary': serenityPalettes.OCEAN_BLUE.brand[mode].main, '--accent': serenityPalettes.OCEAN_BLUE.currentPage[mode].bg,
+      }
       : {}),
   };
 }
@@ -203,7 +216,7 @@ export function InterfaceStylePicker() {
               ...(selected ? { borderColor: 'primary.main', boxShadow: '0 0 0 1px var(--primary)' } : {}),
             }}
           >
-            <StyleThumbnail style={option.id} mode={resolvedMode} fallback={(option.id === 'glass' || option.id === 'premium') && fallbackReason !== null} ownNeutrals={ownNeutrals} />
+            <StyleThumbnail style={option.id} mode={resolvedMode} fallback={GLASS_STYLES.includes(option.id) && fallbackReason !== null} ownNeutrals={ownNeutrals} />
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>{option.label}</Typography>
               {selected && <Check size={ICON_SIZE.inline} style={{ marginLeft: 'auto', flexShrink: 0 }} />}
@@ -221,7 +234,7 @@ export function InterfaceStylePicker() {
                 {tr('Looks best with Inter or System default.')}
               </Typography>
             )}
-            {option.id === current && (option.id === 'glass' || option.id === 'premium') && fallbackReason !== null && (
+            {option.id === current && GLASS_STYLES.includes(option.id) && fallbackReason !== null && (
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }} data-testid="glass-fallback-note">
                 {glassFallbackMessage(fallbackReason)}
               </Typography>

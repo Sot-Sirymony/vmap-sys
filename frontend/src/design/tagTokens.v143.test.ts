@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { INTERFACE_STYLES, neutrals, orbitNeutrals, premiumNeutrals, tagTokens, trackerNeutrals, type Mode, type TagTone } from './tokens';
+import { INTERFACE_STYLES, neutrals, orbitNeutrals, premiumNeutrals, serenityNeutrals, tagTokens, trackerNeutrals, type Mode, type TagTone } from './tokens';
 
 /** V143 (NFR-143-02): the colours of the filter buttons above a list are the same in both places, and easy to read. */
 const css = readFileSync(resolve(process.cwd(), 'src/components/common/SummaryStrip.css'), 'utf8');
@@ -39,8 +39,8 @@ describe('the colours of the filter buttons above a list (V143)', () => {
     expect(contrast(fg, tint)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(tagTokens[mode].ink, fg)).toBeGreaterThanOrEqual(4.5);
     const plain: Mode = mode.startsWith('light') ? 'light' : 'dark';
-    expect(INTERFACE_STYLES).toHaveLength(6);
-    for (const neutral of [neutrals, trackerNeutrals, orbitNeutrals, premiumNeutrals]) {
+    expect(INTERFACE_STYLES).toHaveLength(7);
+    for (const neutral of [neutrals, trackerNeutrals, orbitNeutrals, premiumNeutrals, serenityNeutrals]) {
       // The icon on the button, and the ring on the page.
       expect(contrast(fg, neutral[plain].surface)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(fg, neutral[plain].canvas)).toBeGreaterThanOrEqual(3);

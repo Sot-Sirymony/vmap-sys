@@ -96,7 +96,7 @@ class AppearancePreferenceServiceTest {
 
         AppearancePreferencesRequest build() {
             return new AppearancePreferencesRequest(
-                    preset, mode, accent, density, fontSize, fontFamily, tone, style, highContrast, reduceMotion, solidSurfaces);
+                    preset, mode, accent, density, fontSize, fontFamily, tone, style, highContrast, reduceMotion, solidSurfaces, null);
         }
     }
 

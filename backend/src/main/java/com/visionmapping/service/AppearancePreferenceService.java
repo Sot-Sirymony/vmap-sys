@@ -92,6 +92,9 @@ public class AppearancePreferenceService {
         if (request.solidSurfaces() != null) {
             user.setSolidSurfaces(request.solidSurfaces());
         }
+        if (request.serenity() != null) {
+            user.setSerenitySettings(request.serenity());
+        }
 
         return toResponse(appUserRepository.save(user));
     }
@@ -117,7 +120,8 @@ public class AppearancePreferenceService {
                 user.getInterfaceStyleSource() == null ? InterfaceStyleSource.DEFAULT : user.getInterfaceStyleSource(),
                 user.isHighContrast(),
                 user.isReduceMotion(),
-                user.isSolidSurfaces()
+                user.isSolidSurfaces(),
+                user.getSerenitySettings()
         );
     }
 }

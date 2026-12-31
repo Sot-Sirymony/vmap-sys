@@ -1,0 +1,234 @@
+/* BRD V146 — Serenity. A file of its own, loaded only when the style is on, so the
+ * sign-in page does not carry it (V100, NFR-100-01).
+ * The blocks down to "the look" are GENERATED FROM src/design/tokens.ts (`styleCssVariables`,
+ * `serenityNeutralCssVariables`, `serenityChipCssVariables`, `premiumSolid`);
+ * style-tokens.test.ts and interface-style.test.ts keep them equal. */
+
+/* D-146-9: titles in Khmer. Fetched only when Khmer text is on screen. */
+@font-face {
+  font-family: 'Noto Serif Khmer Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../../node_modules/@fontsource-variable/noto-serif-khmer/files/noto-serif-khmer-khmer-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC;
+}
+
+/* The person's sliders, at their defaults; set again on <html> from the settings. */
+:root {
+  --sr-sidebar: 60%;
+  --sr-nav: 55%;
+  --sr-card: 65%;
+  --sr-task: 78%;
+  --sr-panel: 65%;
+  --sr-input: 75%;
+  --sr-floating: 85%;
+  --sr-blur: 1;
+}
+
+:root[data-style="serenity"] {
+  --style-radius-control: 12px;
+  --style-radius-button-lines: var(--radius-button);
+  --style-radius-card: 22px;
+  --style-radius-chip: 999px;
+  --style-radius-dialog: 26px;
+  --style-radius-menu: 14px;
+  --style-radius-nav: 999px;
+  --style-nav-bar: 0px;
+  --style-shadow-rest: 0 8px 28px rgba(38, 58, 102, 0.10);
+  --style-shadow-hover: 0 14px 36px rgba(38, 58, 102, 0.16);
+  --style-shadow-overlay: 0 28px 64px -12px rgba(23, 33, 58, 0.30);
+  --style-hover-border: var(--border-strong);
+  --style-card-bg: color-mix(in srgb, var(--surface) var(--sr-card), transparent);
+  --style-card-border: 1px solid rgba(255, 255, 255, 0.62);
+  --style-floating-bg: color-mix(in srgb, var(--surface) var(--sr-floating), transparent);
+  --style-floating-bg-canvas: color-mix(in srgb, var(--surface) var(--sr-panel), transparent);
+  --style-blur: blur(calc(28px * var(--sr-blur))) saturate(1.2);
+  --style-floating-border: 1px solid rgba(255, 255, 255, 0.62);
+  --style-highlight: inset 0 1px 1px rgba(255, 255, 255, 0.55);
+  --style-inset-bg: var(--surface-sunken);
+  --style-sidebar-bg: color-mix(in srgb, var(--surface) var(--sr-sidebar), transparent);
+  --style-header-rest-bg: color-mix(in srgb, var(--surface) var(--sr-nav), transparent);
+  --style-heat-radius: 5px;
+  --style-floating-text-tertiary: var(--muted-foreground);
+  --style-card-pad: 20px;
+  --style-card-pad-phone: 16px;
+  --style-gap-lg: 24px;
+  --style-gap-md: 16px;
+  --style-gap-sm: 12px;
+  --style-zone-gap: 32px;
+  --style-motion-fast: 150ms;
+  --style-motion-base: 200ms;
+  --style-motion-slow: 300ms;
+  --style-ease: cubic-bezier(0.2, 0, 0, 1);
+  --style-press-scale: 0.98;
+  --style-chart-grid-dash: 2 4;
+  --style-chart-bar-radius: 6px;
+  --style-chart-tooltip-bg: color-mix(in srgb, var(--surface) 95%, transparent);
+  --style-chart-tooltip-blur: blur(calc(16px * var(--sr-blur))) saturate(1.2);
+  --style-chart-tooltip-radius: 10px;
+  --style-selected-bg: var(--accent);
+  --style-selected-fg: var(--accent-foreground);
+  --style-hover-bg: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --style-pressed-bg: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --style-focus-ring-offset: 2px;
+  --style-column-shadow: var(--style-shadow-hover);
+  --style-code-font: inherit;
+  --style-code-numeric: normal;
+  --style-font-smoothing: auto;
+  --style-font-smoothing-moz: auto;
+  --style-metric-size: 2.5rem;
+  --style-table-head-bg: var(--surface-sunken);
+  --style-heading-tracking: -0.018em;
+  --style-scrim: rgba(0, 0, 0, 0.30);
+}
+
+/* Dark keeps the block above and changes only these. */
+:root[data-theme="dark"][data-style="serenity"] {
+  --style-shadow-rest: 0 8px 28px rgba(0, 0, 0, 0.35);
+  --style-shadow-hover: 0 14px 36px rgba(0, 0, 0, 0.45);
+  --style-shadow-overlay: 0 28px 64px -12px rgba(0, 0, 0, 0.70);
+  --style-card-border: 1px solid rgba(255, 255, 255, 0.14);
+  --style-floating-border: 1px solid rgba(255, 255, 255, 0.14);
+  --style-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+:root[data-style="serenity"]:not([data-contrast]) {
+  --background: #EAF1FA;
+  --page: #EAF1FA;
+  --card: #FFFFFF;
+  --popover: #FFFFFF;
+  --foreground: #17213A;
+  --card-foreground: #17213A;
+  --popover-foreground: #17213A;
+  --secondary: #E6EEF8;
+  --secondary-foreground: #17213A;
+  --muted: #E6EEF8;
+  --muted-foreground: #475569;
+  --border: #CBD7E8;
+  --input: #CBD7E8;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #17213A;
+  --sidebar-border: #CBD7E8;
+  --sidebar-muted: #475569;
+  --sidebar-hover: #E6EEF8;
+  --background-subtle: #F3F7FC;
+  --border-soft: #DAE3F0;
+  --text-label: #475569;
+  --text-soft: #475569;
+  --text-faint: #475569;
+  --surface-raised: #FFFFFF;
+  --surface-sunken: #F3F7FC;
+  --divider: #DAE3F0;
+  --border-strong: #5F6F8A;
+  --text-tertiary: #475569;
+}
+
+:root[data-theme="dark"][data-style="serenity"]:not([data-contrast]) {
+  --background: #10182B;
+  --page: #10182B;
+  --card: #1D2942;
+  --popover: #233150;
+  --foreground: #F5F7FF;
+  --card-foreground: #F5F7FF;
+  --popover-foreground: #F5F7FF;
+  --secondary: #2A3958;
+  --secondary-foreground: #F5F7FF;
+  --muted: #2A3958;
+  --muted-foreground: #B8C6DD;
+  --border: #34446A;
+  --input: #34446A;
+  --sidebar: #1D2942;
+  --sidebar-foreground: #F5F7FF;
+  --sidebar-border: #34446A;
+  --sidebar-muted: #B8C6DD;
+  --sidebar-hover: #2A3958;
+  --background-subtle: #172238;
+  --border-soft: #2C3B5C;
+  --text-label: #B8C6DD;
+  --text-soft: #B8C6DD;
+  --text-faint: #B8C6DD;
+  --surface-raised: #233150;
+  --surface-sunken: #172238;
+  --divider: #2C3B5C;
+  --border-strong: #8494BA;
+  --text-tertiary: #B8C6DD;
+}
+
+/* D-146-8: Light has the specification's chips; Dark keeps the app's. */
+:root[data-style="serenity"]:not([data-theme="dark"]):not([data-contrast]) {
+  --st-idle-bg: #EDF1F7;
+  --st-idle-fg: #475569;
+  --st-open-bg: #EDF1F7;
+  --st-open-fg: #475569;
+  --st-moving-bg: #DCEAFF;
+  --st-moving-fg: #2455A5;
+  --st-waiting-bg: #FFF0CF;
+  --st-waiting-fg: #83500B;
+  --st-blocked-bg: #FFE3E6;
+  --st-blocked-fg: #A6213D;
+  --st-declined-bg: #FFE1E1;
+  --st-declined-fg: #B42338;
+  --st-done-bg: #D8F5E7;
+  --st-done-fg: #086448;
+  --st-held-bg: #EDE5FF;
+  --st-held-fg: #6840A8;
+  --pr-low-bg: #EDF1F7;
+  --pr-low-fg: #506078;
+  --pr-medium-bg: #EEE8FF;
+  --pr-medium-fg: #6341AE;
+  --pr-high-bg: #FFE8D5;
+  --pr-high-fg: #A6430B;
+  --pr-critical-bg: #FFE0E5;
+  --pr-critical-fg: #B01839;
+}
+
+/* FR-146-18: solid when it is chosen, with High contrast, when the device asks, and when nothing can be blurred. */
+:root[data-style="serenity"]:is([data-transparency="solid"], [data-contrast="high"]),
+:root[data-theme="dark"][data-style="serenity"]:is([data-transparency="solid"], [data-contrast="high"]) {
+  --style-floating-bg: var(--surface-raised);
+  --style-floating-bg-canvas: var(--surface-raised);
+  --style-blur: none;
+  --style-floating-border: 1px solid var(--border);
+  --style-highlight: 0 0 0 0 transparent;
+  --style-sidebar-bg: var(--surface-raised);
+  --style-chart-tooltip-bg: var(--surface-raised);
+  --style-chart-tooltip-blur: none;
+  --style-card-bg: var(--surface);
+  --style-card-border: 1px solid var(--border);
+  --style-header-rest-bg: var(--surface-raised);
+}
+
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  :root[data-style="serenity"],
+  :root[data-theme="dark"][data-style="serenity"] {
+    --style-floating-bg: var(--surface-raised);
+    --style-floating-bg-canvas: var(--surface-raised);
+    --style-blur: none;
+    --style-floating-border: 1px solid var(--border);
+    --style-highlight: 0 0 0 0 transparent;
+    --style-sidebar-bg: var(--surface-raised);
+    --style-chart-tooltip-bg: var(--surface-raised);
+    --style-chart-tooltip-blur: none;
+    --style-card-bg: var(--surface);
+    --style-card-border: 1px solid var(--border);
+    --style-header-rest-bg: var(--surface-raised);
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-style="serenity"],
+  :root[data-theme="dark"][data-style="serenity"] {
+    --style-floating-bg: var(--surface-raised);
+    --style-floating-bg-canvas: var(--surface-raised);
+    --style-blur: none;
+    --style-floating-border: 1px solid var(--border);
+    --style-highlight: 0 0 0 0 transparent;
+    --style-sidebar-bg: var(--surface-raised);
+    --style-chart-tooltip-bg: var(--surface-raised);
+    --style-chart-tooltip-blur: none;
+    --style-card-bg: var(--surface);
+    --style-card-border: 1px solid var(--border);
+    --style-header-rest-bg: var(--surface-raised);
+  }
+}

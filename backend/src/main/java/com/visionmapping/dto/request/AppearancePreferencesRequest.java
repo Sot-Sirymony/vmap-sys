@@ -1,5 +1,6 @@
 package com.visionmapping.dto.request;
 
+import com.visionmapping.entity.SerenitySettings;
 import com.visionmapping.entity.enums.AccentColor;
 import com.visionmapping.entity.enums.BackgroundTone;
 import com.visionmapping.entity.enums.FontFamily;
@@ -8,6 +9,7 @@ import com.visionmapping.entity.enums.InterfaceStyle;
 import com.visionmapping.entity.enums.ThemeMode;
 import com.visionmapping.entity.enums.ThemePreset;
 import com.visionmapping.entity.enums.UiDensity;
+import jakarta.validation.Valid;
 
 /**
  * FR-39.6: the appearance choices a user saves to their account.
@@ -34,6 +36,8 @@ public record AppearancePreferencesRequest(
         Boolean highContrast,
         Boolean reduceMotion,
         /* BRD 102.3: true shows Liquid Glass — Premium solid. */
-        Boolean solidSurfaces
+        Boolean solidSurfaces,
+        /* BRD V146: the settings of the Serenity theme; left out, the stored ones stay. */
+        @Valid SerenitySettings serenity
 ) {
 }
