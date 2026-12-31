@@ -22,7 +22,7 @@ import { AppearancePreview } from '../components/settings/AppearancePreview';
 import { ProgressBar } from '../components/common/ProgressBar';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { PriorityBadge } from '../components/common/PriorityBadge';
-import { accentOptions, backgroundTones, fontFamilies, interfaceStyles, themePresets as allPresets, isThemeStyle, type AccentId, type ThemePresetDefinition } from '../theme';
+import { accentOptions, backgroundTones, fontFamilies, interfaceStyles, themePresets, isThemeStyle, type AccentId, type ThemePresetDefinition } from '../theme';
 import { orbitBrand, premiumBrand, serenityPalettes } from '../design/tokens';
 import { SerenitySaveBar } from '../components/serenity/SerenitySaveBar';
 import { SerenitySettingsPanel } from '../components/serenity/SerenitySettingsPanel';
@@ -77,7 +77,6 @@ function tintedSwatch(accentMain: string, mode: 'light' | 'dark'): [string, stri
   ];
 }
 
-const themePresets = allPresets.filter((preset) => !preset.hidden);
 /** The dot on the card of a theme that brings its own colours. */
 const THEME_DOT = { orbit: orbitBrand.light.main, premium: premiumBrand.light.main, serenity: serenityPalettes.OCEAN_BLUE.brand.light.main } as const;
 

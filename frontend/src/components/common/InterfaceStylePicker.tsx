@@ -7,11 +7,10 @@ import { glassFallback, styleTokens, premiumBrand, premiumCurrentPage, serenityP
 import { surface } from '../../design/surface';
 import { useInterfaceStyle, type GlassFallbackReason } from '../../hooks/useInterfaceStyle';
 import { useThemeSettings } from '../../context/ThemeModeContext';
-import { interfaceStyles as allStyles } from '../../theme';
+import { interfaceStyles } from '../../theme';
 import { tr } from '../../i18n/translate';
 import { ICON_SIZE } from '../../design/sizes';
 
-const interfaceStyles = allStyles.filter((option) => !option.hidden);
 /** The styles with translucent panels, which can turn solid. */
 const GLASS_STYLES: readonly InterfaceStyle[] = ['glass', 'premium', 'serenity'];
 

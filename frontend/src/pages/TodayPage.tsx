@@ -70,6 +70,8 @@ import { changeBetween, readRecord } from '../utils/statusChange';
 import { useFollowUps } from '../hooks/useFollowUps';
 import { usePersonZone } from '../hooks/usePersonZone';
 import { useInterfaceStyle } from '../hooks/useInterfaceStyle';
+import { useMinute } from '../hooks/useMinute';
+import { formatTime } from '../i18n/formatDate';
 import { tr } from '../i18n/translate';
 import { useI18n } from '../i18n/I18nContext';
 import type { DailyPlanItem, MarkBlockedResult, Obstacle, ObstacleType, TaskItem, TodayBlock, TodayPreferences, VisionStep } from '../types/vision';
@@ -79,6 +81,7 @@ import { guidePath } from '../utils/planChain';
 import { PageSection } from './PageSection';
 import { ICON_SIZE } from '../design/sizes';
 import { scrollToPart } from '../utils/scroll';
+import { serenityGreeting } from '../utils/serenityGreeting';
 
 /** FR-52-08: what can be missing when I'm blocked. */
 const BLOCKED_KINDS: ObstacleType[] = ['KNOWLEDGE', 'SKILL', 'TIME', 'MONEY', 'DECISION', 'PARTNER', 'MOTIVATION'];
@@ -127,7 +130,11 @@ export function TodayPage() {
   const [dailyLogShown, setDailyLogShown] = useState(false);
   const [remindersOpen, setRemindersOpen] = useState(false);
   // BRD 131 (D-131-2): the Modern and Orbit styles head Today with a navy banner.
-  const banner = useInterfaceStyle().todayHead === 'banner';
+  const { todayHead } = useInterfaceStyle();
+  const banner = todayHead === 'banner';
+  // BRD V146 (FR-146-23): Serenity heads Today with a greeting on the open landscape.
+  const onScene = todayHead === 'scene';
+  const minute = useMinute(onScene);
   const [unreadComments, setUnreadComments] = useState(0);
   const [slipping, setSlipping] = useState(0);
   const [aiOn, setAiOn] = useState(false);
@@ -508,7 +515,8 @@ export function TodayPage() {
   return (
     <TodayLook>
     <PageSection title={t('Today')} subtitle={subtitle} head={
-      <TodayHero banner={banner} title={t('Today')} date={subtitle} actions={customise}
+      <TodayHero banner={banner}
+        scene={onScene ? { greeting: serenityGreeting(user?.fullName, minute.getHours()), time: formatTime(minute) } : undefined} title={t('Today')} date={subtitle} actions={customise}
         counts={plan && !isNew && first.plan.state !== 'loading' ? counts : null}
         filter={filter} onFilter={pick}
         onTomorrow={() => setPanel({ day: addDaysIso(date, 1) })}

@@ -518,8 +518,6 @@ export type ThemePresetDefinition = {
   accent?: AccentId;
   /** BRD 102.2: a preset that is also an interface style. */
   style?: 'orbit' | 'premium' | 'serenity';
-  /** BRD V146 (section 11): kept off the page until every page of the app is ready for it. */
-  hidden?: true;
 };
 
 export const themePresets: ThemePresetDefinition[] = [
@@ -540,7 +538,7 @@ export const themePresets: ThemePresetDefinition[] = [
   // BRD 102.3 (D-102.3-1): a second theme with a style of its own.
   { id: 'glassPremium', stored: 'LIQUID_GLASS_PREMIUM', label: 'Liquid Glass — Premium', description: tr('Light, fluid and translucent'), mode: 'light', style: 'premium' },
   // BRD V146 (D-146-1): the mode is one of its settings, so it starts with the device's (D-146-3) and matches in any.
-  { id: 'serenity', stored: 'SERENITY', label: 'Serenity', description: tr('Peaceful landscapes, soft pastel colors and frosted glass for a calm, inspiring workspace.'), mode: 'system', style: 'serenity', hidden: true },
+  { id: 'serenity', stored: 'SERENITY', label: 'Serenity', description: tr('Peaceful landscapes, soft pastel colors and frosted glass for a calm, inspiring workspace.'), mode: 'system', style: 'serenity' },
 ];
 
 /** Whether a style belongs to a theme card (Orbit, Premium), so another card takes it off. */
@@ -928,8 +926,6 @@ export type InterfaceStyleDefinition = {
   label: string;
   /** The one-line "who it suits" (BRD 26 §7). */
   description: string;
-  /** BRD V146: as for its theme card. */
-  hidden?: true;
 };
 
 /** In picker order: the default first. */
@@ -975,7 +971,6 @@ export const interfaceStyles: InterfaceStyleDefinition[] = [
     stored: 'SERENITY',
     label: 'Serenity',
     description: tr('Frosted panels over a peaceful landscape you choose.'),
-    hidden: true,
   },
 ];
 

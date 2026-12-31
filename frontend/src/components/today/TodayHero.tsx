@@ -23,8 +23,10 @@ const INDICATORS = [
  * navy banner is the Modern and Orbit styles' (D-131-2); the others have the
  * same parts without it.
  */
-export function TodayHero({ banner, title, date, actions, counts, filter, onFilter, onTomorrow, onCloseDay }: Readonly<{
+export function TodayHero({ banner, scene, title, date, actions, counts, filter, onFilter, onTomorrow, onCloseDay }: Readonly<{
   banner: boolean;
+  /** BRD V146 (FR-146-23, D-146-10): on the open landscape a greeting is the heading, with the page's name above it and the time after the date. */
+  scene?: { greeting: string; time: string };
   title: string;
   date: string;
   actions?: ReactNode;
@@ -38,11 +40,12 @@ export function TodayHero({ banner, title, date, actions, counts, filter, onFilt
 }>) {
   const { percent, total } = counts ? summaryOf(counts.late, counts.toDo, counts.done) : { percent: 0, total: 0 };
   return (
-    <div className={`today-hero${banner ? '' : ' today-hero--plain'}`} data-testid="today-hero">
+    <div className={`today-hero${banner ? '' : ' today-hero--plain'}${scene ? ' today-hero--scene' : ''}`} data-testid="today-hero">
       <div className="today-hero__top">
-        <div>
-          <h1>{title}</h1>
-          <p className="today-hero__date">{date}</p>
+        <div className="today-hero__words">
+          {scene && <p className="today-hero__page">{title}</p>}
+          <h1>{scene ? scene.greeting : title}</h1>
+          <p className="today-hero__date">{scene ? `${date} · ${scene.time}` : date}</p>
         </div>
         <div className="today-hero__buttons">
           {counts && <Button variant="text" onClick={onTomorrow}>{tr('Tomorrow')}</Button>}

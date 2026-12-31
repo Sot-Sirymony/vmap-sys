@@ -42,4 +42,12 @@ describe('TodayHero (BRD 102.2, BRD 131 FR-131-08 to FR-131-10)', () => {
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
+
+  it('has a greeting as its heading on the open landscape, with Today and the time beside it (BRD V146, FR-146-23)', () => {
+    render(<TodayHero {...props} banner={false} scene={{ greeting: 'Good morning, Sokha', time: '09:15' }} counts={counts} />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Good morning, Sokha' })).toBeInTheDocument();
+    expect(screen.getByText('Today')).toBeInTheDocument();
+    expect(screen.getByText('Saturday · 09:15')).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(5);
+  });
 });
