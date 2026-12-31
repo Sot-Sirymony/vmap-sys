@@ -10222,4 +10222,8 @@ export const km: Record<string, string> = {
   'View task': 'មើលកិច្ចការ',
   'Table density': 'ភាពណែនរបស់តារាង',
   'Create task in {status}': 'បង្កើតកិច្ចការក្នុង {status}',
+
+  // V145 (BRD V145.0.0): the board and list of Goals (docs/km-review-v145.csv).
+  'View goal': 'មើលគោលដៅ',
+  'Create goal in {status}': 'បង្កើតគោលដៅក្នុង {status}',
 };

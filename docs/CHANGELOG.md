@@ -17,6 +17,21 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 145.0.0 — The Tasks look on the planning pages (Goals)
+
+[BRD 145](BRD%20Sprint%202/BRD_VMS_v145.md). Checklist: [UAT_V145.md](UAT_V145.md). Phase 1 of 4: **Goals**. Steps,
+Dreams and Vision Areas follow.
+
+- **Board:** each column has its status icon, colour and count and, except Completed, **+** to create a goal with that
+  status (FR-145-04 to FR-145-08). Cards show the code, priority, title, dream, steps done, target and progress, with
+  the status menu and **View goal** at the foot (FR-145-11).
+- **List:** the head stays while the rows scroll, progress has its percent, each row has **View goal**, a path shared by
+  all rows shows once above the table, and **Columns** sets **Standard / Compact** (FR-145-17 to FR-145-24).
+- Goals takes the colours and Inter of Tasks in the Modern style with its default colour and background.
+- No change to business rules, the API or the database.
+
+---
+
 ## 144.0.0 — A new look for the Tasks board and list
 
 [BRD 144](BRD%20Sprint%202/BRD_VMS_v144.md). Checklist: [UAT_V144.md](UAT_V144.md).

@@ -4320,13 +4320,13 @@ button:focus-visible,
   }
 
   /* The phone task cards are cards already; drop the frame around them. */
-  .tasks-list-card.MuiCard-root {
+  .planning-list-card.MuiCard-root {
     background: transparent;
     border: 0;
     box-shadow: none;
   }
 
-  .tasks-list-card > .MuiCardContent-root {
+  .planning-list-card > .MuiCardContent-root {
     padding: 0 0 72px;
   }
 

@@ -1,0 +1,263 @@
+/* V144 (BRD 144) and V145 (BRD 145): the board and list of the Tasks and planning pages. Everything is under
+   .planning-page, so other pages do not change. The colours of .planning-page--look are set by PlanningLook from
+   design/tokens.ts. */
+
+:root[data-planning-look="on"] body {
+  background: var(--planning-canvas);
+}
+
+.planning-page--inter,
+.planning-page--inter :where(button, input, select, textarea, h1, h2, h3, td, th, .MuiTypography-root) {
+  font-family: "Inter Variable", "Noto Sans Khmer Variable", sans-serif;
+}
+
+/* WP1: the view switch, the chosen view raised. */
+.planning-page .view-toggle .MuiToggleButton-root {
+  gap: 6px;
+}
+
+.planning-page .view-toggle .MuiToggleButton-root.Mui-selected {
+  background: var(--card);
+  color: var(--primary);
+  box-shadow: var(--shadow-4);
+}
+
+/* WP1: today's top 3 on one card. */
+/* Little height, so the first record still starts high (BRD 98, FR-98-01). */
+.planning-page .tasks-top-three:not(:empty) {
+  padding: 2px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--style-radius-card);
+  background: var(--card);
+}
+
+/* WP2: a column has a light ground and a thin edge; its colour is on the icon and the count. */
+.planning-page .kanban-column {
+  border: 1px solid var(--border);
+  border-radius: var(--planning-column-radius, var(--radius-lg));
+}
+
+.planning-page--look .kanban-column {
+  background: var(--planning-column);
+}
+
+.planning-page--look .kanban-column--over {
+  background: var(--accent);
+}
+
+.planning-page .kanban-column[data-status-family] .kanban-column-icon {
+  flex: none;
+}
+
+.planning-page .kanban-column-tools {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+}
+
+.planning-page .kanban-count {
+  min-width: 24px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-caption);
+  font-weight: 600;
+  text-align: center;
+}
+
+.planning-page [data-status-family="idle"] .kanban-column-icon { color: var(--st-idle-fg); }
+.planning-page [data-status-family="moving"] .kanban-column-icon { color: var(--st-moving-fg); }
+.planning-page [data-status-family="waiting"] .kanban-column-icon { color: var(--st-waiting-fg); }
+.planning-page [data-status-family="blocked"] .kanban-column-icon { color: var(--st-blocked-fg); }
+.planning-page [data-status-family="done"] .kanban-column-icon { color: var(--st-done-fg); }
+.planning-page [data-status-family="held"] .kanban-column-icon { color: var(--st-held-fg); }
+
+.planning-page [data-status-family="idle"] .kanban-count { background: var(--st-idle-bg); color: var(--st-idle-fg); }
+.planning-page [data-status-family="moving"] .kanban-count { background: var(--st-moving-bg); color: var(--st-moving-fg); }
+.planning-page [data-status-family="waiting"] .kanban-count { background: var(--st-waiting-bg); color: var(--st-waiting-fg); }
+.planning-page [data-status-family="blocked"] .kanban-count { background: var(--st-blocked-bg); color: var(--st-blocked-fg); }
+.planning-page [data-status-family="done"] .kanban-count { background: var(--st-done-bg); color: var(--st-done-fg); }
+.planning-page [data-status-family="held"] .kanban-count { background: var(--st-held-bg); color: var(--st-held-fg); }
+
+.planning-page .kanban-create {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+
+.planning-page .kanban-create:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+.planning-page .kanban-drop {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 20px 8px;
+  border: 1px dashed var(--border);
+  border-radius: var(--style-radius-card);
+  background: none;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: var(--font-body-sm);
+  cursor: pointer;
+}
+
+.planning-page .kanban-drop:hover {
+  border-color: var(--primary);
+  color: var(--foreground);
+}
+
+.planning-page .kanban-create:focus-visible,
+.planning-page .kanban-drop:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse), (max-width: 599.95px) {
+  .planning-page .kanban-create {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* On a phone the tab already names the column: the head keeps only the quick-create button. */
+@media (max-width: 599.95px) {
+  .planning-page .kanban--mobile .kanban-column-head {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .planning-page .kanban--mobile .kanban-column-head > h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* WP3: the task card. Code, priority and ⋮; title; step and date; progress; status, view and owner. */
+.planning-page .board-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.planning-page .board-card-menu {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin: -10px -12px -10px auto;
+}
+
+.planning-page .board-card-due {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.planning-page .board-card-foot {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  margin: 0;
+}
+
+.planning-page .board-card-foot > .owner-initials {
+  flex: none;
+}
+
+.planning-page .board-card-view {
+  flex: none;
+  margin-left: auto;
+}
+
+/* The same size as the board's buttons before (BRD 88). */
+.planning-page .board-card-view,
+.planning-page .board-card-menu .MuiIconButton-root {
+  width: 44px;
+  height: 44px;
+}
+
+/* WP4: the table. The head stays while the rows scroll, inside the frame that also scrolls sideways. */
+@media (min-width: 600px) {
+  .planning-page .planning-list-card .MuiTableContainer-root {
+    max-height: calc(100dvh - 96px);
+    overflow: auto;
+  }
+
+  .planning-page .planning-list-card .data-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--card);
+    padding-block: 6px;
+  }
+}
+
+.planning-page .planning-list-card > .MuiCardContent-root:has(> .table-shared) {
+  padding-top: 0;
+}
+
+.planning-page .table-shared {
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--border-soft);
+  font-weight: 600;
+}
+
+.planning-page .task-owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.planning-page .list-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.planning-page .task-hours {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.planning-page .row-tools {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* WP5: chosen on this list; until then Appearance decides. */
+.planning-page .planning-list-card--compact .data-table th,
+.planning-page .planning-list-card--compact .data-table td {
+  padding-block: 2px;
+}
+
+.planning-page .planning-list-card--standard .data-table th,
+.planning-page .planning-list-card--standard .data-table td {
+  padding-block: 12px;
+}
+
+/* On a phone the head stays one line, so the card is no taller. */
+@media (max-width: 599.95px) {
+  .planning-page .board-card-head {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+}

@@ -1,6 +1,6 @@
 import { useGo } from '../components/in-place/useGo';
 import { usePageParams } from '../components/in-place/formLayer';
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { isInView, offered } from '../utils/visibility';
 import { RecordCode } from '../components/common/RecordCode';
 import { listObstacles } from '../api/obstacleApi';
@@ -9,16 +9,13 @@ import { BlockerRollupLink, blockerRollupText } from '../components/coaching/Blo
 import { archiveQuestion, deleteManyDetail, deleteQuestion } from '../utils/archiveTexts';
 import { computeBlockerRollup, rollupFor, type BlockerCount } from '../utils/blockerRollup';
 import { useNavigate, } from 'react-router';
-import { Rocket, TriangleAlert } from 'lucide-react';
 import { GoalsIcon } from '../components/common/concept-icons';
 import { listDreams } from '../api/dreamApi';
 import { listSteps } from '../api/stepApi';
 import { archiveGoal, permanentlyDeleteGoal, createGoal, listGoals, reorderGoals, updateGoal } from '../api/goalApi';
 import { listVisionAreas } from '../api/visionAreaApi';
-import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import Tooltip from '@mui/material/Tooltip';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
@@ -42,7 +39,6 @@ import { Loading } from '../components/common/Loading';
 import { PriorityBadge } from '../components/common/PriorityBadge';
 import { QuickAddRow } from '../components/common/QuickAddRow';
 import { RelativeDate } from '../components/common/RelativeDate';
-import { ProgressBar } from '../components/common/ProgressBar';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { StreamlineChip } from '../components/streamline/StreamlineChip';
 import { useLatestStreamline } from '../hooks/useLatestStreamline';
@@ -64,7 +60,6 @@ import { useStoredState } from '../hooks/useStoredState';
 import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import type { Dream, Goal, GoalRequest, VisionArea, WorkStatus } from '../types/vision';
 import { useListAddress } from '../hooks/useListAddress';
-import { moonshotViolet } from '../theme';
 import { nudgeContributionForGoal } from '../utils/contributionNudge';
 import { priorityLabels, workStatusLabels } from '../utils/enumLabels';
 import { isOverdue } from '../utils/overdue';
@@ -75,7 +70,12 @@ import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
 import { failureText, fieldFailure } from '../utils/formErrors';
-import { ICON_SIZE } from '../design/sizes';
+import { ProgressCell, useListDensity, ViewRecordButton } from '../components/common/ListParts';
+import { PlanningLook } from '../components/common/PlanningLook';
+import { familyOf, STATUS_ICONS } from '../components/common/StatusChip';
+import { GoalBoardCard } from '../components/goals/GoalBoardCard';
+import { GoalMarks } from '../components/goals/GoalMarks';
+import { useThemeSettings } from '../context/ThemeModeContext';
 
 const statusOptions: { value: WorkStatus; label: string }[] = [
   { value: 'NOT_STARTED', label: tr('Not started') },
@@ -222,6 +222,7 @@ export function GoalsPage() {
       visionAreaId: form.visionAreaId ? Number(form.visionAreaId) : undefined,
     });
     if (success) {
+      fromColumn.current = false;
       // The next one starts with the same dream, date and priority; the fields behind More details start again.
       setForm((current) => ({ ...NEW_GOAL, dreamId: current.dreamId, ...(editingId == null && { targetDate: current.targetDate, priority: current.priority }) }));
       if (token && editingId != null && previousStatus !== 'COMPLETED' && form.status === 'COMPLETED') {
@@ -314,11 +315,25 @@ export function GoalsPage() {
 
   // Same idea as the quick-add row below: an active dream filter is a strong
   // hint of which dream the next goal belongs under.
-  function openCreateGoal() {
+  // V145 (FR-145-07): a column's + sets the first status of this one form only.
+  const fromColumn = useRef(false);
+  function openCreateGoal(status?: WorkStatus) {
+    if (status) {
+      fromColumn.current = true;
+      changeForm({ status });
+    }
     if (filterDreamId) {
       changeForm({ dreamId: filterDreamId });
     }
     setCreateOpen(true);
+  }
+
+  function changeCreateOpen(open: boolean) {
+    setCreateOpen(open);
+    if (!open && fromColumn.current) {
+      fromColumn.current = false;
+      changeForm({ status: NEW_GOAL.status });
+    }
   }
 
   // FR-22.1 quick-add: title + parent only; defaults keep BR-16 satisfied.
@@ -460,28 +475,16 @@ export function GoalsPage() {
       sortValue: (goal) => goal.title,
       className: 'title-col',
       sx: { fontWeight: 500 },
-      render: (goal) => (
+      render: (goal, tools) => (
         <>
           <span className="title-line title-line--button">
-            {goal.moonshot && (
-              <Tooltip title={goal.moonshotVision || tr('Moonshot goal')} arrow>
-                <Box component="span" sx={{ display: 'inline-flex', color: moonshotViolet }} role="img" aria-label={tr('Moonshot goal')}>
-                  <Rocket size={ICON_SIZE.control} />
-                </Box>
-              </Tooltip>
-            )}
-            {goal.scheduleOverrun && (
-              <Tooltip title={goal.scheduleOverrunDetail || tr('A step runs past this goal\'s fixed target date.')} arrow>
-                <Box component="span" sx={{ display: 'inline-flex', color: 'var(--palette-warning-dark)' }} role="img" aria-label={tr('Schedule overrun')}>
-                  <TriangleAlert size={ICON_SIZE.control} />
-                </Box>
-              </Tooltip>
-            )}
+            <GoalMarks goal={goal} />
             <button type="button" className="record-open" onClick={() => recordDrawer.open(goal.id)}>{goal.title}</button>
           </span>
           {/* V27: the latest Streamline review of this goal. */}
           <StreamlineChip review={latestStreamline.byGoal.get(goal.id)} />
-          <Breadcrumbs crumbs={goalCrumbs(goal)} />
+          {/* V145 (FR-145-19): with the path above the table, the row does not repeat it. */}
+          {!tools.shared && <Breadcrumbs crumbs={goalCrumbs(goal)} />}
         </>
       ),
     },
@@ -545,16 +548,22 @@ export function GoalsPage() {
       key: 'progress',
       label: tr('Progress'),
       sortValue: (goal) => Number(goal.progressPercent),
-      render: (goal) => <ProgressBar value={Number(goal.progressPercent)} />,
+      render: (goal) => <ProgressCell value={Number(goal.progressPercent)} />,
     },
     {
       key: 'actions',
       label: tr('Action'),
       className: 'row-actions',
-      render: (goal, tools) => renderGoalActions(goal, tools.moveActions),
+      render: (goal, tools) => (
+        <span className="row-tools">
+          <ViewRecordButton label={tr('View goal')} onClick={() => recordDrawer.open(goal.id)} />
+          {renderGoalActions(goal, tools.moveActions)}
+        </span>
+      ),
     },
   ];
-  const hiddenColumns = useHiddenColumns('goals', columns);
+  const { density, choice: densityChoice } = useListDensity('goals', useThemeSettings().settings.density === 'compact');
+  const hiddenColumns = useHiddenColumns('goals', columns, densityChoice);
 
   // V103: the bar and the values in the row save through the same calls.
   const changes: RowChangeConfig = {
@@ -600,194 +609,200 @@ export function GoalsPage() {
   const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
 
   return (
-    <PageSection
-      title={tr('Goals')}
-      subtitle={tr('Define specific results for each dream.')}
-      createAction={{ label: tr('Create goal'), onClick: openCreateGoal }}
-      phoneCompact
-      summary={(
-        <SummaryStrip
-          chips={[
-            { key: 'total', icon: GoalsIcon, label: crud.items.length === 1 ? 'Goal' : 'Goals', count: crud.items.length },
-            { key: 'overdue', icon: SUMMARY_ICONS.overdue, label: 'Overdue', count: crud.items.filter((goal) => isOverdue(goal.targetDate, goal.status)).length, tone: 'critical', active: Boolean(filterOverdueOnly), onClick: () => list.toggleFilter('overdue') },
-            { key: 'blocked', icon: SUMMARY_ICONS.blocked, label: 'Blocked', count: crud.items.filter((goal) => goal.status === 'BLOCKED').length, tone: 'blocked', active: filterStatus === 'BLOCKED', onClick: () => list.toggleFilter('status', 'BLOCKED') },
-            { key: 'completed', icon: SUMMARY_ICONS.completed, label: 'Completed', count: crud.items.filter((goal) => goal.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => list.toggleFilter('status', 'COMPLETED') },
-          ]}
-        />
-      )}
-    >
-      <CrudModalForm
-        editing={crud.editingId !== null}
-        createLabel={tr('Create goal')}
-        editTitle={tr('Edit Goal')}
-        form={crud.form}
-        autoOpenCreate={autoOpenCreate}
-        creating={createOpen && parents !== 'loading' && !parentFirst.missing}
-        onCreatingChange={setCreateOpen}
-        onCreated={parentFirst.comeBack}
-        onCancelCreate={parentFirst.forget}
-        hideTrigger
-        onSubmit={handleSubmit}
-        onCancelEdit={cancelEdit}
-        draft={draft}
-      >
-        <GoalFormFields values={form} change={changeForm} dreams={dreams} visionAreas={visionAreas} editingId={crud.editingId} />
-      </CrudModalForm>
-      {createOpen && parentFirst.missing && (
-        <ParentFirstDialog wanted="goal" missing={parentFirst.missing} onGo={parentFirst.goToMissing} onClose={() => {
-          setCreateOpen(false);
-          parentFirst.forget();
-        }} />
-      )}
-      {synergyGoal && token && (
-        <GoalSynergyDialog goal={synergyGoal} goals={crud.items} token={token} onClose={() => setSynergyGoal(null)} />
-      )}
-      {crud.loading && <Loading variant="table" />}
-      <CrudPageErrors crud={crud} />
-      <ListToolbar list={list} select={viewMode === 'list' ? phoneSelect : undefined} entityLabel="goals" results={filteredGoals.length} emptyList={nothingYet}
-        archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
-        hidden={crud.hiddenFilter}
-        filters={[
-          { key: 'visionAreaId', label: tr('Vision Area'), kind: 'choice', options: optionsFromEntities(visionAreas, (area) => area.name) },
-          { key: 'dreamId', label: tr('Dream'), kind: 'choice', options: optionsFromEntities(dreams, (dream) => dream.title) },
-          { key: 'status', label: tr('Status'), kind: 'choice', options: statusOptions },
-          { key: 'priority', label: tr('Priority'), kind: 'choice', options: optionsFromLabels(priorityLabels) },
-          { key: 'letterRank', label: tr('Rank'), kind: 'choice', options: letterRankFilterOptions(crud.items) },
-          { key: 'targetFrom', label: tr('Target from'), kind: 'date' },
-          { key: 'targetTo', label: tr('Target to'), kind: 'date' },
-          { key: 'overdue', label: tr('Overdue only'), kind: 'flag' },
-          { key: 'noTarget', label: tr('Open, no target date'), kind: 'flag' },
-          { key: 'moonshot', label: tr('Moonshots only'), kind: 'flag' },
-        ]}
-        view={(
-          <>
-            <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Goal view')} />
-            {viewMode === 'list' && hiddenColumns.chooser}
-          </>
+    <PlanningLook>
+      <PageSection
+        title={tr('Goals')}
+        subtitle={tr('Define specific results for each dream.')}
+        createAction={{ label: tr('Create goal'), onClick: () => openCreateGoal() }}
+        phoneCompact
+        summary={(
+          <SummaryStrip
+            chips={[
+              { key: 'total', icon: GoalsIcon, label: crud.items.length === 1 ? 'Goal' : 'Goals', count: crud.items.length },
+              { key: 'overdue', icon: SUMMARY_ICONS.overdue, label: 'Overdue', count: crud.items.filter((goal) => isOverdue(goal.targetDate, goal.status)).length, tone: 'critical', active: Boolean(filterOverdueOnly), onClick: () => list.toggleFilter('overdue') },
+              { key: 'blocked', icon: SUMMARY_ICONS.blocked, label: 'Blocked', count: crud.items.filter((goal) => goal.status === 'BLOCKED').length, tone: 'blocked', active: filterStatus === 'BLOCKED', onClick: () => list.toggleFilter('status', 'BLOCKED') },
+              { key: 'completed', icon: SUMMARY_ICONS.completed, label: 'Completed', count: crud.items.filter((goal) => goal.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => list.toggleFilter('status', 'COMPLETED') },
+            ]}
+          />
         )}
-      />
-      {crud.items.length > 0 && dreams.length > 0 && (
-        <QuickAddRow
-          parentLabel={tr('Dream')}
-          parents={offered(dreams, quickAddParentId).map((dream) => ({ value: String(dream.id), label: dream.title }))}
-          parentValue={quickAddParentId}
-          onParentChange={handleQuickParentChange}
-          placeholder={tr('New goal title — Enter to add')}
-          onAdd={handleQuickAdd}
-        />
-      )}
-      {!crud.loading && crud.items.length === 0 ? (
-        <EmptyState
-          headline={tr('No goals yet')}
-          icon={GoalsIcon}
-          action={
-            parentFirst.missing ? (
-              <Button type="button" variant="secondary" onClick={parentFirst.goToMissing}>{parentFirstLabel(parentFirst.missing)}</Button>
-            ) : (
-              <Button type="button" variant="secondary" onClick={() => setCreateOpen(true)}>{tr('Create your first goal')}</Button>
-            )
-          }
+      >
+        <CrudModalForm
+          editing={crud.editingId !== null}
+          createLabel={tr('Create goal')}
+          editTitle={tr('Edit Goal')}
+          form={crud.form}
+          autoOpenCreate={autoOpenCreate}
+          creating={createOpen && parents !== 'loading' && !parentFirst.missing}
+          onCreatingChange={changeCreateOpen}
+          onCreated={parentFirst.comeBack}
+          onCancelCreate={parentFirst.forget}
+          hideTrigger
+          onSubmit={handleSubmit}
+          onCancelEdit={cancelEdit}
+          draft={draft}
         >
-          {tr('Goals are the major results that make a dream real. Each goal breaks down into steps and tasks.')}
-        </EmptyState>
-      ) : null}
-      {nothingYet && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
-      {crud.items.length > 0 && viewMode === 'board' && (
-        <StatusBoard
-          movesHaveMessage
-          boardKey="goals"
-          items={filteredGoals}
-          columns={statusOptions}
-          statusOf={(goal) => goal.status}
-          entityLabel="goals"
-          onMove={(goal, nextStatus) => handleMove(goal, nextStatus)}
-          cardClassName={(goal) => (isOverdue(goal.targetDate, goal.status) ? 'list-card--overdue' : '')}
-          renderCard={(goal) => (
+          <GoalFormFields values={form} change={changeForm} dreams={dreams} visionAreas={visionAreas} editingId={crud.editingId} />
+        </CrudModalForm>
+        {createOpen && parentFirst.missing && (
+          <ParentFirstDialog wanted="goal" missing={parentFirst.missing} onGo={parentFirst.goToMissing} onClose={() => {
+            changeCreateOpen(false);
+            parentFirst.forget();
+          }} />
+        )}
+        {synergyGoal && token && (
+          <GoalSynergyDialog goal={synergyGoal} goals={crud.items} token={token} onClose={() => setSynergyGoal(null)} />
+        )}
+        {crud.loading && <Loading variant="table" />}
+        <CrudPageErrors crud={crud} />
+        <ListToolbar list={list} select={viewMode === 'list' ? phoneSelect : undefined} entityLabel="goals" results={filteredGoals.length} emptyList={nothingYet}
+          archived={{ shown: crud.showArchived, toggle: crud.toggleShowArchived }}
+          hidden={crud.hiddenFilter}
+          filters={[
+            { key: 'visionAreaId', label: tr('Vision Area'), kind: 'choice', options: optionsFromEntities(visionAreas, (area) => area.name) },
+            { key: 'dreamId', label: tr('Dream'), kind: 'choice', options: optionsFromEntities(dreams, (dream) => dream.title) },
+            { key: 'status', label: tr('Status'), kind: 'choice', options: statusOptions },
+            { key: 'priority', label: tr('Priority'), kind: 'choice', options: optionsFromLabels(priorityLabels) },
+            { key: 'letterRank', label: tr('Rank'), kind: 'choice', options: letterRankFilterOptions(crud.items) },
+            { key: 'targetFrom', label: tr('Target from'), kind: 'date' },
+            { key: 'targetTo', label: tr('Target to'), kind: 'date' },
+            { key: 'overdue', label: tr('Overdue only'), kind: 'flag' },
+            { key: 'noTarget', label: tr('Open, no target date'), kind: 'flag' },
+            { key: 'moonshot', label: tr('Moonshots only'), kind: 'flag' },
+          ]}
+          view={(
             <>
-              <strong>
-                {goal.moonshot && (
-                  <Tooltip title={goal.moonshotVision || tr('Moonshot goal')} arrow>
-                    <Box component="span" sx={{ display: 'inline-flex', color: moonshotViolet, mr: 0.75, verticalAlign: 'middle' }} role="img" aria-label={tr('Moonshot goal')}>
-                      <Rocket size={ICON_SIZE.control} />
-                    </Box>
-                  </Tooltip>
-                )}
-                {goal.scheduleOverrun && (
-                  <Tooltip title={goal.scheduleOverrunDetail || tr('A step runs past this goal\'s fixed target date.')} arrow>
-                    <Box component="span" sx={{ display: 'inline-flex', color: 'var(--palette-warning-dark)', mr: 0.75, verticalAlign: 'middle' }} role="img" aria-label={tr('Schedule overrun')}>
-                      <TriangleAlert size={ICON_SIZE.control} />
-                    </Box>
-                  </Tooltip>
-                )}
-                {goal.title}
-              </strong>
-              <p><RecordCode code={goal.code} /> · {tr('{done} of {total} steps', { done: stepsDone.get(goal.id) ?? 0, total: stepCounts.get(goal.id) ?? 0 })} {tr('· Target')} {targetCell(goal)}</p>
-              <div className="inline-meta">
-                {priorityCell(goal)}
-                <span>{goal.progressPercent}%</span>
-              </div>
-              <ProgressBar value={Number(goal.progressPercent)} />
-              {noteLine(goal.id)}
+              <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Goal view')} icons />
+              {viewMode === 'list' && hiddenColumns.chooser}
             </>
           )}
-          cardActions={(goal) => renderGoalActions(goal)}
         />
-      )}
-      {crud.items.length > 0 && viewMode === 'list' && (
-      <Card className="wide-title-table">
-        <CardContent>
-          <DataTable
-            mobileCard={goalMobileCard}
-            storageKey="goals"
-              hiddenColumns={hiddenColumns.hidden}
-            rows={filteredGoals}
-            columns={columns}
-            emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : tr('No goals match these filters.')}
-            defaultSortKey="position"
-            defaultSortDirection="asc"
-            reorder={{ columnKey: 'position', onReorder: handleReorderGoals, canDrag: order.canDrag, canDrop: order.canDrop }}
-            address={list.table}
-            rowNote={(goal) => noteLine(goal.id)}
-            rowClassName={(goal) => (goal.archived ? 'row-archived' : isOverdue(goal.targetDate, goal.status) ? 'row-overdue' : '')}
-            selection={{
-              selectedIds,
-              phone: phoneSelect.on,
-              onChange: setSelectedIds,
-              rowLabel: (goal) => goal.title,
-              actions: (
-                <>
-                  {bulk.menus}
-                  <BulkArchiveAction
-                    selectedIds={selectedIds}
-                    onSelectionChange={setSelectedIds}
-                    items={crud.items}
-                    entityLabel={tr('goals')} singularLabel={tr('goal')}
-                    onArchive={crud.archiveMany}
-                    onRestore={crud.restoreMany}
-                    restoreDirectly
-                    deleteDetail={(ids) => deleteManyDetail(token ?? '', ids.map((id) => ({ kind: 'GOAL', id })))}
-                    onDeletePermanently={crud.permanentlyDeleteMany}
-                  />
-                </>
-              ),
-            }}
+        {crud.items.length > 0 && dreams.length > 0 && (
+          <QuickAddRow
+            parentLabel={tr('Dream')}
+            parents={offered(dreams, quickAddParentId).map((dream) => ({ value: String(dream.id), label: dream.title }))}
+            parentValue={quickAddParentId}
+            onParentChange={handleQuickParentChange}
+            placeholder={tr('New goal title — Enter to add')}
+            onAdd={handleQuickAdd}
           />
-        </CardContent>
-      </Card>
-      )}
-      {bulk.dialogs}
-      {inRow.dialogs}
-      {completeAsk && (
-        <ConfirmDialog title={tr('Complete "{title}"?', { title: completeAsk.title })}
-          message={tr('{count} steps are still open.', { count: openSteps(completeAsk) })} confirmLabel={tr('Complete anyway')}
-          onClose={() => setCompleteAsk(null)}
-          onConfirm={() => {
-            void move(completeAsk, 'COMPLETED');
-            setCompleteAsk(null);
-          }} />
-      )}
-      {recordDrawer.drawer}
-      {statusSheet.sheet}
-    </PageSection>
+        )}
+        {!crud.loading && crud.items.length === 0 ? (
+          <EmptyState
+            headline={tr('No goals yet')}
+            icon={GoalsIcon}
+            action={
+              parentFirst.missing ? (
+                <Button type="button" variant="secondary" onClick={parentFirst.goToMissing}>{parentFirstLabel(parentFirst.missing)}</Button>
+              ) : (
+                <Button type="button" variant="secondary" onClick={() => setCreateOpen(true)}>{tr('Create your first goal')}</Button>
+              )
+            }
+          >
+            {tr('Goals are the major results that make a dream real. Each goal breaks down into steps and tasks.')}
+          </EmptyState>
+        ) : null}
+        {nothingYet && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
+        {crud.items.length > 0 && viewMode === 'board' && (
+          <StatusBoard
+            movesHaveMessage
+            boardKey="goals"
+            items={filteredGoals}
+            columns={statusOptions}
+            statusOf={(goal) => goal.status}
+            entityLabel="goals"
+            className="task-board"
+            onMove={(goal, nextStatus) => handleMove(goal, nextStatus)}
+            cardClassName={(goal) => (isOverdue(goal.targetDate, goal.status) ? 'list-card--overdue' : '')}
+            cardPlacesActions
+            columnHead={(status) => ({
+              icon: STATUS_ICONS[familyOf(status)],
+              family: familyOf(status),
+              ...(status !== 'COMPLETED' && {
+                createLabel: tr('Create goal in {status}', { status: tr(workStatusLabels[status]) }),
+                onCreate: () => openCreateGoal(status),
+              }),
+            })}
+            renderCard={(goal, parts) => (
+              <>
+                <GoalBoardCard
+                  goal={goal}
+                  dreamTitle={dreams.find((dream) => dream.id === goal.dreamId)?.title}
+                  path={goalCrumbs(goal).map((crumb) => crumb.label).join(' › ')}
+                  stepsDone={stepsDone.get(goal.id) ?? 0}
+                  steps={stepCounts.get(goal.id) ?? 0}
+                  priority={priorityCell(goal)}
+                  target={targetCell(goal)}
+                  status={parts.status}
+                  menu={parts.menu}
+                  onOpen={() => recordDrawer.open(goal.id)}
+                />
+                {noteLine(goal.id)}
+              </>
+            )}
+            cardActions={(goal) => renderGoalActions(goal)}
+          />
+        )}
+        {crud.items.length > 0 && viewMode === 'list' && (
+        <Card className={`wide-title-table planning-list-card${density ? ` planning-list-card--${density}` : ''}`}>
+          <CardContent>
+            <DataTable
+              mobileCard={goalMobileCard}
+              storageKey="goals"
+                hiddenColumns={hiddenColumns.hidden}
+              rows={filteredGoals}
+              columns={columns}
+              emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : tr('No goals match these filters.')}
+              defaultSortKey="position"
+              defaultSortDirection="asc"
+              reorder={{ columnKey: 'position', onReorder: handleReorderGoals, canDrag: order.canDrag, canDrop: order.canDrop }}
+              address={list.table}
+              shared={{
+                // The dream fixes the area; a goal with part of its path missing keeps what it has.
+                keyOf: (goal) => (goalCrumbs(goal).length === 2 ? String(goal.dreamId) : ''),
+                render: (goal) => <Breadcrumbs crumbs={goalCrumbs(goal)} />,
+              }}
+              rowNote={(goal) => noteLine(goal.id)}
+              rowClassName={(goal) => (goal.archived ? 'row-archived' : isOverdue(goal.targetDate, goal.status) ? 'row-overdue' : '')}
+              selection={{
+                selectedIds,
+                phone: phoneSelect.on,
+                onChange: setSelectedIds,
+                rowLabel: (goal) => goal.title,
+                actions: (
+                  <>
+                    {bulk.menus}
+                    <BulkArchiveAction
+                      selectedIds={selectedIds}
+                      onSelectionChange={setSelectedIds}
+                      items={crud.items}
+                      entityLabel={tr('goals')} singularLabel={tr('goal')}
+                      onArchive={crud.archiveMany}
+                      onRestore={crud.restoreMany}
+                      restoreDirectly
+                      deleteDetail={(ids) => deleteManyDetail(token ?? '', ids.map((id) => ({ kind: 'GOAL', id })))}
+                      onDeletePermanently={crud.permanentlyDeleteMany}
+                    />
+                  </>
+                ),
+              }}
+            />
+          </CardContent>
+        </Card>
+        )}
+        {bulk.dialogs}
+        {inRow.dialogs}
+        {completeAsk && (
+          <ConfirmDialog title={tr('Complete "{title}"?', { title: completeAsk.title })}
+            message={tr('{count} steps are still open.', { count: openSteps(completeAsk) })} confirmLabel={tr('Complete anyway')}
+            onClose={() => setCompleteAsk(null)}
+            onConfirm={() => {
+              void move(completeAsk, 'COMPLETED');
+              setCompleteAsk(null);
+            }} />
+        )}
+        {recordDrawer.drawer}
+        {statusSheet.sheet}
+      </PageSection>
+    </PlanningLook>
   );
 }

@@ -2924,6 +2924,15 @@ page, with the same filters and order. It works in the table, on the board and o
   in the list opens the same page in a new tab.
 - **Archived items** open to read only. Press **Restore** to change them.
 
+## The Goals board and list (V145)
+
+- **On the board**, press **+** at the head of a column, or its empty area, to create a goal with that status. Completed
+  has no **+**.
+- **A card** shows the code, priority, title, dream, steps done, target and progress. Change the status at its foot, press
+  **View goal** to open it, and **⋮** for the other actions.
+- **In the list**, open **Columns** and choose **Standard** or **Compact** rows. When every goal on the page belongs to the
+  same dream, the area and dream show once above the table.
+
 ## The Tasks board and list (V144)
 
 - **Switch** with **Board**, **List** and **This week's plan**.

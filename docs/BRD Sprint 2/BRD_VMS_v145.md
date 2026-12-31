@@ -14,7 +14,7 @@
 > `StepsPage.tsx`, `areaColumns.tsx`, `VisionAreaBoardCard.tsx`, `TasksLook.tsx`, `tasks-page.css`, `StatusBoard.tsx`,
 > `DataTable.tsx`, `ViewToggle.tsx` and `QuickAddRow.tsx`. The running app was not opened.
 >
-> **Document ID:** BRD_VMS_v145 · **Status:** draft, decisions open (section 5), not built · **Date:** 31 Dec 2026
+> **Document ID:** BRD_VMS_v145 · **Status:** option A of all nine decisions, accepted by the product owner on 31 Dec 2026; phase 1 (Goals) built, UAT pending ([UAT_V145.md](../UAT_V145.md)) · **Date:** 31 Dec 2026
 
 ---
 
@@ -95,10 +95,10 @@ change. The Tasks page does not change.
 
 ## 5. Assumptions, Constraints & Decisions
 
-`CLAUDE.md` asks for the product owner's agreement before departing from `DESIGN.md`. These are **open**. **Proposed**
-is option A.
+`CLAUDE.md` asks for the product owner's agreement before departing from `DESIGN.md`. The product owner
+accepted **A** for all nine on 31 Dec 2026.
 
-| ID | Question | A (proposed) | B |
+| ID | Question | A (accepted) | B |
 |---|---|---|---|
 | D-145-1 | Which page is "Vision"? | **Vision Areas** (`/vision-areas`). The Vision Map keeps its V122 to V128 design | Also restyle the Vision Map |
 | D-145-2 | Colours and font | As D-144-2 and D-144-3: the Tasks colours and Inter in Modern with its default accent and background; a chosen accent, tone, font or High contrast is kept | Keep the app's colours and take only the layout |
@@ -198,7 +198,7 @@ percent; status menu and **View** button at the foot.
 
 | Phase | Work | Check |
 |---|---|---|
-| 0 Decide | Product owner answers D-145-1 to D-145-9 | Written in section 5 |
+| 0 Decide (done) | Product owner accepts option A of D-145-1 to D-145-9 | Written in section 5 |
 | 1 Shared look and Goals | DL-145-1, WP1 to WP5 on Goals | Component tests; Tasks tests pass unchanged |
 | 2 Steps | The same on Steps | Component tests |
 | 3 Dreams | The same on Dreams | Component tests, decision check |
