@@ -6,7 +6,7 @@
 > **Source:** the product owner's two samples of 31 Dec 2026, "Tasks — Modern Kanban Board" (`VisionMap-TaskBoard.html`
 > and source) and "Tasks — Modern List View" (`VisionMap-TaskList.html` and source).
 >
-> **Changes to earlier rules (only if the decisions in section 5 are accepted as proposed):** the **look** of the board
+> **Changes to earlier rules :** the **look** of the board
 > columns and cards (BRD 41 §4.3, BRD 88) and of the Tasks list table (BRD 96, 100, 103). No rule about what is saved,
 > counted, filtered, ordered or allowed changes.
 >
@@ -14,7 +14,7 @@
 > `DataTable.tsx`, `ListToolbar.tsx`, `QuickAddRow.tsx`, `SummaryStrip.tsx`, `TaskFormFields.tsx` and `DESIGN.md`. The
 > samples were opened in a browser. The running app was not.
 >
-> **Document ID:** BRD_VMS_v144 · **Status:** proposed; decisions D-144-1 to D-144-10 open · **Date:** 31 Dec 2026
+> **Document ID:** BRD_VMS_v144 · **Status:** approved, not built; option A of all ten decisions, accepted by the product owner on 31 Dec 2026 · **Date:** 31 Dec 2026
 
 ---
 
@@ -103,8 +103,8 @@ top 3 rules; the summary buttons (BRD 143); other boards and tables; the app hea
 
 ## 5. Assumptions, Constraints & Decisions
 
-`CLAUDE.md` asks for the product owner's agreement before departing from `DESIGN.md`. The requirements follow
-**Proposed**.
+`CLAUDE.md` asks for the product owner's agreement before departing from `DESIGN.md`. The product owner
+accepted **Proposed** (option A) for all ten on 31 Dec 2026.
 
 | ID | Question | Proposed | Alternative |
 |---|---|---|---|
@@ -209,7 +209,7 @@ parts go into their own files under `components/tasks/`.
 
 | Phase | Work | Check |
 |---|---|---|
-| 0 Decide | Product owner answers D-144-1 to D-144-10 | Answers written here |
+| 0 Decide (done) | Product owner accepts option A of D-144-1 to D-144-10 | Written in section 5 |
 | 1 Board | WP2, WP3, tokens | Component tests; existing board tests pass |
 | 2 List | WP4, WP5 | Component tests; existing table tests pass |
 | 3 Chrome and check | WP1; six widths, dark, styles, keyboard, Khmer | Browser tests, documents, UAT |
