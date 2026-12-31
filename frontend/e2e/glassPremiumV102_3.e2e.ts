@@ -86,8 +86,7 @@ for (const language of ['en', 'km']) {
       await page.goto(path);
       await settle(page);
       await expectNoSidewaysScroll(page);
-      // The Tasks page's "Due this week" filter is 24px high in Khmer in every style, Modern included: not this theme's.
-      expect((await smallControls(page)).filter((control) => !control.includes('ដល់កំណត់សប្តាហ៍នេះ'))).toEqual([]);
+      expect(await smallControls(page)).toEqual([]);
       await expectNoAccessibilityViolations(page);
       await page.screenshot({ path: `test-results/premium-phone-${language}${path.replace('/', '-')}.png` });
     }

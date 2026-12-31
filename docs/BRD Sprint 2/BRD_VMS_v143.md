@@ -8,8 +8,10 @@
 >
 > **Changes to earlier rules:** the **look** of the summary chips of BRD 27 (FR-27.1) and BRD 95 (FR-95-17). What they
 > count, when they show and what a press does stay as they are.
+> With D-143-6 A, AC-98-12 (the first person or message starts at most 500px down on a phone) no longer counts the lines of
+> buttons after the first: with two buttons the People list starts at about 531px.
 >
-> **Document ID:** BRD_VMS_v143 · **Status:** proposed; decisions in section 5 to confirm; not built · **Date:** 31 Dec 2026
+> **Document ID:** BRD_VMS_v143 · **Status:** built; UAT to do; option A of all seven decisions, accepted by the product owner on 31 Dec 2026 · **Date:** 31 Dec 2026
 
 ---
 
@@ -82,7 +84,7 @@ Where the sample differs from `DESIGN.md` or from how the app works, the choice 
 | FR-143-04 | Selected: tinted background, tone text and border, and the badge filled with the tone colour with a contrasting number. | Must |
 | FR-143-05 | Keyboard focus: a 3px ring, 3px outside the button, visible on every background, also when selected. | Must |
 | FR-143-06 | Height at least 41px on a computer and 44px where the main pointer is a finger (D-116-3). Gap of 10px between tags. | Must |
-| FR-143-07 | When the strip is at most 520px wide, each tag takes a full line, icon and label at the start and the badge at the end (D-143-6). | Should |
+| FR-143-07 | When the window is narrower than 600px, so that the strip has about 520px or less, each tag takes a full line, icon and label at the start and the badge at the end (D-143-6). | Should |
 
 ### 6.2 Behaviour (unchanged, restated so that it is tested)
 
@@ -148,10 +150,10 @@ value for each; no colour or size is written into the component.
 
 | Phase | Work |
 |---|---|
-| 0 Decide | Product owner confirms D-143-1 to D-143-7 |
-| 1 Component | The new buttons, tokens, icons, states; component tests |
-| 2 Pages | Icons and labels on the eight pages; Khmer; tests |
-| 3 Check | Light, dark, styles, phone, keyboard; documents; UAT |
+| 0 Decide (done) | Product owner confirms D-143-1 to D-143-7 |
+| 1 Component (done) | The new buttons, tokens, icons, states; component tests |
+| 2 Pages (done) | Icons and labels on the eight pages; Khmer; tests |
+| 3 Check | Light, dark, styles, phone, keyboard; documents (done). UAT by the product owner |
 
 **Tests:** the existing filter tests keep their checks of what a press does. Only how they find a tag may change, since
 "1 without dreams" now reads "Without dreams 1" (unit and browser tests, `SummaryStrip.test.tsx`,

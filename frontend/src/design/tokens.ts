@@ -1048,3 +1048,44 @@ export const recordLook: Record<Mode, { primary: string; primaryContrast: string
   light: { primary: '#315BD2', primaryContrast: '#FFFFFF', canvas: '#F5F7FB', surface: '#FFFFFF', text: '#172640' },
   dark: { primary: '#8FAEFF', primaryContrast: '#0B1020', canvas: '#0F1422', surface: '#161B2C', text: '#E8EBF5' },
 };
+
+/**
+ * V143 (BRD 143, 6.3): the filter buttons above a list: text and icon, tint and edge of each tone, and the number on a
+ * filled badge. The light values are the product owner's sample. The same values are in components/common/SummaryStrip.css,
+ * checked by tagTokens.v143.test.ts. High contrast has the text colour as the edge.
+ */
+export type TagTone = 'blue' | 'amber' | 'green' | 'red' | 'rose';
+export const tagTokens: Record<Mode | 'lightHighContrast' | 'darkHighContrast', { ink: string } & Record<TagTone, { fg: string; tint: string; edge: string }>> = {
+  light: {
+    ink: '#FFFFFF',
+    blue: { fg: '#254FC2', tint: '#EAF1FF', edge: '#A8C1FF' },
+    amber: { fg: '#925005', tint: '#FFF3DA', edge: '#EAB559' },
+    green: { fg: '#08745C', tint: '#DEF7EE', edge: '#77CEAF' },
+    red: { fg: '#B3261E', tint: '#FDECEA', edge: '#F0A9A3' },
+    rose: { fg: '#A82A4C', tint: '#FCE5E9', edge: '#EFA3B5' },
+  },
+  dark: {
+    ink: '#0E1014',
+    blue: { fg: '#A9C1FF', tint: '#1D2A4C', edge: '#4A66AE' },
+    amber: { fg: '#F5C469', tint: '#3A2B10', edge: '#8F6A25' },
+    green: { fg: '#7FDCBF', tint: '#143429', edge: '#33806A' },
+    red: { fg: '#FFB3AB', tint: '#431D1A', edge: '#A04B43' },
+    rose: { fg: '#F7A3B6', tint: '#3D2029', edge: '#96495E' },
+  },
+  lightHighContrast: {
+    ink: '#FFFFFF',
+    blue: { fg: '#00378A', tint: '#EAF1FF', edge: '#00378A' },
+    amber: { fg: '#6B3A00', tint: '#FFF3DA', edge: '#6B3A00' },
+    green: { fg: '#06503F', tint: '#DEF7EE', edge: '#06503F' },
+    red: { fg: '#7F1711', tint: '#FDECEA', edge: '#7F1711' },
+    rose: { fg: '#7A1230', tint: '#FCE5E9', edge: '#7A1230' },
+  },
+  darkHighContrast: {
+    ink: '#000000',
+    blue: { fg: '#CFDDFF', tint: '#1D2A4C', edge: '#CFDDFF' },
+    amber: { fg: '#FFDF9E', tint: '#3A2B10', edge: '#FFDF9E' },
+    green: { fg: '#B0F0DB', tint: '#143429', edge: '#B0F0DB' },
+    red: { fg: '#FFD3CE', tint: '#431D1A', edge: '#FFD3CE' },
+    rose: { fg: '#FFCAD5', tint: '#3D2029', edge: '#FFCAD5' },
+  },
+};

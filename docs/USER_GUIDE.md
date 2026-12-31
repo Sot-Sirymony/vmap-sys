@@ -1195,8 +1195,8 @@ Each helper sits in one of nine categories, one for each obstacle type:
 **The Helpers page**
 
 Open **Helpers** in the **More tools** group of the sidebar, under Obstacles. The page lists all your helpers, how many open
-obstacles each one is on, and how far the help has got. It is laid out like the other list pages: chips at the top count
-your helpers by help status (click one to filter by it), and the filter card has a search box, **Category** (each with how
+obstacles each one is on, and how far the help has got. It is laid out like the other list pages: buttons at the top count
+your helpers by help status (press one to filter by it), and the filter card has a search box, **Category** (each with how
 many helpers it has; a category showing (0) is a kind of help you don't have yet), **Kind**, **Help status**, **Partner**
 and **Show archived**. Switch between **Table** and **List** on the right. When you choose a category, **Add helper**
 starts in it. From here you can add, edit or archive a helper, and click **Show obstacles** to
@@ -1619,8 +1619,8 @@ tapping. Every button and field is at least 44 px, and no page scrolls sideways.
   **Blocked** asks what is blocking it first.
 - **Reorder without dragging:** in a card's **⋮**, use **Move up** or **Move down** (the message that follows has
   **Undo**). You can still hold **⠿** and drag.
-- **Create** is the **+** beside the page title. The counts under the title ("8 tasks · 2 overdue") are filters: tap
-  one, and swipe the line to see the rest. Search and **Filters** share one row.
+- **Create** is the **+** beside the page title. The counts under the title ("Tasks 8", "Overdue 2") are filters, one to a
+  line: tap one. Search and **Filters** share one row.
 - **Today** starts with your Focus. Reminders such as the weekly review and the Daily Log are folded into one line
   ("2 reminders") under Focus; tap it to open them. Each row says when it is due, how late it is and how important,
   in words; the dream shows once above its rows. **Get help**, **Break into smaller tasks**, **Unblock** and **Follow
@@ -2923,3 +2923,13 @@ page, with the same filters and order. It works in the table, on the board and o
 - **To go to the map or the dreams**, press **Open the map** or **View dreams**. Ctrl+click (Cmd+click on a Mac) on the title
   in the list opens the same page in a new tab.
 - **Archived items** open to read only. Press **Restore** to change them.
+
+## The buttons above a list (V143)
+
+Above the lists of Vision Areas, Dreams, Goals, Steps, Tasks, Obstacles, Resources and People, buttons show what needs you:
+an icon, a word and how many there are.
+
+- **Press a button** to see only those items. It gets a coloured edge and a filled number. **Press it again** to see all.
+- **Press more than one** where they go together, such as **Without dreams** and **Active**: the list shows what matches both.
+- The **first one** is the total. It is only a number, so pressing it does nothing.
+- A button with 0 is left out. On a phone each button has its own line.

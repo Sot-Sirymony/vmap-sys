@@ -4,11 +4,12 @@
  * test (no-hardcoded-style.test.ts) fails on a literal.
  *
  * Icons (D-77.1-4): inline 14px beside 12–13px text (badges, chips, metadata);
- * control 16px in buttons, menus and inputs; nav 18px in navigation and list
+ * control 16px in buttons, menus and inputs; tag 17px in the filter buttons
+ * above a list (V143); nav 18px in navigation and list
  * rows; bar 20px in the phone tab bar, toolbars and page headers; empty 40px
  * only for empty states.
  */
-export const ICON_SIZE = { inline: 14, control: 16, nav: 18, bar: 20, empty: 40 } as const;
+export const ICON_SIZE = { inline: 14, control: 16, tag: 17, nav: 18, bar: 20, empty: 40 } as const;
 
 /** D-77.1-2: the logo's height in each place it appears. */
 export const LOGO_SIZE = { rail: 24, sidebar: 32, connect: 22, shared: 36, signIn: 144 } as const;

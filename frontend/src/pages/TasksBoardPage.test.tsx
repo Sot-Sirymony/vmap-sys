@@ -217,7 +217,7 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
 
     renderPage(<TasksBoardPage />, { auth: { user: ME } });
     await screen.findByText('Search PubMed', { selector: 'td *, td' });
-    await userEvent.click(screen.getByText(/· My overdue/));
+    await userEvent.click(screen.getByRole('button', { name: /^My overdue/ }));
     expect(screen.getByText('Search PubMed', { selector: 'td *, td' })).toBeInTheDocument();
     expect(screen.queryByText('Call the venue', { selector: 'td *, td' })).not.toBeInTheDocument();
   });
@@ -384,7 +384,7 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
         { ...pubmed, title: 'Due yesterday', dueDate: '2026-12-24' }, { ...scholar, title: 'Due on the last day', dueDate: '2027-01-01' }]);
       renderPage(<TasksBoardPage />, { auth: { user: ME } });
       await screen.findByText('Due yesterday', { selector: 'td *, td' });
-      await userEvent.click(screen.getByText(/· Due this week/));
+      await userEvent.click(screen.getByRole('button', { name: /^Due this week/ }));
       expect(await screen.findByText('Due on the last day', { selector: 'td *, td' })).toBeInTheDocument();
       expect(screen.queryByText('Due yesterday', { selector: 'td *, td' })).not.toBeInTheDocument();
     } finally {
@@ -401,7 +401,7 @@ describe('TasksBoardPage (CLAUDE.md page 7)', () => {
     vi.mocked(taskApi.listTasks).mockResolvedValue([pubmed, { ...scholar, dueDate: iso }, venue]);
     renderPage(<TasksBoardPage />, { auth: { user: ME } });
     await screen.findByText('Search PubMed', { selector: 'td *, td' });
-    await userEvent.click(screen.getByText(/· Due this week/));
+    await userEvent.click(screen.getByRole('button', { name: /^Due this week/ }));
     expect(screen.getByText('Search Google Scholar', { selector: 'td *, td' })).toBeInTheDocument();
     expect(screen.queryByText('Call the venue', { selector: 'td *, td' })).not.toBeInTheDocument();
 

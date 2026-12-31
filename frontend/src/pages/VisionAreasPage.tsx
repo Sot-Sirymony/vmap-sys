@@ -26,6 +26,7 @@ import { Loading } from '../components/common/Loading';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { StatusBoard } from '../components/common/StatusBoard';
 import { SummaryStrip } from '../components/common/SummaryStrip';
+import { SUMMARY_ICONS } from '../components/common/summaryIcons';
 import { Textarea } from '../components/common/Textarea';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { AiVisionAreaAssistant } from '../components/ai/AiStartAssistant';
@@ -362,11 +363,11 @@ export function VisionAreasPage() {
       summary={(
         <SummaryStrip
           chips={[
-            { key: 'total', label: liveAreas.length === 1 ? 'vision area' : 'vision areas', count: liveAreas.length },
-            { key: 'overdue', label: 'with overdue dreams', count: liveAreas.filter(hasOverdueDreams).length, tone: 'critical', active: Boolean(filterOverdue), onClick: () => list.toggleFilter('overdue') },
-            { key: 'empty', label: 'without dreams', count: liveAreas.filter(hasNoDreams).length, tone: 'warning', active: Boolean(filterEmpty), onClick: () => list.toggleFilter('empty') },
-            { key: 'active', label: 'active', count: countStatus('ACTIVE'), active: filterStatus === 'ACTIVE', onClick: () => toggleStatus('ACTIVE') },
-            { key: 'completed', label: 'completed', count: countStatus('COMPLETED'), tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => toggleStatus('COMPLETED') },
+            { key: 'total', icon: SUMMARY_ICONS.visionAreas, label: liveAreas.length === 1 ? 'Vision area' : 'Vision areas', count: liveAreas.length },
+            { key: 'overdue', icon: SUMMARY_ICONS.overdue, label: 'With overdue dreams', count: liveAreas.filter(hasOverdueDreams).length, tone: 'critical', active: Boolean(filterOverdue), onClick: () => list.toggleFilter('overdue') },
+            { key: 'empty', icon: SUMMARY_ICONS.withoutDreams, label: 'Without dreams', count: liveAreas.filter(hasNoDreams).length, tone: 'warning', active: Boolean(filterEmpty), onClick: () => list.toggleFilter('empty') },
+            { key: 'active', icon: SUMMARY_ICONS.active, label: 'Active', count: countStatus('ACTIVE'), tone: 'positive', active: filterStatus === 'ACTIVE', onClick: () => toggleStatus('ACTIVE') },
+            { key: 'completed', icon: SUMMARY_ICONS.completed, label: 'Completed', count: countStatus('COMPLETED'), tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => toggleStatus('COMPLETED') },
           ]}
         />
       )}

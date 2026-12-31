@@ -333,10 +333,10 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
 
     renderPage(<ObstaclesPage />, { route: '/obstacles' });
     await screen.findByText('No time on weekdays', { selector: 'td, td *' });
-    await userEvent.click(screen.getByRole('button', { name: /1 critical/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Critical 1' }));
     expect(screen.queryByText('No time on weekdays', { selector: 'td, td *' })).not.toBeInTheDocument();
     expect(currentLocation()).toBe('/obstacles?severity=CRITICAL');
-    await userEvent.click(screen.getByRole('button', { name: /1 critical/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Critical 1' }));
 
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search obstacles' }), 'grant');
     expect(screen.getByText('No budget for the survey', { selector: 'td, td *' })).toBeInTheDocument();
