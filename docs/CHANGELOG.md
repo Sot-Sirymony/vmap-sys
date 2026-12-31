@@ -17,6 +17,25 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 146.0.0 — The Serenity theme
+
+[BRD 146](BRD%20Sprint%202/BRD_VMS_v146.md). Checklist: [UAT_V146.md](UAT_V146.md).
+
+- **Appearance** has one more theme card and interface style, **Serenity**. It is tried first: **Save changes** keeps it,
+  **Cancel** brings the old look back (FR-146-01 to FR-146-08). Every other choice still saves itself.
+- **Scenes and light:** eight landscapes drawn by the app, each at sunrise, morning, afternoon, sunset and night. **Auto**
+  follows the clock of the person's time zone (FR-146-09 to FR-146-14).
+- **Frosted panels** with sliders for transparency, blur, brightness and saturation. Where the picture would make text
+  hard to read, panels become more solid by themselves, and Appearance says so (FR-146-15 to FR-146-22).
+- **Pages:** Today opens on the landscape with a greeting, the time and the five counts; habits, boards, lists, maps,
+  reports, windows and the Assistant have the same surfaces. Print is white, without scenery (FR-146-23 to FR-146-31).
+- **Life:** slow clouds, petals, mist, stars, water and sunlight, which can be turned off; **Scene and light** on Today; an
+  own **Background image** takes the scene's place (FR-146-32 to FR-146-35).
+- Migration `V206` adds one column for the settings; `GET` and `PUT` of the appearance preferences have one more optional part.
+- No change to business rules. Nobody's look changes until they choose Serenity.
+
+---
+
 ## 145.0.0 — The look of Tasks on the other planning pages
 
 [BRD 145](BRD%20Sprint%202/BRD_VMS_v145.md). Checklist: [UAT_V145.md](UAT_V145.md).

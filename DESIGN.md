@@ -317,6 +317,25 @@ in `design/tokens.ts`, and `record-window.css`.
 - **Columns:** the colour of the status chip on the icon and the count badge, a thin edge, no side stripes.
 - **Table:** 14px text, 12px headers that stay while the rows scroll.
 
+## Serenity style (BRD 146)
+
+An opt-in theme and interface style with a landscape behind the app. The departures below hold **only** in Serenity
+(D-146-12); High contrast takes all of them off.
+
+- **Scene:** eight drawn landscapes in five lights (`design/serenity/`), under the whole app, never stretched, hidden from
+  screen readers. A gradient of the same colours stands in while there is no picture.
+- **Glass:** sidebar 60%, top bar 55%, cards 65%, task cards 78%, fields 75%, windows 85%; blur 28px at the default setting.
+  `serenitySurfaces.ts` measures the picture and makes a panel as solid as WCAG AA needs. Rows in a list never blur.
+- **Colours:** `serenityPalettes` in `tokens.ts`: Ocean Blue, Pine or Iris. Links on glass use the accent's deep shade.
+  Status and priority have the pastel pairs of the specification in light mode and the app's own in dark.
+- **Type:** Lora for the greeting and page titles (Noto Serif Khmer in Khmer), Inter for the rest. A chosen font wins.
+- **Shape:** cards 22px, windows 26px, buttons and fields 12px, task cards 16px. The sidebar and the top bar float with a gap from 900px.
+- **Today:** the greeting is the heading, 40–48px on a computer, on the open landscape with a soft wash behind the words.
+  The three habits are peach, butter and mint.
+- **Motion:** clouds 60–120s, petals 15–30s, mist 40–80s, stars 4–8s, water 12–20s, sunlight 15–30s; only `transform` and
+  `opacity`. Off with the setting, Reduce motion, the device's wish and in a hidden tab.
+- **Print:** white and solid.
+
 ## Decisions Log
 | Date | Decision | Rationale |
 |------|----------|-----------|
@@ -358,3 +377,4 @@ in `design/tokens.ts`, and `record-window.css`.
 | 2026-12-31 | V143: the tags above the lists are filter buttons with an icon, a label and a count badge; 12px corners in Modern; one scrolling line on a phone | BRD V143.0.0, option A of all seven decisions, accepted by the product owner; checked by `tagTokens.v143.test.ts` and `e2e/tagButtonsV143.e2e.ts`. |
 | 2026-12-31 | V144: the Tasks board and list have their own colours and Inter in Modern, 14px column corners, and a quick-create + on every column but Completed | BRD V144.0.0, option A of all ten decisions, accepted by the product owner; checked by `tasksLook.v144.test.ts` and `TasksBoardPage.v144.test.tsx`. |
 | 2026-12-31 | V145: Goals, Steps, Dreams and Vision Areas take the Tasks look, with the same colours, Inter and 14px column corners in Modern | BRD V145.0.0, option A of all nine decisions, from the product owner's instruction to build. |
+| 2026-12-31 | V146: Serenity added as an opt-in theme and style with landscape scenes, gradients, frosted content, pastel habit cards and larger corners, in Serenity only | BRD V146.0.0, option A of all twelve decisions, accepted by the product owner; checked by `serenitySurfaces.test.ts` and `e2e/serenityV146.e2e.ts`. |

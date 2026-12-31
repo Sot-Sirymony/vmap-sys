@@ -2,14 +2,17 @@ import './SerenityBackdrop.css';
 import { useEffect, useMemo, useState } from 'react';
 import { useTheme } from '@mui/material/styles';
 import { useThemeSettings } from '../../context/ThemeModeContext';
+import { brushFor } from '../../design/serenity/light';
 import { drawScene, FOCUS, sceneGradient } from '../../design/serenity/scenes';
 import { useDaylight } from '../../hooks/useDaylight';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useInterfaceStyle } from '../../hooks/useInterfaceStyle';
 import { serenityPalettes } from '../../design/tokens';
 import { DEFAULT_SERENITY } from '../../types/serenity';
 import { clearGlass, showGlass } from '../../utils/serenityGlass';
-import { glassFor, neededOpacity, toRgb, UNKNOWN, type Extremes, type Region } from '../../utils/serenitySurfaces';
+import { glassFor, neededOpacity, over, toRgb, UNKNOWN, type Extremes, type Region } from '../../utils/serenitySurfaces';
 import { lookBehind } from './lookBehind';
+import { SceneMotion } from './SceneMotion';
 import { svgUrl } from './svgUrl';
 
 const NOTHING_KNOWN: Record<Region, Extremes> = { sidebar: UNKNOWN, nav: UNKNOWN, page: UNKNOWN };
@@ -17,6 +20,8 @@ const NOTHING_KNOWN: Record<Region, Extremes> = { sidebar: UNKNOWN, nav: UNKNOWN
 const CROSSFADE_MS = 1100;
 /** Text on the picture itself always has at least this much behind it. */
 const LEAST_WASH = 45;
+/** A cloud or mist that moves can come over any part, at most this strong (motion.ts). */
+const MOVING_CLOUD = 55;
 
 type Picture = { key: string; source: string; focus: number };
 
@@ -52,6 +57,8 @@ export function SerenityBackdrop() {
   const own = backgroundImage !== null;
   const hidden = settings.highContrast;
   const { glassFallback } = useInterfaceStyle();
+  const still = useReducedMotion();
+  const moves = serenity.animationsEnabled && !still && !own && !hidden;
 
   const wanted = useMemo<Picture | null>(() => (own || hidden ? null : {
     key: `${scene}-${light}`, source: svgUrl(drawScene(scene, light)), focus: FOCUS[scene].phone,
@@ -101,17 +108,20 @@ export function SerenityBackdrop() {
   // Links on glass have the deep shade of the accent (serenity.css), which needs less behind it than the accent itself.
   const accent = serenityPalettes[serenity.accent].brand[palette.mode].tintForeground;
   const behindImage = own ? ownImage : ready;
-  const behind = useMemo(() => (behindImage && lookBehind({
+  const stillBehind = useMemo(() => (behindImage && lookBehind({
     image: behindImage, width, height, blur, brightness, saturation,
     focus: own ? 50 : FOCUS[scene].phone,
     wash: own ? { colour: toRgb(page), percent: backgroundWash, contrast: backgroundContrast } : undefined,
   })) || NOTHING_KNOWN, [behindImage, width, height, blur, brightness, saturation, own, scene, page, backgroundWash, backgroundContrast]);
 
   useEffect(() => {
+    const passing = toRgb(brushFor(scene, light).recipe.cloud);
+    const withClouds = ({ dark, light: bright }: Extremes): Extremes => ({ dark, light: moves ? over(passing, bright, light === 'NIGHT' ? 30 : MOVING_CLOUD) : bright });
+    const behind = { sidebar: withClouds(stillBehind.sidebar), nav: withClouds(stillBehind.nav), page: withClouds(stillBehind.page) };
     const texts = [text, quietText, accent].map(toRgb);
     const glass = glassFor({ glassTransparency, sidebarTransparency }, toRgb(surface), texts, behind);
     showGlass(glass, blur, Math.max(LEAST_WASH, neededOpacity(toRgb(surface), texts, behind.page)));
-  }, [glassTransparency, sidebarTransparency, blur, surface, text, quietText, accent, behind]);
+  }, [glassTransparency, sidebarTransparency, blur, surface, text, quietText, accent, stillBehind, moves, scene, light]);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--sr-gradient', sceneGradient(scene, light));
@@ -136,6 +146,7 @@ export function SerenityBackdrop() {
         <img key={picture.key} alt="" className={`serenity-backdrop__picture${pictures.length > 1 && picture.key === wanted.key ? ' serenity-backdrop__picture--arriving' : ''}`}
           src={picture.source} style={{ objectPosition: `${picture.focus}% 50%` }} />
       ))}
+      {moves && pictures.length > 0 && <SceneMotion scene={scene} light={light} intensity={serenity.animationIntensity} />}
     </div>
   );
 }
