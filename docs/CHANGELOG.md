@@ -41,7 +41,7 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
   with an icon, a label and the count in its own badge: "Without dreams 4" (FR-143-01, FR-143-14).
 - A filter that is on has a tinted button, a coloured edge and a filled badge, and is announced as pressed (FR-143-04).
 - The total is a count only and is not pressable (D-143-1).
-- Where there is little space, as on a phone, each button has its own line in place of one line that scrolls (D-143-6).
+- On a phone the buttons stand on one line that scrolls sideways (D-143-6 B).
 - No change to what is counted, to what a press does, to addresses, the API or the database.
 
 ---

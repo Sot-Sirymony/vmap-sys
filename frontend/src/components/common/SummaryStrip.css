@@ -234,17 +234,32 @@ button.summary-tag.summary-tag:focus-visible {
   }
 }
 
-/* D-143-6: one button to a line, with the number at its end. */
+/* D-143-6 B: on a narrow screen one line that scrolls inside itself, never the page. The padding leaves room for the focus
+   ring, and the margin gives the room back. */
 @media (max-width: 599.95px) {
+  .page-heading > div:first-child:has(.summary-strip) {
+    min-width: 0;
+  }
+
   .summary-strip {
     flex: 1 1 100%;
   }
 
-  .summary-tag {
-    width: 100%;
+  .summary-tags {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: -6px;
+    padding: 6px;
   }
 
-  .summary-tag__label {
-    flex: 1 1 auto;
+  .summary-tags::-webkit-scrollbar {
+    display: none;
+  }
+
+  .summary-tag {
+    flex: none;
+    max-width: none;
+    white-space: nowrap;
   }
 }
