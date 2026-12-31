@@ -1,6 +1,6 @@
 import { PlaceLink } from '../components/in-place/PlaceLink';
 import { useFormLayer, usePageParams } from '../components/in-place/formLayer';
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { isInView, offered } from '../utils/visibility';
 import { GripVertical } from 'lucide-react';
 import { TasksIcon } from '../components/common/concept-icons';
@@ -30,7 +30,6 @@ import { NEW_TASK, TaskFormFields, taskFormValues, type TaskFormValues } from '.
 import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
 import { PriorityBadge } from '../components/common/PriorityBadge';
-import { ProgressBar } from '../components/common/ProgressBar';
 import { QuickAddRow } from '../components/common/QuickAddRow';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { PhoneCard } from '../components/common/PhoneCard';
@@ -46,6 +45,9 @@ import { SUMMARY_ICONS } from '../components/common/summaryIcons';
 import { StatusBoard } from '../components/common/StatusBoard';
 import { ViewToggle, type TaskViewMode, type ViewMode } from '../components/common/ViewToggle';
 import { TaskBoardCard } from '../components/tasks/TaskBoardCard';
+import { TasksLook } from '../components/tasks/TasksLook';
+import { OwnerCell, ProgressCell, useListDensity, ViewTaskButton } from '../components/tasks/ListCells';
+import { STATUS_ICONS, familyOf } from '../components/common/StatusChip';
 import { WeekPlanView } from '../components/tasks/WeekPlanView';
 import { thisMonday } from '../components/tasks/PlannedWeekField';
 import { deleteQuestion } from '../utils/archiveTexts';
@@ -64,6 +66,7 @@ import { useListAddress } from '../hooks/useListAddress';
 import { useEnergyOvercommitNudge } from '../hooks/useEnergyOvercommitNudge';
 import { useStoredState } from '../hooks/useStoredState';
 import { useInterfaceStyle } from '../hooks/useInterfaceStyle';
+import { useThemeSettings } from '../context/ThemeModeContext';
 import { followUpKey, useFollowUps } from '../hooks/useFollowUps';
 import { FollowUpSourceIcon, FollowUpSourceLink } from '../components/follow-ups/FollowUpSource';
 import { useNextActionPrompts } from '../context/NextActionPromptContext';
@@ -96,6 +99,8 @@ const columns: WorkStatus[] = ['NOT_STARTED', 'IN_PROGRESS', 'WAITING', 'BLOCKED
 const FOLDED_AT_FIRST: WorkStatus[] = ['COMPLETED', 'PAUSED'];
 /** V88 (D-88-4): the Completed column starts with this many, the most recent first. */
 const COMPLETED_SHOWN = 20;
+/** V144 (D-144-6): a finished task is not made from the board. */
+const NO_QUICK_CREATE: WorkStatus = 'COMPLETED';
 
 export function TasksBoardPage() {
   const { token, user } = useAuth();
@@ -199,6 +204,7 @@ export function TasksBoardPage() {
     setSearchParams(params, { replace: true });
   }
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const { density, choice: densityChoice } = useListDensity(useThemeSettings().settings.density === 'compact');
   const [weekSaving, setWeekSaving] = useState(false);
 
   // V68 GM-FR-02: Plan for this week, Plan for next week, Clear planned week.
@@ -296,7 +302,13 @@ export function TasksBoardPage() {
 
   // An active step filter is a strong hint of which step the next task
   // belongs under.
-  function openCreateTask() {
+  // V144 (FR-144-09): a column's + sets the first status of this one form only.
+  const fromColumn = useRef(false);
+  function openCreateTask(status?: WorkStatus) {
+    if (status) {
+      fromColumn.current = true;
+      changeForm({ status });
+    }
     if (filterStepId) {
       changeForm({ stepId: filterStepId });
     }
@@ -367,6 +379,7 @@ export function TasksBoardPage() {
       // threshold. Fires whether creating or editing; never blocks the save.
       energyNudge.maybeNudge(form.dueDate, form.energyDemand, crud.editingId, crud.items);
       // The next one starts with the same step, owner, date and priority; the fields behind More details start again.
+      fromColumn.current = false;
       setForm((current) => ({
         ...NEW_TASK, stepId: current.stepId, owner: user?.fullName ?? '',
         ...(crud.editingId === null && { owner: current.owner, dueDate: current.dueDate, priority: current.priority }),
@@ -437,6 +450,17 @@ export function TasksBoardPage() {
         </div>
       </div>
     );
+  }
+
+  function changeCreateOpen(open: boolean) {
+    setCreateOpen(open);
+    if (!open) forgetColumnStatus();
+  }
+
+  function forgetColumnStatus() {
+    if (!fromColumn.current) return;
+    fromColumn.current = false;
+    changeForm({ status: NEW_TASK.status, blockerReason: '', blockerCategory: '' });
   }
 
   function cancelEdit() {
@@ -621,15 +645,16 @@ export function TasksBoardPage() {
       // Wide enough that the dream › goal › step path stays on a line or
       // two; a squeezed column made each row a screen tall, too tall to drag.
       sx: { fontWeight: 500, minWidth: 280 },
-      render: (task) => (
+      render: (task, tools) => (
         <>
           <button type="button" className="record-open" onClick={() => recordDrawer.open(task.id)}>{task.title}</button>
           {followUps.byRecord.get(followUpKey('TASK', task.id)) && <> <FollowUpSourceIcon followUp={followUps.byRecord.get(followUpKey('TASK', task.id))!} /></>}
-          <Breadcrumbs crumbs={taskCrumbs(task)} />
+          {/* V144 (FR-144-22): with the path above the table, the row says its step only. */}
+          <Breadcrumbs crumbs={tools.shared ? taskCrumbs(task).slice(-1) : taskCrumbs(task)} />
         </>
       ),
     },
-    { key: 'owner', label: tr('Owner'), sortValue: (task) => task.owner, render: (task) => task.owner },
+    { key: 'owner', label: tr('Owner'), sortValue: (task) => task.owner, render: (task) => <OwnerCell owner={task.owner} /> },
     { key: 'dueDate', label: tr('Due'), sortValue: (task) => crud.asLoaded(task).dueDate, render: dueCell },
     {
       key: 'priority',
@@ -660,35 +685,39 @@ export function TasksBoardPage() {
       label: tr('Progress'),
       sortValue: (task) => Number(crud.asLoaded(task).progressPercent),
       sx: { width: 160 },
-      render: (task) => <ProgressBar value={Number(task.progressPercent)} />,
+      render: (task) => <ProgressCell value={Number(task.progressPercent)} />,
     },
     {
       key: 'hours',
       label: tr('Hours'),
       sortValue: (task) => Number(task.actualHours ?? 0),
-      render: (task) => formatHours(task),
+      align: 'right',
+      render: (task) => <span className="task-hours">{formatHours(task)}</span>,
     },
     {
       key: 'actions',
       label: tr('Action'),
       className: 'row-actions',
       render: (task, tools) => (
-        <RowActionsMenu
-          visibility={{ kind: 'TASK', record: task, onChanged: () => crud.reload() }}
-          onEdit={() => startEdit(task)}
-          onArchive={() => crud.archive(task.id)}
-          onRestore={() => crud.restore(task.id)}
-          onDeletePermanently={() => crud.permanentlyDelete(task.id)}
-          confirmDelete={() => deleteQuestion(token ?? '', 'TASK', task)}
-          confirmArchive={false}
-          archived={task.archived}
-          extraActions={[...breakDownActions(task), ...tools.moveActions]}
-          label={tr('Task actions')}
-        />
+        <span className="task-row-tools">
+          <ViewTaskButton onClick={() => recordDrawer.open(task.id)} />
+          <RowActionsMenu
+            visibility={{ kind: 'TASK', record: task, onChanged: () => crud.reload() }}
+            onEdit={() => startEdit(task)}
+            onArchive={() => crud.archive(task.id)}
+            onRestore={() => crud.restore(task.id)}
+            onDeletePermanently={() => crud.permanentlyDelete(task.id)}
+            confirmDelete={() => deleteQuestion(token ?? '', 'TASK', task)}
+            confirmArchive={false}
+            archived={task.archived}
+            extraActions={[...breakDownActions(task), ...tools.moveActions]}
+            label={tr('Task actions')}
+          />
+        </span>
       ),
     },
   ];
-  const hiddenColumns = useHiddenColumns('tasks', taskColumns);
+  const hiddenColumns = useHiddenColumns('tasks', taskColumns, densityChoice);
 
   // The list view's card on a phone: just what you act on. Title and menu,
   // where it sits (goal › step, one line), who and when, badges, progress,
@@ -800,10 +829,11 @@ export function TasksBoardPage() {
   const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
 
   return (
+    <TasksLook>
     <PageSection
       title={tr('Tasks')}
       subtitle={tr('Manage executable work by status.')}
-      createAction={{ label: tr('Create task'), onClick: openCreateTask }}
+      createAction={{ label: tr('Create task'), onClick: () => openCreateTask() }}
       phoneCompact
       summary={(
         <SummaryStrip
@@ -820,7 +850,7 @@ export function TasksBoardPage() {
     >
       {/* V66 (GS-FR-15, GS-FR-17): today's top 3 scored for diligence. */}
       {/* V86 (FR-86-09): on a phone, today's top 3 is on Today only. */}
-      {token && !isPhone && !nothingYet && <TopThreeScores token={token} />}
+      {token && !isPhone && !nothingYet && <div className="tasks-top-three"><TopThreeScores token={token} /></div>}
       <CrudModalForm
         editing={crud.editingId !== null}
         createLabel={tr('Create task')}
@@ -828,7 +858,7 @@ export function TasksBoardPage() {
         form={crud.form}
         autoOpenCreate={autoOpenCreate}
         creating={createOpen && parents !== 'loading' && !parentFirst.missing}
-        onCreatingChange={setCreateOpen}
+        onCreatingChange={changeCreateOpen}
         onCreated={parentFirst.comeBack}
         onCancelCreate={parentFirst.forget}
         hideTrigger
@@ -840,7 +870,7 @@ export function TasksBoardPage() {
       </CrudModalForm>
       {createOpen && parentFirst.missing && (
         <ParentFirstDialog wanted="task" missing={parentFirst.missing} onGo={parentFirst.goToMissing} onClose={() => {
-          setCreateOpen(false);
+          changeCreateOpen(false);
           parentFirst.forget();
         }} />
       )}
@@ -867,7 +897,7 @@ export function TasksBoardPage() {
         ]}
         view={(
           <>
-            <ViewToggle<TaskViewMode> value={viewMode} onChange={changeView} label={tr('Task view')} weekPlan />
+            <ViewToggle<TaskViewMode> value={viewMode} onChange={changeView} label={tr('Task view')} weekPlan icons />
             {viewMode === 'list' && hiddenColumns.chooser}
           </>
         )}
@@ -923,7 +953,7 @@ export function TasksBoardPage() {
       ) : null}
       {nothingYet && !weekView && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       {!weekView && crud.items.length > 0 && (viewMode === 'list' ? (
-        <Card className="tasks-list-card">
+        <Card className={`tasks-list-card${density ? ` tasks-list-card--${density}` : ''}`}>
           <CardContent>
             <DataTable
               storageKey="tasks"
@@ -933,6 +963,11 @@ export function TasksBoardPage() {
               emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : tr('No tasks match these filters.')}
               defaultSortKey="position"
               defaultSortDirection="asc"
+              shared={{
+                // The goal fixes the dream and the area; a task with part of its path missing keeps what it has.
+                keyOf: (task) => (taskCrumbs(task).length === 4 ? String(stepById.get(task.stepId)!.goalId) : ''),
+                render: (task) => <Breadcrumbs crumbs={taskCrumbs(task).slice(0, 3)} />,
+              }}
               reorder={{
                 columnKey: 'position',
                 onReorder: handleReorderTasks,
@@ -994,10 +1029,21 @@ export function TasksBoardPage() {
           onMove={(task, nextStatus) => handleMove(task.id, nextStatus)}
           onReorder={handleReorderTasks}
           cardClassName={taskHighlightClass}
-          renderCard={(task) => (
+          cardPlacesActions
+          columnHead={(status) => ({
+            icon: STATUS_ICONS[familyOf(status)],
+            family: familyOf(status),
+            ...(status !== NO_QUICK_CREATE && {
+              createLabel: tr('Create task in {status}', { status: tr(workStatusLabels[status]) }),
+              onCreate: () => openCreateTask(status),
+            }),
+          })}
+          renderCard={(task, parts) => (
             <>
             <TaskBoardCard
               task={task}
+              status={parts.status}
+              menu={parts.menu}
               due={dueCell(task)}
               priority={priorityCell(task)}
               stepTitle={stepById.get(task.stepId)?.title}
@@ -1066,6 +1112,7 @@ export function TasksBoardPage() {
       {recordDrawer.drawer}
       {statusSheet.sheet}
     </PageSection>
+    </TasksLook>
   );
 }
 

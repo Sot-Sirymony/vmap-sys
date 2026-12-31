@@ -17,6 +17,22 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 144.0.0 — A new look for the Tasks board and list
+
+[BRD 144](BRD%20Sprint%202/BRD_VMS_v144.md). Checklist: [UAT_V144.md](UAT_V144.md).
+
+- **Board:** each column has its status icon, colour and count, a fold button and, except Completed, **+** to create a task
+  with that status (FR-144-05 to FR-144-11). The form, its checks and the reason asked for Blocked are unchanged.
+- **Card:** code and priority with **⋮** on top, then title, step, due date and progress; the status menu, a **View task**
+  button and the owner's initials at the foot (FR-144-12 to FR-144-18).
+- **List:** the head stays while the rows scroll, the owner has initials, progress has its percent, each row has **View
+  task**, a path shared by all rows on the page shows once above the table, and **Standard / Compact** in **Columns** sets the row height
+  (FR-144-19 to FR-144-27).
+- In the Modern style with its default colour and background, Tasks uses its own colours and Inter (D-144-2, D-144-3).
+- No change to business rules, the API or the database.
+
+---
+
 ## 143.0.0 — Filter buttons above the lists
 
 [BRD 143](BRD%20Sprint%202/BRD_VMS_v143.md). Checklist: [UAT_V143.md](UAT_V143.md).

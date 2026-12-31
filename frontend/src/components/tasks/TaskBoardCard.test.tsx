@@ -40,10 +40,10 @@ describe('TaskBoardCard (V88)', () => {
     expect(screen.queryByRole('button', { name: 'Get help' })).not.toBeInTheDocument();
   });
 
-  it('keeps the order: title, step and date, progress, blocker, ways out, then code and owner (FR-88-10)', () => {
+  it('keeps the order: code and priority, title, step and date, progress, blocker, ways out, then the foot (FR-144-12)', () => {
     const { container } = renderCard({ task: blocked(), hasPartnerProfile: true, checklist: { taskId: 8, done: 2, total: 3 } });
     expect([...container.children].map((part) => part.className.split(' ')[0])).toEqual([
-      'board-card-title', 'board-card-meta', 'board-card-progress', 'task-card-blocker', 'board-card-help', 'board-card-link', 'board-card-foot',
+      'board-card-head', 'board-card-title', 'board-card-meta', 'board-card-progress', 'task-card-blocker', 'board-card-help', 'board-card-link', 'board-card-foot',
     ]);
     expect(screen.getByLabelText('Checklist: 2 of 3 done')).toBeInTheDocument();
   });
