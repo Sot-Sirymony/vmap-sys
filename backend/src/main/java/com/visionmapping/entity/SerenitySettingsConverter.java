@@ -2,6 +2,7 @@ package com.visionmapping.entity;
 
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
+import org.jspecify.annotations.Nullable;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -16,12 +17,12 @@ public class SerenitySettingsConverter implements AttributeConverter<SerenitySet
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     @Override
-    public String convertToDatabaseColumn(SerenitySettings settings) {
+    public @Nullable String convertToDatabaseColumn(@Nullable SerenitySettings settings) {
         return settings == null ? null : MAPPER.writeValueAsString(settings);
     }
 
     @Override
-    public SerenitySettings convertToEntityAttribute(String text) {
+    public @Nullable SerenitySettings convertToEntityAttribute(@Nullable String text) {
         if (text == null || text.isBlank()) {
             return null;
         }
