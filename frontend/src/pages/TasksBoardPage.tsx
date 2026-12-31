@@ -2,7 +2,7 @@ import { PlaceLink } from '../components/in-place/PlaceLink';
 import { useFormLayer, usePageParams } from '../components/in-place/formLayer';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { isInView, offered } from '../utils/visibility';
-import { GripVertical } from 'lucide-react';
+import { GripVertical, ClockAlert, Ban, SquareCheckBig, CalendarDays } from 'lucide-react';
 import { TasksIcon } from '../components/common/concept-icons';
 import { useNavigate, } from 'react-router';
 import { listDreams } from '../api/dreamApi';
@@ -807,12 +807,12 @@ export function TasksBoardPage() {
       summary={(
         <SummaryStrip
           chips={[
-            { key: 'total', label: crud.items.length === 1 ? 'task' : 'tasks', count: crud.items.length },
-            { key: 'overdue', label: 'overdue', count: crud.items.filter((task) => isOverdue(task.dueDate, task.status)).length, tone: 'critical', active: Boolean(filterOverdueOnly), onClick: () => list.toggleFilter('overdue') },
-            { key: 'blocked', label: 'blocked', count: crud.items.filter((task) => task.status === 'BLOCKED').length, tone: 'blocked', active: filterStatus === 'BLOCKED', onClick: () => list.toggleFilter('status', 'BLOCKED') },
-            { key: 'completed', label: 'completed', count: crud.items.filter((task) => task.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => list.toggleFilter('status', 'COMPLETED') },
-            { key: 'preset-mine', label: tr('· My overdue'), count: crud.items.filter((task) => task.owner === (user?.fullName ?? '') && isOverdue(task.dueDate, task.status)).length, active: Boolean(filterOwner && filterOverdueOnly), onClick: applyMyOverdue },
-            { key: 'preset-week', label: tr('· Due this week'), count: crud.items.filter((task) => { const d = new Date(`${task.dueDate}T00:00:00`); const now = personNow(); const end = new Date(now); end.setDate(now.getDate() + 7); return d >= new Date(now.getFullYear(), now.getMonth(), now.getDate()) && d <= end && task.status !== 'COMPLETED'; }).length, active: Boolean(filterDueFrom && filterDueTo), onClick: applyDueThisWeek },
+            { key: 'total', icon: TasksIcon, label: crud.items.length === 1 ? 'task' : 'tasks', count: crud.items.length },
+            { key: 'overdue', icon: ClockAlert, label: 'overdue', count: crud.items.filter((task) => isOverdue(task.dueDate, task.status)).length, tone: 'critical', active: Boolean(filterOverdueOnly), onClick: () => list.toggleFilter('overdue') },
+            { key: 'blocked', icon: Ban, label: 'blocked', count: crud.items.filter((task) => task.status === 'BLOCKED').length, tone: 'blocked', active: filterStatus === 'BLOCKED', onClick: () => list.toggleFilter('status', 'BLOCKED') },
+            { key: 'completed', icon: SquareCheckBig, label: 'completed', count: crud.items.filter((task) => task.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => list.toggleFilter('status', 'COMPLETED') },
+            { key: 'preset-mine', icon: ClockAlert, label: 'My overdue', count: crud.items.filter((task) => task.owner === (user?.fullName ?? '') && isOverdue(task.dueDate, task.status)).length, active: Boolean(filterOwner && filterOverdueOnly), onClick: applyMyOverdue },
+            { key: 'preset-week', icon: CalendarDays, label: 'Due this week', count: crud.items.filter((task) => { const d = new Date(`${task.dueDate}T00:00:00`); const now = personNow(); const end = new Date(now); end.setDate(now.getDate() + 7); return d >= new Date(now.getFullYear(), now.getMonth(), now.getDate()) && d <= end && task.status !== 'COMPLETED'; }).length, active: Boolean(filterDueFrom && filterDueTo), onClick: applyDueThisWeek },
           ]}
         />
       )}

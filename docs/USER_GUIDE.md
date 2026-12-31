@@ -1,5 +1,11 @@
 # User Guide
 
+## Filter buttons above the lists
+
+Vision Areas, Dreams, Goals, Steps, Tasks, Obstacles and Who can help show buttons with counts above the list. Press one to
+see only those records; press it again to see all. A filled button is on, and you can have more than one on where the list
+allows it. The first one is the total and cannot be pressed.
+
 ## Start
 
 1. Run the backend.
@@ -2252,7 +2258,7 @@ were not. A week with fewer than 10 people is not shown.
 - **Dreams.** The number of dreams, with the number of goals below. An area without dreams offers **Add dream**.
 - **Progress.** The average of the area's goals, the same number as on the Dashboard. "—" means there are no goals yet.
 - **Next target.** The earliest target date of the dreams that are not completed. A late date is red and says how late it is.
-- **Chips above the table** count your areas. Press one, for example "1 with overdue dreams", to see only those; press it
+- **Buttons above the table** count your areas. Press one, for example "With overdue dreams 1", to see only those; press it
   again to see all. The filters stay in the page's address, so you can save a filtered list as a bookmark.
 - **On a phone** each area is a short card. Tap the name to open it. The ⋮ menu has **Move up** and **Move down**.
 

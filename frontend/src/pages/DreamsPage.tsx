@@ -14,7 +14,7 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Tooltip from '@mui/material/Tooltip';
-import { Rocket, TriangleAlert } from 'lucide-react';
+import { Rocket, TriangleAlert, ClockAlert, CircleCheck, SquareCheckBig } from 'lucide-react';
 import { DreamsIcon } from '../components/common/concept-icons';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
@@ -587,10 +587,10 @@ export function DreamsPage() {
       summary={(
         <SummaryStrip
           chips={[
-            { key: 'total', label: crud.items.length === 1 ? 'dream' : 'dreams', count: crud.items.length },
-            { key: 'overdue', label: 'overdue', count: crud.items.filter((dream) => isOverdue(dream.targetDate, dream.status)).length, tone: 'critical', active: Boolean(filterOverdueOnly), onClick: () => list.toggleFilter('overdue') },
-            { key: 'active', label: 'active', count: crud.items.filter((dream) => dream.status === 'ACTIVE').length, active: filterStatus === 'ACTIVE', onClick: () => list.toggleFilter('status', 'ACTIVE') },
-            { key: 'completed', label: 'completed', count: crud.items.filter((dream) => dream.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => list.toggleFilter('status', 'COMPLETED') },
+            { key: 'total', icon: DreamsIcon, label: crud.items.length === 1 ? 'dream' : 'dreams', count: crud.items.length },
+            { key: 'overdue', icon: ClockAlert, label: 'overdue', count: crud.items.filter((dream) => isOverdue(dream.targetDate, dream.status)).length, tone: 'critical', active: Boolean(filterOverdueOnly), onClick: () => list.toggleFilter('overdue') },
+            { key: 'active', icon: CircleCheck, tone: 'positive', label: 'active', count: crud.items.filter((dream) => dream.status === 'ACTIVE').length, active: filterStatus === 'ACTIVE', onClick: () => list.toggleFilter('status', 'ACTIVE') },
+            { key: 'completed', icon: SquareCheckBig, label: 'completed', count: crud.items.filter((dream) => dream.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => list.toggleFilter('status', 'COMPLETED') },
           ]}
         />
       )}

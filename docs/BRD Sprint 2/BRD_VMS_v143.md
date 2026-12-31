@@ -9,7 +9,7 @@
 > **Changes to earlier rules:** the **look** of the summary chips of BRD 27 (FR-27.1) and BRD 95 (FR-95-17). What they
 > count, when they show and what a press does stay as they are.
 >
-> **Document ID:** BRD_VMS_v143 · **Status:** proposed; decisions in section 5 to confirm; not built · **Date:** 31 Dec 2026
+> **Document ID:** BRD_VMS_v143 · **Status:** built with the proposed answers; UAT to do · **Date:** 31 Dec 2026
 
 ---
 
@@ -56,6 +56,9 @@ change.
 
 The sample is a picture of the design, not code to copy. Its script keeps only one button pressed and its counts are
 fixed numbers; **neither is used** (FR-143-08, FR-143-09).
+
+**Decided 31 Dec 2026:** the product owner asked to build with the proposed answers. **As built, D-143-2:** the tags use
+the button face of BRD 123, so with the default font they are in Inter in every style; a chosen font is kept.
 
 Where the sample differs from `DESIGN.md` or from how the app works, the choice is below. The requirements follow
 **Proposed**. `CLAUDE.md` asks for the product owner's agreement before departing from `DESIGN.md`.

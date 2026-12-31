@@ -1,0 +1,124 @@
+/* BRD 143: the filter buttons of the summary strip. */
+.summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  container-type: inline-size;
+}
+
+/* A container has no width of its own content, so what holds it takes the free width. */
+.page-heading > :has(.summary-strip) {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+/* BRD 143: the tags take a line of their own under the subtitle, so they have room to stand in a row. */
+.page-heading-summary > .summary-strip { flex: 1 0 100%; }
+
+.summary-tag {
+  --radius-tag: var(--radius-button);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 41px;
+  padding: 6px 10px 6px 13px;
+  font-family: var(--font-button, inherit);
+  font-size: var(--font-body-sm);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-tag);
+  box-shadow: var(--shadow-2);
+  overflow-wrap: anywhere;
+}
+
+/* D-143-3: 12px in Modern, a named exception; other styles keep their button corners. */
+:root[data-style="modern"] .summary-tag { --radius-tag: 12px; }
+
+button.summary-tag {
+  cursor: pointer;
+  transition: background-color 150ms, border-color 150ms;
+}
+
+.summary-tag svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.9;
+  color: var(--tag-ink);
+}
+
+.summary-tag-count {
+  min-width: 16px;
+  margin-left: 2px;
+  padding: 3px 5px;
+  font-size: var(--font-meta);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--tag-ink);
+  background: var(--tag-soft);
+  border-radius: var(--radius-sm);
+}
+
+button.summary-tag:hover { border-color: var(--tag-edge); }
+
+button.summary-tag[aria-pressed="true"] {
+  color: var(--tag-ink);
+  background: var(--tag-soft);
+  border-color: var(--tag-edge);
+  box-shadow: inset 0 0 0 1px var(--tag-edge);
+}
+
+button.summary-tag[aria-pressed="true"] .summary-tag-count {
+  color: var(--card);
+  background: var(--tag-ink);
+}
+
+button.summary-tag:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+
+/* The tones: text and icon, tint, edge. Blocked is the rose of its label (DESIGN.md). */
+.summary-tag[data-tone="neutral"] { --tag-ink: #254FC2; --tag-soft: #EAF1FF; --tag-edge: #A8C1FF; }
+:root[data-theme="dark"] .summary-tag[data-tone="neutral"] { --tag-ink: #A9C1FF; --tag-soft: #1C2747; --tag-edge: #4A64A8; }
+.summary-tag[data-tone="warning"] { --tag-ink: #925005; --tag-soft: #FFF3DA; --tag-edge: #EAB559; }
+:root[data-theme="dark"] .summary-tag[data-tone="warning"] { --tag-ink: #FFD27A; --tag-soft: #3A2A08; --tag-edge: #8A6A24; }
+.summary-tag[data-tone="positive"] { --tag-ink: #08745C; --tag-soft: #DEF7EE; --tag-edge: #77CEAF; }
+:root[data-theme="dark"] .summary-tag[data-tone="positive"] { --tag-ink: #7FE0BE; --tag-soft: #0F3127; --tag-edge: #2F7E66; }
+.summary-tag[data-tone="critical"] { --tag-ink: #B42318; --tag-soft: #FFE9E5; --tag-edge: #F2A49B; }
+:root[data-theme="dark"] .summary-tag[data-tone="critical"] { --tag-ink: #FF9C8F; --tag-soft: #3F1A16; --tag-edge: #A8453A; }
+.summary-tag[data-tone="blocked"] { --tag-ink: var(--level-blocked-text); --tag-soft: var(--level-blocked-bg); --tag-edge: var(--level-blocked-edge); }
+
+/* High contrast: the edge is as strong as the text. */
+:root[data-contrast="high"] .summary-tag[data-tone] { --tag-edge: var(--tag-ink); border-color: var(--foreground); }
+:root[data-contrast="high"] button.summary-tag[data-tone][aria-pressed="true"] { border-color: var(--tag-ink); }
+
+@media (pointer: coarse), (max-width: 599.95px) {
+  .summary-tag { min-height: 44px; }
+}
+
+/* D-143-6: in a narrow strip each tag takes its own line, the count at the end. */
+@container (max-width: 520px) {
+  .summary-tag {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    text-align: start;
+  }
+
+  .summary-tag-count { margin-left: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.summary-tag { transition: none; }
+}
+
+:root[data-motion="reduced"] button.summary-tag { transition: none; }

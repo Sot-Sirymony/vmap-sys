@@ -10213,4 +10213,8 @@ export const km: Record<string, string> = {
   // V142 (BRD V142.0.0): the window of a dream and of a vision area (docs/km-review-v142.csv).
   'Dream {position} of {count}': 'ក្តីស្រមៃទី {position} ក្នុងចំណោម {count}',
   'Vision area {position} of {count}': 'ផ្នែកចក្ខុវិស័យទី {position} ក្នុងចំណោម {count}',
+
+  // V143 (BRD V143.0.0): the filter buttons of the summary strip (docs/km-review-v143.csv).
+  'Summary filters': 'តម្រងសង្ខេប',
+  'My overdue': 'ហួសកំណត់របស់ខ្ញុំ',
 };

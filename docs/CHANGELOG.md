@@ -17,6 +17,17 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 143.0.0 — The tags above the lists are clearer filter buttons
+
+[BRD 143](BRD%20Sprint%202/BRD_VMS_v143.md). Checklist: [UAT_V143.md](UAT_V143.md).
+
+- Each tag above a list has an icon, its label and the count in a badge of its own: "Without dreams 4" (FR-143-01).
+- Hover, on and keyboard focus are each visible; the total is a count only, not a button (D-143-1).
+- On a narrow screen each tag takes its own line.
+- The counts, the filters and the addresses are as before. No change to the API or the database.
+
+---
+
 ## 142.0.0 — Dreams and Vision Areas have the window of a goal
 
 [BRD 142](BRD%20Sprint%202/BRD_VMS_v142.md). Checklist: [UAT_V142.md](UAT_V142.md).

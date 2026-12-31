@@ -222,6 +222,13 @@ An opt-in interface style. The rules above still hold for every other style; ins
 
 Still true: 4.5:1 text on any part of the backdrop, one primary button, 32px / 44px controls, status in words.
 
+## Summary strip (BRD 143)
+
+The tags above a list are filter buttons: an outline icon (17px), the label with a capital, and the count in a badge.
+41px tall, 44px for a finger, 10px apart; a line each when the strip is at most 520px wide. Named exceptions: 12px corners
+in Modern, and tones of their own (blue, amber, green, red; blocked is the rose of its label) in
+`components/common/SummaryStrip.css`, with dark and high contrast values. The total is text, not a button.
+
 ## Vision Map tree (BRD 122)
 
 The tree of one dream is a table-like workspace: `components/vision-map/VisionMapTree.css`. Its layout is the same in
@@ -344,3 +351,4 @@ in `design/tokens.ts`, and `record-window.css`.
 | 2026-12-29 | V131: Today is a two-column dashboard with five filtering indicators; Modern gets the navy banner and its own values on Today | BRD V131.0.0, D-131-1 to D-131-7 answered with the recommended choice; `TodayPage.tsx`, `TodayLook.tsx`, checked by `TodayPage.v131.test.tsx` and `e2e/todayV131.e2e.ts`. |
 | 2026-12-29 | V132: the assistant's panel floats with 22px corners, its cards and bubbles have 15px, and its icon has a gradient, each a named exception | BRD V132.0.0, option A of all seven questions, from the product owner's go-ahead to build; checked by `assistantTokens.v132.test.ts` and `e2e/assistantV132.e2e.ts`. |
 | 2026-12-29 | V135: one floating two-column window for every record, with its own blue, Inter and 20px corners in Modern, and one Save changes for all fields | BRD V135.0.0; the product owner's mock and its values; checked by `recordWindow.v135.test.ts` and `e2e/recordWindowV135.e2e.ts`. |
+| 2026-12-31 | V143: the summary strip is a row of filter buttons with icon, label and count badge; 12px corners in Modern, green for Active, a grid for Vision areas | BRD V143.0.0, the proposed answers, from the product owner's sample |

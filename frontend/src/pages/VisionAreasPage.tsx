@@ -11,7 +11,7 @@ import Select from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
-import { VisionAreasIcon } from '../components/common/concept-icons';
+import { VisionAreasIcon, DreamsIcon } from '../components/common/concept-icons';
 import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { EmptyState } from '../components/common/EmptyState';
@@ -25,6 +25,7 @@ import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { StatusBoard } from '../components/common/StatusBoard';
+import { LayoutGrid, ClockAlert, CircleCheck, SquareCheckBig } from 'lucide-react';
 import { SummaryStrip } from '../components/common/SummaryStrip';
 import { Textarea } from '../components/common/Textarea';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
@@ -362,11 +363,11 @@ export function VisionAreasPage() {
       summary={(
         <SummaryStrip
           chips={[
-            { key: 'total', label: liveAreas.length === 1 ? 'vision area' : 'vision areas', count: liveAreas.length },
-            { key: 'overdue', label: 'with overdue dreams', count: liveAreas.filter(hasOverdueDreams).length, tone: 'critical', active: Boolean(filterOverdue), onClick: () => list.toggleFilter('overdue') },
-            { key: 'empty', label: 'without dreams', count: liveAreas.filter(hasNoDreams).length, tone: 'warning', active: Boolean(filterEmpty), onClick: () => list.toggleFilter('empty') },
-            { key: 'active', label: 'active', count: countStatus('ACTIVE'), active: filterStatus === 'ACTIVE', onClick: () => toggleStatus('ACTIVE') },
-            { key: 'completed', label: 'completed', count: countStatus('COMPLETED'), tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => toggleStatus('COMPLETED') },
+            { key: 'total', icon: LayoutGrid, label: liveAreas.length === 1 ? 'vision area' : 'vision areas', count: liveAreas.length },
+            { key: 'overdue', icon: ClockAlert, label: 'with overdue dreams', count: liveAreas.filter(hasOverdueDreams).length, tone: 'critical', active: Boolean(filterOverdue), onClick: () => list.toggleFilter('overdue') },
+            { key: 'empty', icon: DreamsIcon, label: 'without dreams', count: liveAreas.filter(hasNoDreams).length, tone: 'warning', active: Boolean(filterEmpty), onClick: () => list.toggleFilter('empty') },
+            { key: 'active', icon: CircleCheck, tone: 'positive', label: 'active', count: countStatus('ACTIVE'), active: filterStatus === 'ACTIVE', onClick: () => toggleStatus('ACTIVE') },
+            { key: 'completed', icon: SquareCheckBig, label: 'completed', count: countStatus('COMPLETED'), tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => toggleStatus('COMPLETED') },
           ]}
         />
       )}

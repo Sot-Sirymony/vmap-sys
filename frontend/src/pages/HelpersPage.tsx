@@ -29,7 +29,8 @@ import { PhoneCard } from '../components/common/PhoneCard';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { EmptyState } from '../components/common/EmptyState';
 import { optionsFromLabels } from '../components/common/FilterSelect';
-import { SummaryStrip } from '../components/common/SummaryStrip';
+import { MessageCircleQuestion, Send, SquareCheckBig } from 'lucide-react';
+import { SummaryStrip, type SummaryChipItem } from '../components/common/SummaryStrip';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
@@ -513,8 +514,9 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
         .then((page) => setPeopleHere(page.totalElements)).catch(() => setPeopleHere(0));
     }
   }, [token, emptyType]);
-  const helpChip = (key: HelpStatus, label: string, tone?: 'warning' | 'positive') => ({
+  const helpChip = (key: HelpStatus, label: string, icon: SummaryChipItem['icon'], tone?: 'warning' | 'positive') => ({
     key,
+    icon,
     label,
     tone,
     count: all.filter((helper) => HELP_STATUS_COUNT[key](helper) > 0).length,
@@ -540,11 +542,11 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
       {!helpers && !error && <Loading variant="table" />}
       <SummaryStrip
         chips={[
-          { key: 'total', label: all.length === 1 ? tr('resource') : tr('resources'), count: all.length },
-          helpChip('TO_ASK', 'to ask', 'warning'),
-          helpChip('ASKED', 'asked'),
-          helpChip('HELPING', 'helping', 'positive'),
-          helpChip('DONE', 'done'),
+          { key: 'total', icon: HelpersIcon, label: all.length === 1 ? tr('resource') : tr('resources'), count: all.length },
+          helpChip('TO_ASK', 'to ask', MessageCircleQuestion, 'warning'),
+          helpChip('ASKED', 'asked', Send),
+          helpChip('HELPING', 'helping', HelpersIcon, 'positive'),
+          helpChip('DONE', 'done', SquareCheckBig),
         ]}
       />
       {/* FR-70-06: search in view; the other filters behind "Filters". */}

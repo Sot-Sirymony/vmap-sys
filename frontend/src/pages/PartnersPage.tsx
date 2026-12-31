@@ -35,6 +35,7 @@ import { Loading } from '../components/common/Loading';
 import { PhoneCard } from '../components/common/PhoneCard';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { ActionDialog, HelperActionSummary, actionIsOpen } from '../components/obstacles/HelperAction';
+import { CircleDashed, MessagesSquare, SquareCheckBig } from 'lucide-react';
 import { SummaryStrip } from '../components/common/SummaryStrip';
 import { StatusBoard } from '../components/common/StatusBoard';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
@@ -63,9 +64,9 @@ const SORTABLE = ['name', 'supportType'];
 
 /** The stages counted above the list. */
 const STAGE_CHIPS = [
-  { stage: 'IDENTIFIED', label: 'identified', tone: 'warning' },
-  { stage: 'IN_TALKS', label: 'in talks', tone: undefined },
-  { stage: 'AGREED', label: 'agreed', tone: 'positive' },
+  { stage: 'IDENTIFIED', label: 'identified', icon: CircleDashed, tone: 'warning' },
+  { stage: 'IN_TALKS', label: 'in talks', icon: MessagesSquare, tone: undefined },
+  { stage: 'AGREED', label: 'agreed', icon: SquareCheckBig, tone: 'positive' },
 ] as const;
 
 /** The five stages, in the reader's language. */
@@ -468,9 +469,9 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
       <CrudPageErrors crud={crud} />
       <SummaryStrip
         chips={[
-          { key: 'total', label: totalRows === 1 ? tr('person') : tr('people'), count: totalRows },
+          { key: 'total', icon: PartnersIcon, label: totalRows === 1 ? tr('person') : tr('people'), count: totalRows },
           ...STAGE_CHIPS.map((chip) => ({
-            key: chip.stage, label: tr(chip.label), tone: chip.tone, count: stageCounts[chip.stage] ?? 0,
+            key: chip.stage, icon: chip.icon, label: tr(chip.label), tone: chip.tone, count: stageCounts[chip.stage] ?? 0,
             active: filterStage === chip.stage, onClick: () => list.toggleFilter('stage', chip.stage),
           })),
         ]}

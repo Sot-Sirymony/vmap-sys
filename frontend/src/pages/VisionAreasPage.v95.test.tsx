@@ -197,7 +197,7 @@ describe('Vision Areas table (V95 WP1, WP2)', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Archive' }));
     await waitFor(() => expect(shownNames()).toEqual(['Health', 'Family']));
-    expect(screen.queryByText('1 with overdue dreams')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'With overdue dreams 1' })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Show archived' }));
     await screen.findByText('Career', { selector: '.area-dot-label' });
@@ -246,18 +246,18 @@ describe('Vision Areas chips and filters (V95 WP3)', () => {
   it('counts and filters with the chips, and a second press takes the filter off', async () => {
     renderPage(<VisionAreasPage />, { route: '/vision-areas' });
     await loadedNumbers();
-    expect(screen.getByText('3 vision areas')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '2 active' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '1 completed' })).toBeInTheDocument();
+    expect(screen.getByText('Vision areas', { selector: '.summary-tag-label' }).closest('.summary-tag')).toHaveTextContent('Vision areas 3');
+    expect(screen.getByRole('button', { name: 'Active 2' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Completed 1' })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: '1 with overdue dreams' }));
+    await userEvent.click(screen.getByRole('button', { name: 'With overdue dreams 1' }));
     expect(shownNames()).toEqual(['Career']);
     expect(currentLocation()).toBe('/vision-areas?overdue=true');
     expect(screen.getByRole('checkbox', { name: 'With overdue dreams' })).toBeChecked();
-    await userEvent.click(screen.getByRole('button', { name: '1 with overdue dreams' }));
+    await userEvent.click(screen.getByRole('button', { name: 'With overdue dreams 1' }));
     expect(shownNames()).toHaveLength(3);
 
-    await userEvent.click(screen.getByRole('button', { name: '1 without dreams' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Without dreams 1' }));
     expect(shownNames()).toEqual(['Family']);
     await userEvent.click(screen.getByRole('checkbox', { name: 'Without dreams' }));
     expect(shownNames()).toHaveLength(3);
@@ -266,11 +266,11 @@ describe('Vision Areas chips and filters (V95 WP3)', () => {
     expect(shownNames()).toEqual(['Career']);
     await userEvent.click(screen.getByRole('checkbox', { name: 'With overdue dreams' }));
 
-    await userEvent.click(screen.getByRole('button', { name: '1 completed' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Completed 1' }));
     expect(shownNames()).toEqual(['Health']);
-    await userEvent.click(screen.getByRole('button', { name: '2 active' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Active 2' }));
     expect(shownNames()).toEqual(['Career', 'Family']);
-    await userEvent.click(screen.getByRole('button', { name: '2 active' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Active 2' }));
     expect(currentLocation()).toBe('/vision-areas');
   });
 
@@ -278,10 +278,10 @@ describe('Vision Areas chips and filters (V95 WP3)', () => {
     server = { areas: [career, oldArea], dreams: [dreams[1]], goals: [] };
     localStorage.setItem('vms-show-archived-vision areas', 'true');
     renderPage(<VisionAreasPage />);
-    expect(await screen.findByText('1 vision area')).toBeInTheDocument();
+    expect((await screen.findByText('Vision area', { selector: '.summary-tag-label' })).closest('.summary-tag')).toHaveTextContent('Vision area 1');
     expect(shownNames()).toEqual(['Career', 'Old area']);
-    expect(screen.queryByText(/with overdue dreams$/)).not.toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByText(/without dreams/)).not.toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: /^With overdue dreams/ })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Without dreams/ })).not.toBeInTheDocument());
   });
 
   it('reads the filters from the address, and clears them all with one button (AC-95-07)', async () => {
@@ -299,7 +299,7 @@ describe('Vision Areas chips and filters (V95 WP3)', () => {
     let answer: (value: Dream[]) => void = () => undefined;
     vi.mocked(dreamApi.listDreams).mockReturnValue(new Promise((resolve) => { answer = resolve; }));
     renderPage(<VisionAreasPage />, { route: '/vision-areas?overdue=true' });
-    await screen.findByText('3 vision areas');
+    await screen.findByText('Vision areas', { selector: '.summary-tag-label' });
     expect(screen.queryByText('No vision areas match these filters.')).not.toBeInTheDocument();
     await act(async () => answer(dreams));
     expect(shownNames()).toEqual(['Career']);

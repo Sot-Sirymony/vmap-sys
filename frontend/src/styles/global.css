@@ -2875,14 +2875,6 @@ button:focus-visible,
   color: var(--text-soft);
 }
 
-/* FR-27.1 summary strip: vital-sign chips above the table. */
-.summary-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-
 /* FR-27.1 relative dates: "overdue" is the text channel, color is backup. */
 .date-overdue {
   color: var(--destructive);
@@ -7326,19 +7318,6 @@ button.phone-card-title:focus-visible {
     padding: 0;
   }
 
-  /* The count chips: one line that scrolls inside itself, never the page. */
-  .page-section--phone-compact .summary-strip {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin-right: -16px;
-    padding-right: 16px;
-  }
-
-  .page-section--phone-compact .summary-strip::-webkit-scrollbar {
-    display: none;
-  }
-
   .page-section--phone-compact .page-heading-actions a {
     display: inline-flex;
     align-items: center;
@@ -7373,12 +7352,6 @@ button.phone-card-title:focus-visible {
     width: 44px;
     height: 44px;
     border: 1px solid var(--primary);
-  }
-
-  .page-section--phone-compact .summary-strip .MuiChip-root {
-    flex: 0 0 auto;
-    height: 44px;
-    border-radius: var(--radius-pill);
   }
 
   .page-section--phone-compact .MuiToggleButton-root,
