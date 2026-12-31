@@ -88,11 +88,11 @@ npm run test:e2e
 
 Each run builds the frontend, then creates and deletes its own temporary accounts.
 
-Every pull request to `main` also runs them (`.github/workflows/e2e.yml`), in eight parts, without the screenshot
-comparisons of `interface-styles`. Make those comparisons on your own machine, and after an intended change of look
-renew the pictures with `npx playwright test interface-styles --update-snapshots` and look at them before committing.
-A pull request that changes only documents (`docs/` and the `.md` files in the top folder) skips them.
-For another small, safe change, the label `skip-browser-tests` on the pull request skips them; removing it runs them again.
+GitHub runs them only on request (`.github/workflows/e2e.yml`: **Actions > Browser tests > Run workflow**), in eight
+parts, without the screenshot comparisons of `interface-styles`. Pull requests and pushes do not run them, so run them
+before merging a change that could break a page. Make the screenshot comparisons on your own machine, and after an
+intended change of look renew the pictures with `npx playwright test interface-styles --update-snapshots` and look at
+them before committing.
 
 The parts are shared out by the seconds in `frontend/e2e/times.json`; a new test file needs no entry. When one part becomes much
 slower than the others, renew the times:
