@@ -1,7 +1,8 @@
 import { alpha, createTheme, getContrastRatio } from '@mui/material/styles';
 import { tr } from './i18n/translate';
 import { FONT_CATALOG, HEADING_ONLY_CATEGORIES, type FontCategory, type StoredWebFont, type WebFontId } from './design/fontCatalog';
-import { brand as v25Brand, neutrals, ownPalettes, statusTones, styleTokens, trackerNeutrals, type InterfaceStyle, type StatusFamily } from './design/tokens';
+import { brand as v25Brand, neutrals, ownPaletteOf, statusTones, styleTokens, trackerNeutrals, type InterfaceStyle, type StatusFamily } from './design/tokens';
+import type { SerenityAccent } from './types/serenity';
 
 /**
  * BRD 25 (D-25-6): colour values come from `design/tokens.ts`, the one token
@@ -501,10 +502,11 @@ export type ThemePresetId =
   | 'midnight'
   | 'stitch'
   | 'orbit'
-  | 'glassPremium';
+  | 'glassPremium'
+  | 'serenity';
 
 /** The wire value stored per account; `CUSTOM` is computed, never selected. */
-export type StoredThemePreset = 'FLUENT_SYSTEM' | 'FLUENT_LIGHT' | 'FLUENT_DARK' | 'OCEAN' | 'FOREST' | 'SLATE' | 'MIDNIGHT' | 'STITCH' | 'ORBIT' | 'LIQUID_GLASS_PREMIUM' | 'CUSTOM';
+export type StoredThemePreset = 'FLUENT_SYSTEM' | 'FLUENT_LIGHT' | 'FLUENT_DARK' | 'OCEAN' | 'FOREST' | 'SLATE' | 'MIDNIGHT' | 'STITCH' | 'ORBIT' | 'LIQUID_GLASS_PREMIUM' | 'SERENITY' | 'CUSTOM';
 
 export type ThemePresetDefinition = {
   id: ThemePresetId;
@@ -515,7 +517,9 @@ export type ThemePresetDefinition = {
   /** Absent for Orbit, which has its own blue and keeps the chosen accent for other styles. */
   accent?: AccentId;
   /** BRD 102.2: a preset that is also an interface style. */
-  style?: 'orbit' | 'premium';
+  style?: 'orbit' | 'premium' | 'serenity';
+  /** BRD V146 (section 11): kept off the page until every page of the app is ready for it. */
+  hidden?: true;
 };
 
 export const themePresets: ThemePresetDefinition[] = [
@@ -535,6 +539,8 @@ export const themePresets: ThemePresetDefinition[] = [
   { id: 'orbit', stored: 'ORBIT', label: 'Orbit', description: tr('Navy and electric blue'), mode: 'light', style: 'orbit' },
   // BRD 102.3 (D-102.3-1): a second theme with a style of its own.
   { id: 'glassPremium', stored: 'LIQUID_GLASS_PREMIUM', label: 'Liquid Glass — Premium', description: tr('Light, fluid and translucent'), mode: 'light', style: 'premium' },
+  // BRD V146 (D-146-1): the mode is one of its settings, so it starts with the device's (D-146-3) and matches in any.
+  { id: 'serenity', stored: 'SERENITY', label: 'Serenity', description: tr('Peaceful landscapes, soft pastel colors and frosted glass for a calm, inspiring workspace.'), mode: 'system', style: 'serenity', hidden: true },
 ];
 
 /** Whether a style belongs to a theme card (Orbit, Premium), so another card takes it off. */
@@ -551,7 +557,8 @@ export function isThemeStyle(style: string): boolean {
 export function matchPreset(mode: 'light' | 'dark' | 'system', accent: AccentId, style?: string): StoredThemePreset {
   // FR-102.2-04, FR-102.3-03: with a theme's own style only that theme's card can match, and only in Light.
   const own = themePresets.find((preset) => preset.style && preset.style === style);
-  if (own) return mode === own.mode ? own.stored : 'CUSTOM';
+  // FR-146-03: Serenity's card stays selected in Light, Dark and System.
+  if (own) return mode === own.mode || own.style === 'serenity' ? own.stored : 'CUSTOM';
   return themePresets.find((preset) => !preset.style && preset.mode === mode && preset.accent === accent)?.stored ?? 'CUSTOM';
 }
 
@@ -910,16 +917,19 @@ export function toneFromStored(stored: string): BackgroundToneId {
  *   classic  dense Fluent 2 for power users
  *   glass    Liquid Glass: glass only on floating layers (D-26-3)
  *   tracker  dense and status-first (BRD 41)
+ *   serenity frosted panels over a landscape, with settings of its own (BRD V146)
  */
 export type InterfaceStyleId = InterfaceStyle;
 
 export type InterfaceStyleDefinition = {
   id: InterfaceStyleId;
   /** Backend enum name (unchanged by the Q-26-4 rename). */
-  stored: 'CLASSIC' | 'MODERN' | 'LIQUID_GLASS' | 'TRACKER' | 'ORBIT' | 'LIQUID_GLASS_PREMIUM';
+  stored: 'CLASSIC' | 'MODERN' | 'LIQUID_GLASS' | 'TRACKER' | 'ORBIT' | 'LIQUID_GLASS_PREMIUM' | 'SERENITY';
   label: string;
   /** The one-line "who it suits" (BRD 26 §7). */
   description: string;
+  /** BRD V146: as for its theme card. */
+  hidden?: true;
 };
 
 /** In picker order: the default first. */
@@ -960,6 +970,13 @@ export const interfaceStyles: InterfaceStyleDefinition[] = [
     label: 'Liquid Glass — Premium',
     description: tr('Frosted cards over a soft gradient, and a floating sidebar.'),
   },
+  {
+    id: 'serenity',
+    stored: 'SERENITY',
+    label: 'Serenity',
+    description: tr('Frosted panels over a peaceful landscape you choose.'),
+    hidden: true,
+  },
 ];
 
 export function interfaceStyleFromStored(stored: string): InterfaceStyleId {
@@ -971,12 +988,22 @@ function headingLetterSpacing(style: InterfaceStyleId): string {
   return styleTokens[style].light.headingLetterSpacing;
 }
 
+/** BRD V146 (D-146-9): Lora for the greeting and titles, Inter for the rest; Khmer has its serif for titles too. */
+const SERENITY_BODY_STACK = `"Inter Variable", ${SYSTEM_STACK}`;
+const SERENITY_TITLE_STACK = '"Lora Variable", "Noto Serif Khmer Variable", Georgia, "Noto Sans Khmer Variable", serif';
+
+/** Serenity sets its own faces until the person picks a font; a picked font wins, as everywhere. */
+function serenityFonts(font: FontFamilyId, style: InterfaceStyleId): boolean {
+  return style === 'serenity' && (font === 'system' || font === 'nunitoSans');
+}
+
 /**
  * BRD 41 TF-04: the face that renders. A font the user picked always wins;
  * with System default, a style may suggest its own stack (Tracker: Inter
  * first), and otherwise the system stack applies.
  */
 export function effectiveFontStack(font: FontFamilyId, style: InterfaceStyleId): string {
+  if (serenityFonts(font, style)) return SERENITY_BODY_STACK;
   const styleStack = styleTokens[style].light.fontSans;
   // BRD 43 (D-43-4): a headings-only font leaves body text to the style's stack too.
   if (styleStack && (font === 'system' || isHeadingOnlyFont(font))) {
@@ -999,8 +1026,14 @@ export function buttonFontStack(font: FontFamilyId, style: InterfaceStyleId): st
 
 /** BRD 43 (D-43-4): the stack headings use, with the same Tracker rule for System default. */
 export function effectiveHeadingStack(font: FontFamilyId, style: InterfaceStyleId): string {
+  if (serenityFonts(font, style)) return SERENITY_TITLE_STACK;
   const styleStack = styleTokens[style].light.fontSans;
   return font === 'system' && styleStack ? styleStack : headingFontStack(font);
+}
+
+/** BRD V146: card titles stay in Inter in Serenity; a serif is for the greeting and the larger titles. */
+function smallTitleStack(font: FontFamilyId, style: InterfaceStyleId): string {
+  return serenityFonts(font, style) ? SERENITY_BODY_STACK : effectiveHeadingStack(font, style);
 }
 
 /** BRD 41 TF-03: the self-hosted font a style's stack needs loaded, if any. */
@@ -1013,6 +1046,7 @@ export function effectiveFontToLoad(font: FontFamilyId, style: InterfaceStyleId)
  * stack is in use under a headings-only font.
  */
 export function effectiveFontsToLoad(font: FontFamilyId, style: InterfaceStyleId): FontFamilyId[] {
+  if (serenityFonts(font, style)) return ['inter', 'lora'];
   const fonts = new Set<FontFamilyId>([effectiveFontToLoad(font, style)]);
   if (isHeadingOnlyFont(font) && styleTokens[style].light.fontSans) {
     fonts.add('inter');
@@ -1308,6 +1342,8 @@ export type AppThemeOptions = {
   density?: Density;
   highContrast?: boolean;
   tone?: BackgroundToneId;
+  /** BRD V146 (D-146-7): Serenity's accent; the other styles ignore it. */
+  serenityAccent?: SerenityAccent;
   /** BRD 131 (D-131-3): a page's own primary and surfaces, over the accent's and the style's. */
   look?: { primary: string; primaryContrast: string; canvas: string; surface: string; text: string };
 };
@@ -1324,6 +1360,7 @@ export function createAppTheme({
   density = 'comfortable',
   highContrast = false,
   tone = 'neutral',
+  serenityAccent,
   look,
 }: AppThemeOptions) {
   const dark = mode === 'dark';
@@ -1335,7 +1372,7 @@ export function createAppTheme({
   // the tone is never written to the stored settings by this, turning high
   // contrast back off restores the user's choice untouched.
   // FR-102.2-06, FR-102.3-05: Orbit and Premium bring their own surfaces and blue, whatever tone and accent are kept.
-  const own = ownPalettes[shape.neutralSet];
+  const own = ownPaletteOf(shape.neutralSet, serenityAccent);
   const toned = highContrast || own ? null : toneSurfaces(mode, tone);
   // BRD 41 §3.2: Tracker's neutral surfaces, only with the Neutral tone and
   // without High contrast (both outrank the style, as in global.css).
@@ -1510,8 +1547,8 @@ export function createAppTheme({
       // body 16px (Tracker 14px), small body 14px, label 13px bold, caption 12px. No uppercase.
       h1: { fontFamily: effectiveHeadingStack(font, style), fontSize: '1.75rem', fontWeight: 800, lineHeight: 1.2, letterSpacing: headingLetterSpacing(style) },
       h2: { fontFamily: effectiveHeadingStack(font, style), fontSize: '1.25rem', fontWeight: 700, lineHeight: 1.3, letterSpacing: headingLetterSpacing(style) },
-      h3: { fontFamily: effectiveHeadingStack(font, style), fontSize: '1rem', fontWeight: 700, lineHeight: 1.4 },
-      h4: { fontFamily: effectiveHeadingStack(font, style), fontSize: '1rem', fontWeight: 700, lineHeight: 1.4 },
+      h3: { fontFamily: smallTitleStack(font, style), fontSize: '1rem', fontWeight: 700, lineHeight: 1.4 },
+      h4: { fontFamily: smallTitleStack(font, style), fontSize: '1rem', fontWeight: 700, lineHeight: 1.4 },
       h5: { fontSize: '1rem', fontWeight: 700, lineHeight: 1.4 },
       h6: { fontSize: '1rem', fontWeight: 700, lineHeight: 1.4 },
       subtitle1: { fontSize: '1rem', fontWeight: 600, lineHeight: 1.45 },
@@ -1781,7 +1818,7 @@ export function createAppTheme({
             boxShadow: 'var(--style-highlight), var(--style-shadow-overlay)',
             backgroundImage: 'none',
             // Inputs inside a glass dialog sit on a solid inset surface (D-26-4).
-            ...(style === 'glass' || style === 'premium'
+            ...(style === 'glass' || style === 'premium' || style === 'serenity'
               ? { '& .MuiOutlinedInput-root, & .MuiFilledInput-root': { backgroundColor: 'var(--style-card-bg)' } }
               : {}),
           },

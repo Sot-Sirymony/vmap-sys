@@ -1,7 +1,7 @@
 /* The styles' CSS variables as values, for the Appearance preview and the tests that hold global.css equal
  * to the tokens. Apart from tokens.ts, so the sign-in page does not download them. */
 
-import { LOZENGE_COLORS, glassFallback, motion, ms, orbitCurrentPage, orbitNeutrals, ownNeutralCssVariables, premiumNeutrals, px, radius, styleTokens, trackerLozenges, trackerNeutrals, type InterfaceStyle, type Mode } from './tokens';
+import { LOZENGE_COLORS, glassFallback, motion, ms, orbitCurrentPage, orbitNeutrals, ownNeutralCssVariables, premiumNeutrals, px, serenityNeutrals, serenityPriorityTones, serenityStatusTones, radius, styleTokens, trackerLozenges, trackerNeutrals, type InterfaceStyle, type Mode } from './tokens';
 
 /** The primary button's glossy gradient (FR-102.3-09): the text passes 4.5:1 on both ends. */
 export const premiumButtonStops: Record<Mode, readonly [string, string]> = {
@@ -40,13 +40,53 @@ export function premiumNeutralCssVariables(mode: Mode): Record<string, string> {
   };
 }
 
-/** BRD 102.3: Premium's Solid look also makes its cards and resting header opaque. */
+/** BRD 102.3, BRD V146: the Solid look of Premium and Serenity also makes cards and the resting header opaque. */
 export const premiumSolid: Record<string, string> = {
   ...glassFallback,
   '--style-card-bg': 'var(--surface)',
   '--style-card-border': '1px solid var(--border)',
   '--style-header-rest-bg': 'var(--surface-raised)',
 };
+
+/** BRD V146: Serenity's surfaces and, in Light, its chips. High contrast outranks them. */
+export function serenityNeutralSelector(mode: Mode): string {
+  return mode === 'light'
+    ? ':root[data-style="serenity"]:not([data-contrast])'
+    : ':root[data-theme="dark"][data-style="serenity"]:not([data-contrast])';
+}
+
+export function serenityNeutralCssVariables(mode: Mode): Record<string, string> {
+  return ownNeutralCssVariables(serenityNeutrals[mode]);
+}
+
+/**
+ * BRD V146 (FR-146-15): the opacity of each surface at the default sliders, and the
+ * share of its own blur each one has. `utils/serenitySurfaces.ts` sets them anew
+ * from the person's sliders; these stand until then, and in the small previews.
+ */
+export const serenityDialDefaults: Record<string, string> = {
+  '--sr-sidebar': '60%',
+  '--sr-nav': '55%',
+  '--sr-card': '65%',
+  '--sr-task': '78%',
+  '--sr-panel': '65%',
+  '--sr-input': '75%',
+  '--sr-floating': '85%',
+  '--sr-blur': '1',
+};
+
+export const serenityChipSelector = ':root[data-style="serenity"]:not([data-theme="dark"]):not([data-contrast])';
+
+export function serenityChipCssVariables(): Record<string, string> {
+  const variables: Record<string, string> = {};
+  for (const [prefix, tones] of [['st', serenityStatusTones], ['pr', serenityPriorityTones]] as const) {
+    for (const [name, tone] of Object.entries(tones)) {
+      variables[`--${prefix}-${name}-bg`] = tone.bg;
+      variables[`--${prefix}-${name}-fg`] = tone.fg;
+    }
+  }
+  return variables;
+}
 
 /** The selector of the Orbit neutral block: any tone, no High contrast. */
 export function orbitNeutralSelector(mode: Mode): string {

@@ -181,6 +181,62 @@ class AppearancePreferenceFlowTests {
                 .andExpect(jsonPath(ACCENT).value("BLUE"));
     }
 
+    /** BRD V146: the Serenity settings are nothing until saved, survive a fresh read, and stay when a save leaves them out. */
+    @Test
+    void theSerenitySettingsAreSavedAsOnePartAndKept() throws Exception {
+        String token = registerAndToken("appearance-serenity");
+        readAppearance(token).andExpect(status().isOk()).andExpect(jsonPath("$.serenity").isEmpty());
+
+        saveAppearance(token, Map.of("themePreset", "SERENITY", "interfaceStyle", "SERENITY", "serenity", serenity()))
+                .andExpect(status().isOk());
+        saveAppearance(token, Map.of("themePreset", "OCEAN", "interfaceStyle", "MODERN"))
+                .andExpect(status().isOk());
+
+        readAppearance(token)
+                .andExpect(jsonPath("$.themePreset").value("OCEAN"))
+                .andExpect(jsonPath("$.serenity.scene").value("KHMER_SERENITY"))
+                .andExpect(jsonPath("$.serenity.lighting").value("SUNSET"))
+                .andExpect(jsonPath("$.serenity.accent").value("PINE"))
+                .andExpect(jsonPath("$.serenity.glassTransparency").value(65))
+                .andExpect(jsonPath("$.serenity.blur").value(0))
+                .andExpect(jsonPath("$.serenity.reducedTransparency").value(true));
+    }
+
+    /** BRD V146 (section 7.2): the server checks every choice and range, and a half part is refused. */
+    @Test
+    void aSerenityValueOutsideItsRangeIsRefused() throws Exception {
+        String token = registerAndToken("appearance-serenity-bad");
+        Map<String, Object> wrong = Map.of(
+                "glassTransparency", 66, "sidebarTransparency", -1, "blur", 41, "brightness", 69, "saturation", 131,
+                "scene", "THE_MOON");
+        for (Map.Entry<String, Object> entry : wrong.entrySet()) {
+            Map<String, Object> part = serenity();
+            part.put(entry.getKey(), entry.getValue());
+            saveAppearance(token, Map.of("serenity", part)).andExpect(status().isBadRequest());
+        }
+        Map<String, Object> half = serenity();
+        half.remove("lighting");
+        saveAppearance(token, Map.of("serenity", half)).andExpect(status().isBadRequest());
+
+        readAppearance(token).andExpect(jsonPath("$.serenity").isEmpty());
+    }
+
+    private static Map<String, Object> serenity() {
+        Map<String, Object> part = new HashMap<>();
+        part.put("scene", "KHMER_SERENITY");
+        part.put("lighting", "SUNSET");
+        part.put("accent", "PINE");
+        part.put("glassTransparency", 65);
+        part.put("sidebarTransparency", 40);
+        part.put("blur", 0);
+        part.put("brightness", 100);
+        part.put("saturation", 100);
+        part.put("animationsEnabled", true);
+        part.put("animationIntensity", "HIGH");
+        part.put("reducedTransparency", true);
+        return part;
+    }
+
     private ResultActions readAppearance(String token) throws Exception {
         return mockMvc.perform(get(PATH).header(HttpHeaders.AUTHORIZATION, bearer(token)));
     }

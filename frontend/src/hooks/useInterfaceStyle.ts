@@ -3,7 +3,7 @@ import { useThemeSettings } from '../context/ThemeModeContext';
 import { styleTokens, type InterfaceStyle, type StyleTokens } from '../design/tokens';
 
 /** Why Liquid Glass is showing solid panels (D-26-6), or null when it is not. */
-export type GlassFallbackReason = 'highContrast' | 'prefersContrast' | 'reducedTransparency' | 'unsupported';
+export type GlassFallbackReason = 'chosen' | 'highContrast' | 'prefersContrast' | 'reducedTransparency' | 'unsupported';
 
 const CONTRAST_QUERY = '(prefers-contrast: more)';
 const TRANSPARENCY_QUERY = '(prefers-reduced-transparency: reduce)';
@@ -40,13 +40,15 @@ export function supportsBackdropFilter(): boolean {
 /** The fallback rule of D-26-6, pure so it can be tested directly. */
 export function glassFallbackReason(
   style: InterfaceStyle,
-  conditions: { highContrast: boolean; prefersContrast: boolean; reducedTransparency: boolean; backdropFilter: boolean },
+  conditions: { highContrast: boolean; prefersContrast: boolean; reducedTransparency: boolean; backdropFilter: boolean; chosen?: boolean },
 ): GlassFallbackReason | null {
-  if (style !== 'glass' && style !== 'premium') return null;
+  if (style !== 'glass' && style !== 'premium' && style !== 'serenity') return null;
   if (conditions.highContrast) return 'highContrast';
   if (conditions.prefersContrast) return 'prefersContrast';
   if (conditions.reducedTransparency) return 'reducedTransparency';
   if (!conditions.backdropFilter) return 'unsupported';
+  // BRD V146: Serenity's own Reduced transparency.
+  if (conditions.chosen) return 'chosen';
   return null;
 }
 
@@ -71,7 +73,7 @@ export type InterfaceStyleState = {
  * `header` and `navShape`, never by comparing the style's name (IS-FR-05).
  */
 export function useInterfaceStyle(): InterfaceStyleState {
-  const { settings, resolvedMode, update } = useThemeSettings();
+  const { settings, resolvedMode, update, previewSerenity } = useThemeSettings();
   const prefersContrast = useMediaMatch(CONTRAST_QUERY);
   const reducedTransparency = useMediaMatch(TRANSPARENCY_QUERY);
   const style = settings.interfaceStyle ?? 'modern';
@@ -81,8 +83,13 @@ export function useInterfaceStyle(): InterfaceStyleState {
     prefersContrast,
     reducedTransparency,
     backdropFilter: supportsBackdropFilter(),
+    chosen: style === 'serenity' && settings.serenity?.reducedTransparency,
   });
-  const setStyle = useCallback((next: InterfaceStyle) => update({ interfaceStyle: next }), [update]);
+  const setStyle = useCallback((next: InterfaceStyle) => {
+    // BRD V146 (FR-146-02): Serenity is tried before it is saved, wherever it is chosen.
+    if (next !== 'serenity') update({ interfaceStyle: next });
+    else if (style !== 'serenity') previewSerenity();
+  }, [update, previewSerenity, style]);
 
   return {
     style,

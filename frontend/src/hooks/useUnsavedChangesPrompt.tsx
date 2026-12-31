@@ -6,7 +6,7 @@ import { claimUnsaved, guardBack } from '../utils/unsavedWork';
 type Asked = { message: string; proceed: () => void };
 
 /** The question itself, for something that closes a form on the page or a window. `ask(null, …)` goes on at once. */
-export function useLeaveQuestion(): { ask: (message: string | null, proceed: () => void) => void; question: ReactNode } {
+export function useLeaveQuestion(save?: () => Promise<boolean>): { ask: (message: string | null, proceed: () => void) => void; question: ReactNode } {
   const [asked, setAsked] = useState<Asked | null>(null);
   const ask = useCallback((message: string | null, proceed: () => void) => {
     if (message) setAsked({ message, proceed });
@@ -17,7 +17,15 @@ export function useLeaveQuestion(): { ask: (message: string | null, proceed: () 
       onLeave={() => {
         setAsked(null);
         asked.proceed();
-      }} />
+      }}
+      onSave={save && (() => {
+        const { proceed } = asked;
+        setAsked(null);
+        // A save that fails keeps the person on the page, which says what went wrong.
+        void save().then((saved) => {
+          if (saved) proceed();
+        });
+      })} />
   );
   return { ask, question };
 }
@@ -40,9 +48,10 @@ function pathOf(to: To): string {
  *
  * The app uses a plain BrowserRouter, which has no way to stop a change of page, so the router's own navigator is held while
  * the page is open. `ask` puts the same question before something the page does itself. Render `question` on the page.
+ * V146: with `save`, the question also offers to save and leave.
  */
-export function useUnsavedChangesPrompt(message: string | null) {
-  const { ask: askFirst, question } = useLeaveQuestion();
+export function useUnsavedChangesPrompt(message: string | null, save?: () => Promise<boolean>) {
+  const { ask: askFirst, question } = useLeaveQuestion(save);
   const current = useRef(message);
   /** The person has agreed to leave, and the page still has something to do before it goes. */
   const released = useRef(false);

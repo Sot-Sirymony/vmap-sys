@@ -6,6 +6,7 @@ import type {
   StoredFontSize,
   StoredThemeMode,
 } from '../types/preferences';
+import { readSerenity } from '../types/serenity';
 import type { FontSize, ThemeMode, ThemeSettings } from './ThemeModeContext';
 
 /**
@@ -92,6 +93,12 @@ function styleToWire(style: InterfaceStyleId): AppearancePreferences['interfaceS
   return interfaceStyles.find((entry) => entry.id === style)?.stored ?? 'MODERN';
 }
 
+/** BRD V146: the Serenity settings when there are any, and otherwise no field at all, so a save says nothing about them. */
+function serenityPart(value: unknown): Pick<ThemeSettings, 'serenity'> {
+  const serenity = readSerenity(value);
+  return serenity ? { serenity } : {};
+}
+
 /** Wire → frontend settings, with every unrecognised value replaced by `fallback`'s. */
 export function toSettings(wire: AppearancePreferences, fallback: ThemeSettings): ThemeSettings {
   return {
@@ -105,6 +112,7 @@ export function toSettings(wire: AppearancePreferences, fallback: ThemeSettings)
     highContrast: Boolean(wire.highContrast),
     reduceMotion: Boolean(wire.reduceMotion),
     solidSurfaces: Boolean(wire.solidSurfaces),
+    ...serenityPart(wire.serenity),
   };
 }
 
@@ -129,5 +137,6 @@ export function toWire(settings: ThemeSettings): AppearancePreferences {
     highContrast: settings.highContrast,
     reduceMotion: settings.reduceMotion,
     solidSurfaces: settings.solidSurfaces,
+    ...serenityPart(settings.serenity),
   };
 }

@@ -52,5 +52,11 @@ public enum InterfaceStyle {
      * BRD 102.3: "Liquid Glass — Premium": translucent cards over a soft gradient,
      * a floating sidebar and Sapphire Blue. Opt-in only; no account is moved to it.
      */
-    LIQUID_GLASS_PREMIUM
+    LIQUID_GLASS_PREMIUM,
+
+    /**
+     * BRD V146: frosted panels over a drawn landscape, with settings of its own
+     * ({@code SerenitySettings}). Opt-in only; no account is moved to it.
+     */
+    SERENITY
 }

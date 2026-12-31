@@ -29,5 +29,7 @@ public enum ThemePreset {
     ORBIT,
     /** BRD 102.3: Light mode and the Liquid Glass — Premium interface style. */
     LIQUID_GLASS_PREMIUM,
+    /** BRD V146: the Serenity interface style, in any mode. */
+    SERENITY,
     CUSTOM
 }
