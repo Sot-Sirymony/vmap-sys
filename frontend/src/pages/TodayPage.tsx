@@ -51,6 +51,7 @@ import { NoticesBlock, type Notice } from '../components/today/NoticesBlock';
 import { FOCUS_LIMIT, PlanMyDayDialog } from '../components/today/PlanMyDayDialog';
 import { DailyLogTodayCard } from '../components/growth/DailyLogTodayCard';
 import { NextDreamStepCard } from '../components/today/NextDreamStepCard';
+import { SceneQuickButton } from '../components/serenity/SceneQuickButton';
 import { TodayHero } from '../components/today/TodayHero';
 import { TodayRow } from '../components/today/TodayRow';
 import {
@@ -516,7 +517,7 @@ export function TodayPage() {
     <TodayLook>
     <PageSection title={t('Today')} subtitle={subtitle} head={
       <TodayHero banner={banner}
-        scene={onScene ? { greeting: serenityGreeting(user?.fullName, minute.getHours()), time: formatTime(minute) } : undefined} title={t('Today')} date={subtitle} actions={customise}
+        scene={onScene ? { greeting: serenityGreeting(user?.fullName, minute.getHours()), time: formatTime(minute) } : undefined} title={t('Today')} date={subtitle} actions={onScene ? <><SceneQuickButton />{customise}</> : customise}
         counts={plan && !isNew && first.plan.state !== 'loading' ? counts : null}
         filter={filter} onFilter={pick}
         onTomorrow={() => setPanel({ day: addDaysIso(date, 1) })}

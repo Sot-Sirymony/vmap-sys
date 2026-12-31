@@ -2952,3 +2952,20 @@ an icon, a word and how many there are.
 - **Press more than one** where they go together, such as **Without dreams** and **Active**: the list shows what matches both.
 - The **first one** is the total. It is only a number, so pressing it does nothing.
 - A button with 0 is left out. On a phone the buttons stand on one line; swipe to see the rest.
+
+## The Serenity theme (V146)
+
+Serenity puts a peaceful landscape behind the app and frosted panels over it. Open **Appearance**, then **Theme and
+mode**, and choose **Serenity**.
+
+- **Try it first.** The app shows it at once, but nothing is saved until you press **Save changes**. **Cancel** brings your
+  old look back.
+- **Scene and Scene lighting.** Choose one of eight landscapes and its light. **Auto** follows the time in your time zone.
+  The light does not change light or dark mode; that is **Mode**.
+- **Sliders** set how much shows through the panels and how soft, bright and colourful the landscape is. If text would be
+  hard to read, the panels become a little more solid and a message says so.
+- **Less movement.** Turn off **Clouds, water and leaves move slowly**. It is also off when **Reduce motion** is on here or on
+  your device.
+- **On Today**, the picture button beside the date changes scene and light in one press and saves at once.
+- **Your own picture.** A **Background image** takes the place of the scene. Remove it to see the scene again.
+- **High contrast** has no scene and no see-through panels.

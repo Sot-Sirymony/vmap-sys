@@ -128,4 +128,24 @@ describe('the scene behind the app (BRD V146)', () => {
     const { container } = render(<ScenePicture scene="KHMER_SERENITY" lighting="NIGHT" />);
     expect(container.querySelector('img')).toHaveAttribute('alt', '');
   });
+
+  it('moves only when nothing asks it to stand still (FR-146-32)', async () => {
+    const moving = (container: HTMLElement) => container.querySelector('.scene-motion');
+    pixel = [60, 80, 120, 255];
+    look({ animationsEnabled: false });
+    const still = render(scene());
+    await waitFor(() => expect(pictures(still.container)).toHaveLength(1));
+    expect(moving(still.container)).toBeNull();
+    still.unmount();
+
+    look({ animationsEnabled: true });
+    const alive = render(scene());
+    await waitFor(() => expect(moving(alive.container)).not.toBeNull());
+    alive.unmount();
+
+    look({ animationsEnabled: true }, { reduceMotion: true });
+    const calm = render(scene());
+    await waitFor(() => expect(pictures(calm.container)).toHaveLength(1));
+    expect(moving(calm.container)).toBeNull();
+  });
 });

@@ -1,0 +1,95 @@
+/* BRD V146 (FR-146-32). Only transform and opacity move, so the page itself is never laid out or painted again. */
+.scene-motion {
+  /* The same box as the picture under `object-fit: cover` with its focus. */
+  --wide: max(100vw, 177.78vh);
+  --high: max(100vh, 56.25vw);
+  position: absolute;
+  top: calc((100vh - var(--high)) / 2);
+  left: calc((100vw - var(--wide)) * var(--focus));
+  width: var(--wide);
+  height: var(--high);
+}
+
+.scene-motion > span {
+  position: absolute;
+  opacity: var(--most);
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+  animation-direction: alternate;
+}
+
+.scene-motion[data-paused] > span {
+  animation-play-state: paused;
+}
+
+.scene-motion__cloud {
+  background: center / contain no-repeat;
+  animation-name: scene-drift;
+}
+
+.scene-motion__mist {
+  background: linear-gradient(transparent, var(--colour), transparent);
+  animation-name: scene-drift;
+}
+
+.scene-motion__water {
+  border-radius: 50%;
+  background: var(--colour);
+  animation-name: scene-shimmer;
+}
+
+.scene-motion__star {
+  border-radius: 50%;
+  background: var(--colour);
+  animation-name: scene-twinkle;
+}
+
+.scene-motion__sunlight {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--colour), transparent);
+  animation-name: scene-glow;
+}
+
+.scene-motion > .scene-motion__petal {
+  border-radius: 80% 10% 80% 10%;
+  background: var(--colour);
+  animation-name: scene-fall;
+  animation-timing-function: linear;
+  animation-direction: normal;
+}
+
+/* `--far` is percent of the picture's width. */
+@keyframes scene-drift {
+  from { transform: translateX(calc(var(--wide) * var(--far) / -200)); }
+  to { transform: translateX(calc(var(--wide) * var(--far) / 200)); }
+}
+
+@keyframes scene-shimmer {
+  from { transform: translateX(calc(var(--wide) * var(--far) / -200)); opacity: 0.08; }
+  to { transform: translateX(calc(var(--wide) * var(--far) / 200)); opacity: var(--most); }
+}
+
+@keyframes scene-twinkle {
+  from { opacity: 0.15; }
+  to { opacity: var(--most); }
+}
+
+@keyframes scene-glow {
+  from { transform: scale(1); opacity: 0.1; }
+  to { transform: scale(calc(1 + var(--far) / 50)); opacity: var(--most); }
+}
+
+@keyframes scene-fall {
+  0% { transform: translate(0, -5vh) rotate(0deg); }
+  25% { transform: translate(calc(var(--wide) * var(--far) / -100), 25vh) rotate(110deg); }
+  50% { transform: translate(calc(var(--wide) * var(--far) / -200), 52vh) rotate(200deg); }
+  75% { transform: translate(calc(var(--wide) * var(--far) / -60), 80vh) rotate(290deg); }
+  100% { transform: translate(calc(var(--wide) * var(--far) / -80), 108vh) rotate(400deg); }
+}
+
+/* The device's own wish always wins (D-146-5); the component is not even drawn then, this is the second lock. */
+@media (prefers-reduced-motion: reduce) {
+  .scene-motion {
+    display: none;
+  }
+}
