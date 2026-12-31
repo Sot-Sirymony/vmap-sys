@@ -10225,6 +10225,8 @@ export const km: Record<string, string> = {
 
   // V145 (BRD V145.0.0): the board and list of the planning pages (docs/km-review-v145.csv).
   'View goal': 'មើលគោលដៅ',
+  'View dream': 'មើលក្តីស្រមៃ',
+  'Create dream in {status}': 'បង្កើតក្តីស្រមៃក្នុង {status}',
   'View step': 'មើលជំហាន',
   'Create step in {status}': 'បង្កើតជំហានក្នុង {status}',
   'Create goal in {status}': 'បង្កើតគោលដៅក្នុង {status}',
