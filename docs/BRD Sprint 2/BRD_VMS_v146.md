@@ -15,8 +15,8 @@
 > **Checked against** `main` at `c1e6989` by reading the appearance code of the web app and the server, `DESIGN.md` and
 > `TodayPage.tsx`, and by opening the prototype at 1,440, 1,280, 900, 390 and 320 px. The running app was not opened.
 >
-> **Document ID:** BRD_VMS_v146 · **Status:** draft; decisions D-146-1 to D-146-12 are waiting for the product owner;
-> nothing is built · **Date:** 31 Dec 2026
+> **Document ID:** BRD_VMS_v146 · **Status:** decisions D-146-1 to D-146-12 answered by the product owner (option A
+> of all twelve, 31 Dec 2026); nothing is built yet · **Date:** 31 Dec 2026
 
 ---
 
@@ -149,9 +149,9 @@ into a component. Existing API calls go on working.
 
 ### Decisions for the product owner
 
-The requirements are written for option A of each.
+**Answered:** option A of all twelve, accepted by the product owner on 31 Dec 2026. The requirements are written for it.
 
-| ID | Question | A (recommended) | B |
+| ID | Question | A (recommended, **chosen**) | B |
 |---|---|---|---|
 | D-146-1 | Where does Serenity stand? | A new theme card with its own style, after the existing ones. All of today's themes and styles stay | Reduce the list to the four in the specification; people on the others would lose their look |
 | D-146-2 | How are changes saved? | Serenity and its settings are previewed, then **Save changes** or **Cancel**. All other appearance settings go on saving themselves | Serenity saves itself too, with Undo |
@@ -335,7 +335,7 @@ The last column gives the matching criterion of section 18 of the specification.
 
 | Phase | Work | Check |
 |---|---|---|
-| 0 Decide | Product owner answers D-146-1 to D-146-12 | Written in section 5 |
+| 0 Decide (**done**, 31 Dec 2026) | Product owner answers D-146-1 to D-146-12 | Written in section 5 |
 | 1 Base | WP1 and the colours of WP3. The card is **not shown** yet | Server and component tests; NI-1, NI-2 |
 | 2 Scenes and surfaces | WP2, the rest of WP3, sidebar and top bar | Contrast measurement |
 | 3 Pages | WP4: Today, Dashboard and habits; boards, lists and maps; reports, windows and Assistant; the rest | NI-3 to NI-5, print, Khmer. Then the card is shown |
