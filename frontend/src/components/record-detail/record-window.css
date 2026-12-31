@@ -169,6 +169,11 @@
   margin-top: 14px;
 }
 
+/* V142: the eight questions stand apart from the buttons above them, like a section. */
+.record-detail .record-main > .diligence-checklist {
+  margin-top: 24px;
+}
+
 .record-detail .record-quick-add-link {
   min-height: 36px;
   padding: 6px 12px;
