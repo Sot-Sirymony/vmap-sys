@@ -192,8 +192,9 @@
   height: 44px;
 }
 
-/* WP4: the table. The head stays while the rows scroll, inside the frame that also scrolls sideways. */
-@media (min-width: 600px) {
+/* WP4: the table. The head stays while the rows scroll, inside the frame that also scrolls sideways. Not on a short or
+   enlarged window, where nothing fixed may take the room (BRD 116, FR-116-12). */
+@media (min-width: 600px) and (min-height: 600px) {
   .tasks-page .tasks-list-card .MuiTableContainer-root {
     max-height: calc(100dvh - 96px);
     overflow: auto;
