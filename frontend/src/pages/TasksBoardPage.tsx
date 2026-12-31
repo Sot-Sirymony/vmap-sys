@@ -45,8 +45,8 @@ import { SUMMARY_ICONS } from '../components/common/summaryIcons';
 import { StatusBoard } from '../components/common/StatusBoard';
 import { ViewToggle, type TaskViewMode, type ViewMode } from '../components/common/ViewToggle';
 import { TaskBoardCard } from '../components/tasks/TaskBoardCard';
-import { TasksLook } from '../components/tasks/TasksLook';
-import { OwnerCell, ProgressCell, useListDensity, ViewTaskButton } from '../components/tasks/ListCells';
+import { PlanningLook } from '../components/planning/PlanningLook';
+import { OwnerCell, ProgressCell, useListDensity, ViewButton } from '../components/planning/ListCells';
 import { STATUS_ICONS, familyOf } from '../components/common/StatusChip';
 import { WeekPlanView } from '../components/tasks/WeekPlanView';
 import { thisMonday } from '../components/tasks/PlannedWeekField';
@@ -204,7 +204,7 @@ export function TasksBoardPage() {
     setSearchParams(params, { replace: true });
   }
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  const { density, choice: densityChoice } = useListDensity(useThemeSettings().settings.density === 'compact');
+  const { className: densityClass, choice: densityChoice } = useListDensity('tasks', useThemeSettings().settings.density === 'compact');
   const [weekSaving, setWeekSaving] = useState(false);
 
   // V68 GM-FR-02: Plan for this week, Plan for next week, Clear planned week.
@@ -699,8 +699,8 @@ export function TasksBoardPage() {
       label: tr('Action'),
       className: 'row-actions',
       render: (task, tools) => (
-        <span className="task-row-tools">
-          <ViewTaskButton onClick={() => recordDrawer.open(task.id)} />
+        <span className="planning-row-tools">
+          <ViewButton label={tr('View task')} onClick={() => recordDrawer.open(task.id)} />
           <RowActionsMenu
             visibility={{ kind: 'TASK', record: task, onChanged: () => crud.reload() }}
             onEdit={() => startEdit(task)}
@@ -829,7 +829,7 @@ export function TasksBoardPage() {
   const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
 
   return (
-    <TasksLook>
+    <PlanningLook>
     <PageSection
       title={tr('Tasks')}
       subtitle={tr('Manage executable work by status.')}
@@ -953,7 +953,7 @@ export function TasksBoardPage() {
       ) : null}
       {nothingYet && !weekView && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       {!weekView && crud.items.length > 0 && (viewMode === 'list' ? (
-        <Card className={`tasks-list-card${density ? ` tasks-list-card--${density}` : ''}`}>
+        <Card className={`tasks-list-card ${densityClass}`}>
           <CardContent>
             <DataTable
               storageKey="tasks"
@@ -1112,7 +1112,7 @@ export function TasksBoardPage() {
       {recordDrawer.drawer}
       {statusSheet.sheet}
     </PageSection>
-    </TasksLook>
+    </PlanningLook>
   );
 }
 

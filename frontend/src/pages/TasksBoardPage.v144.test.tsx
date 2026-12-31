@@ -116,15 +116,15 @@ describe('Tasks board and list (BRD V144)', () => {
   it('keeps the chosen density on this device (FR-144-27)', async () => {
     await show();
     const card = () => document.querySelector('.tasks-list-card')!;
-    expect(card().className).not.toMatch(/tasks-list-card--/);
+    expect(card().className).not.toMatch(/planning-list-card--/);
     await userEvent.click(screen.getByRole('button', { name: 'Columns' }));
     await userEvent.click(screen.getByRole('menuitemradio', { name: 'Compact' }));
-    expect(card()).toHaveClass('tasks-list-card--compact');
+    expect(card()).toHaveClass('planning-list-card--compact');
     expect(localStorage.getItem('vms-density-tasks')).toBe('"compact"');
   });
 
   it('gives its own colours to Modern only (D-144-2)', async () => {
     await show();
-    expect(document.documentElement.dataset.tasksLook).toBe('on');
+    expect(document.documentElement.dataset.planningLook).toBe('on');
   });
 });

@@ -13,7 +13,7 @@ import { ICON_SIZE } from '../../design/sizes';
 import { tr } from '../../i18n/translate';
 import type { ChecklistCount, FollowUp, TaskItem } from '../../types/vision';
 import { canBreakDown, isRepeatedlyBlocked } from '../../utils/taskBreakdown';
-import { ViewTaskButton } from './ListCells';
+import { ViewButton } from '../planning/ListCells';
 import { STUCK_ACTIONS } from '../../utils/terms';
 
 type TaskBoardCardProps = {
@@ -85,7 +85,7 @@ export function TaskBoardCard(props: TaskBoardCardProps) {
       {isPhone ? <PhoneStuckPart {...props} /> : <StuckPart {...props} />}
       <div className="board-card-foot row-actions">
         {props.status}
-        <ViewTaskButton className="board-card-view" onClick={onOpen} />
+        <ViewButton label={tr('View task')} className="board-card-view" onClick={onOpen} />
         <OwnerInitials owner={task.owner} />
       </div>
     </>

@@ -1,4 +1,10 @@
 import { useGo } from '../components/in-place/useGo';
+import { ProgressCell, useListDensity, ViewButton } from '../components/planning/ListCells';
+import { PlanCard } from '../components/planning/PlanCard';
+import { PlanningLook } from '../components/planning/PlanningLook';
+import { planColumnHead } from '../components/planning/columnHead';
+import { useColumnCreate } from '../components/planning/useColumnCreate';
+import { useThemeSettings } from '../context/ThemeModeContext';
 import { usePageParams } from '../components/in-place/formLayer';
 import { FormEvent, useEffect, useState } from 'react';
 import { isInView, offered } from '../utils/visibility';
@@ -136,6 +142,9 @@ export function GoalsPage() {
   const [synergyGoal, setSynergyGoal] = useState<Goal | null>(null);
   const [viewMode, setViewMode] = useStoredState<ViewMode>('vms-view-goals', 'list');
   const phoneSelect = usePhoneSelect();
+  const { className: densityClass, choice: densityChoice } = useListDensity('goals', useThemeSettings().settings.density === 'compact');
+  // V145 (FR-145-07): a column's + sets the first status of this one form.
+  const columnCreate = useColumnCreate<typeof NEW_GOAL>(changeForm, NEW_GOAL.status);
   const [searchParams, setSearchParams] = usePageParams();
   const { showToast } = useToast();
 
@@ -222,6 +231,7 @@ export function GoalsPage() {
       visionAreaId: form.visionAreaId ? Number(form.visionAreaId) : undefined,
     });
     if (success) {
+      columnCreate.saved();
       // The next one starts with the same dream, date and priority; the fields behind More details start again.
       setForm((current) => ({ ...NEW_GOAL, dreamId: current.dreamId, ...(editingId == null && { targetDate: current.targetDate, priority: current.priority }) }));
       if (token && editingId != null && previousStatus !== 'COMPLETED' && form.status === 'COMPLETED') {
@@ -314,7 +324,13 @@ export function GoalsPage() {
 
   // Same idea as the quick-add row below: an active dream filter is a strong
   // hint of which dream the next goal belongs under.
-  function openCreateGoal() {
+  function changeCreateOpen(open: boolean) {
+    setCreateOpen(open);
+    if (!open) columnCreate.takeBack();
+  }
+
+  function openCreateGoal(status?: WorkStatus) {
+    if (status) columnCreate.give(status);
     if (filterDreamId) {
       changeForm({ dreamId: filterDreamId });
     }
@@ -460,7 +476,7 @@ export function GoalsPage() {
       sortValue: (goal) => goal.title,
       className: 'title-col',
       sx: { fontWeight: 500 },
-      render: (goal) => (
+      render: (goal, tools) => (
         <>
           <span className="title-line title-line--button">
             {goal.moonshot && (
@@ -481,7 +497,7 @@ export function GoalsPage() {
           </span>
           {/* V27: the latest Streamline review of this goal. */}
           <StreamlineChip review={latestStreamline.byGoal.get(goal.id)} />
-          <Breadcrumbs crumbs={goalCrumbs(goal)} />
+          {!tools.shared && <Breadcrumbs crumbs={goalCrumbs(goal)} />}
         </>
       ),
     },
@@ -545,16 +561,21 @@ export function GoalsPage() {
       key: 'progress',
       label: tr('Progress'),
       sortValue: (goal) => Number(goal.progressPercent),
-      render: (goal) => <ProgressBar value={Number(goal.progressPercent)} />,
+      render: (goal) => <ProgressCell value={Number(goal.progressPercent)} />,
     },
     {
       key: 'actions',
       label: tr('Action'),
       className: 'row-actions',
-      render: (goal, tools) => renderGoalActions(goal, tools.moveActions),
+      render: (goal, tools) => (
+        <span className="planning-row-tools">
+          <ViewButton label={tr('View goal')} onClick={() => recordDrawer.open(goal.id)} />
+          {renderGoalActions(goal, tools.moveActions)}
+        </span>
+      ),
     },
   ];
-  const hiddenColumns = useHiddenColumns('goals', columns);
+  const hiddenColumns = useHiddenColumns('goals', columns, densityChoice);
 
   // V103: the bar and the values in the row save through the same calls.
   const changes: RowChangeConfig = {
@@ -600,10 +621,11 @@ export function GoalsPage() {
   const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
 
   return (
+    <PlanningLook>
     <PageSection
       title={tr('Goals')}
       subtitle={tr('Define specific results for each dream.')}
-      createAction={{ label: tr('Create goal'), onClick: openCreateGoal }}
+      createAction={{ label: tr('Create goal'), onClick: () => openCreateGoal() }}
       phoneCompact
       summary={(
         <SummaryStrip
@@ -623,7 +645,7 @@ export function GoalsPage() {
         form={crud.form}
         autoOpenCreate={autoOpenCreate}
         creating={createOpen && parents !== 'loading' && !parentFirst.missing}
-        onCreatingChange={setCreateOpen}
+        onCreatingChange={changeCreateOpen}
         onCreated={parentFirst.comeBack}
         onCancelCreate={parentFirst.forget}
         hideTrigger
@@ -635,7 +657,7 @@ export function GoalsPage() {
       </CrudModalForm>
       {createOpen && parentFirst.missing && (
         <ParentFirstDialog wanted="goal" missing={parentFirst.missing} onGo={parentFirst.goToMissing} onClose={() => {
-          setCreateOpen(false);
+          changeCreateOpen(false);
           parentFirst.forget();
         }} />
       )}
@@ -661,7 +683,7 @@ export function GoalsPage() {
         ]}
         view={(
           <>
-            <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Goal view')} />
+            <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Goal view')} icons />
             {viewMode === 'list' && hiddenColumns.chooser}
           </>
         )}
@@ -702,39 +724,53 @@ export function GoalsPage() {
           entityLabel="goals"
           onMove={(goal, nextStatus) => handleMove(goal, nextStatus)}
           cardClassName={(goal) => (isOverdue(goal.targetDate, goal.status) ? 'list-card--overdue' : '')}
-          renderCard={(goal) => (
-            <>
-              <strong>
-                {goal.moonshot && (
-                  <Tooltip title={goal.moonshotVision || tr('Moonshot goal')} arrow>
-                    <Box component="span" sx={{ display: 'inline-flex', color: moonshotViolet, mr: 0.75, verticalAlign: 'middle' }} role="img" aria-label={tr('Moonshot goal')}>
-                      <Rocket size={ICON_SIZE.control} />
-                    </Box>
-                  </Tooltip>
-                )}
-                {goal.scheduleOverrun && (
-                  <Tooltip title={goal.scheduleOverrunDetail || tr('A step runs past this goal\'s fixed target date.')} arrow>
-                    <Box component="span" sx={{ display: 'inline-flex', color: 'var(--palette-warning-dark)', mr: 0.75, verticalAlign: 'middle' }} role="img" aria-label={tr('Schedule overrun')}>
-                      <TriangleAlert size={ICON_SIZE.control} />
-                    </Box>
-                  </Tooltip>
-                )}
-                {goal.title}
-              </strong>
-              <p><RecordCode code={goal.code} /> · {tr('{done} of {total} steps', { done: stepsDone.get(goal.id) ?? 0, total: stepCounts.get(goal.id) ?? 0 })} {tr('· Target')} {targetCell(goal)}</p>
-              <div className="inline-meta">
-                {priorityCell(goal)}
-                <span>{goal.progressPercent}%</span>
-              </div>
-              <ProgressBar value={Number(goal.progressPercent)} />
+          className="task-board"
+          cardPlacesActions
+          columnHead={(status) => planColumnHead(status, {
+            label: tr('Create goal in {status}', { status: statusOptions.find((option) => option.value === status)!.label }),
+            open: () => openCreateGoal(status),
+          })}
+          renderCard={(goal, parts) => (
+            <PlanCard
+              code={goal.code}
+              priority={priorityCell(goal)}
+              menu={parts.menu}
+              title={(
+                <>
+                  {goal.moonshot && (
+                    <Tooltip title={goal.moonshotVision || tr('Moonshot goal')} arrow>
+                      <Box component="span" sx={{ display: 'inline-flex', color: moonshotViolet, mr: 0.75, verticalAlign: 'middle' }} role="img" aria-label={tr('Moonshot goal')}>
+                        <Rocket size={ICON_SIZE.control} />
+                      </Box>
+                    </Tooltip>
+                  )}
+                  {goal.scheduleOverrun && (
+                    <Tooltip title={goal.scheduleOverrunDetail || tr('A step runs past this goal\'s fixed target date.')} arrow>
+                      <Box component="span" sx={{ display: 'inline-flex', color: 'var(--palette-warning-dark)', mr: 0.75, verticalAlign: 'middle' }} role="img" aria-label={tr('Schedule overrun')}>
+                        <TriangleAlert size={ICON_SIZE.control} />
+                      </Box>
+                    </Tooltip>
+                  )}
+                  {goal.title}
+                </>
+              )}
+              context={[
+                dreams.find((dream) => dream.id === goal.dreamId)?.title,
+                tr('{done} of {total} steps', { done: stepsDone.get(goal.id) ?? 0, total: stepCounts.get(goal.id) ?? 0 }),
+              ].filter(Boolean).join(' · ')}
+              date={targetCell(goal)}
+              progress={Number(goal.progressPercent)}
+              status={parts.status}
+              view={{ label: tr('View goal'), onClick: () => recordDrawer.open(goal.id) }}
+            >
               {noteLine(goal.id)}
-            </>
+            </PlanCard>
           )}
           cardActions={(goal) => renderGoalActions(goal)}
         />
       )}
       {crud.items.length > 0 && viewMode === 'list' && (
-      <Card className="wide-title-table">
+      <Card className={`wide-title-table ${densityClass}`}>
         <CardContent>
           <DataTable
             mobileCard={goalMobileCard}
@@ -745,6 +781,11 @@ export function GoalsPage() {
             emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : tr('No goals match these filters.')}
             defaultSortKey="position"
             defaultSortDirection="asc"
+            shared={{
+              // The dream fixes the area; a goal with part of its path missing keeps what it has.
+              keyOf: (goal) => (goalCrumbs(goal).length === 2 ? String(goal.dreamId) : ''),
+              render: (goal) => <Breadcrumbs crumbs={goalCrumbs(goal)} />,
+            }}
             reorder={{ columnKey: 'position', onReorder: handleReorderGoals, canDrag: order.canDrag, canDrop: order.canDrop }}
             address={list.table}
             rowNote={(goal) => noteLine(goal.id)}
@@ -789,5 +830,6 @@ export function GoalsPage() {
       {recordDrawer.drawer}
       {statusSheet.sheet}
     </PageSection>
+    </PlanningLook>
   );
 }

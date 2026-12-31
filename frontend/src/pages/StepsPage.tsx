@@ -1,4 +1,10 @@
 import { useGo } from '../components/in-place/useGo';
+import { ProgressCell, useListDensity, ViewButton } from '../components/planning/ListCells';
+import { PlanCard } from '../components/planning/PlanCard';
+import { PlanningLook } from '../components/planning/PlanningLook';
+import { planColumnHead } from '../components/planning/columnHead';
+import { useColumnCreate } from '../components/planning/useColumnCreate';
+import { useThemeSettings } from '../context/ThemeModeContext';
 import { usePageParams } from '../components/in-place/formLayer';
 import { FormEvent, useEffect, useState } from 'react';
 import { isInView, offered } from '../utils/visibility';
@@ -124,6 +130,9 @@ export function StepsPage() {
   const [autoOpenCreate, setAutoOpenCreate] = useState(false);
   const [parents, setParents] = useState<ParentsState>('loading');
   const [createOpen, setCreateOpen] = useState(false);
+  const { className: densityClass, choice: densityChoice } = useListDensity('steps', useThemeSettings().settings.density === 'compact');
+  // V145 (FR-145-07): a column's + sets the first status of this one form.
+  const columnCreate = useColumnCreate<StepFormValues>(changeForm, NEW_STEP.status);
   const [viewMode, setViewMode] = useStoredState<ViewMode>('vms-view-steps', 'list');
   const phoneSelect = usePhoneSelect();
   // Ideal partner profiles (FR-15.1): one per step, edited in a small modal.
@@ -258,6 +267,7 @@ export function StepsPage() {
       targetDate: form.targetDate || undefined,
     });
     if (success) {
+      columnCreate.saved();
       // The next one starts with the same goal, owner, date and priority; the fields behind More details start again.
       setForm((current) => ({
         ...NEW_STEP, goalId: current.goalId, owner: user?.fullName ?? '', sequenceNumber: current.sequenceNumber + (wasCreating ? 1 : 0),
@@ -294,7 +304,13 @@ export function StepsPage() {
 
   // Same idea as the quick-add row below: an active goal filter is a strong
   // hint of which goal the next step belongs under.
-  function openCreateStep() {
+  function changeCreateOpen(open: boolean) {
+    setCreateOpen(open);
+    if (!open) columnCreate.takeBack();
+  }
+
+  function openCreateStep(status?: WorkStatus) {
+    if (status) columnCreate.give(status);
     if (filterGoalId) {
       changeForm({ goalId: filterGoalId });
     }
@@ -542,7 +558,7 @@ export function StepsPage() {
       sortValue: (step) => step.title,
       className: 'title-col',
       sx: { fontWeight: 500 },
-      render: (step) => (
+      render: (step, tools) => (
         <>
           <button type="button" className="record-open" onClick={() => recordDrawer.open(step.id)}>{step.title}</button>
           {/* V27: the latest Streamline review of this step. */}
@@ -554,7 +570,7 @@ export function StepsPage() {
               sx={{ ml: 1, color: 'text.primary' }} />
           )}
           {step.activePath === 'BACKUP' && <Chip size="small" label={tr('On the backup path')} sx={{ ml: 1 }} />}
-          <Breadcrumbs crumbs={stepCrumbs(step)} />
+          {!tools.shared && <Breadcrumbs crumbs={stepCrumbs(step)} />}
           {step.coversStepCode && (
             <p className="field-hint">{tr('Created to cover a gap in {code}', { code: step.coversStepCode })}</p>
           )}
@@ -603,7 +619,7 @@ export function StepsPage() {
       key: 'progress',
       label: tr('Progress'),
       sortValue: (step) => Number(step.progressPercent),
-      render: (step) => <ProgressBar value={Number(step.progressPercent)} />,
+      render: (step) => <ProgressCell value={Number(step.progressPercent)} />,
     },
     {
       key: 'taskCount',
@@ -615,19 +631,25 @@ export function StepsPage() {
       key: 'actions',
       label: tr('Action'),
       className: 'row-actions',
-      render: (step, tools) => renderStepActions(step, tools.moveActions),
+      render: (step, tools) => (
+        <span className="planning-row-tools">
+          <ViewButton label={tr('View step')} onClick={() => recordDrawer.open(step.id)} />
+          {renderStepActions(step, tools.moveActions)}
+        </span>
+      ),
     },
   ];
-  const hiddenColumns = useHiddenColumns('steps', columns);
+  const hiddenColumns = useHiddenColumns('steps', columns, densityChoice);
 
   // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
   const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
 
   return (
+    <PlanningLook>
     <PageSection
       title={tr('Steps')}
       subtitle={tr('Break goals into ordered action stages.')}
-      createAction={{ label: tr('Create step'), onClick: openCreateStep }}
+      createAction={{ label: tr('Create step'), onClick: () => openCreateStep() }}
       phoneCompact
       summary={(
         <SummaryStrip
@@ -647,7 +669,7 @@ export function StepsPage() {
         form={crud.form}
         autoOpenCreate={autoOpenCreate}
         creating={createOpen && parents !== 'loading' && !parentFirst.missing}
-        onCreatingChange={setCreateOpen}
+        onCreatingChange={changeCreateOpen}
         onCreated={parentFirst.comeBack}
         onCancelCreate={parentFirst.forget}
         hideTrigger
@@ -659,7 +681,7 @@ export function StepsPage() {
       </CrudModalForm>
       {createOpen && parentFirst.missing && (
         <ParentFirstDialog wanted="step" missing={parentFirst.missing} onGo={parentFirst.goToMissing} onClose={() => {
-          setCreateOpen(false);
+          changeCreateOpen(false);
           parentFirst.forget();
         }} />
       )}
@@ -678,7 +700,7 @@ export function StepsPage() {
         ]}
         view={(
           <>
-            <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Step view')} />
+            <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Step view')} icons />
             {viewMode === 'list' && hiddenColumns.chooser}
           </>
         )}
@@ -720,28 +742,40 @@ export function StepsPage() {
           entityLabel="steps"
           onMove={(step, nextStatus) => handleMove(step, nextStatus)}
           cardClassName={(step) => (isOverdue(step.targetDate, step.status) ? 'list-card--overdue' : '')}
-          renderCard={(step) => (
-            <>
-              <strong>{step.title}</strong>
-              <p><RecordCode code={step.code} /> · {tr('Seq')} {step.sequenceNumber} · {countOf('tasks', taskCountFor(step))}</p>
-              <p>{tr('Target')} {targetCell(step)}</p>
-              <div className="inline-meta">
-                {priorityCell(step)}
-                {step.complex && <span>{tr('Complex')}</span>}
-                <span>{step.progressPercent}%</span>
-              </div>
-              <ProgressBar value={Number(step.progressPercent)} />
+          className="task-board"
+          cardPlacesActions
+          columnHead={(status) => planColumnHead(status, {
+            label: tr('Create step in {status}', { status: tr(workStatusLabels[status]) }),
+            open: () => openCreateStep(status),
+          })}
+          renderCard={(step, parts) => (
+            <PlanCard
+              code={step.code}
+              priority={priorityCell(step)}
+              menu={parts.menu}
+              title={step.title}
+              context={[
+                goals.find((goal) => goal.id === step.goalId)?.title,
+                `${tr('Seq')} ${step.sequenceNumber}`,
+                countOf('tasks', taskCountFor(step)),
+              ].filter(Boolean).join(' · ')}
+              date={targetCell(step)}
+              progress={Number(step.progressPercent)}
+              status={parts.status}
+              view={{ label: tr('View step'), onClick: () => recordDrawer.open(step.id) }}
+            >
+              {step.complex && <p className="board-card-marks">{tr('Complex')}</p>}
               {step.complex && taskCountFor(step) === 0 && (
-                <p><Link to={`/tasks?stepId=${step.id}`}>{tr('Break this into tasks →')}</Link></p>
+                <p className="board-card-marks"><Link to={`/tasks?stepId=${step.id}`}>{tr('Break this into tasks →')}</Link></p>
               )}
               {noteLine(step.id)}
-            </>
+            </PlanCard>
           )}
           cardActions={(step) => renderStepActions(step)}
         />
       )}
       {crud.items.length > 0 && viewMode === 'list' && (
-      <Card className="wide-title-table">
+      <Card className={`wide-title-table ${densityClass}`}>
         <CardContent>
           <DataTable
             mobileCard={stepMobileCard}
@@ -752,6 +786,11 @@ export function StepsPage() {
             emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : tr('No steps match these filters.')}
             defaultSortKey="sequenceNumber"
             defaultSortDirection="asc"
+            shared={{
+              // The goal fixes the dream and the area; a step with part of its path missing keeps what it has.
+              keyOf: (step) => (stepCrumbs(step).length === 3 ? String(step.goalId) : ''),
+              render: (step) => <Breadcrumbs crumbs={stepCrumbs(step)} />,
+            }}
             reorder={{ columnKey: 'sequenceNumber', onReorder: handleReorderSteps, canDrag: order.canDrag, canDrop: order.canDrop }}
             address={list.table}
             rowNote={(step) => noteLine(step.id)}
@@ -870,5 +909,6 @@ export function StepsPage() {
       {recordDrawer.drawer}
       {statusSheet.sheet}
     </PageSection>
+    </PlanningLook>
   );
 }

@@ -309,8 +309,8 @@ in `design/tokens.ts`, and `record-window.css`.
 
 ## Tasks board and list (BRD 144)
 
-- `components/tasks/TasksLook` and `tasks-page.css` style the Tasks page only. Shared board and table parts change only
-  through props that Tasks passes.
+- `components/planning/PlanningLook` and `planning-page.css` style the planning pages: Tasks, and from BRD 145 Goals, Steps,
+  Dreams and Vision Areas. Their cards share `PlanCard`. Shared board and table parts change only through props a page passes.
 - **In Modern with the default accent and background, High contrast off:** primary `#315AD6`, page `#F6F8FC`, column
   `#EDF1F8`, card `#FFFFFF`, text `#162540` (dark values in `tasksLook`, `design/tokens.ts`), and Inter unless another
   font was chosen. Columns have 14px corners (named exception), cards 12px.
@@ -357,3 +357,4 @@ in `design/tokens.ts`, and `record-window.css`.
 | 2026-12-29 | V135: one floating two-column window for every record, with its own blue, Inter and 20px corners in Modern, and one Save changes for all fields | BRD V135.0.0; the product owner's mock and its values; checked by `recordWindow.v135.test.ts` and `e2e/recordWindowV135.e2e.ts`. |
 | 2026-12-31 | V143: the tags above the lists are filter buttons with an icon, a label and a count badge; 12px corners in Modern; one scrolling line on a phone | BRD V143.0.0, option A of all seven decisions, accepted by the product owner; checked by `tagTokens.v143.test.ts` and `e2e/tagButtonsV143.e2e.ts`. |
 | 2026-12-31 | V144: the Tasks board and list have their own colours and Inter in Modern, 14px column corners, and a quick-create + on every column but Completed | BRD V144.0.0, option A of all ten decisions, accepted by the product owner; checked by `tasksLook.v144.test.ts` and `TasksBoardPage.v144.test.tsx`. |
+| 2026-12-31 | V145: Goals, Steps, Dreams and Vision Areas take the Tasks look, with the same colours, Inter and 14px column corners in Modern | BRD V145.0.0, option A of all nine decisions, from the product owner's instruction to build. |

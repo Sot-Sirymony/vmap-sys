@@ -1,3 +1,8 @@
+import { useListDensity } from '../components/planning/ListCells';
+import { PlanningLook } from '../components/planning/PlanningLook';
+import { planColumnHead } from '../components/planning/columnHead';
+import { useHiddenColumns } from '../components/common/useHiddenColumns';
+import { useThemeSettings } from '../context/ThemeModeContext';
 import { useGo } from '../components/in-place/useGo';
 import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { usePageParams } from '../components/in-place/formLayer';
@@ -354,7 +359,12 @@ export function VisionAreasPage() {
   // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
   const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
 
+  const columns = areaColumns({ numbersOf, onOpen: (area) => recordDrawer.open(area.id), renderActions: (area, tools) => renderAreaActions(area, tools.moveActions) });
+  const { className: densityClass, choice: densityChoice } = useListDensity('vision-areas', useThemeSettings().settings.density === 'compact');
+  const hiddenColumns = useHiddenColumns('vision-areas', columns, densityChoice);
+
   return (
+    <PlanningLook>
     <PageSection
       title={tr('Vision Areas')}
       subtitle={tr('Organize the major areas of life or work.')}
@@ -417,7 +427,12 @@ export function VisionAreasPage() {
           { key: 'overdue', label: tr('With overdue dreams'), kind: 'flag' },
           { key: 'empty', label: tr('Without dreams'), kind: 'flag' },
         ]}
-        view={<ViewToggle value={viewMode} onChange={setViewMode} label={tr('Vision area view')} />}
+        view={(
+          <>
+            <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Vision area view')} icons />
+            {viewMode === 'list' && hiddenColumns.chooser}
+          </>
+        )}
       />
       {areaNumbers.failed && crud.items.length > 0 && <AreaNumbersError onRetry={() => void areaNumbers.retry()} />}
       {nothingYet ? (
@@ -431,12 +446,13 @@ export function VisionAreasPage() {
       ) : waitingForNumbers ? (
         <Loading variant="table" />
       ) : viewMode === 'list' ? (
-        <Card className="area-table">
+        <Card className={`area-table ${densityClass}`}>
           <CardContent>
             <DataTable
               storageKey="vision-areas"
               rows={filteredAreas}
-              columns={areaColumns({ numbersOf, onOpen: (area) => recordDrawer.open(area.id), renderActions: (area, tools) => renderAreaActions(area, tools.moveActions) })}
+              columns={columns}
+              hiddenColumns={hiddenColumns.hidden}
               mobileCard={(area, tools) => (
                 <VisionAreaPhoneCard
                   area={area}
@@ -498,7 +514,13 @@ export function VisionAreasPage() {
           onMove={(area, nextStatus) => handleMove(area, nextStatus)}
           canMove={canMoveOnBoard}
           cardClassName={(area) => (hasOverdueDreams(area) ? 'list-card--overdue' : '')}
-          renderCard={(area) => <VisionAreaBoardCard area={area} numbers={numbersOf(area)} onOpen={() => recordDrawer.open(area.id)} />}
+          className="task-board"
+          cardPlacesActions
+          columnHead={(status) => planColumnHead(status)}
+          renderCard={(area, parts) => (
+            <VisionAreaBoardCard area={area} numbers={numbersOf(area)} onOpen={() => recordDrawer.open(area.id)}
+              status={parts.status} menu={parts.menu} />
+          )}
           cardActions={(area) => renderAreaActions(area)}
         />
         </>
@@ -508,5 +530,6 @@ export function VisionAreasPage() {
       {token && <AiVisionAreaAssistant token={token} onDataChange={() => crud.reload()} />}
       {recordDrawer.drawer}
     </PageSection>
+    </PlanningLook>
   );
 }
