@@ -2934,6 +2934,15 @@ page, with the same filters and order. It works in the table, on the board and o
 - **In the list**, open **Columns** and choose **Standard** or **Compact** rows; the choice is kept on this device. When every task on
   the page has the same area, dream and goal, they show once above the table.
 
+## The planning pages look like Tasks (V145)
+
+**Goals** work as the Tasks board and list do:
+
+- **On the board**, press **+** at the head of a column to create one with that status. Completed has no **+**.
+- **A card** shows the code, priority, title, what it belongs to, its target date and progress. Change the status at its
+  foot; **View** opens it.
+- **In the list**, a path shared by every row shows once above the table. Open **Columns** for **Standard** or **Compact**.
+
 ## The buttons above a list (V143)
 
 Above the lists of Vision Areas, Dreams, Goals, Steps, Tasks, Obstacles, Resources and People, buttons show what needs you:

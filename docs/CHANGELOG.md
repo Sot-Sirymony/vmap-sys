@@ -17,6 +17,17 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 145.0.0 — The look of Tasks on the other planning pages
+
+[BRD 145](BRD%20Sprint%202/BRD_VMS_v145.md). Checklist: [UAT_V145.md](UAT_V145.md).
+
+- **Goals** has the columns, cards and table of Tasks, with **+** on each column but Completed, **View goal**, a shared
+  path shown once above the table and **Standard / Compact** in **Columns** (FR-145-01 to FR-145-24).
+- The card's top row stays on one line, on Tasks too.
+- No change to business rules, the API or the database.
+
+---
+
 ## 144.0.0 — A new look for the Tasks board and list
 
 [BRD 144](BRD%20Sprint%202/BRD_VMS_v144.md). Checklist: [UAT_V144.md](UAT_V144.md).

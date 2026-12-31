@@ -9,10 +9,10 @@ import { initialsOf } from '../common/OwnerInitials';
 import { ProgressBar } from '../common/ProgressBar';
 
 /** V144 (FR-144-16, FR-144-23): opens the same window as the title. Not an eye: beside it the eye hides the record (V102.1). */
-export function ViewTaskButton({ onClick, className }: Readonly<{ onClick: () => void; className?: string }>) {
+export function ViewButton({ label, onClick, className }: Readonly<{ label: string; onClick: () => void; className?: string }>) {
   return (
-    <Tooltip title={tr('View task')}>
-      <IconButton size="small" className={className} aria-label={tr('View task')} onClick={onClick}>
+    <Tooltip title={label}>
+      <IconButton size="small" className={className} aria-label={label} onClick={onClick}>
         <Maximize2 size={ICON_SIZE.control} aria-hidden="true" />
       </IconButton>
     </Tooltip>
@@ -44,10 +44,10 @@ export type ListDensity = 'standard' | 'compact';
  * V144 (FR-144-27): Standard or Compact rows, kept on this device. Until chosen, Appearance decides. It stands in the
  * Columns menu, so the toolbar stays on one line (FR-98-03).
  */
-export function useListDensity(appearanceCompact: boolean): { density: ListDensity | null; choice: ViewChoice } {
-  const [density, setDensity] = useStoredState<ListDensity | null>('vms-density-tasks', null);
+export function useListDensity(page: string, appearanceCompact: boolean): { className: string; choice: ViewChoice } {
+  const [density, setDensity] = useStoredState<ListDensity | null>(`vms-density-${page}`, null);
   return {
-    density,
+    className: `planning-list-card${density ? ` planning-list-card--${density}` : ''}`,
     choice: {
       label: tr('Table density'),
       value: density ?? (appearanceCompact ? 'compact' : 'standard'),

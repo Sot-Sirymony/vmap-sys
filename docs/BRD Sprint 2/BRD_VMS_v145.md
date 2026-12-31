@@ -14,7 +14,7 @@
 > `StepsPage.tsx`, `areaColumns.tsx`, `VisionAreaBoardCard.tsx`, `TasksLook.tsx`, `tasks-page.css`, `StatusBoard.tsx`,
 > `DataTable.tsx`, `ViewToggle.tsx` and `QuickAddRow.tsx`. The running app was not opened.
 >
-> **Document ID:** BRD_VMS_v145 · **Status:** draft, decisions open (section 5), not built · **Date:** 31 Dec 2026
+> **Document ID:** BRD_VMS_v145 · **Status:** being built; option A of all nine decisions, from the product owner's instruction to build all phases · **Date:** 31 Dec 2026
 
 ---
 
@@ -95,8 +95,8 @@ change. The Tasks page does not change.
 
 ## 5. Assumptions, Constraints & Decisions
 
-`CLAUDE.md` asks for the product owner's agreement before departing from `DESIGN.md`. These are **open**. **Proposed**
-is option A.
+`CLAUDE.md` asks for the product owner's agreement before departing from `DESIGN.md`. **Answered:** option A of all nine,
+from the product owner's instruction of 31 Dec 2026 to implement all phases.
 
 | ID | Question | A (proposed) | B |
 |---|---|---|---|
