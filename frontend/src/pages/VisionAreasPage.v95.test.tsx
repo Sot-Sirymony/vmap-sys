@@ -373,19 +373,20 @@ describe('Vision Areas board and the Archived status (V95 WP4, WP5)', () => {
   it('shows the numbers on each card and marks a card with overdue dreams (FR-95-27)', async () => {
     renderPage(<VisionAreasPage />);
     await loadedNumbers();
-    expect(boardCard('Career')).toHaveTextContent('VA-001 · 3 dreams · Target 5 days overdue');
+    // V145: the code is at the top of the card; dreams and the next target have their own lines.
+    expect(boardCard('Career')).toHaveTextContent(/VA-001.*3 dreams.*Target 5 days overdue/);
     expect(boardCard('Career')).toHaveClass('list-card--overdue');
     expect(within(boardCard('Career')).getByText('46%')).toBeInTheDocument();
-    expect(boardCard('Health')).toHaveTextContent('VA-002 · 1 dream · Target in 12 days');
+    expect(boardCard('Health')).toHaveTextContent(/VA-002.*1 dream.*Target in 12 days/);
     expect(boardCard('Health')).not.toHaveClass('list-card--overdue');
-    expect(boardCard('Family')).toHaveTextContent('VA-003 · 0 dreams');
+    expect(boardCard('Family')).toHaveTextContent(/VA-003.*0 dreams/);
   });
 
   it('shows "—" on a card while its dreams are not known', async () => {
     vi.mocked(dreamApi.listDreams).mockRejectedValue(new Error('down'));
     renderPage(<VisionAreasPage />);
     await screen.findByText('Dream and goal numbers could not be loaded.');
-    expect(boardCard('Career')).toHaveTextContent('VA-001 · Dreams —');
+    expect(boardCard('Career')).toHaveTextContent(/VA-001.*Dreams —/);
   });
 
   it('has an Archived column only with "Show archived", closed to moves (AC-95-10)', async () => {

@@ -14,3 +14,4 @@
 | 8 | Do 1 on a phone, in dark mode and in Khmer | Usable; nothing is cut | |
 | 9 | Open **Steps**, **Board**, with a complex step that has no tasks | The card says **Complex** and **Break this into tasks** | |
 | 10 | On **Dreams**, drag a high-priority moonshot dream to **Active** | The form and its decision check open | |
+| 11 | Open **Vision Areas**, **Board** and **List** | Cards show dreams, next target and progress; **Columns** offers Standard and Compact; no **+** | |

@@ -8,6 +8,7 @@ import type { DataTableColumn, RowTools } from '../common/DataTable';
 import { PriorityBadge } from '../common/PriorityBadge';
 import { RecordCode } from '../common/RecordCode';
 import { StatusBadge } from '../common/StatusBadge';
+import { ViewButton } from '../planning/ListCells';
 import { AreaNextTarget, AreaProgress, goalsText, NumberPlaceholder } from './AreaNumberParts';
 import { VisionAreaNameCell } from './VisionAreaNameCell';
 
@@ -90,6 +91,16 @@ export function areaColumns({ numbersOf, onOpen, renderActions }: {
       sortValue: (area) => knownNumbers(numbersOf(area))?.nextTarget,
       render: (area) => <AreaNextTarget numbers={numbersOf(area)} />,
     },
-    { key: 'actions', label: tr('Action'), className: 'row-actions', render: renderActions },
+    {
+      key: 'actions',
+      label: tr('Action'),
+      className: 'row-actions',
+      render: (area, tools) => (
+        <span className="planning-row-tools">
+          <ViewButton label={tr('View vision area')} onClick={() => onOpen(area)} />
+          {renderActions(area, tools)}
+        </span>
+      ),
+    },
   ];
 }

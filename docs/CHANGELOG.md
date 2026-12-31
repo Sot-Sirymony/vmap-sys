@@ -26,6 +26,8 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 - **Steps** too: **+** on the columns, **View step**, the shared path, and **Complex** and **Break this into tasks** kept on
   the card.
 - **Dreams** too: the card shows the vision area, type, rank, goal count and progress; **+** keeps the decision check.
+- **Vision Areas** too: the card shows the dream count, next target and progress, with **View vision area**. Its list
+  gets a **Columns** menu with **Standard / Compact**. No **+** on these columns.
 - The card's top row stays on one line, on Tasks too.
 - No change to business rules, the API or the database.
 

@@ -2936,7 +2936,7 @@ page, with the same filters and order. It works in the table, on the board and o
 
 ## The planning pages look like Tasks (V145)
 
-**Dreams**, **Goals** and **Steps** work as the Tasks board and list do:
+**Vision Areas**, **Dreams**, **Goals** and **Steps** work as the Tasks board and list do (Vision Areas have no **+**):
 
 - **On the board**, press **+** at the head of a column to create one with that status. Completed has no **+**.
 - **A card** shows the code, priority, title, what it belongs to, its target date and progress. Change the status at its
