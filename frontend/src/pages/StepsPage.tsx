@@ -44,6 +44,7 @@ import { StreamlineChip } from '../components/streamline/StreamlineChip';
 import { useLatestStreamline } from '../hooks/useLatestStreamline';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { SummaryStrip } from '../components/common/SummaryStrip';
+import { SUMMARY_ICONS } from '../components/common/summaryIcons';
 import { StatusBoard } from '../components/common/StatusBoard';
 import { Textarea } from '../components/common/Textarea';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
@@ -631,10 +632,10 @@ export function StepsPage() {
       summary={(
         <SummaryStrip
           chips={[
-            { key: 'total', label: crud.items.length === 1 ? 'step' : 'steps', count: crud.items.length },
-            { key: 'needs-tasks', label: tr('complex without tasks'), count: crud.items.filter((step) => step.complex && taskCountFor(step) === 0 && step.status !== 'COMPLETED').length, tone: 'warning', active: Boolean(filterComplexOnly), onClick: () => list.toggleFilter('complex') },
-            { key: 'blocked', label: 'blocked', count: crud.items.filter((step) => step.status === 'BLOCKED').length, tone: 'blocked', active: filterStatus === 'BLOCKED', onClick: () => list.toggleFilter('status', 'BLOCKED') },
-            { key: 'completed', label: 'completed', count: crud.items.filter((step) => step.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => list.toggleFilter('status', 'COMPLETED') },
+            { key: 'total', icon: StepsIcon, label: crud.items.length === 1 ? 'Step' : 'Steps', count: crud.items.length },
+            { key: 'needs-tasks', icon: SUMMARY_ICONS.noTasks, label: 'Complex without tasks', count: crud.items.filter((step) => step.complex && taskCountFor(step) === 0 && step.status !== 'COMPLETED').length, tone: 'warning', active: Boolean(filterComplexOnly), onClick: () => list.toggleFilter('complex') },
+            { key: 'blocked', icon: SUMMARY_ICONS.blocked, label: 'Blocked', count: crud.items.filter((step) => step.status === 'BLOCKED').length, tone: 'blocked', active: filterStatus === 'BLOCKED', onClick: () => list.toggleFilter('status', 'BLOCKED') },
+            { key: 'completed', icon: SUMMARY_ICONS.completed, label: 'Completed', count: crud.items.filter((step) => step.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => list.toggleFilter('status', 'COMPLETED') },
           ]}
         />
       )}

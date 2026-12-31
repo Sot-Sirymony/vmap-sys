@@ -158,7 +158,7 @@ test.describe('board at 1280px', () => {
     await openBoard(page);
     await page.getByRole('button', { name: 'Fold Blocked column' }).click();
     await expect(page.getByRole('button', { name: 'Open Blocked column' })).toBeFocused();
-    const chip = page.locator('.summary-strip').getByText('blocked');
+    const chip = page.locator('.summary-strip').getByRole('button', { name: /^Blocked/ });
     await chip.click();
     await expect(page.locator('.kanban-column')).toHaveCount(1);
     expect(await widthOf(column(page, 'BLOCKED'))).toBeGreaterThanOrEqual(260);

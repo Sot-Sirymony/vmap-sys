@@ -45,7 +45,9 @@ import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { StatusBadge } from '../components/common/StatusBadge';
+import { ObstaclesIcon } from '../components/common/concept-icons';
 import { SummaryStrip } from '../components/common/SummaryStrip';
+import { SUMMARY_ICONS } from '../components/common/summaryIcons';
 import { StatusBoard } from '../components/common/StatusBoard';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { JourneyActions } from '../components/support/JourneyHeader';
@@ -556,11 +558,11 @@ export function ObstaclesPage() {
       summary={(
         <SummaryStrip
           chips={[
-            { key: 'total', label: crud.items.length === 1 ? 'obstacle' : 'obstacles', count: crud.items.length },
-            { key: 'open', label: 'open', count: crud.items.filter((obstacle) => obstacle.status === 'OPEN').length, tone: 'warning', active: filterStatus === 'OPEN', onClick: () => list.toggleFilter('status', 'OPEN') },
-            { key: 'critical', label: 'critical', count: crud.items.filter((obstacle) => obstacle.severity === 'CRITICAL').length, tone: 'critical', active: filterSeverity === 'CRITICAL', onClick: () => list.toggleFilter('severity', 'CRITICAL') },
-            { key: 'unplaced', label: 'not on a step yet', count: unplacedCount, tone: 'warning', active: filterPlacement === 'unplaced', onClick: () => list.toggleFilter('placement', 'unplaced') },
-            { key: 'resolved', label: 'resolved', count: crud.items.filter((obstacle) => obstacle.status === 'RESOLVED').length, tone: 'positive', active: filterStatus === 'RESOLVED', onClick: () => list.toggleFilter('status', 'RESOLVED') },
+            { key: 'total', icon: ObstaclesIcon, label: crud.items.length === 1 ? 'Obstacle' : 'Obstacles', count: crud.items.length },
+            { key: 'open', icon: SUMMARY_ICONS.open, label: 'Open', count: crud.items.filter((obstacle) => obstacle.status === 'OPEN').length, tone: 'warning', active: filterStatus === 'OPEN', onClick: () => list.toggleFilter('status', 'OPEN') },
+            { key: 'critical', icon: SUMMARY_ICONS.critical, label: 'Critical', count: crud.items.filter((obstacle) => obstacle.severity === 'CRITICAL').length, tone: 'critical', active: filterSeverity === 'CRITICAL', onClick: () => list.toggleFilter('severity', 'CRITICAL') },
+            { key: 'unplaced', icon: SUMMARY_ICONS.unplaced, label: 'Not on a step yet', count: unplacedCount, tone: 'warning', active: filterPlacement === 'unplaced', onClick: () => list.toggleFilter('placement', 'unplaced') },
+            { key: 'resolved', icon: SUMMARY_ICONS.completed, label: 'Resolved', count: crud.items.filter((obstacle) => obstacle.status === 'RESOLVED').length, tone: 'positive', active: filterStatus === 'RESOLVED', onClick: () => list.toggleFilter('status', 'RESOLVED') },
           ]}
         />
       )}

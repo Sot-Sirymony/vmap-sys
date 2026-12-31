@@ -49,6 +49,7 @@ import { useLatestStreamline } from '../hooks/useLatestStreamline';
 import { GoalSynergyDialog } from '../components/common/GoalSynergyDialog';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { SummaryStrip } from '../components/common/SummaryStrip';
+import { SUMMARY_ICONS } from '../components/common/summaryIcons';
 import { StatusBoard } from '../components/common/StatusBoard';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
@@ -607,10 +608,10 @@ export function GoalsPage() {
       summary={(
         <SummaryStrip
           chips={[
-            { key: 'total', label: crud.items.length === 1 ? 'goal' : 'goals', count: crud.items.length },
-            { key: 'overdue', label: 'overdue', count: crud.items.filter((goal) => isOverdue(goal.targetDate, goal.status)).length, tone: 'critical', active: Boolean(filterOverdueOnly), onClick: () => list.toggleFilter('overdue') },
-            { key: 'blocked', label: 'blocked', count: crud.items.filter((goal) => goal.status === 'BLOCKED').length, tone: 'blocked', active: filterStatus === 'BLOCKED', onClick: () => list.toggleFilter('status', 'BLOCKED') },
-            { key: 'completed', label: 'completed', count: crud.items.filter((goal) => goal.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => list.toggleFilter('status', 'COMPLETED') },
+            { key: 'total', icon: GoalsIcon, label: crud.items.length === 1 ? 'Goal' : 'Goals', count: crud.items.length },
+            { key: 'overdue', icon: SUMMARY_ICONS.overdue, label: 'Overdue', count: crud.items.filter((goal) => isOverdue(goal.targetDate, goal.status)).length, tone: 'critical', active: Boolean(filterOverdueOnly), onClick: () => list.toggleFilter('overdue') },
+            { key: 'blocked', icon: SUMMARY_ICONS.blocked, label: 'Blocked', count: crud.items.filter((goal) => goal.status === 'BLOCKED').length, tone: 'blocked', active: filterStatus === 'BLOCKED', onClick: () => list.toggleFilter('status', 'BLOCKED') },
+            { key: 'completed', icon: SUMMARY_ICONS.completed, label: 'Completed', count: crud.items.filter((goal) => goal.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => list.toggleFilter('status', 'COMPLETED') },
           ]}
         />
       )}

@@ -17,6 +17,19 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 143.0.0 — Filter buttons above the lists
+
+[BRD 143](BRD%20Sprint%202/BRD_VMS_v143.md). Checklist: [UAT_V143.md](UAT_V143.md).
+
+- The tags above the lists of Vision Areas, Dreams, Goals, Steps, Tasks, Obstacles, Resources and People are filter buttons
+  with an icon, a label and the count in its own badge: "Without dreams 4" (FR-143-01, FR-143-14).
+- A filter that is on has a tinted button, a coloured edge and a filled badge, and is announced as pressed (FR-143-04).
+- The total is a count only and is not pressable (D-143-1).
+- Where there is little space, as on a phone, each button has its own line in place of one line that scrolls (D-143-6).
+- No change to what is counted, to what a press does, to addresses, the API or the database.
+
+---
+
 ## 142.0.0 — Dreams and Vision Areas have the window of a goal
 
 [BRD 142](BRD%20Sprint%202/BRD_VMS_v142.md). Checklist: [UAT_V142.md](UAT_V142.md).

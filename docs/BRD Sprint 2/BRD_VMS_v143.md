@@ -9,7 +9,7 @@
 > **Changes to earlier rules:** the **look** of the summary chips of BRD 27 (FR-27.1) and BRD 95 (FR-95-17). What they
 > count, when they show and what a press does stay as they are.
 >
-> **Document ID:** BRD_VMS_v143 · **Status:** proposed; decisions in section 5 to confirm; not built · **Date:** 31 Dec 2026
+> **Document ID:** BRD_VMS_v143 · **Status:** built; UAT to do; option A of all seven decisions, accepted by the product owner on 31 Dec 2026 · **Date:** 31 Dec 2026
 
 ---
 
@@ -148,10 +148,10 @@ value for each; no colour or size is written into the component.
 
 | Phase | Work |
 |---|---|
-| 0 Decide | Product owner confirms D-143-1 to D-143-7 |
-| 1 Component | The new buttons, tokens, icons, states; component tests |
-| 2 Pages | Icons and labels on the eight pages; Khmer; tests |
-| 3 Check | Light, dark, styles, phone, keyboard; documents; UAT |
+| 0 Decide (done) | Product owner confirms D-143-1 to D-143-7 |
+| 1 Component (done) | The new buttons, tokens, icons, states; component tests |
+| 2 Pages (done) | Icons and labels on the eight pages; Khmer; tests |
+| 3 Check | Light, dark, styles, phone, keyboard; documents (done). UAT by the product owner |
 
 **Tests:** the existing filter tests keep their checks of what a press does. Only how they find a tag may change, since
 "1 without dreams" now reads "Without dreams 1" (unit and browser tests, `SummaryStrip.test.tsx`,

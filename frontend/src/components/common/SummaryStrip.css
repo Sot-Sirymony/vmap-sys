@@ -1,0 +1,240 @@
+/* V143 (BRD 143): the filter buttons above a list. The colours are those of tagTokens in design/tokens.ts. */
+:root {
+  --tag-radius: var(--radius-button);
+  --tag-ink: #FFFFFF;
+  --tag-blue-fg: #254FC2;
+  --tag-blue-tint: #EAF1FF;
+  --tag-blue-edge: #A8C1FF;
+  --tag-amber-fg: #925005;
+  --tag-amber-tint: #FFF3DA;
+  --tag-amber-edge: #EAB559;
+  --tag-green-fg: #08745C;
+  --tag-green-tint: #DEF7EE;
+  --tag-green-edge: #77CEAF;
+  --tag-red-fg: #B3261E;
+  --tag-red-tint: #FDECEA;
+  --tag-red-edge: #F0A9A3;
+  --tag-rose-fg: #A82A4C;
+  --tag-rose-tint: #FCE5E9;
+  --tag-rose-edge: #EFA3B5;
+}
+
+:root[data-theme="dark"] {
+  --tag-ink: #0E1014;
+  --tag-blue-fg: #A9C1FF;
+  --tag-blue-tint: #1D2A4C;
+  --tag-blue-edge: #4A66AE;
+  --tag-amber-fg: #F5C469;
+  --tag-amber-tint: #3A2B10;
+  --tag-amber-edge: #8F6A25;
+  --tag-green-fg: #7FDCBF;
+  --tag-green-tint: #143429;
+  --tag-green-edge: #33806A;
+  --tag-red-fg: #FFB3AB;
+  --tag-red-tint: #431D1A;
+  --tag-red-edge: #A04B43;
+  --tag-rose-fg: #F7A3B6;
+  --tag-rose-tint: #3D2029;
+  --tag-rose-edge: #96495E;
+}
+
+:root[data-contrast="high"] {
+  --tag-ink: #FFFFFF;
+  --tag-blue-fg: #00378A;
+  --tag-blue-tint: #EAF1FF;
+  --tag-blue-edge: #00378A;
+  --tag-amber-fg: #6B3A00;
+  --tag-amber-tint: #FFF3DA;
+  --tag-amber-edge: #6B3A00;
+  --tag-green-fg: #06503F;
+  --tag-green-tint: #DEF7EE;
+  --tag-green-edge: #06503F;
+  --tag-red-fg: #7F1711;
+  --tag-red-tint: #FDECEA;
+  --tag-red-edge: #7F1711;
+  --tag-rose-fg: #7A1230;
+  --tag-rose-tint: #FCE5E9;
+  --tag-rose-edge: #7A1230;
+}
+
+:root[data-theme="dark"][data-contrast="high"] {
+  --tag-ink: #000000;
+  --tag-blue-fg: #CFDDFF;
+  --tag-blue-tint: #1D2A4C;
+  --tag-blue-edge: #CFDDFF;
+  --tag-amber-fg: #FFDF9E;
+  --tag-amber-tint: #3A2B10;
+  --tag-amber-edge: #FFDF9E;
+  --tag-green-fg: #B0F0DB;
+  --tag-green-tint: #143429;
+  --tag-green-edge: #B0F0DB;
+  --tag-red-fg: #FFD3CE;
+  --tag-red-tint: #431D1A;
+  --tag-red-edge: #FFD3CE;
+  --tag-rose-fg: #FFCAD5;
+  --tag-rose-tint: #3D2029;
+  --tag-rose-edge: #FFCAD5;
+}
+
+:root[data-style="modern"] {
+  /* D-143-3: a named exception, as in the sample. */
+  --tag-radius: 12px;
+}
+
+/* The strip is measured by the space it has, not by the window (FR-143-07). */
+.summary-strip {
+  container-type: inline-size;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+/* The heading beside its buttons takes all the space there is, since a measured part has no width of its own. */
+.page-heading > div:first-child:has(.summary-strip) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.summary-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.summary-tags--inter,
+.summary-tags--inter .summary-tag {
+  font-family: "Inter Variable", "Noto Sans Khmer Variable", system-ui, sans-serif;
+}
+
+.summary-tag {
+  --tone-fg: var(--tag-blue-fg);
+  --tone-tint: var(--tag-blue-tint);
+  --tone-edge: var(--tag-blue-edge);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 41px;
+  padding: 6px 8px 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--tag-radius);
+  background: var(--style-card-bg);
+  box-shadow: var(--style-shadow-rest);
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: var(--font-body-sm);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: start;
+}
+
+.summary-tag--amber {
+  --tone-fg: var(--tag-amber-fg);
+  --tone-tint: var(--tag-amber-tint);
+  --tone-edge: var(--tag-amber-edge);
+}
+
+.summary-tag--green {
+  --tone-fg: var(--tag-green-fg);
+  --tone-tint: var(--tag-green-tint);
+  --tone-edge: var(--tag-green-edge);
+}
+
+.summary-tag--red {
+  --tone-fg: var(--tag-red-fg);
+  --tone-tint: var(--tag-red-tint);
+  --tone-edge: var(--tag-red-edge);
+}
+
+.summary-tag--rose {
+  --tone-fg: var(--tag-rose-fg);
+  --tone-tint: var(--tag-rose-tint);
+  --tone-edge: var(--tag-rose-edge);
+}
+
+.summary-tag > svg {
+  flex: none;
+  color: var(--tone-fg);
+}
+
+.summary-tag__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.summary-tag__count {
+  flex: none;
+  box-sizing: border-box;
+  min-width: 26px;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--tone-tint);
+  color: var(--tone-fg);
+  font-size: var(--font-meta);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+button.summary-tag {
+  cursor: pointer;
+  transition: background-color 150ms, border-color 150ms, color 150ms;
+}
+
+button.summary-tag .summary-tag__count {
+  transition: background-color 150ms, color 150ms;
+}
+
+@media (hover: hover) {
+  button.summary-tag:hover {
+    border-color: var(--tone-edge);
+  }
+}
+
+button.summary-tag[aria-pressed="true"] {
+  border-color: var(--tone-fg);
+  background: var(--tone-tint);
+  color: var(--tone-fg);
+}
+
+button.summary-tag[aria-pressed="true"] .summary-tag__count {
+  background: var(--tone-fg);
+  color: var(--tag-ink);
+}
+
+button.summary-tag.summary-tag:focus-visible {
+  outline: 3px solid var(--tone-fg);
+  outline-offset: 3px;
+  border-radius: var(--tag-radius);
+}
+
+/* Colours are off in Windows' forced colours, so the selected state needs its own there. */
+@media (forced-colors: active) {
+  button.summary-tag[aria-pressed="true"] {
+    border-color: Highlight;
+    outline: 1px solid Highlight;
+  }
+}
+
+@media (pointer: coarse), (max-width: 599.95px) {
+  .summary-tag {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.summary-tag,
+  button.summary-tag .summary-tag__count {
+    transition: none;
+  }
+}
+
+/* D-143-6: one button to a line, with the number at its end. */
+@container (max-width: 520px) {
+  .summary-tag {
+    width: 100%;
+  }
+
+  .summary-tag__label {
+    flex: 1 1 auto;
+  }
+}

@@ -103,7 +103,7 @@ test.describe('on a computer', () => {
     const career = visionAreaProgress.find((area) => area.name === 'Career');
     await expect(row(page, 'Career')).toContainText(`${Number(career?.progress)}%`);
 
-    await page.getByRole('button', { name: '1 with overdue dreams' }).click();
+    await page.getByRole('button', { name: 'With overdue dreams 1' }).click();
     await expect(page).toHaveURL(/overdue=true/);
     await expect(row(page, 'Health')).toHaveCount(0);
     await page.getByRole('link', { name: 'Career' }).first().click();
@@ -154,7 +154,7 @@ test.describe('on a computer', () => {
     await page.getByRole('menuitem', { name: 'Archive' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Archive' }).click();
     await expect(row(page, 'Health')).toHaveCount(0);
-    await expect(page.getByText('2 vision areas', { exact: true })).toBeVisible();
+    await expect(page.locator('.summary-tag').first()).toHaveText('Vision areas 2');
 
     await page.getByRole('button', { name: 'Filters' }).click();
     await page.getByRole('checkbox', { name: 'Show archived' }).check();
@@ -165,7 +165,7 @@ test.describe('on a computer', () => {
     // Since V102 the area comes back with the dreams archived along with it, and with its own status.
     await expect(row(page, 'Health')).toContainText('in 12 days');
     await expect(row(page, 'Health').getByRole('link', { name: 'Add dream: Health' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: '1 without dreams' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Without dreams 1' })).toBeVisible();
   });
 
   test('a completed dream is no longer overdue (AC-95-05)', async ({ page }) => {

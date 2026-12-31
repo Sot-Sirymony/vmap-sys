@@ -463,11 +463,11 @@ describe('HelpersPage filters', { timeout: 30000 }, () => {
   it('shows help counts as chips that apply the help status filter, like the other list pages', async () => {
     renderCategory();
     await screen.findByRole('table');
-    await userEvent.click(screen.getByRole('button', { name: '1 helping' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Helping 1' }));
     expect(screen.getByRole('combobox', { name: 'Help status' })).toHaveValue('Helping');
     expect(screen.getByRole('row', { name: /Dr Lina/ })).toBeInTheDocument();
     expect(screen.queryByRole('row', { name: /Agile Crash Course/ })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '1 helping' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Helping 1' }));
     expect(screen.getByRole('row', { name: /Agile Crash Course/ })).toBeInTheDocument();
   });
 });
