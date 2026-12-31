@@ -8,10 +8,8 @@
 >
 > **Changes to earlier rules:** the **look** of the summary chips of BRD 27 (FR-27.1) and BRD 95 (FR-95-17). What they
 > count, when they show and what a press does stay as they are.
-> With D-143-6 A, AC-98-12 (the first person or message starts at most 500px down on a phone) no longer counts the lines of
-> buttons after the first: with two buttons the People list starts at about 531px.
 >
-> **Document ID:** BRD_VMS_v143 · **Status:** built; UAT to do; option A of all seven decisions, accepted by the product owner on 31 Dec 2026 · **Date:** 31 Dec 2026
+> **Document ID:** BRD_VMS_v143 · **Status:** built; UAT to do; option A of all seven decisions, accepted by the product owner on 31 Dec 2026; D-143-6 changed to B by the product owner the same day · **Date:** 31 Dec 2026
 
 ---
 
@@ -72,6 +70,9 @@ Where the sample differs from `DESIGN.md` or from how the app works, the choice 
 | D-143-6 | Narrow screens: the sample stacks one full-width button per line; phones now have one line that scrolls sideways | **A.** Stack, as the sample. The list starts lower, most on Tasks (up to six buttons) | B. Keep the one scrolling line with the new buttons |
 | D-143-7 | Which pages | **A.** All eight, since the component is shared | B. Vision Areas only, first |
 
+**Changed 31 Dec 2026:** D-143-6 is now **B**, one scrolling line on a phone, so the lists start high again and AC-98-12
+holds as written.
+
 ## 6. Functional Requirements
 
 ### 6.1 Look
@@ -84,7 +85,7 @@ Where the sample differs from `DESIGN.md` or from how the app works, the choice 
 | FR-143-04 | Selected: tinted background, tone text and border, and the badge filled with the tone colour with a contrasting number. | Must |
 | FR-143-05 | Keyboard focus: a 3px ring, 3px outside the button, visible on every background, also when selected. | Must |
 | FR-143-06 | Height at least 41px on a computer and 44px where the main pointer is a finger (D-116-3). Gap of 10px between tags. | Must |
-| FR-143-07 | When the window is narrower than 600px, so that the strip has about 520px or less, each tag takes a full line, icon and label at the start and the badge at the end (D-143-6). | Should |
+| FR-143-07 | When the window is narrower than 600px, the tags stand on one line that scrolls sideways inside the strip; the page does not scroll sideways (D-143-6 B). | Must |
 
 ### 6.2 Behaviour (unchanged, restated so that it is tested)
 
@@ -142,7 +143,7 @@ value for each; no colour or size is written into the component.
 | AC-143-03 | I press **Without dreams** and then **Active**: both are on, and the list shows areas that match both | FR-143-08 |
 | AC-143-04 | Every count on the eight pages equals the count before the release, with the same data | FR-143-09 |
 | AC-143-05 | With Tab I reach each pressable tag, see the ring, and press it with Enter or Space; the total is skipped | FR-143-05, NFR-143-03 |
-| AC-143-06 | On a 360px phone each tag has its own line, at least 44px high | FR-143-06, 07 |
+| AC-143-06 | On a 360px phone the tags stand on one line, at least 44px high, and I can swipe to the last one | FR-143-06, 07 |
 | AC-143-07 | In dark mode and in Khmer everything is readable | NFR-143-02, 06 |
 | AC-143-08 | A saved link such as `/vision-areas?empty=true` opens with the tag selected | FR-143-11 |
 
@@ -164,7 +165,7 @@ value for each; no colour or size is written into the component.
 | Risk | Impact | Mitigation |
 |---|---|---|
 | One component serves eight pages | A fault shows everywhere | Component tests for every state; UAT on all eight pages |
-| Stacked tags take height on phones | Less of the list is seen first | D-143-6 B keeps one line |
+| A tag off the screen on a phone is missed | A filter is not found | The line is cut at the edge, which shows there is more |
 | The sample's script is copied | Combined filters stop working | It is not used (section 5); AC-143-03 |
 | The total looks pressable | A person presses and nothing happens | No pointer, hover or shadow lift on it (D-143-1 A) |
 | Sample colours in dark or custom styles | Weak contrast | Tokens per mode and style; contrast checked (NFR-143-02) |

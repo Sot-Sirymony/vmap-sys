@@ -13,5 +13,5 @@
 | 7 | Go through the buttons with Tab, and press Space or Enter | A clear ring; the filter goes on and off; the total is passed over | |
 | 8 | Look at **Dreams**, **Goals**, **Steps**, **Tasks**, **Obstacles**, **Resources** and **People** | The same kind of buttons, with the right counts | |
 | 9 | On **Tasks**, press **My overdue**, then **Due this week** | They work as before | |
-| 10 | Do 1 and 2 on a phone | Each button has its own line, with the count at its end | |
+| 10 | Do 1 and 2 on a phone | The buttons stand on one line; swipe to reach the last one | |
 | 11 | Do 1 in dark mode and in Khmer | Everything is readable; nothing is cut | |

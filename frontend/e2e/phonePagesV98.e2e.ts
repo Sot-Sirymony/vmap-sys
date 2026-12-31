@@ -41,10 +41,7 @@ for (const width of [360, 390]) {
         await expect(page.locator('main .table-card').filter({ hasText: card })).toBeVisible();
         const top = Math.round((await first.boundingBox())!.y);
         console.log(`first card ${path} at ${width}: ${top} px`);
-        // V143 (D-143-6): the filter buttons have a line each; the lines after the first are not counted.
-        const buttons = page.locator('main .summary-tags');
-        const moreLines = await buttons.count() ? (await buttons.boundingBox())!.height - 44 : 0;
-        expect(top - moreLines).toBeLessThanOrEqual(500);
+        expect(top).toBeLessThanOrEqual(500);
 
         const title = (await heading(page).getByRole('heading', { level: 1 }).boundingBox())!;
         const create = (await heading(page).getByRole('button', { name: plus, exact: true }).boundingBox())!;

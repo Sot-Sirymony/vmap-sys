@@ -83,18 +83,18 @@ test.describe('on a phone', () => {
   test.use({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true });
 
   for (const path of ['/vision-areas', '/tasks']) {
-    test(`each button of ${path} has its own line, 44px high (AC-143-06)`, async ({ page }) => {
+    test(`the buttons of ${path} stand on one line that scrolls, 44px high (AC-143-06)`, async ({ page }) => {
       await page.goto(path);
       await settle(page);
       const all = strip(page).locator('.summary-tag');
       await expect(all.first()).toBeVisible();
-      const whole = (await strip(page).boundingBox())!;
-      expect(whole.width).toBeGreaterThan(280);
-      for (const one of await all.all()) {
-        const box = (await one.boundingBox())!;
-        expect(box.height).toBeGreaterThanOrEqual(44);
-        expect(Math.round(box.width)).toBe(Math.round(whole.width));
-      }
+      const boxes = await Promise.all((await all.all()).map(async (one) => (await one.boundingBox())!));
+      expect(new Set(boxes.map((box) => Math.round(box.y))).size).toBe(1);
+      for (const box of boxes) expect(box.height).toBeGreaterThanOrEqual(44);
+      // The last one can be brought wholly into view.
+      await all.last().scrollIntoViewIfNeeded();
+      const last = (await all.last().boundingBox())!;
+      expect(last.x + last.width).toBeLessThanOrEqual(360);
       await expectNoSidewaysScroll(page);
       await expectNoAccessibilityViolations(page);
     });

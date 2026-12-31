@@ -2932,4 +2932,4 @@ an icon, a word and how many there are.
 - **Press a button** to see only those items. It gets a coloured edge and a filled number. **Press it again** to see all.
 - **Press more than one** where they go together, such as **Without dreams** and **Active**: the list shows what matches both.
 - The **first one** is the total. It is only a number, so pressing it does nothing.
-- A button with 0 is left out. On a phone each button has its own line.
+- A button with 0 is left out. On a phone the buttons stand on one line; swipe to see the rest.
