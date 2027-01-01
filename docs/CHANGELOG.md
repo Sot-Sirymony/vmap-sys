@@ -43,6 +43,12 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
     Serenity the soft colours in a panel now move with it.
   - In every style, **Create task** opens in 0.7 seconds (before: 1.5) and nine letters typed there take 1.6 seconds
     (before: 5.5). Each row asked the browser for its time zone to know if it is late; now the page asks once a second at most.
+- **Pages open faster:** measured with a processor slowed 4 times, 100 ms delay and 10 Mbit/s, with 600 tasks. Opened again, Today
+  shows in 0.8 seconds (before: 1.7) and Tasks in 1.7 (before: 2.0); on a first visit or after a release, Today in 1.8 (before: 2.4)
+  and Tasks in 2.1 (before: 2.5).
+  - A page loads 20 to 40 script files instead of 150 to 230, and the menu and top bar arrive together with the app.
+  - A long list on Today shows its first 10 rows with the page and the others right after.
+  - The search window is made when somebody first searches.
 
 ---
 

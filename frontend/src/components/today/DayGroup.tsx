@@ -1,9 +1,21 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useDeferredValue, useId, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { ICON_SIZE } from '../../design/sizes';
 import { saveFold, savedFolds } from './todayModel';
+
+/** More rows than fit on a screen below the top of Today. */
+const ROWS_AT_FIRST = 10;
+
+/**
+ * The rows of a group. A long list shows its first rows with the page and the
+ * others right after, so a day with many late items opens as fast as another.
+ */
+function Rows({ atOnce, children }: Readonly<{ atOnce: boolean; children: ReactNode }>) {
+  const whole = useDeferredValue(true, atOnce);
+  return whole || !Array.isArray(children) ? children : children.slice(0, ROWS_AT_FIRST);
+}
 
 /**
  * V52 (FR-52-04, NFR-52-03): one headed region of Your day. An empty group is
@@ -53,7 +65,7 @@ export function DayGroup({ id, date, title, count, icon, startsClosed = false, f
         </Typography>
         {extra}
       </Box>
-      {shown && <Box component="ul" sx={{ m: 0, p: 0 }}>{children}</Box>}
+      {shown && <Box component="ul" sx={{ m: 0, p: 0 }}><Rows atOnce={forceOpen}>{children}</Rows></Box>}
     </Box>
   );
 }
