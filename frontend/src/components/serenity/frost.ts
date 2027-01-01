@@ -1,3 +1,4 @@
+import { over, type Rgb } from '../../utils/serenitySurfaces';
 import { seenThrough, type View } from './lookBehind';
 
 /** Below this blur a panel shows the drawing itself, which a small picture cannot. */
@@ -32,6 +33,8 @@ export function blurCells(cells: Float32Array, columns: number, rows: number, ra
   }
 }
 
+export type Frost = { cells: Float32Array; columns: number; rows: number };
+
 /**
  * What a frosted panel shows, blurred once as a small picture of the whole
  * window. With `backdrop-filter` the browser blurs everything behind each panel
@@ -39,7 +42,7 @@ export function blurCells(cells: Float32Array, columns: number, rows: number, ra
  * slower than the other styles (NFR-146-06). Null when it cannot be made; then
  * the panels keep `backdrop-filter`.
  */
-export function frostOf(view: View): string | null {
+export function frostOf(view: View): Frost | null {
   const { width, height, blur } = view;
   if (blur < LEAST_BLUR) return null;
   const cell = Math.max(SMALLEST_CELL, width / MOST_COLUMNS);
@@ -47,17 +50,29 @@ export function frostOf(view: View): string | null {
   const cells = seenThrough(view, columns, rows);
   if (!cells) return null;
   blurCells(cells, columns, rows, Math.max(1, Math.round((blur * 0.94) / cell)));
+  return { cells, columns, rows };
+}
+
+/**
+ * The frost as the address of a picture. With `tint` the panel's own colour is
+ * already over it: a large panel then draws one thing over its whole area
+ * instead of two, each time the browser draws it.
+ */
+export function frostPicture({ cells, columns, rows }: Frost, tint?: { colour: Rgb; percent: number }): string | null {
   const canvas = document.createElement('canvas');
   canvas.width = columns;
   canvas.height = rows * 2;
   const context = canvas.getContext('2d');
   if (!context) return null;
   const picture = context.createImageData(columns, rows * 2);
-  picture.data.set(cells);
-  // Below it the same upside down, so it can repeat down a long page without a seam.
   const line = columns * 4;
-  for (let row = 0; row < rows; row += 1) picture.data.set(cells.subarray(row * line, (row + 1) * line), (rows * 2 - 1 - row) * line);
-  for (let i = 3; i < picture.data.length; i += 4) picture.data[i] = 255;
+  for (let at = 0; at < rows * line; at += 4) {
+    const seen: Rgb = [cells[at], cells[at + 1], cells[at + 2]];
+    picture.data.set(tint ? over(tint.colour, seen, tint.percent) : seen, at);
+    picture.data[at + 3] = 255;
+  }
+  // Below it the same upside down, so it can repeat down a long page without a seam.
+  for (let row = 0; row < rows; row += 1) picture.data.copyWithin((rows * 2 - 1 - row) * line, row * line, (row + 1) * line);
   context.putImageData(picture, 0, 0);
   return canvas.toDataURL();
 }

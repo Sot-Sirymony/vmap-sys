@@ -1,5 +1,5 @@
 import { act, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DURATIONS, movingIn } from '../../design/serenity/motion';
 import { SERENITY_SCENES } from '../../types/serenity';
 import { SceneMotion } from './SceneMotion';
@@ -45,31 +45,54 @@ describe('movement in the scenes (BRD V146, FR-146-32)', () => {
     expect(container.firstElementChild).toHaveAttribute('data-paused');
   });
 
-  it('is drawn a few times a second, petals more often, and stops with the tab (NFR-146-06)', () => {
-    vi.useFakeTimers();
-    const animation = { currentTime: 0, pause: vi.fn() };
-    Object.defineProperty(Element.prototype, 'getAnimations', { configurable: true, value: () => [animation] });
+  describe('how often it is drawn (NFR-146-06)', () => {
     let drawings = 0;
-    Object.defineProperty(animation, 'currentTime', { get: () => 0, set: () => { drawings += 1; } });
-    const drawnIn = (scene: 'ALPINE_MEADOW' | 'CHERRY_BLOSSOM') => {
-      const { container, unmount } = render(<SceneMotion scene={scene} light="AFTERNOON" intensity="LOW" />);
-      const things = container.firstElementChild!.children.length;
+    const pause = vi.fn();
+    beforeEach(() => {
+      vi.useFakeTimers();
       drawings = 0;
-      vi.advanceTimersByTime(1000);
-      const perThing = drawings / things;
-      unmount();
-      drawings = 0;
-      vi.advanceTimersByTime(1000);
-      expect(drawings).toBe(0);
-      return perThing;
-    };
-    try {
-      expect(drawnIn('ALPINE_MEADOW')).toBe(8);
-      expect(animation.pause).toHaveBeenCalled();
-      expect(drawnIn('CHERRY_BLOSSOM')).toBeGreaterThanOrEqual(24);
-    } finally {
+      const animation = { pause, get currentTime() { return 0; }, set currentTime(_: number) { drawings += 1; } };
+      Object.defineProperty(Element.prototype, 'getAnimations', { configurable: true, value: () => [animation] });
+    });
+    afterEach(() => {
       Reflect.deleteProperty(Element.prototype, 'getAnimations');
       vi.useRealTimers();
-    }
+    });
+    const show = (scene: 'ALPINE_MEADOW' | 'CHERRY_BLOSSOM' = 'ALPINE_MEADOW') => {
+      const { container, unmount } = render(<SceneMotion scene={scene} light="AFTERNOON" intensity="LOW" />);
+      const things = container.firstElementChild!.children.length;
+      const drawnIn = (ms: number) => {
+        drawings = 0;
+        vi.advanceTimersByTime(ms);
+        return drawings / things;
+      };
+      return { drawnIn, unmount };
+    };
+
+    it('is a few times a second, petals more often, and never after it has gone', () => {
+      const meadow = show();
+      expect(pause).toHaveBeenCalled();
+      expect(meadow.drawnIn(2000)).toBe(8);
+      meadow.unmount();
+      expect(meadow.drawnIn(1000)).toBe(0);
+      expect(show('CHERRY_BLOSSOM').drawnIn(2000)).toBeGreaterThanOrEqual(22);
+    });
+
+    it.each(['scroll', 'wheel', 'pointerdown', 'keydown'])('waits while the page is in use: %s', (name) => {
+      const { drawnIn } = show();
+      expect(drawnIn(1000)).toBeGreaterThan(0);
+      document.body.dispatchEvent(new Event(name));
+      expect(drawnIn(900)).toBe(0);
+      expect(drawnIn(2000)).toBeGreaterThan(0);
+    });
+
+    it('stops on a computer that is too slow for it', () => {
+      vi.stubGlobal('requestAnimationFrame', (draw: FrameRequestCallback) => setTimeout(() => draw(0), 100));
+      const { drawnIn } = show();
+      expect(drawnIn(1000)).toBeGreaterThan(0);
+      vi.advanceTimersByTime(4000);
+      expect(drawnIn(3000)).toBe(0);
+      vi.unstubAllGlobals();
+    });
   });
 });

@@ -8,7 +8,7 @@ const theme: Record<string, unknown> = {};
 vi.mock('../../context/ThemeModeContext', () => ({ useThemeSettings: () => theme }));
 
 const { SerenityBackdrop } = await import('./SerenityBackdrop');
-const { blurCells } = await import('./frost');
+const { blurCells, frostPicture } = await import('./frost');
 const { ScenePicture } = await import('./ScenePicture');
 const { lookBehind } = await import('./lookBehind');
 
@@ -109,8 +109,8 @@ describe('the scene behind the app (BRD V146)', () => {
     vi.useFakeTimers();
     render(scene());
     await act(() => vi.advanceTimersByTimeAsync(10));
-    // One look reads the picture for the text, and reads and draws it for the panels.
-    const perLook = 3;
+    // One look reads the picture for the text, and reads it once and draws it twice for the panels, with and without their colour.
+    const perLook = 4;
     const looks = vi.mocked(HTMLCanvasElement.prototype.getContext).mock.calls.length;
     vi.stubGlobal('innerWidth', 390);
     act(() => { window.dispatchEvent(new Event('resize')); window.dispatchEvent(new Event('resize')); });
@@ -124,6 +124,7 @@ describe('the scene behind the app (BRD V146)', () => {
     const root = document.documentElement;
     const { rerender, unmount } = render(scene());
     await waitFor(() => expect(variable('--sr-frost')).toBe('url("data:image/png;base64,FROST")'));
+    expect(variable('--sr-frost-page')).toMatch(/^url/);
     expect(root.dataset.frost).toBe('');
     look({ blur: 4 });
     rerender(scene());
@@ -135,7 +136,7 @@ describe('the scene behind the app (BRD V146)', () => {
     rerender(scene());
     expect(root.dataset.frost).toBeUndefined();
     unmount();
-    expect(variable('--sr-frost')).toBe('');
+    expect(variable('--sr-frost') + variable('--sr-frost-page')).toBe('');
   });
 
   it('keeps the real blur when the picture cannot be read', async () => {
@@ -143,6 +144,19 @@ describe('the scene behind the app (BRD V146)', () => {
     const { container } = render(scene());
     await waitFor(() => expect(pictures(container)).toHaveLength(1));
     expect(document.documentElement.dataset.frost).toBeUndefined();
+  });
+
+  it('has the colour of the panel in its picture when asked', () => {
+    const put = vi.fn();
+    const canvas = { getContext: () => ({ createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: put }), toDataURL: () => 'data:,' };
+    vi.spyOn(document, 'createElement').mockReturnValue(canvas as unknown as HTMLCanvasElement);
+    const frost = { cells: Float32Array.from([0, 100, 200, 255, 50, 50, 50, 255]), columns: 1, rows: 2 };
+    frostPicture(frost);
+    frostPicture(frost, { colour: [200, 200, 200], percent: 50 });
+    vi.mocked(document.createElement).mockRestore();
+    const [plain, tinted] = put.mock.calls.map(([picture]) => [...picture.data]);
+    expect(plain).toEqual([0, 100, 200, 255, 50, 50, 50, 255, 50, 50, 50, 255, 0, 100, 200, 255]);
+    expect(tinted.slice(0, 8)).toEqual([100, 150, 200, 255, 125, 125, 125, 255]);
   });
 
   it('blurs evenly: one colour stays as it is, and a hard edge becomes a slope', () => {
