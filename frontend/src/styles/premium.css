@@ -167,7 +167,7 @@
     --style-header-rest-bg: var(--surface-raised);
   }
 
-  :root[data-style="premium"] body {
+  :root[data-style="premium"]:not([data-bg-image]) body::before {
     background-image: none !important;
   }
 }
@@ -188,7 +188,7 @@
     --style-header-rest-bg: var(--surface-raised);
   }
 
-  :root[data-style="premium"] body {
+  :root[data-style="premium"]:not([data-bg-image]) body::before {
     background-image: none !important;
   }
 }
@@ -199,8 +199,17 @@
 
 /* FR-102.3-08: a still backdrop. A person's own background image, High contrast and Solid replace it. */
 :root[data-style="premium"]:not([data-bg-image]):not([data-contrast]):not([data-transparency="solid"]) body {
+  isolation: isolate;
+}
+
+:root[data-style="premium"]:not([data-bg-image]):not([data-contrast]):not([data-transparency="solid"]) body::before {
+  /* A layer of its own that stands still. With background-attachment: fixed it is painted again for every step of a scroll. */
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-image: var(--premium-backdrop);
-  background-attachment: fixed;
 }
 
 /* D-102.3-2, NFR-102.3-02: frost the outer cards only; a card inside a card keeps no blur of its own. */

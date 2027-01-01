@@ -216,6 +216,11 @@ describe('glass fallbacks (D-26-6)', () => {
     }
   });
 
+  it('never fixes a background to the window: it is painted again for every step of a scroll', () => {
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(rules).not.toMatch(/background-attachment\s*:|background\s*:[^;]*\bfixed\b/);
+  });
+
   it('places the fallbacks after the style blocks, so they win the cascade', () => {
     const lastStyleBlock = css.indexOf(`${styleBlockSelector('glass', 'dark')} {`);
     expect(css.indexOf(':root[data-style="glass"][data-contrast="high"]')).toBeGreaterThan(lastStyleBlock);

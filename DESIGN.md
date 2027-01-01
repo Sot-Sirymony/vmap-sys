@@ -326,8 +326,9 @@ An opt-in theme and interface style with a landscape behind the app. The departu
   screen readers. A gradient of the same colours stands in while there is no picture.
 - **Glass:** sidebar 60%, top bar 55%, cards 65%, task cards 78%, fields 75%, windows 85%; blur 28px at the default setting.
   `serenitySurfaces.ts` measures the picture and makes a panel as solid as WCAG AA needs. Rows in a list never blur.
-  The scene is blurred once (`frost.ts`) and every panel shows its part of that picture; only the top bar, windows, menus and
-  side panels, which lie over text, use `backdrop-filter`. Do not add it to anything else: it is redrawn for every frame.
+  The scene is blurred once (`frost.ts`) and every panel shows that picture, which moves with the panel; only the top bar, windows, menus and
+  side panels, which lie over text, use `backdrop-filter`. Do not add it to anything else: it is redrawn for every frame. Never use
+  `background-attachment: fixed`, in any style: it is painted again for every step of a scroll. Use a layer with `position: fixed`.
 - **Colours:** `serenityPalettes` in `tokens.ts`: Ocean Blue, Pine or Iris. Links on glass use the accent's deep shade.
   Status and priority have the pastel pairs of the specification in light mode and the app's own in dark.
 - **Type:** Lora for the greeting and page titles (Noto Serif Khmer in Khmer), Inter for the rest. A chosen font wins.

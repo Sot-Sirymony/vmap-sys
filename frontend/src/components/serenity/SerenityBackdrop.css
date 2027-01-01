@@ -5,6 +5,8 @@
   z-index: -2;
   overflow: hidden;
   pointer-events: none;
+  /* While there is no picture, and under one that fails (FR-146-14). */
+  background: var(--sr-gradient);
 }
 
 .serenity-backdrop__picture {
