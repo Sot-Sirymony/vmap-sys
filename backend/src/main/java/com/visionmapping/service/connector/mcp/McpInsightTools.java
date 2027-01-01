@@ -16,6 +16,7 @@ import com.visionmapping.service.GrowthSummaryService;
 import com.visionmapping.service.InsightService;
 import com.visionmapping.service.ManagementReportService;
 import com.visionmapping.service.ModuleJourneyService;
+import com.visionmapping.service.PlanPdfService;
 import com.visionmapping.service.PlanStatusService;
 import com.visionmapping.service.ProgressMetricsService;
 import com.visionmapping.service.SavedReportService;
@@ -60,11 +61,14 @@ public class McpInsightTools implements McpToolProvider {
 
     private final McpViews v74;
     private final AccountFilesService accountFiles;
+    private final PlanPdfService planPdf;
 
     @SuppressWarnings("java:S107")
     public McpInsightTools(McpSupport support, McpCatalog catalog, EntityLookup lookup, ExcelService excel,
                            SavedReportService savedReports, ConnectorDownloadService downloads, Insights insights,
-                           McpDayTools day, McpViews v74, AccountFilesService accountFiles, McpCatalogStreamlineKinds streamline) {
+                           McpDayTools day, McpViews v74, AccountFilesService accountFiles, McpCatalogStreamlineKinds streamline,
+                           PlanPdfService planPdf) {
+        this.planPdf = planPdf;
         this.v74 = v74;
         this.accountFiles = accountFiles;
         this.support = support;
@@ -89,7 +93,7 @@ public class McpInsightTools implements McpToolProvider {
         views.put("weekly_summary", args -> insights.growth().weekly(optionalDate(args, "date")));
         views.put("monthly_summary", args -> insights.growth().monthly(optionalText(args, "month")));
         views.put("growth_dashboard", args -> insights.growth().dashboard());
-        views.put("plan_status", args -> insights.planStatus().summaries());
+        views.put("plan_status", args -> insights.planStatus().standings());
         views.put("profile_assessment", args -> insights.assessment().profile());
         views.put("chain_full_check", args -> insights.assessment().fullCheck());
         views.put("chain_plans", args -> insights.assessment().plans());
@@ -128,7 +132,7 @@ public class McpInsightTools implements McpToolProvider {
                                 + "reviews and follow-ups due, each with the tool that moves it on), dashboard, progress, insights, streamline_results, "
                                 + "streamline_preview (what a Streamline review of a G- or S- id would cover), "
                                 + "management_report, work_style, partner_balance, weekly_summary, monthly_summary, "
-                                + "growth_dashboard, plan_status, profile_assessment, chain_full_check, chain_plans, "
+                                + "growth_dashboard, plan_status (each dream's plan checklist, the one to work on first), profile_assessment, chain_full_check, chain_plans, "
                                 + "learning_journey, next_module; V74: check_item (the app's rules on a D-/G-/S-/T- id, or a "
                                 + "dream draft), support_match (who can help with an obstacle), priorities, changes_since (since "
                                 + "a date or last_visit), calendar (dated items from..to), daily_routine (wisdom routine, top three, "
@@ -152,15 +156,15 @@ public class McpInsightTools implements McpToolProvider {
                 read("export_file", "Get a file",
                         "Makes a file and answers a one-time download link that works for 10 minutes: what workbook "
                                 + "(the whole plan as Excel), report (a saved report as pdf or excel), calendar (dated items "
-                                + "from..to as an .ics file for any calendar app) or account (all the user's records as csv zip "
+                                + "from..to as an .ics file for any calendar app), plan (one dream's plan as pdf) or account (all the user's records as csv zip "
                                 + "or pdf; needs the reflections permission). Give the user the link; do not open it yourself.",
-                        schema(Map.of("what", enumProp("Which file.", List.of("workbook", "report", "calendar", "account")),
+                        schema(Map.of("what", enumProp("Which file.", List.of("workbook", "report", "calendar", "plan", "account")),
                                 "report", prop("string", "For a report: the saved report's code or id."),
                                 "format", enumProp("For a report: pdf (default) or excel. For account: csv (default) or pdf.",
                                         List.of("pdf", "excel", "csv")),
                                 "from", prop("string", "For calendar: first day, " + McpCoreTools.DATE),
                                 "to", prop("string", "For calendar: last day, " + McpCoreTools.DATE),
-                                "dream", prop("string", "For calendar: optional dream code.")),
+                                "dream", prop("string", "For plan: the dream's code. For calendar: optional dream code.")),
                                 List.of("what")),
                         this::exportFile));
     }
@@ -197,6 +201,11 @@ public class McpInsightTools implements McpToolProvider {
             // FR-74-18: all-day events with a stable UID per item, so importing again updates instead of doubling.
             link = downloads.offer(userId, "vision-mapping-calendar-" + support.today() + ".ics", CALENDAR,
                     v74.ics(v74.calendarItems(args)));
+        } else if ("plan".equals(what)) {
+            // FR-148-23: the same PDF as the app, which leaves out amounts (BR-134-3).
+            Object dream = support.records().find(McpKind.DREAM, requiredText(args, "dream"));
+            link = downloads.offer(userId, "dream-plan-" + support.records().code(dream) + "-" + support.today() + ".pdf", FileDownloads.PDF,
+                    planPdf.exportPlan(support.records().id(dream)));
         } else if ("account".equals(what)) {
             // FR-74-19, Q-74-03: the account file holds private reflections, so it needs their permission.
             catalog.requireAccess(catalog.kind("daily_log"), false);
@@ -204,7 +213,7 @@ public class McpInsightTools implements McpToolProvider {
             link = asPdf ? downloads.offer(userId, "vision-mapping-records.pdf", FileDownloads.PDF, accountFiles.pdf())
                     : downloads.offer(userId, "vision-mapping-records.zip", ZIP, accountFiles.csvZip());
         } else {
-            throw new McpToolException("what must be workbook, report, calendar or account.");
+            throw new McpToolException("what must be workbook, report, calendar, plan or account.");
         }
         Map<String, Object> answer = new LinkedHashMap<>();
         answer.put("download_url", link.url());
