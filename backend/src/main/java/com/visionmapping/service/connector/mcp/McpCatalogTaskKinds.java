@@ -85,12 +85,12 @@ public class McpCatalogTaskKinds implements McpCatalogContributor {
                         "history", history::history), blockAction("TASK")),
                 planKind(McpKind.STEP, "step", "PLANSTEP", Map.of(), blockAction("STEP"), gapStepAction()),
                 // V74 (FR-74-16): vision areas read here; their edits through add_vision_area and update_vision_area.
-                planKind(McpKind.AREA, "vision_area", "PLANAREA", Map.of()),
-                planKind(McpKind.OBSTACLE, "obstacle", "PLANOBST", Map.of("story", id -> stories.story("obstacle", id)), convertAction()),
+                planKind(McpKind.AREA, "vision_area", "PLANAREA", Map.of(), null),
+                planKind(McpKind.OBSTACLE, "obstacle", "PLANOBST", Map.of("story", id -> stories.story("obstacle", id)), null),
                 // V147 (FR-147-04): helpers and reviews, read in full as the other plan kinds.
-                planKind(McpKind.HELPER, "helper", "PLANHELP", Map.of()),
-                planKind(McpKind.REVIEW, "review", "PLANREVIEW", Map.of()),
-                planKind(McpKind.PARTNER, "partner", "PLANPART", Map.of("stage_history", stageHistory::history)),
+                planKind(McpKind.HELPER, "helper", "PLANHELP", Map.of(), null),
+                planKind(McpKind.REVIEW, "review", "PLANREVIEW", Map.of(), null),
+                planKind(McpKind.PARTNER, "partner", "PLANPART", Map.of("stage_history", stageHistory::history), null),
                 planKind(McpKind.MESSAGE, "message", "PLANMSG", Map.of("story", id -> stories.story("message", id),
                                 // V74 (FR-74-20): the message ready for the user's email app.
                                 "email_ready", id -> support.emailReady((com.visionmapping.dto.response.CommunicationMessageResponse)
@@ -197,19 +197,12 @@ public class McpCatalogTaskKinds implements McpCatalogContributor {
 
     /** V150 (FR-150-16): a "find help" step from the gap written on a step. */
     private McpCatalogKind.Action gapStepAction() {
-        return onRecord("add_gap_step", "Makes a \"find help\" step before a step from the gap in its resources.", gapStepInputs(false),
+        return onRecord("add_gap_step", "Makes a \"find help\" step before a step from the gap in its resources.", gapStepInputs(),
                 List.of("title", "target_date"), "Archive the new step to take it back.",
                 (id, in) -> gapStep(gapSteps.createFromStep(id, gapStepRequest(in))));
     }
 
-    /** V150 (FR-150-16): the same from an obstacle, which then sits on the new step. */
-    private McpCatalogKind.Action convertAction() {
-        return onRecord("convert_to_step", "Turns an obstacle into a \"find help\" step.", gapStepInputs(true),
-                List.of("title", "target_date"), "Archive the new step, and move the obstacle back, to take it back.",
-                (id, in) -> gapStep(gapSteps.createFromObstacle(id, gapStepRequest(in))));
-    }
-
-    private static Map<String, Object> gapStepInputs(boolean fromObstacle) {
+    private static Map<String, Object> gapStepInputs() {
         Map<String, Object> inputs = new LinkedHashMap<>();
         inputs.put("title", prop("string", "The new step's title."));
         inputs.put("target_date", prop("string", "YYYY-MM-DD."));
@@ -220,17 +213,13 @@ public class McpCatalogTaskKinds implements McpCatalogContributor {
         inputs.put("create_partner", prop("boolean", "Also add a partner to contact."));
         inputs.put("partner_name", prop("string", "Optional name of that partner."));
         inputs.put("partner_support_type", enumProp("Optional support.", names(PartnerSupportType.values())));
-        if (fromObstacle) {
-            inputs.put("goal", prop("string", "The goal's code; only when the obstacle is on no step."));
-        }
         return inputs;
     }
 
     private GapStepRequest gapStepRequest(JsonNode in) {
-        String goal = optionalText(in, "goal");
         String owner = optionalText(in, "owner");
         ObstacleType gapKind = optionalEnum(in, "gap_kind", ObstacleType.class);
-        return support.valid(new GapStepRequest(goal == null ? null : support.resolveGoal(goal).id(), optionalText(in, "title"),
+        return support.valid(new GapStepRequest(null, optionalText(in, "title"),
                 optionalText(in, "description"), owner == null ? lookup.currentUser().getFullName() : owner,
                 java.util.Objects.requireNonNullElse(optionalEnum(in, "priority", Priority.class), Priority.MEDIUM),
                 optionalDate(in, "target_date"), gapKind == null ? null : gapKind.name(),
@@ -244,16 +233,16 @@ public class McpCatalogTaskKinds implements McpCatalogContributor {
         if (made.partner() != null) {
             answer.put("partner", support.summary(McpKind.PARTNER, made.partner()));
         }
-        if (made.obstacle() != null) {
-            answer.put("obstacle", support.summary(McpKind.OBSTACLE, made.obstacle()));
-        }
         return answer;
     }
 
     /** A plan kind: read and its views and actions here; its edits through its own tools (D-73-02). */
     private McpCatalogKind planKind(McpKind plan, String name, String store, Map<String, Function<Long, Object>> views,
-                                    McpCatalogKind.Action... offered) {
-        Map<String, McpCatalogKind.Action> actions = actions(offered);
+                                    McpCatalogKind.Action action, McpCatalogKind.Action... more) {
+        Map<String, McpCatalogKind.Action> actions = new LinkedHashMap<>(actions(more));
+        if (action != null) {
+            actions.put(action.name(), action);
+        }
         return McpCatalogKind.builder()
                 .name(name).store(store).label(plan.label())
                 .description("Every detail of a " + plan.label() + " in the plan, its views and actions. Change it with its own tools.")

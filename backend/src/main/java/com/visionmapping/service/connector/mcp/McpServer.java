@@ -71,7 +71,8 @@ public class McpServer {
             + "step or task against the app's rules; changes_since says what changed; calendar lists dated items. get_item and "
             + "get_record show an item in full. A field a tool does not know is refused and nothing is saved: use the names the "
             + "refusal lists. To make a goal or step lighter, run a Streamline review stage by stage (kinds streamline_candidate, "
-            + "streamline_review and streamline_ground; view next says what to do now). The method, "
+            + "streamline_review and streamline_ground; view next says what to do now). To finish a dream's plan, get_record kind "
+            + "plan_status with its code: next is the row to do now, and how names the tool that finishes each row. The method, "
             + "coaching and review questions and the growth content are resources (vms://...). When the user allowed it, "
             + "my_situation, step_cost, dream_money and early_warning hold what they have today and the money; removing a "
             + "row or field of my_situation is for good, so ask first.";

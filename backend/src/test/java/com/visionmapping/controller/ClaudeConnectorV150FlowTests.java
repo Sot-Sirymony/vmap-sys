@@ -34,8 +34,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * V150 (BRD V150): My situation, step costs, the money for a dream, early warnings and the way a gap becomes an
- * action, through the connector. Private ones need their own permission and the AI consent.
+ * V150 (BRD V150): My situation, step costs, the money for a dream, early warnings and the "find help" step
+ * from a step's gap, through the connector. Private ones need their own permission and the AI consent.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -192,6 +192,9 @@ class ClaudeConnectorV150FlowTests {
         ran(token, "step_cost", plan.stepId(), "set_cost", Map.of("estimated_cost", "5000"));
         JsonNode warnings = result(tool(token, "get_record", Map.of("kind", "early_warning", "id", plan.dreamCode())));
         assertThat(warnings.toString()).contains("MONEY_SHORT");
+        // The warnings plan_status already answers are left to it.
+        assertThat(warnings.toString()).doesNotContain("NO_HELPER");
+        assertError(run(token, "early_warning", plan.dreamId(), "hide", Map.of("warning", "NO_HELPER")), "no such warning");
         ran(token, "early_warning", plan.dreamId(), "hide", Map.of("warning", "MONEY_SHORT"));
         assertThat(api(user, "/api/v1/dreams/" + plan.dreamId() + "/early-warnings").toString()).contains("\"hidden\":true");
         ran(token, "early_warning", plan.dreamId(), "show", Map.of("warning", "MONEY_SHORT"));
@@ -207,28 +210,7 @@ class ClaudeConnectorV150FlowTests {
     // ------------------------------------------------------------------ phase 4
 
     @Test
-    void aGapGoesIntoTheTopThreeAndGetsAnActionAndACover() throws Exception {
-        User user = register("gaps");
-        Plan plan = plan(user);
-        String token = connected(user);
-        long gap = result(tool(token, "add_record", Map.of("kind", "self_assessment", "parent", plan.dreamCode(), "fields",
-                Map.of("kind", "WEAKNESS", "description", "No cloud skill", "relevance", "HIGH")))).at("/added/id").asLong();
-
-        assertThat(ran(token, "self_assessment", gap, "set_top_gap", Map.of("top_gap", true)).at("/result/top_gap").asBoolean()).isTrue();
-        assertThat(ran(token, "self_assessment", gap, "set_next_action", Map.of("step", plan.stepCode()))
-                .at("/result/next_action/stepId").asLong()).isEqualTo(plan.stepId());
-        assertThat(ran(token, "self_assessment", gap, "set_cover", Map.of("method", "ACCEPT", "note", "Not needed yet"))
-                .at("/result/cover_method").asString()).isEqualTo("ACCEPT");
-        assertOk(tool(token, "get_record", Map.of("kind", "self_assessment", "id", String.valueOf(gap), "view", "helper_matches")));
-        ran(token, "self_assessment", gap, "remove_cover", Map.of());
-        ran(token, "strengths", plan.dreamId(), "set_about_work", Map.of("about_work", true));
-
-        String limited = connect(user, List.of("plan.read", "plan.write"), ALL).access();
-        assertError(run(limited, "self_assessment", gap, "remove_cover", Map.of("remove_linked", true)), "Archive and restore");
-    }
-
-    @Test
-    void aStepsGapAndAnObstacleBecomeFindHelpSteps() throws Exception {
+    void aStepsGapBecomesAFindHelpStep() throws Exception {
         User user = register("help");
         Plan plan = plan(user);
         String token = connected(user);
@@ -237,12 +219,6 @@ class ClaudeConnectorV150FlowTests {
                 "target_date", START.toString(), "create_partner", true));
         assertThat(made.at("/result/step/title").asString()).isEqualTo("Get a library card");
         assertThat(made.at("/result/partner").isMissingNode()).isFalse();
-
-        long obstacle = idOf(send(post("/api/obstacles"), user.token(), Map.of("title", "No time", "obstacleType", "TIME",
-                "severity", "HIGH", "status", "OPEN", "relatedStepId", plan.stepId())));
-        JsonNode converted = ran(token, "obstacle", obstacle, "convert_to_step", Map.of("title", "Free two evenings",
-                "target_date", START.toString()));
-        assertThat(converted.at("/result/step/title").asString()).isEqualTo("Free two evenings");
 
         // Another person cannot reach any of it (AC-148-08).
         User other = register("other");

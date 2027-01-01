@@ -2744,6 +2744,30 @@ No new path, tool or permission. Changes inside the tools of `/mcp`:
 
 `apply_batch` is all or none here, while `POST /api/streamline-reviews/{id}/apply-batch` keeps the actions before a failed one.
 
+## Claude connector: the Plan checklist (V148)
+
+No new path, tool or permission. Changes inside the tools of `/mcp`:
+
+| Where | Change |
+|---|---|
+| `list_records` of `plan_status`, `get_insight` view `plan_status` | Each dream with its code and `next_row`; dreams that need work first |
+| `get_record` of `plan_status` | `next`, and for each open row `how` and up to 50 `missing` items (`and_more` counts the rest); `draft`, `first_task`, `reached_goals` with `is_milestone` |
+| `update_record` of `plan_status` | `resources_nothing_needed`, `resources_note`, `people_nothing_needed`, `people_note`; `undo_change` takes them back |
+| `update_record` of `milestone` | `title`, `achieved_on`, `note`; an archived milestone must be restored first |
+| `list_records`, `restore_item` for `milestone` | `include_archived`, and restore |
+| `export_file` | `what` = `plan` with `dream`: the plan PDF |
+| `prompts/get` | `finish_plan_checklist` with `dream` |
+
+| Kind | Actions | Views |
+|---|---|---|
+| `plan_status` (id = the dream's) | `nothing_needed`, `clear_nothing_needed`, `hide_warning`, `show_warning` | `warnings` |
+| `self_assessment` | `cover`, `remove_cover`, `set_top_gap`, `set_next_action`, `move_to_inner_blocker` | `helper_matches` |
+| `strengths` | `snapshot`, `set_about_work` | |
+
+`cover` takes `method` `PARTNER`, `DELEGATE`, `RESOURCE`, `LEARN` or `ACCEPT`. `remove_cover` with `archive_linked` and
+`move_to_inner_blocker` archive a record, so they need `plan.archive`. Actions are not undone by `undo_change`.
+The view `warnings` has `HOURS`, `TOP_GAP` and `NO_HELPER` only; money, costs and My situation never leave through the connector.
+
 ## Claude connector: My situation, money and gap actions (V150)
 
 | Method | Path | What |
@@ -2758,10 +2782,9 @@ New OAuth scope `situation` (not ticked by default; changing also needs `plan.wr
 | `step_cost` | step code | `set_cost`, `pay`, `undo_payment` | `situation` |
 | `dream_money` | dream code | `save` | `situation` |
 | `early_warning` | dream code | `hide`, `show` | `situation` |
-| `self_assessment` | item id | `set_top_gap`, `set_next_action`, `set_cover`, `remove_cover`; view `helper_matches` | `plan.write`; `plan.archive` for `remove_linked` |
-| `strengths` | dream code | `snapshot`, `set_about_work` | `plan.write` |
-| `step` | step code | `mark_blocked`, `add_gap_step` | `plan.write` |
-| `obstacle` | obstacle id | `convert_to_step` | `plan.write` |
+| `step` | step code | `add_gap_step` (with `mark_blocked`) | `plan.write` |
 
-These actions are not undone by `undo_change`. Those on private kinds answer the value before; no situation text or
-amount is kept in the change history.
+`early_warning` has `MONEY_SHORT`, `COSTS_MISSING` and `SITUATION_OLD` only; the others stay on `plan_status` (V148).
+
+These actions are not undone by `undo_change`; those on `my_situation`, `step_cost` and `dream_money` answer the value
+before. No situation text or amount is kept in the change history.

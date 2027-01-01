@@ -38,6 +38,7 @@ import com.visionmapping.service.money.EarlyWarningService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -473,14 +474,15 @@ public class McpCatalogSituationKinds implements McpCatalogContributor {
     }
 
     private McpCatalogKind warningKind() {
-        Map<String, Object> which = Map.of("warning", enumProp("The warning's kind.", names(EarlyWarningKind.values())));
+        Map<String, Object> which = Map.of("warning", enumProp("The warning's kind.", names(Arrays.stream(EarlyWarningKind.values())
+                .filter(kind -> !McpPlanChecklist.SHOWN_KINDS.contains(kind)).toArray(EarlyWarningKind[]::new))));
         return privateKind()
                 .name("early_warning").store("WARNING").label("early warning")
-                .description("What may go wrong with a dream: money short, hours, missing costs, a top gap waiting, no helper (V134). "
-                        + "id is the dream's code.")
+                .description("A dream's early warnings about money, missing costs and an old My situation (V134). The others are on "
+                        + "plan_status, view warnings. id is the dream's code.")
                 .parent(McpKind.DREAM).key(McpCatalogKind.Key.PARENT)
-                .list(query -> query.parentId() == null ? List.of() : List.copyOf(warnings.ofDream(query.parentId())))
-                .get(dreamId -> Map.of("warnings", warnings.ofDream(dreamId)))
+                .list(query -> query.parentId() == null ? List.of() : List.copyOf(privateWarnings(query.parentId())))
+                .get(dreamId -> Map.of("warnings", privateWarnings(dreamId)))
                 .actions(actions(
                         onRecord("hide", "Hides a warning until its figures change.", which, List.of("warning"), "Show it again with show.",
                                 (dreamId, in) -> hide(dreamId, in, true)),
@@ -489,9 +491,14 @@ public class McpCatalogSituationKinds implements McpCatalogContributor {
                 .build();
     }
 
+    /** Only the warnings plan_status leaves out, so each warning is answered in one place. */
+    private List<EarlyWarningResponse> privateWarnings(Long dreamId) {
+        return warnings.ofDream(dreamId).stream().filter(warning -> !McpPlanChecklist.SHOWN_KINDS.contains(warning.kind())).toList();
+    }
+
     private Object hide(Long dreamId, JsonNode in, boolean hidden) {
         EarlyWarningKind kind = optionalEnum(in, "warning", EarlyWarningKind.class);
-        EarlyWarningResponse warning = warnings.ofDream(dreamId).stream().filter(row -> row.kind() == kind).findFirst()
+        EarlyWarningResponse warning = privateWarnings(dreamId).stream().filter(row -> row.kind() == kind).findFirst()
                 .orElseThrow(() -> McpToolException.notFound("The dream has no such warning now. Use get_record to see them."));
         warnings.hide(dreamId, support.valid(new HideWarningRequest(warning.kind(), warning.figures(), hidden)));
         return Map.of("warning", warning.kind(), "hidden", hidden);

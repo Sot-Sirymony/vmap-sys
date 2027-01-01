@@ -11,6 +11,10 @@
 > V150 lets the **owner** open both to Claude with a new permission that is off until ticked. Coach pages, shared plans,
 > reports and the in-app assistant are unchanged.
 >
+> **Also changed:** V148 (the Plan checklist) landed while this was being built and already brought the gap actions, the
+> work-or-study answer and the warnings that hold no money. V150 keeps those as they are and adds only what is private.
+> Making a step from an **obstacle** belongs to the obstacle work (pull request 294) and is not part of V150.
+>
 > **Checked against** `main` at `e263ef1` by comparing the REST endpoints with the connector, and by reading the live
 > plan through the connector (read only).
 >
@@ -22,8 +26,8 @@
 ## 1. Executive Summary
 
 Claude can work with the plan and a full Streamline review, but it does not know who the person is today. **My
-situation**, what each step costs, the money for a dream, the early warnings and the way a gap becomes an action are all
-app only. V150 brings them to the connector, row by row.
+situation**, what each step costs, the money for a dream, the warnings about them and the "find help" step from a step's
+gap are all app only. V150 brings them to the connector, row by row.
 
 - **Business Objective:** a person can describe their situation, see what stands between it and a dream, and act on it,
   by talking to Claude.
@@ -38,17 +42,15 @@ app only. V150 brings them to the connector, row by row.
 | My situation: work, background, skills, resources, own fields | App only | Read, add, change and remove, one row or field at a time |
 | Step cost and payment | App only | Read, set, mark paid, take back |
 | Money for a dream | App only | Read and save |
-| Early warnings | App only | Read, hide and show |
-| Top 3 gaps, next action, cover | App only | Set, change and remove |
-| "Find help" step from a step's gap or an obstacle | App only | Add |
-| "Is this dream about work or study?" | App only | Set |
+| Warnings about money, missing costs and an old My situation | App only | Read, hide and show |
+| "Find help" step from a step's gap | App only | Add |
 
 ## 3. Business Objectives
 
 | ID | Objective | Measure | Target |
 |---|---|---|---|
 | BO-150-1 | Claude can keep My situation up to date | Parts and own fields Claude can change, except marked ones | all |
-| BO-150-2 | A gap leads to an action in conversation | Top 3, next action and cover offered | all |
+| BO-150-2 | A gap on a step leads to an action in conversation | A "find help" step can be added | yes |
 | BO-150-3 | Money problems are seen and fixed in conversation | Cost, money and warning actions offered | all |
 | BO-150-4 | Nothing private leaves without permission | Situation or amounts answered without the permission, or from a marked part | 0 |
 
@@ -59,13 +61,13 @@ app only. V150 brings them to the connector, row by row.
 1. **Phase 1:** the permission.
 2. **Phase 2:** My situation.
 3. **Phase 3:** step cost, dream money, early warnings.
-4. **Phase 4:** gaps to actions, documents and tests.
+4. **Phase 4:** the step's "find help" action, documents and tests.
 
 ### 4.2 Out of scope
 
 - Resume and cover letter files, reading them, and the pasted text: they stay in the app.
 - Sharing My situation with a coach, and changing **Don't send to AI** or **Keep private**.
-- Moving a six-chain weakness to inner blockers. Permanent delete of plan items (BR-12). The in-app assistant's permissions.
+- The Strengths and gaps actions (V148) and the obstacle actions (pull request 294). Permanent delete of plan items (BR-12). The in-app assistant's permissions.
 - New tables, new tool names.
 
 ## 5. Assumptions and Constraints
@@ -102,16 +104,14 @@ app only. V150 brings them to the connector, row by row.
 |---|---|
 | FR-150-10 | Kind `step_cost` (a step): read; `set_cost` (`""` = not known, 0 = free), `pay`, `undo_payment`. |
 | FR-150-11 | Kind `dream_money` (a dream): read with totals by goal and step; `save` needs `money_left` (saving starts the count again, so it is never reused in silence); currency and monthly amount are kept when not sent. |
-| FR-150-12 | Kind `early_warning` (a dream): list; `hide` until its figures change, and `show`. |
+| FR-150-12 | Kind `early_warning` (a dream): the warnings `plan_status` leaves out (money short, costs missing, My situation old): list, `hide` until its figures change, and `show`. |
 | FR-150-13 | Each action answers the value before it, so the person can put it back. |
 
-### 6.4 Phase 4: gaps to actions (plan permission)
+### 6.4 Phase 4: a step's gap to an action (plan permission)
 
 | ID | Requirement |
 |---|---|
-| FR-150-14 | `self_assessment` actions: `set_top_gap` (at most 3), `set_next_action` (a step, a task, or a new step), `set_cover`, `remove_cover`; view `helper_matches`. Removing what a cover created needs **Archive and restore**. |
-| FR-150-15 | `strengths` action `set_about_work`. |
-| FR-150-16 | `step` action `add_gap_step` and `obstacle` action `convert_to_step` make a "find help" step, with an optional partner to contact. |
+| FR-150-14 | `step` action `add_gap_step` makes a "find help" step before a step from the gap in its resources, with an optional partner to contact. |
 
 ### 6.5 Business Rules
 
@@ -143,8 +143,8 @@ in Claude's answer. Whether these links should also need `situation` is open (D-
 | AC-150-03 | Adding, changing and removing a skill through Claude shows on the page, and other rows are unchanged. |
 | AC-150-04 | A marked part and a marked field are never answered and survive every change. |
 | AC-150-05 | A cost can be set, paid and taken back; money saved shows totals and a warning, which can be hidden and shown. |
-| AC-150-06 | A gap goes into the top 3, gets a next action and a cover, and the cover can be removed. |
-| AC-150-07 | A step with a written gap gets a "find help" step before it; an obstacle becomes a step. |
+| AC-150-06 | A warning `plan_status` answers is not answered again by `early_warning`. |
+| AC-150-07 | A step with a written gap gets a "find help" step before it. |
 | AC-150-08 | A second person cannot read or change any of it. |
 
 ## 9. Timeline
@@ -153,8 +153,8 @@ in Claude's answer. Whether these links should also need `situation` is open (D-
 |---|---|---|
 | 1 | Permission | AC-150-01, 02 |
 | 2 | My situation | AC-150-03, 04 |
-| 3 | Costs, money, warnings | AC-150-05 |
-| 4 | Gaps to actions, documents, tests | AC-150-06 to 08 |
+| 3 | Costs, money, warnings | AC-150-05, 06 |
+| 4 | Find-help step, documents, tests | AC-150-07, 08 |
 
 ## 10. Risks
 

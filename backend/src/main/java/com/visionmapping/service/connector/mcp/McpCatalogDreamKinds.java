@@ -5,44 +5,27 @@ import static com.visionmapping.service.connector.mcp.McpArgs.names;
 import static com.visionmapping.service.connector.mcp.McpArgs.optionalBoolean;
 import static com.visionmapping.service.connector.mcp.McpArgs.optionalDate;
 import static com.visionmapping.service.connector.mcp.McpArgs.optionalEnum;
-import static com.visionmapping.service.connector.mcp.McpArgs.optionalText;
 import static com.visionmapping.service.connector.mcp.McpArgs.prop;
-import static com.visionmapping.service.connector.mcp.McpCatalogHelp.NOT_UNDONE;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.across;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.actions;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.onRecord;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.one;
-import static com.visionmapping.service.connector.mcp.McpCatalogHelp.text;
 
-import com.visionmapping.dto.request.GapActionRequest;
-import com.visionmapping.dto.request.GapCoverRequest;
 import com.visionmapping.dto.request.GoalSynergyLinkRequest;
 import com.visionmapping.dto.request.HabitRequest;
 import com.visionmapping.dto.request.IdealPartnerProfileRequest;
 import com.visionmapping.dto.request.InnerBlockerCheckinsRequest;
 import com.visionmapping.dto.request.InnerBlockerRequest;
 import com.visionmapping.dto.request.InnerBlockerStatusRequest;
-import com.visionmapping.dto.request.MilestoneRequest;
-import com.visionmapping.dto.request.PlanNothingNeededRequest;
-import com.visionmapping.dto.request.SelfAssessmentItemRequest;
-import com.visionmapping.dto.response.DreamResponse;
-import com.visionmapping.entity.enums.GapCoverMethod;
-import com.visionmapping.entity.enums.PartnerSupportType;
 import com.visionmapping.dto.response.GoalResponse;
 import com.visionmapping.entity.enums.InnerBlockerAnswer;
 import com.visionmapping.entity.enums.InnerBlockerStatus;
-import com.visionmapping.service.DreamService;
 import com.visionmapping.service.GoalService;
 import com.visionmapping.service.GoalSynergyLinkService;
 import com.visionmapping.service.HabitService;
 import com.visionmapping.service.IdealPartnerProfileService;
 import com.visionmapping.service.InnerBlockerCheckinService;
 import com.visionmapping.service.InnerBlockerService;
-import com.visionmapping.service.MilestoneService;
-import com.visionmapping.service.PlanStatusService;
-import com.visionmapping.service.SelfAssessmentService;
-import com.visionmapping.service.StrengthsProfileService;
-import com.visionmapping.service.connector.ConnectorScopes;
 import com.visionmapping.service.support.ArchiveFilter;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -55,26 +38,20 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
 /**
- * V73 phase 2 (FR-73-15, FR-73-16): everything around a dream. Milestones,
- * habits and their daily checks, goal synergy links, plan status, inner
- * blockers and their check-ins, the strengths profile, ideal partner profiles
- * and the self-assessment.
+ * V73 phase 2 (FR-73-15, FR-73-16): everything around a dream. Habits and
+ * their daily checks, goal synergy links, inner blockers and their check-ins,
+ * and ideal partner profiles. The plan checklist, milestones, strengths and the
+ * self-assessment are in {@link McpCatalogChecklistKinds} (V148).
  */
 @Component
 @RequiredArgsConstructor
-@SuppressWarnings("java:S107")
 public class McpCatalogDreamKinds implements McpCatalogContributor {
 
-    private final MilestoneService milestones;
     private final HabitService habits;
     private final GoalSynergyLinkService synergyLinks;
-    private final PlanStatusService planStatus;
     private final InnerBlockerService innerBlockers;
     private final InnerBlockerCheckinService checkins;
-    private final StrengthsProfileService strengths;
     private final IdealPartnerProfileService idealPartners;
-    private final SelfAssessmentService selfAssessment;
-    private final DreamService dreams;
     private final GoalService goals;
     private final McpSupport support;
 
@@ -85,25 +62,7 @@ public class McpCatalogDreamKinds implements McpCatalogContributor {
 
     @Override
     public List<McpCatalogKind> kinds() {
-        return List.of(milestoneKind(), habitKind(), synergyKind(), planStatusKind(), innerBlockerKind(), checkinKind(),
-                strengthsKind(), idealPartnerKind(), selfAssessmentKind());
-    }
-
-    private List<Long> dreamIds() {
-        return dreams.listDreams(ArchiveFilter.ACTIVE_ONLY).stream().map(DreamResponse::id).toList();
-    }
-
-    private McpCatalogKind milestoneKind() {
-        return McpCatalogKind.builder()
-                .name("milestone").store("MILESTONE").label("milestone").bulk(true)
-                .description("A milestone reached on the way to a dream, with the day it was reached.")
-                .parent(McpKind.DREAM).parentField("dreamId")
-                .requestType(MilestoneRequest.class)
-                .list(query -> query.parentId() != null ? milestones.listForDream(query.parentId())
-                        : across(dreamIds(), milestones::listForDream))
-                .add((dreamId, request) -> milestones.create((MilestoneRequest) request))
-                .archive(milestones::archive).restore(milestones::restore)
-                .build();
+        return List.of(habitKind(), synergyKind(), innerBlockerKind(), checkinKind(), idealPartnerKind());
     }
 
     private McpCatalogKind habitKind() {
@@ -154,29 +113,6 @@ public class McpCatalogDreamKinds implements McpCatalogContributor {
         return parentId;
     }
 
-    private McpCatalogKind planStatusKind() {
-        Map<String, Object> row = Map.of("row", prop("string", "The checklist row: RESOURCES or PEOPLE."),
-                "note", prop("string", "Optional: why nothing is needed."));
-        return McpCatalogKind.builder()
-                .name("plan_status").store("PLANSTATUS").label("plan checklist")
-                .description("A dream's plan checklist (V35, V54): what is done and what is missing. Mark a row as nothing needed.")
-                .parent(McpKind.DREAM).key(McpCatalogKind.Key.PARENT)
-                .list(query -> query.parentId() != null ? one(planStatus.statusFor(query.parentId()))
-                        : List.copyOf(planStatus.summaries()))
-                .get(planStatus::statusFor)
-                .actions(actions(
-                        onRecord("nothing_needed", "Marks a checklist row as nothing needed.", row, List.of("row"),
-                                "Undo with clear_nothing_needed.", (dreamId, in) -> planStatus.chooseNothingNeeded(dreamId,
-                                        support.valid(new PlanNothingNeededRequest(text(in, "row"), optionalText(in, "note"))))),
-                        onRecord("clear_nothing_needed", "Takes back nothing needed on a row.",
-                                Map.of("row", prop("string", "The checklist row: RESOURCES or PEOPLE.")), List.of("row"), "Undo with nothing_needed.",
-                                (dreamId, in) -> {
-                                    planStatus.clearNothingNeeded(dreamId, text(in, "row"));
-                                    return planStatus.statusFor(dreamId);
-                                })))
-                .build();
-    }
-
     private McpCatalogKind innerBlockerKind() {
         return McpCatalogKind.builder()
                 .name("inner_blocker").store("INNERBLOCK").label("inner blocker").bulk(true)
@@ -214,30 +150,6 @@ public class McpCatalogDreamKinds implements McpCatalogContributor {
                 .build();
     }
 
-    private McpCatalogKind strengthsKind() {
-        return McpCatalogKind.builder()
-                .name("strengths").store("STRENGTHS").label("strengths profile")
-                .description("A dream's strengths and gaps profile (V66). Save a snapshot to keep today's picture.")
-                .parent(McpKind.DREAM).key(McpCatalogKind.Key.PARENT)
-                .list(query -> query.parentId() == null ? List.of() : one(strengths.profile(query.parentId())))
-                .get(strengths::profile)
-                .actions(actions(
-                        onRecord("snapshot", "Saves a snapshot of the profile.", Map.of(), List.of(), NOT_UNDONE,
-                                (dreamId, in) -> strengths.saveSnapshot(dreamId)),
-                        // V150 (FR-150-15).
-                        onRecord("set_about_work", "Says whether the dream is about work or study.",
-                                Map.of("about_work", prop("boolean", "true for work or study.")), List.of("about_work"),
-                                "Set it again to change it.", (dreamId, in) -> {
-                                    Boolean aboutWork = optionalBoolean(in, "about_work");
-                                    if (aboutWork == null) {
-                                        throw new McpToolException("about_work must be true or false.");
-                                    }
-                                    strengths.setAboutWork(dreamId, aboutWork);
-                                    return Map.of("about_work", aboutWork);
-                                })))
-                .build();
-    }
-
     private McpCatalogKind idealPartnerKind() {
         return McpCatalogKind.builder()
                 .name("ideal_partner").store("IDEALPART").label("ideal partner profile")
@@ -251,85 +163,5 @@ public class McpCatalogDreamKinds implements McpCatalogContributor {
                 .update((id, request) -> idealPartners.updateProfile(id, (IdealPartnerProfileRequest) request))
                 .archive(idealPartners::archiveProfile).restore(idealPartners::restoreProfile)
                 .build();
-    }
-
-    private McpCatalogKind selfAssessmentKind() {
-        return McpCatalogKind.builder()
-                .name("self_assessment").store("SELFASSESS").label("self-assessment item")
-                .description("A strength or weakness for a dream, with evidence and an outside view (V65).")
-                .parent(McpKind.DREAM).parentField("dreamId")
-                .requestType(SelfAssessmentItemRequest.class)
-                .list(query -> selfAssessment.listItems(query.parentId(), ArchiveFilter.of(query.includeArchived())))
-                .add((dreamId, request) -> selfAssessment.createItem((SelfAssessmentItemRequest) request))
-                .update((id, request) -> selfAssessment.updateItem(id, (SelfAssessmentItemRequest) request))
-                .archive(id -> selfAssessment.archiveItem(id, false)).restore(selfAssessment::restoreItem)
-                // V150 (FR-150-14): the gap's way to an action, as on Strengths and gaps.
-                .views(Map.of("helper_matches", selfAssessment::helperMatches))
-                .actions(actions(
-                        onRecord("set_top_gap", "Puts a gap in its dream's top 3, or takes it out. The user chooses.",
-                                Map.of("top_gap", prop("boolean", "true in, false out.")), List.of("top_gap"),
-                                "Set it back with set_top_gap.", (id, in) -> {
-                                    Boolean top = optionalBoolean(in, "top_gap");
-                                    if (top == null) {
-                                        throw new McpToolException("top_gap must be true or false.");
-                                    }
-                                    return selfAssessment.setTopGap(id, top);
-                                }),
-                        onRecord("set_next_action", "Links a gap's next step or task, or adds a step from goal, title and date.", Map.of(
-                                        "step", prop("string", "A step's code of the dream."),
-                                        "task", prop("string", "A task's code of the dream."),
-                                        "goal", prop("string", "For a new step: the goal's code."),
-                                        "title", prop("string", "For a new step: its title."),
-                                        "target_date", prop("string", "For a new step: YYYY-MM-DD.")),
-                                List.of(), "Change it with set_next_action; archive a new step to take it back.", this::nextAction),
-                        onRecord("set_cover", "Says how an important gap is covered: a partner, delegate, resource, learn or accept.",
-                                coverInputs(), List.of("method"), "Take it back with remove_cover.", this::cover),
-                        onRecord("remove_cover", "Removes a gap's cover.", Map.of("remove_linked", prop("boolean",
-                                        "true also archives the partner or step the cover made.")), List.of(), "Set it again with set_cover.",
-                                (id, in) -> {
-                                    boolean linked = Boolean.TRUE.equals(optionalBoolean(in, "remove_linked"));
-                                    if (linked && !McpCatalog.scopeAllowed(ConnectorScopes.PLAN_ARCHIVE)) {
-                                        throw McpToolException.notAllowed("Removing what the cover made needs \"Archive and restore items\". "
-                                                + "Send remove_linked false, or connect again and tick it.");
-                                    }
-                                    return selfAssessment.removeCover(id, linked);
-                                })))
-                .build();
-    }
-
-    private static Map<String, Object> coverInputs() {
-        Map<String, Object> inputs = new java.util.LinkedHashMap<>();
-        inputs.put("method", enumProp("How it is covered.", names(GapCoverMethod.values())));
-        inputs.put("note", prop("string", "DELEGATE: who; RESOURCE: the source; ACCEPT: why it is fine."));
-        inputs.put("partner_name", prop("string", "PARTNER: a new partner's name."));
-        inputs.put("partner_support_type", enumProp("PARTNER: their support.", names(PartnerSupportType.values())));
-        inputs.put("partner", prop("string", "A partner you already have, such as P-002."));
-        inputs.put("helper", prop("string", "A helper you already have, such as H-003."));
-        inputs.put("goal", prop("string", "LEARN: the goal's code."));
-        inputs.put("target_date", prop("string", "LEARN: YYYY-MM-DD."));
-        return inputs;
-    }
-
-    private Object cover(Long id, JsonNode in) {
-        String goal = optionalText(in, "goal");
-        return selfAssessment.setCover(id, support.valid(new GapCoverRequest(optionalEnum(in, "method", GapCoverMethod.class),
-                optionalText(in, "note"), optionalText(in, "partner_name"),
-                optionalEnum(in, "partner_support_type", PartnerSupportType.class),
-                goal == null ? null : support.resolveGoal(goal).id(), optionalDate(in, "target_date"),
-                recordRef(in, "partner", McpKind.PARTNER), recordRef(in, "helper", McpKind.HELPER))));
-    }
-
-    private Object nextAction(Long id, JsonNode in) {
-        String step = optionalText(in, "step");
-        String task = optionalText(in, "task");
-        String goal = optionalText(in, "goal");
-        return selfAssessment.setNextAction(id, support.valid(new GapActionRequest(
-                step == null ? null : support.resolveStep(step).id(), task == null ? null : support.resolveTask(task).id(),
-                goal == null ? null : support.resolveGoal(goal).id(), optionalText(in, "title"), optionalDate(in, "target_date"))));
-    }
-
-    private Long recordRef(JsonNode in, String name, McpKind kind) {
-        String ref = optionalText(in, name);
-        return ref == null ? null : support.records().id(support.records().find(kind, ref));
     }
 }

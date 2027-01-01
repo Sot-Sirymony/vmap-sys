@@ -21,7 +21,7 @@
         "name" : "vision-mapping",
         "title" : "Vision Mapping"
       },
-      "instructions" : "Vision Mapping holds the user's plan: vision areas → dreams → goals → steps → tasks, with obstacles, helpers, partners, messages and reviews. Find codes with list_dreams or find_items before calling other tools. Ask the user before every tool that changes the plan. To change more than 3 items at once, show the user everything you will do, ask once, and call start_plan_batch with all of it: it takes new items of every kind, edits, moves and archives, up to 200 rows, saves them in the background and answers a batch_id for get_plan_batch. For old and new dates side by side (for example a 12-month timeline), call preview_plan_changes, show the table it returns, and call apply_plan_changes only after they agree. An error says whether to try again (Temporary) or not (Do not retry). Every change can be undone for 7 days with undo_change. Nothing is ever deleted; archive and restore need the user's permission. Beyond the plan, describe_kinds lists every other kind of record (week plan, follow-ups, checklists, habits, Streamline reviews, saved reports and more) for list_records, get_record, add_record, update_record and run_action. Private reflections (journals, Daily Log) appear only when the user allowed them. Files come as one-time links from export_file. get_insight with view check_item checks a dream, goal, step or task against the app's rules; changes_since says what changed; calendar lists dated items. get_item and get_record show an item in full. A field a tool does not know is refused and nothing is saved: use the names the refusal lists. To make a goal or step lighter, run a Streamline review stage by stage (kinds streamline_candidate, streamline_review and streamline_ground; view next says what to do now). The method, coaching and review questions and the growth content are resources (vms://...). When the user allowed it, my_situation, step_cost, dream_money and early_warning hold what they have today and the money; removing a row or field of my_situation is for good, so ask first."
+      "instructions" : "Vision Mapping holds the user's plan: vision areas → dreams → goals → steps → tasks, with obstacles, helpers, partners, messages and reviews. Find codes with list_dreams or find_items before calling other tools. Ask the user before every tool that changes the plan. To change more than 3 items at once, show the user everything you will do, ask once, and call start_plan_batch with all of it: it takes new items of every kind, edits, moves and archives, up to 200 rows, saves them in the background and answers a batch_id for get_plan_batch. For old and new dates side by side (for example a 12-month timeline), call preview_plan_changes, show the table it returns, and call apply_plan_changes only after they agree. An error says whether to try again (Temporary) or not (Do not retry). Every change can be undone for 7 days with undo_change. Nothing is ever deleted; archive and restore need the user's permission. Beyond the plan, describe_kinds lists every other kind of record (week plan, follow-ups, checklists, habits, Streamline reviews, saved reports and more) for list_records, get_record, add_record, update_record and run_action. Private reflections (journals, Daily Log) appear only when the user allowed them. Files come as one-time links from export_file. get_insight with view check_item checks a dream, goal, step or task against the app's rules; changes_since says what changed; calendar lists dated items. get_item and get_record show an item in full. A field a tool does not know is refused and nothing is saved: use the names the refusal lists. To make a goal or step lighter, run a Streamline review stage by stage (kinds streamline_candidate, streamline_review and streamline_ground; view next says what to do now). To finish a dream's plan, get_record kind plan_status with its code: next is the row to do now, and how names the tool that finishes each row. The method, coaching and review questions and the growth content are resources (vms://...). When the user allowed it, my_situation, step_cost, dream_money and early_warning hold what they have today and the money; removing a row or field of my_situation is for good, so ask first."
     }
   },
   "tools/list" : {
@@ -3057,7 +3057,7 @@
       }, {
         "name" : "get_insight",
         "title" : "Get an insight view",
-        "description" : "Reads one of the app's summary views: catch_up (what fell behind: late and stuck items, reviews and follow-ups due, each with the tool that moves it on), dashboard, progress, insights, streamline_results, streamline_preview (what a Streamline review of a G- or S- id would cover), management_report, work_style, partner_balance, weekly_summary, monthly_summary, growth_dashboard, plan_status, profile_assessment, chain_full_check, chain_plans, learning_journey, next_module; V74: check_item (the app's rules on a D-/G-/S-/T- id, or a dream draft), support_match (who can help with an obstacle), priorities, changes_since (since a date or last_visit), calendar (dated items from..to), daily_routine (wisdom routine, top three, next dream step), growth_settings and time_check. weekly_summary and monthly_summary draw on private reflections and need the reflections permission.",
+        "description" : "Reads one of the app's summary views: catch_up (what fell behind: late and stuck items, reviews and follow-ups due, each with the tool that moves it on), dashboard, progress, insights, streamline_results, streamline_preview (what a Streamline review of a G- or S- id would cover), management_report, work_style, partner_balance, weekly_summary, monthly_summary, growth_dashboard, plan_status (each dream's plan checklist, the one to work on first), profile_assessment, chain_full_check, chain_plans, learning_journey, next_module; V74: check_item (the app's rules on a D-/G-/S-/T- id, or a dream draft), support_match (who can help with an obstacle), priorities, changes_since (since a date or last_visit), calendar (dated items from..to), daily_routine (wisdom routine, top three, next dream step), growth_settings and time_check. weekly_summary and monthly_summary draw on private reflections and need the reflections permission.",
         "inputSchema" : {
           "type" : "object",
           "properties" : {
@@ -3127,13 +3127,13 @@
       }, {
         "name" : "export_file",
         "title" : "Get a file",
-        "description" : "Makes a file and answers a one-time download link that works for 10 minutes: what workbook (the whole plan as Excel), report (a saved report as pdf or excel), calendar (dated items from..to as an .ics file for any calendar app) or account (all the user's records as csv zip or pdf; needs the reflections permission). Give the user the link; do not open it yourself.",
+        "description" : "Makes a file and answers a one-time download link that works for 10 minutes: what workbook (the whole plan as Excel), report (a saved report as pdf or excel), calendar (dated items from..to as an .ics file for any calendar app), plan (one dream's plan as pdf) or account (all the user's records as csv zip or pdf; needs the reflections permission). Give the user the link; do not open it yourself.",
         "inputSchema" : {
           "type" : "object",
           "properties" : {
             "dream" : {
               "type" : "string",
-              "description" : "For calendar: optional dream code."
+              "description" : "For plan: the dream's code. For calendar: optional dream code."
             },
             "format" : {
               "description" : "For a report: pdf (default) or excel. For account: csv (default) or pdf.",
@@ -3154,7 +3154,7 @@
             },
             "what" : {
               "description" : "Which file.",
-              "enum" : [ "workbook", "report", "calendar", "account" ],
+              "enum" : [ "workbook", "report", "calendar", "plan", "account" ],
               "type" : "string"
             }
           },
@@ -3238,6 +3238,15 @@
         "arguments" : [ {
           "name" : "item",
           "description" : "A goal (G-) or step (S-) code. Left out, we choose one together.",
+          "required" : false
+        } ]
+      }, {
+        "name" : "finish_plan_checklist",
+        "title" : "Finish my plan checklist",
+        "description" : "See what one dream's plan still needs and finish it row by row, until the core plan is ready.",
+        "arguments" : [ {
+          "name" : "dream",
+          "description" : "The dream's code or title. Left out, the one that needs work first.",
           "required" : false
         } ]
       }, {

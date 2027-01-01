@@ -1753,8 +1753,7 @@ reach it, and why. If you connected before V73, plan tools work at once; to shar
   what you have, set a step's cost, or say what money runs short. What you marked **Don't send to AI** is never sent,
   and resume files stay in VMS. Removing a row is for good, so Claude asks first. **Account → Connected apps** can
   stop this at any time.
-- **Gaps to actions.** Claude can put a gap in your top 3, give it a next step and a cover, and turn a step's gap or
-  an obstacle into a "find help" step.
+- **Find help (V150).** Claude can turn the gap written on a step into a "find help" step before it.
 - **Ready-made in Claude:** Get unstuck, Clarify a dream, Break it down, Ask a partner for help, Plan my week, Bring
   in a plan, Wisdom morning, Wisdom evening, Mentoring session, Chain-cutting week, and the growth weekly and monthly
   reviews.
@@ -2992,3 +2991,21 @@ If Claude is connected (see **Use VMS in Claude**), you can now also say:
 
 Claude asks before each change. If it uses a detail the app does not have, nothing is saved and Claude is told, so it
 cannot tell you about a change that did not happen. Cutting an item archives it; it can be brought back.
+
+## Claude and your Plan checklist (V148)
+
+If Claude is connected (see **Use VMS in Claude**), you can now also say:
+
+- **"What does my plan for D-001 still need?"** Claude goes through the rows of the **Plan checklist**, names the goals
+  without steps and the steps without a date, and says what to do next. When the core plan is ready, it names your first task.
+- **"I don't need anyone's help for this dream."** Claude marks **People** as nothing needed for now, with your reason.
+  "Undo that" takes it back. It works for **Resources needed** too.
+- **"Cover my gap in statistics."** Claude shows who in your lists fits, and sets a partner, a task to hand over, a
+  resource, a learning step, or your reason to accept the gap.
+- **"Change the date of that milestone", "bring back the milestone I archived."**
+- **"Are there early warnings?"** Claude reads those about your hours, top gaps and obstacles without a helper, and can hide
+  one. Warnings about money and your situation are shown only in the app.
+- **"Give me the plan as a PDF."** You get a link that works once.
+
+Claude never ticks a row. A row is done when your plan has what it asks for. In claude.ai, the prompt **Finish my plan
+checklist** leads you row by row and asks before each change.

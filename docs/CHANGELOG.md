@@ -25,9 +25,31 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
   **Connected apps** can stop it at once (FR-150-01 to 03). Connect Claude again to get it.
 - **My situation:** read it, and add, change and remove one row or own field at a time. What is marked **Don't send to
   AI** is never sent and stays as it was (FR-150-04 to 09).
-- **Costs and money:** step cost and payment, the money for a dream, early warnings (FR-150-10 to 13).
-- **Gaps to actions:** top 3, next action, cover, "find help" steps, work-or-study (FR-150-14 to 16).
+- **Costs and money:** step cost and payment, the money for a dream, and the warnings about them (FR-150-10 to 13).
+- **A "find help" step** from the gap written on a step (FR-150-14).
 - No database change and no new tool name.
+
+---
+
+## 148.0.0 — Claude works with the whole Plan checklist
+
+[BRD 148](BRD%20Sprint%202/BRD_VMS_v148.md). Checklist: [UAT_V148.md](UAT_V148.md).
+
+- **What is next, and how:** Claude reads each row of a dream's Plan checklist with the way to finish it, the next open
+  row, every goal or step that is missing something (up to 50), an unfinished Build my plan draft, and the first task once
+  the core plan is ready. The list of dreams has codes and starts with the one that needs work (FR-148-01 to FR-148-07).
+- **"Nothing needed for now"** and its note can be set, changed and undone. Taking it back from a row that was not marked,
+  or from a wrong row, is refused; before, Claude reported a change that did nothing (FR-148-08 to FR-148-11).
+- **Milestones** can be changed, and archived ones listed and restored. Before, restoring one did not work
+  (FR-148-12 to FR-148-14).
+- **The Strengths row can be finished through Claude:** cover a gap, take the cover back, mark a top gap, give it a next
+  action, or move it to the inner blockers (FR-148-15 to FR-148-20).
+- **Early warnings** about hours, top gaps and missing helpers can be read, hidden and shown again. Those about money,
+  costs and My situation stay in the app (FR-148-21, FR-148-22).
+- **The plan PDF** as a one-time link, and a new prompt, **Finish my plan checklist** (FR-148-23 to FR-148-25).
+- Still 59 tools. No database change and no change to the REST API.
+
+---
 
 ## 147.0.0 — Claude works with every detail, and a whole Streamline review
 

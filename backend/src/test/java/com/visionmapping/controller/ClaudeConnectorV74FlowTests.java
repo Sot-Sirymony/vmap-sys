@@ -278,7 +278,7 @@ class ClaudeConnectorV74FlowTests {
 
         JsonNode coverage = api(user, "/api/v1/connector/coverage");
         assertThat(coverage.get("resources").size()).isEqualTo(13);
-        assertThat(coverage.get("prompts").size()).isEqualTo(18);
+        assertThat(coverage.get("prompts").size()).isEqualTo(19);
         assertThat(coverage.get("growth").size()).isEqualTo(3);
         assertThat(coverage.get("growth").toString()).contains("\"change\"").contains("\"read\"");
     }

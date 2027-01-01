@@ -13,9 +13,8 @@ Connected apps**, connect again and tick **Read and change My situation and mone
 | 6 | "Step S-… costs $300", then "I paid $280 today", then "take that back" | The step shows each change | |
 | 7 | "For dream D-… I have $500 and add $100 a month. Does it run short?" | Totals and the warning as on the dream page | |
 | 8 | "Hide that warning", then "show it again" | Same on the dream page | |
-| 9 | "Put this gap in my top 3 and give it a next step" | Strengths & gaps shows both | |
-| 10 | "Make a find-help step for what is missing on S-…" | A new step before it | |
-| 11 | **Stop sharing My situation** in Connected apps, then ask again | Refused | |
+| 9 | "Make a find-help step for what is missing on S-…" | A new step before it | |
+| 10 | **Stop sharing My situation** in Connected apps, then ask again | Refused | |
 
 ## Decisions to confirm (BRD 150, section 11)
 
