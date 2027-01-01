@@ -10285,6 +10285,8 @@ export const km: Record<string, string> = {
   'Money for a dream and what steps cost: amounts stay in the app': 'ប្រាក់សម្រាប់ក្តីស្រមៃ និងថ្លៃជំហាន៖ ចំនួនទឹកប្រាក់នៅតែក្នុងកម្មវិធី',
   'Your comments on dreams, goals and steps: they are private to you': 'មតិយោបល់របស់អ្នកលើក្តីស្រមៃ គោលដៅ និងជំហាន៖ វាជាឯកជនរបស់អ្នក',
   'My situation, resume files and the comparison with a dream: they stay in the app': 'ស្ថានភាពរបស់ខ្ញុំ ឯកសារប្រវត្តិរូប និងការប្រៀបធៀបជាមួយក្តីស្រមៃ៖ វានៅតែក្នុងកម្មវិធី',
+  // V153 Claude connector: the weekly review
+  'Your Weekly review: what was finished, stuck or late this week and what you planned last week, then saving it the way the Reviews page does.': 'ការពិនិត្យប្រចាំសប្ដាហ៍របស់អ្នក៖ អ្វីដែលបានបញ្ចប់ ជាប់គាំង ឬយឺតក្នុងសប្ដាហ៍នេះ និងអ្វីដែលអ្នកបានគ្រោងសប្ដាហ៍មុន បន្ទាប់មករក្សាទុកវាដូចទំព័រការពិនិត្យ។',
   // V150 (BRD V150.0.0): My situation for Claude (docs/km-review-v150.csv).
   'Read and change My situation and money': 'អាន និងកែប្រែ ស្ថានភាពរបស់ខ្ញុំ និងប្រាក់',
   'My situation, step costs, the money for each dream and early warnings. What you marked Don\'t send to AI is never sent, and files stay in VMS. Changing needs "Add and change items in my plan". Claude also needs AI turned on in Settings → AI.': 'ស្ថានភាពរបស់ខ្ញុំ ថ្លៃនៃជំហាន ប្រាក់សម្រាប់ក្តីស្រមៃនីមួយៗ និងការព្រមានជាមុន។ អ្វីដែលអ្នកបានសម្គាល់ថា កុំផ្ញើទៅ AI នឹងមិនត្រូវបានផ្ញើឡើយ ហើយឯកសារនៅតែក្នុង VMS។ ការកែប្រែត្រូវការ "បន្ថែម និងកែប្រែធាតុក្នុងផែនការរបស់ខ្ញុំ"។ Claude ក៏ត្រូវការបើក AI ក្នុង ការកំណត់ → AI ផងដែរ។',
