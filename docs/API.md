@@ -2788,7 +2788,33 @@ No new path, tool or permission. Changes inside the tools of `/mcp`:
 
 The full `describe_kinds` answer now names a kind's actions only when it has one or two; otherwise it gives their number.
 
-## Claude connector: monthly review (V151)
+## Claude connector: obstacles from start to finish (V151)
+
+No new path, tool or permission. Changes inside the tools of `/mcp`:
+
+| Where | Change |
+|---|---|
+| `list_records`, kind `obstacle` | `parent` (D-, G-, S- or T- code), `filter` and `include_archived`; each row has `on`, `next_step` and `needs_step` |
+| `filter` values | `open`, `closed`, `needs_step`, `find_help`, `ask`, `waiting`, `follow_up`, `write_answer`, `close` |
+| `get_record`, kind `obstacle` | Also `to_resolve`, `to_accept`, the next step's helper, the action of the obstacle and of each helper, and for a PARTNER obstacle the four conflict answers. Views `story` and `related` |
+| `add_obstacle` | Also `status`, `helpers` (`helper`, `help_status`, `note`; at most 10), `dream` and the four conflict answers; only `title` is required, with a `step` or `task` |
+| `update_obstacle` | Also `step`, `task` or `dream` to move it, and the four conflict answers. `note` says when a task is no longer Blocked, or still is |
+| `undo_change` | Solving an obstacle: its task is Blocked again with the old reason, while it is still In Progress. A first place on a step or task is not undone |
+
+Conflict answers: `no_character_attacks`, `stayed_on_incident`, `no_threats_or_sarcasm`, `defined_win_win`.
+
+| `run_action`, kind `obstacle` | Inputs |
+|---|---|
+| `ask_for_help` | `helper` or `person_name`, `message_body`, `subject`, `mark_sent`, `follow_up_date` |
+| `record_answer` | `helper`, `answer` (`WILL_HELP`, `NOT_NOW`, `CANNOT_HELP`), `note`, `follow_up_date`; answers `undo` |
+| `undo_answer` | `undo` |
+| `find_help_step` | `title`, `target_date`, `goal`, `create_partner` |
+| `add_action` | `helper`, `kind` (`TASK`, `STEP`), `title`, `date` |
+| `release_expectation` | None; cannot be taken back |
+
+The actions of V149 keep their names and inputs; they now answer the obstacle in full and refuse an archived one. `add_action` is new.
+
+## Claude connector: monthly review (V152)
 
 No REST change. In the connector:
 

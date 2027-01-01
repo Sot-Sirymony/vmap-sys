@@ -136,7 +136,7 @@ public class McpRecordMerge {
     /**
      * Two JSON values are the same, treating 5 and 5.00 as one number, also
      * inside lists and objects: a stored value is read back with narrower number
-     * types than a fresh one (V151).
+     * types than a fresh one (V152).
      */
     static boolean same(JsonNode a, JsonNode b) {
         if (a.isNumber() && b.isNumber()) {
@@ -150,6 +150,24 @@ public class McpRecordMerge {
                     .allMatch(entry -> b.has(entry.getKey()) && same(entry.getValue(), b.get(entry.getKey())));
         }
         return a.equals(b);
+    }
+
+    /**
+     * V151 (FR-151-14): the same, for one named field. An obstacle's helpers are compared by what a person sets:
+     * the day asked and the follow-up action are kept by the app itself.
+     */
+    static boolean sameField(String field, JsonNode a, JsonNode b) {
+        if (!"helpers".equals(field) || !a.isArray() || !b.isArray()) {
+            return same(a, b);
+        }
+        return links(a).equals(links(b));
+    }
+
+    private static List<List<String>> links(JsonNode helpers) {
+        List<List<String>> links = new java.util.ArrayList<>();
+        helpers.forEach(link -> links.add(List.of(link.path("helperId").asString(""), link.path("helpStatus").asString(""),
+                link.path("note").asString(""))));
+        return links;
     }
 
     /** What a change set: the same fields, before and after. */

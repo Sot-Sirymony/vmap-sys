@@ -22,7 +22,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
 /**
- * V151 (FR-151-01 to 07): the monthly review as the app's guided page starts
+ * V152 (FR-152-01 to 07): the monthly review as the app's guided page starts
  * it: the month's review, the dreams to decide on, what happened in the month
  * and the vision check. Read only: changes go through the review tools.
  */

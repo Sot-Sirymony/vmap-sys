@@ -32,12 +32,10 @@ import com.visionmapping.dto.response.TaskItemResponse;
 import com.visionmapping.entity.enums.CommunicationStatus;
 import com.visionmapping.entity.enums.HelpStatus;
 import com.visionmapping.entity.enums.HelperKind;
-import com.visionmapping.entity.enums.ObstacleStatus;
 import com.visionmapping.entity.enums.ObstacleType;
 import com.visionmapping.entity.enums.PartnerStatus;
 import com.visionmapping.entity.enums.PartnerSupportType;
 import com.visionmapping.entity.enums.ReviewType;
-import com.visionmapping.entity.enums.Severity;
 import com.visionmapping.service.CommunicationMessageService;
 import com.visionmapping.service.HelperService;
 import com.visionmapping.service.PartnerService;
@@ -88,6 +86,7 @@ public class McpRecordTools implements McpToolProvider {
     static final String ID = "integer";
 
     private final McpSupport support;
+    private final McpObstacleEdits obstacleEdits;
     private final HelperService helpers;
     private final PartnerService partners;
     private final CommunicationMessageService messages;
@@ -104,19 +103,12 @@ public class McpRecordTools implements McpToolProvider {
     public List<McpTool> tools() {
         return List.of(
                 write("update_obstacle", "Update an obstacle",
-                        "Changes an obstacle's title, description, type, severity, letter rank, root cause, other ways around it, solution or status. Only the fields sent change. "
-                                + "Get the obstacle id from list_blocked. Ask the user before calling.",
-                        schema(Map.of("obstacle_id", prop(ID, "The obstacle's id.")
-                                , "title", prop(TEXT, "New title.")
-                                , "description", prop(TEXT, "New details; \"\" clears them.")
-                                , "type", enumProp("What is missing.", names(ObstacleType.values()))
-                                , "severity", enumProp("How serious.", names(Severity.values()))
-                                , "letter_rank", McpArgs.rankProp()
-                                , "root_cause", prop(TEXT, "Why it happens; \"\" clears it.")
-                                , "creative_alternatives", prop(TEXT, "Other ways around it; \"\" clears them.")
-                                , "solution", prop(TEXT, "How to remove it; \"\" clears it.")
-                                , "status", enumProp("New status.", names(ObstacleStatus.values()))), List.of("obstacle_id")),
-                        this::updateObstacle),
+                        "Changes an obstacle's title, description, type, severity, letter rank, root cause, other ways around it, solution or "
+                                + "status, or moves it to another step or task. Only the fields sent change. Get the obstacle id from "
+                                + "list_records with kind obstacle, or list_blocked. RESOLVED needs root_cause, and for type PARTNER the "
+                                + "four answers; ACCEPTED needs three other ways. Ask the user before calling.",
+                        schema(McpObstacleEdits.updateFields(), List.of("obstacle_id")),
+                        obstacleEdits::update),
                 write("add_helper", "Add a helper",
                         "Adds a helper: a person, organization, book, course, tool or other resource that can remove a kind of "
                                 + "obstacle. Optionally links it to an obstacle at once. Ask the user before calling.",
@@ -319,7 +311,7 @@ public class McpRecordTools implements McpToolProvider {
                 "description", "The ten diligence answers: give all ten, or leave them out."));
         fields.put("diligence_note", prop(TEXT, "A note on the diligence answers; \"\" clears it."));
         if (!adding) {
-            // V151 (FR-151-08 to 11): one detail at a time, so nothing else has to be sent again.
+            // V152 (FR-152-08 to 11): one detail at a time, so nothing else has to be sent again.
             fields.put("set_dream_decisions", list("Add or change the decision of only these dreams.",
                     schema(Map.of("dream", prop(TEXT, "Dream code (D-001) or id."),
                             "decision", enumProp("Needed for a dream with no decision yet.", names(DreamDecision.values())),
@@ -348,21 +340,6 @@ public class McpRecordTools implements McpToolProvider {
     }
 
     // ---------------------------------------------------------------- obstacles
-
-    private Object updateObstacle(JsonNode args) {
-        Object obstacle = support.records().get(McpKind.OBSTACLE, requiredLong(args, "obstacle_id"));
-        Map<String, Object> changes = new LinkedHashMap<>();
-        McpSupport.put(changes, args, "title", "title", a -> optionalText(a, "title"));
-        McpSupport.put(changes, args, "description", "description", a -> optionalText(a, "description"));
-        McpSupport.put(changes, args, "type", "obstacleType", a -> optionalEnum(a, "type", ObstacleType.class));
-        McpSupport.put(changes, args, "severity", "severity", a -> optionalEnum(a, "severity", Severity.class));
-        McpSupport.put(changes, args, "letter_rank", "letterRank", a -> McpArgs.letterRank(a, "letter_rank"));
-        McpSupport.put(changes, args, "root_cause", "rootCause", a -> optionalText(a, "root_cause"));
-        McpSupport.put(changes, args, "creative_alternatives", "creativeAlternatives", a -> optionalText(a, "creative_alternatives"));
-        McpSupport.put(changes, args, "solution", "solution", a -> optionalText(a, "solution"));
-        McpSupport.put(changes, args, "status", "status", a -> optionalEnum(a, "status", ObstacleStatus.class));
-        return support.editAnswer(McpKind.OBSTACLE, support.edit("update_obstacle", McpKind.OBSTACLE, obstacle, changes, null));
-    }
 
     private Object linkHelper(JsonNode args) {
         ObstacleResponse obstacle = (ObstacleResponse) support.records().get(McpKind.OBSTACLE, requiredLong(args, "obstacle_id"));
@@ -594,7 +571,7 @@ public class McpRecordTools implements McpToolProvider {
                 .collect(Collectors.toSet());
     }
 
-    /** V151 (FR-151-13): finishing a Pause decision acts on the dream, which undo does not take back. */
+    /** V152 (FR-152-13): finishing a Pause decision acts on the dream, which undo does not take back. */
     private static void notePaused(Map<String, Object> answer, ReviewResponse after, Set<Long> pausedBefore) {
         List<String> now = after.dreamDecisions().stream()
                 .filter(decision -> DreamStatus.PAUSED.name().equals(decision.dreamStatus()) && !pausedBefore.contains(decision.dreamId()))
@@ -607,7 +584,7 @@ public class McpRecordTools implements McpToolProvider {
         }
     }
 
-    /** V151 (FR-151-14): the app allows a second monthly review, so Claude is only told about the first. */
+    /** V152 (FR-152-14): the app allows a second monthly review, so Claude is only told about the first. */
     private void noteOtherReview(Map<String, Object> answer, ReviewResponse added) {
         if (added.reviewType() != ReviewType.MONTHLY) {
             return;
