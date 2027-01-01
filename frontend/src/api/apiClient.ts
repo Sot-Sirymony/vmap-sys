@@ -474,6 +474,34 @@ export const MAX_PAGE_SIZE = 200;
 /** A safety stop: 50 pages of 200 is 10,000 items, far more than any one user has. */
 const MAX_PAGES = 50;
 
+const PAGES_KEY = 'vms.listPages';
+
+function storedPages(): Record<string, unknown> {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(PAGES_KEY) ?? '{}');
+    return stored !== null && typeof stored === 'object' ? (stored as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** How many pages a list had when this browser last read it; 1 when that is not known. */
+function pagesLastTime(path: string): number {
+  const pages = storedPages()[path];
+  return typeof pages === 'number' && pages >= 1 ? Math.min(Math.floor(pages), MAX_PAGES) : 1;
+}
+
+/** Only for lists of more than one page, so that few are kept. It says how long a list is and nothing of what is in it. */
+function rememberPages(path: string, pages: number) {
+  if (pages === pagesLastTime(path)) return;
+  const { [path]: _before, ...others } = storedPages();
+  try {
+    localStorage.setItem(PAGES_KEY, JSON.stringify(pages > 1 ? { ...others, [path]: pages } : others));
+  } catch {
+    // Without storage the next pages are asked for after the first, as before.
+  }
+}
+
 /**
  * V33 (D-33-9): every item of a paged list, for screens that need the whole list
  * (the task board, the timeline, pickers). It asks for the largest pages and
@@ -483,12 +511,17 @@ export async function fetchAllPages<T>(path: string, token: string | null | unde
   const separator = path.includes('?') ? '&' : '?';
   const read = (page: number) => apiClient<{ content: T[]; last: boolean; totalPages?: number }>(
     `${path}${separator}page=${page}&size=${MAX_PAGE_SIZE}`, { token });
+  // A list of several pages is as long as last time most of the time, so its pages are asked for together with the first.
+  const ahead = Array.from({ length: Math.max(0, pagesLastTime(path) - 1) }, (_, index) => read(index + 1));
+  // A failure counts only when that page turns out to be needed, and is then thrown below.
+  ahead.forEach((answer) => answer.catch(() => undefined));
   const first = await read(0);
   const items = [...first.content];
-  if (first.last || first.content.length === 0) return items;
   // V130 (FR-130-14): the first answer says how many pages there are, so the rest are asked for side by side.
   const known = Math.min(first.totalPages ?? 0, MAX_PAGES);
-  const rest = await Promise.all(Array.from({ length: Math.max(0, known - 1) }, (_, index) => read(index + 1)));
+  rememberPages(path, first.last || first.content.length === 0 ? 1 : known);
+  if (first.last || first.content.length === 0) return items;
+  const rest = await Promise.all(Array.from({ length: Math.max(0, known - 1) }, (_, index) => ahead[index] ?? read(index + 1)));
   let last = false;
   for (const result of rest) {
     items.push(...result.content);
