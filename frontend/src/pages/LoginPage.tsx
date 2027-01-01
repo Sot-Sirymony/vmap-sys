@@ -1,3 +1,4 @@
+import { afterTexts } from '../i18n/afterTexts';
 import { FormEvent, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import MuiAlert from '@mui/material/Alert';
@@ -85,9 +86,9 @@ export function LoginPage() {
     // then render. Deliberately not awaited and deliberately silent — it is an
     // optimisation, and a failed prefetch must not fail a valid login. React
     // will request the same module again on navigation and get the cached one.
-    void import('./DashboardPage').catch(() => undefined);
+    void afterTexts(() => import('./DashboardPage'), true).catch(() => undefined);
     // V100: the menu is a file of its own too.
-    void import('../components/layout/AppFrame').catch(() => undefined);
+    void afterTexts(() => import('../components/layout/AppFrame'), true).catch(() => undefined);
     try {
       const response = await login({ email, password, rememberMe: remember, deviceToken: readDeviceToken() });
 

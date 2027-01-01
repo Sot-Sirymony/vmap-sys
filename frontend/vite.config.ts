@@ -5,6 +5,7 @@ import { defineConfig } from 'vitest/config';
 import type { Plugin, Rolldown } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { khmerParts } from './khmerParts';
 
 const { version } = JSON.parse(
   readFileSync(path.resolve(__dirname, './package.json'), 'utf-8'),
@@ -81,7 +82,7 @@ function buildName(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), buildName()],
+  plugins: [react(), tailwindcss(), khmerParts(path.resolve(__dirname, 'src')), buildName()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

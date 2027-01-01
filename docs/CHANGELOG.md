@@ -49,6 +49,9 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
   - A page loads 20 to 40 script files instead of 150 to 230, and the menu and top bar arrive together with the app.
   - A long list on Today shows its first 10 rows with the page and the others right after.
   - The search window is made when somebody first searches.
+- **Khmer opens faster:** the Khmer texts are no longer one file that everything waits for. The sign-in page waits for 8 KB of
+  them, the first pages for about half, and the others follow once the page is open. Measured with a processor slowed 4 times,
+  150 ms delay and 2 Mbit/s, nothing stored yet: sign-in 2.1 seconds (before: 3.1), Today 4.1 (before: 4.6), Tasks 4.4 (before: 4.8).
 
 ---
 

@@ -1,4 +1,5 @@
 import { lazy, useState, type ComponentProps, type ComponentType } from 'react';
+import { afterTexts } from '../../i18n/afterTexts';
 
 /** V100 (FR-100-01): the file of a page or part could not be loaded, as opposed to an error while drawing it. */
 export class FileLoadError extends Error {
@@ -19,12 +20,15 @@ export function allowNewAttempt() {
  * React's lazy() remembers a failed load for as long as the app is open, so a
  * page that failed once would never open again. This one starts afresh after
  * its failure was shown (allowNewAttempt).
+ *
+ * In Khmer it waits for every text. `early` is only for the files named in
+ * khmerParts.ts, whose texts are there when the app starts.
  */
 // `any` as in React's own lazy(): the props are those of whichever component is loaded.
-export function lazyPart<C extends ComponentType<any>>(load: () => Promise<{ default: C }>) {
+export function lazyPart<C extends ComponentType<any>>(load: () => Promise<{ default: C }>, { early = false } = {}) {
   /** The part itself, once its file is there. */
   let loaded: C | null = null;
-  const fetchPart = () => load().then((file) => {
+  const fetchPart = () => afterTexts(load, early).then((file) => {
     loaded = file.default;
     return file;
   });
