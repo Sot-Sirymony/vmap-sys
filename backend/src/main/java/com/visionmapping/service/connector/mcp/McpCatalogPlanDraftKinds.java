@@ -81,7 +81,7 @@ public class McpCatalogPlanDraftKinds implements McpCatalogContributor {
 
     @Override
     public int order() {
-        return 25;
+        return 26;
     }
 
     @Override

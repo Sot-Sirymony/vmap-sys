@@ -2986,6 +2986,24 @@ If Claude is connected (see **Use VMS in Claude**), you can now also say:
 Claude asks before each change. If it uses a detail the app does not have, nothing is saved and Claude is told, so it
 cannot tell you about a change that did not happen. Cutting an item archives it; it can be brought back.
 
+## Claude and your Plan checklist (V148)
+
+If Claude is connected (see **Use VMS in Claude**), you can now also say:
+
+- **"What does my plan for D-001 still need?"** Claude goes through the rows of the **Plan checklist**, names the goals
+  without steps and the steps without a date, and says what to do next. When the core plan is ready, it names your first task.
+- **"I don't need anyone's help for this dream."** Claude marks **People** as nothing needed for now, with your reason.
+  "Undo that" takes it back. It works for **Resources needed** too.
+- **"Cover my gap in statistics."** Claude shows who in your lists fits, and sets a partner, a task to hand over, a
+  resource, a learning step, or your reason to accept the gap.
+- **"Change the date of that milestone", "bring back the milestone I archived."**
+- **"Are there early warnings?"** Claude reads those about your hours, top gaps and obstacles without a helper, and can hide
+  one. Warnings about money and your situation are shown only in the app.
+- **"Give me the plan as a PDF."** You get a link that works once.
+
+Claude never ticks a row. A row is done when your plan has what it asks for. In claude.ai, the prompt **Finish my plan
+checklist** leads you row by row and asks before each change.
+
 ## Build my plan with Claude (V149)
 
 If Claude is connected (see **Use VMS in Claude**), you can work on the **Build my plan** draft by conversation:

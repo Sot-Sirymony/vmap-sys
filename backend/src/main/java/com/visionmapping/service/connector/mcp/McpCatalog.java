@@ -121,6 +121,14 @@ public class McpCatalog {
         }
     }
 
+    /** V148 (BR-148-04): a permission one action needs on top of its tool's own. */
+    static void requireScope(String scope) {
+        if (!scopeAllowed(scope)) {
+            throw McpToolException.notAllowed(AssistantCallContext.current() != null ? AssistantNotices.needs(scope)
+                    : McpServer.NEEDS_ARCHIVE);
+        }
+    }
+
     public boolean hasScope(String scope) {
         return scopeAllowed(scope);
     }

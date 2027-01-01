@@ -1,14 +1,15 @@
 # Business Requirements Document
 
 > **Document note:** BRD **V149.0.0** for the Vision Mapping Management System (VMS). It adds to
-> [BRD_VMS_v147.md](BRD_VMS_v147.md). Everything there stays in force unless a requirement below changes it.
+> [BRD_VMS_v148.md](BRD_VMS_v148.md). Everything there stays in force unless a requirement below changes it.
 >
 > **Source:** the product owner's request: "write the next BRD version to improve the MCP so it works with the full
 > functionality, with the feature Build my plan in my current system, and can adjust the details of create, read,
 > update and delete".
 >
 > **Changes to earlier rules:** the connector can now reach the Build my plan draft. It still never calls the app's AI.
-> No rule of the app itself changes.
+> BRD 148 left editing the draft out of the connector (its section 4.3); this version brings it in, as the product
+> owner asked. No rule of the app itself changes.
 >
 > **Document ID:** BRD_VMS_v149 · **Status:** built (phases 1 to 4), UAT pending: [UAT_V149.md](../UAT_V149.md) ·
 > **Date:** 1 Jan 2027
@@ -17,7 +18,7 @@
 
 ## 1. Executive Summary
 
-After V147 Claude can read and change saved plan items and run a whole Streamline review. It still cannot work on a
+After V148 Claude can read and change saved plan items, finish the Plan checklist and run a whole Streamline review. It still cannot work on a
 plan **before it is saved**: Build my plan keeps a draft that only the app's page can open. A set of one-press actions
 (split a task, turn an obstacle into a step, ask a person for help) is also app only. V149 closes these gaps.
 
@@ -38,7 +39,7 @@ plan **before it is saved**: Build my plan keeps a draft that only the app's pag
 | Build my plan actions | Rule check, date proposal, weekly load, add to plan, undo the last add, hours a week |
 | Task, step, obstacle | Split a task, make a "find help" step, drop an expectation, reorder vision areas |
 | Getting help | Ask a person for help, record the answer, link a helper to a partner, take back "sent" |
-| Strengths & gaps | Cover a gap, top gaps, next action, move to inner blockers, practice habit, "about work" |
+| Inner blockers | Make a practice habit (gap actions and "about work" came with V148) |
 | Archive and reports | Restore a setback, criticism, character or relationship entry; report series and sections |
 
 ### 2.2 Build my plan by conversation
@@ -64,7 +65,7 @@ The draft is not the plan: nothing in it counts until it is added. Claude does t
 1. **Phase 1:** the Build my plan draft: create, read, update, delete, keep and discard.
 2. **Phase 2:** check, dates, load, add to plan, undo, hours a week, and a guided conversation.
 3. **Phase 3:** shaping the plan and getting help.
-4. **Phase 4:** strengths actions, restore and report gaps, documents and tests.
+4. **Phase 4:** habit, restore and report gaps, documents and tests.
 
 ### 4.2 Out of scope (kept out by earlier decisions)
 
@@ -122,12 +123,12 @@ to a task.
 | FR-149-18 | Helper: `link_partner`. Message: `undo_sent`. |
 | FR-149-19 | `reorder` with parent `vision_areas` puts the vision areas in order. |
 
-### 6.4 Phase 4: strengths, restore, reports
+### 6.4 Phase 4: habit, restore, reports
 
 | ID | Requirement |
 |---|---|
-| FR-149-20 | Self-assessment item: `cover`, `remove_cover`, `set_top_gap`, `set_next_action`, `move_to_inner_blocker`. |
-| FR-149-21 | Inner blocker: `make_habit`. Strengths profile: `set_about_work`. |
+| FR-149-20 | Withdrawn: the self-assessment gap actions were built by BRD 148 (FR-148-15 to FR-148-18). |
+| FR-149-21 | Inner blocker: `make_habit`. |
 | FR-149-22 | Setback, criticism, character and relationship entries can be restored with `restore_item`. |
 | FR-149-23 | Saved report: `set_sections` and `move_series`. Verse: `remove_translation`. |
 | FR-149-24 | The help page's list of what Claude cannot reach names money, comments and My situation, with the reason. |
@@ -168,7 +169,7 @@ to a task.
 | 1 | Draft create, read, update, delete | AC-149-01 to 03 |
 | 2 | Check, dates, add, undo, prompt | AC-149-04, 05 |
 | 3 | Shape the plan, get help | AC-149-06 |
-| 4 | Strengths, restore, reports, documents, baselines | AC-149-07, full test suite |
+| 4 | Habit, restore, reports, documents, baselines | AC-149-07, full test suite |
 
 ## 10. Risks
 

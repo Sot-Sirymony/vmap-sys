@@ -231,7 +231,7 @@ class ClaudeConnectorV73FlowTests {
         assertThat(init.at("/result/capabilities/prompts").isObject()).isTrue();
         assertThat(init.at("/result/serverInfo/version").asString()).isEqualTo("75.0.0");
         JsonNode prompts = rpc(token, "prompts/list", Map.of());
-        assertThat(prompts.at("/result/prompts").size()).isEqualTo(19);
+        assertThat(prompts.at("/result/prompts").size()).isEqualTo(20);
         JsonNode day = rpc(token, "prompts/get", Map.of("name", "plan_my_day"));
         assertThat(day.at("/result/messages/0/content/text").asString()).contains("set_today").contains("Ask me before");
         JsonNode twelve = rpc(token, "prompts/get", Map.of("name", "plan_12_months", "arguments", Map.of("dream", "D-001")));
