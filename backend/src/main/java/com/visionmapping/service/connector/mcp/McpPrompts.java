@@ -125,6 +125,17 @@ public class McpPrompts {
                             + "it. FOLLOW_UP: ask whether they answered. WRITE_ANSWER: save what they said with write_answer. CLOSE: ask me "
                             + "what the real cause was and set RESOLVED with update_obstacle, or ask for three other ways and set ACCEPTED. "
                             + "If finding help is work of its own, offer make_step or add_action." + ASK_FIRST),
+            new Prompt("finish_plan_checklist", "Finish my plan checklist",
+                    "See what one dream's plan still needs and finish it row by row, until the core plan is ready.",
+                    List.of(new Argument("dream", "The dream's code or title. Left out, the one that needs work first.", false)),
+                    "Help me finish my plan checklist in Vision Mapping, for this dream: {dream}. If none is named, call get_insight with view "
+                            + "plan_status and suggest the first one. Call get_record with kind plan_status and the dream's code. Tell me in a "
+                            + "few lines what is done and what is missing. Then take the row in next: ask me what belongs there, suggest "
+                            + "wording or dates, and when I agree save it with the tool named in how. Read the checklist again after each "
+                            + "row; never say a row is done before it says so. When the core plan is ready, offer to put first_task on today "
+                            + "with add_to_today. Then ask whether I want to make it stronger: strengths and gaps, inner blockers, resources "
+                            + "and people, where nothing needed is a good answer too. Show the view warnings, offer a milestone for a goal "
+                            + "I reached, and offer the plan as a PDF with export_file." + ASK_FIRST),
             new Prompt("partner_outreach", "Ask a partner for help",
                     "Draft a message to a partner, ready to send by email, and mark it sent afterwards.",
                     List.of(new Argument("partner", "The partner's code or name.", true),

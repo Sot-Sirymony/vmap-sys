@@ -71,9 +71,11 @@ public class McpServer {
             + "step or task against the app's rules; changes_since says what changed; calendar lists dated items. get_item and "
             + "get_record show an item in full. A field a tool does not know is refused and nothing is saved: use the names the "
             + "refusal lists. To make a goal or step lighter, run a Streamline review stage by stage (kinds streamline_candidate, "
-            + "streamline_review and streamline_ground; view next says what to do now). Obstacles have an id, not a code: list_records "
-            + "with kind obstacle finds them by parent and filter, next_step says what to do now, and run_action asks for help, writes "
-            + "down the answer or makes a step of one. To close one, set its status with update_obstacle. The method, "
+            + "streamline_review and streamline_ground; view next says what to do now). To finish a dream's plan, get_record kind "
+            + "plan_status with its code: next is the row to do now, and how names the tool that finishes each row. Obstacles have an "
+            + "id, not a code: list_records with kind obstacle finds them by parent and filter, next_step says what to do now, and "
+            + "run_action asks for help, writes down the answer or makes a step of one. To close one, set its status with "
+            + "update_obstacle. The method, "
             + "coaching and review questions and the growth content are resources (vms://...).";
 
     /** FR-74-26: tools that also answer structuredContent. */

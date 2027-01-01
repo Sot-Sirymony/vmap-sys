@@ -1,7 +1,8 @@
 # Business Requirements Document
 
 > **Document note:** BRD **V149.0.0** for the Vision Mapping Management System (VMS). It adds to
-> [BRD_VMS_v147.md](BRD_VMS_v147.md). Everything there stays in force unless a requirement below changes it.
+> [BRD_VMS_v147.md](BRD_VMS_v147.md) and [BRD_VMS_v148.md](BRD_VMS_v148.md), and was renumbered from V148 when the Plan
+> checklist took that number. Everything there stays in force unless a requirement below changes it.
 >
 > **Source:** the product owner's request of 1 Jan 2027: improve the MCP connector so it works with the full
 > functionality of the **Obstacle** feature, and can adjust the details of create, read, update and delete.
@@ -55,10 +56,10 @@ The app works out the next step of each open obstacle. Claude shows it and offer
 
 | ID | Objective | Measure | Target |
 |---|---|---|---|
-| BO-148-1 | Claude finds the obstacle that needs attention | States of the Obstacles page that Claude can list | all |
-| BO-148-2 | Claude can change what the app's form changes | Obstacle form fields, except those in 4.2 | all |
-| BO-148-3 | An obstacle is worked to its end in conversation | Obstacle actions of the app the connector offers | all, without the app's own AI |
-| BO-148-4 | Undo puts back what was there | Obstacle edits in section 6.2 | all, except as BR-149-04 says |
+| BO-149-1 | Claude finds the obstacle that needs attention | States of the Obstacles page that Claude can list | all |
+| BO-149-2 | Claude can change what the app's form changes | Obstacle form fields, except those in 4.2 | all |
+| BO-149-3 | An obstacle is worked to its end in conversation | Obstacle actions of the app the connector offers | all, without the app's own AI |
+| BO-149-4 | Undo puts back what was there | Obstacle edits in section 6.2 | all, except as BR-149-04 says |
 
 ## 4. Project Scope
 
