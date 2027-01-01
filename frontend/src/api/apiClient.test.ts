@@ -165,6 +165,64 @@ describe('apiClient GET caching', () => {
     expect(most).toBe(3);
   });
 
+  describe('a list of several pages, read again', () => {
+    const asked: number[] = [];
+    let pages = 3;
+    let broken: number | null = null;
+    beforeEach(() => {
+      localStorage.clear();
+      asked.length = 0;
+      pages = 3;
+      broken = null;
+      fetchMock.mockImplementation(async (url: string) => {
+        const page = Number(/page=(\d+)/.exec(String(url))?.[1]);
+        asked.push(page);
+        if (page === broken) return { ok: false, status: 400, text: () => Promise.resolve('{}') } as unknown as Response;
+        return jsonResponse({ content: page < pages ? [page] : [], last: page >= pages - 1, totalPages: pages });
+      });
+    });
+    const again = () => { clearApiCache(); asked.length = 0; return fetchAllPages<number>('/tasks', 'token-a'); };
+
+    it('asks for all pages at once, each of them once', async () => {
+      await again();
+      const answer = again();
+      await Promise.resolve();
+      expect([...asked].sort()).toEqual([0, 1, 2]);
+      await expect(answer).resolves.toEqual([0, 1, 2]);
+      expect(asked).toHaveLength(3);
+    });
+
+    it('is right when the list became longer or shorter meanwhile', async () => {
+      await again();
+      pages = 5;
+      await expect(again()).resolves.toEqual([0, 1, 2, 3, 4]);
+      expect(asked).toHaveLength(5);
+      pages = 1;
+      await expect(again()).resolves.toEqual([0]);
+      await expect(again()).resolves.toEqual([0]);
+      expect(asked).toEqual([0]);
+    });
+
+    it('a page that fails is a failure only when the list still has that page', async () => {
+      await again();
+      broken = 2;
+      await expect(again()).rejects.toThrow();
+      pages = 2;
+      await expect(again()).resolves.toEqual([0, 1]);
+    });
+
+    it('works without what it remembered, or with nonsense there', async () => {
+      localStorage.setItem('vms.listPages', '{"/tasks":"many"}');
+      await expect(again()).resolves.toEqual([0, 1, 2]);
+      localStorage.setItem('vms.listPages', 'not json');
+      await expect(again()).resolves.toEqual([0, 1, 2]);
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+      localStorage.removeItem('vms.listPages');
+      await expect(again()).resolves.toEqual([0, 1, 2]);
+      vi.restoreAllMocks();
+    });
+  });
+
   it('does not leave a failed GET cached', async () => {
     fetchMock.mockResolvedValueOnce({
       ok: false,
