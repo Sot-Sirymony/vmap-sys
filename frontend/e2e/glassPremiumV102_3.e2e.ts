@@ -24,7 +24,7 @@ const styleOf = (page: Page) => page.evaluate(() => document.documentElement.dat
 const saved = () => api<{ themePreset: string; interfaceStyle: string; solidSurfaces: boolean }>(seed.token, '/preferences/appearance');
 const usePremium = (extra: object = {}) => api(seed.token, '/preferences/appearance', 'PUT',
   { themePreset: 'LIQUID_GLASS_PREMIUM', interfaceStyle: 'LIQUID_GLASS_PREMIUM', themeMode: 'LIGHT', highContrast: false, solidSurfaces: false, ...extra });
-const backdrop = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundImage);
+const backdrop = (page: Page) => page.evaluate(() => getComputedStyle(document.body, '::before').backgroundImage);
 
 test('chooses it, keeps Solid on the account, and leaves it', async ({ page }) => {
   await signIn(page, seed.email);

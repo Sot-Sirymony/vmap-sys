@@ -37,6 +37,12 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
   scenery is drawn 8 times a second (24 with petals). The look is the same. Measured without a graphics card at
   1,440 × 900 with 240 tasks: Today and Tasks scroll at 55 to 60 frames a second (before: 20), and the graphics work of a
   page that stands still fell from 99% to 12% of a processor core.
+- **Faster on a slow computer (NFR-146-06):** measured with a processor slowed 4 times and 600 tasks at 1,440 × 900.
+  - Serenity scrolls Tasks and the Vision Map at 60 frames a second (before: 10 to 25) and Today at 53 to 59 (before: 28 to 35);
+    Liquid Glass — Premium scrolls Today at 56 to 60 (before: 32 to 38). No background is fixed to the window any more. In
+    Serenity the soft colours in a panel now move with it.
+  - In every style, **Create task** opens in 0.7 seconds (before: 1.5) and nine letters typed there take 1.6 seconds
+    (before: 5.5). Each row asked the browser for its time zone to know if it is late; now the page asks once a second at most.
 
 ---
 

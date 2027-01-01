@@ -49,11 +49,14 @@ export function frostOf(view: View): string | null {
   blurCells(cells, columns, rows, Math.max(1, Math.round((blur * 0.94) / cell)));
   const canvas = document.createElement('canvas');
   canvas.width = columns;
-  canvas.height = rows;
+  canvas.height = rows * 2;
   const context = canvas.getContext('2d');
   if (!context) return null;
-  const picture = context.createImageData(columns, rows);
+  const picture = context.createImageData(columns, rows * 2);
   picture.data.set(cells);
+  // Below it the same upside down, so it can repeat down a long page without a seam.
+  const line = columns * 4;
+  for (let row = 0; row < rows; row += 1) picture.data.set(cells.subarray(row * line, (row + 1) * line), (rows * 2 - 1 - row) * line);
   for (let i = 3; i < picture.data.length; i += 4) picture.data[i] = 255;
   context.putImageData(picture, 0, 0);
   return canvas.toDataURL();

@@ -46,6 +46,29 @@ describe("The person's own day (V111, FR-111-01)", () => {
     expect(personNow(now)).toBe(now);
   });
 
+  it('asks the browser for its zone once, not once per row, and again after a second', () => {
+    vi.useFakeTimers({ now: new Date('2027-01-05T18:30:00Z') });
+    setPersonZone(FAR);
+    localDateIso();
+    vi.advanceTimersByTime(1000);
+    const asked = vi.spyOn(Intl, 'DateTimeFormat');
+    const days = Array.from({ length: 600 }, () => localDateIso());
+    expect(new Set(days).size).toBe(1);
+    expect(asked).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1000);
+    localDateIso();
+    expect(asked).toHaveBeenCalledTimes(2);
+    asked.mockRestore();
+  });
+
+  it('moves to another zone at once', () => {
+    const moment = new Date('2027-01-05T18:30:00Z');
+    setPersonZone('Asia/Tokyo');
+    expect(localDateIso(personNow(moment))).toBe('2027-01-06');
+    setPersonZone('Pacific/Honolulu');
+    expect(localDateIso(personNow(moment))).toBe('2027-01-05');
+  });
+
   it('names zones by their city and compares them by their clock', () => {
     expect(zoneCity('Asia/Phnom_Penh')).toBe('Phnom Penh');
     expect(sameTime('Asia/Phnom_Penh', 'Asia/Bangkok')).toBe(true);
