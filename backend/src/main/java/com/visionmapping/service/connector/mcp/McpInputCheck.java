@@ -45,6 +45,34 @@ final class McpInputCheck {
         }
     }
 
+    /** One object against named fields with their schemas: unknown names, and lists or objects sent as something else. */
+    static void checkInputs(Map<String, ?> properties, JsonNode input, String where) {
+        checkFields(properties.keySet(), input, where);
+        checkShapes(properties, input, where);
+    }
+
+    /**
+     * A list or an object sent as text would otherwise be left out in silence, while the rest is saved.
+     * The other types are checked by the tool that reads them.
+     */
+    private static void checkShapes(Map<String, ?> properties, JsonNode input, String where) {
+        if (!input.isObject()) {
+            return;
+        }
+        input.properties().forEach(entry -> {
+            JsonNode value = entry.getValue();
+            if (value.isNull() || !(properties.get(entry.getKey()) instanceof Map<?, ?> about)) {
+                return;
+            }
+            boolean list = "array".equals(about.get("type")) && !value.isArray();
+            if (list || "object".equals(about.get("type")) && !value.isObject()) {
+                throw new McpToolException("Nothing was saved: " + entry.getKey() + " of " + where + " must be "
+                        + (list ? "a list, such as [\"a\", \"b\"]" : "an object with fields") + ", not text or a number. "
+                        + "If it was sent that way, the tool list is old: the user can disconnect Claude and connect it again.");
+            }
+        });
+    }
+
     @SuppressWarnings("unchecked")
     private static void check(Map<String, Object> schema, JsonNode input, String where, boolean deep) {
         if (!(schema.get("properties") instanceof Map<?, ?> found) || !input.isObject()) {
@@ -52,7 +80,7 @@ final class McpInputCheck {
             return;
         }
         Map<String, Object> properties = (Map<String, Object>) found;
-        checkFields(properties.keySet(), input, where);
+        checkInputs(properties, input, where);
         if (!deep) {
             return;
         }
