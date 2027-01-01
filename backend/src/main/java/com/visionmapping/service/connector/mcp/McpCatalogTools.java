@@ -301,7 +301,7 @@ public class McpCatalogTools implements McpToolProvider {
         }
         Long id = action.onRecord() ? catalog.recordId(kind, optionalText(args, "id")) : null;
         JsonNode inputs = args.path("inputs").isObject() ? args.get("inputs") : NullNode.getInstance();
-        McpInputCheck.checkFields(action.inputs().keySet(), inputs, "the action " + name);
+        McpInputCheck.checkInputs(action.inputs(), inputs, "the action " + name);
         for (String required : action.required()) {
             if (!inputs.hasNonNull(required)) {
                 throw new McpToolException("The action " + name + " needs " + required + " in inputs.");

@@ -347,7 +347,7 @@ public class McpBatchOps {
         List<ConnectorChange> made = new ArrayList<>();
         // V147 (FR-147-02): only this row is refused, and the others are saved.
         if (PLAN_ROW.equals(row.tool())) {
-            McpInputCheck.checkFields(McpTimelineTools.rowKeys().keySet(), row.input(), "a row");
+            McpInputCheck.checkInputs(McpTimelineTools.rowKeys(), row.input(), "a row");
         } else {
             McpInputCheck.check(tool(row), row.input());
         }
