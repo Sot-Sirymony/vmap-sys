@@ -7,7 +7,6 @@ import static com.visionmapping.service.connector.mcp.McpArgs.optionalDate;
 import static com.visionmapping.service.connector.mcp.McpArgs.optionalEnum;
 import static com.visionmapping.service.connector.mcp.McpArgs.optionalText;
 import static com.visionmapping.service.connector.mcp.McpArgs.prop;
-import static com.visionmapping.service.connector.mcp.McpCatalogHelp.NOT_UNDONE;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.across;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.actions;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.onKind;
@@ -79,7 +78,6 @@ public class McpCatalogTaskKinds implements McpCatalogContributor {
                 planKind(McpKind.STEP, "step", "PLANSTEP", Map.of(), blockAction("STEP")),
                 // V74 (FR-74-16): vision areas read here; their edits through add_vision_area and update_vision_area.
                 planKind(McpKind.AREA, "vision_area", "PLANAREA", Map.of(), null),
-                planKind(McpKind.OBSTACLE, "obstacle", "PLANOBST", Map.of("story", id -> stories.story("obstacle", id)), null),
                 // V147 (FR-147-04): helpers and reviews, read in full as the other plan kinds.
                 planKind(McpKind.HELPER, "helper", "PLANHELP", Map.of(), null),
                 planKind(McpKind.REVIEW, "review", "PLANREVIEW", Map.of(), null),

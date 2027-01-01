@@ -2985,3 +2985,22 @@ If Claude is connected (see **Use VMS in Claude**), you can now also say:
 
 Claude asks before each change. If it uses a detail the app does not have, nothing is saved and Claude is told, so it
 cannot tell you about a change that did not happen. Cutting an item archives it; it can be brought back.
+
+## Clear an obstacle with Claude (V148)
+
+If Claude is connected (see **Use VMS in Claude**), you can now take an obstacle from stuck to solved by talking:
+
+- **"What is in the way of D-002?"** Claude lists the obstacles on that dream and everything below it. You can also ask for
+  "obstacles nobody was asked about", "where I wait for an answer" or "obstacles that need a step".
+- **"What is still missing to solve it?"** Claude names it, for example the root cause, and can show what solved the same kind
+  of obstacle before.
+- **"Add this obstacle to T-004, with Dara and the handbook as helpers."** It is saved with its helpers in one go.
+- **"That belongs to step S-007."** The obstacle moves there, with its goal and dream.
+- **"Write to Dara for help."** Claude gives you the message to send. Once you have sent it, Dara is Asked. Then say what
+  Dara answered, and the obstacle follows.
+- **"Make a step of it"** or **"give me a task to call Dara"** puts the work in your plan.
+- **"It is solved."** If this was the last obstacle of a Blocked task, the task goes on, and Claude says so. **"Undo that"**
+  blocks it again.
+
+For a conflict with a person, Claude can save your four yes or no answers. What you wrote about the conflict itself stays in
+the app. Letting an expectation go cannot be undone. In claude.ai, the prompt **Clear an obstacle** leads you through it.

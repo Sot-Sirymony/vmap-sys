@@ -1,7 +1,9 @@
 package com.visionmapping.service.connector.mcp;
 
 import java.util.Map;
+import com.visionmapping.dto.response.TaskItemResponse;
 import com.visionmapping.dto.response.VisionStepResponse;
+import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.dto.request.GrowthRequests;
 import com.visionmapping.dto.request.CommunicationMessageRequest;
 import com.visionmapping.dto.request.DreamRequest;
@@ -127,6 +129,14 @@ public class McpRecords {
             }
         }
         return after;
+    }
+
+    /** V148 (FR-148-13): a task that solving an obstacle set free is Blocked again, unless the person went on with it. */
+    void blockAgain(Long taskId, String reason) {
+        TaskItemResponse task = tasks.getTask(taskId);
+        if (!task.archived() && task.status() == WorkStatus.IN_PROGRESS) {
+            tasks.blockTask(taskId, reason);
+        }
     }
 
     /** The backup path and planned week of a step, which the app saves apart from its other fields. */

@@ -113,6 +113,18 @@ public class McpPrompts {
                             + "remind or hand over. Suggest, but let me decide. Save my answers, several at once with apply_batch when I "
                             + "agree, and finish each stage with complete_stage. Cutting archives: tell me how to bring an item back. "
                             + "At the end show the view summary." + ASK_FIRST),
+            // V148 (FR-148-22).
+            new Prompt("clear_obstacle", "Clear an obstacle",
+                    "Take one obstacle from stuck to solved: who can help, ask them, write down the answer, close it.",
+                    List.of(new Argument("obstacle", "The obstacle's id or a few words of it. Left out, we choose one together.", false)),
+                    "Help me clear an obstacle in Vision Mapping: {obstacle}. If none is named, call get_insight with view priorities and "
+                            + "let me choose; otherwise find it with list_records, kind obstacle. Call get_record with kind obstacle and its "
+                            + "id, and tell me what blocks me, where, and its next_step. Look at the view related for what worked before. "
+                            + "Then do only what next_step says. FIND_HELP: call get_insight with view support_match and link_helper. ASK: "
+                            + "write the message with me and save it with run_action ask_for_help; use mark_sent only after I say I sent "
+                            + "it. FOLLOW_UP: ask whether they answered. WRITE_ANSWER: save what they said with write_answer. CLOSE: ask me "
+                            + "what the real cause was and set RESOLVED with update_obstacle, or ask for three other ways and set ACCEPTED. "
+                            + "If finding help is work of its own, offer make_step or add_action." + ASK_FIRST),
             new Prompt("partner_outreach", "Ask a partner for help",
                     "Draft a message to a partner, ready to send by email, and mark it sent afterwards.",
                     List.of(new Argument("partner", "The partner's code or name.", true),

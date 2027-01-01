@@ -33,7 +33,7 @@ public class McpDetails {
                     "overdueReschedules", "coversStepCode", ARCHIVE_REASON),
             McpKind.TASK, List.of(DESCRIPTION, LETTER_RANK, "estimatedHours", "actualHours", "plannedWeek", "startedAt", "completedAt",
                     "cycleTimeDays", "blockedCount", "repeatRuleId", ARCHIVE_REASON),
-            McpKind.OBSTACLE, List.of(DESCRIPTION, LETTER_RANK, "rootCause", "creativeAlternatives", "nextStep"),
+            McpKind.OBSTACLE, List.of(DESCRIPTION, LETTER_RANK, "rootCause", "creativeAlternatives", "placement", "createdAt", "updatedAt"),
             McpKind.HELPER, List.of("category", "details", "linkUrl", "partnerName", "lastAskedOn", "obstacles"),
             McpKind.PARTNER, List.of("role", "organization", "email", "phone", "strength", "offerType", "primaryMotivator",
                     "workStyleType", "brings", "iOffer", "stage", "lastContactOn", "notes"),

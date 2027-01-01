@@ -52,6 +52,19 @@ class McpRecordMergeTest {
             CommunicationMessageRequest.class, CommunicationMessageResponse.class,
             ReviewRequest.class, ReviewResponse.class);
 
+    /** V148 (FR-148-14): the day asked is the app's own; who helps, how far and the note are the person's. */
+    @Test
+    void helpersAreComparedByWhatThePersonSets() {
+        var mapper = new tools.jackson.databind.ObjectMapper();
+        var before = mapper.readTree("[{\"helperId\":1,\"helpStatus\":\"ASKED\",\"note\":null}]");
+        var stamped = mapper.readTree("[{\"helperId\":1,\"helpStatus\":\"ASKED\",\"note\":null,\"askedOn\":\"2026-07-01\"}]");
+        var helping = mapper.readTree("[{\"helperId\":1,\"helpStatus\":\"HELPING\",\"note\":null}]");
+        assertThat(McpRecordMerge.sameField("helpers", before, stamped)).isTrue();
+        assertThat(McpRecordMerge.sameField("helpers", before, helping)).isFalse();
+        assertThat(McpRecordMerge.sameField("helpers", before, mapper.nullNode())).isFalse();
+        assertThat(McpRecordMerge.sameField("title", before, stamped)).isFalse();
+    }
+
     @Test
     void everyRequestFieldIsInItsResponseOrFilledByTheMerge() {
         List<String> missing = new ArrayList<>();

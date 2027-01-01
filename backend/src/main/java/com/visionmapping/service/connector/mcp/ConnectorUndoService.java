@@ -3,6 +3,7 @@ package com.visionmapping.service.connector.mcp;
 import org.jspecify.annotations.Nullable;
 import com.visionmapping.dto.request.GrowthRequests;
 import com.visionmapping.dto.request.ArchiveRequests;
+import com.visionmapping.dto.response.ObstacleResponse;
 import com.visionmapping.entity.ConnectorChange;
 import com.visionmapping.entity.enums.ArchivedKind;
 import com.visionmapping.exception.BusinessRuleException;
@@ -191,11 +192,30 @@ public class ConnectorUndoService {
         Map<String, JsonNode> before = new LinkedHashMap<>();
         merge.read(change.getBeforeValues()).properties().forEach(entry -> before.put(entry.getKey(), entry.getValue()));
         JsonNode place = before.remove(McpPlanOps.PLACE);
+        JsonNode released = before.remove(McpPlanOps.RELEASED_TASK);
+        refuseIfPlaceWouldBeLost(kind, current, before);
         Object request = support.valid(merge.merge(current, Objects.requireNonNull(records.requestType(kind)), before));
         records.update(kind, id, request, before);
         if (place != null) {
             ops.putBackPlace(kind, id, place.isNull() ? null : place.asInt());
         }
+        if (released != null) {
+            records.blockAgain(released.path("id").asLong(0), released.path("reason").asString(""));
+        }
+    }
+
+    /** V148 (BR-148-04): an obstacle on a step or task cannot go back to having no place, as in the app. */
+    private static void refuseIfPlaceWouldBeLost(McpKind kind, Object current, Map<String, JsonNode> before) {
+        if (kind == McpKind.OBSTACLE && current instanceof ObstacleResponse obstacle && !obstacle.placementExempt()
+                && isNull(before, "relatedStepId") && (obstacle.relatedTaskId() == null || isNull(before, "relatedTaskId"))) {
+            throw new BusinessRuleException("Not undone: an obstacle that is on a step or task cannot go back to having no place. "
+                    + "Move it with update_obstacle instead.");
+        }
+    }
+
+    private static boolean isNull(Map<String, JsonNode> values, String field) {
+        JsonNode value = values.get(field);
+        return value != null && value.isNull();
     }
 
     private void revertProgress(ConnectorChange change, McpKind kind, Long id) {
@@ -296,7 +316,7 @@ public class ConnectorUndoService {
     private void requireStill(ConnectorChange change, Object current, JsonNode after) {
         List<String> changedSince = new ArrayList<>();
         after.properties().forEach(entry -> {
-            if (!McpRecordMerge.same(merge.value(current, entry.getKey()), entry.getValue())) {
+            if (!McpRecordMerge.sameField(entry.getKey(), merge.value(current, entry.getKey()), entry.getValue())) {
                 changedSince.add(McpSupport.snake(entry.getKey()));
             }
         });
