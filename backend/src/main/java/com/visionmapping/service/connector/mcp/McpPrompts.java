@@ -58,10 +58,13 @@ public class McpPrompts {
             new Prompt("weekly_review", "Weekly review",
                     "Look back on the week: goals that moved, overdue and blocked work, follow-ups, next week's top three.",
                     List.of(),
-                    "Help me do my weekly review in Vision Mapping. Call get_insight with view dashboard, then with view catch_up, and "
-                            + "list_records with kind due_review. Tell me which goals moved forward, which tasks are overdue "
-                            + "or blocked, and which partners need a follow-up. Ask me what to change and my top three "
-                            + "priorities for next week. Save the review with add_review when I agree." + ASK_FIRST),
+                    "Help me do my weekly review in Vision Mapping, in the five parts of the Reviews page. Call get_record with kind "
+                            + "weekly_review and today's date as id, and get_insight with views dashboard and catch_up. 1. What moved: show what was finished and ask what else moved. "
+                            + "2. What is stuck: go through stuck, late and waiting work, and offer a new date, done or a next step. "
+                            + "3. What I learned: ask me, and show what I planned last week. 4. Next week's top three: suggest from "
+                            + "what is late or due. 5. Go deeper, only if I want: next actions, checkup, inner blockers and, when "
+                            + "open, the verse and next week's focus. Save with run_action kind weekly_review action save, and set "
+                            + "finish only when I say I am done." + ASK_FIRST),
             new Prompt("monthly_review", "Monthly review",
                     "Look at each dream: still important, raise it, pause it, or add a new one; and what help is missing.",
                     List.of(),

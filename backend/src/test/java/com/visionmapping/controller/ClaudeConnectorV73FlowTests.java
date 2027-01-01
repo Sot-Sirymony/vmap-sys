@@ -449,7 +449,7 @@ class ClaudeConnectorV73FlowTests {
         // "Do my weekly review" (AC-73-03): the prompt reads the picture first and asks before saving.
         JsonNode weekly = rpc(token, "prompts/get", Map.of("name", "weekly_review"));
         assertThat(weekly.at("/result/messages/0/content/text").asString()).contains("dashboard").contains("catch_up")
-                .contains("add_review");
+                .contains("weekly_review");
     }
 
     // ------------------------------------------------------------------ strangers (AC-73-15, NFR-73-01)

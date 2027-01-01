@@ -164,7 +164,7 @@ public class McpRecordTools implements McpToolProvider {
                                 "follow_up_date", prop(TEXT, "Optional YYYY-MM-DD to follow up.")), List.of("message_id")),
                         this::markMessageSent),
                 write("add_review", "Add a review",
-                        "Saves a daily, weekly, monthly or quarterly review: summary, completed, delayed and blocked work, lessons and "
+                        "Saves a daily, weekly, monthly or quarterly review (for the week's guided review use run_action kind weekly_review instead): summary, completed, delayed and blocked work, lessons and "
                                 + "next actions. Ask the user before calling.",
                         schema(reviewFields(true), List.of("review_type")),
                         this::addReview),
@@ -279,7 +279,7 @@ public class McpRecordTools implements McpToolProvider {
     }
 
 
-    private static Map<String, Object> reviewFields(boolean adding) {
+    static Map<String, Object> reviewFields(boolean adding) {
         Map<String, Object> fields = new LinkedHashMap<>();
         if (!adding) {
             fields.put("review_id", prop(ID, "The review's id."));
@@ -542,7 +542,7 @@ public class McpRecordTools implements McpToolProvider {
         return support.editAnswer(McpKind.REVIEW, support.edit("update_review", McpKind.REVIEW, review, reviewChanges(args), null));
     }
 
-    private Map<String, Object> reviewChanges(JsonNode args) {
+    Map<String, Object> reviewChanges(JsonNode args) {
         Map<String, Object> changes = new LinkedHashMap<>();
         McpSupport.put(changes, args, "review_type", "reviewType", a -> optionalEnum(a, "review_type", ReviewType.class));
         LocalDate date = optionalDate(args, "review_date");

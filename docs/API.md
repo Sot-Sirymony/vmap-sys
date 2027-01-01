@@ -2787,3 +2787,16 @@ No new path, tool or permission. Changes inside the tools of `/mcp`:
 | `reorder` | also parent `vision_areas` | |
 
 The full `describe_kinds` answer now names a kind's actions only when it has one or two; otherwise it gives their number.
+
+## Claude connector: the weekly review (V153)
+
+No new path, tool or permission. One kind in the tools of `/mcp`:
+
+| Kind | Id | Read | Action |
+|---|---|---|---|
+| `weekly_review` | any date in the week | `list_records`, `get_record` | `save` |
+
+`save` inputs, all optional: `moved` (codes), `extra_moved`, `in_the_way`, `summary`, `lessons_learned`, `next_actions`,
+`top_items` (up to 3 step or task codes), `diligence`, `diligence_note`, `next_week_focus`, `top_verse_id`, `letter_rank`,
+`related`, `finish`. It writes through the same service as `/api/reviews`; `undo_change` takes a save back.
+Archive and restore use `archive_item` and `restore_item` with kind `review` and the `review_id`.
