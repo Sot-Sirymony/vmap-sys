@@ -5,6 +5,7 @@ import static com.visionmapping.service.connector.mcp.McpArgs.names;
 import static com.visionmapping.service.connector.mcp.McpArgs.optionalBoolean;
 import static com.visionmapping.service.connector.mcp.McpArgs.optionalDate;
 import static com.visionmapping.service.connector.mcp.McpArgs.optionalEnum;
+import static com.visionmapping.service.connector.mcp.McpArgs.optionalText;
 import static com.visionmapping.service.connector.mcp.McpArgs.prop;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.across;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.actions;
@@ -15,6 +16,7 @@ import com.visionmapping.dto.request.GoalSynergyLinkRequest;
 import com.visionmapping.dto.request.HabitRequest;
 import com.visionmapping.dto.request.IdealPartnerProfileRequest;
 import com.visionmapping.dto.request.InnerBlockerCheckinsRequest;
+import com.visionmapping.dto.request.InnerBlockerHabitRequest;
 import com.visionmapping.dto.request.InnerBlockerRequest;
 import com.visionmapping.dto.request.InnerBlockerStatusRequest;
 import com.visionmapping.dto.response.GoalResponse;
@@ -129,7 +131,12 @@ public class McpCatalogDreamKinds implements McpCatalogContributor {
                                 "stop_habit", prop("boolean", "Also stop its practice habit.")),
                         List.of("status"), "Set the status back with set_status.",
                         (id, in) -> innerBlockers.changeStatus(id, support.valid(new InnerBlockerStatusRequest(
-                                optionalEnum(in, "status", InnerBlockerStatus.class), Boolean.TRUE.equals(optionalBoolean(in, "stop_habit"))))))))
+                                optionalEnum(in, "status", InnerBlockerStatus.class), Boolean.TRUE.equals(optionalBoolean(in, "stop_habit")))))),
+                        // V149 (FR-149-21).
+                        onRecord("make_habit", "Makes a daily practice habit from it.",
+                                Map.of("name", prop("string", "The habit's name.")), List.of("name"), "Archive the habit to take it back.",
+                                (id, in) -> innerBlockers.makeHabit(id, support.valid(new InnerBlockerHabitRequest(optionalText(in, "name"))),
+                                        support.today()))))
                 .build();
     }
 

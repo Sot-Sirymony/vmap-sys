@@ -118,8 +118,8 @@ public class McpCatalogTools implements McpToolProvider {
         return answer;
     }
 
-    static final int BRIEF = 44;
-    static final int LISTED_ACTIONS = 5;
+    static final int BRIEF = 38;
+    static final int LISTED_ACTIONS = 2;
     private static final List<String> PLAN_KIND_NAMES = List.of("vision_area", "dream", "goal", "step", "task", "obstacle", "helper",
             "partner", "message", "review");
 
@@ -136,7 +136,7 @@ public class McpCatalogTools implements McpToolProvider {
         }
         row.put("can", can(kind));
         if (!kind.actions().isEmpty()) {
-            // V147: a kind with many actions gives their number here, so the whole list stays under 8 KB; the kind alone names them.
+            // V147: a kind with more than two actions gives their number here, so the whole list stays under 8 KB; the kind alone names them.
             row.put("actions", kind.actions().size() <= LISTED_ACTIONS ? List.copyOf(kind.actions().keySet())
                     : kind.actions().size());
         }

@@ -1,8 +1,9 @@
 # Business Requirements Document
 
 > **Document note:** BRD **V151.0.0** for the Vision Mapping Management System (VMS). It adds to
-> [BRD_VMS_v147.md](BRD_VMS_v147.md) and [BRD_VMS_v148.md](BRD_VMS_v148.md), and was renumbered from V148 when the Plan
-> checklist took that number. Everything there stays in force unless a requirement below changes it.
+> [BRD_VMS_v147.md](BRD_VMS_v147.md) to [BRD_VMS_v149.md](BRD_VMS_v149.md). It was renumbered from V148, because other
+> releases took the numbers before it. V149 shipped five of the six actions in 6.3 at the same time; their names and inputs are
+> kept, and this release gives them one implementation with the rules below. Everything there stays in force unless a requirement below changes it.
 >
 > **Source:** the product owner's request of 1 Jan 2027: improve the MCP connector so it works with the full
 > functionality of the **Obstacle** feature, and can adjust the details of create, read, update and delete.
@@ -118,9 +119,9 @@ Actions of the kind `obstacle`, run with `run_action` and the obstacle's id:
 | ID | Action | What it does |
 |---|---|---|
 | FR-151-16 | `ask_for_help` | Saves the message to a helper or to a person by name, linked to the obstacle. As a draft it also answers the text ready for email; with `mark_sent` the helper becomes Asked, with a follow-up date. |
-| FR-151-17 | `write_answer` | Writes down WILL_HELP, NOT_NOW (with a new date) or CANNOT_HELP on the message, the helper and the partner together. Answers what was there before. |
-| FR-151-18 | `undo_answer` | Takes an answer back, with the `before` that `write_answer` gave. |
-| FR-151-19 | `make_step` | Turns the obstacle into a "find help" step, if wanted with a partner to find. The obstacle moves to that step and is In Progress. |
+| FR-151-17 | `record_answer` | Writes down WILL_HELP, NOT_NOW (with a new date) or CANNOT_HELP on the message, the helper and the partner together. Answers what was there before. |
+| FR-151-18 | `undo_answer` | Takes an answer back, with the `undo` that `record_answer` gave. |
+| FR-151-19 | `find_help_step` | Turns the obstacle into a "find help" step, if wanted with a partner to find. The obstacle moves to that step and is In Progress. |
 | FR-151-20 | `add_action` | Adds a task or step that acts on one helper; the help status follows it. |
 | FR-151-21 | `release_expectation` | Marks the expectation behind a partner conflict as let go. It cannot be taken back. |
 

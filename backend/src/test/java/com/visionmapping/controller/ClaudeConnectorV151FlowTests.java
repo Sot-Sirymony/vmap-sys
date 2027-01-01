@@ -99,7 +99,7 @@ class ClaudeConnectorV151FlowTests {
         assertOk(tool(token, "archive_item", Map.of("kind", "obstacle", "id", onTask)));
         assertThat(ids(token, Map.of())).containsExactly(onStep);
         assertThat(ids(token, Map.of("include_archived", true))).contains(onTask);
-        assertError(run(token, onTask, "make_step", Map.of("title", "Find a library", "target_date", START.toString())), "restore_item");
+        assertError(run(token, onTask, "find_help_step", Map.of("title", "Find a library", "target_date", START.toString())), "restore_item");
         assertOk(tool(token, "restore_item", Map.of("kind", "obstacle", "id", onTask)));
 
         // An obstacle whose task was archived needs a place again.
@@ -294,15 +294,15 @@ class ClaudeConnectorV151FlowTests {
         assertThat(sent.at("/obstacle/helpers/0/help_status").asString()).isEqualTo("ASKED");
         assertThat(ids(token, Map.of("filter", "waiting"))).containsExactly(id);
 
-        assertError(run(token, id, "write_answer", Map.of("helper", dara, "answer", "NOT_NOW")), "date");
-        JsonNode answered = ran(token, id, "write_answer", Map.of("helper", dara, "answer", "WILL_HELP", "note", "On Friday"));
+        assertError(run(token, id, "record_answer", Map.of("helper", dara, "answer", "NOT_NOW")), "date");
+        JsonNode answered = ran(token, id, "record_answer", Map.of("helper", dara, "answer", "WILL_HELP", "note", "On Friday"));
         assertThat(answered.at("/obstacle/helpers/0/help_status").asString()).isEqualTo("HELPING");
         long message = sent.at("/message/id").asLong();
         assertThat(api(user, "/api/communication-messages/" + message).get("status").asString()).isEqualTo("REPLIED");
-        Object before = objectMapper.convertValue(answered.get("before"), Map.class);
-        String other = helper(token, "Sok", "PERSON");
-        assertError(run(token, id, "undo_answer", Map.of("helper", other, "before", before)), "another obstacle or helper");
-        ran(token, id, "undo_answer", Map.of("helper", dara, "before", before));
+        Object undo = objectMapper.convertValue(answered.get("undo"), Map.class);
+        long elsewhere = add(token, Map.of("step", plan.stepCode(), "title", "No room", "type", "OTHER"));
+        assertError(run(token, elsewhere, "undo_answer", Map.of("undo", undo)), "another obstacle");
+        ran(token, id, "undo_answer", Map.of("undo", undo));
         assertThat(api(user, "/api/communication-messages/" + message).get("status").asString()).isEqualTo("SENT");
         assertThat(api(user, "/api/obstacles/" + id).at("/helpers/0/helpStatus").asString()).isEqualTo("ASKED");
         // NFR-151-04.
@@ -317,7 +317,7 @@ class ClaudeConnectorV151FlowTests {
         for (String action : List.of("ask_for_help", "release_expectation")) {
             assertError(run(theirs, id, action, "ask_for_help".equals(action) ? Map.of("person_name", "X", "message_body", "Y") : Map.of()), "");
         }
-        assertError(run(theirs, id, "undo_answer", Map.of("helper", helper(theirs, "Me", "PERSON"), "before", before)), "");
+        assertError(run(theirs, id, "undo_answer", Map.of("undo", undo)), "");
     }
 
     /** AC-151-10. */
@@ -334,7 +334,7 @@ class ClaudeConnectorV151FlowTests {
         assertThat(task.at("/obstacle/helpers/0/help_status").asString()).isEqualTo("ASKED");
         assertError(run(token, id, "add_action", Map.of("helper", dara, "kind", "TASK", "title", "Again")), "date");
 
-        JsonNode made = ran(token, id, "make_step", Map.of("title", "Find a mentor", "target_date", START.toString(), "find_partner", true));
+        JsonNode made = ran(token, id, "find_help_step", Map.of("title", "Find a mentor", "target_date", START.toString(), "create_partner", true));
         assertThat(made.at("/step/title").asString()).isEqualTo("Find a mentor");
         assertThat(made.at("/partner/support_type").asString()).isEqualTo("MENTOR");
         assertThat(made.at("/obstacle/step/code").asString()).isEqualTo(made.at("/step/code").asString());

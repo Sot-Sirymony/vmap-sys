@@ -63,6 +63,7 @@ public class McpCatalogTaskKinds implements McpCatalogContributor {
     private final MessageSendService messageSend;
     private final McpSupport support;
     private final McpDetails details;
+    private final McpPlanShapeActions shape;
 
     @Override
     public int order() {
@@ -74,23 +75,23 @@ public class McpCatalogTaskKinds implements McpCatalogContributor {
         return List.of(checklistKind(), repeatRuleKind(), contactLogKind(), blockedKind(),
                 planKind(McpKind.TASK, "task", "PLANTASK", Map.of(
                         "activity", history::activity,
-                        "history", history::history), blockAction("TASK")),
-                planKind(McpKind.STEP, "step", "PLANSTEP", Map.of(), blockAction("STEP")),
+                        "history", history::history), with(blockAction("TASK"), shape.task())),
+                planKind(McpKind.STEP, "step", "PLANSTEP", Map.of(), with(blockAction("STEP"), shape.step())),
                 // V74 (FR-74-16): vision areas read here; their edits through add_vision_area and update_vision_area.
-                planKind(McpKind.AREA, "vision_area", "PLANAREA", Map.of(), null),
+                planKind(McpKind.AREA, "vision_area", "PLANAREA", Map.of(), List.of()),
                 // V147 (FR-147-04): helpers and reviews, read in full as the other plan kinds.
-                planKind(McpKind.HELPER, "helper", "PLANHELP", Map.of(), null),
-                planKind(McpKind.REVIEW, "review", "PLANREVIEW", Map.of(), null),
-                planKind(McpKind.PARTNER, "partner", "PLANPART", Map.of("stage_history", stageHistory::history), null),
+                planKind(McpKind.HELPER, "helper", "PLANHELP", Map.of(), shape.helper()),
+                planKind(McpKind.REVIEW, "review", "PLANREVIEW", Map.of(), List.of()),
+                planKind(McpKind.PARTNER, "partner", "PLANPART", Map.of("stage_history", stageHistory::history), List.of()),
                 planKind(McpKind.MESSAGE, "message", "PLANMSG", Map.of("story", id -> stories.story("message", id),
                                 // V74 (FR-74-20): the message ready for the user's email app.
                                 "email_ready", id -> support.emailReady((com.visionmapping.dto.response.CommunicationMessageResponse)
                                         support.records().get(McpKind.MESSAGE, id))),
-                        onRecord("follow_up_draft", "Drafts a follow-up message to the same partner (V48).",
+                        with(onRecord("follow_up_draft", "Drafts a follow-up message to the same partner (V48).",
                                 Map.of("subject", prop("string", "Optional subject."), "message_body", prop("string", "Optional body.")),
                                 List.of(), "Archive the new draft to take it back.",
                                 (id, in) -> messageSend.followUpDraft(id, support.valid(new FollowUpDraftRequest(
-                                        optionalText(in, "subject"), optionalText(in, "message_body")))))));
+                                        optionalText(in, "subject"), optionalText(in, "message_body"))))), List.of(shape.unsend()))));
     }
 
     private McpCatalogKind checklistKind() {
@@ -186,13 +187,18 @@ public class McpCatalogTaskKinds implements McpCatalogContributor {
                         java.util.Objects.requireNonNullElse(optionalEnum(in, "severity", Severity.class), Severity.MEDIUM)))));
     }
 
+    private static List<McpCatalogKind.Action> with(McpCatalogKind.Action first, List<McpCatalogKind.Action> others) {
+        List<McpCatalogKind.Action> all = new java.util.ArrayList<>();
+        all.add(first);
+        all.addAll(others);
+        return all;
+    }
+
     /** A plan kind: read and its views and actions here; its edits through its own tools (D-73-02). */
     private McpCatalogKind planKind(McpKind plan, String name, String store, Map<String, Function<Long, Object>> views,
-                                    McpCatalogKind.Action action) {
+                                    List<McpCatalogKind.Action> offered) {
         Map<String, McpCatalogKind.Action> actions = new LinkedHashMap<>();
-        if (action != null) {
-            actions.put(action.name(), action);
-        }
+        offered.forEach(action -> actions.put(action.name(), action));
         return McpCatalogKind.builder()
                 .name(name).store(store).label(plan.label())
                 .description("Every detail of a " + plan.label() + " in the plan, its views and actions. Change it with its own tools.")

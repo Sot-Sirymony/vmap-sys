@@ -2768,6 +2768,26 @@ No new path, tool or permission. Changes inside the tools of `/mcp`:
 `move_to_inner_blocker` archive a record, so they need `plan.archive`. Actions are not undone by `undo_change`.
 The view `warnings` has `HOURS`, `TOP_GAP` and `NO_HELPER` only; money, costs and My situation never leave through the connector.
 
+## Claude connector: Build my plan (V149)
+
+No new path, tool or permission. Changes inside the tools of `/mcp`:
+
+| Kind or tool | Actions | Views |
+|---|---|---|
+| `plan_draft` (id = the dream's code) | `add_goal`, `add_step`, `add_task`, `add_risk`, `add_helper`, `update_item`, `remove_item`, `set_stage`, `keep`, `discard`, `fill_dates`, `add_to_plan`, `undo_last_add` | `check`, `load`, `last_add`, `dates`, `dates_fix`, `dates_spread`, `dates_more_time` |
+| `plan_capacity` | get and update | |
+| `task` | also `split` | |
+| `step` | also `find_help_step` | |
+| `obstacle` | also `find_help_step`, `release_expectation`, `ask_for_help`, `record_answer`, `undo_answer` | |
+| `helper` | also `link_partner` | |
+| `message` | also `undo_sent` | |
+| `inner_blocker` | also `make_habit` | |
+| `saved_report`, `verse` | also `set_sections`, `move_series`, `remove_translation` | |
+| `setback`, `character`, `relationship` | `restore_item` works; `include_archived` is honoured | |
+| `reorder` | also parent `vision_areas` | |
+
+The full `describe_kinds` answer now names a kind's actions only when it has one or two; otherwise it gives their number.
+
 ## Claude connector: obstacles from start to finish (V151)
 
 No new path, tool or permission. Changes inside the tools of `/mcp`:
@@ -2786,8 +2806,10 @@ Conflict answers: `no_character_attacks`, `stayed_on_incident`, `no_threats_or_s
 | `run_action`, kind `obstacle` | Inputs |
 |---|---|
 | `ask_for_help` | `helper` or `person_name`, `message_body`, `subject`, `mark_sent`, `follow_up_date` |
-| `write_answer` | `helper`, `answer` (`WILL_HELP`, `NOT_NOW`, `CANNOT_HELP`), `note`, `follow_up_date`; answers `before` |
-| `undo_answer` | `helper`, `before` |
-| `make_step` | `title`, `target_date`, `find_partner` |
+| `record_answer` | `helper`, `answer` (`WILL_HELP`, `NOT_NOW`, `CANNOT_HELP`), `note`, `follow_up_date`; answers `undo` |
+| `undo_answer` | `undo` |
+| `find_help_step` | `title`, `target_date`, `goal`, `create_partner` |
 | `add_action` | `helper`, `kind` (`TASK`, `STEP`), `title`, `date` |
 | `release_expectation` | None; cannot be taken back |
+
+The actions of V149 keep their names and inputs; they now answer the obstacle in full and refuse an archived one. `add_action` is new.

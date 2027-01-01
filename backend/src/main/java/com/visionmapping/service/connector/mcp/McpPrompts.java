@@ -101,6 +101,17 @@ public class McpPrompts {
                             + "it needs and what must come first, then suggest 3 to 10 steps in order. For a step, ask whether it can "
                             + "be done in one action; if not, suggest tasks with an owner, due date and priority. Show them all with "
                             + "preview_plan_changes and apply them with apply_plan_changes only after I agree." + ASK_FIRST),
+            new Prompt("build_my_plan", "Build my plan",
+                    "Build one dream's plan as a draft, item by item, check it and add it when you agree.",
+                    List.of(new Argument("dream", "The dream's code or title, or a new dream in a few words.", true)),
+                    "Help me build my plan for {dream} in Vision Mapping. Find the dream with list_dreams; if it is new, make it "
+                            + "clear and save it with add_dream when I agree. Call get_record with kind plan_draft and the dream's "
+                            + "code, and continue a draft that is there. Suggest goals, then steps for each goal, then tasks for each "
+                            + "complex step, then what could stop me and who could help; I decide. Write each part into the draft with "
+                            + "run_action on kind plan_draft (add_goal, add_step, add_task, add_risk, add_helper, update_item, "
+                            + "remove_item). Use the view dates to propose dates and the view load to check my hours a week. Call the "
+                            + "view check, fix every MUST problem and ask me about each SHOULD one. Show me what Add will create, then "
+                            + "run add_to_plan only after I agree, and tell me undo_last_add takes it back." + ASK_FIRST),
             new Prompt("streamline_review", "Streamline a goal or step",
                     "Make a goal or step lighter: question it, cut, simplify, speed up and automate, one stage at a time.",
                     List.of(new Argument("item", "A goal (G-) or step (S-) code. Left out, we choose one together.", false)),
@@ -122,9 +133,9 @@ public class McpPrompts {
                             + "id, and tell me what blocks me, where, and its next_step. Look at the view related for what worked before. "
                             + "Then do only what next_step says. FIND_HELP: call get_insight with view support_match and link_helper. ASK: "
                             + "write the message with me and save it with run_action ask_for_help; use mark_sent only after I say I sent "
-                            + "it. FOLLOW_UP: ask whether they answered. WRITE_ANSWER: save what they said with write_answer. CLOSE: ask me "
+                            + "it. FOLLOW_UP: ask whether they answered. WRITE_ANSWER: save what they said with record_answer. CLOSE: ask me "
                             + "what the real cause was and set RESOLVED with update_obstacle, or ask for three other ways and set ACCEPTED. "
-                            + "If finding help is work of its own, offer make_step or add_action." + ASK_FIRST),
+                            + "If finding help is work of its own, offer find_help_step or add_action." + ASK_FIRST),
             new Prompt("finish_plan_checklist", "Finish my plan checklist",
                     "See what one dream's plan still needs and finish it row by row, until the core plan is ready.",
                     List.of(new Argument("dream", "The dream's code or title. Left out, the one that needs work first.", false)),

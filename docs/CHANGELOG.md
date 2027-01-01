@@ -29,9 +29,27 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
   task (FR-151-08 to FR-151-12). Before, Claude could not solve a PARTNER obstacle or correct its place.
 - **Exact undo:** undoing a solved obstacle blocks its task again with the old reason, and a helper set to Asked can be
   undone (FR-151-13, FR-151-14).
-- **Six actions:** ask for help, write down the answer, take the answer back, make a step of it, add a task or step for a
-  helper, and let an expectation go (FR-151-16 to FR-151-21).
+- **Work on it:** the actions of V149 (ask for help, write down or take back the answer, make a step of it, let an
+  expectation go) now answer the whole obstacle with its next step and refuse an archived one. New: add a task or step
+  for a helper (FR-151-16 to FR-151-21).
 - A new prompt, **Clear an obstacle** (FR-151-22).
+- Still 59 tools. No database change and no change to the REST API.
+
+---
+
+## 149.0.0 — Build my plan by conversation
+
+[BRD 149](BRD%20Sprint%202/BRD_VMS_v149.md). Checklist: [UAT_V149.md](UAT_V149.md).
+
+- **The Build my plan draft** can be read, added to, changed and reduced through the connector, item by item. Draft
+  values Claude does not see, such as estimated costs, are kept (FR-149-01 to FR-149-07).
+- **Check, date, add, undo:** the app's rules, date proposals, weekly load, **Add to my plan**, undo of the last add,
+  hours a week, and a new prompt **Build my plan** (FR-149-08 to FR-149-14).
+- **One-press actions:** split a task, make a "find help" step, drop an expectation, ask for help and record the answer,
+  link a helper to a partner, take back "sent", reorder vision areas (FR-149-15 to FR-149-19).
+- **Habit, restore, reports:** practice habit from an inner blocker, restore of setback, character and relationship
+  entries (their lists now show archived entries when asked), report sections and series (FR-149-21 to FR-149-24).
+- Money, comments and My situation stay out of the connector. The app's AI is never called.
 - Still 59 tools. No database change and no change to the REST API.
 
 ---

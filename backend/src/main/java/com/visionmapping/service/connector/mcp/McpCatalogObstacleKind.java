@@ -57,7 +57,7 @@ public class McpCatalogObstacleKind implements McpCatalogContributor {
     private static final String OWNER = "owner";
     private static final String PRIORITY = "priority";
     private static final String OBSTACLE = "obstacle";
-    private static final String BEFORE = "before";
+    private static final String UNDO = "undo";
 
     private final McpObstacles view;
     private final McpSupport support;
@@ -134,30 +134,29 @@ public class McpCatalogObstacleKind implements McpCatalogContributor {
         inputs.put("answer", enumProp("What they said.", names(RequestAnswer.values())));
         inputs.put("note", prop(TEXT, "Optional: their words."));
         inputs.put("follow_up_date", prop(TEXT, "For NOT_NOW: when to ask again, YYYY-MM-DD, within a year."));
-        return onRecord("write_answer", "Writes down what a person answered, on the message, the helper and the partner together. It "
+        return onRecord("record_answer", "Writes down what a person answered, on the message, the helper and the partner together. It "
                         + "does not close the obstacle.", inputs, List.of(HELPER, "answer"),
-                "Run undo_answer with the same helper and the before of this answer.", (id, in) -> {
+                "Run undo_answer with the undo of this answer.", (id, in) -> {
                     live(id);
                     AnswerResponse written = answers.answerHelper(id, helperId(in), support.valid(new AnswerRequest(
                             optionalEnum(in, "answer", RequestAnswer.class), optionalText(in, "note"),
                             optionalDate(in, "follow_up_date"))));
                     Map<String, Object> answer = changed(id);
                     answer.put("changes", support.merge().tree(written.changes()));
-                    answer.put(BEFORE, support.merge().tree(written.undo()));
+                    answer.put(UNDO, support.merge().tree(written.undo()));
                     return answer;
                 });
     }
 
     private McpCatalogKind.Action undoAnswer() {
         return onRecord("undo_answer", "Takes back an answer that was just written down. What changed since stays.", Map.of(
-                        HELPER, prop(TEXT, "The same helper."),
-                        BEFORE, prop("object", "before from write_answer, unchanged.")),
-                List.of(HELPER, BEFORE), "Run write_answer again.", (id, in) -> {
+                        UNDO, prop("object", "undo from record_answer, unchanged.")),
+                List.of(UNDO), "Run record_answer again.", (id, in) -> {
                     Map<String, JsonNode> fields = new LinkedHashMap<>();
-                    in.path(BEFORE).properties().forEach(entry -> fields.put(entry.getKey(), entry.getValue()));
+                    in.path(UNDO).properties().forEach(entry -> fields.put(entry.getKey(), entry.getValue()));
                     AnswerUndo undo = support.valid(support.merge().merge(Map.of(), AnswerUndo.class, fields));
-                    if (!id.equals(undo.obstacleId()) || !helperId(in).equals(undo.helperId())) {
-                        throw new McpToolException("before belongs to another obstacle or helper.");
+                    if (!id.equals(undo.obstacleId())) {
+                        throw new McpToolException("That answer belongs to another obstacle.");
                     }
                     answers.undo(undo);
                     return changed(id);
@@ -175,10 +174,10 @@ public class McpCatalogObstacleKind implements McpCatalogContributor {
         inputs.put(PRIORITY, enumProp("Default MEDIUM.", names(Priority.values())));
         inputs.put("goal", prop(TEXT, "Goal code or id; only needed when the obstacle is on no live step."));
         inputs.put("gap_kind", enumProp("What is missing. Default the obstacle's type.", names(ObstacleType.values())));
-        inputs.put("find_partner", prop("boolean", "true also adds a partner To Contact."));
-        inputs.put("partner_name", prop(TEXT, "With find_partner: the name, when known."));
-        inputs.put("partner_support_type", enumProp("With find_partner: default what fits the gap.", names(PartnerSupportType.values())));
-        return onRecord("make_step", "Turns the obstacle into a step that finds the help, just before the step it blocks. The obstacle "
+        inputs.put("create_partner", prop("boolean", "true also adds a partner To Contact."));
+        inputs.put("partner_name", prop(TEXT, "With create_partner: the name, when known."));
+        inputs.put("partner_support_type", enumProp("With create_partner: default what fits the gap.", names(PartnerSupportType.values())));
+        return onRecord("find_help_step", "Turns the obstacle into a step that finds the help, just before the step it blocks. The obstacle "
                         + "moves to the new step and is In Progress.", inputs, List.of(TITLE, "target_date"),
                 "Move the obstacle back with update_obstacle, then archive the new step (and partner).", (id, in) -> {
                     live(id);
@@ -187,7 +186,7 @@ public class McpCatalogObstacleKind implements McpCatalogContributor {
                     GapStepResponse made = gapSteps.createFromObstacle(id, support.valid(new GapStepRequest(
                             goal == null ? null : support.resolveGoal(goal).id(), text(in, TITLE), optionalText(in, "description"), owner(in),
                             McpSupport.priority(in), optionalDate(in, "target_date"), gap == null ? null : gap.name(),
-                            Boolean.TRUE.equals(optionalBoolean(in, "find_partner")), optionalText(in, "partner_name"),
+                            Boolean.TRUE.equals(optionalBoolean(in, "create_partner")), optionalText(in, "partner_name"),
                             optionalEnum(in, "partner_support_type", PartnerSupportType.class))));
                     Map<String, Object> answer = changed(id);
                     answer.put("step", support.stepSummary(made.step()));

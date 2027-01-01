@@ -128,10 +128,10 @@ public class McpCatalogReflectionKinds implements McpCatalogContributor {
         return reflection("setback", "SETBACK", "setback",
                 "A setback on a goal: what happened, the result, causes, the lesson and the next try.")
                 .requestType(GrowthRequests.SetbackRequest.class)
-                .list(query -> growthLog.setbacks(ArchiveFilter.ACTIVE_ONLY))
+                .list(query -> growthLog.setbacks(ArchiveFilter.of(query.includeArchived())))
                 .add((parent, request) -> growthLog.createSetback((GrowthRequests.SetbackRequest) request))
                 .update((id, request) -> growthLog.updateSetback(id, (GrowthRequests.SetbackRequest) request))
-                .archive(growthLog::archiveSetback)
+                .archive(growthLog::archiveSetback).restore(growthLog::restoreSetback)
                 .build();
     }
 
@@ -139,10 +139,10 @@ public class McpCatalogReflectionKinds implements McpCatalogContributor {
         return reflection("character_entry", "CHARACTER", "character entry",
                 "A time the user practised a quality of character: the situation, what they did and the result.")
                 .requestType(GrowthRequests.CharacterRequest.class)
-                .list(query -> growthLog.character(ArchiveFilter.ACTIVE_ONLY))
+                .list(query -> growthLog.character(ArchiveFilter.of(query.includeArchived())))
                 .add((parent, request) -> growthLog.createCharacter((GrowthRequests.CharacterRequest) request))
                 .update((id, request) -> growthLog.updateCharacter(id, (GrowthRequests.CharacterRequest) request))
-                .archive(growthLog::archiveCharacter)
+                .archive(growthLog::archiveCharacter).restore(growthLog::restoreCharacter)
                 .build();
     }
 
@@ -150,10 +150,10 @@ public class McpCatalogReflectionKinds implements McpCatalogContributor {
         return reflection("relationship_entry", "RELATION", "relationship entry",
                 "A moment with someone: what happened, whether the user listened first and answered gently, and the outcome.")
                 .requestType(GrowthRequests.RelationshipRequest.class)
-                .list(query -> growthLog.relationships(ArchiveFilter.ACTIVE_ONLY))
+                .list(query -> growthLog.relationships(ArchiveFilter.of(query.includeArchived())))
                 .add((parent, request) -> growthLog.createRelationship((GrowthRequests.RelationshipRequest) request))
                 .update((id, request) -> growthLog.updateRelationship(id, (GrowthRequests.RelationshipRequest) request))
-                .archive(growthLog::archiveRelationship)
+                .archive(growthLog::archiveRelationship).restore(growthLog::restoreRelationship)
                 .build();
     }
 }
