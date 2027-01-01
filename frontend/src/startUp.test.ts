@@ -4,9 +4,15 @@ import { currentLanguage, khmerCouldNotLoad, setCurrentLanguage } from './i18n/t
 import { startApp } from './start';
 import { startUp } from './startUp';
 import { browser } from './utils/release';
+import { SESSION_KEY } from './utils/sessionKey';
 
 vi.mock('./start', () => ({ startApp: vi.fn() }));
 vi.mock('./i18n/khmerTexts', async (original) => ({ ...await original<typeof import('./i18n/khmerTexts')>(), loadKhmerTexts: vi.fn(async () => undefined) }));
+const frameAsked = vi.hoisted(() => vi.fn());
+vi.mock('./components/layout/AppFrame', () => {
+  frameAsked();
+  return { AppFrame: () => null };
+});
 
 /** V100 (FR-100-05, FR-100-12 to FR-100-14): the order in which the first file loads the rest. */
 describe('startUp', () => {
@@ -27,6 +33,18 @@ describe('startUp', () => {
     await startUp(root);
     expect(loadKhmerTexts).not.toHaveBeenCalled();
     expect(startApp).toHaveBeenCalledWith(root);
+  });
+
+  it('asks for the menu and top bar together with the app, but only where somebody was signed in', async () => {
+    await startUp(root);
+    await vi.dynamicImportSettled();
+    expect(frameAsked).not.toHaveBeenCalled();
+    sessionStorage.setItem(SESSION_KEY, '{}');
+    await startUp(root);
+    await vi.dynamicImportSettled();
+    expect(frameAsked).toHaveBeenCalledTimes(1);
+    expect(startApp).toHaveBeenCalledTimes(2);
+    sessionStorage.removeItem(SESSION_KEY);
   });
 
   it('in Khmer the app waits for its texts', async () => {

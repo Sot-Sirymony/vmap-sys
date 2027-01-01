@@ -1,6 +1,7 @@
 import { loadKhmerTexts } from './i18n/khmerTexts';
 import { currentLanguage, openInEnglish } from './i18n/translate';
 import { showStartProblem } from './startProblem';
+import { wasSignedIn } from './utils/sessionKey';
 
 /**
  * V100 (FR-100-12 to FR-100-14): what the first file does. Column names,
@@ -14,7 +15,11 @@ export async function startUp(root: HTMLElement) {
     if (currentLanguage() === 'km') {
       await loadKhmerTexts().catch(openInEnglish);
     }
-    const { startApp } = await import('./start');
+    const app = import('./start');
+    // Every page of a signed-in person needs the menu and top bar. Asked for here, their file arrives together with the
+    // app instead of after it. When it fails, the app asks again and says so.
+    if (wasSignedIn()) import('./components/layout/AppFrame').catch(() => undefined);
+    const { startApp } = await app;
     startApp(root);
   } catch {
     showStartProblem(root);
