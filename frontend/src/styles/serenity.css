@@ -585,7 +585,8 @@
 /* ------------------------------------------------------------------------- */
 :root[data-style="serenity"][data-glass][data-frost] .page-shell .page-section:not(.page-section *, :has(> .today-hero))::before,
 :root[data-style="serenity"][data-glass][data-frost] .page-shell:not(:has(.page-section))::before {
-  background: linear-gradient(var(--style-floating-bg-canvas), var(--style-floating-bg-canvas)), var(--sr-frost) 0 -90px / 100% 200vh repeat-y;
+  /* The panel's colour is already in this one: two layers over a whole page take twice as long to draw. */
+  background: var(--sr-frost-page) 0 -90px / 100% 200vh repeat-y;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }

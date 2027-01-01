@@ -11,7 +11,7 @@ import { serenityPalettes } from '../../design/tokens';
 import { DEFAULT_SERENITY } from '../../types/serenity';
 import { clearGlass, showGlass } from '../../utils/serenityGlass';
 import { glassFor, neededOpacity, over, toRgb, UNKNOWN, type Extremes, type Region } from '../../utils/serenitySurfaces';
-import { frostOf } from './frost';
+import { frostOf, frostPicture } from './frost';
 import { lookBehind, type View } from './lookBehind';
 import { SceneMotion } from './SceneMotion';
 import { svgUrl } from './svgUrl';
@@ -116,14 +116,17 @@ export function SerenityBackdrop() {
   }, [behindImage, width, height, blur, brightness, saturation, own, scene, page, backgroundWash, backgroundContrast]);
   const stillBehind = useMemo(() => (view && lookBehind(view)) || NOTHING_KNOWN, [view]);
 
-  useEffect(() => {
+  const { glass, wash } = useMemo(() => {
     const passing = toRgb(brushFor(scene, light).recipe.cloud);
     const withClouds = ({ dark, light: bright }: Extremes): Extremes => ({ dark, light: moves ? over(passing, bright, light === 'NIGHT' ? 30 : MOVING_CLOUD) : bright });
     const behind = { sidebar: withClouds(stillBehind.sidebar), nav: withClouds(stillBehind.nav), page: withClouds(stillBehind.page) };
     const texts = [text, quietText, accent].map(toRgb);
-    const glass = glassFor({ glassTransparency, sidebarTransparency }, toRgb(surface), texts, behind);
-    showGlass(glass, blur, Math.max(LEAST_WASH, neededOpacity(toRgb(surface), texts, behind.page)));
-  }, [glassTransparency, sidebarTransparency, blur, surface, text, quietText, accent, stillBehind, moves, scene, light]);
+    return {
+      glass: glassFor({ glassTransparency, sidebarTransparency }, toRgb(surface), texts, behind),
+      wash: Math.max(LEAST_WASH, neededOpacity(toRgb(surface), texts, behind.page)),
+    };
+  }, [glassTransparency, sidebarTransparency, surface, text, quietText, accent, stillBehind, moves, scene, light]);
+  useEffect(() => showGlass(glass, blur, wash), [glass, blur, wash]);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--sr-gradient', sceneGradient(scene, light));
@@ -141,17 +144,22 @@ export function SerenityBackdrop() {
     return () => { delete document.documentElement.dataset.glass; };
   }, [isGlass]);
   // NFR-146-06: the panels show a picture that is blurred once (frost.ts, serenity.css).
+  const frost = useMemo(() => (isGlass && view ? frostOf(view) : null), [isGlass, view]);
+  const panelOpacity = glass.opacity.panel;
   useEffect(() => {
-    const frost = isGlass && view ? frostOf(view) : null;
-    if (!frost) return undefined;
+    const plain = frost && frostPicture(frost);
+    const page = frost && frostPicture(frost, { colour: toRgb(surface), percent: panelOpacity });
+    if (!plain || !page) return undefined;
     const root = document.documentElement;
-    root.style.setProperty('--sr-frost', `url("${frost}")`);
+    root.style.setProperty('--sr-frost', `url("${plain}")`);
+    root.style.setProperty('--sr-frost-page', `url("${page}")`);
     root.dataset.frost = '';
     return () => {
       delete root.dataset.frost;
       root.style.removeProperty('--sr-frost');
+      root.style.removeProperty('--sr-frost-page');
     };
-  }, [isGlass, view]);
+  }, [frost, surface, panelOpacity]);
 
   if (!wanted) return null;
   return (

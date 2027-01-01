@@ -43,6 +43,11 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
     Serenity the soft colours in a panel now move with it.
   - In every style, **Create task** opens in 0.7 seconds (before: 1.5) and nine letters typed there take 1.6 seconds
     (before: 5.5). Each row asked the browser for its time zone to know if it is late; now the page asks once a second at most.
+- **Serenity no longer keeps the computer busy (NFR-146-06):** the scenery is drawn 4 times a second (12 with petals), waits
+  while somebody scrolls, clicks or types and for a second after, and stops on a computer that cannot keep up. A page's panel
+  draws one picture instead of a colour over a picture. Measured without a graphics card at 1,920 × 1,080 on a sharp screen with
+  600 tasks: a page nobody touches takes 12% of a processor core (before: 20; with petals 38, before: 70), and **Create task**
+  opens in 0.12 seconds (before: 0.19). The look is the same.
 - **Pages open faster:** measured with a processor slowed 4 times, 100 ms delay and 10 Mbit/s, with 600 tasks. Opened again, Today
   shows in 0.8 seconds (before: 1.7) and Tasks in 1.7 (before: 2.0); on a first visit or after a release, Today in 1.8 (before: 2.4)
   and Tasks in 2.1 (before: 2.5).

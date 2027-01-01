@@ -2965,7 +2965,7 @@ mode**, and choose **Serenity**.
 - **Sliders** set how much shows through the panels and how soft, bright and colourful the landscape is. If text would be
   hard to read, the panels become a little more solid and a message says so.
 - **Less movement.** Turn off **Clouds, water and leaves move slowly**. It is also off when **Reduce motion** is on here or on
-  your device.
+  your device. The scene waits while you scroll, click or type, and stands still on a computer that is too slow for it.
 - **On Today**, the picture button beside the date changes scene and light in one press and saves at once.
 - **Your own picture.** A **Background image** takes the place of the scene. Remove it to see the scene again.
 - **High contrast** has no scene and no see-through panels.
