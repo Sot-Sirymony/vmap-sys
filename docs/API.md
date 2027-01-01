@@ -2813,3 +2813,16 @@ Conflict answers: `no_character_attacks`, `stayed_on_incident`, `no_threats_or_s
 | `release_expectation` | None; cannot be taken back |
 
 The actions of V149 keep their names and inputs; they now answer the obstacle in full and refuse an archived one. `add_action` is new.
+
+## Claude connector: the weekly review (V153)
+
+No new path, tool or permission. One kind in the tools of `/mcp`:
+
+| Kind | Id | Read | Action |
+|---|---|---|---|
+| `weekly_review` | any date in the week | `list_records`, `get_record` | `save` |
+
+`save` inputs, all optional: `moved` (codes), `extra_moved`, `in_the_way`, `summary`, `lessons_learned`, `next_actions`,
+`top_items` (up to 3 step or task codes), `diligence`, `diligence_note`, `next_week_focus`, `top_verse_id`, `letter_rank`,
+`related`, `finish`. It writes through the same service as `/api/reviews`; `undo_change` takes a save back.
+Archive and restore use `archive_item` and `restore_item` with kind `review` and the `review_id`.

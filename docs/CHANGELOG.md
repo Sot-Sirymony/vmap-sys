@@ -17,6 +17,18 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 153.0.0 — The weekly review with Claude
+
+[BRD 153](BRD%20Sprint%202/BRD_VMS_v153.md). Checklist: [UAT_V153.md](UAT_V153.md).
+
+- **New kind `weekly_review`:** one call reads what the guided review shows: finished, stuck, late and waiting work,
+  last week's plan and the saved review (FR-153-01 to FR-153-04).
+- **Action `save`:** continues or starts the week's review and fills its text from the plan as the Reviews page does.
+  Only what is sent changes, and `undo_change` takes it back (FR-153-05 to FR-153-11).
+- The **Weekly review** prompt now walks the five parts of the page (FR-153-12, FR-153-13).
+
+---
+
 ## 151.0.0 — Claude works with obstacles from start to finish
 
 [BRD 151](BRD%20Sprint%202/BRD_VMS_v151.md). Checklist: [UAT_V151.md](UAT_V151.md).
