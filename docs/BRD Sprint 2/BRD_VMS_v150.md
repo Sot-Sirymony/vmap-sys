@@ -13,7 +13,7 @@
 >
 > **Also changed:** V148 (the Plan checklist) and V149 (Build my plan) landed while this was being built. They already bring
 > the gap actions, the work-or-study answer, the warnings that hold no money and the "find help" step. V150 keeps those as
-> they are and adds only what is private. Obstacle actions belong to the obstacle work (pull request 294).
+> they are and adds only what is private. Obstacle actions came with V151.
 >
 > **Checked against** `main` at `e263ef1` by comparing the REST endpoints with the connector, and by reading the live
 > plan through the connector (read only).
@@ -65,7 +65,7 @@ the connector, row by row.
 
 - Resume and cover letter files, reading them, and the pasted text: they stay in the app.
 - Sharing My situation with a coach, and changing **Don't send to AI** or **Keep private**.
-- The Strengths and gaps actions (V148), the "find help" step (V149) and the obstacle actions (pull request 294). Permanent delete of plan items (BR-12). The in-app assistant's permissions.
+- The Strengths and gaps actions (V148), the "find help" step (V149) and the obstacle actions (V151). Permanent delete of plan items (BR-12). The in-app assistant's permissions.
 - New tables, new tool names.
 
 ## 5. Assumptions and Constraints
