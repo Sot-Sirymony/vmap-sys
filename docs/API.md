@@ -2767,3 +2767,23 @@ No new path, tool or permission. Changes inside the tools of `/mcp`:
 `cover` takes `method` `PARTNER`, `DELEGATE`, `RESOURCE`, `LEARN` or `ACCEPT`. `remove_cover` with `archive_linked` and
 `move_to_inner_blocker` archive a record, so they need `plan.archive`. Actions are not undone by `undo_change`.
 The view `warnings` has `HOURS`, `TOP_GAP` and `NO_HELPER` only; money, costs and My situation never leave through the connector.
+
+## Claude connector: Build my plan (V149)
+
+No new path, tool or permission. Changes inside the tools of `/mcp`:
+
+| Kind or tool | Actions | Views |
+|---|---|---|
+| `plan_draft` (id = the dream's code) | `add_goal`, `add_step`, `add_task`, `add_risk`, `add_helper`, `update_item`, `remove_item`, `set_stage`, `keep`, `discard`, `fill_dates`, `add_to_plan`, `undo_last_add` | `check`, `load`, `last_add`, `dates`, `dates_fix`, `dates_spread`, `dates_more_time` |
+| `plan_capacity` | get and update | |
+| `task` | also `split` | |
+| `step` | also `find_help_step` | |
+| `obstacle` | also `find_help_step`, `release_expectation`, `ask_for_help`, `record_answer`, `undo_answer` | |
+| `helper` | also `link_partner` | |
+| `message` | also `undo_sent` | |
+| `inner_blocker` | also `make_habit` | |
+| `saved_report`, `verse` | also `set_sections`, `move_series`, `remove_translation` | |
+| `setback`, `character`, `relationship` | `restore_item` works; `include_archived` is honoured | |
+| `reorder` | also parent `vision_areas` | |
+
+The full `describe_kinds` answer now names a kind's actions only when it has one or two; otherwise it gives their number.

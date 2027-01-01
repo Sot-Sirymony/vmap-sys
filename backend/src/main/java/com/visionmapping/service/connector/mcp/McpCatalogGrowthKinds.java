@@ -207,6 +207,8 @@ public class McpCatalogGrowthKinds implements McpCatalogContributor {
                 .update((id, request) -> verses.update(id, (GrowthRequests.VerseRequest) request))
                 // V147 (FR-147-27): archived and restored as in the app (V107).
                 .archive(verses::archive).restore(verses::restore)
+                .actions(actions(onRecord("remove_translation", "Takes the Khmer translation off the verse.", Map.of(), List.of(),
+                        "Translate it again in the app.", (id, in) -> verses.removeTranslation(id))))
                 .bulk(true)
                 .build();
     }
