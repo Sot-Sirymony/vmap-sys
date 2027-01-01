@@ -92,7 +92,8 @@ describe('what opens over the page (V121)', { timeout: 30000 }, () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add person' })).not.toBeInTheDocument());
 
     await user.click(await screen.findByRole('button', { name: 'Show' }));
-    expect(currentLocation()).toBe('/today?open=5&openKind=partner');
+    // The router moves on after the click, which a busy runner can show a moment later.
+    await waitFor(() => expect(currentLocation()).toBe('/today?open=5&openKind=partner'));
   });
 
   it('opens a linked record in the shared drawer', async () => {
