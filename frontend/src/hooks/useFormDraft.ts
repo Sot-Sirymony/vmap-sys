@@ -12,7 +12,7 @@ export type FormDraft = {
   saving: () => () => void;
 };
 
-type FormDraftConfig<T> = {
+export type FormDraftConfig<T> = {
   /** Names the form, such as "goal". */
   name: string;
   /** The record being edited, or null for a new one. */

@@ -54,6 +54,8 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
   150 ms delay and 2 Mbit/s, nothing stored yet: sign-in 2.1 seconds (before: 3.1), Today 4.1 (before: 4.6), Tasks 4.4 (before: 4.8).
 - **Long lists open faster:** a browser remembers how many pages of 200 a list had, and asks for all of them at once the next time.
   With 600 tasks, Tasks opened again shows 0.1 seconds sooner at 100 ms delay; the longer the delay, the more it saves.
+- **Typing in Create task and Edit Task is faster:** a letter draws only the form and no longer the whole Tasks page. With a processor
+  slowed 4 times and 600 tasks, a letter shows after 0.04 seconds (before: 0.16).
 
 ---
 
