@@ -205,6 +205,22 @@ class ClaudeConnectorV147FlowTests {
         assertThat(later.has("next_week_focus")).isFalse();
         assertOk(tool(token, "undo_change", Map.of("change_id", changeId(token, "update_review"))));
         assertThat(record(token, "review", review).get("top_items").size()).isEqualTo(2);
+
+        // Found in the live test: a list or object sent as text was left out while the rest was saved.
+        assertError(tool(token, "update_review", Map.of("review_id", review, "summary", "Lost", "top_items", "[\"" + plan.taskCode() + "\"]")),
+                "top_items of update_review must be a list");
+        assertError(tool(token, "update_review", Map.of("review_id", review, "summary", "Lost", "diligence", "all yes")), "must be an object");
+        JsonNode kept = record(token, "review", review);
+        assertThat(kept.get("summary").asString()).isEqualTo("Good");
+        assertThat(kept.get("top_items").size()).isEqualTo(2);
+        assertError(run(token, "streamline_review", 1L, "answer_many", Map.of("item_ids", "T-1")), "must be a list");
+        Map<String, Object> clear = new HashMap<>(Map.of("review_id", review));
+        clear.put("top_items", null);
+        clear.put("diligence", null);
+        assertOk(tool(token, "update_review", clear));
+        JsonNode cleared = record(token, "review", review);
+        assertThat(cleared.has("top_items")).isFalse();
+        assertThat(cleared.has("diligence_clear_vision")).isFalse();
     }
 
     @Test
@@ -375,7 +391,8 @@ class ClaudeConnectorV147FlowTests {
         String token = connect(user, SCOPES, ALL).access();
         JsonNode verse = result(tool(token, "add_record", Map.of("kind", "verse", "fields", Map.of("reference", "Proverbs 21:5", "own_words", "Plan with care"))));
         String id = find(verse, "id");
-        assertOk(tool(token, "archive_item", Map.of("record_kind", "verse", "id", id, "confirmed", true)));
+        assertThat(result(tool(token, "archive_item", Map.of("record_kind", "verse", "id", id, "confirmed", true))).get("archived").asString())
+                .isEqualTo("verse Proverbs 21:5");
         assertThat(text(tool(token, "list_records", Map.of("kind", "verse")))).doesNotContain("Proverbs 21:5");
         assertOk(tool(token, "restore_item", Map.of("record_kind", "verse", "id", id)));
         assertThat(text(tool(token, "list_records", Map.of("kind", "verse")))).contains("Proverbs 21:5");

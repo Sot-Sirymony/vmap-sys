@@ -74,6 +74,16 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 147.0.1 — Two defects from the live test of V147
+
+- **A list or object sent in the wrong form is refused**, in every connector tool, batch row and action, and nothing is
+  saved. Before, it was left out while the rest was saved, for example a review's top three (FR-147-01). Null clears a
+  review's top three, dream decisions and diligence answers.
+- **Archive and restore name the record**, such as "verse Proverbs 21:5", where it said "verse null".
+- Results of the live test: [UAT_V147.md](UAT_V147.md).
+
+---
+
 ## 147.0.0 — Claude works with every detail, and a whole Streamline review
 
 [BRD 147](BRD%20Sprint%202/BRD_VMS_v147.md). Checklist: [UAT_V147.md](UAT_V147.md).
