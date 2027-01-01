@@ -3004,7 +3004,7 @@ If Claude is connected (see **Use VMS in Claude**), you can now also say:
 Claude never ticks a row. A row is done when your plan has what it asks for. In claude.ai, the prompt **Finish my plan
 checklist** leads you row by row and asks before each change.
 
-## Clear an obstacle with Claude (V149)
+## Clear an obstacle with Claude (V151)
 
 If Claude is connected (see **Use VMS in Claude**), you can now take an obstacle from stuck to solved by talking:
 

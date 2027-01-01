@@ -39,8 +39,8 @@ import tools.jackson.databind.JsonNode;
  * @param views       extra read-only views of one record for {@code get_record}, such as a task's activity
  * @param extraScope  V74: a scope needed on top of the usual one, such as {@code criticism}; null for none
  * @param bulk        V74 (FR-74-09): may be added many at a time through preview_plan_changes
- * @param planParent  V149 (FR-149-01): a list may be limited to a dream, goal, step or task, named by its code
- * @param filters     V149 (FR-149-02): the states a list may be limited to
+ * @param planParent  V151 (FR-151-01): a list may be limited to a dream, goal, step or task, named by its code
+ * @param filters     V151 (FR-151-02): the states a list may be limited to
  */
 @Builder
 @SuppressWarnings("java:S107")

@@ -152,7 +152,7 @@ public class McpSupport {
         return edit(tool, kind, current, fieldChanges, batchId, Map::of);
     }
 
-    /** V149 (FR-149-13): the same, with what else the save changed, which its undo needs. */
+    /** V151 (FR-151-13): the same, with what else the save changed, which its undo needs. */
     Edit edit(String tool, McpKind kind, Object current, Map<String, ?> fieldChanges, @Nullable String batchId,
               Supplier<Map<String, Object>> alsoBefore) {
         Class<?> type = Objects.requireNonNull(records.requestType(kind));
@@ -381,7 +381,7 @@ public class McpSupport {
             item.put("solution", obstacle.solution());
         }
         item.put("helpers", obstacle.helpers() == null ? 0 : obstacle.helpers().size());
-        // V149 (FR-149-04): what to do next, as the Obstacles page says it.
+        // V151 (FR-151-04): what to do next, as the Obstacles page says it.
         if (obstacle.nextStep() != null) {
             item.put("next_step", obstacle.nextStep());
         }
@@ -407,7 +407,7 @@ public class McpSupport {
         if (helper.partnerId() != null) {
             item.put("partner", lookup.partner(helper.partnerId()).getName());
         }
-        // V149 (FR-149-05).
+        // V151 (FR-151-05).
         if (helper.askedOn() != null) {
             item.put("asked_on", text(helper.askedOn()));
         }
@@ -420,7 +420,7 @@ public class McpSupport {
         return item;
     }
 
-    /** V149: the task or step that acts on an obstacle or on one of its helpers. */
+    /** V151: the task or step that acts on an obstacle or on one of its helpers. */
     static Map<String, Object> actionSummary(ObstacleHelperLinkResponse.Action action) {
         Map<String, Object> item = new LinkedHashMap<>();
         item.put("kind", action.kind());

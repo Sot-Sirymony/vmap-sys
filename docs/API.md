@@ -2768,7 +2768,7 @@ No new path, tool or permission. Changes inside the tools of `/mcp`:
 `move_to_inner_blocker` archive a record, so they need `plan.archive`. Actions are not undone by `undo_change`.
 The view `warnings` has `HOURS`, `TOP_GAP` and `NO_HELPER` only; money, costs and My situation never leave through the connector.
 
-## Claude connector: obstacles from start to finish (V149)
+## Claude connector: obstacles from start to finish (V151)
 
 No new path, tool or permission. Changes inside the tools of `/mcp`:
 

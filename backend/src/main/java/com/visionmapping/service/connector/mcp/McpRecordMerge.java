@@ -142,7 +142,7 @@ public class McpRecordMerge {
     }
 
     /**
-     * V149 (FR-149-14): the same, for one named field. An obstacle's helpers are compared by what a person sets:
+     * V151 (FR-151-14): the same, for one named field. An obstacle's helpers are compared by what a person sets:
      * the day asked and the follow-up action are kept by the app itself.
      */
     static boolean sameField(String field, JsonNode a, JsonNode b) {

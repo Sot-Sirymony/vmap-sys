@@ -33,14 +33,14 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * V149 (BRD V149): obstacles through the connector: found by place and state
+ * V151 (BRD V151): obstacles through the connector: found by place and state
  * (phase 1), every detail with an exact undo (phase 2), worked on to the end
- * (phase 3) and guided by a prompt (phase 4). Still 59 tools (NFR-149-01).
+ * (phase 3) and guided by a prompt (phase 4). Still 59 tools (NFR-151-01).
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-class ClaudeConnectorV149FlowTests {
+class ClaudeConnectorV151FlowTests {
 
     private static final String REDIRECT = "https://claude.ai/api/mcp/auth_callback";
     private static final String PASSWORD = "Steady-Harbor-Lamp-42";
@@ -71,7 +71,7 @@ class ClaudeConnectorV149FlowTests {
 
     // ------------------------------------------------------------------ phase 1
 
-    /** AC-149-01, AC-149-02. */
+    /** AC-151-01, AC-151-02. */
     @Test
     void obstaclesAreFoundByPlaceStateAndInTheArchive() throws Exception {
         User user = register("find");
@@ -106,12 +106,12 @@ class ClaudeConnectorV149FlowTests {
         assertOk(tool(token, "archive_item", Map.of("item", plan.taskCode(), "confirmed", true)));
         assertThat(ids(token, Map.of("filter", "needs_step"))).containsExactly(onTask);
 
-        // FR-149-02: the kind says what it takes, and the full list stays small (NFR-149-01).
+        // FR-151-02: the kind says what it takes, and the full list stays small (NFR-151-01).
         assertThat(result(tool(token, "describe_kinds", Map.of("kind", "obstacle"))).at("/kinds/0/filters").toString()).contains("write_answer");
         assertThat(text(tool(token, "describe_kinds", Map.of())).getBytes(StandardCharsets.UTF_8).length).isLessThan(8192);
     }
 
-    /** AC-149-03, BR-149-02. */
+    /** AC-151-03, BR-151-02. */
     @Test
     void oneObstacleSaysWhatClosingNeedsAndKeepsConflictNotesIn() throws Exception {
         User user = register("full");
@@ -126,7 +126,7 @@ class ClaudeConnectorV149FlowTests {
         assertThat(full.at("/step/code").asString()).isEqualTo(plan.stepCode());
         assertThat(full.at("/dream/code").asString()).isEqualTo(plan.dreamCode());
 
-        // AC-149-06: the app's rule is kept, and can now be met.
+        // AC-151-06: the app's rule is kept, and can now be met.
         assertError(update(token, id, Map.of("status", "RESOLVED", "root_cause", "No agreement")), "four conflict");
         JsonNode solved = update(token, id, Map.of("status", "RESOLVED", "root_cause", "No agreement", "no_character_attacks", true,
                 "stayed_on_incident", true, "no_threats_or_sarcasm", false, "defined_win_win", true));
@@ -153,7 +153,7 @@ class ClaudeConnectorV149FlowTests {
 
     // ------------------------------------------------------------------ phase 2
 
-    /** AC-149-04, AC-149-05. */
+    /** AC-151-04, AC-151-05. */
     @Test
     void everyDetailIsSetAndAMoveIsUndone() throws Exception {
         User user = register("details");
@@ -191,7 +191,7 @@ class ClaudeConnectorV149FlowTests {
         assertError(update(token, id, Map.of("step", code, "dream", plan.dreamCode())), "one place");
         assertError(update(token, id, Map.of("dream", plan.dreamCode())), "Put this blocker on a step or a task");
 
-        // FR-149-10: a conflict with a person may stay on a dream, and cannot lose a place it got otherwise.
+        // FR-151-10: a conflict with a person may stay on a dream, and cannot lose a place it got otherwise.
         long conflict = add(token, Map.of("dream", plan.dreamCode(), "title", "Old quarrel", "type", "PARTNER", "stayed_on_incident", true));
         assertThat(record(token, "obstacle", conflict).at("/dream/code").asString()).isEqualTo(plan.dreamCode());
         assertThat(ids(token, Map.of("filter", "needs_step"))).isEmpty();
@@ -200,7 +200,7 @@ class ClaudeConnectorV149FlowTests {
         assertThat(api(user, "/api/obstacles/" + conflict).get("relatedStepId").isNull()).isTrue();
     }
 
-    /** BR-149-04: an older obstacle with no place gets one, and the undo says why it stays. */
+    /** BR-151-04: an older obstacle with no place gets one, and the undo says why it stays. */
     @Test
     void aFirstPlaceIsNotUndone() throws Exception {
         User user = register("unplaced");
@@ -215,7 +215,7 @@ class ClaudeConnectorV149FlowTests {
         assertError(tool(token, "undo_change", Map.of("change_id", changeId(token, "update_obstacle"))), "no place");
     }
 
-    /** AC-149-07. */
+    /** AC-151-07. */
     @Test
     void solvingFreesTheTaskAndUndoBlocksItAgain() throws Exception {
         User user = register("blocked");
@@ -237,14 +237,14 @@ class ClaudeConnectorV149FlowTests {
         assertThat(open.get("status").asString()).isEqualTo("OPEN");
         assertThat(open.get("rootCause").isNull()).isTrue();
 
-        // FR-149-13: a task the person went on with is left alone.
+        // FR-151-13: a task the person went on with is left alone.
         assertOk(update(token, id, Map.of("status", "RESOLVED", "root_cause", "Nobody asked for one")));
         send(patch("/api/tasks/" + plan.taskId() + "/status"),
                 user.token(), Map.of("status", "COMPLETED")).andExpect(status().isOk());
         undo(token, "update_obstacle");
         assertThat(taskStatus(user, plan)).isEqualTo("COMPLETED");
 
-        // FR-149-12: a step is never freed by itself, so the answer says so.
+        // FR-151-12: a step is never freed by itself, so the answer says so.
         String evening = api(user, "/api/steps/" + step(user.token(), plan.goalId(), "Study in the evening")).get("code").asString();
         assertOk(tool(token, "run_action", Map.of("kind", "step", "id", evening, "action", "mark_blocked", "inputs",
                 Map.of("obstacle_type", "TIME", "reason", "No evenings"))));
@@ -253,7 +253,7 @@ class ClaudeConnectorV149FlowTests {
                 .get("note").asString()).contains("still Blocked");
     }
 
-    /** AC-149-08: the day asked is stamped by the app and does not hold back the undo. */
+    /** AC-151-08: the day asked is stamped by the app and does not hold back the undo. */
     @Test
     void aHelperLinkIsUndone() throws Exception {
         User user = register("links");
@@ -273,7 +273,7 @@ class ClaudeConnectorV149FlowTests {
 
     // ------------------------------------------------------------------ phase 3
 
-    /** AC-149-09, AC-149-11. */
+    /** AC-151-09, AC-151-11. */
     @Test
     void someoneIsAskedAndTheAnswerIsWrittenAndTakenBack() throws Exception {
         User user = register("ask");
@@ -305,7 +305,7 @@ class ClaudeConnectorV149FlowTests {
         ran(token, id, "undo_answer", Map.of("helper", dara, "before", before));
         assertThat(api(user, "/api/communication-messages/" + message).get("status").asString()).isEqualTo("SENT");
         assertThat(api(user, "/api/obstacles/" + id).at("/helpers/0/helpStatus").asString()).isEqualTo("ASKED");
-        // NFR-149-04.
+        // NFR-151-04.
         assertThat(jdbcTemplate.queryForObject("select count(*) from connector_changes where after_values like '%show me%' "
                 + "or after_values like '%Friday%'", Integer.class)).isZero();
 
@@ -320,7 +320,7 @@ class ClaudeConnectorV149FlowTests {
         assertError(run(theirs, id, "undo_answer", Map.of("helper", helper(theirs, "Me", "PERSON"), "before", before)), "");
     }
 
-    /** AC-149-10. */
+    /** AC-151-10. */
     @Test
     void anObstacleBecomesAStepAndAHelperGetsATask() throws Exception {
         User user = register("work");

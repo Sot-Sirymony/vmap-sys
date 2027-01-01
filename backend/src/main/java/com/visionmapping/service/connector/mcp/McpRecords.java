@@ -131,7 +131,7 @@ public class McpRecords {
         return after;
     }
 
-    /** V149 (FR-149-13): a task that solving an obstacle set free is Blocked again, unless the person went on with it. */
+    /** V151 (FR-151-13): a task that solving an obstacle set free is Blocked again, unless the person went on with it. */
     void blockAgain(Long taskId, String reason) {
         TaskItemResponse task = tasks.getTask(taskId);
         if (!task.archived() && task.status() == WorkStatus.IN_PROGRESS) {
