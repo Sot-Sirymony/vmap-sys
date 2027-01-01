@@ -61,7 +61,7 @@ import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useParentFirst, type ParentsState } from '../hooks/useParentFirst';
 import { ParentFirstDialog } from '../components/common/ParentFirstDialog';
 import { guidePath, thenFrom } from '../utils/planChain';
-import { useFormValues } from '../hooks/useFormValues';
+import { useFormStore } from '../hooks/useFormValues';
 import { useStoredState } from '../hooks/useStoredState';
 import type { Dream, DreamRequest, DreamStatus, Goal, VisionArea } from '../types/vision';
 import { useListAddress } from '../hooks/useListAddress';
@@ -79,9 +79,13 @@ import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
 import { fieldFailure } from '../utils/formErrors';
 import { safeHttpUrl } from '../utils/safeUrl';
-import { useFormDraft } from '../hooks/useFormDraft';
+import { FormWithValues } from '../components/common/FormWithValues';
 import { ICON_SIZE } from '../design/sizes';
 import { countOf } from '../utils/plural';
+
+/** The fields and the answers to the decision checklist, which are kept and offered together. */
+type DreamPageForm = typeof NEW_DREAM & { decisionAnswers: Record<DecisionChecklistKey, boolean | null> };
+const EMPTY_FORM: DreamPageForm = { ...NEW_DREAM, decisionAnswers: EMPTY_DECISION_ANSWERS };
 
 export function DreamsPage() {
   const { token } = useAuth();
@@ -116,8 +120,9 @@ export function DreamsPage() {
     return counts;
   }, [goals]);
   // V99: the fields live in DreamFormFields; the values stay here, for saving and for the kept draft.
-  const { values: form, change: changeForm, replace: setForm } = useFormValues(NEW_DREAM);
-  const [decisionAnswers, setDecisionAnswers] = useState<Record<DecisionChecklistKey, boolean | null>>(EMPTY_DECISION_ANSWERS);
+  // In a store: this page with its whole list is not drawn again for each letter.
+  const formStore = useFormStore<DreamPageForm>(EMPTY_FORM);
+  const { change: changeForm, replace: setForm } = formStore;
   // FR-55.4: null until the BR-44 gate has cleared for the dream being
   // edited (or when creating a new one) — that's when the checklist below
   // is shown; once cleared, it never re-fires.
@@ -235,23 +240,19 @@ export function DreamsPage() {
   // Gate B (two linked Advisor/Mentor partners) isn't checked here since the
   // frontend doesn't have that count cheaply on hand; the backend enforces
   // the real either/or rule and shows its message in the form on save.
-  const showDecisionChecklist = !editingDecisionGateClearedAt
+  const showDecisionChecklist = (form: DreamPageForm) => !editingDecisionGateClearedAt
     && form.moonshot
     && (form.priority === 'HIGH' || form.priority === 'CRITICAL')
     && form.status === 'ACTIVE';
 
-  const draft = useFormDraft({
+  const draft = {
     name: 'dream', id: crud.editingId, open: flatCreateOpen || crud.editingId !== null,
-    values: useMemo(() => ({ ...form, decisionAnswers }), [form, decisionAnswers]),
-    onRestore: ({ decisionAnswers: answers, ...fields }) => {
-      setForm(fields);
-      setDecisionAnswers(answers);
-    },
-    counts: ({ visionAreaId: _filledIn, ...typed }) => typed,
-  });
+    counts: ({ visionAreaId: _filledIn, ...typed }: DreamPageForm) => typed,
+  };
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    const { decisionAnswers, ...form } = formStore.get();
     if (!form.visionAreaId) {
       crud.form.setFailure(fieldFailure({ visionAreaId: tr('Choose one from the list.') }));
       return false;
@@ -280,8 +281,7 @@ export function DreamsPage() {
     if (success) {
       columnCreate.saved();
       // The next one starts with the same area, date and priority; the fields behind More details start again.
-      setForm((current) => ({ ...NEW_DREAM, visionAreaId: current.visionAreaId, ...(editingId == null && { targetDate: current.targetDate, priority: current.priority }) }));
-      setDecisionAnswers(EMPTY_DECISION_ANSWERS);
+      setForm((current) => ({ ...EMPTY_FORM, visionAreaId: current.visionAreaId, ...(editingId == null && { targetDate: current.targetDate, priority: current.priority }) }));
       setEditingDecisionGateClearedAt(null);
       if (token && editingId != null && previousStatus !== 'COMPLETED' && form.status === 'COMPLETED') {
         void nudgeContributionForDream({ token, dreamId: editingId, showToast, navigate: go });
@@ -292,8 +292,7 @@ export function DreamsPage() {
 
   function startEdit(dream: Dream) {
     crud.startEdit(dream.id);
-    setForm(dreamFormValues(dream));
-    setDecisionAnswers({
+    setForm({ ...dreamFormValues(dream), decisionAnswers: {
       decisionSkippedResearch: dream.decisionSkippedResearch ?? null,
       decisionAssumedNoChange: dream.decisionAssumedNoChange ?? null,
       decisionTrustedUnverifiedClaim: dream.decisionTrustedUnverifiedClaim ?? null,
@@ -302,14 +301,13 @@ export function DreamsPage() {
       decisionNoOutsideInput: dream.decisionNoOutsideInput ?? null,
       decisionChasedEasyReward: dream.decisionChasedEasyReward ?? null,
       decisionDismissedDisagreeingAdvice: dream.decisionDismissedDisagreeingAdvice ?? null,
-    });
+    } });
     setEditingDecisionGateClearedAt(dream.decisionGateClearedAt ?? null);
   }
 
   function cancelEdit() {
     crud.cancelEdit();
-    setForm((current) => ({ ...NEW_DREAM, visionAreaId: current.visionAreaId }));
-    setDecisionAnswers(EMPTY_DECISION_ANSWERS);
+    setForm((current) => ({ ...EMPTY_FORM, visionAreaId: current.visionAreaId }));
     setEditingDecisionGateClearedAt(null);
   }
 
@@ -592,11 +590,11 @@ export function DreamsPage() {
   const hiddenColumns = useHiddenColumns('dreams', columns, densityChoice);
 
   const editedDream = crud.items.find((dream) => dream.id === crud.editingId);
-  const formFields = (
+  const formFields = (form: DreamPageForm) => (
     <>
       <DreamFormFields values={form} change={changeForm} visionAreas={visionAreas} editingId={crud.editingId}
         code={editedDream?.code}
-        asksDecision={showDecisionChecklist} decisions={decisionAnswers} onDecisions={setDecisionAnswers} />
+        asksDecision={showDecisionChecklist(form)} decisions={form.decisionAnswers} onDecisions={(decisionAnswers) => changeForm({ decisionAnswers })} />
     </>
   );
 
@@ -630,25 +628,29 @@ export function DreamsPage() {
       )}
     >
       <RecordTheme look={crud.editingId === null ? { ...look, theme: null } : look}>
-      <CrudModalForm
-        editing={crud.editingId !== null}
-        createLabel={tr('Create dream')}
-        editTitle={tr('Edit Dream')}
-        form={crud.form}
-        creating={flatCreateOpen && parents !== 'loading' && !parentFirst.missing}
-        onCreatingChange={changeCreateOpen}
-        onCreated={parentFirst.comeBack}
-        onCancelCreate={parentFirst.forget}
-        hideTrigger
-        onSubmit={handleSubmit}
-        onCancelEdit={cancelEdit}
-        editLink={editedDream && <Link to={`/dreams/${editedDream.id}`}>{tr('Open the map')}</Link>}
-        draft={draft}
-        record={dreamFrame(look)}
-        below={token && editedDream && <DreamComments key={editedDream.id} token={token} dream={editedDream} />}
-      >
-        {formFields}
-      </CrudModalForm>
+      <FormWithValues store={formStore} draft={draft}>
+        {(form, unsaved) => (
+          <CrudModalForm
+            editing={crud.editingId !== null}
+            createLabel={tr('Create dream')}
+            editTitle={tr('Edit Dream')}
+            form={crud.form}
+            creating={flatCreateOpen && parents !== 'loading' && !parentFirst.missing}
+            onCreatingChange={changeCreateOpen}
+            onCreated={parentFirst.comeBack}
+            onCancelCreate={parentFirst.forget}
+            hideTrigger
+            onSubmit={handleSubmit}
+            onCancelEdit={cancelEdit}
+            editLink={editedDream && <Link to={`/dreams/${editedDream.id}`}>{tr('Open the map')}</Link>}
+            draft={unsaved}
+            record={dreamFrame(look)}
+            below={token && editedDream && <DreamComments key={editedDream.id} token={token} dream={editedDream} />}
+          >
+            {formFields(form)}
+          </CrudModalForm>
+        )}
+      </FormWithValues>
       </RecordTheme>
       {flatCreateOpen && parentFirst.missing && (
         <ParentFirstDialog wanted="dream" missing={parentFirst.missing} onGo={parentFirst.goToMissing} onClose={() => {

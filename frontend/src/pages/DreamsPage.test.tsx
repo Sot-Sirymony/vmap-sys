@@ -187,6 +187,31 @@ describe('DreamsPage (CLAUDE.md page 3)', () => {
     expect(dreamApi.updateDream).toHaveBeenCalledWith('token', 3, expect.objectContaining({
       status: 'ACTIVE', decisionSkippedResearch: true, decisionDismissedDisagreeingAdvice: true,
     }));
+    expect(vi.mocked(dreamApi.updateDream).mock.calls[0][2]).not.toHaveProperty('decisionAnswers');
+  });
+
+  it('keeps the answers of the decision checklist with the unsaved text, and starts without them', async () => {
+    sessionStorage.clear();
+    renderPage(<DreamsPage />);
+    await screen.findByText('Run an ultramarathon');
+    await userEvent.click(screen.getByRole('button', { name: 'Board' }));
+    const open = async () => {
+      const card = screen.getByText('Run an ultramarathon').closest('article') as HTMLElement;
+      await userEvent.click(within(card).getByRole('combobox', { name: 'Move to status' }));
+      await userEvent.click(await screen.findByRole('option', { name: 'Active' }));
+      return screen.findByRole('dialog', { name: 'Edit Dream' });
+    };
+    const first = await open();
+    await userEvent.click(within(within(first).getByRole('group', { name: DECISION_CHECKLIST_QUESTIONS[0].label })).getByRole('button', { name: 'Yes' }));
+    expect(within(first).getByText('1 of 8 answered.')).toBeInTheDocument();
+    await userEvent.click(within(first).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit Dream' })).not.toBeInTheDocument());
+
+    const again = await open();
+    expect(within(again).getByText('0 of 8 answered.')).toBeInTheDocument();
+    await userEvent.click(within(again).getByRole('button', { name: 'Restore what you typed' }));
+    expect(within(again).getByText('1 of 8 answered.')).toBeInTheDocument();
+    sessionStorage.clear();
   });
 
   it('moves an ordinary dream on the board, and suggests recording who helped when it is completed', async () => {
