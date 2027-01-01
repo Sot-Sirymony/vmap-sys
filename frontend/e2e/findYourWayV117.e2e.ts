@@ -161,6 +161,8 @@ test.describe('on a phone', () => {
       await api(seed.token, '/preferences/appearance', 'PUT', { interfaceStyle: style });
       await page.setViewportSize({ width: 360, height: 740 });
       // AI is off in a test account; the button shows only when it is on.
+      // The shared answer would come before this one.
+      await page.route('**/page-start', (route) => route.fulfill({ json: {} }));
       await page.route('**/ai/status', async (route) => {
         const response = await route.fetch();
         await route.fulfill({ response, json: { ...(await response.json()), available: true, reason: 'OK', consentGiven: true } });

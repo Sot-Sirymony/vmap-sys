@@ -25,6 +25,8 @@ test.afterAll(async () => {
 
 async function answerStatus(page: Page, extra: Partial<typeof STATUS> = {}) {
   const blocks: string[] = [];
+  // The shared answer would come before this one.
+  await page.route('**/page-start', (route) => route.fulfill({ json: {} }));
   await page.route('**/account/behaviour-check', (route) => route.fulfill({ json: { ...STATUS, ...extra } }));
   await page.route('**/account/behaviour-check/blocks', async (route) => {
     blocks.push(route.request().postData() ?? '');

@@ -179,6 +179,8 @@ for (const width of [360, 768, 1366]) {
   test(`at the end of a page the coach button covers no table or card (AC-78-06, ${width} px)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 768 });
     // AI is off in a test account; the coach button shows only when it is on.
+    // The shared answer would come before this one.
+    await page.route('**/page-start', (route) => route.fulfill({ json: {} }));
     await page.route('**/ai/status', async (route) => {
       const response = await route.fetch();
       await route.fulfill({ response, json: { ...(await response.json()), available: true, reason: 'OK', consentGiven: true } });

@@ -27,6 +27,8 @@ const waiting = [card(51, 'due date', today, '2027-01-08'), card(52, 'priority',
 const message = (id: number, role: string, content: string) => ({ id, role, content, createdAt: `${today}T08:00:00Z` });
 
 async function standInForClaude(page: Page) {
+  // The shared answer would come before this one.
+  await page.route('**/page-start', (route) => route.fulfill({ json: {} }));
   await page.route('**/ai/status', async (route) => {
     const response = await route.fetch();
     const status = await response.json();

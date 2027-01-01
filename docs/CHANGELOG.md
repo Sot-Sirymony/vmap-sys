@@ -58,6 +58,8 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
   slowed 4 times and 600 tasks, a letter shows after 0.04 seconds (before: 0.16).
   The forms of Goals, Steps, Dreams and Vision Areas work the same way: 0.04 to 0.05 seconds (before: 0.09 to 0.15).
 - **Going back to a list**, the table is where it was too, and not only the page: on Goals and the other lists with a long table.
+- **Fewer questions when a page opens:** appearance, sidebar choices and counts, growth settings, and the status of AI, two-step sign-in
+  and the behaviour check come in one answer, `GET /api/v1/page-start`, instead of seven. When it fails, each is asked by itself as before.
 
 ---
 

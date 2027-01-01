@@ -174,6 +174,8 @@ test('stands still, turns solid and leaves the paper white when asked (AC-12, 15
 
 test('has a frosted Assistant with solid messages, and none of it in High contrast (FR-146-30, 22)', async ({ page }) => {
   await wear();
+  // The shared answer would come before this one.
+  await page.route('**/page-start', (route) => route.fulfill({ json: {} }));
   await page.route('**/ai/status', async (route) => {
     const response = await route.fetch();
     await route.fulfill({ response, json: { ...await response.json(), available: true, reason: 'OK', consentGiven: true, messagesLeftToday: 20, dailyLimit: 20, assistantTools: true } });
