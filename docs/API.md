@@ -2743,3 +2743,24 @@ No new path, tool or permission. Changes inside the tools of `/mcp`:
 | `contact_log` | `remove`, and now `restore` | |
 
 `apply_batch` is all or none here, while `POST /api/streamline-reviews/{id}/apply-batch` keeps the actions before a failed one.
+
+## Claude connector: Build my plan (V148)
+
+No new path, tool or permission. Changes inside the tools of `/mcp`:
+
+| Kind or tool | Actions | Views |
+|---|---|---|
+| `plan_draft` (id = the dream's code) | `add_goal`, `add_step`, `add_task`, `add_risk`, `add_helper`, `update_item`, `remove_item`, `set_stage`, `keep`, `discard`, `fill_dates`, `add_to_plan`, `undo_last_add` | `check`, `load`, `last_add`, `dates`, `dates_fix`, `dates_spread`, `dates_more_time` |
+| `plan_capacity` | get and update | |
+| `task` | also `split` | |
+| `step` | also `find_help_step` | |
+| `obstacle` | also `find_help_step`, `release_expectation`, `ask_for_help`, `record_answer`, `undo_answer` | |
+| `helper` | also `link_partner` | |
+| `message` | also `undo_sent` | |
+| `self_assessment` | `cover`, `remove_cover`, `set_top_gap`, `set_next_action`, `move_to_inner_blocker` | |
+| `inner_blocker`, `strengths` | also `make_habit`, `set_about_work` | |
+| `saved_report`, `verse` | also `set_sections`, `move_series`, `remove_translation` | |
+| `setback`, `character`, `relationship` | `restore_item` works; `include_archived` is honoured | |
+| `reorder` | also parent `vision_areas` | |
+
+The full `describe_kinds` answer now names a kind's actions only when it has one or two; otherwise it gives their number.

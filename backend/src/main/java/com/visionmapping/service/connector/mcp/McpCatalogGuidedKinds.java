@@ -12,6 +12,7 @@ import static com.visionmapping.service.connector.mcp.McpCatalogHelp.onRecord;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.one;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.text;
 
+import com.visionmapping.service.report.ReportSection;
 import com.visionmapping.dto.request.ChainAssessmentRequest;
 import com.visionmapping.dto.request.ModuleCompletionRequest;
 import com.visionmapping.dto.request.SavedReportCommentaryRequest;
@@ -94,8 +95,29 @@ public class McpCatalogGuidedKinds implements McpCatalogContributor {
                                 Map.of(), List.of(), "Cannot be undone: a final report stays final.",
                                 (id, in) -> reports.finalizeReport(id, LANGUAGE)),
                         onRecord("copy", "Makes a new draft from this report.", Map.of(), List.of(), "Archive the copy to take it back.",
-                                (id, in) -> reports.copy(id))))
+                                (id, in) -> reports.copy(id)),
+                        // V148 (FR-148-23).
+                        onRecord("set_sections", "Chooses the sections the report's files include; an empty list means all.",
+                                Map.of("sections", McpArgs.arrayProp("Section names.", 8, Map.of("type", "string",
+                                        "enum", McpArgs.names(ReportSection.values())))),
+                                List.of("sections"), "Set them again.", (id, in) -> reports.updateSections(id, sections(in))),
+                        onRecord("move_series", "Moves the report to another series, or starts a new one when left out.",
+                                Map.of("series_id", prop("integer", "The series id.")), List.of(), "Move it back.",
+                                (id, in) -> reports.moveToSeries(id,
+                                        in.hasNonNull("series_id") ? McpArgs.requiredLong(in, "series_id") : null))))
                 .build();
+    }
+
+    private static List<ReportSection> sections(JsonNode inputs) {
+        List<ReportSection> chosen = new ArrayList<>();
+        inputs.path("sections").forEach(name -> {
+            try {
+                chosen.add(ReportSection.valueOf(name.asString("").strip().toUpperCase(java.util.Locale.ROOT)));
+            } catch (IllegalArgumentException unknown) {
+                throw new McpToolException("A section must be one of " + McpArgs.names(ReportSection.values()) + ".");
+            }
+        });
+        return chosen;
     }
 
     private McpCatalogKind moduleKind() {

@@ -14,6 +14,11 @@ import static com.visionmapping.service.connector.mcp.McpCatalogHelp.onRecord;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.one;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.text;
 
+import com.visionmapping.entity.enums.PartnerSupportType;
+import com.visionmapping.entity.enums.GapCoverMethod;
+import com.visionmapping.dto.request.InnerBlockerHabitRequest;
+import com.visionmapping.dto.request.GapCoverRequest;
+import com.visionmapping.dto.request.GapActionRequest;
 import com.visionmapping.dto.request.GoalSynergyLinkRequest;
 import com.visionmapping.dto.request.HabitRequest;
 import com.visionmapping.dto.request.IdealPartnerProfileRequest;
@@ -188,7 +193,12 @@ public class McpCatalogDreamKinds implements McpCatalogContributor {
                                 "stop_habit", prop("boolean", "Also stop its practice habit.")),
                         List.of("status"), "Set the status back with set_status.",
                         (id, in) -> innerBlockers.changeStatus(id, support.valid(new InnerBlockerStatusRequest(
-                                optionalEnum(in, "status", InnerBlockerStatus.class), Boolean.TRUE.equals(optionalBoolean(in, "stop_habit"))))))))
+                                optionalEnum(in, "status", InnerBlockerStatus.class), Boolean.TRUE.equals(optionalBoolean(in, "stop_habit")))))),
+                        // V148 (FR-148-21).
+                        onRecord("make_habit", "Makes a daily practice habit from it.",
+                                Map.of("name", prop("string", "The habit's name.")), List.of("name"), "Archive the habit to take it back.",
+                                (id, in) -> innerBlockers.makeHabit(id, support.valid(new InnerBlockerHabitRequest(optionalText(in, "name"))),
+                                        support.today()))))
                 .build();
     }
 
@@ -217,7 +227,13 @@ public class McpCatalogDreamKinds implements McpCatalogContributor {
                 .list(query -> query.parentId() == null ? List.of() : one(strengths.profile(query.parentId())))
                 .get(strengths::profile)
                 .actions(actions(onRecord("snapshot", "Saves a snapshot of the profile.", Map.of(), List.of(), NOT_UNDONE,
-                        (dreamId, in) -> strengths.saveSnapshot(dreamId))))
+                        (dreamId, in) -> strengths.saveSnapshot(dreamId)),
+                        onRecord("set_about_work", "Says whether the dream is about work or study (V134).",
+                                Map.of("about_work", prop("boolean", "true or false.")), List.of("about_work"), "Set it again.",
+                                (dreamId, in) -> {
+                                    strengths.setAboutWork(dreamId, Boolean.TRUE.equals(optionalBoolean(in, "about_work")));
+                                    return strengths.profile(dreamId);
+                                })))
                 .build();
     }
 
@@ -246,6 +262,60 @@ public class McpCatalogDreamKinds implements McpCatalogContributor {
                 .add((dreamId, request) -> selfAssessment.createItem((SelfAssessmentItemRequest) request))
                 .update((id, request) -> selfAssessment.updateItem(id, (SelfAssessmentItemRequest) request))
                 .archive(id -> selfAssessment.archiveItem(id, false)).restore(selfAssessment::restoreItem)
+                .actions(gapActions())
                 .build();
+    }
+
+    /** V148 (FR-148-20): what the Strengths and gaps page does with one item. */
+    private Map<String, McpCatalogKind.Action> gapActions() {
+        Map<String, Object> cover = new java.util.LinkedHashMap<>();
+        cover.put("method", enumProp("How the gap is covered.", names(GapCoverMethod.values())));
+        cover.put("note", prop("string", "Who or what carries it, the source, or why it does not matter."));
+        cover.put("partner_name", prop("string", "For PARTNER: a new partner's name."));
+        cover.put("partner_support_type", enumProp("Their support type.", names(PartnerSupportType.values())));
+        cover.put("partner", prop("string", "Or a partner code already on the list."));
+        cover.put("helper", prop("string", "Or a helper code already on the list."));
+        cover.put("goal", prop("string", "For LEARN: the goal's code."));
+        cover.put("target_date", prop("string", "For LEARN: YYYY-MM-DD."));
+        Map<String, Object> next = new java.util.LinkedHashMap<>();
+        next.put("step", prop("string", "A step code already there."));
+        next.put("task", prop("string", "Or a task code already there."));
+        next.put("goal", prop("string", "Or a new step: its goal code,"));
+        next.put("title", prop("string", "its title"));
+        next.put("target_date", prop("string", "and its date, YYYY-MM-DD."));
+        return actions(
+                onRecord("cover", "Covers a weakness that matters.", cover, List.of("method"), "Undo with remove_cover.",
+                        (id, in) -> selfAssessment.setCover(id, support.valid(new GapCoverRequest(
+                                optionalEnum(in, "method", GapCoverMethod.class), optionalText(in, "note"),
+                                optionalText(in, "partner_name"), optionalEnum(in, "partner_support_type", PartnerSupportType.class),
+                                linked(in, "goal", McpKind.GOAL), optionalDate(in, "target_date"),
+                                linked(in, "partner", McpKind.PARTNER), linked(in, "helper", McpKind.HELPER))))),
+                onRecord("remove_cover", "Takes the cover off.",
+                        Map.of("remove_linked", prop("boolean", "Also archive the item the cover made.")), List.of(),
+                        "Cover it again.", (id, in) -> selfAssessment.removeCover(id,
+                                Boolean.TRUE.equals(optionalBoolean(in, "remove_linked")))),
+                onRecord("set_top_gap", "Marks it one of at most three gaps to work on first.",
+                        Map.of("top_gap", prop("boolean", "true or false.")), List.of("top_gap"), "Set it again.",
+                        (id, in) -> selfAssessment.setTopGap(id, Boolean.TRUE.equals(optionalBoolean(in, "top_gap")))),
+                onRecord("set_next_action", "Gives the gap its next action: a step, a task or a new step.", next, List.of(),
+                        "Set another next action.", (id, in) -> selfAssessment.setNextAction(id, support.valid(new GapActionRequest(
+                                linked(in, "step", McpKind.STEP), linked(in, "task", McpKind.TASK), linked(in, "goal", McpKind.GOAL),
+                                optionalText(in, "title"), optionalDate(in, "target_date"))))),
+                onRecord("move_to_inner_blocker", "Turns the item into an inner blocker.", Map.of(
+                                "blocker", prop("string", "What holds the user back."),
+                                "shows_up", prop("string", "Optional: how it shows up."),
+                                "practice", prop("string", "The practice against it."),
+                                "chain_key", prop("string", "Optional: one of the six chains."),
+                                "dream", prop("string", "Optional dream code.")),
+                        List.of("blocker", "practice"), NOT_UNDONE, (id, in) -> selfAssessment.moveToInnerBlocker(id,
+                                support.valid(new InnerBlockerRequest(optionalText(in, "blocker"), optionalText(in, "shows_up"),
+                                        optionalText(in, "practice"), optionalText(in, "chain_key"),
+                                        linked(in, "dream", McpKind.DREAM))))));
+    }
+
+    /** The id of the item a code names, among the user's own; null when not given. */
+    private Long linked(JsonNode inputs, String name, McpKind kind) {
+        String ref = optionalText(inputs, name);
+        return ref == null ? null : support.records().id(support.records().find(kind, ref));
     }
 }

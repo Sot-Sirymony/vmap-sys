@@ -2985,3 +2985,17 @@ If Claude is connected (see **Use VMS in Claude**), you can now also say:
 
 Claude asks before each change. If it uses a detail the app does not have, nothing is saved and Claude is told, so it
 cannot tell you about a change that did not happen. Cutting an item archives it; it can be brought back.
+
+## Build my plan with Claude (V148)
+
+If Claude is connected (see **Use VMS in Claude**), you can work on the **Build my plan** draft by conversation:
+
+- **"Build a plan for D-003 with me."** Claude adds goals, steps, tasks, risks and helpers to the draft, and changes or
+  removes any of them. The **Build my plan** page shows the same draft.
+- **"Check it", "give it dates", "add it to my plan".** Claude uses the app's own rules and tells you what will be
+  created before it adds it. **"Take that back"** undoes the last add for 7 days.
+- **Deleting a draft cannot be undone.** Claude asks first.
+- You can also ask Claude to split a task, turn an obstacle into a "find help" step, ask someone for help, and put your
+  vision areas in order.
+
+Claude does not see or change money, your comments or **My situation**. A cost you typed in the draft stays there.

@@ -204,7 +204,7 @@ public class McpPlanEditTools implements McpToolProvider {
                 write("reorder", "Reorder children",
                         "Sets the order of the dreams in a vision area, the goals in a dream, the steps in a goal or the tasks in a step. "
                                 + "Give the parent and every child code in the new order. Ask the user before calling.",
-                        schema(Map.of("parent", prop("string", "Parent code, such as D-001."),
+                        schema(Map.of("parent", prop("string", "Parent code, such as D-001, or vision_areas."),
                                 "items", arrayProp("Every child code, in the new order.", McpRecords.MAX_LOOKUP,
                                         Map.of("type", "string"))), List.of("parent", "items")),
                         this::reorder),
@@ -426,7 +426,11 @@ public class McpPlanEditTools implements McpToolProvider {
     }
 
     private Object reorder(JsonNode args) {
-        McpRecords.Found parent = support.records().findByCode(requiredText(args, "parent"));
+        String parentRef = requiredText(args, "parent");
+        if ("vision_areas".equalsIgnoreCase(parentRef)) {
+            return reorderAreas(args);
+        }
+        McpRecords.Found parent = support.records().findByCode(parentRef);
         McpKind childKind = McpPlanOps.childKind(parent.kind());
         if (childKind == null) {
             throw new McpToolException("Give a vision area, dream, goal or step as the parent.");
@@ -455,6 +459,40 @@ public class McpPlanEditTools implements McpToolProvider {
         Function<Object, Map<String, Object>> summary = child -> support.summary(childKind, child);
         return Map.of("parent", support.records().code(parent.record()),
                 "order", ops.children(parent.kind(), parentId).stream().map(summary).toList());
+    }
+
+    /** V148 (FR-148-19): vision areas have no parent, so they are named as a whole. */
+    private Object reorderAreas(JsonNode args) {
+        List<VisionAreaResponse> current = activeAreas();
+        Map<String, Long> byCode = new LinkedHashMap<>();
+        current.forEach(area -> byCode.put(support.records().code(area), support.records().id(area)));
+        List<Long> ordered = new ArrayList<>();
+        for (JsonNode item : args.path("items")) {
+            String code = item.asString("").strip().toUpperCase(java.util.Locale.ROOT);
+            Long id = byCode.get(code);
+            if (id == null) {
+                throw new McpToolException(code + " is not one of the active vision areas.");
+            }
+            if (!ordered.contains(id)) {
+                ordered.add(id);
+            }
+        }
+        if (ordered.size() != current.size()) {
+            throw new McpToolException("List every vision area: " + String.join(", ", byCode.keySet()) + ".");
+        }
+        areas.reorderVisionAreas(ordered);
+        support.recordChange("reorder", McpKind.AREA.name(), 0L, null, "reordered", null, null);
+        support.evictCaches();
+        return Map.of("parent", "vision_areas", "order", activeAreas().stream()
+                .map(area -> support.summary(McpKind.AREA, area)).toList());
+    }
+
+    /** The vision areas in use, in the order the user dragged them into. */
+    private List<VisionAreaResponse> activeAreas() {
+        return areas.listVisionAreas(ArchiveFilter.ACTIVE_ONLY).stream()
+                .sorted(java.util.Comparator.comparing(VisionAreaResponse::sortOrder,
+                        java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
+                .toList();
     }
 
     private Object moveItem(JsonNode args) {

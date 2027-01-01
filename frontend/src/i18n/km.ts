@@ -10281,4 +10281,8 @@ export const km: Record<string, string> = {
   'High contrast is on, so the scene is hidden.': 'បានបើកកម្រិតពណ៌ខ្ពស់ ដូច្នេះទេសភាពត្រូវបានលាក់។',
   'Your background image is shown in place of the scene. Remove it under Background image to see the scene.': 'រូបភាពផ្ទៃខាងក្រោយរបស់អ្នកត្រូវបានបង្ហាញជំនួសទេសភាព។ ដកវាចេញក្រោម រូបភាពផ្ទៃខាងក្រោយ ដើម្បីឃើញទេសភាព។',
   'Scene and light': 'ទេសភាព និងពន្លឺ',
+  // V148 Claude connector: what stays in the app
+  'Money for a dream and what steps cost: amounts stay in the app': 'ប្រាក់សម្រាប់ក្តីស្រមៃ និងថ្លៃជំហាន៖ ចំនួនទឹកប្រាក់នៅតែក្នុងកម្មវិធី',
+  'Your comments on dreams, goals and steps: they are private to you': 'មតិយោបល់របស់អ្នកលើក្តីស្រមៃ គោលដៅ និងជំហាន៖ វាជាឯកជនរបស់អ្នក',
+  'My situation, resume files and the comparison with a dream: they stay in the app': 'ស្ថានភាពរបស់ខ្ញុំ ឯកសារប្រវត្តិរូប និងការប្រៀបធៀបជាមួយក្តីស្រមៃ៖ វានៅតែក្នុងកម្មវិធី',
 };

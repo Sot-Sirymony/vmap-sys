@@ -17,6 +17,24 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 148.0.0 — Build my plan by conversation
+
+[BRD 148](BRD%20Sprint%202/BRD_VMS_v148.md). Checklist: [UAT_V148.md](UAT_V148.md).
+
+- **The Build my plan draft** can be read, added to, changed and reduced through the connector, item by item. Draft
+  values Claude does not see, such as estimated costs, are kept (FR-148-01 to FR-148-07).
+- **Check, date, add, undo:** the app's rules, date proposals, weekly load, **Add to my plan**, undo of the last add,
+  hours a week, and a new prompt **Build my plan** (FR-148-08 to FR-148-14).
+- **One-press actions:** split a task, make a "find help" step, drop an expectation, ask for help and record the answer,
+  link a helper to a partner, take back "sent", reorder vision areas (FR-148-15 to FR-148-19).
+- **Strengths, restore, reports:** gap actions, practice habit, "about work", restore of setback, character and
+  relationship entries (their lists now show archived entries when asked), report sections and series
+  (FR-148-20 to FR-148-24).
+- Money, comments and My situation stay out of the connector. The app's AI is never called.
+- Still 59 tools. No database change and no change to the REST API.
+
+---
+
 ## 147.0.0 — Claude works with every detail, and a whole Streamline review
 
 [BRD 147](BRD%20Sprint%202/BRD_VMS_v147.md). Checklist: [UAT_V147.md](UAT_V147.md).
