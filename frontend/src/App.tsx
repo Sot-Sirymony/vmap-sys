@@ -27,10 +27,10 @@ import { LoginPage } from './pages/LoginPage';
 // V100 (NFR-100-01): most visits to the sign-in page never create an account.
 const RegisterPage = lazyPart(() => import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })));
 const StartOnToday = lazyPart(() => import('./components/today/StartOnToday').then((m) => ({ default: m.StartOnToday })));
-const AppFrame = lazyPart(() => import('./components/layout/AppFrame').then((m) => ({ default: m.AppFrame })));
-const DashboardPage = lazyPart(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
-const RecordDetailPage = lazyPart(() => import('./pages/RecordDetailPage').then((m) => ({ default: m.RecordDetailPage })));
-const TodayPage = lazyPart(() => import('./pages/TodayPage').then((m) => ({ default: m.TodayPage })));
+const AppFrame = lazyPart(() => import('./components/layout/AppFrame').then((m) => ({ default: m.AppFrame })), { early: true });
+const DashboardPage = lazyPart(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })), { early: true });
+const RecordDetailPage = lazyPart(() => import('./pages/RecordDetailPage').then((m) => ({ default: m.RecordDetailPage })), { early: true });
+const TodayPage = lazyPart(() => import('./pages/TodayPage').then((m) => ({ default: m.TodayPage })), { early: true });
 const JournalPage = lazyPart(() => import('./pages/JournalPage').then((m) => ({ default: m.JournalPage })));
 const MySituationPage = lazyPart(() => import('./pages/MySituationPage').then((m) => ({ default: m.MySituationPage })));
 const StrengthsPage = lazyPart(() => import('./pages/StrengthsPage').then((m) => ({ default: m.StrengthsPage })));
@@ -49,10 +49,10 @@ const SecurityLogPage = lazyPart(() => import('./pages/SecurityLogPage').then((m
 const InterfaceTextPage = lazyPart(() => import('./pages/InterfaceTextPage').then((m) => ({ default: m.InterfaceTextPage })));
 const UndatedStepsPage = lazyPart(() => import('./pages/UndatedStepsPage').then((m) => ({ default: m.UndatedStepsPage })));
 const VisionAreasPage = lazyPart(() => import('./pages/VisionAreasPage').then((m) => ({ default: m.VisionAreasPage })));
-const DreamsPage = lazyPart(() => import('./pages/DreamsPage').then((m) => ({ default: m.DreamsPage })));
+const DreamsPage = lazyPart(() => import('./pages/DreamsPage').then((m) => ({ default: m.DreamsPage })), { early: true });
 const PlanBuilderPage = lazyPart(() => import('./pages/PlanBuilderPage').then((m) => ({ default: m.PlanBuilderPage })));
 const DreamCoachStartPage = lazyPart(() => import('./pages/DreamCoachStartPage').then((m) => ({ default: m.DreamCoachStartPage })));
-const DreamDetailPage = lazyPart(() => import('./pages/DreamDetailPage').then((m) => ({ default: m.DreamDetailPage })));
+const DreamDetailPage = lazyPart(() => import('./pages/DreamDetailPage').then((m) => ({ default: m.DreamDetailPage })), { early: true });
 const VisionTimelinePage = lazyPart(() => import('./pages/VisionTimelinePage').then((m) => ({ default: m.VisionTimelinePage })));
 // V128 (BRD 128.0.0): the Roadmap under the Vision Map.
 const VisionRoadmapPage = lazyPart(() => import('./pages/VisionRoadmapPage').then((m) => ({ default: m.VisionRoadmapPage })));
@@ -60,9 +60,9 @@ const VisionRoadmapPage = lazyPart(() => import('./pages/VisionRoadmapPage').the
 const ManagementReportPage = lazyPart(() => import('./pages/ManagementReportPage').then((m) => ({ default: m.ManagementReportPage })));
 const SavedReportsPage = lazyPart(() => import('./pages/SavedReportsPage').then((m) => ({ default: m.SavedReportsPage })));
 const SavedReportPage = lazyPart(() => import('./pages/SavedReportPage').then((m) => ({ default: m.SavedReportPage })));
-const GoalsPage = lazyPart(() => import('./pages/GoalsPage').then((m) => ({ default: m.GoalsPage })));
-const StepsPage = lazyPart(() => import('./pages/StepsPage').then((m) => ({ default: m.StepsPage })));
-const TasksBoardPage = lazyPart(() => import('./pages/TasksBoardPage').then((m) => ({ default: m.TasksBoardPage })));
+const GoalsPage = lazyPart(() => import('./pages/GoalsPage').then((m) => ({ default: m.GoalsPage })), { early: true });
+const StepsPage = lazyPart(() => import('./pages/StepsPage').then((m) => ({ default: m.StepsPage })), { early: true });
+const TasksBoardPage = lazyPart(() => import('./pages/TasksBoardPage').then((m) => ({ default: m.TasksBoardPage })), { early: true });
 // V80 (FR-80-11, FR-80-13): /partners and /helpers are the two sections of Who can help.
 const WhoCanHelpPage = lazyPart(() => import('./pages/WhoCanHelpPage').then((m) => ({ default: m.WhoCanHelpPage })));
 const HelpersCategoryRedirect = lazyPart(() => import('./pages/HelpersPage').then((m) => ({ default: m.HelpersCategoryRedirect })));
