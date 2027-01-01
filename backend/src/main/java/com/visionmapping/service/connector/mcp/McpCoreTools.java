@@ -384,7 +384,7 @@ public class McpCoreTools implements McpToolProvider {
                 || catalog.all().stream().anyMatch(each -> each.name().equals(kind));
     }
 
-    private static String nameOf(Map<String, Object> view) {
+    static String nameOf(Map<String, Object> view) {
         for (String field : NAME_FIELDS) {
             Object value = view.get(McpSupport.snake(field));
             String text = value instanceof JsonNode node ? (node.isString() ? node.asString("") : null) : (value == null ? null : value.toString());
