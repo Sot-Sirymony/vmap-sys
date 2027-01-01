@@ -55,6 +55,13 @@ class CorsPreflightFlowTests {
     }
 
     @Test
+    void theBrowserKeepsTheAnswerForTwoHours() throws Exception {
+        preflight("/api/tasks", "authorization,content-type")
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Max-Age", "7200"));
+    }
+
+    @Test
     void anotherSiteIsStillRefused() throws Exception {
         mockMvc.perform(options("/api/account/two-factor/totp")
                         .header("Origin", "https://evil.example")

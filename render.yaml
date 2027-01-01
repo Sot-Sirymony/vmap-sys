@@ -33,7 +33,9 @@ services:
     # Starter, not free: free web services spin down after 15 minutes idle, and
     # the next request pays a 30-60s JVM + Spring cold boot. That request is the
     # user's login, which is why the first login felt broken.
-    plan: starter
+    # 1 CPU, 2 GB (was starter: 0.5 CPU, 512 MB), because half a CPU was the main
+    # cause of slow pages. JAVA_OPTS below is sized for it: change both together.
+    plan: 1c-2g
     # V10 (SEC-08-03): deploy only after the GitHub Actions checks pass for
     # the commit (.github/workflows/ci.yml). No checks, no deploy.
     autoDeployTrigger: checksPass
@@ -41,6 +43,10 @@ services:
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
+      # Replaces the 512 MB defaults of backend/Dockerfile. The caps add up to about
+      # 1.5 GB of the 2 GB. Going back to starter needs the Dockerfile's values here.
+      - key: JAVA_OPTS
+        value: "-XX:MaxRAMPercentage=50 -XX:+UseSerialGC -XX:MaxMetaspaceSize=320m -XX:ReservedCodeCacheSize=128m -XX:MaxDirectMemorySize=64m -Xss512k"
       # Swagger UI (/swagger-ui.html) and /v3/api-docs, public in production by the
       # owner's choice. Every API call from the page still needs a token. Remove to turn off.
       - key: SWAGGER_ENABLED
