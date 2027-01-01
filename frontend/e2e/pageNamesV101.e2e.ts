@@ -100,11 +100,12 @@ test('going back returns to the same place on the page (FR-101-07)', async ({ pa
       dreamId: seed.dreamId, title: `Goal number ${index}`, priority: 'LOW', status: 'NOT_STARTED', moonshot: false, scheduleMode: 'BOTTOM_UP',
     });
   }
-  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.setViewportSize({ width: 1280, height: 600 });
   await signIn(page, seed.email);
   await page.goto('/goals');
   await settle(page);
-  await page.mouse.move(700, 500);
+  // Over the title: the table has a place of its own, and over it the wheel moves the table.
+  await page.getByRole('heading', { level: 1, name: 'Goals' }).hover();
   await page.mouse.wheel(0, 500);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
   await page.waitForTimeout(300);
