@@ -70,7 +70,7 @@ public class McpArchiveTools implements McpToolProvider {
                 + "the item, false restores without it."));
         return List.of(
                 archive("archive_item", "Archive an item",
-                        "Archives a vision area, dream, goal, step, task, obstacle, helper, partner or message, as the app does. "
+                        "Archives a vision area, dream, goal, step, task, obstacle, helper, partner, message or review, as the app does. "
                                 + "Archiving a parent first answers how many goals, steps and tasks go with it: show that to the user and "
                                 + "call again with confirmed: true only if they agree. restore_item brings all of it back.",
                         schema(archiveFields, List.of()),

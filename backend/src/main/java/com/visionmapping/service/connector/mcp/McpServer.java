@@ -74,7 +74,8 @@ public class McpServer {
             + "plan_draft: add and change its items with run_action, read its view check, and run add_to_plan only after the user "
             + "agrees. To make a goal or step lighter, run a Streamline review stage by stage (kinds streamline_candidate, "
             + "streamline_review and streamline_ground; view next says what to do now). To finish a dream's plan, get_record kind "
-            + "plan_status with its code: next is the row to do now, and how names the tool that finishes each row. The method, "
+            + "plan_status with its code: next is the row to do now, and how names the tool that finishes each row. For a monthly "
+            + "review, first get_record kind monthly_review with a date in the month. The method, "
             + "coaching and review questions and the growth content are resources (vms://...).";
 
     /** FR-74-26: tools that also answer structuredContent. */

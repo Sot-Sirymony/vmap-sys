@@ -133,10 +133,21 @@ public class McpRecordMerge {
         }
     }
 
-    /** Two JSON values are the same, treating 5 and 5.00 as one number. */
+    /**
+     * Two JSON values are the same, treating 5 and 5.00 as one number, also
+     * inside lists and objects: a stored value is read back with narrower number
+     * types than a fresh one (V151).
+     */
     static boolean same(JsonNode a, JsonNode b) {
         if (a.isNumber() && b.isNumber()) {
             return a.decimalValue().compareTo(b.decimalValue()) == 0;
+        }
+        if (a.isArray() && b.isArray()) {
+            return a.size() == b.size() && java.util.stream.IntStream.range(0, a.size()).allMatch(i -> same(a.get(i), b.get(i)));
+        }
+        if (a.isObject() && b.isObject()) {
+            return a.size() == b.size() && a.properties().stream()
+                    .allMatch(entry -> b.has(entry.getKey()) && same(entry.getValue(), b.get(entry.getKey())));
         }
         return a.equals(b);
     }

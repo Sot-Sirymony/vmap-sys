@@ -3017,3 +3017,13 @@ If Claude is connected (see **Use VMS in Claude**), you can work on the **Build 
   vision areas in order.
 
 Claude does not see or change money, your comments or **My situation**. A cost you typed in the draft stays there.
+
+## Your monthly review with Claude (V151)
+
+Choose the prompt **Monthly review**, or ask Claude to "do my monthly review". It reads what happened in the month,
+asks you about each active dream and saves the review unfinished while you talk.
+
+- Change one thing at a time: one dream's decision, one of your top three, one line.
+- **Pause** sets the dream to Paused when the review is finished. "Undo" does not make the dream active again; ask
+  Claude to do that.
+- You can ask Claude to delete a review and bring it back. Deleting for good is only in the app.

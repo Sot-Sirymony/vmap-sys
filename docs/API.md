@@ -2787,3 +2787,13 @@ No new path, tool or permission. Changes inside the tools of `/mcp`:
 | `reorder` | also parent `vision_areas` | |
 
 The full `describe_kinds` answer now names a kind's actions only when it has one or two; otherwise it gives their number.
+
+## Claude connector: monthly review (V151)
+
+No REST change. In the connector:
+
+- `get_record` with kind `monthly_review` and any date in the month answers the month's review, `dreams_to_decide`,
+  `completed`, `stuck`, `overdue`, `waiting_requests`, `missing`, `vision_check` and `next`. `list_records` gives one
+  row per monthly review; `include_archived` adds the archived ones.
+- `update_review` also takes `set_dream_decisions`, `remove_dream_decisions`, `add_top_items`, `remove_top_items`,
+  `add_lines` and `remove_lines`.
