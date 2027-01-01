@@ -65,18 +65,14 @@ export function frostPicture({ cells, columns, rows }: Frost, tint?: { colour: R
   const context = canvas.getContext('2d');
   if (!context) return null;
   const picture = context.createImageData(columns, rows * 2);
-  // Below it the same upside down, so it can repeat down a long page without a seam.
   const line = columns * 4;
-  for (let row = 0; row < rows; row += 1) {
-    const upsideDown = (rows * 2 - 1 - row) * line;
-    for (let i = 0; i < line; i += 4) {
-      const at = row * line + i;
-      const seen: Rgb = [cells[at], cells[at + 1], cells[at + 2]];
-      const shown = [...(tint ? over(tint.colour, seen, tint.percent) : seen), 255];
-      picture.data.set(shown, at);
-      picture.data.set(shown, upsideDown + i);
-    }
+  for (let at = 0; at < rows * line; at += 4) {
+    const seen: Rgb = [cells[at], cells[at + 1], cells[at + 2]];
+    picture.data.set(tint ? over(tint.colour, seen, tint.percent) : seen, at);
+    picture.data[at + 3] = 255;
   }
+  // Below it the same upside down, so it can repeat down a long page without a seam.
+  for (let row = 0; row < rows; row += 1) picture.data.copyWithin((rows * 2 - 1 - row) * line, row * line, (row + 1) * line);
   context.putImageData(picture, 0, 0);
   return canvas.toDataURL();
 }
