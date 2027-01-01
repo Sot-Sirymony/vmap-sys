@@ -11,6 +11,7 @@ import { type DraftUpdate, emptyGoal, emptyStep, emptyTask } from './draftModel'
 import { FocusContext, type FocusRequest } from './focus';
 import { planProblems } from './problems';
 import { TasksStage } from './TasksStage';
+import { pinToday } from '../../test/pinnedDay';
 
 vi.mock('../../api/aiPlanApi', () => ({
   suggestTasks: vi.fn(), suggestDraftStepTasks: vi.fn(), suggestHelpersAndRisks: vi.fn(), ratePlanAnswer: vi.fn(),
@@ -44,6 +45,8 @@ function Harness({ initial, aiReady = false, steps = [], tasks = [], focus = nul
 const current = () => JSON.parse(screen.getByTestId('draft').textContent ?? '{}') as PlanDraftContent;
 const step = (index = 0) => current().goals[0].steps[index];
 const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
+
+pinToday('2026-12-30T09:00:00');
 
 describe('Build my plan, V76 tasks', () => {
   beforeEach(() => {

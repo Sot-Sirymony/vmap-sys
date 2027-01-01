@@ -33,6 +33,10 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
   own **Background image** takes the scene's place (FR-146-32 to FR-146-35).
 - Migration `V206` adds one column for the settings; `GET` and `PUT` of the appearance preferences have one more optional part.
 - No change to business rules. Nobody's look changes until they choose Serenity.
+- **Faster (NFR-146-06):** the scene behind the frosted panels is blurred once and not again for every frame, and the
+  scenery is drawn 8 times a second (24 with petals). The look is the same. Measured without a graphics card at
+  1,440 × 900 with 240 tasks: Today and Tasks scroll at 55 to 60 frames a second (before: 20), and the graphics work of a
+  page that stands still fell from 99% to 12% of a processor core.
 
 ---
 

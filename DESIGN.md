@@ -326,6 +326,8 @@ An opt-in theme and interface style with a landscape behind the app. The departu
   screen readers. A gradient of the same colours stands in while there is no picture.
 - **Glass:** sidebar 60%, top bar 55%, cards 65%, task cards 78%, fields 75%, windows 85%; blur 28px at the default setting.
   `serenitySurfaces.ts` measures the picture and makes a panel as solid as WCAG AA needs. Rows in a list never blur.
+  The scene is blurred once (`frost.ts`) and every panel shows its part of that picture; only the top bar, windows, menus and
+  side panels, which lie over text, use `backdrop-filter`. Do not add it to anything else: it is redrawn for every frame.
 - **Colours:** `serenityPalettes` in `tokens.ts`: Ocean Blue, Pine or Iris. Links on glass use the accent's deep shade.
   Status and priority have the pastel pairs of the specification in light mode and the app's own in dark.
 - **Type:** Lora for the greeting and page titles (Noto Serif Khmer in Khmer), Inter for the rest. A chosen font wins.
@@ -333,7 +335,7 @@ An opt-in theme and interface style with a landscape behind the app. The departu
 - **Today:** the greeting is the heading, 40–48px on a computer, on the open landscape with a soft wash behind the words.
   The three habits are peach, butter and mint.
 - **Motion:** clouds 60–120s, petals 15–30s, mist 40–80s, stars 4–8s, water 12–20s, sunlight 15–30s; only `transform` and
-  `opacity`. Off with the setting, Reduce motion, the device's wish and in a hidden tab.
+  `opacity`, drawn 8 times a second (24 with petals). Off with the setting, Reduce motion, the device's wish and in a hidden tab.
 - **Print:** white and solid.
 
 ## Decisions Log

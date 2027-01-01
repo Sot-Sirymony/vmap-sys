@@ -178,3 +178,24 @@ test('has a frosted Assistant with solid messages, and none of it in High contra
   await expect(backdrop(page)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Scene and light' })).toHaveCount(0);
 });
+
+test('blurs the scene once: no panel but the top bar is blurred again for every frame (NFR-146-06)', async ({ page }) => {
+  await wear();
+  await signIn(page, seed.email);
+  for (const address of ['/today', '/tasks']) {
+    await page.goto(address);
+    await settle(page);
+    await expect.poll(() => page.evaluate(() => document.documentElement.dataset.frost)).toBe('');
+    const blurred = await page.evaluate(() => [...document.querySelectorAll('body *')].flatMap((element) => [undefined, '::before'].filter((part) => {
+      const style = getComputedStyle(element, part);
+      return style.content !== 'none' && !['none', ''].includes(style.backdropFilter);
+    }).map((part) => `${element.className}${part ?? ''}`)));
+    expect(blurred.filter((name) => !name.includes('app-header')), address).toEqual([]);
+  }
+  // Held, and moved on by hand a few times a second.
+  const cloud = page.locator('.scene-motion__cloud').first();
+  const look = () => cloud.evaluate((element) => element.getAnimations().map(({ playState, currentTime }) => ({ playState, currentTime: Number(currentTime) }))[0]);
+  const first = await look();
+  expect(first.playState).toBe('paused');
+  await expect.poll(async () => (await look()).currentTime).toBeGreaterThan(first.currentTime);
+});

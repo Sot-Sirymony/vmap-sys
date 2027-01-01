@@ -44,4 +44,32 @@ describe('movement in the scenes (BRD V146, FR-146-32)', () => {
     act(() => { document.dispatchEvent(new Event('visibilitychange')); });
     expect(container.firstElementChild).toHaveAttribute('data-paused');
   });
+
+  it('is drawn a few times a second, petals more often, and stops with the tab (NFR-146-06)', () => {
+    vi.useFakeTimers();
+    const animation = { currentTime: 0, pause: vi.fn() };
+    Object.defineProperty(Element.prototype, 'getAnimations', { configurable: true, value: () => [animation] });
+    let drawings = 0;
+    Object.defineProperty(animation, 'currentTime', { get: () => 0, set: () => { drawings += 1; } });
+    const drawnIn = (scene: 'ALPINE_MEADOW' | 'CHERRY_BLOSSOM') => {
+      const { container, unmount } = render(<SceneMotion scene={scene} light="AFTERNOON" intensity="LOW" />);
+      const things = container.firstElementChild!.children.length;
+      drawings = 0;
+      vi.advanceTimersByTime(1000);
+      const perThing = drawings / things;
+      unmount();
+      drawings = 0;
+      vi.advanceTimersByTime(1000);
+      expect(drawings).toBe(0);
+      return perThing;
+    };
+    try {
+      expect(drawnIn('ALPINE_MEADOW')).toBe(8);
+      expect(animation.pause).toHaveBeenCalled();
+      expect(drawnIn('CHERRY_BLOSSOM')).toBeGreaterThanOrEqual(24);
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'getAnimations');
+      vi.useRealTimers();
+    }
+  });
 });

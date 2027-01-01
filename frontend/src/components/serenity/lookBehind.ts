@@ -5,7 +5,7 @@ const SIDEBAR = 300;
 const TOP_BAR = 92;
 const DESKTOP = 900;
 
-type View = {
+export type View = {
   image: HTMLImageElement;
   width: number;
   height: number;
@@ -19,13 +19,10 @@ type View = {
 };
 
 /**
- * What each part of the page lies over: the picture as it is on screen, made so
- * small that one cell is about as wide as the panels' blur. Null when the
- * browser does not let the picture be read; then the worst is assumed.
+ * The picture as it is on screen, in `columns` by `rows` cells, with the sliders
+ * and the panels' own saturate(1.2) in it (RGBA). Null when it cannot be read.
  */
-export function lookBehind({ image, width, height, blur, brightness, saturation, focus, wash }: View): Record<Region, Extremes> | null {
-  const cell = Math.max(8, blur * 0.9);
-  const [columns, rows] = [Math.max(4, Math.round(width / cell)), Math.max(4, Math.round(height / cell))];
+export function seenThrough({ image, width, height, brightness, saturation, focus, wash }: View, columns: number, rows: number): Float32Array | null {
   const canvas = document.createElement('canvas');
   canvas.width = columns;
   canvas.height = rows;
@@ -53,6 +50,20 @@ export function lookBehind({ image, width, height, blur, brightness, saturation,
     // The panels' own saturate(1.2) comes on top of the person's.
     seen.set(adjust(adjust(colour, brightness, saturation), 100, 120), i);
   }
+  return seen;
+}
+
+/**
+ * What each part of the page lies over: the picture as it is on screen, made so
+ * small that one cell is about as wide as the panels' blur. Null when the
+ * browser does not let the picture be read; then the worst is assumed.
+ */
+export function lookBehind(view: View): Record<Region, Extremes> | null {
+  const { width, height, blur } = view;
+  const cell = Math.max(8, blur * 0.9);
+  const [columns, rows] = [Math.max(4, Math.round(width / cell)), Math.max(4, Math.round(height / cell))];
+  const seen = seenThrough(view, columns, rows);
+  if (!seen) return null;
   const look = (left: number, top: number, right: number, bottom: number) => extremesOf(seen, columns, rows, {
     left: Math.floor(left / cell), top: Math.floor(top / cell), right: Math.min(columns, Math.ceil(right / cell)), bottom: Math.min(rows, Math.ceil(bottom / cell)),
   }, blur >= 8);
