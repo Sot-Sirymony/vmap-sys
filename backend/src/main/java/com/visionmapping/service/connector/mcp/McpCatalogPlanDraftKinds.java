@@ -51,7 +51,7 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * V148 phases 1 and 2: Build my plan by conversation. The draft of one dream is
+ * V149 phases 1 and 2: Build my plan by conversation. The draft of one dream is
  * read and changed item by item, checked by the app's rules, dated, added to
  * the plan and taken back. The app's own AI is never called.
  */
@@ -249,7 +249,7 @@ public class McpCatalogPlanDraftKinds implements McpCatalogContributor {
         return answer;
     }
 
-    /** The rows of items, each checked for fields Claude does not know (FR-148-06). */
+    /** The rows of items, each checked for fields Claude does not know (FR-149-06). */
     private static List<JsonNode> rows(JsonNode inputs, Set<String> allowed, String where) {
         JsonNode items = inputs.path(ITEMS);
         if (!items.isArray() || items.isEmpty() || items.size() > McpPlanDraftEditor.MAX_ITEMS_AT_ONCE) {

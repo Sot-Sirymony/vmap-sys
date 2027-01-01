@@ -19,7 +19,7 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * V148 (FR-148-02 to 06, D-148-2): one Build my plan draft as a tree, changed
+ * V149 (FR-149-02 to 06, D-149-2): one Build my plan draft as a tree, changed
  * one item at a time. Only the fields Claude sends are touched, so what it does
  * not see (a cost typed in the app, the AI's own marks) is kept as it was.
  */

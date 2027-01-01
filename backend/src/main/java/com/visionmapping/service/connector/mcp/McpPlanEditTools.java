@@ -461,7 +461,7 @@ public class McpPlanEditTools implements McpToolProvider {
                 "order", ops.children(parent.kind(), parentId).stream().map(summary).toList());
     }
 
-    /** V148 (FR-148-19): vision areas have no parent, so they are named as a whole. */
+    /** V149 (FR-149-19): vision areas have no parent, so they are named as a whole. */
     private Object reorderAreas(JsonNode args) {
         List<VisionAreaResponse> current = activeAreas();
         Map<String, Long> byCode = new LinkedHashMap<>();

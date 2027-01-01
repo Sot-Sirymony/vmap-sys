@@ -35,13 +35,13 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * V148 (BRD V148): Build my plan by conversation (phases 1 and 2), the plan's
+ * V149 (BRD V149): Build my plan by conversation (phases 1 and 2), the plan's
  * one-press actions (phase 3) and the strengths and restore gaps (phase 4).
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-class ClaudeConnectorV148FlowTests {
+class ClaudeConnectorV149FlowTests {
 
     private static final String REDIRECT = "https://claude.ai/api/mcp/auth_callback";
     private static final String PASSWORD = "Steady-Harbor-Lamp-42";
@@ -85,7 +85,7 @@ class ClaudeConnectorV148FlowTests {
                 "due_date", START.plusDays(10).toString())))));
         String spare = key(build(token, dream, "add_task", Map.of("step", step, "items", List.of(Map.of("title", "Spare")))));
 
-        // A cost typed in the app stays through Claude's edits and never leaves (BR-148-02).
+        // A cost typed in the app stays through Claude's edits and never leaves (BR-149-02).
         JsonNode stored = api(user, "/api/v1/ai/plan/drafts/" + plan.dreamId());
         ObjectNode content = (ObjectNode) stored.get("content");
         ((ObjectNode) content.at("/goals/0/steps/0")).put("estimatedCost", 125);
@@ -107,7 +107,7 @@ class ClaudeConnectorV148FlowTests {
         assertThat(read.at("/content/goals/0/steps/0/tasks")).hasSize(1);
         assertThat(read.toString()).doesNotContain("deadline").doesNotContain("estimated_cost");
 
-        // The task has no owner yet: the rules say so and the add is refused (AC-148-04).
+        // The task has no owner yet: the rules say so and the add is refused (AC-149-04).
         JsonNode check = planView(token, dream, "check");
         assertThat(check.at("/value/problems").toString()).contains("MUST").contains(task);
         assertError(run(token, "plan_draft", plan.dreamId(), "add_to_plan", Map.of()), "Fix this before saving");

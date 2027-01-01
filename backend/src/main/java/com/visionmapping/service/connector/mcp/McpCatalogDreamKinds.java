@@ -194,7 +194,7 @@ public class McpCatalogDreamKinds implements McpCatalogContributor {
                         List.of("status"), "Set the status back with set_status.",
                         (id, in) -> innerBlockers.changeStatus(id, support.valid(new InnerBlockerStatusRequest(
                                 optionalEnum(in, "status", InnerBlockerStatus.class), Boolean.TRUE.equals(optionalBoolean(in, "stop_habit")))))),
-                        // V148 (FR-148-21).
+                        // V149 (FR-149-21).
                         onRecord("make_habit", "Makes a daily practice habit from it.",
                                 Map.of("name", prop("string", "The habit's name.")), List.of("name"), "Archive the habit to take it back.",
                                 (id, in) -> innerBlockers.makeHabit(id, support.valid(new InnerBlockerHabitRequest(optionalText(in, "name"))),
@@ -266,7 +266,7 @@ public class McpCatalogDreamKinds implements McpCatalogContributor {
                 .build();
     }
 
-    /** V148 (FR-148-20): what the Strengths and gaps page does with one item. */
+    /** V149 (FR-149-20): what the Strengths and gaps page does with one item. */
     private Map<String, McpCatalogKind.Action> gapActions() {
         Map<String, Object> cover = new java.util.LinkedHashMap<>();
         cover.put("method", enumProp("How the gap is covered.", names(GapCoverMethod.values())));

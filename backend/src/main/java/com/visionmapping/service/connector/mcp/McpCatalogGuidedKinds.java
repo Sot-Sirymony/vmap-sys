@@ -96,7 +96,7 @@ public class McpCatalogGuidedKinds implements McpCatalogContributor {
                                 (id, in) -> reports.finalizeReport(id, LANGUAGE)),
                         onRecord("copy", "Makes a new draft from this report.", Map.of(), List.of(), "Archive the copy to take it back.",
                                 (id, in) -> reports.copy(id)),
-                        // V148 (FR-148-23).
+                        // V149 (FR-149-23).
                         onRecord("set_sections", "Chooses the sections the report's files include; an empty list means all.",
                                 Map.of("sections", McpArgs.arrayProp("Section names.", 8, Map.of("type", "string",
                                         "enum", McpArgs.names(ReportSection.values())))),

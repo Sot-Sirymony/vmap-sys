@@ -2744,7 +2744,7 @@ No new path, tool or permission. Changes inside the tools of `/mcp`:
 
 `apply_batch` is all or none here, while `POST /api/streamline-reviews/{id}/apply-batch` keeps the actions before a failed one.
 
-## Claude connector: Build my plan (V148)
+## Claude connector: Build my plan (V149)
 
 No new path, tool or permission. Changes inside the tools of `/mcp`:
 

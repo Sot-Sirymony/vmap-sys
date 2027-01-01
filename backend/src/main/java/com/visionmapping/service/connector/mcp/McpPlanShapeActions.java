@@ -40,7 +40,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * V148 phase 3 (FR-148-15 to 18): the app's one-press actions on a task, step,
+ * V149 phase 3 (FR-149-15 to 18): the app's one-press actions on a task, step,
  * obstacle, helper and message. Each answers short summaries, never the whole
  * response, so private fields stay in (BR-147-02).
  */
