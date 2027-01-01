@@ -75,7 +75,7 @@ public class McpCatalogChecklistKinds implements McpCatalogContributor {
         Map<String, Object> rowAndNote = new LinkedHashMap<>(row);
         rowAndNote.put("note", prop("string", "Optional: why nothing is needed."));
         Map<String, Object> warning = Map.of("warning", enumProp("The warning, from the view warnings.",
-                McpPlanChecklist.WARNINGS.stream().map(Enum::name).sorted().toList()));
+                McpPlanChecklist.SHOWN_KINDS.stream().map(Enum::name).sorted().toList()));
         return McpCatalogKind.builder()
                 .name("plan_status").store("PLANSTATUS").label("plan checklist")
                 .description("A dream's plan checklist (V35, V54): what is done and what is missing. next is the row to do now and how "

@@ -56,7 +56,7 @@ public class McpPlanChecklist {
     static final String PEOPLE = "PEOPLE";
 
     /** The early warnings that hold nothing about money, costs or My situation (FR-148-21, FR-148-22). */
-    static final Set<EarlyWarningKind> WARNINGS = Set.of(EarlyWarningKind.HOURS, EarlyWarningKind.TOP_GAP, EarlyWarningKind.NO_HELPER);
+    static final Set<EarlyWarningKind> SHOWN_KINDS = Set.of(EarlyWarningKind.HOURS, EarlyWarningKind.TOP_GAP, EarlyWarningKind.NO_HELPER);
 
     private static final List<String> CORE_ORDER = List.of("STATEMENT", "GOALS", "STEPS", "DATES");
     private static final String TITLE = "title";
@@ -263,7 +263,7 @@ public class McpPlanChecklist {
     }
 
     private static long order(@Nullable Integer sortOrder, Long id) {
-        return sortOrder == null ? id : sortOrder;
+        return sortOrder == null ? id : sortOrder.longValue();
     }
 
     /** FR-148-06: that there is a draft, never what is in it. */
@@ -337,7 +337,7 @@ public class McpPlanChecklist {
     /** FR-148-21, FR-148-22. */
     Map<String, Object> warnings(Long dreamId) {
         List<Map<String, Object>> rows = earlyWarnings.ofDream(dreamId).stream()
-                .filter(warning -> WARNINGS.contains(warning.kind())).map(this::warning).toList();
+                .filter(warning -> SHOWN_KINDS.contains(warning.kind())).map(this::warning).toList();
         Map<String, Object> answer = new LinkedHashMap<>();
         answer.put("warnings", rows);
         answer.put("note", "Warnings about money, costs and My situation are never part of this answer: the user sees those, if any, on the "
@@ -375,7 +375,7 @@ public class McpPlanChecklist {
 
     Map<String, Object> hideWarning(Long dreamId, EarlyWarningKind kind, boolean hidden) {
         EarlyWarningResponse warning = earlyWarnings.ofDream(dreamId).stream()
-                .filter(found -> WARNINGS.contains(kind) && found.kind() == kind).findFirst()
+                .filter(found -> SHOWN_KINDS.contains(kind) && found.kind() == kind).findFirst()
                 .orElseThrow(() -> new McpToolException("This dream has no such warning now. See the view warnings."));
         earlyWarnings.hide(dreamId, support.valid(new HideWarningRequest(kind, warning.figures(), hidden)));
         return warnings(dreamId);
