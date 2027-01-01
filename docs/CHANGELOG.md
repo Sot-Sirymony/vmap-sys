@@ -57,6 +57,7 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 - **Typing in Create task and Edit Task is faster:** a letter draws only the form and no longer the whole Tasks page. With a processor
   slowed 4 times and 600 tasks, a letter shows after 0.04 seconds (before: 0.16).
   The forms of Goals, Steps, Dreams and Vision Areas work the same way: 0.04 to 0.05 seconds (before: 0.09 to 0.15).
+- **Going back to a list**, the table is where it was too, and not only the page: on Goals and the other lists with a long table.
 
 ---
 

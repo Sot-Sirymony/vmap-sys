@@ -110,6 +110,10 @@ test('going back returns to the same place on the page (FR-101-07)', async ({ pa
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
   await page.waitForTimeout(300);
   const place = await page.evaluate(() => window.scrollY);
+  // The table scrolls by itself, and returns to its own place.
+  const table = page.locator('.MuiTableContainer-root');
+  await table.evaluate((element) => { element.scrollTop = 120; });
+  await page.waitForTimeout(100);
   await page.evaluate(() => (document.querySelector('nav a[href="/today"]') as HTMLElement).click());
   await page.waitForURL('**/today');
   await settle(page);
@@ -117,6 +121,7 @@ test('going back returns to the same place on the page (FR-101-07)', async ({ pa
   await page.goBack();
   await settle(page);
   expect(Math.abs((await page.evaluate(() => window.scrollY)) - place)).toBeLessThanOrEqual(2);
+  await expect.poll(() => table.evaluate((element) => element.scrollTop)).toBe(120);
 });
 
 test('the names are Khmer in Khmer, before sign-in too (AC-101-02, FR-101-03)', async ({ page }) => {
