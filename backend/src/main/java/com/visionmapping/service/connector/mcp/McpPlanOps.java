@@ -36,6 +36,9 @@ public class McpPlanOps {
     static final String ORDER = "order";
     /** V115: the place a moved goal or task had, kept for its undo. */
     static final String PLACE = "placeBefore";
+    /** V147 (FR-147-15): how a change to a step's path and planned week is named in the history. */
+    static final String PATH = "path";
+    static final List<String> PATH_FIELDS = List.of("backupPath", "switchTrigger", "activePath", "plannedWeek");
 
     private final DreamService dreams;
     private final GoalService goals;

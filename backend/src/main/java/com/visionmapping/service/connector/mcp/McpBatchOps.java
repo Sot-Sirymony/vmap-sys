@@ -345,6 +345,12 @@ public class McpBatchOps {
      */
     public Saved save(Row row, Predicate<String> ownBatch, @Nullable String batchKey, @Nullable String requestId) {
         List<ConnectorChange> made = new ArrayList<>();
+        // V147 (FR-147-02): only this row is refused, and the others are saved.
+        if (PLAN_ROW.equals(row.tool())) {
+            McpInputCheck.checkFields(McpTimelineTools.rowKeys().keySet(), row.input(), "a row");
+        } else {
+            McpInputCheck.check(tool(row), row.input());
+        }
         return BatchCallContext.run(new BatchCallContext.Call(batchKey, requestId, made::add), () -> {
             if (PLAN_ROW.equals(row.tool())) {
                 McpRecords.Found match = timeline.saveRow(row.input(), rowTool(batchKey), ownBatch);

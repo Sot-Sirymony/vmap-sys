@@ -64,7 +64,7 @@ public class McpInsightTools implements McpToolProvider {
     @SuppressWarnings("java:S107")
     public McpInsightTools(McpSupport support, McpCatalog catalog, EntityLookup lookup, ExcelService excel,
                            SavedReportService savedReports, ConnectorDownloadService downloads, Insights insights,
-                           McpDayTools day, McpViews v74, AccountFilesService accountFiles) {
+                           McpDayTools day, McpViews v74, AccountFilesService accountFiles, McpCatalogStreamlineKinds streamline) {
         this.v74 = v74;
         this.accountFiles = accountFiles;
         this.support = support;
@@ -80,6 +80,8 @@ public class McpInsightTools implements McpToolProvider {
                 Objects.requireNonNullElse(optionalDate(args, "date"), support.today())));
         views.put("insights", args -> insights.insights().searchInsights(optionalText(args, "query")));
         views.put("streamline_results", args -> insights.streamline().mine());
+        // V147 (FR-147-17).
+        views.put("streamline_preview", args -> streamline.preview(requiredText(args, "id")));
         views.put("management_report", args -> insights.report().summary(new ManagementReportService.ReportScope(null, null,
                 optionalText(args, "period"), optionalDate(args, "from"), optionalDate(args, "to"))));
         views.put("work_style", args -> insights.workStyle().getMyProfile());
@@ -124,6 +126,7 @@ public class McpInsightTools implements McpToolProvider {
                 read("get_insight", "Get an insight view",
                         "Reads one of the app's summary views: catch_up (what fell behind: late and stuck items, "
                                 + "reviews and follow-ups due, each with the tool that moves it on), dashboard, progress, insights, streamline_results, "
+                                + "streamline_preview (what a Streamline review of a G- or S- id would cover), "
                                 + "management_report, work_style, partner_balance, weekly_summary, monthly_summary, "
                                 + "growth_dashboard, plan_status, profile_assessment, chain_full_check, chain_plans, "
                                 + "learning_journey, next_module; V74: check_item (the app's rules on a D-/G-/S-/T- id, or a "
@@ -139,7 +142,7 @@ public class McpInsightTools implements McpToolProvider {
                                 Map.entry("period", prop("string", "Optional period for management_report, such as THIS_MONTH.")),
                                 Map.entry("month", prop("string", "Optional month for monthly_summary, YYYY-MM.")),
                                 Map.entry("query", prop("string", "Optional words to search insights for.")),
-                                Map.entry("id", prop("string", "For check_item or support_match: a code such as T-004, or an obstacle id.")),
+                                Map.entry("id", prop("string", "For check_item, support_match or streamline_preview: a code such as T-004, or an obstacle id.")),
                                 Map.entry("draft", prop("object", "For check_item: an unsaved dream's title, why_important, "
                                         + "success_definition, target_date and priority.")),
                                 Map.entry("type", prop("string", "For support_match: what is missing, such as MONEY or SKILL.")),

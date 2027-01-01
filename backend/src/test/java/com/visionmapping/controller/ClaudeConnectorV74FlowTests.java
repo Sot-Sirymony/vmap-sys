@@ -165,7 +165,7 @@ class ClaudeConnectorV74FlowTests {
                 "support_type", "MENTOR", "brings", "Race experience", "i_offer", "Help with the club website")));
         String partnerCode = partner.at("/added/code").asString();
         JsonNode drafted = result(tool(token, "draft_message", Map.of("partner", partnerCode, "subject", "Training plan",
-                "template", "request", "request", "Thirty minutes to review my plan", "goal", plan.goalCode())));
+                "template", "request", "request", "Thirty minutes to review my plan", "related", plan.goalCode())));
         assertThat(drafted.at("/email_ready/to").asString()).isEqualTo("dara@example.com");
         assertThat(drafted.at("/email_ready/mailto").asString()).startsWith("mailto:");
         assertThat(drafted.at("/email_ready/body").asString()).contains("Thirty minutes");
@@ -278,7 +278,7 @@ class ClaudeConnectorV74FlowTests {
 
         JsonNode coverage = api(user, "/api/v1/connector/coverage");
         assertThat(coverage.get("resources").size()).isEqualTo(13);
-        assertThat(coverage.get("prompts").size()).isEqualTo(17);
+        assertThat(coverage.get("prompts").size()).isEqualTo(18);
         assertThat(coverage.get("growth").size()).isEqualTo(3);
         assertThat(coverage.get("growth").toString()).contains("\"change\"").contains("\"read\"");
     }

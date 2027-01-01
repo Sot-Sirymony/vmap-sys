@@ -2720,3 +2720,26 @@ Administrators ("Manage AI settings"). The key is stored AES-GCM encrypted and i
 
 `serenity` is saved as a whole: every field is required, and a value outside its range answers 400.
 Migration `V206` adds one empty column to `app_users`; nothing else in the database changes.
+
+## Claude connector: every detail and Streamline (V147)
+
+No new path, tool or permission. Changes inside the tools of `/mcp`:
+
+| Where | Change |
+|---|---|
+| Every tool | An unknown field is refused with the allowed names, and nothing is saved. In `start_plan_batch` only that row is refused |
+| `get_item` | Codes VA-, D-, G-, S-, T-, H- and P-; every readable field with the parent |
+| `get_record` | The same full detail for the plan kinds, now with `helper` and `review` |
+| Add and update tools | The remaining details of the app's forms; `""` clears an optional field |
+| `undo_change` | Also a step's backup path, switch sign, path in use and planned week |
+| `get_insight` | View `streamline_preview` with `id` (G- or S-) |
+| `archive_item`, `restore_item` | Also `record_kind` `verse` and `criticism_entry` |
+
+| Kind | Actions | Views |
+|---|---|---|
+| `streamline_review` | `start`, `update_item`, `answer_many`, `delete_item`, `merge_item`, `restore_item`, `simplify_item`, `set_target`, `repeat_item`, `apply_batch`, `undo_batch`, `complete_stage`, `not_needed`, `abandon`, `cancel` | `next`, `summary`, `batches` |
+| `streamline_ground` (id = the review's) | `save_goal`, `save_belief`, `save_part`, `save_option`, `remove`, `restore`, `order_beliefs`, `test_option`, `complete`, `not_needed` | |
+| `streamline_candidate` | `dismiss`, `undo_dismiss` | |
+| `contact_log` | `remove`, and now `restore` | |
+
+`apply_batch` is all or none here, while `POST /api/streamline-reviews/{id}/apply-batch` keeps the actions before a failed one.

@@ -17,6 +17,28 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 147.0.0 — Claude works with every detail, and a whole Streamline review
+
+[BRD 147](BRD%20Sprint%202/BRD_VMS_v147.md). Checklist: [UAT_V147.md](UAT_V147.md).
+
+- **Nothing is dropped in silence:** a field that a connector tool does not know is refused by name, with the allowed
+  names, and nothing is saved. In a batch only that row is refused (FR-147-01, FR-147-02). Before, Claude could report a
+  change that never happened.
+- **Full reads:** `get_item` takes vision areas, helpers and partners too, and `get_item` and `get_record` show every
+  detail Claude may read, from a fixed list per kind (FR-147-03 to FR-147-05). Conflict and criticism notes, a partner's
+  warning signs and a dream's decision check stay in the app.
+- **Full details on add and update** for vision areas, dreams, goals, steps, tasks, obstacles, partners, messages and
+  reviews (FR-147-06 to FR-147-13).
+- **Exact undo:** a field that was empty is empty again, and a step's backup path can be undone (FR-147-14, FR-147-15).
+- **The whole Streamline review by conversation:** suggestions, the size check, Boil it down, the same answer for many
+  items, merge, simplify, repeat, and a batch that is saved all or none, with its undo (FR-147-17 to FR-147-26).
+  Cutting the last open item now needs the person's yes; before, Claude's cut was always taken as confirmed.
+- A verse, a criticism entry and a contact log entry can be restored; a new prompt, **Streamline a goal or step**
+  (FR-147-27 to FR-147-29).
+- Still 59 tools. No database change and no change to the REST API.
+
+---
+
 ## 146.0.0 — The Serenity theme
 
 [BRD 146](BRD%20Sprint%202/BRD_VMS_v146.md). Checklist: [UAT_V146.md](UAT_V146.md).

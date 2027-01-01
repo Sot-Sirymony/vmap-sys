@@ -273,6 +273,8 @@ public class StreamlineBatchService {
 
     /** Records the counts, and each changed record's update time as the batch left it (BR-32-6). */
     private void finish(Long batchId, int applied, @Nullable Integer failedAt, @Nullable String error) {
+        // V147: inside one outer transaction nothing is written yet, and the update times below are set on write.
+        items.flush();
         StreamlineApplyBatch batch = batches.findById(batchId).orElseThrow();
         if (applied == 0) {
             batches.delete(batch);

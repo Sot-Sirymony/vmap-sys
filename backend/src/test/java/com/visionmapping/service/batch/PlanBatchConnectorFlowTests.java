@@ -82,6 +82,22 @@ class PlanBatchConnectorFlowTests extends PlanBatchTestSupport {
                 + "where u.email = ? and t.archived = false", Integer.class, person.email())).isZero();
     }
 
+    /** V147 (FR-147-02): an unknown field refuses its own row, in both row shapes, and the others are saved. */
+    @Test
+    void aRowWithAnUnknownFieldIsRefusedAndTheOthersAreSaved() throws Exception {
+        Person person = person("unknown-field");
+        String token = connect(person, List.of("plan.read", "plan.write"), SCOPES).access();
+        List<Map<String, Object>> rows = List.of(
+                Map.of("add_task_to", person.step(), "title", "Good row", "due_date", "2030-01-01"),
+                Map.of("add_task_to", person.step(), "title", "Bad row", "due_date", "2030-01-01", "hours_planned", 2),
+                Map.of("tool", "add_task", "input", Map.of("step", person.step(), "title", "Bad tool row", "due", "2030-01-01")));
+        JsonNode started = result(tool(token, "start_plan_batch", Map.of("changes", rows)));
+        assertThat(started.get("saving").asInt()).as(started.toString()).isEqualTo(1);
+        assertThat(started.get("refused").toString()).contains("no field named hours_planned").contains("no field named due");
+        worker.drain();
+        assertThat(titles(person)).containsExactly("Good row");
+    }
+
     @Test
     void aBatchBelongsToItsConnection() throws Exception {
         Person person = person("grant");

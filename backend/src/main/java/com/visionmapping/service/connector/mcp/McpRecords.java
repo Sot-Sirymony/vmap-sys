@@ -1,5 +1,8 @@
 package com.visionmapping.service.connector.mcp;
 
+import java.util.Map;
+import com.visionmapping.dto.response.VisionStepResponse;
+import com.visionmapping.dto.request.GrowthRequests;
 import com.visionmapping.dto.request.CommunicationMessageRequest;
 import com.visionmapping.dto.request.DreamRequest;
 import com.visionmapping.dto.request.GoalRequest;
@@ -45,6 +48,7 @@ import tools.jackson.databind.JsonNode;
 public class McpRecords {
 
     static final int MAX_LOOKUP = 1000;
+    private static final String ESTIMATE = "estimatedHours";
 
     private final VisionAreaService areas;
     private final DreamService dreams;
@@ -111,6 +115,23 @@ public class McpRecords {
             case REVIEW -> reviews.updateReview(id, (ReviewRequest) request);
             case PROGRESS -> throw new McpToolException("A progress note cannot be changed; add a new one.");
         };
+    }
+
+    /** V147 (FR-147-14): the same, for a request made from {@code changes}; a step's estimate set to nothing is taken off. */
+    Object update(McpKind kind, Long id, Object request, Map<String, ?> changes) {
+        Object after = update(kind, id, request);
+        if (kind == McpKind.STEP && changes.containsKey(ESTIMATE)) {
+            Object estimate = changes.get(ESTIMATE);
+            if (estimate == null || estimate instanceof JsonNode node && node.isNull()) {
+                return steps.clearStepEstimate(id);
+            }
+        }
+        return after;
+    }
+
+    /** The backup path and planned week of a step, which the app saves apart from its other fields. */
+    VisionStepResponse updatePath(Long stepId, GrowthRequests.StepPathRequest request) {
+        return steps.updateStepPath(stepId, request);
     }
 
     /** Archives with the app's own archive service (children go with a parent, as in the app). */

@@ -2969,3 +2969,19 @@ mode**, and choose **Serenity**.
 - **On Today**, the picture button beside the date changes scene and light in one press and saves at once.
 - **Your own picture.** A **Background image** takes the place of the scene. Remove it to see the scene again.
 - **High contrast** has no scene and no see-through panels.
+
+## Claude with every detail, and Streamline (V147)
+
+If Claude is connected (see **Use VMS in Claude**), you can now also say:
+
+- **"Show me everything about S-004."** Claude reads the whole item: description, resources, hours, backup path and more.
+  Works for vision areas, helpers and partners too.
+- **"Add a step with 3 hours that starts after S-004."** Claude can fill in every detail of the forms, and clear one again.
+- **"Undo that."** An empty field becomes empty again, and a change of backup path is undone too.
+- **"Streamline goal G-002."** Claude leads you through the review one stage at a time: what to question, cut, make
+  simpler, speed up and automate. It can start with **Boil it down**, save several agreed changes at once, and take that
+  batch back while you are still in the stage. The **Streamline** page shows the same review, so you can go on there.
+- **"What is worth streamlining?"** Claude lists the app's suggestions. "Not now" hides one for 90 days.
+
+Claude asks before each change. If it uses a detail the app does not have, nothing is saved and Claude is told, so it
+cannot tell you about a change that did not happen. Cutting an item archives it; it can be brought back.

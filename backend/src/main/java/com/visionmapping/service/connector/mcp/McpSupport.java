@@ -151,7 +151,7 @@ public class McpSupport {
         Class<?> type = Objects.requireNonNull(records.requestType(kind));
         Object request = valid(merge.merge(current, type, fieldChanges));
         Long id = records.id(current);
-        Object after = records.update(kind, id, request);
+        Object after = records.update(kind, id, request, fieldChanges);
         McpRecordMerge.Diff diff = merge.diff(current, after, McpRecordMerge.fields(type));
         if (!diff.isEmpty()) {
             recordChange(tool, kind.name(), id, records.code(after), "updated", withPlace(kind, current, diff), batchId);
@@ -484,6 +484,13 @@ public class McpSupport {
     /** The user's time zone; the server's when none is set or the stored one is not valid. */
     ZoneId zone() {
         return GrowthClock.zone(clock, lookup.currentUser());
+    }
+
+    /** V147: the vision area an argument names, or null when it is left out or empty. */
+    @Nullable
+    Long areaId(JsonNode args) {
+        String ref = McpArgs.optionalText(args, "vision_area");
+        return ref == null ? null : records.id(records.find(McpKind.AREA, ref));
     }
 
     static Priority priority(JsonNode args) {

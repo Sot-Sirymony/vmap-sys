@@ -63,6 +63,7 @@ public class McpCatalogTaskKinds implements McpCatalogContributor {
     private final StoryService stories;
     private final MessageSendService messageSend;
     private final McpSupport support;
+    private final McpDetails details;
 
     @Override
     public int order() {
@@ -79,6 +80,9 @@ public class McpCatalogTaskKinds implements McpCatalogContributor {
                 // V74 (FR-74-16): vision areas read here; their edits through add_vision_area and update_vision_area.
                 planKind(McpKind.AREA, "vision_area", "PLANAREA", Map.of(), null),
                 planKind(McpKind.OBSTACLE, "obstacle", "PLANOBST", Map.of("story", id -> stories.story("obstacle", id)), null),
+                // V147 (FR-147-04): helpers and reviews, read in full as the other plan kinds.
+                planKind(McpKind.HELPER, "helper", "PLANHELP", Map.of(), null),
+                planKind(McpKind.REVIEW, "review", "PLANREVIEW", Map.of(), null),
                 planKind(McpKind.PARTNER, "partner", "PLANPART", Map.of("stage_history", stageHistory::history), null),
                 planKind(McpKind.MESSAGE, "message", "PLANMSG", Map.of("story", id -> stories.story("message", id),
                                 // V74 (FR-74-20): the message ready for the user's email app.
@@ -150,11 +154,18 @@ public class McpCatalogTaskKinds implements McpCatalogContributor {
                                 contactLogs::forPartner))
                 .add((partnerId, request) -> contactLogs.create((ContactLogRequest) request))
                 .remove(contactLogs::archive)
-                .actions(actions(onRecord("remove", "Takes an entry off the partner's contact log, as the app does.", Map.of(),
-                        List.of(), NOT_UNDONE, (id, in) -> {
-                            contactLogs.archive(id);
-                            return Map.of("removed", id);
-                        })))
+                .actions(actions(
+                        onRecord("remove", "Takes an entry off the partner's contact log, as the app does.", Map.of(),
+                                List.of(), "Undo with the restore action and the same id.", (id, in) -> {
+                                    contactLogs.archive(id);
+                                    return Map.of("removed", id);
+                                }),
+                        // V147 (FR-147-27).
+                        onRecord("restore", "Brings back an entry that was removed.", Map.of(), List.of(), "Undo with remove.",
+                                (id, in) -> {
+                                    contactLogs.restore(id);
+                                    return Map.of("restored", id);
+                                })))
                 .build();
     }
 
@@ -186,9 +197,9 @@ public class McpCatalogTaskKinds implements McpCatalogContributor {
         }
         return McpCatalogKind.builder()
                 .name(name).store(store).label(plan.label())
-                .description("A " + plan.label() + " of the plan: its views and actions. Change it with its own tools.")
+                .description("Every detail of a " + plan.label() + " in the plan, its views and actions. Change it with its own tools.")
                 .list(query -> support.records().list(plan).stream().map(record -> support.summary(plan, record)).toList())
-                .get(id -> support.summary(plan, support.records().get(plan, id)))
+                .get(id -> details.of(plan, support.records().get(plan, id)))
                 .views(views)
                 .actions(actions)
                 .build();

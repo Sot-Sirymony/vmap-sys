@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
  * from Claude's prompt menu. Each is only words for Claude: it names the
  * tools to use and says to ask before every change. Nothing runs by itself.
  * V74 (FR-74-24, FR-74-54) adds twelve: six for the plan, six for the growth systems.
+ * V147 (FR-147-28) adds the Streamline review.
  */
 @Component
 public class McpPrompts {
@@ -100,6 +101,18 @@ public class McpPrompts {
                             + "it needs and what must come first, then suggest 3 to 10 steps in order. For a step, ask whether it can "
                             + "be done in one action; if not, suggest tasks with an owner, due date and priority. Show them all with "
                             + "preview_plan_changes and apply them with apply_plan_changes only after I agree." + ASK_FIRST),
+            new Prompt("streamline_review", "Streamline a goal or step",
+                    "Make a goal or step lighter: question it, cut, simplify, speed up and automate, one stage at a time.",
+                    List.of(new Argument("item", "A goal (G-) or step (S-) code. Left out, we choose one together.", false)),
+                    "Help me streamline my work in Vision Mapping, on: {item}. If no goal or step is named, call list_records with kind "
+                            + "streamline_candidate and let me choose. Call get_insight with view streamline_preview and its code, tell me "
+                            + "what the review covers and, if one is already open, continue that one. Ask whether to start with Boil it "
+                            + "down when it is big, new or stuck. Start with run_action on kind streamline_review. Before each stage call "
+                            + "get_record with kind streamline_review and view next, and go through what is left with me: who asked for "
+                            + "it and is it needed; what to cut, merge or keep; what to simplify; what to speed up; what to repeat, "
+                            + "remind or hand over. Suggest, but let me decide. Save my answers, several at once with apply_batch when I "
+                            + "agree, and finish each stage with complete_stage. Cutting archives: tell me how to bring an item back. "
+                            + "At the end show the view summary." + ASK_FIRST),
             new Prompt("partner_outreach", "Ask a partner for help",
                     "Draft a message to a partner, ready to send by email, and mark it sent afterwards.",
                     List.of(new Argument("partner", "The partner's code or name.", true),

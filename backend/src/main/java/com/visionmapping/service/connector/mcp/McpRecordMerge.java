@@ -31,6 +31,25 @@ public class McpRecordMerge {
             "HelperRequest.alsoAddAsPartner", "null: an edit makes no new partner",
             "TaskItemRequest.changeNote", "null unless Claude sends a note for the change");
 
+    /**
+     * V147 (FR-147-14): on these fields the app reads null as "keep what is saved". An edit, or an undo,
+     * that sets one to nothing sends the value the app clears it with.
+     */
+    static final Map<String, Object> CLEARED_BY = Map.ofEntries(
+            Map.entry("GoalRequest.visionAreaId", 0L),
+            Map.entry("VisionStepRequest.resources", ""),
+            Map.entry("VisionStepRequest.gapKind", ""),
+            Map.entry("VisionStepRequest.startsAfterStepId", 0L),
+            Map.entry("TaskItemRequest.plannedWeek", ""),
+            Map.entry("PartnerRequest.brings", ""),
+            Map.entry("PartnerRequest.iOffer", ""),
+            Map.entry("CommunicationMessageRequest.theirLoss", ""),
+            Map.entry("CommunicationMessageRequest.myProof", ""),
+            Map.entry("CommunicationMessageRequest.result", ""),
+            Map.entry("CommunicationMessageRequest.nextStep", ""),
+            Map.entry("ReviewRequest.topVerseId", 0L),
+            Map.entry("ReviewRequest.nextWeekFocus", ""));
+
     private final ObjectMapper mapper;
 
     public McpRecordMerge(ObjectMapper objectMapper) {
@@ -40,7 +59,11 @@ public class McpRecordMerge {
     /** The request for {@code current} with {@code changes} (camelCase request field → value) laid over it. */
     public <Q> Q merge(Object current, Class<Q> requestType, Map<String, ?> changes) {
         ObjectNode node = mapper.valueToTree(current);
-        changes.forEach((field, value) -> node.set(field, value instanceof JsonNode json ? json : mapper.valueToTree(value)));
+        changes.forEach((field, value) -> {
+            JsonNode json = value instanceof JsonNode given ? given : mapper.valueToTree(value);
+            Object cleared = json.isNull() ? CLEARED_BY.get(requestType.getSimpleName() + "." + field) : null;
+            node.set(field, cleared == null ? json : mapper.valueToTree(cleared));
+        });
         try {
             return mapper.treeToValue(node, requestType);
         } catch (JacksonException wrongShape) {
