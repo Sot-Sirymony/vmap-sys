@@ -72,7 +72,9 @@ public class McpServer {
             + "get_record show an item in full. A field a tool does not know is refused and nothing is saved: use the names the "
             + "refusal lists. To make a goal or step lighter, run a Streamline review stage by stage (kinds streamline_candidate, "
             + "streamline_review and streamline_ground; view next says what to do now). The method, "
-            + "coaching and review questions and the growth content are resources (vms://...).";
+            + "coaching and review questions and the growth content are resources (vms://...). When the user allowed it, "
+            + "my_situation, step_cost, dream_money and early_warning hold what they have today and the money; removing a "
+            + "row or field of my_situation is for good, so ask first.";
 
     /** FR-74-26: tools that also answer structuredContent. */
     static final java.util.Set<String> STRUCTURED = java.util.Set.of("get_today", "get_plan", "list_dreams", "find_items",

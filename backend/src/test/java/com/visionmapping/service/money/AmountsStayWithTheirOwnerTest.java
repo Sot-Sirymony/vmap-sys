@@ -12,7 +12,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * V134 (BR-134-2, BR-134-3, R-5): amounts are read by the owner's own page, the owner's Excel file and the owner's data export,
- * and nothing else: not by the coach pages, shared plans, shared reports, the plan PDF, the Assistant or the connector.
+ * and nothing else: not by the coach pages, shared plans, shared reports, the plan PDF or the Assistant.
+ * V150 adds one more owner path: a Claude connection the owner has given the "situation" permission.
  */
 class AmountsStayWithTheirOwnerTest {
 
@@ -23,6 +24,8 @@ class AmountsStayWithTheirOwnerTest {
             "dto/request/StepCostRequest.java", "dto/response/DreamMoneyResponse.java", "dto/response/StepCostResponse.java",
             "entity/StepCost.java", "entity/DreamMoney.java", "repository/StepCostRepository.java", "repository/DreamMoneyRepository.java",
             "excel/", "dto/response/AccountExportResponse.java", "service/AccountService.java",
+            // V150 (FR-150-10 to FR-150-13): the connector, for the owner only, behind the situation permission.
+            "service/connector/mcp/McpCatalogSituationKinds.java",
             // Build my plan only writes the cost of the steps it adds.
             "service/ai/PlanBuilderDraftService.java");
 

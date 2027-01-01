@@ -17,6 +17,18 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 150.0.0 — Claude works with My situation, costs, money and gap actions
+
+[BRD 150](BRD%20Sprint%202/BRD_VMS_v150.md). Checklist: [UAT_V150.md](UAT_V150.md).
+
+- **A new permission, off until ticked:** **Read and change My situation and money**. It also needs AI turned on, and
+  **Connected apps** can stop it at once (FR-150-01 to 03). Connect Claude again to get it.
+- **My situation:** read it, and add, change and remove one row or own field at a time. What is marked **Don't send to
+  AI** is never sent and stays as it was (FR-150-04 to 09).
+- **Costs and money:** step cost and payment, the money for a dream, early warnings (FR-150-10 to 13).
+- **Gaps to actions:** top 3, next action, cover, "find help" steps, work-or-study (FR-150-14 to 16).
+- No database change and no new tool name.
+
 ## 147.0.0 — Claude works with every detail, and a whole Streamline review
 
 [BRD 147](BRD%20Sprint%202/BRD_VMS_v147.md). Checklist: [UAT_V147.md](UAT_V147.md).

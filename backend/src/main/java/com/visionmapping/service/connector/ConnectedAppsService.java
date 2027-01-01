@@ -242,6 +242,12 @@ public class ConnectedAppsService {
         return stopScopes(grantId, List.of(ConnectorScopes.CRITICISM));
     }
 
+    /** V150 (FR-150-03): stop sharing My situation and money with one connected app. */
+    @Transactional
+    public ConnectedApp stopSituation(Long grantId) {
+        return stopScopes(grantId, List.of(ConnectorScopes.SITUATION));
+    }
+
     private ConnectedApp stopScopes(Long grantId, List<String> scopes) {
         Long userId = lookup.userId();
         OAuthGrant grant = grants.findOwned(grantId, userId)

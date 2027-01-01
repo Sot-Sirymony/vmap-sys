@@ -10281,4 +10281,12 @@ export const km: Record<string, string> = {
   'High contrast is on, so the scene is hidden.': 'បានបើកកម្រិតពណ៌ខ្ពស់ ដូច្នេះទេសភាពត្រូវបានលាក់។',
   'Your background image is shown in place of the scene. Remove it under Background image to see the scene.': 'រូបភាពផ្ទៃខាងក្រោយរបស់អ្នកត្រូវបានបង្ហាញជំនួសទេសភាព។ ដកវាចេញក្រោម រូបភាពផ្ទៃខាងក្រោយ ដើម្បីឃើញទេសភាព។',
   'Scene and light': 'ទេសភាព និងពន្លឺ',
+  // V150 (BRD V150.0.0): My situation for Claude (docs/km-review-v150.csv).
+  'Read and change My situation and money': 'អាន និងកែប្រែ ស្ថានភាពរបស់ខ្ញុំ និងប្រាក់',
+  'My situation, step costs, the money for each dream and early warnings. What you marked Don\'t send to AI is never sent, and files stay in VMS. Changing needs "Add and change items in my plan". Claude also needs AI turned on in Settings → AI.': 'ស្ថានភាពរបស់ខ្ញុំ ថ្លៃនៃជំហាន ប្រាក់សម្រាប់ក្តីស្រមៃនីមួយៗ និងការព្រមានជាមុន។ អ្វីដែលអ្នកបានសម្គាល់ថា កុំផ្ញើទៅ AI នឹងមិនត្រូវបានផ្ញើឡើយ ហើយឯកសារនៅតែក្នុង VMS។ ការកែប្រែត្រូវការ "បន្ថែម និងកែប្រែធាតុក្នុងផែនការរបស់ខ្ញុំ"។ Claude ក៏ត្រូវការបើក AI ក្នុង ការកំណត់ → AI ផងដែរ។',
+  'Can read My situation and money': 'អាចអាន ស្ថានភាពរបស់ខ្ញុំ និងប្រាក់',
+  'Stop sharing My situation': 'ឈប់ចែករំលែក ស្ថានភាពរបស់ខ្ញុំ',
+  'Stop sharing My situation?': 'ឈប់ចែករំលែក ស្ថានភាពរបស់ខ្ញុំ?',
+  'Claude can no longer read or change My situation or money. It keeps its other permissions. To share it again, disconnect and connect again.': 'Claude មិនអាចអាន ឬកែប្រែ ស្ថានភាពរបស់ខ្ញុំ ឬប្រាក់ ទៀតទេ។ វានៅរក្សាសិទ្ធិផ្សេងទៀត។ ដើម្បីចែករំលែកម្តងទៀត សូមផ្តាច់ ហើយភ្ជាប់ម្តងទៀត។',
+  'Claude can no longer read My situation and money.': 'Claude មិនអាចអាន ស្ថានភាពរបស់ខ្ញុំ និងប្រាក់ ទៀតទេ។',
 };

@@ -14,6 +14,8 @@ import static com.visionmapping.service.connector.mcp.McpCatalogHelp.onRecord;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.one;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.text;
 
+import com.visionmapping.dto.request.GapActionRequest;
+import com.visionmapping.dto.request.GapCoverRequest;
 import com.visionmapping.dto.request.GoalSynergyLinkRequest;
 import com.visionmapping.dto.request.HabitRequest;
 import com.visionmapping.dto.request.IdealPartnerProfileRequest;
@@ -24,6 +26,8 @@ import com.visionmapping.dto.request.MilestoneRequest;
 import com.visionmapping.dto.request.PlanNothingNeededRequest;
 import com.visionmapping.dto.request.SelfAssessmentItemRequest;
 import com.visionmapping.dto.response.DreamResponse;
+import com.visionmapping.entity.enums.GapCoverMethod;
+import com.visionmapping.entity.enums.PartnerSupportType;
 import com.visionmapping.dto.response.GoalResponse;
 import com.visionmapping.entity.enums.InnerBlockerAnswer;
 import com.visionmapping.entity.enums.InnerBlockerStatus;
@@ -38,6 +42,7 @@ import com.visionmapping.service.MilestoneService;
 import com.visionmapping.service.PlanStatusService;
 import com.visionmapping.service.SelfAssessmentService;
 import com.visionmapping.service.StrengthsProfileService;
+import com.visionmapping.service.connector.ConnectorScopes;
 import com.visionmapping.service.support.ArchiveFilter;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -216,8 +221,20 @@ public class McpCatalogDreamKinds implements McpCatalogContributor {
                 .parent(McpKind.DREAM).key(McpCatalogKind.Key.PARENT)
                 .list(query -> query.parentId() == null ? List.of() : one(strengths.profile(query.parentId())))
                 .get(strengths::profile)
-                .actions(actions(onRecord("snapshot", "Saves a snapshot of the profile.", Map.of(), List.of(), NOT_UNDONE,
-                        (dreamId, in) -> strengths.saveSnapshot(dreamId))))
+                .actions(actions(
+                        onRecord("snapshot", "Saves a snapshot of the profile.", Map.of(), List.of(), NOT_UNDONE,
+                                (dreamId, in) -> strengths.saveSnapshot(dreamId)),
+                        // V150 (FR-150-15).
+                        onRecord("set_about_work", "Says whether the dream is about work or study.",
+                                Map.of("about_work", prop("boolean", "true for work or study.")), List.of("about_work"),
+                                "Set it again to change it.", (dreamId, in) -> {
+                                    Boolean aboutWork = optionalBoolean(in, "about_work");
+                                    if (aboutWork == null) {
+                                        throw new McpToolException("about_work must be true or false.");
+                                    }
+                                    strengths.setAboutWork(dreamId, aboutWork);
+                                    return Map.of("about_work", aboutWork);
+                                })))
                 .build();
     }
 
@@ -246,6 +263,73 @@ public class McpCatalogDreamKinds implements McpCatalogContributor {
                 .add((dreamId, request) -> selfAssessment.createItem((SelfAssessmentItemRequest) request))
                 .update((id, request) -> selfAssessment.updateItem(id, (SelfAssessmentItemRequest) request))
                 .archive(id -> selfAssessment.archiveItem(id, false)).restore(selfAssessment::restoreItem)
+                // V150 (FR-150-14): the gap's way to an action, as on Strengths and gaps.
+                .views(Map.of("helper_matches", selfAssessment::helperMatches))
+                .actions(actions(
+                        onRecord("set_top_gap", "Puts a gap in its dream's top 3, or takes it out. The user chooses.",
+                                Map.of("top_gap", prop("boolean", "true in, false out.")), List.of("top_gap"),
+                                "Set it back with set_top_gap.", (id, in) -> {
+                                    Boolean top = optionalBoolean(in, "top_gap");
+                                    if (top == null) {
+                                        throw new McpToolException("top_gap must be true or false.");
+                                    }
+                                    return selfAssessment.setTopGap(id, top);
+                                }),
+                        onRecord("set_next_action", "Links a gap's next step or task, or adds a step from goal, title and date.", Map.of(
+                                        "step", prop("string", "A step's code of the dream."),
+                                        "task", prop("string", "A task's code of the dream."),
+                                        "goal", prop("string", "For a new step: the goal's code."),
+                                        "title", prop("string", "For a new step: its title."),
+                                        "target_date", prop("string", "For a new step: YYYY-MM-DD.")),
+                                List.of(), "Change it with set_next_action; archive a new step to take it back.", this::nextAction),
+                        onRecord("set_cover", "Says how an important gap is covered: a partner, delegate, resource, learn or accept.",
+                                coverInputs(), List.of("method"), "Take it back with remove_cover.", this::cover),
+                        onRecord("remove_cover", "Removes a gap's cover.", Map.of("remove_linked", prop("boolean",
+                                        "true also archives the partner or step the cover made.")), List.of(), "Set it again with set_cover.",
+                                (id, in) -> {
+                                    boolean linked = Boolean.TRUE.equals(optionalBoolean(in, "remove_linked"));
+                                    if (linked && !McpCatalog.scopeAllowed(ConnectorScopes.PLAN_ARCHIVE)) {
+                                        throw McpToolException.notAllowed("Removing what the cover made needs \"Archive and restore items\". "
+                                                + "Send remove_linked false, or connect again and tick it.");
+                                    }
+                                    return selfAssessment.removeCover(id, linked);
+                                })))
                 .build();
+    }
+
+    private static Map<String, Object> coverInputs() {
+        Map<String, Object> inputs = new java.util.LinkedHashMap<>();
+        inputs.put("method", enumProp("How it is covered.", names(GapCoverMethod.values())));
+        inputs.put("note", prop("string", "DELEGATE: who; RESOURCE: the source; ACCEPT: why it is fine."));
+        inputs.put("partner_name", prop("string", "PARTNER: a new partner's name."));
+        inputs.put("partner_support_type", enumProp("PARTNER: their support.", names(PartnerSupportType.values())));
+        inputs.put("partner", prop("string", "A partner you already have, such as P-002."));
+        inputs.put("helper", prop("string", "A helper you already have, such as H-003."));
+        inputs.put("goal", prop("string", "LEARN: the goal's code."));
+        inputs.put("target_date", prop("string", "LEARN: YYYY-MM-DD."));
+        return inputs;
+    }
+
+    private Object cover(Long id, JsonNode in) {
+        String goal = optionalText(in, "goal");
+        return selfAssessment.setCover(id, support.valid(new GapCoverRequest(optionalEnum(in, "method", GapCoverMethod.class),
+                optionalText(in, "note"), optionalText(in, "partner_name"),
+                optionalEnum(in, "partner_support_type", PartnerSupportType.class),
+                goal == null ? null : support.resolveGoal(goal).id(), optionalDate(in, "target_date"),
+                recordRef(in, "partner", McpKind.PARTNER), recordRef(in, "helper", McpKind.HELPER))));
+    }
+
+    private Object nextAction(Long id, JsonNode in) {
+        String step = optionalText(in, "step");
+        String task = optionalText(in, "task");
+        String goal = optionalText(in, "goal");
+        return selfAssessment.setNextAction(id, support.valid(new GapActionRequest(
+                step == null ? null : support.resolveStep(step).id(), task == null ? null : support.resolveTask(task).id(),
+                goal == null ? null : support.resolveGoal(goal).id(), optionalText(in, "title"), optionalDate(in, "target_date"))));
+    }
+
+    private Long recordRef(JsonNode in, String name, McpKind kind) {
+        String ref = optionalText(in, name);
+        return ref == null ? null : support.records().id(support.records().find(kind, ref));
     }
 }

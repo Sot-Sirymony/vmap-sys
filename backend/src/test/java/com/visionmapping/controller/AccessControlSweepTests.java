@@ -145,6 +145,7 @@ class AccessControlSweepTests {
             Map.entry("/api/connector/grants/{id}/reflections", "another user's connection answers 404 (ClaudeConnectorV73FlowTests.reflections...)"),
             Map.entry("/api/connector/grants/{id}/sharing", "another user's connection answers 404 (ClaudeConnectorV74FlowTests.stopSwitches...)"),
             Map.entry("/api/connector/grants/{id}/criticism", "another user's connection answers 404 (ClaudeConnectorV74FlowTests.stopSwitches...)"),
+            Map.entry("/api/connector/grants/{id}/situation", "another user's connection answers 404 (ClaudeConnectorV150FlowTests.mySituation...)"),
             Map.entry("/api/connector/downloads/{token}", "public by design; a one-time 256-bit token is the key (ClaudeConnectorV73FlowTests.files...)"),
             Map.entry("/api/connector/changes/{id}/undo", "another user's connector change answers 404 (ClaudeConnectorEditFlowTests.changesAreUndone...)"),
             Map.entry("/api/assistant/batches/{id}", "another user's batch answers 404 (PlanBatchFlowTests.anotherPerson...)"),

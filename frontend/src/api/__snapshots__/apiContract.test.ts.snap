@@ -213,6 +213,7 @@ exports[`API contract (BRD 12 COV-FR-25) > sends the expected method, path and b
   "connectorApi.stopCreatingShareLinks(token, grantId) -> DELETE /connector/grants/11/sharing [auth]",
   "connectorApi.stopSharingCriticism(token, grantId) -> DELETE /connector/grants/11/criticism [auth]",
   "connectorApi.stopSharingReflections(token, grantId) -> DELETE /connector/grants/11/reflections [auth]",
+  "connectorApi.stopSharingSituation(token, grantId) -> DELETE /connector/grants/11/situation [auth]",
   "connectorApi.undoConnectorChange(token, changeId) -> POST /connector/changes/11/undo [auth]",
   "contactLogApi.archiveContactLog(token, id) -> DELETE /contact-logs/11 [auth]",
   "contactLogApi.createContactLog(token, request) -> POST /contact-logs [auth] {"sample":"value"}",

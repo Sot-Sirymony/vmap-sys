@@ -69,6 +69,11 @@ export function stopCreatingShareLinks(token: string, grantId: number) {
   return apiClient<ConnectedApp>(`/connector/grants/${grantId}/sharing`, { method: 'DELETE', token });
 }
 
+/** V150 (FR-150-03): stop sharing My situation and money with one connected app. */
+export function stopSharingSituation(token: string, grantId: number) {
+  return apiClient<ConnectedApp>(`/connector/grants/${grantId}/situation`, { method: 'DELETE', token });
+}
+
 /** V74 (FR-74-50): stop sharing the criticism log with one connected app. */
 export function stopSharingCriticism(token: string, grantId: number) {
   return apiClient<ConnectedApp>(`/connector/grants/${grantId}/criticism`, { method: 'DELETE', token });

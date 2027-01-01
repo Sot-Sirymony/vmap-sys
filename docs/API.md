@@ -2743,3 +2743,25 @@ No new path, tool or permission. Changes inside the tools of `/mcp`:
 | `contact_log` | `remove`, and now `restore` | |
 
 `apply_batch` is all or none here, while `POST /api/streamline-reviews/{id}/apply-batch` keeps the actions before a failed one.
+
+## Claude connector: My situation, money and gap actions (V150)
+
+| Method | Path | What |
+|---|---|---|
+| DELETE | `/api/v1/connector/grants/{id}/situation` | Stops one connected app reading or changing My situation and money |
+
+New OAuth scope `situation` (not ticked by default; changing also needs `plan.write`; AI consent required). No new tool.
+
+| Kind | Id | Actions | Needs |
+|---|---|---|---|
+| `my_situation` | none | `update_part`, `add_row`, `change_row`, `remove_row`, `add_field`, `change_field`, `remove_field`, `still_right` | `situation` |
+| `step_cost` | step code | `set_cost`, `pay`, `undo_payment` | `situation` |
+| `dream_money` | dream code | `save` | `situation` |
+| `early_warning` | dream code | `hide`, `show` | `situation` |
+| `self_assessment` | item id | `set_top_gap`, `set_next_action`, `set_cover`, `remove_cover`; view `helper_matches` | `plan.write`; `plan.archive` for `remove_linked` |
+| `strengths` | dream code | `snapshot`, `set_about_work` | `plan.write` |
+| `step` | step code | `mark_blocked`, `add_gap_step` | `plan.write` |
+| `obstacle` | obstacle id | `convert_to_step` | `plan.write` |
+
+These actions are not undone by `undo_change`. Those on private kinds answer the value before; no situation text or
+amount is kept in the change history.

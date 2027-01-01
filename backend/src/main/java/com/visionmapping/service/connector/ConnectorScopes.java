@@ -30,11 +30,16 @@ public final class ConnectorScopes {
      * field. Its own box, unticked; only with {@link #REFLECTIONS}.
      */
     public static final String CRITICISM = "criticism";
+    /**
+     * V150 (FR-150-01, D-150-1): My situation, step costs, the money for a dream and early warnings, for the owner
+     * only. Its own box, unticked; changing also needs {@link #PLAN_WRITE}, and it needs the person's AI consent.
+     */
+    public static final String SITUATION = "situation";
     /** Ask for refresh tokens (Claude asks for it when listed). */
     public static final String OFFLINE_ACCESS = "offline_access";
 
     public static final List<String> SUPPORTED = List.of(PLAN_READ, PLAN_WRITE, PLAN_ARCHIVE, REFLECTIONS, SHARING, CRITICISM,
-            OFFLINE_ACCESS);
+            SITUATION, OFFLINE_ACCESS);
 
     private ConnectorScopes() {
     }
