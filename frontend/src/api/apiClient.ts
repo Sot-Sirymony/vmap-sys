@@ -2,6 +2,7 @@ import { tr } from '../i18n/translate';
 import { whileWriting } from '../utils/unsavedWork';
 import { trackSave } from '../utils/slowSaves';
 import { ANSWER_WITHIN_MS, hasOwnLimit, NoAnswerError, noAnswerInTime, NOT_READY, notReached, timeLimit, wasStopped } from './noAnswer';
+import { dropPageStart, fromPageStart } from './pageStart';
 import { answered, notAnswered } from './reach';
 import { tellAlreadySaved } from './saveNumber';
 
@@ -223,6 +224,7 @@ const inFlightGets = new Map<string, Promise<unknown>>();
 export function clearApiCache() {
   responseCache.clear();
   inFlightGets.clear();
+  dropPageStart();
 }
 
 /** Scoped by token as well as path, so one account can never read another's entry. */
@@ -251,7 +253,8 @@ export async function apiClient<T>(path: string, options: RequestOptions = {}): 
     if (alreadyRunning) {
       return alreadyRunning as Promise<T>;
     }
-    const request = sendRequest<T>(path, options)
+    const own = () => sendRequest<T>(path, options);
+    const request = (fromPageStart(path, options.token, authorizedFetch, own) ?? own())
       .then((payload) => {
         responseCache.set(key, { expiresAt: Date.now() + GET_CACHE_TTL_MS, payload });
         return payload;

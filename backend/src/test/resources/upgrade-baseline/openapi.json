@@ -390,6 +390,9 @@
     "name" : "Sign-in",
     "description" : "Register, sign in, renew and end sessions, invitations and passwords"
   }, {
+    "name" : "Page start",
+    "description" : "What every page needs when the app opens, in one answer"
+  }, {
     "name" : "Communication messages",
     "description" : "Messages to partners"
   }, {
@@ -50121,6 +50124,75 @@
         }
       }
     },
+    "/api/v1/page-start" : {
+      "get" : {
+        "tags" : [ "Page start" ],
+        "summary" : "Appearance, sidebar, counts, growth settings, AI, two-step and behaviour check status in one answer",
+        "operationId" : "pageStart",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageStartResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "The request is not valid; errors lists the fields",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Sign in first, or sign in again",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Not allowed, or a \"Verify it's you\" code is needed (code STEP_UP_REQUIRED)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests; try again after Retry-After seconds",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Server error; quote the reference when reporting it",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/obstacles/{id}/story" : {
       "get" : {
         "tags" : [ "Obstacles" ],
@@ -80058,6 +80130,118 @@
           }
         }
       },
+      "NavAttentionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "today" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "blockingObstacles" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "followUpsDue" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weeklyReviewDue" : {
+            "type" : "boolean"
+          },
+          "monthlyReviewDue" : {
+            "type" : "boolean"
+          },
+          "openAlerts" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PageStartResponse" : {
+        "type" : "object",
+        "properties" : {
+          "appearance" : {
+            "$ref" : "#/components/schemas/AppearancePreferencesResponse"
+          },
+          "sidebar" : {
+            "$ref" : "#/components/schemas/SidebarPreferencesResponse"
+          },
+          "attention" : {
+            "$ref" : "#/components/schemas/NavAttentionResponse"
+          },
+          "growthSettings" : {
+            "$ref" : "#/components/schemas/GrowthSettingsResponse"
+          },
+          "ai" : {
+            "$ref" : "#/components/schemas/AiStatusResponse"
+          },
+          "twoFactor" : {
+            "$ref" : "#/components/schemas/TwoFactorStatusResponse"
+          },
+          "behaviourCheck" : {
+            "$ref" : "#/components/schemas/BehaviourStatusResponse"
+          }
+        }
+      },
+      "TrustedDeviceResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "lastUsedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "TwoFactorStatusResponse" : {
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "method" : {
+            "type" : "string"
+          },
+          "enabledAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "recoveryCodesLeft" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dueAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "emailMethodAvailable" : {
+            "type" : "boolean"
+          },
+          "canTurnOff" : {
+            "type" : "boolean"
+          },
+          "trustedDevices" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TrustedDeviceResponse"
+            }
+          }
+        }
+      },
       "PagedResponseObstacleResponse" : {
         "type" : "object",
         "properties" : {
@@ -80182,33 +80366,6 @@
             "format" : "int64"
           },
           "fits" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        }
-      },
-      "NavAttentionResponse" : {
-        "type" : "object",
-        "properties" : {
-          "today" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "blockingObstacles" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "followUpsDue" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "weeklyReviewDue" : {
-            "type" : "boolean"
-          },
-          "monthlyReviewDue" : {
-            "type" : "boolean"
-          },
-          "openAlerts" : {
             "type" : "integer",
             "format" : "int32"
           }
@@ -83409,65 +83566,6 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/CohortMetrics"
-            }
-          }
-        }
-      },
-      "TrustedDeviceResponse" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "label" : {
-            "type" : "string"
-          },
-          "createdAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "lastUsedAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "expiresAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          }
-        }
-      },
-      "TwoFactorStatusResponse" : {
-        "type" : "object",
-        "properties" : {
-          "enabled" : {
-            "type" : "boolean"
-          },
-          "method" : {
-            "type" : "string"
-          },
-          "enabledAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "recoveryCodesLeft" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "dueAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "emailMethodAvailable" : {
-            "type" : "boolean"
-          },
-          "canTurnOff" : {
-            "type" : "boolean"
-          },
-          "trustedDevices" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/TrustedDeviceResponse"
             }
           }
         }

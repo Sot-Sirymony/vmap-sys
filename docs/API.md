@@ -1942,6 +1942,12 @@ additive (BR-66-1).
 
 Migration `V158` adds `app_users.sidebar_preferences` (text, JSON).
 
+## Page start
+
+| Method | Path | Body | What it does |
+| --- | --- | --- | --- |
+| GET | `/api/v1/page-start` | | Seven reads in one: `appearance` (`/preferences/appearance`), `sidebar` (`/nav/preferences`), `attention` (`/nav/attention`), `growthSettings` (`/growth/settings`), `ai` (`/ai/status`), `twoFactor` (`/account/two-factor`) and `behaviourCheck` (`/account/behaviour-check`). Each part is the same as the answer of its own address, which stays. 403 while two-step sign-in must be set up or the behaviour check asks to verify; the single addresses then answer as before |
+
 ## Sidebar as icons (V126, V126.1)
 
 | Method | Path | Body | What it does |

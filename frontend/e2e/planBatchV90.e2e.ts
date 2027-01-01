@@ -73,6 +73,8 @@ async function standIn(page: Page) {
     if (stage === 1) return batch('RUNNING', during());
     return batch('PARTLY_DONE', after(), { finishedAt: new Date().toISOString(), summaryMessageId: 9103, canUndo: true });
   };
+  // The shared answer would come before this one.
+  await page.route('**/page-start', (route) => route.fulfill({ json: {} }));
   await page.route('**/ai/status', async (route) => {
     const response = await route.fetch();
     await route.fulfill({ response, json: { ...(await response.json()), available: true, reason: 'OK', consentGiven: true, messagesLeftToday: 20, dailyLimit: 20, assistantTools: true } });

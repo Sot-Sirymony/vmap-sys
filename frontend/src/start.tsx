@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
+import { askTogether } from './api/pageStart';
 import { App } from './App';
 import { AppErrorBoundary } from './components/common/AppErrorBoundary';
 import { AuthProvider } from './context/AuthContext';
@@ -15,6 +16,7 @@ import { ToastProvider } from './context/ToastContext';
 // localStorage until somebody signs in.
 /** Shows the app. V100: startUp.ts loads this file once the texts of the chosen language are there. */
 export function startApp(root: HTMLElement) {
+  askTogether(true);
   ReactDOM.createRoot(root).render(
     <React.StrictMode>
       <AppErrorBoundary>
