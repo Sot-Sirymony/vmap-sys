@@ -1,6 +1,6 @@
-# UAT V148: Claude works with obstacles from start to finish
+# UAT V149: Claude works with obstacles from start to finish
 
-[BRD 148](BRD%20Sprint%202/BRD_VMS_v148.md). Connect Claude with reading, changing and archiving ticked
+[BRD 149](BRD%20Sprint%202/BRD_VMS_v149.md). Connect Claude with reading, changing and archiving ticked
 (**Account → Connected apps**). Ask in your own words; the sentences are examples.
 
 | # | Ask Claude | Expect | Result |

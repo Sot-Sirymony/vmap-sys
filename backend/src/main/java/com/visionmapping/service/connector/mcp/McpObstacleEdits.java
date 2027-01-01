@@ -31,9 +31,9 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
 /**
- * V148 (FR-148-08 to FR-148-13): every detail of an obstacle on add and
+ * V149 (FR-149-08 to FR-149-13): every detail of an obstacle on add and
  * update, its place included. The app's rules decide what is allowed
- * (BR-148-01).
+ * (BR-149-01).
  */
 @Component
 @RequiredArgsConstructor
@@ -96,7 +96,7 @@ public class McpObstacleEdits {
         fields.put("root_cause", prop(TEXT, "Why it happens; needed for RESOLVED. \"\" clears it."));
         fields.put("creative_alternatives", prop(TEXT, "Other ways around it, one per line; three are needed for ACCEPTED. \"\" clears them."));
         fields.put("solution", prop(TEXT, "How to remove it; \"\" clears it."));
-        // FR-148-11: needed to resolve a PARTNER obstacle (BR-51); they name nobody (D-148-1).
+        // FR-149-11: needed to resolve a PARTNER obstacle (BR-51); they name nobody (D-149-1).
         fields.put("no_character_attacks", prop("boolean", "PARTNER only: did I keep from attacking their character? The user's own answer."));
         fields.put("stayed_on_incident", prop("boolean", "PARTNER only: did I stay on what happened? The user's own answer."));
         fields.put("no_threats_or_sarcasm", prop("boolean", "PARTNER only: did I keep from threats and sarcasm? The user's own answer."));
@@ -157,7 +157,7 @@ public class McpObstacleEdits {
         return task.status() == WorkStatus.BLOCKED ? task : null;
     }
 
-    /** FR-148-13: the task this change took out of Blocked, kept with the change so that undo can put it back. */
+    /** FR-149-13: the task this change took out of Blocked, kept with the change so that undo can put it back. */
     private Map<String, Object> released(@Nullable TaskItemResponse blocked) {
         if (blocked == null) {
             return Map.of();
@@ -172,7 +172,7 @@ public class McpObstacleEdits {
         return Map.of(McpPlanOps.RELEASED_TASK, task);
     }
 
-    /** FR-148-12: what closing did to the work it held up. */
+    /** FR-149-12: what closing did to the work it held up. */
     @Nullable
     private String workNote(ObstacleResponse after, @Nullable TaskItemResponse blocked) {
         if (McpObstacles.open(after)) {
@@ -210,7 +210,7 @@ public class McpObstacleEdits {
         return changes;
     }
 
-    /** FR-148-09, FR-148-10: the whole place, so the old one never stays beside the new one; empty when none was given. */
+    /** FR-149-09, FR-149-10: the whole place, so the old one never stays beside the new one; empty when none was given. */
     private Map<String, Object> place(JsonNode args) {
         String step = optionalText(args, STEP);
         String task = optionalText(args, TASK);

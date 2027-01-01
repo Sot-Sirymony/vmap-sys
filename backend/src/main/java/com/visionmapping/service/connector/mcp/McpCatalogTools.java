@@ -251,7 +251,7 @@ public class McpCatalogTools implements McpToolProvider {
         return McpArgs.capped("records", rows);
     }
 
-    /** V148 (FR-148-02): one of the kind's filters, or a refusal that lists them. */
+    /** V149 (FR-149-02): one of the kind's filters, or a refusal that lists them. */
     @Nullable
     private static String filter(McpCatalogKind kind, JsonNode args) {
         String given = optionalText(args, "filter");

@@ -52,7 +52,7 @@ class McpRecordMergeTest {
             CommunicationMessageRequest.class, CommunicationMessageResponse.class,
             ReviewRequest.class, ReviewResponse.class);
 
-    /** V148 (FR-148-14): the day asked is the app's own; who helps, how far and the note are the person's. */
+    /** V149 (FR-149-14): the day asked is the app's own; who helps, how far and the note are the person's. */
     @Test
     void helpersAreComparedByWhatThePersonSets() {
         var mapper = new tools.jackson.databind.ObjectMapper();

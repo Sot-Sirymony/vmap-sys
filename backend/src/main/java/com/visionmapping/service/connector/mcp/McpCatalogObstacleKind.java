@@ -40,7 +40,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
 /**
- * V148 (FR-148-01 to FR-148-07, FR-148-16 to FR-148-21): the obstacle kind.
+ * V149 (FR-149-01 to FR-149-07, FR-149-16 to FR-149-21): the obstacle kind.
  * Its edits stay with add_obstacle, update_obstacle and link_helper; here it is
  * read, and worked on through the services behind the Obstacles page.
  */
@@ -247,7 +247,7 @@ public class McpCatalogObstacleKind implements McpCatalogContributor {
         return Objects.requireNonNullElseGet(optionalText(in, OWNER), support::defaultOwner);
     }
 
-    /** BR-148-02: an action answers the obstacle from the same fixed fields as a read, never the app's whole response. */
+    /** BR-149-02: an action answers the obstacle from the same fixed fields as a read, never the app's whole response. */
     private Map<String, Object> changed(Long id) {
         Map<String, Object> answer = new LinkedHashMap<>();
         answer.put(OBSTACLE, view.full(view.fresh(id)));

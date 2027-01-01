@@ -113,7 +113,7 @@ public class McpPrompts {
                             + "remind or hand over. Suggest, but let me decide. Save my answers, several at once with apply_batch when I "
                             + "agree, and finish each stage with complete_stage. Cutting archives: tell me how to bring an item back. "
                             + "At the end show the view summary." + ASK_FIRST),
-            // V148 (FR-148-22).
+            // V149 (FR-149-22).
             new Prompt("clear_obstacle", "Clear an obstacle",
                     "Take one obstacle from stuck to solved: who can help, ask them, write down the answer, close it.",
                     List.of(new Argument("obstacle", "The obstacle's id or a few words of it. Left out, we choose one together.", false)),

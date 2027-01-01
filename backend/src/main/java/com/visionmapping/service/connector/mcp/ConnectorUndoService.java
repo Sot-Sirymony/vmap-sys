@@ -204,7 +204,7 @@ public class ConnectorUndoService {
         }
     }
 
-    /** V148 (BR-148-04): an obstacle on a step or task cannot go back to having no place, as in the app. */
+    /** V149 (BR-149-04): an obstacle on a step or task cannot go back to having no place, as in the app. */
     private static void refuseIfPlaceWouldBeLost(McpKind kind, Object current, Map<String, JsonNode> before) {
         if (kind == McpKind.OBSTACLE && current instanceof ObstacleResponse obstacle && !obstacle.placementExempt()
                 && isNull(before, "relatedStepId") && (obstacle.relatedTaskId() == null || isNull(before, "relatedTaskId"))) {

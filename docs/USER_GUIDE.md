@@ -2986,7 +2986,7 @@ If Claude is connected (see **Use VMS in Claude**), you can now also say:
 Claude asks before each change. If it uses a detail the app does not have, nothing is saved and Claude is told, so it
 cannot tell you about a change that did not happen. Cutting an item archives it; it can be brought back.
 
-## Clear an obstacle with Claude (V148)
+## Clear an obstacle with Claude (V149)
 
 If Claude is connected (see **Use VMS in Claude**), you can now take an obstacle from stuck to solved by talking:
 

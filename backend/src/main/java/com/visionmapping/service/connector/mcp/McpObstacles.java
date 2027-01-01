@@ -27,9 +27,9 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
- * V148 (FR-148-01 to FR-148-07): obstacles as Claude sees them, in a list and
+ * V149 (FR-149-01 to FR-149-07): obstacles as Claude sees them, in a list and
  * in full. Everything is built field by field, so the written conflict and
- * criticism notes never leave the app (BR-148-02).
+ * criticism notes never leave the app (BR-149-02).
  */
 @Component
 @RequiredArgsConstructor
@@ -38,7 +38,7 @@ public class McpObstacles {
     /** BR-26: accepting an obstacle needs this many other ways around it, one per line. */
     static final int WAYS_NEEDED = 3;
 
-    /** FR-148-11: the four yes-or-no answers about a conflict: the argument, and the app's field. */
+    /** FR-149-11: the four yes-or-no answers about a conflict: the argument, and the app's field. */
     static final Map<String, String> ANSWERS = answers();
 
     private static final Map<String, Predicate<ObstacleResponse>> FILTERS = filters();
@@ -96,7 +96,7 @@ public class McpObstacles {
 
     // ------------------------------------------------------------------- lists
 
-    /** FR-148-01 to FR-148-04: the obstacles on an item and below it, in one state, archived ones when wanted. */
+    /** FR-149-01 to FR-149-04: the obstacles on an item and below it, in one state, archived ones when wanted. */
     List<Map<String, Object>> list(McpCatalogKind.Query query) {
         Predicate<ObstacleResponse> wanted = under(query.parentRef()).and(state(query.filter()));
         Places places = places();
@@ -173,7 +173,7 @@ public class McpObstacles {
 
     // ----------------------------------------------------------------- in full
 
-    /** FR-148-05, FR-148-06, FR-148-11: one obstacle with its place, its helpers' progress and what closing still needs. */
+    /** FR-149-05, FR-149-06, FR-149-11: one obstacle with its place, its helpers' progress and what closing still needs. */
     Map<String, Object> full(ObstacleResponse obstacle) {
         Map<String, Object> answer = details.of(McpKind.OBSTACLE, obstacle);
         if (obstacle.nextStepHelperId() != null) {
@@ -198,7 +198,7 @@ public class McpObstacles {
         return answer;
     }
 
-    /** FR-148-07: solved obstacles of the same type, so what worked before is at hand. */
+    /** FR-149-07: solved obstacles of the same type, so what worked before is at hand. */
     List<Map<String, Object>> related(Long id) {
         return obstacles.relatedObstacles(id).stream().map(obstacle -> {
             Map<String, Object> row = support.obstacleSummary(obstacle);
