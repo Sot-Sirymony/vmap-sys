@@ -18,17 +18,13 @@ import static com.visionmapping.service.connector.mcp.McpCatalogHelp.text;
 import com.visionmapping.dto.request.ChecklistRequest;
 import com.visionmapping.dto.request.ContactLogRequest;
 import com.visionmapping.dto.request.FollowUpDraftRequest;
-import com.visionmapping.dto.request.GapStepRequest;
 import com.visionmapping.dto.request.MarkBlockedRequest;
 import com.visionmapping.dto.response.PartnerResponse;
 import com.visionmapping.entity.enums.ObstacleType;
-import com.visionmapping.entity.enums.PartnerSupportType;
-import com.visionmapping.entity.enums.Priority;
 import com.visionmapping.entity.enums.RepeatCadence;
 import com.visionmapping.entity.enums.Severity;
 import com.visionmapping.service.BlockMarkingService;
 import com.visionmapping.service.ContactLogService;
-import com.visionmapping.service.GapStepService;
 import com.visionmapping.service.MessageSendService;
 import com.visionmapping.service.ObstacleSupportService;
 import com.visionmapping.service.PartnerService;
@@ -38,7 +34,6 @@ import com.visionmapping.service.TaskChecklistService;
 import com.visionmapping.service.TaskHistoryService;
 import com.visionmapping.service.TaskRepeatRuleService;
 import com.visionmapping.service.support.ArchiveFilter;
-import com.visionmapping.service.support.EntityLookup;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -69,8 +64,7 @@ public class McpCatalogTaskKinds implements McpCatalogContributor {
     private final MessageSendService messageSend;
     private final McpSupport support;
     private final McpDetails details;
-    private final GapStepService gapSteps;
-    private final EntityLookup lookup;
+    private final McpPlanShapeActions shape;
 
     @Override
     public int order() {
@@ -82,24 +76,24 @@ public class McpCatalogTaskKinds implements McpCatalogContributor {
         return List.of(checklistKind(), repeatRuleKind(), contactLogKind(), blockedKind(),
                 planKind(McpKind.TASK, "task", "PLANTASK", Map.of(
                         "activity", history::activity,
-                        "history", history::history), blockAction("TASK")),
-                planKind(McpKind.STEP, "step", "PLANSTEP", Map.of(), blockAction("STEP"), gapStepAction()),
+                        "history", history::history), with(blockAction("TASK"), shape.task())),
+                planKind(McpKind.STEP, "step", "PLANSTEP", Map.of(), with(blockAction("STEP"), shape.step())),
                 // V74 (FR-74-16): vision areas read here; their edits through add_vision_area and update_vision_area.
-                planKind(McpKind.AREA, "vision_area", "PLANAREA", Map.of(), null),
-                planKind(McpKind.OBSTACLE, "obstacle", "PLANOBST", Map.of("story", id -> stories.story("obstacle", id)), null),
+                planKind(McpKind.AREA, "vision_area", "PLANAREA", Map.of(), List.of()),
+                planKind(McpKind.OBSTACLE, "obstacle", "PLANOBST", Map.of("story", id -> stories.story("obstacle", id)), shape.obstacle()),
                 // V147 (FR-147-04): helpers and reviews, read in full as the other plan kinds.
-                planKind(McpKind.HELPER, "helper", "PLANHELP", Map.of(), null),
-                planKind(McpKind.REVIEW, "review", "PLANREVIEW", Map.of(), null),
-                planKind(McpKind.PARTNER, "partner", "PLANPART", Map.of("stage_history", stageHistory::history), null),
+                planKind(McpKind.HELPER, "helper", "PLANHELP", Map.of(), shape.helper()),
+                planKind(McpKind.REVIEW, "review", "PLANREVIEW", Map.of(), List.of()),
+                planKind(McpKind.PARTNER, "partner", "PLANPART", Map.of("stage_history", stageHistory::history), List.of()),
                 planKind(McpKind.MESSAGE, "message", "PLANMSG", Map.of("story", id -> stories.story("message", id),
                                 // V74 (FR-74-20): the message ready for the user's email app.
                                 "email_ready", id -> support.emailReady((com.visionmapping.dto.response.CommunicationMessageResponse)
                                         support.records().get(McpKind.MESSAGE, id))),
-                        onRecord("follow_up_draft", "Drafts a follow-up message to the same partner (V48).",
+                        with(onRecord("follow_up_draft", "Drafts a follow-up message to the same partner (V48).",
                                 Map.of("subject", prop("string", "Optional subject."), "message_body", prop("string", "Optional body.")),
                                 List.of(), "Archive the new draft to take it back.",
                                 (id, in) -> messageSend.followUpDraft(id, support.valid(new FollowUpDraftRequest(
-                                        optionalText(in, "subject"), optionalText(in, "message_body")))))));
+                                        optionalText(in, "subject"), optionalText(in, "message_body"))))), List.of(shape.unsend()))));
     }
 
     private McpCatalogKind checklistKind() {
@@ -195,54 +189,18 @@ public class McpCatalogTaskKinds implements McpCatalogContributor {
                         java.util.Objects.requireNonNullElse(optionalEnum(in, "severity", Severity.class), Severity.MEDIUM)))));
     }
 
-    /** V150 (FR-150-16): a "find help" step from the gap written on a step. */
-    private McpCatalogKind.Action gapStepAction() {
-        return onRecord("add_gap_step", "Makes a \"find help\" step before a step from the gap in its resources.", gapStepInputs(),
-                List.of("title", "target_date"), "Archive the new step to take it back.",
-                (id, in) -> gapStep(gapSteps.createFromStep(id, gapStepRequest(in))));
-    }
-
-    private static Map<String, Object> gapStepInputs() {
-        Map<String, Object> inputs = new LinkedHashMap<>();
-        inputs.put("title", prop("string", "The new step's title."));
-        inputs.put("target_date", prop("string", "YYYY-MM-DD."));
-        inputs.put("description", prop("string", "Optional."));
-        inputs.put("owner", prop("string", "Optional; the user when not sent."));
-        inputs.put("priority", enumProp("Optional; MEDIUM when not sent.", names(Priority.values())));
-        inputs.put("gap_kind", enumProp("Optional: what is missing.", names(ObstacleType.values())));
-        inputs.put("create_partner", prop("boolean", "Also add a partner to contact."));
-        inputs.put("partner_name", prop("string", "Optional name of that partner."));
-        inputs.put("partner_support_type", enumProp("Optional support.", names(PartnerSupportType.values())));
-        return inputs;
-    }
-
-    private GapStepRequest gapStepRequest(JsonNode in) {
-        String owner = optionalText(in, "owner");
-        ObstacleType gapKind = optionalEnum(in, "gap_kind", ObstacleType.class);
-        return support.valid(new GapStepRequest(null, optionalText(in, "title"),
-                optionalText(in, "description"), owner == null ? lookup.currentUser().getFullName() : owner,
-                java.util.Objects.requireNonNullElse(optionalEnum(in, "priority", Priority.class), Priority.MEDIUM),
-                optionalDate(in, "target_date"), gapKind == null ? null : gapKind.name(),
-                Boolean.TRUE.equals(optionalBoolean(in, "create_partner")), optionalText(in, "partner_name"),
-                optionalEnum(in, "partner_support_type", PartnerSupportType.class)));
-    }
-
-    private Map<String, Object> gapStep(com.visionmapping.dto.response.GapStepResponse made) {
-        Map<String, Object> answer = new LinkedHashMap<>();
-        answer.put("step", support.summary(McpKind.STEP, made.step()));
-        if (made.partner() != null) {
-            answer.put("partner", support.summary(McpKind.PARTNER, made.partner()));
-        }
-        return answer;
+    private static List<McpCatalogKind.Action> with(McpCatalogKind.Action first, List<McpCatalogKind.Action> others) {
+        List<McpCatalogKind.Action> all = new java.util.ArrayList<>();
+        all.add(first);
+        all.addAll(others);
+        return all;
     }
 
     /** A plan kind: read and its views and actions here; its edits through its own tools (D-73-02). */
     private McpCatalogKind planKind(McpKind plan, String name, String store, Map<String, Function<Long, Object>> views,
-                                    McpCatalogKind.Action action, McpCatalogKind.Action... more) {
-        Map<String, McpCatalogKind.Action> actions = new LinkedHashMap<>(actions(more));
-        if (action != null) {
-            actions.put(action.name(), action);
-        }
+                                    List<McpCatalogKind.Action> offered) {
+        Map<String, McpCatalogKind.Action> actions = new LinkedHashMap<>();
+        offered.forEach(action -> actions.put(action.name(), action));
         return McpCatalogKind.builder()
                 .name(name).store(store).label(plan.label())
                 .description("Every detail of a " + plan.label() + " in the plan, its views and actions. Change it with its own tools.")

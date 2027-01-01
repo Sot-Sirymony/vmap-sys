@@ -1,4 +1,4 @@
-# UAT V150: Claude with My situation, costs, money and gap actions
+# UAT V150: Claude with My situation, costs and money
 
 [BRD 150](BRD%20Sprint%202/BRD_VMS_v150.md). Turn AI on in **Settings → AI**. Disconnect Claude in **Account →
 Connected apps**, connect again and tick **Read and change My situation and money** and **Add and change items**.
@@ -13,8 +13,7 @@ Connected apps**, connect again and tick **Read and change My situation and mone
 | 6 | "Step S-… costs $300", then "I paid $280 today", then "take that back" | The step shows each change | |
 | 7 | "For dream D-… I have $500 and add $100 a month. Does it run short?" | Totals and the warning as on the dream page | |
 | 8 | "Hide that warning", then "show it again" | Same on the dream page | |
-| 9 | "Make a find-help step for what is missing on S-…" | A new step before it | |
-| 10 | **Stop sharing My situation** in Connected apps, then ask again | Refused | |
+| 9 | **Stop sharing My situation** in Connected apps, then ask again | Refused | |
 
 ## Decisions to confirm (BRD 150, section 11)
 

@@ -17,7 +17,7 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
-## 150.0.0 — Claude works with My situation, costs, money and gap actions
+## 150.0.0 — Claude works with My situation, costs and money
 
 [BRD 150](BRD%20Sprint%202/BRD_VMS_v150.md). Checklist: [UAT_V150.md](UAT_V150.md).
 
@@ -26,8 +26,24 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 - **My situation:** read it, and add, change and remove one row or own field at a time. What is marked **Don't send to
   AI** is never sent and stays as it was (FR-150-04 to 09).
 - **Costs and money:** step cost and payment, the money for a dream, and the warnings about them (FR-150-10 to 13).
-- **A "find help" step** from the gap written on a step (FR-150-14).
 - No database change and no new tool name.
+
+---
+
+## 149.0.0 — Build my plan by conversation
+
+[BRD 149](BRD%20Sprint%202/BRD_VMS_v149.md). Checklist: [UAT_V149.md](UAT_V149.md).
+
+- **The Build my plan draft** can be read, added to, changed and reduced through the connector, item by item. Draft
+  values Claude does not see, such as estimated costs, are kept (FR-149-01 to FR-149-07).
+- **Check, date, add, undo:** the app's rules, date proposals, weekly load, **Add to my plan**, undo of the last add,
+  hours a week, and a new prompt **Build my plan** (FR-149-08 to FR-149-14).
+- **One-press actions:** split a task, make a "find help" step, drop an expectation, ask for help and record the answer,
+  link a helper to a partner, take back "sent", reorder vision areas (FR-149-15 to FR-149-19).
+- **Habit, restore, reports:** practice habit from an inner blocker, restore of setback, character and relationship
+  entries (their lists now show archived entries when asked), report sections and series (FR-149-21 to FR-149-24).
+- Money, comments and My situation stay out of the connector. The app's AI is never called.
+- Still 59 tools. No database change and no change to the REST API.
 
 ---
 

@@ -34,8 +34,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * V150 (BRD V150): My situation, step costs, the money for a dream, early warnings and the "find help" step
- * from a step's gap, through the connector. Private ones need their own permission and the AI consent.
+ * V150 (BRD V150): My situation, step costs, the money for a dream, early warnings, through the connector, behind
+ * their own permission and the AI consent.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -210,22 +210,12 @@ class ClaudeConnectorV150FlowTests {
     // ------------------------------------------------------------------ phase 4
 
     @Test
-    void aStepsGapBecomesAFindHelpStep() throws Exception {
-        User user = register("help");
-        Plan plan = plan(user);
-        String token = connected(user);
-        assertOk(tool(token, "update_step", Map.of("step", plan.stepCode(), "resources", "Library card")));
-        JsonNode made = ran(token, "step", plan.stepId(), "add_gap_step", Map.of("title", "Get a library card",
-                "target_date", START.toString(), "create_partner", true));
-        assertThat(made.at("/result/step/title").asString()).isEqualTo("Get a library card");
-        assertThat(made.at("/result/partner").isMissingNode()).isFalse();
-
-        // Another person cannot reach any of it (AC-148-08).
-        User other = register("other");
-        String theirs = connected(other);
-        assertError(run(theirs, "step", plan.stepId(), "add_gap_step", Map.of("title", "x", "target_date", START.toString())), "");
+    void anotherPersonReachesNoneOfIt() throws Exception {
+        Plan plan = plan(register("owner"));
+        String theirs = connected(register("other"));
         assertError(run(theirs, "step_cost", plan.stepId(), "set_cost", Map.of("estimated_cost", "1")), "");
-        assertError(tool(theirs, "get_record", Map.of("kind", "dream_money", "id", String.valueOf(plan.dreamId()))), "");
+        assertError(run(theirs, "dream_money", plan.dreamId(), "save", Map.of("money_left", "1")), "");
+        assertError(tool(theirs, "get_record", Map.of("kind", "early_warning", "id", String.valueOf(plan.dreamId()))), "");
     }
 
     // ------------------------------------------------------------------ calls

@@ -2768,7 +2768,27 @@ No new path, tool or permission. Changes inside the tools of `/mcp`:
 `move_to_inner_blocker` archive a record, so they need `plan.archive`. Actions are not undone by `undo_change`.
 The view `warnings` has `HOURS`, `TOP_GAP` and `NO_HELPER` only; money, costs and My situation never leave through the connector.
 
-## Claude connector: My situation, money and gap actions (V150)
+## Claude connector: Build my plan (V149)
+
+No new path, tool or permission. Changes inside the tools of `/mcp`:
+
+| Kind or tool | Actions | Views |
+|---|---|---|
+| `plan_draft` (id = the dream's code) | `add_goal`, `add_step`, `add_task`, `add_risk`, `add_helper`, `update_item`, `remove_item`, `set_stage`, `keep`, `discard`, `fill_dates`, `add_to_plan`, `undo_last_add` | `check`, `load`, `last_add`, `dates`, `dates_fix`, `dates_spread`, `dates_more_time` |
+| `plan_capacity` | get and update | |
+| `task` | also `split` | |
+| `step` | also `find_help_step` | |
+| `obstacle` | also `find_help_step`, `release_expectation`, `ask_for_help`, `record_answer`, `undo_answer` | |
+| `helper` | also `link_partner` | |
+| `message` | also `undo_sent` | |
+| `inner_blocker` | also `make_habit` | |
+| `saved_report`, `verse` | also `set_sections`, `move_series`, `remove_translation` | |
+| `setback`, `character`, `relationship` | `restore_item` works; `include_archived` is honoured | |
+| `reorder` | also parent `vision_areas` | |
+
+The full `describe_kinds` answer now names a kind's actions only when it has one or two; otherwise it gives their number.
+
+## Claude connector: My situation and money (V150)
 
 | Method | Path | What |
 |---|---|---|
@@ -2782,7 +2802,6 @@ New OAuth scope `situation` (not ticked by default; changing also needs `plan.wr
 | `step_cost` | step code | `set_cost`, `pay`, `undo_payment` | `situation` |
 | `dream_money` | dream code | `save` | `situation` |
 | `early_warning` | dream code | `hide`, `show` | `situation` |
-| `step` | step code | `add_gap_step` (with `mark_blocked`) | `plan.write` |
 
 `early_warning` has `MONEY_SHORT`, `COSTS_MISSING` and `SITUATION_OLD` only; the others stay on `plan_status` (V148).
 
