@@ -717,14 +717,17 @@ public class McpRecordTools implements McpToolProvider {
         if (optionalDate(args, "week_start") != null) {
             changes.put("weekStart", optionalDate(args, "week_start"));
         }
-        if (args.path("top_items").isArray()) {
+        // Null clears, as an empty list does; anything else that is not a list was refused before this (McpInputCheck).
+        if (args.has("top_items")) {
             changes.put("topItems", topItems(args.get("top_items")));
         }
-        if (args.path("dream_decisions").isArray()) {
+        if (args.has("dream_decisions")) {
             changes.put("dreamDecisions", dreamDecisions(args.get("dream_decisions")));
         }
         for (String question : DILIGENCE) {
-            if (args.path("diligence").has(question)) {
+            if (args.path("diligence").isNull()) {
+                changes.put(camel("diligence_" + question), null);
+            } else if (args.path("diligence").has(question)) {
                 changes.put(camel("diligence_" + question), McpArgs.optionalBoolean(args.get("diligence"), question));
             }
         }
