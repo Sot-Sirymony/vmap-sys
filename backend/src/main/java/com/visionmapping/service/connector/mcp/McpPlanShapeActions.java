@@ -11,22 +11,15 @@ import static com.visionmapping.service.connector.mcp.McpArgs.prop;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.NOT_UNDONE;
 import static com.visionmapping.service.connector.mcp.McpCatalogHelp.onRecord;
 
-import com.visionmapping.dto.request.AnswerRequest;
-import com.visionmapping.dto.request.AnswerUndo;
-import com.visionmapping.dto.request.AskForHelpRequest;
 import com.visionmapping.dto.request.GapStepRequest;
 import com.visionmapping.dto.request.TaskSplitRequest;
 import com.visionmapping.dto.response.GapStepResponse;
 import com.visionmapping.entity.enums.PartnerSupportType;
 import com.visionmapping.entity.enums.Priority;
-import com.visionmapping.entity.enums.RequestAnswer;
 import com.visionmapping.entity.enums.TaskSplitOutcome;
 import com.visionmapping.service.GapStepService;
 import com.visionmapping.service.HelperService;
 import com.visionmapping.service.MessageSendService;
-import com.visionmapping.service.ObstacleAskService;
-import com.visionmapping.service.ObstacleService;
-import com.visionmapping.service.RequestAnswerService;
 import com.visionmapping.service.TaskItemService;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -34,10 +27,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 
 /**
  * V149 phase 3 (FR-149-15 to 18): the app's one-press actions on a task, step,
@@ -51,18 +42,12 @@ public class McpPlanShapeActions {
 
     private static final String ROWS = "rows";
     private static final String ORIGINAL = "original";
-    private static final String HELPER = "helper";
-    private static final String UNDO = "undo";
 
     private final TaskItemService tasks;
     private final GapStepService gapSteps;
-    private final ObstacleService obstacles;
-    private final ObstacleAskService asks;
-    private final RequestAnswerService answers;
     private final HelperService helpers;
     private final MessageSendService messageSend;
     private final McpSupport support;
-    private final ObjectMapper objectMapper;
 
     List<McpCatalogKind.Action> task() {
         return List.of(onRecord("split", "Breaks the task into 2 to 5 smaller tasks under the same step.", Map.of(
@@ -78,34 +63,6 @@ public class McpPlanShapeActions {
         return List.of(onRecord("find_help_step", "Makes a \"find help\" step in the same goal for what this step is missing.",
                 gapStepInputs(), List.of("title", "target_date"), "Archive the new step to take it back.",
                 (id, in) -> gapStep(gapSteps.createFromStep(id, gapStepRequest(in)))));
-    }
-
-    List<McpCatalogKind.Action> obstacle() {
-        Map<String, Object> ask = new LinkedHashMap<>();
-        ask.put(HELPER, prop("string", "A helper's code; or person_name."));
-        ask.put("person_name", prop("string", "The person's name, found among partners or added."));
-        ask.put("subject", prop("string", "Optional subject."));
-        ask.put("message_body", prop("string", "The message."));
-        ask.put("follow_up_date", prop("string", "Optional YYYY-MM-DD."));
-        ask.put("mark_sent", prop("boolean", "true only after the user says it was sent."));
-        ask.put("no_follow_up", prop("boolean", "Sent with no follow-up date."));
-        return List.of(
-                onRecord("find_help_step", "Makes a \"find help\" step from this obstacle.", gapStepInputs(),
-                        List.of("title", "target_date"), "Archive the new step to take it back.",
-                        (id, in) -> gapStep(gapSteps.createFromObstacle(id, gapStepRequest(in)))),
-                onRecord("release_expectation", "Records that the user lets the expectation behind this obstacle go.", Map.of(),
-                        List.of(), NOT_UNDONE, (id, in) -> support.summary(McpKind.OBSTACLE, obstacles.releaseExpectation(id))),
-                onRecord("ask_for_help", "Saves a request for help to one person, as a draft or as sent.", ask, List.of(),
-                        "Archive the message, or use undo_sent on it.", this::ask),
-                onRecord("record_answer", "Writes down what a person asked on this obstacle said.", Map.of(
-                                HELPER, prop("string", "The helper's code."),
-                                "answer", enumProp("What they said.", names(RequestAnswer.values())),
-                                "note", prop("string", "Optional: their words."),
-                                "follow_up_date", prop("string", "For NOT_NOW: when to ask again.")),
-                        List.of(HELPER, "answer"), "Use undo_answer with the undo value answered.", this::answer),
-                onRecord("undo_answer", "Takes back a recorded answer.",
-                        Map.of(UNDO, prop("object", "The undo value record_answer answered, unchanged.")),
-                        List.of(UNDO), "Record the answer again.", this::undoAnswer));
     }
 
     List<McpCatalogKind.Action> helper() {
@@ -148,7 +105,6 @@ public class McpPlanShapeActions {
         inputs.put("owner", prop("string", "Optional; the user when left out."));
         inputs.put("priority", enumProp("Default MEDIUM.", names(Priority.values())));
         inputs.put("gap_kind", prop("string", "Optional: what is missing."));
-        inputs.put("goal", prop("string", "Goal code, only for an obstacle that is on no step."));
         inputs.put("create_partner", prop("boolean", "Also add a To Contact partner."));
         inputs.put("partner_name", prop("string", "That partner's name."));
         inputs.put("partner_support_type", enumProp("Their support type.", names(PartnerSupportType.values())));
@@ -175,47 +131,5 @@ public class McpPlanShapeActions {
             answer.put("obstacle", support.summary(McpKind.OBSTACLE, made.obstacle()));
         }
         return answer;
-    }
-
-    @Nullable
-    private Long helperId(JsonNode in) {
-        String ref = optionalText(in, HELPER);
-        return ref == null ? null : support.records().id(support.records().find(McpKind.HELPER, ref));
-    }
-
-    private Object ask(Long obstacleId, JsonNode in) {
-        var result = asks.ask(obstacleId, support.valid(new AskForHelpRequest(helperId(in), optionalText(in, "person_name"),
-                optionalText(in, "subject"), optionalText(in, "message_body"), optionalDate(in, "follow_up_date"),
-                Boolean.TRUE.equals(optionalBoolean(in, "mark_sent")), optionalBoolean(in, "no_follow_up"))));
-        Map<String, Object> answer = new LinkedHashMap<>();
-        answer.put("message", support.summary(McpKind.MESSAGE, result.message()));
-        answer.put("obstacle", support.summary(McpKind.OBSTACLE, result.obstacle()));
-        return answer;
-    }
-
-    private Object answer(Long obstacleId, JsonNode in) {
-        Long helperId = helperId(in);
-        if (helperId == null) {
-            throw new McpToolException("Give helper: the helper's code.");
-        }
-        var result = answers.answerHelper(obstacleId, helperId, support.valid(new AnswerRequest(
-                optionalEnum(in, "answer", RequestAnswer.class), optionalText(in, "note"), optionalDate(in, "follow_up_date"))));
-        Map<String, Object> answer = new LinkedHashMap<>();
-        answer.put("changes", result.changes());
-        answer.put(UNDO, result.undo());
-        return answer;
-    }
-
-    private Object undoAnswer(Long obstacleId, JsonNode in) {
-        JsonNode sent = in.path(UNDO);
-        if (!sent.isObject()) {
-            throw new McpToolException("Give undo: the value record_answer answered.");
-        }
-        AnswerUndo undo = support.valid(objectMapper.treeToValue(sent, AnswerUndo.class));
-        if (!obstacleId.equals(undo.obstacleId())) {
-            throw new McpToolException("That answer belongs to another obstacle.");
-        }
-        answers.undo(undo);
-        return Map.of("undone", true);
     }
 }

@@ -21,7 +21,7 @@
         "name" : "vision-mapping",
         "title" : "Vision Mapping"
       },
-      "instructions" : "Vision Mapping holds the user's plan: vision areas → dreams → goals → steps → tasks, with obstacles, helpers, partners, messages and reviews. Find codes with list_dreams or find_items before calling other tools. Ask the user before every tool that changes the plan. To change more than 3 items at once, show the user everything you will do, ask once, and call start_plan_batch with all of it: it takes new items of every kind, edits, moves and archives, up to 200 rows, saves them in the background and answers a batch_id for get_plan_batch. For old and new dates side by side (for example a 12-month timeline), call preview_plan_changes, show the table it returns, and call apply_plan_changes only after they agree. An error says whether to try again (Temporary) or not (Do not retry). Every change can be undone for 7 days with undo_change. Nothing is ever deleted; archive and restore need the user's permission. Beyond the plan, describe_kinds lists every other kind of record (week plan, follow-ups, checklists, habits, Streamline reviews, saved reports and more) for list_records, get_record, add_record, update_record and run_action. Private reflections (journals, Daily Log) appear only when the user allowed them. Files come as one-time links from export_file. get_insight with view check_item checks a dream, goal, step or task against the app's rules; changes_since says what changed; calendar lists dated items. get_item and get_record show an item in full. A field a tool does not know is refused and nothing is saved: use the names the refusal lists. To build a plan before it is saved (Build my plan), use kind plan_draft: add and change its items with run_action, read its view check, and run add_to_plan only after the user agrees. To make a goal or step lighter, run a Streamline review stage by stage (kinds streamline_candidate, streamline_review and streamline_ground; view next says what to do now). To finish a dream's plan, get_record kind plan_status with its code: next is the row to do now, and how names the tool that finishes each row. The method, coaching and review questions and the growth content are resources (vms://...)."
+      "instructions" : "Vision Mapping holds the user's plan: vision areas → dreams → goals → steps → tasks, with obstacles, helpers, partners, messages and reviews. Find codes with list_dreams or find_items before calling other tools. Ask the user before every tool that changes the plan. To change more than 3 items at once, show the user everything you will do, ask once, and call start_plan_batch with all of it: it takes new items of every kind, edits, moves and archives, up to 200 rows, saves them in the background and answers a batch_id for get_plan_batch. For old and new dates side by side (for example a 12-month timeline), call preview_plan_changes, show the table it returns, and call apply_plan_changes only after they agree. An error says whether to try again (Temporary) or not (Do not retry). Every change can be undone for 7 days with undo_change. Nothing is ever deleted; archive and restore need the user's permission. Beyond the plan, describe_kinds lists every other kind of record (week plan, follow-ups, checklists, habits, Streamline reviews, saved reports and more) for list_records, get_record, add_record, update_record and run_action. Private reflections (journals, Daily Log) appear only when the user allowed them. Files come as one-time links from export_file. get_insight with view check_item checks a dream, goal, step or task against the app's rules; changes_since says what changed; calendar lists dated items. get_item and get_record show an item in full. A field a tool does not know is refused and nothing is saved: use the names the refusal lists. To build a plan before it is saved (Build my plan), use kind plan_draft: add and change its items with run_action, read its view check, and run add_to_plan only after the user agrees. To make a goal or step lighter, run a Streamline review stage by stage (kinds streamline_candidate, streamline_review and streamline_ground; view next says what to do now). To finish a dream's plan, get_record kind plan_status with its code: next is the row to do now, and how names the tool that finishes each row. Obstacles have an id, not a code: list_records with kind obstacle finds them by parent and filter, next_step says what to do now, and run_action asks for help, writes down the answer or makes a step of one. To close one, set its status with update_obstacle. The method, coaching and review questions and the growth content are resources (vms://...)."
     }
   },
   "tools/list" : {
@@ -36,8 +36,8 @@
           "type" : "object",
           "properties" : {
             "date" : {
-              "description" : "Optional day as YYYY-MM-DD. Defaults to today in the user's time zone.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional day as YYYY-MM-DD. Defaults to today in the user's time zone."
             }
           },
           "additionalProperties" : false
@@ -60,8 +60,8 @@
           "type" : "object",
           "properties" : {
             "include_archived" : {
-              "description" : "Also list archived dreams. Default false.",
-              "type" : "boolean"
+              "type" : "boolean",
+              "description" : "Also list archived dreams. Default false."
             }
           },
           "additionalProperties" : false
@@ -84,8 +84,8 @@
           "type" : "object",
           "properties" : {
             "dream" : {
-              "description" : "Dream code such as D-001, its id, or part of its title.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Dream code such as D-001, its id, or part of its title."
             }
           },
           "required" : [ "dream" ],
@@ -109,12 +109,12 @@
           "type" : "object",
           "properties" : {
             "kind" : {
-              "description" : "Optional: limit to one kind, such as goal, partner or verse.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: limit to one kind, such as goal, partner or verse."
             },
             "query" : {
-              "description" : "Words to look for in names and titles.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Words to look for in names and titles."
             }
           },
           "required" : [ "query" ],
@@ -170,8 +170,8 @@
           "type" : "object",
           "properties" : {
             "code" : {
-              "description" : "The item's code, such as T-004.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The item's code, such as T-004."
             }
           },
           "required" : [ "code" ],
@@ -192,8 +192,8 @@
           "type" : "object",
           "properties" : {
             "obstacle_id" : {
-              "description" : "The obstacle's id.",
-              "type" : "integer"
+              "type" : "integer",
+              "description" : "The obstacle's id."
             }
           },
           "required" : [ "obstacle_id" ],
@@ -214,63 +214,63 @@
           "type" : "object",
           "properties" : {
             "description" : {
-              "description" : "Optional details.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional details."
             },
             "dream" : {
-              "description" : "Dream code such as D-001, its id, or part of its title.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Dream code such as D-001, its id, or part of its title."
             },
             "letter_rank" : {
-              "description" : "One letter, A (first) to Z; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "One letter, A (first) to Z; \"\" clears it."
             },
             "moonshot" : {
-              "description" : "A bold goal beyond the user's current reach.",
-              "type" : "boolean"
+              "type" : "boolean",
+              "description" : "A bold goal beyond the user's current reach."
             },
             "moonshot_vision" : {
-              "description" : "Optional: the moonshot picture.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: the moonshot picture."
             },
             "priority" : {
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+              "description" : "Default Medium.",
               "type" : "string",
-              "description" : "Default Medium."
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
             },
             "schedule_mode" : {
-              "enum" : [ "BOTTOM_UP", "TOP_DOWN_FIXED" ],
+              "description" : "How dates are planned. Default BOTTOM_UP.",
               "type" : "string",
-              "description" : "How dates are planned. Default BOTTOM_UP."
+              "enum" : [ "BOTTOM_UP", "TOP_DOWN_FIXED" ]
             },
             "start_date" : {
-              "description" : "Optional YYYY-MM-DD.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional YYYY-MM-DD."
             },
             "status" : {
-              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ],
+              "description" : "Default NOT_STARTED.",
               "type" : "string",
-              "description" : "Default NOT_STARTED."
+              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ]
             },
             "success_criteria" : {
-              "description" : "Optional: how the user will know it is reached.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: how the user will know it is reached."
             },
             "target_date" : {
-              "description" : "Optional YYYY-MM-DD.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional YYYY-MM-DD."
             },
             "title" : {
-              "description" : "The goal, as a result to reach.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The goal, as a result to reach."
             },
             "vision_area" : {
-              "description" : "Optional life area (VA-). Default: the dream's.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional life area (VA-). Default: the dream's."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "dream", "title" ],
@@ -291,71 +291,71 @@
           "type" : "object",
           "properties" : {
             "goal" : {
-              "description" : "Goal code such as G-003, or its id.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Goal code such as G-003, or its id."
             },
             "steps" : {
-              "maxItems" : 20,
               "items" : {
                 "type" : "object",
                 "properties" : {
                   "complex" : {
-                    "description" : "true when it needs several tasks.",
-                    "type" : "boolean"
+                    "type" : "boolean",
+                    "description" : "true when it needs several tasks."
                   },
                   "description" : {
-                    "description" : "Optional details.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Optional details."
                   },
                   "estimated_hours" : {
-                    "description" : "Optional hours planned.",
-                    "type" : "number"
+                    "type" : "number",
+                    "description" : "Optional hours planned."
                   },
                   "gap_kind" : {
-                    "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ],
+                    "description" : "Optional: what the user does not have yet.",
                     "type" : "string",
-                    "description" : "Optional: what the user does not have yet."
+                    "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ]
                   },
                   "owner" : {
-                    "description" : "Optional. Defaults to the user.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Optional. Defaults to the user."
                   },
                   "priority" : {
-                    "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+                    "description" : "Default Medium.",
                     "type" : "string",
-                    "description" : "Default Medium."
+                    "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
                   },
                   "resources" : {
-                    "description" : "Optional: people, tools and money it needs.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Optional: people, tools and money it needs."
                   },
                   "start_date" : {
-                    "description" : "Optional YYYY-MM-DD.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Optional YYYY-MM-DD."
                   },
                   "starts_after" : {
-                    "description" : "Optional: the step of this goal it starts after.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Optional: the step of this goal it starts after."
                   },
                   "target_date" : {
-                    "description" : "Optional YYYY-MM-DD.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Optional YYYY-MM-DD."
                   },
                   "title" : {
-                    "description" : "The step.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "The step."
                   }
                 },
                 "required" : [ "title" ],
                 "additionalProperties" : false
               },
-              "description" : "The steps in order.",
+              "maxItems" : 20,
+              "minItems" : 1,
               "type" : "array",
-              "minItems" : 1
+              "description" : "The steps in order."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "goal", "steps" ],
@@ -376,67 +376,67 @@
           "type" : "object",
           "properties" : {
             "blocker_reason" : {
-              "description" : "What is blocking it. Needed for BLOCKED.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "What is blocking it. Needed for BLOCKED."
             },
             "description" : {
-              "description" : "Optional details.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional details."
             },
             "due_date" : {
-              "description" : "YYYY-MM-DD.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "YYYY-MM-DD."
             },
             "energy" : {
-              "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ],
+              "description" : "Optional energy demand, counted in the dashboard's Energy budget.",
               "type" : "string",
-              "description" : "Optional energy demand, counted in the dashboard's Energy budget."
+              "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ]
             },
             "estimated_hours" : {
-              "description" : "Optional hours planned.",
-              "type" : "number"
+              "type" : "number",
+              "description" : "Optional hours planned."
             },
             "letter_rank" : {
-              "description" : "One letter, A (first) to Z; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "One letter, A (first) to Z; \"\" clears it."
             },
             "next_action" : {
-              "description" : "Optional: the very next thing to do.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: the very next thing to do."
             },
             "owner" : {
-              "description" : "Optional. Defaults to the user.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional. Defaults to the user."
             },
             "planned_week" : {
-              "description" : "Optional: any day of the week to do it in, YYYY-MM-DD.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: any day of the week to do it in, YYYY-MM-DD."
             },
             "priority" : {
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+              "description" : "Default Medium.",
               "type" : "string",
-              "description" : "Default Medium."
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
             },
             "start_date" : {
-              "description" : "Optional YYYY-MM-DD.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional YYYY-MM-DD."
             },
             "status" : {
-              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ],
+              "description" : "Default NOT_STARTED.",
               "type" : "string",
-              "description" : "Default NOT_STARTED."
+              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ]
             },
             "step" : {
-              "description" : "Step code such as S-007, or its id.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Step code such as S-007, or its id."
             },
             "title" : {
-              "description" : "A small action.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "A small action."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "step", "title", "due_date" ],
@@ -457,79 +457,79 @@
           "type" : "object",
           "properties" : {
             "actual_hours" : {
-              "description" : "Hours spent.",
-              "type" : "number"
+              "type" : "number",
+              "description" : "Hours spent."
             },
             "blocker_reason" : {
-              "description" : "What is blocking it. Needed for BLOCKED.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "What is blocking it. Needed for BLOCKED."
             },
             "description" : {
-              "description" : "New details; \"\" clears them.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "New details; \"\" clears them."
             },
             "due_date" : {
-              "description" : "New due date, YYYY-MM-DD.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "New due date, YYYY-MM-DD."
             },
             "energy" : {
-              "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ],
+              "description" : "Energy demand, counted in the dashboard's Energy budget.",
               "type" : "string",
-              "description" : "Energy demand, counted in the dashboard's Energy budget."
+              "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ]
             },
             "estimated_hours" : {
-              "description" : "Hours planned.",
-              "type" : "number"
+              "type" : "number",
+              "description" : "Hours planned."
             },
             "letter_rank" : {
-              "description" : "One letter, A (first) to Z; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "One letter, A (first) to Z; \"\" clears it."
             },
             "next_action" : {
-              "description" : "The very next thing to do.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The very next thing to do."
             },
             "note" : {
-              "description" : "Optional: what changed, when it leaves Blocked.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: what changed, when it leaves Blocked."
             },
             "owner" : {
-              "description" : "Who does it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Who does it."
             },
             "planned_week" : {
-              "description" : "Any day of the week to do it in, YYYY-MM-DD. \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Any day of the week to do it in, YYYY-MM-DD. \"\" clears it."
             },
             "priority" : {
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+              "description" : "New priority.",
               "type" : "string",
-              "description" : "New priority."
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
             },
             "progress" : {
-              "description" : "Progress 0 to 100.",
-              "type" : "number"
+              "type" : "number",
+              "description" : "Progress 0 to 100."
             },
             "start_date" : {
-              "description" : "New start date, YYYY-MM-DD. \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "New start date, YYYY-MM-DD. \"\" clears it."
             },
             "status" : {
-              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ],
+              "description" : "New status.",
               "type" : "string",
-              "description" : "New status."
+              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ]
             },
             "task" : {
-              "description" : "Task code such as T-004, or its id.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Task code such as T-004, or its id."
             },
             "title" : {
-              "description" : "New title.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "New title."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "task" ],
@@ -550,17 +550,17 @@
           "type" : "object",
           "properties" : {
             "status" : {
-              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ],
+              "description" : "New status.",
               "type" : "string",
-              "description" : "New status."
+              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ]
             },
             "step" : {
-              "description" : "Step code such as S-007, or its id.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Step code such as S-007, or its id."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "step", "status" ],
@@ -576,58 +576,108 @@
       }, {
         "name" : "add_obstacle",
         "title" : "Add an obstacle",
-        "description" : "Records what blocks a step or task (give one of them), with its type. Ask the user before calling.",
+        "description" : "Records what blocks a step or task (give one of them), with its type and, if wanted, the helpers who can remove it. Ask the user before calling.",
         "inputSchema" : {
           "type" : "object",
           "properties" : {
             "creative_alternatives" : {
-              "description" : "Optional: other ways around it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Other ways around it, one per line; three are needed for ACCEPTED. \"\" clears them."
+            },
+            "defined_win_win" : {
+              "type" : "boolean",
+              "description" : "PARTNER only: did I say what would be good for both? The user's own answer."
             },
             "description" : {
-              "description" : "Optional details.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Details; \"\" clears them."
+            },
+            "dream" : {
+              "type" : "string",
+              "description" : "Only for a conflict with a person (type PARTNER, with one of the four answers) that is on no step: the dream it touches."
+            },
+            "helpers" : {
+              "items" : {
+                "required" : [ "helper" ],
+                "type" : "object",
+                "properties" : {
+                  "help_status" : {
+                    "description" : "Default TO_ASK.",
+                    "type" : "string",
+                    "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE", "CANNOT_HELP" ]
+                  },
+                  "note" : {
+                    "type" : "string",
+                    "description" : "Optional note on the help."
+                  },
+                  "helper" : {
+                    "type" : "string",
+                    "description" : "Helper code (H-001) or id."
+                  }
+                }
+              },
+              "maxItems" : 10,
+              "minItems" : 1,
+              "type" : "array",
+              "description" : "Optional: who or what can help."
             },
             "letter_rank" : {
-              "description" : "One letter, A (first) to Z; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "One letter, A (first) to Z; \"\" clears it."
+            },
+            "no_character_attacks" : {
+              "type" : "boolean",
+              "description" : "PARTNER only: did I keep from attacking their character? The user's own answer."
+            },
+            "no_threats_or_sarcasm" : {
+              "type" : "boolean",
+              "description" : "PARTNER only: did I keep from threats and sarcasm? The user's own answer."
             },
             "root_cause" : {
-              "description" : "Optional: why it happens.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Why it happens; needed for RESOLVED. \"\" clears it."
             },
             "severity" : {
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+              "description" : "Default Medium.",
               "type" : "string",
-              "description" : "Default Medium."
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
             },
             "solution" : {
-              "description" : "Optional: a first idea to remove it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "How to remove it; \"\" clears it."
+            },
+            "status" : {
+              "description" : "Default OPEN.",
+              "type" : "string",
+              "enum" : [ "OPEN", "IN_PROGRESS", "RESOLVED", "ACCEPTED" ]
+            },
+            "stayed_on_incident" : {
+              "type" : "boolean",
+              "description" : "PARTNER only: did I stay on what happened? The user's own answer."
             },
             "step" : {
-              "description" : "Step code or id the obstacle is on.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Step code or id the obstacle is on."
             },
             "task" : {
-              "description" : "Task code or id the obstacle is on.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Task code or id the obstacle is on."
             },
             "title" : {
-              "description" : "The obstacle in a few words.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The obstacle in a few words."
             },
             "type" : {
-              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ],
+              "description" : "What is missing. Left out, the app guesses it from the title.",
               "type" : "string",
-              "description" : "What is missing."
+              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ]
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
-          "required" : [ "title", "type" ],
+          "required" : [ "title" ],
           "additionalProperties" : false
         },
         "annotations" : {
@@ -645,17 +695,17 @@
           "type" : "object",
           "properties" : {
             "items" : {
-              "maxItems" : 3,
               "items" : {
                 "type" : "string"
               },
-              "description" : "Step or task codes, such as T-004 or S-007.",
+              "maxItems" : 3,
+              "minItems" : 1,
               "type" : "array",
-              "minItems" : 1
+              "description" : "Step or task codes, such as T-004 or S-007."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "items" ],
@@ -676,29 +726,29 @@
           "type" : "object",
           "properties" : {
             "description" : {
-              "description" : "Optional details.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional details."
             },
             "letter_rank" : {
-              "description" : "One letter, A (first) to Z; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "One letter, A (first) to Z; \"\" clears it."
             },
             "name" : {
-              "description" : "The area's name.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The area's name."
             },
             "priority" : {
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+              "description" : "Default Medium.",
               "type" : "string",
-              "description" : "Default Medium."
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
             },
             "vision_statement" : {
-              "description" : "Optional: this part of life at its best.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: this part of life at its best."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "name" ],
@@ -719,38 +769,38 @@
           "type" : "object",
           "properties" : {
             "area" : {
-              "description" : "Area code such as VA-001, or its id.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Area code such as VA-001, or its id."
             },
             "description" : {
-              "description" : "New details; \"\" clears them.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "New details; \"\" clears them."
             },
             "letter_rank" : {
-              "description" : "One letter A to Z; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "One letter A to Z; \"\" clears it."
             },
             "name" : {
-              "description" : "New name.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "New name."
             },
             "priority" : {
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+              "description" : "New priority.",
               "type" : "string",
-              "description" : "New priority."
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
             },
             "status" : {
-              "enum" : [ "ACTIVE", "PAUSED", "COMPLETED" ],
+              "description" : "New status. To archive, use archive_item.",
               "type" : "string",
-              "description" : "New status. To archive, use archive_item."
+              "enum" : [ "ACTIVE", "PAUSED", "COMPLETED" ]
             },
             "vision_statement" : {
-              "description" : "New vision statement; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "New vision statement; \"\" clears it."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "area" ],
@@ -771,72 +821,72 @@
           "type" : "object",
           "properties" : {
             "description" : {
-              "description" : "Optional details.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional details."
             },
             "dream_type" : {
-              "enum" : [ "SHORT_TERM", "LONG_TERM", "LIFETIME" ],
+              "description" : "Default LONG_TERM.",
               "type" : "string",
-              "description" : "Default LONG_TERM."
+              "enum" : [ "SHORT_TERM", "LONG_TERM", "LIFETIME" ]
             },
             "image_url" : {
-              "description" : "Optional link to a picture of it, http:// or https://.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional link to a picture of it, http:// or https://."
             },
             "letter_rank" : {
-              "description" : "One letter, A (first) to Z; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "One letter, A (first) to Z; \"\" clears it."
             },
             "moonshot" : {
-              "description" : "A bold dream beyond the user's current reach.",
-              "type" : "boolean"
+              "type" : "boolean",
+              "description" : "A bold dream beyond the user's current reach."
             },
             "moonshot_vision" : {
-              "description" : "Optional: the moonshot picture.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: the moonshot picture."
             },
             "priority" : {
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+              "description" : "How important.",
               "type" : "string",
-              "description" : "How important."
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
             },
             "schedule_mode" : {
-              "enum" : [ "BOTTOM_UP", "TOP_DOWN_FIXED" ],
+              "description" : "How dates are planned. Default BOTTOM_UP.",
               "type" : "string",
-              "description" : "How dates are planned. Default BOTTOM_UP."
+              "enum" : [ "BOTTOM_UP", "TOP_DOWN_FIXED" ]
             },
             "start_date" : {
-              "description" : "Optional YYYY-MM-DD.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional YYYY-MM-DD."
             },
             "status" : {
-              "enum" : [ "IDEA", "ACTIVE", "PAUSED" ],
+              "description" : "Default ACTIVE.",
               "type" : "string",
-              "description" : "Default ACTIVE."
+              "enum" : [ "IDEA", "ACTIVE", "PAUSED" ]
             },
             "success_definition" : {
-              "description" : "What success will look like.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "What success will look like."
             },
             "target_date" : {
-              "description" : "YYYY-MM-DD.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "YYYY-MM-DD."
             },
             "title" : {
-              "description" : "The dream.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The dream."
             },
             "vision_area" : {
-              "description" : "Area code such as VA-001, or its id.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Area code such as VA-001, or its id."
             },
             "why_important" : {
-              "description" : "Why it matters to the user.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Why it matters to the user."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "vision_area", "title", "why_important", "success_definition", "priority", "target_date" ],
@@ -857,76 +907,76 @@
           "type" : "object",
           "properties" : {
             "current" : {
-              "description" : "true makes it the dream the user works on now.",
-              "type" : "boolean"
+              "type" : "boolean",
+              "description" : "true makes it the dream the user works on now."
             },
             "description" : {
-              "description" : "New details; \"\" clears them.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "New details; \"\" clears them."
             },
             "dream" : {
-              "description" : "Dream code such as D-001, or its id.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Dream code such as D-001, or its id."
             },
             "dream_type" : {
-              "enum" : [ "SHORT_TERM", "LONG_TERM", "LIFETIME" ],
+              "description" : "New type.",
               "type" : "string",
-              "description" : "New type."
+              "enum" : [ "SHORT_TERM", "LONG_TERM", "LIFETIME" ]
             },
             "image_url" : {
-              "description" : "Link to a picture of it, http:// or https://; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Link to a picture of it, http:// or https://; \"\" clears it."
             },
             "letter_rank" : {
-              "description" : "One letter A to Z; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "One letter A to Z; \"\" clears it."
             },
             "moonshot" : {
-              "description" : "A bold dream beyond the user's current reach.",
-              "type" : "boolean"
+              "type" : "boolean",
+              "description" : "A bold dream beyond the user's current reach."
             },
             "moonshot_vision" : {
-              "description" : "The moonshot picture; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The moonshot picture; \"\" clears it."
             },
             "priority" : {
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+              "description" : "New priority.",
               "type" : "string",
-              "description" : "New priority."
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
             },
             "schedule_mode" : {
-              "enum" : [ "BOTTOM_UP", "TOP_DOWN_FIXED" ],
+              "description" : "How dates are planned.",
               "type" : "string",
-              "description" : "How dates are planned."
+              "enum" : [ "BOTTOM_UP", "TOP_DOWN_FIXED" ]
             },
             "start_date" : {
-              "description" : "Start date, YYYY-MM-DD; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Start date, YYYY-MM-DD; \"\" clears it."
             },
             "status" : {
-              "enum" : [ "IDEA", "ACTIVE", "PAUSED", "COMPLETED" ],
+              "description" : "New status. To archive, use archive_item.",
               "type" : "string",
-              "description" : "New status. To archive, use archive_item."
+              "enum" : [ "IDEA", "ACTIVE", "PAUSED", "COMPLETED" ]
             },
             "success_definition" : {
-              "description" : "What success looks like.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "What success looks like."
             },
             "target_date" : {
-              "description" : "Target date, YYYY-MM-DD; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Target date, YYYY-MM-DD; \"\" clears it."
             },
             "title" : {
-              "description" : "New title.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "New title."
             },
             "why_important" : {
-              "description" : "Why it matters.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Why it matters."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "dream" ],
@@ -947,67 +997,67 @@
           "type" : "object",
           "properties" : {
             "confirm_override" : {
-              "description" : "Only with COMPLETED, after the user agreed to complete it with open work.",
-              "type" : "boolean"
+              "type" : "boolean",
+              "description" : "Only with COMPLETED, after the user agreed to complete it with open work."
             },
             "description" : {
-              "description" : "New details; \"\" clears them.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "New details; \"\" clears them."
             },
             "goal" : {
-              "description" : "Goal code such as G-003, or its id.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Goal code such as G-003, or its id."
             },
             "letter_rank" : {
-              "description" : "One letter A to Z; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "One letter A to Z; \"\" clears it."
             },
             "moonshot" : {
-              "description" : "A bold goal beyond the user's current reach.",
-              "type" : "boolean"
+              "type" : "boolean",
+              "description" : "A bold goal beyond the user's current reach."
             },
             "moonshot_vision" : {
-              "description" : "The moonshot picture; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The moonshot picture; \"\" clears it."
             },
             "priority" : {
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+              "description" : "New priority.",
               "type" : "string",
-              "description" : "New priority."
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
             },
             "schedule_mode" : {
-              "enum" : [ "BOTTOM_UP", "TOP_DOWN_FIXED" ],
+              "description" : "How dates are planned.",
               "type" : "string",
-              "description" : "How dates are planned."
+              "enum" : [ "BOTTOM_UP", "TOP_DOWN_FIXED" ]
             },
             "start_date" : {
-              "description" : "Start date, YYYY-MM-DD; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Start date, YYYY-MM-DD; \"\" clears it."
             },
             "status" : {
-              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ],
+              "description" : "New status.",
               "type" : "string",
-              "description" : "New status."
+              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ]
             },
             "success_criteria" : {
-              "description" : "How the user will know it is reached.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "How the user will know it is reached."
             },
             "target_date" : {
-              "description" : "Target date, YYYY-MM-DD; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Target date, YYYY-MM-DD; \"\" clears it."
             },
             "title" : {
-              "description" : "New title.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "New title."
             },
             "vision_area" : {
-              "description" : "Life area code (VA-); \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Life area code (VA-); \"\" clears it."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "goal" ],
@@ -1028,84 +1078,84 @@
           "type" : "object",
           "properties" : {
             "active_path" : {
-              "enum" : [ "MAIN", "BACKUP" ],
+              "description" : "The path in use: MAIN or BACKUP.",
               "type" : "string",
-              "description" : "The path in use: MAIN or BACKUP."
+              "enum" : [ "MAIN", "BACKUP" ]
             },
             "backup_path" : {
-              "description" : "Another way to finish the step if the main way fails; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Another way to finish the step if the main way fails; \"\" clears it."
             },
             "complex" : {
-              "description" : "true when it needs several tasks.",
-              "type" : "boolean"
+              "type" : "boolean",
+              "description" : "true when it needs several tasks."
             },
             "description" : {
-              "description" : "New details; \"\" clears them.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "New details; \"\" clears them."
             },
             "estimated_hours" : {
-              "description" : "Hours planned; null clears them.",
-              "type" : "number"
+              "type" : "number",
+              "description" : "Hours planned; null clears them."
             },
             "gap_kind" : {
-              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER", "" ],
+              "description" : "What the user does not have yet; \"\" clears it.",
               "type" : "string",
-              "description" : "What the user does not have yet; \"\" clears it."
+              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER", "" ]
             },
             "owner" : {
-              "description" : "Who does it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Who does it."
             },
             "planned_week" : {
-              "description" : "Any day of the week to do it in, YYYY-MM-DD; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Any day of the week to do it in, YYYY-MM-DD; \"\" clears it."
             },
             "priority" : {
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+              "description" : "New priority.",
               "type" : "string",
-              "description" : "New priority."
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
             },
             "resources" : {
-              "description" : "People, tools and money it needs; \"\" clears them.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "People, tools and money it needs; \"\" clears them."
             },
             "sequence_number" : {
-              "description" : "Its number in the goal's order.",
-              "type" : "integer"
+              "type" : "integer",
+              "description" : "Its number in the goal's order."
             },
             "start_date" : {
-              "description" : "Start date, YYYY-MM-DD; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Start date, YYYY-MM-DD; \"\" clears it."
             },
             "starts_after" : {
-              "description" : "The step of the same goal it starts after; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The step of the same goal it starts after; \"\" clears it."
             },
             "status" : {
-              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ],
+              "description" : "New status.",
               "type" : "string",
-              "description" : "New status."
+              "enum" : [ "NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED", "COMPLETED", "PAUSED" ]
             },
             "step" : {
-              "description" : "Step code such as S-007, or its id.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Step code such as S-007, or its id."
             },
             "switch_trigger" : {
-              "description" : "The sign that it is time to switch to the backup path.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The sign that it is time to switch to the backup path."
             },
             "target_date" : {
-              "description" : "Target date, YYYY-MM-DD; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Target date, YYYY-MM-DD; \"\" clears it."
             },
             "title" : {
-              "description" : "New title.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "New title."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "step" ],
@@ -1126,20 +1176,20 @@
           "type" : "object",
           "properties" : {
             "clear" : {
-              "description" : "true removes the custom value.",
-              "type" : "boolean"
+              "type" : "boolean",
+              "description" : "true removes the custom value."
             },
             "item" : {
-              "description" : "Dream, goal or step code, such as G-003.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Dream, goal or step code, such as G-003."
             },
             "percent" : {
-              "description" : "0 to 100.",
-              "type" : "number"
+              "type" : "number",
+              "description" : "0 to 100."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "item" ],
@@ -1160,21 +1210,21 @@
           "type" : "object",
           "properties" : {
             "items" : {
-              "maxItems" : 1000,
               "items" : {
                 "type" : "string"
               },
-              "description" : "Every child code, in the new order.",
+              "maxItems" : 1000,
+              "minItems" : 1,
               "type" : "array",
-              "minItems" : 1
+              "description" : "Every child code, in the new order."
             },
             "parent" : {
-              "description" : "Parent code, such as D-001, or vision_areas.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Parent code, such as D-001, or vision_areas."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "parent", "items" ],
@@ -1195,16 +1245,16 @@
           "type" : "object",
           "properties" : {
             "item" : {
-              "description" : "Code of the item to move, such as S-012.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Code of the item to move, such as S-012."
             },
             "to" : {
-              "description" : "Code of the new parent, such as G-020.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Code of the new parent, such as G-020."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "item", "to" ],
@@ -1225,78 +1275,78 @@
           "type" : "object",
           "properties" : {
             "changes" : {
-              "maxItems" : 200,
               "items" : {
                 "type" : "object",
                 "properties" : {
                   "add_dream_to" : {
-                    "description" : "Instead of item: a vision area code (VA-), to add a new dream under it.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Instead of item: a vision area code (VA-), to add a new dream under it."
                   },
                   "add_goal_to" : {
-                    "description" : "Instead of item: a dream code, to add a new goal under it.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Instead of item: a dream code, to add a new goal under it."
                   },
                   "add_record" : {
-                    "description" : "Instead of item: a new record of a kind marked bulk in describe_kinds (milestone, habit, verse, …): {kind, parent, fields}.",
-                    "type" : "object"
+                    "type" : "object",
+                    "description" : "Instead of item: a new record of a kind marked bulk in describe_kinds (milestone, habit, verse, …): {kind, parent, fields}."
                   },
                   "add_step_to" : {
-                    "description" : "Instead of item: a goal code, to add a new step under it.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Instead of item: a goal code, to add a new step under it."
                   },
                   "add_task_to" : {
-                    "description" : "Instead of item: a step code, to add a new task under it (needs due_date).",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Instead of item: a step code, to add a new task under it (needs due_date)."
                   },
                   "due_date" : {
-                    "description" : "Due date of a task, YYYY-MM-DD.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Due date of a task, YYYY-MM-DD."
                   },
                   "energy" : {
-                    "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ],
+                    "description" : "Energy demand of a task, counted in the dashboard's Energy budget.",
                     "type" : "string",
-                    "description" : "Energy demand of a task, counted in the dashboard's Energy budget."
+                    "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ]
                   },
                   "item" : {
-                    "description" : "Code of an item to change: D-, G-, S- or T-.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Code of an item to change: D-, G-, S- or T-."
                   },
                   "order" : {
-                    "description" : "New place among its siblings, 1 = first.",
-                    "type" : "integer"
+                    "type" : "integer",
+                    "description" : "New place among its siblings, 1 = first."
                   },
                   "priority" : {
-                    "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+                    "description" : "New priority.",
                     "type" : "string",
-                    "description" : "New priority."
+                    "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
                   },
                   "ref" : {
-                    "description" : "A short name for a new item, so later rows can add under it with new:<ref>, such as add_step_to new:g1.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "A short name for a new item, so later rows can add under it with new:<ref>, such as add_step_to new:g1."
                   },
                   "start_date" : {
-                    "description" : "Start date, YYYY-MM-DD; \"\" clears it.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Start date, YYYY-MM-DD; \"\" clears it."
                   },
                   "status" : {
-                    "description" : "New status: the app's values for that kind of item.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "New status: the app's values for that kind of item."
                   },
                   "target_date" : {
-                    "description" : "Target date of a dream, goal or step, YYYY-MM-DD; \"\" clears it.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Target date of a dream, goal or step, YYYY-MM-DD; \"\" clears it."
                   },
                   "title" : {
-                    "description" : "New title, or the title of a new item.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "New title, or the title of a new item."
                   }
                 },
                 "additionalProperties" : false
               },
-              "description" : "The changes, in order.",
+              "maxItems" : 200,
+              "minItems" : 1,
               "type" : "array",
-              "minItems" : 1
+              "description" : "The changes, in order."
             }
           },
           "required" : [ "changes" ],
@@ -1317,8 +1367,8 @@
           "type" : "object",
           "properties" : {
             "preview_id" : {
-              "description" : "The preview_id from preview_plan_changes.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The preview_id from preview_plan_changes."
             }
           },
           "required" : [ "preview_id" ],
@@ -1339,12 +1389,12 @@
           "type" : "object",
           "properties" : {
             "days" : {
-              "description" : "Days to move: positive is later, negative is earlier.",
-              "type" : "integer"
+              "type" : "integer",
+              "description" : "Days to move: positive is later, negative is earlier."
             },
             "item" : {
-              "description" : "Dream, goal or step code: the branch to move.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Dream, goal or step code: the branch to move."
             }
           },
           "required" : [ "item", "days" ],
@@ -1376,56 +1426,84 @@
       }, {
         "name" : "update_obstacle",
         "title" : "Update an obstacle",
-        "description" : "Changes an obstacle's title, description, type, severity, letter rank, root cause, other ways around it, solution or status. Only the fields sent change. Get the obstacle id from list_blocked. Ask the user before calling.",
+        "description" : "Changes an obstacle's title, description, type, severity, letter rank, root cause, other ways around it, solution or status, or moves it to another step or task. Only the fields sent change. Get the obstacle id from list_records with kind obstacle, or list_blocked. RESOLVED needs root_cause, and for type PARTNER the four answers; ACCEPTED needs three other ways. Ask the user before calling.",
         "inputSchema" : {
           "type" : "object",
           "properties" : {
             "creative_alternatives" : {
-              "description" : "Other ways around it; \"\" clears them.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Other ways around it, one per line; three are needed for ACCEPTED. \"\" clears them."
+            },
+            "defined_win_win" : {
+              "type" : "boolean",
+              "description" : "PARTNER only: did I say what would be good for both? The user's own answer."
             },
             "description" : {
-              "description" : "New details; \"\" clears them.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Details; \"\" clears them."
+            },
+            "dream" : {
+              "type" : "string",
+              "description" : "Only for a conflict with a person: takes it off its step and keeps this dream."
             },
             "letter_rank" : {
-              "description" : "One letter, A (first) to Z; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "One letter, A (first) to Z; \"\" clears it."
+            },
+            "no_character_attacks" : {
+              "type" : "boolean",
+              "description" : "PARTNER only: did I keep from attacking their character? The user's own answer."
+            },
+            "no_threats_or_sarcasm" : {
+              "type" : "boolean",
+              "description" : "PARTNER only: did I keep from threats and sarcasm? The user's own answer."
             },
             "obstacle_id" : {
-              "description" : "The obstacle's id.",
-              "type" : "integer"
+              "type" : "integer",
+              "description" : "The obstacle's id."
             },
             "root_cause" : {
-              "description" : "Why it happens; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Why it happens; needed for RESOLVED. \"\" clears it."
             },
             "severity" : {
-              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+              "description" : "How serious.",
               "type" : "string",
-              "description" : "How serious."
+              "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
             },
             "solution" : {
-              "description" : "How to remove it; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "How to remove it; \"\" clears it."
             },
             "status" : {
-              "enum" : [ "OPEN", "IN_PROGRESS", "RESOLVED", "ACCEPTED" ],
+              "description" : "New status.",
               "type" : "string",
-              "description" : "New status."
+              "enum" : [ "OPEN", "IN_PROGRESS", "RESOLVED", "ACCEPTED" ]
+            },
+            "stayed_on_incident" : {
+              "type" : "boolean",
+              "description" : "PARTNER only: did I stay on what happened? The user's own answer."
+            },
+            "step" : {
+              "type" : "string",
+              "description" : "Moves it to this step (code or id); its goal and dream follow."
+            },
+            "task" : {
+              "type" : "string",
+              "description" : "Moves it to this task (code or id)."
             },
             "title" : {
-              "description" : "New title.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "New title."
             },
             "type" : {
-              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ],
+              "description" : "What is missing.",
               "type" : "string",
-              "description" : "What is missing."
+              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ]
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "obstacle_id" ],
@@ -1446,38 +1524,38 @@
           "type" : "object",
           "properties" : {
             "category" : {
-              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ],
+              "description" : "The kind of obstacle it helps with.",
               "type" : "string",
-              "description" : "The kind of obstacle it helps with."
+              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ]
             },
             "details" : {
-              "description" : "Optional details.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional details."
             },
             "kind" : {
-              "enum" : [ "PERSON", "ORGANIZATION", "BOOK", "COURSE", "TOOL", "PROCESS", "RULE", "ACCESS", "FUNDING", "OTHER" ],
+              "description" : "What it is.",
               "type" : "string",
-              "description" : "What it is."
+              "enum" : [ "PERSON", "ORGANIZATION", "BOOK", "COURSE", "TOOL", "PROCESS", "RULE", "ACCESS", "FUNDING", "OTHER" ]
             },
             "link_url" : {
-              "description" : "Optional web link, http:// or https://.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional web link, http:// or https://."
             },
             "name" : {
-              "description" : "The helper's name or title.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The helper's name or title."
             },
             "obstacle_id" : {
-              "description" : "Optional obstacle id to link it to.",
-              "type" : "integer"
+              "type" : "integer",
+              "description" : "Optional obstacle id to link it to."
             },
             "partner" : {
-              "description" : "Optional partner code (P-001) or id, for a person or organization.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional partner code (P-001) or id, for a person or organization."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "name", "category", "kind" ],
@@ -1498,38 +1576,38 @@
           "type" : "object",
           "properties" : {
             "category" : {
-              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ],
+              "description" : "The kind of obstacle it helps with.",
               "type" : "string",
-              "description" : "The kind of obstacle it helps with."
+              "enum" : [ "KNOWLEDGE", "SKILL", "TIME", "MONEY", "MOTIVATION", "PARTNER", "SYSTEM", "DECISION", "OTHER" ]
             },
             "details" : {
-              "description" : "New details; \"\" clears them.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "New details; \"\" clears them."
             },
             "helper" : {
-              "description" : "Helper code (H-001) or id.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Helper code (H-001) or id."
             },
             "kind" : {
-              "enum" : [ "PERSON", "ORGANIZATION", "BOOK", "COURSE", "TOOL", "PROCESS", "RULE", "ACCESS", "FUNDING", "OTHER" ],
+              "description" : "What it is.",
               "type" : "string",
-              "description" : "What it is."
+              "enum" : [ "PERSON", "ORGANIZATION", "BOOK", "COURSE", "TOOL", "PROCESS", "RULE", "ACCESS", "FUNDING", "OTHER" ]
             },
             "link_url" : {
-              "description" : "New web link; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "New web link; \"\" clears it."
             },
             "name" : {
-              "description" : "New name.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "New name."
             },
             "partner" : {
-              "description" : "Partner code or id; \"\" removes the partner.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Partner code or id; \"\" removes the partner."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "helper" ],
@@ -1550,29 +1628,29 @@
           "type" : "object",
           "properties" : {
             "help_status" : {
-              "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE", "CANNOT_HELP" ],
+              "description" : "Default TO_ASK.",
               "type" : "string",
-              "description" : "Default TO_ASK."
+              "enum" : [ "TO_ASK", "ASKED", "HELPING", "DONE", "CANNOT_HELP" ]
             },
             "helper" : {
-              "description" : "Helper code (H-001) or id.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Helper code (H-001) or id."
             },
             "note" : {
-              "description" : "Optional note on the help.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional note on the help."
             },
             "obstacle_id" : {
-              "description" : "The obstacle's id.",
-              "type" : "integer"
+              "type" : "integer",
+              "description" : "The obstacle's id."
             },
             "unlink" : {
-              "description" : "true removes the helper from the obstacle.",
-              "type" : "boolean"
+              "type" : "boolean",
+              "description" : "true removes the helper from the obstacle."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "obstacle_id", "helper" ],
@@ -1593,73 +1671,73 @@
           "type" : "object",
           "properties" : {
             "brings" : {
-              "description" : "What they bring to the user's dream; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "What they bring to the user's dream; \"\" clears it."
             },
             "email" : {
-              "description" : "Email address.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Email address."
             },
             "i_offer" : {
-              "description" : "What the user offers them in return; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "What the user offers them in return; \"\" clears it."
             },
             "name" : {
-              "description" : "The partner's name.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The partner's name."
             },
             "notes" : {
-              "description" : "Notes.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Notes."
             },
             "offer_type" : {
-              "enum" : [ "MONEY", "SHARED_VISION", "RECOGNITION", "EXPERIENCE", "OTHER", "" ],
+              "description" : "What moves them to help: the offer that fits them; \"\" clears it.",
               "type" : "string",
-              "description" : "What moves them to help: the offer that fits them; \"\" clears it."
+              "enum" : [ "MONEY", "SHARED_VISION", "RECOGNITION", "EXPERIENCE", "OTHER", "" ]
             },
             "organization" : {
-              "description" : "Where they work.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Where they work."
             },
             "phone" : {
-              "description" : "Phone number.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Phone number."
             },
             "primary_motivator" : {
-              "enum" : [ "FINANCIAL_GAIN", "AVOIDING_LOSS", "SHARED_VISION", "RECOGNITION", "OTHER", "" ],
+              "description" : "Their main motivator, as the user sees it; \"\" clears it.",
               "type" : "string",
-              "description" : "Their main motivator, as the user sees it; \"\" clears it."
+              "enum" : [ "FINANCIAL_GAIN", "AVOIDING_LOSS", "SHARED_VISION", "RECOGNITION", "OTHER", "" ]
             },
             "related" : {
-              "description" : "Code of the vision area, dream, goal, step or task they help with.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Code of the vision area, dream, goal, step or task they help with."
             },
             "role" : {
-              "description" : "Their role.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Their role."
             },
             "status" : {
-              "enum" : [ "TO_CONTACT", "CONTACTED", "IN_TALKS", "AGREED", "ACTIVE", "WAITING", "DECLINED", "COMPLETED" ],
+              "description" : "Default TO_CONTACT.",
               "type" : "string",
-              "description" : "Default TO_CONTACT."
+              "enum" : [ "TO_CONTACT", "CONTACTED", "IN_TALKS", "AGREED", "ACTIVE", "WAITING", "DECLINED", "COMPLETED" ]
             },
             "strength" : {
-              "description" : "What they are strong at.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "What they are strong at."
             },
             "support_type" : {
-              "enum" : [ "MENTOR", "EXPERT", "ADVISOR", "COLLEAGUE", "FINANCIAL", "TECHNICAL", "EMOTIONAL", "OTHER" ],
+              "description" : "How they can help.",
               "type" : "string",
-              "description" : "How they can help."
+              "enum" : [ "MENTOR", "EXPERT", "ADVISOR", "COLLEAGUE", "FINANCIAL", "TECHNICAL", "EMOTIONAL", "OTHER" ]
             },
             "work_style_type" : {
-              "enum" : [ "DRIVER", "CONNECTOR", "STEADIER", "PLANNER", "" ],
+              "description" : "Their work style, as the user sees it; \"\" clears it.",
               "type" : "string",
-              "description" : "Their work style, as the user sees it; \"\" clears it."
+              "enum" : [ "DRIVER", "CONNECTOR", "STEADIER", "PLANNER", "" ]
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "name", "support_type" ],
@@ -1680,77 +1758,77 @@
           "type" : "object",
           "properties" : {
             "brings" : {
-              "description" : "What they bring to the user's dream; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "What they bring to the user's dream; \"\" clears it."
             },
             "email" : {
-              "description" : "Email address.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Email address."
             },
             "i_offer" : {
-              "description" : "What the user offers them in return; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "What the user offers them in return; \"\" clears it."
             },
             "name" : {
-              "description" : "The partner's name.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The partner's name."
             },
             "notes" : {
-              "description" : "Notes.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Notes."
             },
             "offer_type" : {
-              "enum" : [ "MONEY", "SHARED_VISION", "RECOGNITION", "EXPERIENCE", "OTHER", "" ],
+              "description" : "What moves them to help: the offer that fits them; \"\" clears it.",
               "type" : "string",
-              "description" : "What moves them to help: the offer that fits them; \"\" clears it."
+              "enum" : [ "MONEY", "SHARED_VISION", "RECOGNITION", "EXPERIENCE", "OTHER", "" ]
             },
             "organization" : {
-              "description" : "Where they work.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Where they work."
             },
             "partner" : {
-              "description" : "Partner code (P-001) or id.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Partner code (P-001) or id."
             },
             "phone" : {
-              "description" : "Phone number.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Phone number."
             },
             "primary_motivator" : {
-              "enum" : [ "FINANCIAL_GAIN", "AVOIDING_LOSS", "SHARED_VISION", "RECOGNITION", "OTHER", "" ],
+              "description" : "Their main motivator, as the user sees it; \"\" clears it.",
               "type" : "string",
-              "description" : "Their main motivator, as the user sees it; \"\" clears it."
+              "enum" : [ "FINANCIAL_GAIN", "AVOIDING_LOSS", "SHARED_VISION", "RECOGNITION", "OTHER", "" ]
             },
             "related" : {
-              "description" : "Code of the vision area, dream, goal, step or task they help with.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Code of the vision area, dream, goal, step or task they help with."
             },
             "role" : {
-              "description" : "Their role.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Their role."
             },
             "status" : {
-              "enum" : [ "TO_CONTACT", "CONTACTED", "IN_TALKS", "AGREED", "ACTIVE", "WAITING", "DECLINED", "COMPLETED" ],
+              "description" : "New status.",
               "type" : "string",
-              "description" : "New status."
+              "enum" : [ "TO_CONTACT", "CONTACTED", "IN_TALKS", "AGREED", "ACTIVE", "WAITING", "DECLINED", "COMPLETED" ]
             },
             "strength" : {
-              "description" : "What they are strong at.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "What they are strong at."
             },
             "support_type" : {
-              "enum" : [ "MENTOR", "EXPERT", "ADVISOR", "COLLEAGUE", "FINANCIAL", "TECHNICAL", "EMOTIONAL", "OTHER" ],
+              "description" : "How they can help.",
               "type" : "string",
-              "description" : "How they can help."
+              "enum" : [ "MENTOR", "EXPERT", "ADVISOR", "COLLEAGUE", "FINANCIAL", "TECHNICAL", "EMOTIONAL", "OTHER" ]
             },
             "work_style_type" : {
-              "enum" : [ "DRIVER", "CONNECTOR", "STEADIER", "PLANNER", "" ],
+              "description" : "Their work style, as the user sees it; \"\" clears it.",
               "type" : "string",
-              "description" : "Their work style, as the user sees it; \"\" clears it."
+              "enum" : [ "DRIVER", "CONNECTOR", "STEADIER", "PLANNER", "" ]
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "partner" ],
@@ -1771,133 +1849,133 @@
           "type" : "object",
           "properties" : {
             "audience" : {
-              "description" : "audience.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "audience."
             },
             "benefit_to_partner" : {
-              "description" : "benefit to partner.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "benefit to partner."
             },
             "call_to_action" : {
-              "description" : "call to action.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "call to action."
             },
             "expected_outcome" : {
-              "description" : "expected outcome.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "expected outcome."
             },
             "follow_up_date" : {
-              "description" : "YYYY-MM-DD to follow up.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "YYYY-MM-DD to follow up."
             },
             "helper" : {
-              "description" : "The helper it is for: code (H-001) or id.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The helper it is for: code (H-001) or id."
             },
             "hook" : {
-              "description" : "hook.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "hook."
             },
             "message_body" : {
-              "description" : "message body.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "message body."
             },
             "my_ask" : {
-              "description" : "For a pitch or request: my ask.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "For a pitch or request: my ask."
             },
             "my_proof" : {
-              "description" : "my proof.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "my proof."
             },
             "next_step" : {
-              "description" : "next step.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "next step."
             },
             "no_follow_up" : {
-              "description" : "true when no follow-up is needed.",
-              "type" : "boolean"
+              "type" : "boolean",
+              "description" : "true when no follow-up is needed."
             },
             "objections_and_answers" : {
-              "description" : "objections and answers.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "objections and answers."
             },
             "obstacle_id" : {
-              "description" : "The obstacle it is about.",
-              "type" : "integer"
+              "type" : "integer",
+              "description" : "The obstacle it is about."
             },
             "partner" : {
-              "description" : "Partner code (P-001) or id.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Partner code (P-001) or id."
             },
             "problem" : {
-              "description" : "problem.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "problem."
             },
             "purpose" : {
-              "description" : "purpose.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "purpose."
             },
             "related" : {
-              "description" : "Code of the dream, goal or task it is about.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Code of the dream, goal or task it is about."
             },
             "request" : {
-              "description" : "request.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "request."
             },
             "social_proof" : {
-              "description" : "social proof.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "social proof."
             },
             "subject" : {
-              "description" : "subject.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "subject."
             },
             "template" : {
-              "enum" : [ "standard", "pitch", "request" ],
+              "description" : "standard (default), pitch or request.",
               "type" : "string",
-              "description" : "standard (default), pitch or request."
+              "enum" : [ "standard", "pitch", "request" ]
             },
             "their_benefit" : {
-              "description" : "For a pitch or request: their benefit.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "For a pitch or request: their benefit."
             },
             "their_gain" : {
-              "description" : "For a pitch or request: their gain.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "For a pitch or request: their gain."
             },
             "their_loss" : {
-              "description" : "their loss.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "their loss."
             },
             "their_risk_of_loss" : {
-              "description" : "For a pitch or request: their risk of loss.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "For a pitch or request: their risk of loss."
             },
             "value_comparison" : {
-              "description" : "value comparison.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "value comparison."
             },
             "what_i_ask" : {
-              "description" : "For a pitch or request: what i ask.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "For a pitch or request: what i ask."
             },
             "what_i_want" : {
-              "description" : "For a pitch or request: what i want.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "For a pitch or request: what i want."
             },
             "who" : {
-              "description" : "For a pitch or request: who.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "For a pitch or request: who."
             },
             "word_picture" : {
-              "description" : "word picture.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "word picture."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "subject" ],
@@ -1918,113 +1996,113 @@
           "type" : "object",
           "properties" : {
             "audience" : {
-              "description" : "audience.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "audience."
             },
             "benefit_to_partner" : {
-              "description" : "benefit to partner.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "benefit to partner."
             },
             "call_to_action" : {
-              "description" : "call to action.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "call to action."
             },
             "expected_outcome" : {
-              "description" : "expected outcome.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "expected outcome."
             },
             "follow_up_date" : {
-              "description" : "YYYY-MM-DD to follow up.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "YYYY-MM-DD to follow up."
             },
             "helper" : {
-              "description" : "The helper it is for: code (H-001) or id.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The helper it is for: code (H-001) or id."
             },
             "hook" : {
-              "description" : "hook.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "hook."
             },
             "message_body" : {
-              "description" : "message body.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "message body."
             },
             "message_id" : {
-              "description" : "The message's id.",
-              "type" : "integer"
+              "type" : "integer",
+              "description" : "The message's id."
             },
             "my_proof" : {
-              "description" : "my proof.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "my proof."
             },
             "next_step" : {
-              "description" : "next step.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "next step."
             },
             "no_follow_up" : {
-              "description" : "true when no follow-up is needed.",
-              "type" : "boolean"
+              "type" : "boolean",
+              "description" : "true when no follow-up is needed."
             },
             "objections_and_answers" : {
-              "description" : "objections and answers.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "objections and answers."
             },
             "obstacle_id" : {
-              "description" : "The obstacle it is about.",
-              "type" : "integer"
+              "type" : "integer",
+              "description" : "The obstacle it is about."
             },
             "partner" : {
-              "description" : "Partner code (P-001) or id.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Partner code (P-001) or id."
             },
             "problem" : {
-              "description" : "problem.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "problem."
             },
             "purpose" : {
-              "description" : "purpose.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "purpose."
             },
             "related" : {
-              "description" : "Code of the dream, goal or task it is about.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Code of the dream, goal or task it is about."
             },
             "request" : {
-              "description" : "request.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "request."
             },
             "result" : {
-              "description" : "What came of it; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "What came of it; \"\" clears it."
             },
             "social_proof" : {
-              "description" : "social proof.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "social proof."
             },
             "status" : {
-              "enum" : [ "DRAFT", "SENT", "FOLLOWED_UP", "REPLIED", "CLOSED" ],
+              "description" : "New status.",
               "type" : "string",
-              "description" : "New status."
+              "enum" : [ "DRAFT", "SENT", "FOLLOWED_UP", "REPLIED", "CLOSED" ]
             },
             "subject" : {
-              "description" : "subject.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "subject."
             },
             "their_loss" : {
-              "description" : "their loss.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "their loss."
             },
             "value_comparison" : {
-              "description" : "value comparison.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "value comparison."
             },
             "word_picture" : {
-              "description" : "word picture.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "word picture."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "message_id" ],
@@ -2045,16 +2123,16 @@
           "type" : "object",
           "properties" : {
             "follow_up_date" : {
-              "description" : "Optional YYYY-MM-DD to follow up.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional YYYY-MM-DD to follow up."
             },
             "message_id" : {
-              "description" : "The message's id.",
-              "type" : "integer"
+              "type" : "integer",
+              "description" : "The message's id."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "message_id" ],
@@ -2075,147 +2153,147 @@
           "type" : "object",
           "properties" : {
             "blocked_tasks" : {
-              "description" : "blocked tasks.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "blocked tasks."
             },
             "completed_tasks" : {
-              "description" : "completed tasks.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "completed tasks."
             },
             "delayed_tasks" : {
-              "description" : "delayed tasks.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "delayed tasks."
             },
             "diligence" : {
               "description" : "The ten diligence answers: give all ten, or leave them out.",
-              "type" : "object",
+              "additionalProperties" : false,
               "properties" : {
                 "clear_vision" : {
-                  "description" : "clear vision: true or false.",
-                  "type" : "boolean"
+                  "type" : "boolean",
+                  "description" : "clear vision: true or false."
                 },
                 "worked_plan" : {
-                  "description" : "worked plan: true or false.",
-                  "type" : "boolean"
+                  "type" : "boolean",
+                  "description" : "worked plan: true or false."
                 },
                 "used_leverage" : {
-                  "description" : "used leverage: true or false.",
-                  "type" : "boolean"
+                  "type" : "boolean",
+                  "description" : "used leverage: true or false."
                 },
                 "priority_first" : {
-                  "description" : "priority first: true or false.",
-                  "type" : "boolean"
+                  "type" : "boolean",
+                  "description" : "priority first: true or false."
                 },
                 "smarter_route" : {
-                  "description" : "smarter route: true or false.",
-                  "type" : "boolean"
+                  "type" : "boolean",
+                  "description" : "smarter route: true or false."
                 },
                 "rightly_planned" : {
-                  "description" : "rightly planned: true or false.",
-                  "type" : "boolean"
+                  "type" : "boolean",
+                  "description" : "rightly planned: true or false."
                 },
                 "rightly_performed" : {
-                  "description" : "rightly performed: true or false.",
-                  "type" : "boolean"
+                  "type" : "boolean",
+                  "description" : "rightly performed: true or false."
                 },
                 "expeditious" : {
-                  "description" : "expeditious: true or false.",
-                  "type" : "boolean"
+                  "type" : "boolean",
+                  "description" : "expeditious: true or false."
                 },
                 "efficient" : {
-                  "description" : "efficient: true or false.",
-                  "type" : "boolean"
+                  "type" : "boolean",
+                  "description" : "efficient: true or false."
                 },
                 "quality_outcome" : {
-                  "description" : "quality outcome: true or false.",
-                  "type" : "boolean"
+                  "type" : "boolean",
+                  "description" : "quality outcome: true or false."
                 }
               },
-              "additionalProperties" : false
+              "type" : "object"
             },
             "diligence_note" : {
-              "description" : "A note on the diligence answers; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "A note on the diligence answers; \"\" clears it."
             },
             "draft" : {
-              "description" : "true keeps a weekly or monthly review unfinished; false finishes it.",
-              "type" : "boolean"
+              "type" : "boolean",
+              "description" : "true keeps a weekly or monthly review unfinished; false finishes it."
             },
             "dream_decisions" : {
-              "type" : "array",
-              "description" : "For a monthly review: what the user decided for each dream; an empty list clears them.",
               "items" : {
                 "type" : "object",
                 "properties" : {
                   "decision" : {
-                    "enum" : [ "KEEP", "REVISE", "PAUSE" ],
+                    "description" : "Keep it, revise it or pause it.",
                     "type" : "string",
-                    "description" : "Keep it, revise it or pause it."
+                    "enum" : [ "KEEP", "REVISE", "PAUSE" ]
                   },
                   "dream" : {
-                    "description" : "Dream code (D-001) or id.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Dream code (D-001) or id."
                   },
                   "note" : {
-                    "description" : "Optional note.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Optional note."
                   }
                 },
                 "required" : [ "dream", "decision" ],
                 "additionalProperties" : false
-              }
+              },
+              "description" : "For a monthly review: what the user decided for each dream; an empty list clears them.",
+              "type" : "array"
             },
             "lessons_learned" : {
-              "description" : "lessons learned.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "lessons learned."
             },
             "letter_rank" : {
-              "description" : "One letter, A (first) to Z; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "One letter, A (first) to Z; \"\" clears it."
             },
             "next_actions" : {
-              "description" : "next actions.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "next actions."
             },
             "next_week_focus" : {
-              "description" : "The focus for next week; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The focus for next week; \"\" clears it."
             },
             "related" : {
-              "description" : "Optional vision area or dream code it covers.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional vision area or dream code it covers."
             },
             "review_date" : {
-              "description" : "YYYY-MM-DD. Default today.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "YYYY-MM-DD. Default today."
             },
             "review_type" : {
-              "enum" : [ "DAILY", "WEEKLY", "MONTHLY", "QUARTERLY" ],
+              "description" : "Which review.",
               "type" : "string",
-              "description" : "Which review."
+              "enum" : [ "DAILY", "WEEKLY", "MONTHLY", "QUARTERLY" ]
             },
             "summary" : {
-              "description" : "summary.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "summary."
             },
             "top_items" : {
-              "type" : "array",
-              "description" : "The next period's top three: step or task codes, at most 3; an empty list clears them.",
               "items" : {
                 "type" : "string"
-              }
+              },
+              "description" : "The next period's top three: step or task codes, at most 3; an empty list clears them.",
+              "type" : "array"
             },
             "top_verse_id" : {
-              "description" : "The verse of the week: its id from list_records kind verse; 0 clears it.",
-              "type" : "integer"
+              "type" : "integer",
+              "description" : "The verse of the week: its id from list_records kind verse; 0 clears it."
             },
             "week_start" : {
-              "description" : "For a weekly review: the Monday of the week, YYYY-MM-DD.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "For a weekly review: the Monday of the week, YYYY-MM-DD."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "review_type" ],
@@ -2236,151 +2314,151 @@
           "type" : "object",
           "properties" : {
             "blocked_tasks" : {
-              "description" : "blocked tasks.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "blocked tasks."
             },
             "completed_tasks" : {
-              "description" : "completed tasks.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "completed tasks."
             },
             "delayed_tasks" : {
-              "description" : "delayed tasks.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "delayed tasks."
             },
             "diligence" : {
               "description" : "The ten diligence answers: give all ten, or leave them out.",
-              "type" : "object",
+              "additionalProperties" : false,
               "properties" : {
                 "clear_vision" : {
-                  "description" : "clear vision: true or false.",
-                  "type" : "boolean"
+                  "type" : "boolean",
+                  "description" : "clear vision: true or false."
                 },
                 "worked_plan" : {
-                  "description" : "worked plan: true or false.",
-                  "type" : "boolean"
+                  "type" : "boolean",
+                  "description" : "worked plan: true or false."
                 },
                 "used_leverage" : {
-                  "description" : "used leverage: true or false.",
-                  "type" : "boolean"
+                  "type" : "boolean",
+                  "description" : "used leverage: true or false."
                 },
                 "priority_first" : {
-                  "description" : "priority first: true or false.",
-                  "type" : "boolean"
+                  "type" : "boolean",
+                  "description" : "priority first: true or false."
                 },
                 "smarter_route" : {
-                  "description" : "smarter route: true or false.",
-                  "type" : "boolean"
+                  "type" : "boolean",
+                  "description" : "smarter route: true or false."
                 },
                 "rightly_planned" : {
-                  "description" : "rightly planned: true or false.",
-                  "type" : "boolean"
+                  "type" : "boolean",
+                  "description" : "rightly planned: true or false."
                 },
                 "rightly_performed" : {
-                  "description" : "rightly performed: true or false.",
-                  "type" : "boolean"
+                  "type" : "boolean",
+                  "description" : "rightly performed: true or false."
                 },
                 "expeditious" : {
-                  "description" : "expeditious: true or false.",
-                  "type" : "boolean"
+                  "type" : "boolean",
+                  "description" : "expeditious: true or false."
                 },
                 "efficient" : {
-                  "description" : "efficient: true or false.",
-                  "type" : "boolean"
+                  "type" : "boolean",
+                  "description" : "efficient: true or false."
                 },
                 "quality_outcome" : {
-                  "description" : "quality outcome: true or false.",
-                  "type" : "boolean"
+                  "type" : "boolean",
+                  "description" : "quality outcome: true or false."
                 }
               },
-              "additionalProperties" : false
+              "type" : "object"
             },
             "diligence_note" : {
-              "description" : "A note on the diligence answers; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "A note on the diligence answers; \"\" clears it."
             },
             "draft" : {
-              "description" : "true keeps a weekly or monthly review unfinished; false finishes it.",
-              "type" : "boolean"
+              "type" : "boolean",
+              "description" : "true keeps a weekly or monthly review unfinished; false finishes it."
             },
             "dream_decisions" : {
-              "type" : "array",
-              "description" : "For a monthly review: what the user decided for each dream; an empty list clears them.",
               "items" : {
                 "type" : "object",
                 "properties" : {
                   "decision" : {
-                    "enum" : [ "KEEP", "REVISE", "PAUSE" ],
+                    "description" : "Keep it, revise it or pause it.",
                     "type" : "string",
-                    "description" : "Keep it, revise it or pause it."
+                    "enum" : [ "KEEP", "REVISE", "PAUSE" ]
                   },
                   "dream" : {
-                    "description" : "Dream code (D-001) or id.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Dream code (D-001) or id."
                   },
                   "note" : {
-                    "description" : "Optional note.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Optional note."
                   }
                 },
                 "required" : [ "dream", "decision" ],
                 "additionalProperties" : false
-              }
+              },
+              "description" : "For a monthly review: what the user decided for each dream; an empty list clears them.",
+              "type" : "array"
             },
             "lessons_learned" : {
-              "description" : "lessons learned.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "lessons learned."
             },
             "letter_rank" : {
-              "description" : "One letter, A (first) to Z; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "One letter, A (first) to Z; \"\" clears it."
             },
             "next_actions" : {
-              "description" : "next actions.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "next actions."
             },
             "next_week_focus" : {
-              "description" : "The focus for next week; \"\" clears it.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The focus for next week; \"\" clears it."
             },
             "related" : {
-              "description" : "Optional vision area or dream code it covers.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional vision area or dream code it covers."
             },
             "review_date" : {
-              "description" : "YYYY-MM-DD. Default today.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "YYYY-MM-DD. Default today."
             },
             "review_id" : {
-              "description" : "The review's id.",
-              "type" : "integer"
+              "type" : "integer",
+              "description" : "The review's id."
             },
             "review_type" : {
-              "enum" : [ "DAILY", "WEEKLY", "MONTHLY", "QUARTERLY" ],
+              "description" : "Which review.",
               "type" : "string",
-              "description" : "Which review."
+              "enum" : [ "DAILY", "WEEKLY", "MONTHLY", "QUARTERLY" ]
             },
             "summary" : {
-              "description" : "summary.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "summary."
             },
             "top_items" : {
-              "type" : "array",
-              "description" : "The next period's top three: step or task codes, at most 3; an empty list clears them.",
               "items" : {
                 "type" : "string"
-              }
+              },
+              "description" : "The next period's top three: step or task codes, at most 3; an empty list clears them.",
+              "type" : "array"
             },
             "top_verse_id" : {
-              "description" : "The verse of the week: its id from list_records kind verse; 0 clears it.",
-              "type" : "integer"
+              "type" : "integer",
+              "description" : "The verse of the week: its id from list_records kind verse; 0 clears it."
             },
             "week_start" : {
-              "description" : "For a weekly review: the Monday of the week, YYYY-MM-DD.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "For a weekly review: the Monday of the week, YYYY-MM-DD."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "review_id" ],
@@ -2401,20 +2479,20 @@
           "type" : "object",
           "properties" : {
             "note" : {
-              "description" : "What moved forward.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "What moved forward."
             },
             "progress" : {
-              "description" : "New progress, 0 to 100.",
-              "type" : "number"
+              "type" : "number",
+              "description" : "New progress, 0 to 100."
             },
             "task" : {
-              "description" : "Task code such as T-004, or its id.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Task code such as T-004, or its id."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "task", "progress" ],
@@ -2435,33 +2513,33 @@
           "type" : "object",
           "properties" : {
             "confirmed" : {
-              "description" : "true after the user saw what goes with it and agreed.",
-              "type" : "boolean"
+              "type" : "boolean",
+              "description" : "true after the user saw what goes with it and agreed."
             },
             "id" : {
-              "description" : "Instead of a code: the item's id, for obstacles, messages and reviews.",
-              "type" : "integer"
+              "type" : "integer",
+              "description" : "Instead of a code: the item's id, for obstacles, messages and reviews."
             },
             "item" : {
-              "description" : "The item's code, such as D-007, G-003 or P-002.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The item's code, such as D-007, G-003 or P-002."
             },
             "kind" : {
-              "enum" : [ "vision_area", "dream", "goal", "step", "task", "obstacle", "helper", "partner", "message", "review" ],
+              "description" : "Instead of a code: the kind of item, with id.",
               "type" : "string",
-              "description" : "Instead of a code: the kind of item, with id."
+              "enum" : [ "vision_area", "dream", "goal", "step", "task", "obstacle", "helper", "partner", "message", "review" ]
             },
             "reason" : {
-              "description" : "Optional: why it is archived.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: why it is archived."
             },
             "record_kind" : {
-              "description" : "For a record kind from describe_kinds (such as habit or saved_report): its name, with id or item.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "For a record kind from describe_kinds (such as habit or saved_report): its name, with id or item."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "additionalProperties" : false
@@ -2481,29 +2559,29 @@
           "type" : "object",
           "properties" : {
             "id" : {
-              "description" : "Instead of a code: the item's id, for obstacles, messages and reviews.",
-              "type" : "integer"
+              "type" : "integer",
+              "description" : "Instead of a code: the item's id, for obstacles, messages and reviews."
             },
             "include_below" : {
-              "description" : "Only after the user answered: true also restores what is still archived under the item, false restores without it.",
-              "type" : "boolean"
+              "type" : "boolean",
+              "description" : "Only after the user answered: true also restores what is still archived under the item, false restores without it."
             },
             "item" : {
-              "description" : "The item's code, such as D-007, G-003 or P-002.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The item's code, such as D-007, G-003 or P-002."
             },
             "kind" : {
-              "enum" : [ "vision_area", "dream", "goal", "step", "task", "obstacle", "helper", "partner", "message", "review" ],
+              "description" : "Instead of a code: the kind of item, with id.",
               "type" : "string",
-              "description" : "Instead of a code: the kind of item, with id."
+              "enum" : [ "vision_area", "dream", "goal", "step", "task", "obstacle", "helper", "partner", "message", "review" ]
             },
             "record_kind" : {
-              "description" : "For a record kind from describe_kinds (such as habit or saved_report): its name, with id or item.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "For a record kind from describe_kinds (such as habit or saved_report): its name, with id or item."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "additionalProperties" : false
@@ -2523,12 +2601,12 @@
           "type" : "object",
           "properties" : {
             "change_id" : {
-              "description" : "The change id from list_my_changes.",
-              "type" : "integer"
+              "type" : "integer",
+              "description" : "The change id from list_my_changes."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "change_id" ],
@@ -2565,90 +2643,90 @@
           "type" : "object",
           "properties" : {
             "changes" : {
-              "maxItems" : 200,
               "items" : {
                 "type" : "object",
                 "properties" : {
                   "add_dream_to" : {
-                    "description" : "Instead of item: a vision area code (VA-), to add a new dream under it.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Instead of item: a vision area code (VA-), to add a new dream under it."
                   },
                   "add_goal_to" : {
-                    "description" : "Instead of item: a dream code, to add a new goal under it.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Instead of item: a dream code, to add a new goal under it."
                   },
                   "add_record" : {
-                    "description" : "Instead of item: a new record of a kind marked bulk in describe_kinds (milestone, habit, verse, …): {kind, parent, fields}.",
-                    "type" : "object"
+                    "type" : "object",
+                    "description" : "Instead of item: a new record of a kind marked bulk in describe_kinds (milestone, habit, verse, …): {kind, parent, fields}."
                   },
                   "add_step_to" : {
-                    "description" : "Instead of item: a goal code, to add a new step under it.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Instead of item: a goal code, to add a new step under it."
                   },
                   "add_task_to" : {
-                    "description" : "Instead of item: a step code, to add a new task under it (needs due_date).",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Instead of item: a step code, to add a new task under it (needs due_date)."
                   },
                   "due_date" : {
-                    "description" : "Due date of a task, YYYY-MM-DD.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Due date of a task, YYYY-MM-DD."
                   },
                   "energy" : {
-                    "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ],
+                    "description" : "Energy demand of a task, counted in the dashboard's Energy budget.",
                     "type" : "string",
-                    "description" : "Energy demand of a task, counted in the dashboard's Energy budget."
+                    "enum" : [ "CHARGE", "NEUTRAL", "DRAIN" ]
                   },
                   "input" : {
-                    "description" : "With tool: what that tool takes. new:<ref> may stand for the code or id of an earlier row.",
-                    "type" : "object"
+                    "type" : "object",
+                    "description" : "With tool: what that tool takes. new:<ref> may stand for the code or id of an earlier row."
                   },
                   "item" : {
-                    "description" : "Code of an item to change: D-, G-, S- or T-.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Code of an item to change: D-, G-, S- or T-."
                   },
                   "order" : {
-                    "description" : "New place among its siblings, 1 = first.",
-                    "type" : "integer"
+                    "type" : "integer",
+                    "description" : "New place among its siblings, 1 = first."
                   },
                   "priority" : {
-                    "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+                    "description" : "New priority.",
                     "type" : "string",
-                    "description" : "New priority."
+                    "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ]
                   },
                   "ref" : {
-                    "description" : "A short name for a new item, so later rows can add under it with new:<ref>, such as add_step_to new:g1.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "A short name for a new item, so later rows can add under it with new:<ref>, such as add_step_to new:g1."
                   },
                   "start_date" : {
-                    "description" : "Start date, YYYY-MM-DD; \"\" clears it.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Start date, YYYY-MM-DD; \"\" clears it."
                   },
                   "status" : {
-                    "description" : "New status: the app's values for that kind of item.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "New status: the app's values for that kind of item."
                   },
                   "target_date" : {
-                    "description" : "Target date of a dream, goal or step, YYYY-MM-DD; \"\" clears it.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Target date of a dream, goal or step, YYYY-MM-DD; \"\" clears it."
                   },
                   "title" : {
-                    "description" : "New title, or the title of a new item.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "New title, or the title of a new item."
                   },
                   "tool" : {
-                    "description" : "Instead of the other keys: the name of a tool that changes the plan.",
-                    "type" : "string"
+                    "type" : "string",
+                    "description" : "Instead of the other keys: the name of a tool that changes the plan."
                   }
                 },
                 "additionalProperties" : false
               },
-              "description" : "Each row is one change. A row is either a row of preview_plan_changes (item, or add_dream_to, add_goal_to, add_step_to, add_task_to or add_record), or {tool, input} with any tool that adds, changes, moves, archives or restores, such as add_vision_area, add_obstacle, add_helper, add_partner, draft_message or add_review. Give a new item a ref; later rows name it with new:<ref> wherever a code or id goes, such as add_goal_to new:d1 or obstacle_id new:o1.",
+              "maxItems" : 200,
+              "minItems" : 1,
               "type" : "array",
-              "minItems" : 1
+              "description" : "Each row is one change. A row is either a row of preview_plan_changes (item, or add_dream_to, add_goal_to, add_step_to, add_task_to or add_record), or {tool, input} with any tool that adds, changes, moves, archives or restores, such as add_vision_area, add_obstacle, add_helper, add_partner, draft_message or add_review. Give a new item a ref; later rows name it with new:<ref> wherever a code or id goes, such as add_goal_to new:d1 or obstacle_id new:o1."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this request. Sending it again starts nothing twice.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this request. Sending it again starts nothing twice."
             }
           },
           "required" : [ "changes" ],
@@ -2669,8 +2747,8 @@
           "type" : "object",
           "properties" : {
             "batch_id" : {
-              "description" : "The batch_id from start_plan_batch.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The batch_id from start_plan_batch."
             }
           },
           "required" : [ "batch_id" ],
@@ -2694,8 +2772,8 @@
           "type" : "object",
           "properties" : {
             "batch_id" : {
-              "description" : "The batch_id from start_plan_batch.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The batch_id from start_plan_batch."
             }
           },
           "required" : [ "batch_id" ],
@@ -2716,8 +2794,8 @@
           "type" : "object",
           "properties" : {
             "batch_id" : {
-              "description" : "The batch_id from start_plan_batch.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The batch_id from start_plan_batch."
             }
           },
           "required" : [ "batch_id" ],
@@ -2738,21 +2816,21 @@
           "type" : "object",
           "properties" : {
             "date" : {
-              "description" : "Optional day, YYYY-MM-DD. Default today.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional day, YYYY-MM-DD. Default today."
             },
             "items" : {
-              "maxItems" : 3,
               "items" : {
                 "type" : "string"
               },
-              "description" : "Step or task codes in order, such as T-004 or S-007.",
+              "maxItems" : 3,
+              "minItems" : 1,
               "type" : "array",
-              "minItems" : 1
+              "description" : "Step or task codes in order, such as T-004 or S-007."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "items" ],
@@ -2773,53 +2851,53 @@
           "type" : "object",
           "properties" : {
             "applied" : {
-              "enum" : [ "YES", "PARTLY", "NO" ],
+              "description" : "Private reflection: did the user put today's lesson into practice?",
               "type" : "string",
-              "description" : "Private reflection: did the user put today's lesson into practice?"
+              "enum" : [ "YES", "PARTLY", "NO" ]
             },
             "blocked" : {
-              "description" : "What is blocked.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "What is blocked."
             },
             "completed" : {
-              "description" : "What got done.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "What got done."
             },
             "date" : {
-              "description" : "Optional day, YYYY-MM-DD. Default today.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional day, YYYY-MM-DD. Default today."
             },
             "delayed" : {
-              "description" : "What slipped.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "What slipped."
             },
             "grateful_for" : {
-              "description" : "Private reflection: something the user is grateful for.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Private reflection: something the user is grateful for."
             },
             "lesson" : {
-              "description" : "Private reflection: the day's lesson, for the Daily Log.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Private reflection: the day's lesson, for the Daily Log."
             },
             "lessons" : {
-              "description" : "Lessons for the review.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Lessons for the review."
             },
             "next_actions" : {
-              "description" : "The next actions for tomorrow.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The next actions for tomorrow."
             },
             "summary" : {
-              "description" : "How the day went, in a sentence or two.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "How the day went, in a sentence or two."
             },
             "what_happened" : {
-              "description" : "Private reflection: what happened, for the Daily Log.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Private reflection: what happened, for the Daily Log."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "additionalProperties" : false
@@ -2839,16 +2917,16 @@
           "type" : "object",
           "properties" : {
             "hidden" : {
-              "description" : "true hides it, false shows it.",
-              "type" : "boolean"
+              "type" : "boolean",
+              "description" : "true hides it, false shows it."
             },
             "item" : {
-              "description" : "The item's code, such as D-007 or T-002.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The item's code, such as D-007 or T-002."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "item", "hidden" ],
@@ -2869,8 +2947,8 @@
           "type" : "object",
           "properties" : {
             "kind" : {
-              "description" : "Optional: one kind, to get its fields, views and action inputs.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: one kind, to get its fields, views and action inputs."
             }
           },
           "additionalProperties" : false
@@ -2889,17 +2967,21 @@
         "inputSchema" : {
           "type" : "object",
           "properties" : {
+            "filter" : {
+              "type" : "string",
+              "description" : "Optional: one of the kind's filters from describe_kinds, such as open or follow_up for obstacle."
+            },
             "include_archived" : {
-              "description" : "Also list archived records.",
-              "type" : "boolean"
+              "type" : "boolean",
+              "description" : "Also list archived records."
             },
             "kind" : {
-              "description" : "The kind, from describe_kinds, such as milestone or habit.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The kind, from describe_kinds, such as milestone or habit."
             },
             "parent" : {
-              "description" : "Optional: the parent's code or id, such as D-003 for a dream's milestones.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: the parent's code or id, such as D-003 for a dream's milestones."
             }
           },
           "required" : [ "kind" ],
@@ -2923,16 +3005,16 @@
           "type" : "object",
           "properties" : {
             "id" : {
-              "description" : "The record's id; a parent's code for one-per-parent kinds; a date for daily kinds.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The record's id; a parent's code for one-per-parent kinds; a date for daily kinds."
             },
             "kind" : {
-              "description" : "The kind, from describe_kinds, such as milestone or habit.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The kind, from describe_kinds, such as milestone or habit."
             },
             "view" : {
-              "description" : "Optional: one of the kind's views from describe_kinds, such as activity.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: one of the kind's views from describe_kinds, such as activity."
             }
           },
           "required" : [ "kind" ],
@@ -2956,20 +3038,20 @@
           "type" : "object",
           "properties" : {
             "fields" : {
-              "description" : "Field names and values, from describe_kinds.",
-              "type" : "object"
+              "type" : "object",
+              "description" : "Field names and values, from describe_kinds."
             },
             "kind" : {
-              "description" : "The kind, from describe_kinds, such as milestone or habit.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The kind, from describe_kinds, such as milestone or habit."
             },
             "parent" : {
-              "description" : "The parent's code or id, when the kind has one.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The parent's code or id, when the kind has one."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "kind" ],
@@ -2990,20 +3072,20 @@
           "type" : "object",
           "properties" : {
             "fields" : {
-              "description" : "Only the fields to change.",
-              "type" : "object"
+              "type" : "object",
+              "description" : "Only the fields to change."
             },
             "id" : {
-              "description" : "The record's id, as for get_record.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The record's id, as for get_record."
             },
             "kind" : {
-              "description" : "The kind, from describe_kinds, such as milestone or habit.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The kind, from describe_kinds, such as milestone or habit."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "kind", "fields" ],
@@ -3024,24 +3106,24 @@
           "type" : "object",
           "properties" : {
             "action" : {
-              "description" : "The action, from describe_kinds.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The action, from describe_kinds."
             },
             "id" : {
-              "description" : "The record's id, for actions on one record.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The record's id, for actions on one record."
             },
             "inputs" : {
-              "description" : "The action's inputs, from describe_kinds.",
-              "type" : "object"
+              "type" : "object",
+              "description" : "The action's inputs, from describe_kinds."
             },
             "kind" : {
-              "description" : "The kind, from describe_kinds, such as milestone or habit.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "The kind, from describe_kinds, such as milestone or habit."
             },
             "request_id" : {
-              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional: your own id for this change. If a call may have been lost, send it again with the same id: the first answer comes back and nothing is changed twice (24 hours)."
             }
           },
           "required" : [ "kind", "action" ],
@@ -3062,53 +3144,53 @@
           "type" : "object",
           "properties" : {
             "date" : {
-              "description" : "Optional day for progress or weekly_summary, YYYY-MM-DD.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional day for progress or weekly_summary, YYYY-MM-DD."
             },
             "draft" : {
-              "description" : "For check_item: an unsaved dream's title, why_important, success_definition, target_date and priority.",
-              "type" : "object"
+              "type" : "object",
+              "description" : "For check_item: an unsaved dream's title, why_important, success_definition, target_date and priority."
             },
             "dream" : {
-              "description" : "Optional dream code for calendar.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional dream code for calendar."
             },
             "from" : {
-              "description" : "Optional start for dashboard or management_report, YYYY-MM-DD.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional start for dashboard or management_report, YYYY-MM-DD."
             },
             "id" : {
-              "description" : "For check_item, support_match or streamline_preview: a code such as T-004, or an obstacle id.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "For check_item, support_match or streamline_preview: a code such as T-004, or an obstacle id."
             },
             "month" : {
-              "description" : "Optional month for monthly_summary, YYYY-MM.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional month for monthly_summary, YYYY-MM."
             },
             "period" : {
-              "description" : "Optional period for management_report, such as THIS_MONTH.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional period for management_report, such as THIS_MONTH."
             },
             "query" : {
-              "description" : "Optional words to search insights for.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional words to search insights for."
             },
             "since" : {
-              "description" : "For changes_since: YYYY-MM-DD or last_visit (default).",
-              "type" : "string"
+              "type" : "string",
+              "description" : "For changes_since: YYYY-MM-DD or last_visit (default)."
             },
             "to" : {
-              "description" : "Optional end for dashboard or management_report, YYYY-MM-DD.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "Optional end for dashboard or management_report, YYYY-MM-DD."
             },
             "type" : {
-              "description" : "For support_match: what is missing, such as MONEY or SKILL.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "For support_match: what is missing, such as MONEY or SKILL."
             },
             "view" : {
-              "enum" : [ "catch_up", "dashboard", "progress", "insights", "streamline_results", "streamline_preview", "management_report", "work_style", "partner_balance", "weekly_summary", "monthly_summary", "growth_dashboard", "plan_status", "profile_assessment", "chain_full_check", "chain_plans", "learning_journey", "next_module", "check_item", "support_match", "priorities", "changes_since", "calendar", "daily_routine", "growth_settings", "time_check" ],
+              "description" : "Which view.",
               "type" : "string",
-              "description" : "Which view."
+              "enum" : [ "catch_up", "dashboard", "progress", "insights", "streamline_results", "streamline_preview", "management_report", "work_style", "partner_balance", "weekly_summary", "monthly_summary", "growth_dashboard", "plan_status", "profile_assessment", "chain_full_check", "chain_plans", "learning_journey", "next_module", "check_item", "support_match", "priorities", "changes_since", "calendar", "daily_routine", "growth_settings", "time_check" ]
             }
           },
           "required" : [ "view" ],
@@ -3132,30 +3214,30 @@
           "type" : "object",
           "properties" : {
             "dream" : {
-              "description" : "For plan: the dream's code. For calendar: optional dream code.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "For plan: the dream's code. For calendar: optional dream code."
             },
             "format" : {
-              "enum" : [ "pdf", "excel", "csv" ],
+              "description" : "For a report: pdf (default) or excel. For account: csv (default) or pdf.",
               "type" : "string",
-              "description" : "For a report: pdf (default) or excel. For account: csv (default) or pdf."
+              "enum" : [ "pdf", "excel", "csv" ]
             },
             "from" : {
-              "description" : "For calendar: first day, YYYY-MM-DD.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "For calendar: first day, YYYY-MM-DD."
             },
             "report" : {
-              "description" : "For a report: the saved report's code or id.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "For a report: the saved report's code or id."
             },
             "to" : {
-              "description" : "For calendar: last day, YYYY-MM-DD.",
-              "type" : "string"
+              "type" : "string",
+              "description" : "For calendar: last day, YYYY-MM-DD."
             },
             "what" : {
-              "enum" : [ "workbook", "report", "calendar", "plan", "account" ],
+              "description" : "Which file.",
               "type" : "string",
-              "description" : "Which file."
+              "enum" : [ "workbook", "report", "calendar", "plan", "account" ]
             }
           },
           "required" : [ "what" ],
@@ -3247,6 +3329,15 @@
         "arguments" : [ {
           "name" : "item",
           "description" : "A goal (G-) or step (S-) code. Left out, we choose one together.",
+          "required" : false
+        } ]
+      }, {
+        "name" : "clear_obstacle",
+        "title" : "Clear an obstacle",
+        "description" : "Take one obstacle from stuck to solved: who can help, ask them, write down the answer, close it.",
+        "arguments" : [ {
+          "name" : "obstacle",
+          "description" : "The obstacle's id or a few words of it. Left out, we choose one together.",
           "required" : false
         } ]
       }, {

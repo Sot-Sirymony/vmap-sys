@@ -17,6 +17,26 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 151.0.0 — Claude works with obstacles from start to finish
+
+[BRD 151](BRD%20Sprint%202/BRD_VMS_v151.md). Checklist: [UAT_V151.md](UAT_V151.md).
+
+- **Found by place and state:** obstacles are listed by dream, goal, step or task, by their next step (find help, ask,
+  waiting, follow up, write the answer, close), by "needs a step", and with the archived ones (FR-151-01 to FR-151-04).
+- **One obstacle in full** says what is still missing to solve or accept it, its next step and helper, and what solved
+  the same kind of obstacle before (FR-151-05 to FR-151-07). Written conflict notes still stay in the app.
+- **Every detail on add and update:** status, up to 10 helpers, the four conflict answers, and a move to another step or
+  task (FR-151-08 to FR-151-12). Before, Claude could not solve a PARTNER obstacle or correct its place.
+- **Exact undo:** undoing a solved obstacle blocks its task again with the old reason, and a helper set to Asked can be
+  undone (FR-151-13, FR-151-14).
+- **Work on it:** the actions of V149 (ask for help, write down or take back the answer, make a step of it, let an
+  expectation go) now answer the whole obstacle with its next step and refuse an archived one. New: add a task or step
+  for a helper (FR-151-16 to FR-151-21).
+- A new prompt, **Clear an obstacle** (FR-151-22).
+- Still 59 tools. No database change and no change to the REST API.
+
+---
+
 ## 149.0.0 — Build my plan by conversation
 
 [BRD 149](BRD%20Sprint%202/BRD_VMS_v149.md). Checklist: [UAT_V149.md](UAT_V149.md).
