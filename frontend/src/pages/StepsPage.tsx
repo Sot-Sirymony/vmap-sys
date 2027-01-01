@@ -27,7 +27,6 @@ import { useHiddenColumns } from '../components/common/useHiddenColumns';
 import { useBulkChange } from '../hooks/useBulkChange';
 import { usePhoneSelect } from '../hooks/usePhoneSelect';
 import { Button } from '../components/common/Button';
-import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { Modal } from '../components/common/Modal';
 import { DataTable, type DataTableColumn, type RowTools } from '../components/common/DataTable';
@@ -61,8 +60,8 @@ import { StepPathDialog } from '../components/growth/StepPathDialog';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useParentFirst, type ParentsState } from '../hooks/useParentFirst';
 import { ParentFirstDialog, parentFirstLabel } from '../components/common/ParentFirstDialog';
-import { useFormValues } from '../hooks/useFormValues';
-import { useFormDraft } from '../hooks/useFormDraft';
+import { useFormStore } from '../hooks/useFormValues';
+import { PlanFormWindow } from '../components/common/PlanFormWindow';
 import { useDialogAction } from '../hooks/useDialogAction';
 import { useStoredState } from '../hooks/useStoredState';
 import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
@@ -106,7 +105,9 @@ export function StepsPage() {
   const [visionAreas, setVisionAreas] = useState<VisionArea[]>([]);
   const [quickParentId, setQuickParentId] = useState('');
   // V99: the fields live in StepFormFields; the values stay here.
-  const { values: form, change: changeForm, replace: setForm } = useFormValues<StepFormValues>({ ...NEW_STEP, owner: user?.fullName ?? '' });
+  // In a store: this page with its whole list is not drawn again for each letter.
+  const formStore = useFormStore<StepFormValues>({ ...NEW_STEP, owner: user?.fullName ?? '' });
+  const { change: changeForm, replace: setForm } = formStore;
   // V17 BL-FR-19: the step whose gap is being turned into a "find help" step.
   const [gapSourceStep, setGapSourceStep] = useState<VisionStep | null>(null);
   // V66 (GS-FR-06): the step whose backup path is being written.
@@ -247,13 +248,14 @@ export function StepsPage() {
     }
   }
 
-  const draft = useFormDraft({
-    name: 'step', id: crud.editingId, open: createOpen || crud.editingId !== null, values: form, onRestore: setForm,
-    counts: ({ goalId: _filledIn, ...typed }) => typed,
-  });
+  const draft = {
+    name: 'step', id: crud.editingId, open: createOpen || crud.editingId !== null,
+    counts: ({ goalId: _filledIn, ...typed }: StepFormValues) => typed,
+  };
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    const form = formStore.get();
     if (!form.goalId) {
       crud.form.setFailure(fieldFailure({ goalId: tr('Choose one from the list.') }));
       return false;
@@ -662,23 +664,21 @@ export function StepsPage() {
         />
       )}
     >
-      <CrudModalForm
-        editing={crud.editingId !== null}
+      <PlanFormWindow
+        store={formStore}
+        draft={draft}
+        crud={crud}
+        parentFirst={parentFirst}
         createLabel={tr('Create step')}
         editTitle={tr('Edit Step')}
-        form={crud.form}
         autoOpenCreate={autoOpenCreate}
         creating={createOpen && parents !== 'loading' && !parentFirst.missing}
         onCreatingChange={changeCreateOpen}
-        onCreated={parentFirst.comeBack}
-        onCancelCreate={parentFirst.forget}
-        hideTrigger
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
-        draft={draft}
       >
-        <StepFormFields values={form} change={changeForm} goals={goals} />
-      </CrudModalForm>
+        {(form) => <StepFormFields values={form} change={changeForm} goals={goals} />}
+      </PlanFormWindow>
       {createOpen && parentFirst.missing && (
         <ParentFirstDialog wanted="step" missing={parentFirst.missing} onGo={parentFirst.goToMissing} onClose={() => {
           changeCreateOpen(false);

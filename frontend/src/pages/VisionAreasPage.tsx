@@ -17,7 +17,6 @@ import MenuItem from '@mui/material/MenuItem';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
 import { VisionAreasIcon } from '../components/common/concept-icons';
-import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { EmptyState } from '../components/common/EmptyState';
 import { VisionAreaWizard } from '../components/forms/VisionAreaWizard';
@@ -44,8 +43,8 @@ import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { useAuth } from '../context/AuthContext';
 import { knownNumbers, useAreaNumbers } from '../hooks/useAreaNumbers';
 import { useCrudEntity } from '../hooks/useCrudEntity';
-import { useFormDraft } from '../hooks/useFormDraft';
-import { useFormValues } from '../hooks/useFormValues';
+import { PlanFormWindow } from '../components/common/PlanFormWindow';
+import { useFormStore } from '../hooks/useFormValues';
 import { useParentFirst } from '../hooks/useParentFirst';
 import { thenFrom } from '../utils/planChain';
 import { useListAddress } from '../hooks/useListAddress';
@@ -141,7 +140,9 @@ export function VisionAreasPage() {
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, crud.loading]);
-  const { values: form, change: changeForm, replace: setForm } = useFormValues(NEW_AREA);
+  // In a store: this page with its whole list is not drawn again for each letter.
+  const formStore = useFormStore(NEW_AREA);
+  const { change: changeForm, replace: setForm } = formStore;
   // V121 (D-121-4): ?edit={id} opens an area's form, as from the breadcrumbs of a record.
   const editParam = searchParams.get('edit');
   useEffect(() => {
@@ -155,7 +156,6 @@ export function VisionAreasPage() {
     }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editParam, crud.items]);
-  const { name, description, visionStatement, priority, letterRank, status } = form;
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   // FR-95-21: in the address, as on Dreams, so a filtered list survives a reload and can be saved.
   const list = useListAddress({
@@ -175,15 +175,16 @@ export function VisionAreasPage() {
     areasRef.current = crud.items;
   }, [crud.items]);
 
-  const draft = useFormDraft({
-    name: 'vision-area', id: crud.editingId, open: flatCreateOpen || crud.editingId !== null, values: form, onRestore: setForm,
-  });
+  const draft = {
+    name: 'vision-area', id: crud.editingId, open: flatCreateOpen || crud.editingId !== null,
+  };
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const success = await crud.save({ ...form, letterRank: letterRank || undefined });
+    const form = formStore.get();
+    const success = await crud.save({ ...form, letterRank: form.letterRank || undefined });
     if (success) {
-      setForm(crud.editingId === null ? { ...NEW_AREA, priority, status } : NEW_AREA);
+      setForm(crud.editingId === null ? { ...NEW_AREA, priority: form.priority, status: form.status } : NEW_AREA);
     }
     return success;
   }
@@ -300,7 +301,7 @@ export function VisionAreasPage() {
   const editsHalfArchived = editedArea !== undefined && isHalfArchived(editedArea);
   const hiddenOnBoard = crud.showArchived ? 0 : filteredAreas.filter(isHalfArchived).length;
 
-  const formFields = (
+  const formFields = ({ name, description, visionStatement, priority, letterRank, status }: typeof NEW_AREA) => (
     <>
       <Field name="name">
         {tr('Name')}
@@ -382,24 +383,22 @@ export function VisionAreasPage() {
         />
       )}
     >
-      <CrudModalForm
-        editing={crud.editingId !== null}
+      <PlanFormWindow
+        store={formStore}
+        draft={draft}
+        crud={crud}
+        parentFirst={parentFirst}
         createLabel={tr('Create vision area')}
         editTitle={tr('Edit Vision Area')}
         createTitle={tr('Create Vision Area')}
-        form={crud.form}
         creating={flatCreateOpen}
         onCreatingChange={setFlatCreateOpen}
-        onCreated={parentFirst.comeBack}
-        onCancelCreate={parentFirst.forget}
-        hideTrigger
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
         editLink={editedArea && <Link to={areaDreamsPath(editedArea.id)}>{tr('View dreams')}</Link>}
-        draft={draft}
       >
         {formFields}
-      </CrudModalForm>
+      </PlanFormWindow>
       {wizardOpen && (
         <VisionAreaWizard
           token={token ?? ''}

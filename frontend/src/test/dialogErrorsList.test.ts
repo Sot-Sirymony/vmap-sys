@@ -32,6 +32,7 @@ const TESTED: Record<string, string> = {
   'components/common/ConfirmDialog.tsx': SHARED,
   'components/common/ConnectedAppsCard.tsx': GROUPS,
   'components/common/CrudModalForm.tsx': SHARED,
+  'components/common/PlanFormWindow.tsx': PAGES,
   'components/common/RowActionsMenu.tsx': SHARED,
   'components/coaching/WhatChangedDialog.tsx': 'components/record-detail/RecordDetail.planFields.test.tsx',
   'components/excel/UndoImport.tsx': 'pages/ImportExportPage.test.tsx',
@@ -131,7 +132,7 @@ const NO_REQUEST = [
   'components/move/MoveToDialog.tsx', 'components/vision-map/tree/PhoneControls.tsx', 'pages/DreamDetailPage.tsx', 'pages/TodayPage.tsx',
 ];
 
-const OPENS_DIALOG = /<(Modal|Dialog|Drawer|SwipeableDrawer|Sheet|BottomSheet|ConfirmDialog|CrudModalForm)\b/;
+const OPENS_DIALOG = /<(Modal|Dialog|Drawer|SwipeableDrawer|Sheet|BottomSheet|ConfirmDialog|CrudModalForm|PlanFormWindow)\b/;
 
 const read = (file: string) => readFileSync(resolve(ROOT, file), 'utf8');
 const dialogFiles = readdirSync(ROOT, { recursive: true, encoding: 'utf8' })
@@ -151,7 +152,7 @@ describe('every dialog says where its errors go (V94, FR-94-40)', () => {
     expect(read(test)).toMatch(/expectErrorInDialog\(|refusedFields\(/);
     if (test === PAGES || test === GROUPS) {
       const name = file.split('/').at(-1)!.replace('.tsx', '');
-      const opened = { FinaliseCheckDialog: 'SavedReportPage', MoveToSeriesDialog: 'SavedReportPage', UndoLastAdd: 'useLastPlanNotice', HabitsBlock: 'TodayPage', MoveDatesDialog: 'TodayPage', CohortRow: 'CohortsPage' }[name] ?? name;
+      const opened = { PlanFormWindow: 'GoalsPage', FinaliseCheckDialog: 'SavedReportPage', MoveToSeriesDialog: 'SavedReportPage', UndoLastAdd: 'useLastPlanNotice', HabitsBlock: 'TodayPage', MoveDatesDialog: 'TodayPage', CohortRow: 'CohortsPage' }[name] ?? name;
       expect(read(test)).toContain(opened);
     }
   });

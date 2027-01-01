@@ -32,7 +32,6 @@ import { useHiddenColumns } from '../components/common/useHiddenColumns';
 import { useBulkChange } from '../hooks/useBulkChange';
 import { usePhoneSelect } from '../hooks/usePhoneSelect';
 import { Button } from '../components/common/Button';
-import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { DataTable, type DataTableColumn, type RowTools } from '../components/common/DataTable';
 import { bySortOrder, orderWithin, saveMove, type Reordered } from '../utils/reorder';
@@ -64,8 +63,8 @@ import { useToast } from '../context/ToastContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useParentFirst, type ParentsState } from '../hooks/useParentFirst';
 import { ParentFirstDialog, parentFirstLabel } from '../components/common/ParentFirstDialog';
-import { useFormValues } from '../hooks/useFormValues';
-import { useFormDraft } from '../hooks/useFormDraft';
+import { useFormStore } from '../hooks/useFormValues';
+import { PlanFormWindow } from '../components/common/PlanFormWindow';
 import { useStoredState } from '../hooks/useStoredState';
 import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import type { Dream, Goal, GoalRequest, VisionArea, WorkStatus } from '../types/vision';
@@ -121,7 +120,9 @@ export function GoalsPage() {
   // V66 (GS-FR-05): completed steps per goal, for "x of y steps".
   const [stepsDone, setStepsDone] = useState<Map<number, number>>(new Map());
   // V99: the fields live in GoalFormFields; the values stay here.
-  const { values: form, change: changeForm, replace: setForm } = useFormValues(NEW_GOAL);
+  // In a store: this page with its whole list is not drawn again for each letter.
+  const formStore = useFormStore(NEW_GOAL);
+  const { change: changeForm, replace: setForm } = formStore;
   // In the address, not component state: the dashboard links straight into a
   // filtered view, and a filtered list stays shareable and bookmarkable.
   // The target-date range (BRD C-6) is inclusive on both ends; either bound may be
@@ -206,13 +207,14 @@ export function GoalsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
-  const draft = useFormDraft({
-    name: 'goal', id: crud.editingId, open: createOpen || crud.editingId !== null, values: form, onRestore: setForm,
-    counts: ({ dreamId: _filledIn, ...typed }) => typed,
-  });
+  const draft = {
+    name: 'goal', id: crud.editingId, open: createOpen || crud.editingId !== null,
+    counts: ({ dreamId: _filledIn, ...typed }: typeof NEW_GOAL) => typed,
+  };
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    const form = formStore.get();
     if (!form.dreamId) {
       crud.form.setFailure(fieldFailure({ dreamId: tr('Choose one from the list.') }));
       return false;
@@ -638,23 +640,21 @@ export function GoalsPage() {
         />
       )}
     >
-      <CrudModalForm
-        editing={crud.editingId !== null}
+      <PlanFormWindow
+        store={formStore}
+        draft={draft}
+        crud={crud}
+        parentFirst={parentFirst}
         createLabel={tr('Create goal')}
         editTitle={tr('Edit Goal')}
-        form={crud.form}
         autoOpenCreate={autoOpenCreate}
         creating={createOpen && parents !== 'loading' && !parentFirst.missing}
         onCreatingChange={changeCreateOpen}
-        onCreated={parentFirst.comeBack}
-        onCancelCreate={parentFirst.forget}
-        hideTrigger
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
-        draft={draft}
       >
-        <GoalFormFields values={form} change={changeForm} dreams={dreams} visionAreas={visionAreas} editingId={crud.editingId} />
-      </CrudModalForm>
+        {(form) => <GoalFormFields values={form} change={changeForm} dreams={dreams} visionAreas={visionAreas} editingId={crud.editingId} />}
+      </PlanFormWindow>
       {createOpen && parentFirst.missing && (
         <ParentFirstDialog wanted="goal" missing={parentFirst.missing} onGo={parentFirst.goToMissing} onClose={() => {
           changeCreateOpen(false);
