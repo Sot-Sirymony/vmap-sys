@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Story } from '../../types/vision';
 import { storyLine } from './storyLine';
+import { pinToday } from '../../test/pinnedDay';
 
 const TODAY = '2026-12-10';
 
@@ -12,6 +13,8 @@ function story(change: Partial<Story> = {}): Story {
 const sentMessage = { id: 7, status: 'SENT' as const, partnerName: 'Dr Lina Chan', sentOn: '2026-12-09', followUpDate: '2026-12-13' };
 
 /** BRD 48 §8.1: the first rule that matches. */
+pinToday('2026-12-30T09:00:00');
+
 describe('storyLine (FR-48-03)', () => {
   it('says when the obstacle was resolved, with its root cause', () => {
     expect(storyLine(story({ obstacles: [{ id: 1, title: 'X', obstacleType: 'SKILL', status: 'RESOLVED', closedOn: '2026-12-11', rootCause: 'No course.' }] }), TODAY))

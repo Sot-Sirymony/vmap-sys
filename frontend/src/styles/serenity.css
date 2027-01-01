@@ -572,6 +572,71 @@
   backdrop-filter: blur(30px) saturate(1.2);
 }
 
+/* ------------------------------------------------------------------------- */
+/* NFR-146-06 — one blurred picture instead of a blur for every frame        */
+/* `data-frost` is on <html> while --sr-frost holds the scene, blurred once  */
+/* (frost.ts). It is fixed to the window, so a panel shows the part it lies  */
+/* over, as with backdrop-filter. iOS does not fix it and stretches it over  */
+/* the panel, which keeps the colours. The top bar and windows lie over the  */
+/* page's own text, so they keep the real blur.                              */
+/* ------------------------------------------------------------------------- */
+:root[data-style="serenity"][data-glass][data-frost] .page-shell .page-section:not(.page-section *, :has(> .today-hero))::before,
+:root[data-style="serenity"][data-glass][data-frost] .page-shell:not(:has(.page-section))::before {
+  background: linear-gradient(var(--style-floating-bg-canvas), var(--style-floating-bg-canvas)), var(--sr-frost) 0 0 / 100% 100% no-repeat fixed;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Behind the card's own colour, because some cards have another one. */
+:root[data-style="serenity"][data-glass][data-frost] .page-shell .page-section:has(> .today-hero) .MuiCard-root:not(.MuiCard-root .MuiCard-root) {
+  position: relative;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-style="serenity"][data-glass][data-frost] .page-shell .page-section:has(> .today-hero) .MuiCard-root:not(.MuiCard-root .MuiCard-root)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--sr-frost) 0 0 / 100% 100% no-repeat fixed;
+}
+
+:root[data-style="serenity"][data-glass][data-frost] .today-hero--scene .today-hero__words::before {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-style="serenity"][data-glass][data-frost] .today-hero.today-hero--scene :is(.today-hero__count, .MuiButton-root, .MuiIconButton-root) {
+  --hero-glass: color-mix(in srgb, var(--surface) var(--sr-task), transparent);
+  background: linear-gradient(var(--hero-glass), var(--hero-glass)), var(--sr-frost) 0 0 / 100% 100% no-repeat fixed;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* A transform would unfix the picture, so pages only fade in. */
+:root[data-style="serenity"][data-frost] .page-shell {
+  animation-name: serenity-page-in;
+}
+
+@keyframes serenity-page-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Not on iOS: the sidebar is measured over its own part of the picture, not the whole of it. */
+@supports not (-webkit-touch-callout: none) {
+  @media (min-width: 900px) {
+    :root[data-style="serenity"][data-glass][data-frost] .MuiDrawer-docked > .app-sidebar {
+      background: linear-gradient(var(--style-sidebar-bg), var(--style-sidebar-bg)), var(--sr-frost) 0 0 / 100% 100% no-repeat fixed;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+}
+
 /* FR-146-29: paper has no scenery and no glass. */
 @media print {
   :root[data-style="serenity"] :is(.MuiCard-root, .MuiPaper-root, .record-detail--page) {
@@ -588,7 +653,7 @@
     background: none !important;
   }
 
-  :root[data-style="serenity"] :is(.page-shell, .page-section)::before {
+  :root[data-style="serenity"] :is(.page-shell, .page-section, .MuiCard-root)::before {
     display: none;
   }
 }

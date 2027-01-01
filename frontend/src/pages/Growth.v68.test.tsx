@@ -20,6 +20,7 @@ import type { Helper, WeekPlan, WeekPlanTask } from '../types/vision';
 import { addDays } from '../utils/growthContent';
 import { GrowthMetricsPage } from './GrowthMetricsPage';
 import { retakeComparison } from './ProfileAssessmentPage';
+import { pinToday } from '../test/pinnedDay';
 
 vi.mock('../api/goalApi');
 vi.mock('../api/growthApi');
@@ -44,6 +45,8 @@ beforeEach(() => {
   resetHideWisdom();
   vi.mocked(growthApi.getGrowthSettings).mockResolvedValue({ hideWisdom: false });
 });
+
+pinToday('2026-12-30T09:00:00');
 
 describe('Planned week field (V68 GM-FR-02)', () => {
   function Harness({ dueDate }: { dueDate?: string }) {

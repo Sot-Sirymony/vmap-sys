@@ -8,6 +8,7 @@ const theme: Record<string, unknown> = {};
 vi.mock('../../context/ThemeModeContext', () => ({ useThemeSettings: () => theme }));
 
 const { SerenityBackdrop } = await import('./SerenityBackdrop');
+const { blurCells } = await import('./frost');
 const { ScenePicture } = await import('./ScenePicture');
 const { lookBehind } = await import('./lookBehind');
 
@@ -37,8 +38,9 @@ describe('the scene behind the app (BRD V146)', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function context(this: HTMLCanvasElement) {
       if (!pixel) return null;
       const { width, height } = this;
-      return { drawImage: () => undefined, getImageData: () => ({ data: Uint8ClampedArray.from({ length: width * height * 4 }, (_, i) => pixel![i % 4]) }) } as never;
+      return { drawImage: () => undefined, putImageData: () => undefined, createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), getImageData: () => ({ data: Uint8ClampedArray.from({ length: width * height * 4 }, (_, i) => pixel![i % 4]) }) } as never;
     });
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,FROST');
     look();
   });
   afterEach(() => { vi.restoreAllMocks(); });
@@ -106,13 +108,52 @@ describe('the scene behind the app (BRD V146)', () => {
     vi.useFakeTimers();
     render(scene());
     await act(() => vi.advanceTimersByTimeAsync(10));
+    // One look reads the picture for the text, and reads and draws it for the panels.
+    const perLook = 3;
     const looks = vi.mocked(HTMLCanvasElement.prototype.getContext).mock.calls.length;
     vi.stubGlobal('innerWidth', 390);
     act(() => { window.dispatchEvent(new Event('resize')); window.dispatchEvent(new Event('resize')); });
     await act(() => vi.advanceTimersByTimeAsync(250));
-    expect(vi.mocked(HTMLCanvasElement.prototype.getContext).mock.calls).toHaveLength(looks + 1);
+    expect(vi.mocked(HTMLCanvasElement.prototype.getContext).mock.calls).toHaveLength(looks + perLook);
     vi.unstubAllGlobals();
     vi.useRealTimers();
+  });
+
+  it('gives the panels one blurred picture, and the real blur when there is none (NFR-146-06)', async () => {
+    const root = document.documentElement;
+    const { rerender, unmount } = render(scene());
+    await waitFor(() => expect(variable('--sr-frost')).toBe('url("data:image/png;base64,FROST")'));
+    expect(root.dataset.frost).toBe('');
+    look({ blur: 4 });
+    rerender(scene());
+    expect(root.dataset.frost).toBeUndefined();
+    look({ blur: 20 });
+    rerender(scene());
+    expect(root.dataset.frost).toBe('');
+    look({}, { highContrast: true });
+    rerender(scene());
+    expect(root.dataset.frost).toBeUndefined();
+    unmount();
+    expect(variable('--sr-frost')).toBe('');
+  });
+
+  it('keeps the real blur when the picture cannot be read', async () => {
+    pixel = null;
+    const { container } = render(scene());
+    await waitFor(() => expect(pictures(container)).toHaveLength(1));
+    expect(document.documentElement.dataset.frost).toBeUndefined();
+  });
+
+  it('blurs evenly: one colour stays as it is, and a hard edge becomes a slope', () => {
+    const flat = Float32Array.from({ length: 12 * 6 * 4 }, () => 90);
+    blurCells(flat, 12, 6, 2);
+    expect(Math.round(flat[0])).toBe(90);
+    const edge = Float32Array.from({ length: 12 * 6 * 4 }, (_, i) => (Math.floor(i / 4) % 12 < 6 ? 0 : 200));
+    blurCells(edge, 12, 6, 2);
+    const row = Array.from({ length: 12 }, (_, x) => edge[x * 4]);
+    expect(row).toEqual([...row].sort((a, b) => a - b));
+    expect(row[5]).toBeGreaterThan(60);
+    expect(row[6]).toBeLessThan(140);
   });
 
   it('sees an own picture through the layer of page colour over it', () => {

@@ -11,6 +11,7 @@ import type { Dream, PlanCapacity, PlanDraftContent, PlanLoad, ReviewRhythmChoic
 import { PlanHoursCard } from '../common/PlanHoursCard';
 import { type DraftUpdate, applyDateChanges, dateRows, emptyGoal, emptyStep, emptyTask, itemsWithoutHours, nextReviews } from './draftModel';
 import { WhenStage } from './WhenStage';
+import { pinToday } from '../../test/pinnedDay';
 
 vi.mock('../../api/aiPlanApi', () => ({ getPlanCapacity: vi.fn(), getPlanLoad: vi.fn(), proposePlanDates: vi.fn(), savePlanCapacity: vi.fn() }));
 vi.mock('../../api/accountApi', () => ({ getReminderSettings: vi.fn() }));
@@ -46,6 +47,8 @@ function Harness({ initial, steps = [], tasks = [], moveDream = vi.fn().mockReso
 const current = () => JSON.parse(screen.getByTestId('draft').textContent ?? '{}') as PlanDraftContent;
 const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
 const row = (title: string) => screen.getAllByTestId('date-row').find((item) => within(item).queryByText(title)) as HTMLElement;
+
+pinToday('2026-12-30T09:00:00');
 
 describe('Build my plan, V76 When', () => {
   beforeEach(() => {

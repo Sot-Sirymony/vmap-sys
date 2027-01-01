@@ -13,6 +13,7 @@
 .scene-motion > span {
   position: absolute;
   opacity: var(--most);
+  will-change: transform, opacity;
   animation-iteration-count: infinite;
   animation-timing-function: ease-in-out;
   animation-direction: alternate;

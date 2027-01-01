@@ -11,7 +11,8 @@ import { serenityPalettes } from '../../design/tokens';
 import { DEFAULT_SERENITY } from '../../types/serenity';
 import { clearGlass, showGlass } from '../../utils/serenityGlass';
 import { glassFor, neededOpacity, over, toRgb, UNKNOWN, type Extremes, type Region } from '../../utils/serenitySurfaces';
-import { lookBehind } from './lookBehind';
+import { frostOf } from './frost';
+import { lookBehind, type View } from './lookBehind';
 import { SceneMotion } from './SceneMotion';
 import { svgUrl } from './svgUrl';
 
@@ -108,11 +109,12 @@ export function SerenityBackdrop() {
   // Links on glass have the deep shade of the accent (serenity.css), which needs less behind it than the accent itself.
   const accent = serenityPalettes[serenity.accent].brand[palette.mode].tintForeground;
   const behindImage = own ? ownImage : ready;
-  const stillBehind = useMemo(() => (behindImage && lookBehind({
+  const view = useMemo<View | null>(() => behindImage && {
     image: behindImage, width, height, blur, brightness, saturation,
     focus: own ? 50 : FOCUS[scene].phone,
     wash: own ? { colour: toRgb(page), percent: backgroundWash, contrast: backgroundContrast } : undefined,
-  })) || NOTHING_KNOWN, [behindImage, width, height, blur, brightness, saturation, own, scene, page, backgroundWash, backgroundContrast]);
+  }, [behindImage, width, height, blur, brightness, saturation, own, scene, page, backgroundWash, backgroundContrast]);
+  const stillBehind = useMemo(() => (view && lookBehind(view)) || NOTHING_KNOWN, [view]);
 
   useEffect(() => {
     const passing = toRgb(brushFor(scene, light).recipe.cloud);
@@ -138,6 +140,18 @@ export function SerenityBackdrop() {
     document.documentElement.dataset.glass = '';
     return () => { delete document.documentElement.dataset.glass; };
   }, [isGlass]);
+  // NFR-146-06: the panels show a picture that is blurred once (frost.ts, serenity.css).
+  useEffect(() => {
+    const frost = isGlass && view ? frostOf(view) : null;
+    if (!frost) return undefined;
+    const root = document.documentElement;
+    root.style.setProperty('--sr-frost', `url("${frost}")`);
+    root.dataset.frost = '';
+    return () => {
+      delete root.dataset.frost;
+      root.style.removeProperty('--sr-frost');
+    };
+  }, [isGlass, view]);
 
   if (!wanted) return null;
   return (

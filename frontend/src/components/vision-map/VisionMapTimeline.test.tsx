@@ -6,6 +6,7 @@ import { renderPage } from '../../test/render';
 import { toDay } from '../../utils/timeline';
 import { TimelineView, VisionMapTimeline } from './VisionMapTimeline';
 import { buildDreamTimeline } from '../../utils/timeline';
+import { pinToday } from '../../test/pinnedDay';
 
 const TODAY = toDay('2026-11-15');
 const dream = aDream({ id: 1, code: 'D-001', title: 'Become a researcher', commitmentStartDate: '2026-10-01', targetDate: '2027-06-30' });
@@ -27,6 +28,8 @@ function asPhone() {
     addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
   }));
 }
+
+pinToday('2026-12-30T09:00:00');
 
 describe('VisionMapTimeline (BRD 16.0.0 phase 4)', () => {
   afterEach(() => {
