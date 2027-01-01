@@ -53,7 +53,8 @@ describe('the scene behind the app (BRD V146)', () => {
     expect(pictures(container)[0].src).toMatch(/^data:image\/svg/);
     expect(container.firstElementChild).toHaveAttribute('data-light', 'AFTERNOON');
     expect(document.documentElement.dataset.glass).toBe('');
-    expect(variable('--sr-card')).toBe('65%');
+    // The panels are set just after the picture shows, once it has been looked at.
+    await waitFor(() => expect(variable('--sr-card')).toBe('65%'));
     unmount();
     expect(document.documentElement.dataset.glass).toBeUndefined();
     expect(variable('--sr-card')).toBe('');

@@ -9,6 +9,11 @@ test.beforeAll(async () => {
   await api(seed.token, `/habits?date=${today}`, 'POST', { name: 'Walk 30 minutes' });
 });
 
+// A saved zone: without one, whichever test signs in first also saves the browser's.
+test.beforeEach(({ timezoneId }) => api(seed.token, '/account/time-zone', 'PUT', {
+  timeZone: timezoneId ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+}));
+
 test.afterAll(async () => {
   await deleteSeedAccount(seed);
 });
@@ -62,21 +67,31 @@ test('is tried first, then cancelled or saved, and another theme with Undo leave
   await expect(backdrop(page)).toHaveAttribute('data-scene', 'OCEAN_BREEZE');
 });
 
-test('follows the clock without a reload, and the quick button saves at once (AC-06, FR-146-35)', async ({ page }) => {
-  await wear({ lighting: 'AUTO' });
-  await page.clock.install({ time: new Date(new Date().setHours(16, 59, 30, 0)) });
-  await signIn(page, seed.email);
-  await page.goto('/today');
-  await expect(backdrop(page)).toHaveAttribute('data-light', 'AFTERNOON');
-  await expect(page.getByRole('heading', { level: 1, name: 'Good afternoon, E2E' })).toBeVisible();
-  await page.clock.fastForward('01:00');
-  await expect(backdrop(page)).toHaveAttribute('data-light', 'SUNSET');
-  await expect(page.getByText(/· 17:00/)).toBeVisible();
+test.describe('at five in the afternoon', () => {
+  // A zone where it became 17:00 within this hour. The clock then goes back by less than an hour:
+  // a jump ahead to 17:00 passes the 30 minutes a sign-in lasts, and the page signs out.
+  const FIVE_PM = new Date(new Date().setUTCMinutes(0, 0, 0));
+  const ahead = 17 - FIVE_PM.getUTCHours();
+  const offset = ahead > 14 ? ahead - 24 : ahead;
+  // These names count the other way round: Etc/GMT-7 is seven hours ahead.
+  test.use({ timezoneId: offset === 0 ? 'Etc/GMT' : `Etc/GMT${offset > 0 ? '-' : '+'}${Math.abs(offset)}` });
 
-  await page.getByRole('button', { name: 'Scene and light' }).click();
-  await page.getByRole('menuitemradio', { name: 'Misty Forest' }).click();
-  await page.clock.fastForward('00:02');
-  await expect.poll(async () => (await saved()).serenity?.scene).toBe('MISTY_FOREST');
+  test('follows the clock without a reload, and the quick button saves at once (AC-06, FR-146-35)', async ({ page }) => {
+    await wear({ lighting: 'AUTO' });
+    await page.clock.install({ time: new Date(FIVE_PM.getTime() - 30_000) });
+    await signIn(page, seed.email);
+    await page.goto('/today');
+    await expect(backdrop(page)).toHaveAttribute('data-light', 'AFTERNOON');
+    await expect(page.getByRole('heading', { level: 1, name: 'Good afternoon, E2E' })).toBeVisible();
+    await page.clock.fastForward('01:00');
+    await expect(backdrop(page)).toHaveAttribute('data-light', 'SUNSET');
+    await expect(page.getByText(/· 17:00/)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Scene and light' }).click();
+    await page.getByRole('menuitemradio', { name: 'Misty Forest' }).click();
+    await page.clock.fastForward('00:02');
+    await expect.poll(async () => (await saved()).serenity?.scene).toBe('MISTY_FOREST');
+  });
 });
 
 test('asks the server the same things and shows the same figures as Modern (NI-3, NI-4)', async ({ page }) => {
