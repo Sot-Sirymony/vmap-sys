@@ -17,7 +17,6 @@ import MenuItem from '@mui/material/MenuItem';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
 import { VisionAreasIcon } from '../components/common/concept-icons';
-import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { EmptyState } from '../components/common/EmptyState';
 import { VisionAreaWizard } from '../components/forms/VisionAreaWizard';
@@ -44,7 +43,7 @@ import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { useAuth } from '../context/AuthContext';
 import { knownNumbers, useAreaNumbers } from '../hooks/useAreaNumbers';
 import { useCrudEntity } from '../hooks/useCrudEntity';
-import { FormWithValues } from '../components/common/FormWithValues';
+import { PlanFormWindow } from '../components/common/PlanFormWindow';
 import { useFormStore } from '../hooks/useFormValues';
 import { useParentFirst } from '../hooks/useParentFirst';
 import { thenFrom } from '../utils/planChain';
@@ -384,28 +383,22 @@ export function VisionAreasPage() {
         />
       )}
     >
-      <FormWithValues store={formStore} draft={draft}>
-        {(form, unsaved) => (
-          <CrudModalForm
-            editing={crud.editingId !== null}
-            createLabel={tr('Create vision area')}
-            editTitle={tr('Edit Vision Area')}
-            createTitle={tr('Create Vision Area')}
-            form={crud.form}
-            creating={flatCreateOpen}
-            onCreatingChange={setFlatCreateOpen}
-            onCreated={parentFirst.comeBack}
-            onCancelCreate={parentFirst.forget}
-            hideTrigger
-            onSubmit={handleSubmit}
-            onCancelEdit={cancelEdit}
-            editLink={editedArea && <Link to={areaDreamsPath(editedArea.id)}>{tr('View dreams')}</Link>}
-            draft={unsaved}
-          >
-            {formFields(form)}
-          </CrudModalForm>
-        )}
-      </FormWithValues>
+      <PlanFormWindow
+        store={formStore}
+        draft={draft}
+        crud={crud}
+        parentFirst={parentFirst}
+        createLabel={tr('Create vision area')}
+        editTitle={tr('Edit Vision Area')}
+        createTitle={tr('Create Vision Area')}
+        creating={flatCreateOpen}
+        onCreatingChange={setFlatCreateOpen}
+        onSubmit={handleSubmit}
+        onCancelEdit={cancelEdit}
+        editLink={editedArea && <Link to={areaDreamsPath(editedArea.id)}>{tr('View dreams')}</Link>}
+      >
+        {formFields}
+      </PlanFormWindow>
       {wizardOpen && (
         <VisionAreaWizard
           token={token ?? ''}

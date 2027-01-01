@@ -21,7 +21,6 @@ import { useHiddenColumns } from '../components/common/useHiddenColumns';
 import { useBulkChange } from '../hooks/useBulkChange';
 import { usePhoneSelect } from '../hooks/usePhoneSelect';
 import { Button } from '../components/common/Button';
-import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { DataTable, type DataTableColumn, type RowTools } from '../components/common/DataTable';
 import { saveMove as saveNewPlace, type Reordered } from '../utils/reorder';
@@ -61,7 +60,7 @@ import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useParentFirst, type ParentsState } from '../hooks/useParentFirst';
 import { ParentFirstDialog, parentFirstLabel } from '../components/common/ParentFirstDialog';
 import { useFormStore } from '../hooks/useFormValues';
-import { FormWithValues } from '../components/common/FormWithValues';
+import { PlanFormWindow } from '../components/common/PlanFormWindow';
 import { useListAddress } from '../hooks/useListAddress';
 import { useEnergyOvercommitNudge } from '../hooks/useEnergyOvercommitNudge';
 import { useStoredState } from '../hooks/useStoredState';
@@ -854,27 +853,21 @@ export function TasksBoardPage() {
       {/* V66 (GS-FR-15, GS-FR-17): today's top 3 scored for diligence. */}
       {/* V86 (FR-86-09): on a phone, today's top 3 is on Today only. */}
       {token && !isPhone && !nothingYet && <div className="tasks-top-three"><TopThreeScores token={token} /></div>}
-      <FormWithValues store={formStore} draft={draft}>
-        {(form, unsaved) => (
-          <CrudModalForm
-            editing={crud.editingId !== null}
-            createLabel={tr('Create task')}
-            editTitle={tr('Edit Task')}
-            form={crud.form}
-            autoOpenCreate={autoOpenCreate}
-            creating={createOpen && parents !== 'loading' && !parentFirst.missing}
-            onCreatingChange={changeCreateOpen}
-            onCreated={parentFirst.comeBack}
-            onCancelCreate={parentFirst.forget}
-            hideTrigger
-            onSubmit={handleSubmit}
-            onCancelEdit={cancelEdit}
-            draft={unsaved}
-          >
-            {formFields(form)}
-          </CrudModalForm>
-        )}
-      </FormWithValues>
+      <PlanFormWindow
+        store={formStore}
+        draft={draft}
+        crud={crud}
+        parentFirst={parentFirst}
+        createLabel={tr('Create task')}
+        editTitle={tr('Edit Task')}
+        autoOpenCreate={autoOpenCreate}
+        creating={createOpen && parents !== 'loading' && !parentFirst.missing}
+        onCreatingChange={changeCreateOpen}
+        onSubmit={handleSubmit}
+        onCancelEdit={cancelEdit}
+      >
+        {formFields}
+      </PlanFormWindow>
       {createOpen && parentFirst.missing && (
         <ParentFirstDialog wanted="task" missing={parentFirst.missing} onGo={parentFirst.goToMissing} onClose={() => {
           changeCreateOpen(false);

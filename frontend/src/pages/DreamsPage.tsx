@@ -31,7 +31,6 @@ import { usePhoneSelect } from '../hooks/usePhoneSelect';
 import { useRowChange, type RowChangeConfig } from '../hooks/useRowChange';
 import { DateCell, RowNoteLine, ValueCell } from '../components/common/RowValue';
 import { Button } from '../components/common/Button';
-import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { EmptyState } from '../components/common/EmptyState';
 import { RecordTheme, useRecordLook } from '../components/record-detail/RecordLook';
@@ -79,7 +78,7 @@ import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
 import { fieldFailure } from '../utils/formErrors';
 import { safeHttpUrl } from '../utils/safeUrl';
-import { FormWithValues } from '../components/common/FormWithValues';
+import { PlanFormWindow } from '../components/common/PlanFormWindow';
 import { ICON_SIZE } from '../design/sizes';
 import { countOf } from '../utils/plural';
 
@@ -628,29 +627,23 @@ export function DreamsPage() {
       )}
     >
       <RecordTheme look={crud.editingId === null ? { ...look, theme: null } : look}>
-      <FormWithValues store={formStore} draft={draft}>
-        {(form, unsaved) => (
-          <CrudModalForm
-            editing={crud.editingId !== null}
-            createLabel={tr('Create dream')}
-            editTitle={tr('Edit Dream')}
-            form={crud.form}
-            creating={flatCreateOpen && parents !== 'loading' && !parentFirst.missing}
-            onCreatingChange={changeCreateOpen}
-            onCreated={parentFirst.comeBack}
-            onCancelCreate={parentFirst.forget}
-            hideTrigger
-            onSubmit={handleSubmit}
-            onCancelEdit={cancelEdit}
-            editLink={editedDream && <Link to={`/dreams/${editedDream.id}`}>{tr('Open the map')}</Link>}
-            draft={unsaved}
-            record={dreamFrame(look)}
-            below={token && editedDream && <DreamComments key={editedDream.id} token={token} dream={editedDream} />}
-          >
-            {formFields(form)}
-          </CrudModalForm>
-        )}
-      </FormWithValues>
+      <PlanFormWindow
+        store={formStore}
+        draft={draft}
+        crud={crud}
+        parentFirst={parentFirst}
+        createLabel={tr('Create dream')}
+        editTitle={tr('Edit Dream')}
+        creating={flatCreateOpen && parents !== 'loading' && !parentFirst.missing}
+        onCreatingChange={changeCreateOpen}
+        onSubmit={handleSubmit}
+        onCancelEdit={cancelEdit}
+        editLink={editedDream && <Link to={`/dreams/${editedDream.id}`}>{tr('Open the map')}</Link>}
+        record={dreamFrame(look)}
+        below={token && editedDream && <DreamComments key={editedDream.id} token={token} dream={editedDream} />}
+      >
+        {formFields}
+      </PlanFormWindow>
       </RecordTheme>
       {flatCreateOpen && parentFirst.missing && (
         <ParentFirstDialog wanted="dream" missing={parentFirst.missing} onGo={parentFirst.goToMissing} onClose={() => {

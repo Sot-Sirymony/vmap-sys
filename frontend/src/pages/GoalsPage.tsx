@@ -32,7 +32,6 @@ import { useHiddenColumns } from '../components/common/useHiddenColumns';
 import { useBulkChange } from '../hooks/useBulkChange';
 import { usePhoneSelect } from '../hooks/usePhoneSelect';
 import { Button } from '../components/common/Button';
-import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { DataTable, type DataTableColumn, type RowTools } from '../components/common/DataTable';
 import { bySortOrder, orderWithin, saveMove, type Reordered } from '../utils/reorder';
@@ -65,7 +64,7 @@ import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useParentFirst, type ParentsState } from '../hooks/useParentFirst';
 import { ParentFirstDialog, parentFirstLabel } from '../components/common/ParentFirstDialog';
 import { useFormStore } from '../hooks/useFormValues';
-import { FormWithValues } from '../components/common/FormWithValues';
+import { PlanFormWindow } from '../components/common/PlanFormWindow';
 import { useStoredState } from '../hooks/useStoredState';
 import { optionsFromEntities, optionsFromLabels } from '../components/common/FilterSelect';
 import type { Dream, Goal, GoalRequest, VisionArea, WorkStatus } from '../types/vision';
@@ -641,27 +640,21 @@ export function GoalsPage() {
         />
       )}
     >
-      <FormWithValues store={formStore} draft={draft}>
-        {(form, unsaved) => (
-          <CrudModalForm
-            editing={crud.editingId !== null}
-            createLabel={tr('Create goal')}
-            editTitle={tr('Edit Goal')}
-            form={crud.form}
-            autoOpenCreate={autoOpenCreate}
-            creating={createOpen && parents !== 'loading' && !parentFirst.missing}
-            onCreatingChange={changeCreateOpen}
-            onCreated={parentFirst.comeBack}
-            onCancelCreate={parentFirst.forget}
-            hideTrigger
-            onSubmit={handleSubmit}
-            onCancelEdit={cancelEdit}
-            draft={unsaved}
-          >
-            <GoalFormFields values={form} change={changeForm} dreams={dreams} visionAreas={visionAreas} editingId={crud.editingId} />
-          </CrudModalForm>
-        )}
-      </FormWithValues>
+      <PlanFormWindow
+        store={formStore}
+        draft={draft}
+        crud={crud}
+        parentFirst={parentFirst}
+        createLabel={tr('Create goal')}
+        editTitle={tr('Edit Goal')}
+        autoOpenCreate={autoOpenCreate}
+        creating={createOpen && parents !== 'loading' && !parentFirst.missing}
+        onCreatingChange={changeCreateOpen}
+        onSubmit={handleSubmit}
+        onCancelEdit={cancelEdit}
+      >
+        {(form) => <GoalFormFields values={form} change={changeForm} dreams={dreams} visionAreas={visionAreas} editingId={crud.editingId} />}
+      </PlanFormWindow>
       {createOpen && parentFirst.missing && (
         <ParentFirstDialog wanted="goal" missing={parentFirst.missing} onGo={parentFirst.goToMissing} onClose={() => {
           changeCreateOpen(false);
