@@ -68,7 +68,10 @@ public class McpServer {
             + "follow-ups, checklists, habits, Streamline reviews, saved reports and more) for list_records, get_record, "
             + "add_record, update_record and run_action. Private reflections (journals, Daily Log) appear only when the user "
             + "allowed them. Files come as one-time links from export_file. get_insight with view check_item checks a dream, goal, "
-            + "step or task against the app's rules; changes_since says what changed; calendar lists dated items. The method, "
+            + "step or task against the app's rules; changes_since says what changed; calendar lists dated items. get_item and "
+            + "get_record show an item in full. A field a tool does not know is refused and nothing is saved: use the names the "
+            + "refusal lists. To make a goal or step lighter, run a Streamline review stage by stage (kinds streamline_candidate, "
+            + "streamline_review and streamline_ground; view next says what to do now). The method, "
             + "coaching and review questions and the growth content are resources (vms://...).";
 
     /** FR-74-26: tools that also answer structuredContent. */

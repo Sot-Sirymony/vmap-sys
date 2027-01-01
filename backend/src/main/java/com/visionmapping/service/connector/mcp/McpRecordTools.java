@@ -12,6 +12,11 @@ import static com.visionmapping.service.connector.mcp.McpArgs.requiredText;
 import static com.visionmapping.service.connector.mcp.McpArgs.schema;
 import static com.visionmapping.service.connector.mcp.McpTool.write;
 
+import java.util.ArrayList;
+import com.visionmapping.entity.enums.WorkStyleArchetype;
+import com.visionmapping.entity.enums.PartnerMotivator;
+import com.visionmapping.entity.enums.OfferType;
+import com.visionmapping.entity.enums.DreamDecision;
 import com.visionmapping.dto.request.CommunicationMessageRequest;
 import com.visionmapping.dto.request.HelperRequest;
 import com.visionmapping.dto.request.PartnerRequest;
@@ -64,6 +69,14 @@ public class McpRecordTools implements McpToolProvider {
 
     static final int MAX_HELPERS = 10;
     static final String TEXT = "string";
+    /** The written parts of a message, as the app's form has them. */
+    static final List<String> MESSAGE_TEXTS = List.of("audience", "purpose", "subject", "hook", "problem", "request", "benefit_to_partner",
+            "word_picture", "expected_outcome", "objections_and_answers", "social_proof", "value_comparison", "call_to_action", "their_loss",
+            "my_proof", "next_step", "message_body");
+    private static final List<String> TEMPLATE_PARTS = List.of("my_proof", "next_step");
+    /** The review's ten diligence questions, each true or false; the app takes all ten or none. */
+    static final List<String> DILIGENCE = List.of("clear_vision", "worked_plan", "used_leverage", "priority_first", "smarter_route", "rightly_planned",
+            "rightly_performed", "expeditious", "efficient", "quality_outcome");
     static final String ID = "integer";
 
     private final McpSupport support;
@@ -82,13 +95,16 @@ public class McpRecordTools implements McpToolProvider {
     public List<McpTool> tools() {
         return List.of(
                 write("update_obstacle", "Update an obstacle",
-                        "Changes an obstacle's title, description, type, severity, solution or status. Only the fields sent change. "
+                        "Changes an obstacle's title, description, type, severity, letter rank, root cause, other ways around it, solution or status. Only the fields sent change. "
                                 + "Get the obstacle id from list_blocked. Ask the user before calling.",
                         schema(Map.of("obstacle_id", prop(ID, "The obstacle's id.")
                                 , "title", prop(TEXT, "New title.")
                                 , "description", prop(TEXT, "New details; \"\" clears them.")
                                 , "type", enumProp("What is missing.", names(ObstacleType.values()))
                                 , "severity", enumProp("How serious.", names(Severity.values()))
+                                , "letter_rank", McpArgs.rankProp()
+                                , "root_cause", prop(TEXT, "Why it happens; \"\" clears it.")
+                                , "creative_alternatives", prop(TEXT, "Other ways around it; \"\" clears them.")
                                 , "solution", prop(TEXT, "How to remove it; \"\" clears it.")
                                 , "status", enumProp("New status.", names(ObstacleStatus.values()))), List.of("obstacle_id")),
                         this::updateObstacle),
@@ -127,7 +143,8 @@ public class McpRecordTools implements McpToolProvider {
                         schema(partnerFields(true), List.of("name", "support_type")),
                         this::addPartner),
                 write("update_partner", "Update a partner",
-                        "Changes a partner's role, organization, contact details, support type, related item, status or notes. "
+                        "Changes a partner's role, organization, contact details, support type, offer, motivator, work style, related item, "
+                                + "status or notes. "
                                 + "Only the fields sent change. Ask the user before calling.",
                         schema(partnerFields(false), List.of("partner")),
                         this::updatePartner),
@@ -180,6 +197,9 @@ public class McpRecordTools implements McpToolProvider {
         fields.put("related", prop(TEXT, "Code of the vision area, dream, goal, step or task they help with."));
         // V74 (FR-74-42): the super-achiever partner tracker's give and get.
         fields.put("brings", prop(TEXT, "What they bring to the user's dream; \"\" clears it."));
+        fields.put("offer_type", McpArgs.clearableEnum("What moves them to help: the offer that fits them; \"\" clears it.", names(OfferType.values())));
+        fields.put("primary_motivator", McpArgs.clearableEnum("Their main motivator, as the user sees it; \"\" clears it.", names(PartnerMotivator.values())));
+        fields.put("work_style_type", McpArgs.clearableEnum("Their work style, as the user sees it; \"\" clears it.", names(WorkStyleArchetype.values())));
         fields.put("i_offer", prop(TEXT, "What the user offers them in return; \"\" clears it."));
         return fields;
     }
@@ -192,16 +212,21 @@ public class McpRecordTools implements McpToolProvider {
         }
         fields.put("partner", prop(TEXT, "Partner code (P-001) or id."));
         fields.put("related", prop(TEXT, "Code of the dream, goal or task it is about."));
-        for (String field : List.of("audience", "purpose", "subject", "hook", "problem", "request", "benefit_to_partner",
-                "expected_outcome", "message_body")) {
+        for (String field : MESSAGE_TEXTS) {
             fields.put(field, prop(TEXT, field.replace('_', ' ') + "."));
         }
         fields.put("follow_up_date", prop(TEXT, "YYYY-MM-DD to follow up."));
+        fields.put("no_follow_up", prop("boolean", "true when no follow-up is needed."));
+        fields.put("obstacle_id", prop(ID, "The obstacle it is about."));
+        fields.put("helper", prop(TEXT, "The helper it is for: code (H-001) or id."));
+        if (!adding) {
+            fields.put("result", prop(TEXT, "What came of it; \"\" clears it."));
+        }
         if (adding) {
             // V74 (FR-74-44): the super-achiever pitch and the dream conversion request, mapped onto the message's parts.
             fields.put("template", enumProp("standard (default), pitch or request.", List.of("standard", "pitch", "request")));
-            for (String field : List.of("who", "what_i_want", "their_gain", "their_risk_of_loss", "my_proof", "my_ask",
-                    "what_i_ask", "their_benefit", "next_step")) {
+            for (String field : List.of("who", "what_i_want", "their_gain", "their_risk_of_loss", "my_ask",
+                    "what_i_ask", "their_benefit")) {
                 fields.put(field, prop(TEXT, "For a pitch or request: " + field.replace('_', ' ') + "."));
             }
         }
@@ -265,7 +290,29 @@ public class McpRecordTools implements McpToolProvider {
         for (String field : List.of("summary", "completed_tasks", "delayed_tasks", "blocked_tasks", "lessons_learned", "next_actions")) {
             fields.put(field, prop(TEXT, field.replace('_', ' ') + "."));
         }
+        // V147 (FR-147-13).
+        fields.put("letter_rank", McpArgs.rankProp());
+        fields.put("week_start", prop(TEXT, "For a weekly review: the Monday of the week, YYYY-MM-DD."));
+        fields.put("next_week_focus", prop(TEXT, "The focus for next week; \"\" clears it."));
+        fields.put("draft", prop("boolean", "true keeps a weekly or monthly review unfinished; false finishes it."));
+        fields.put("top_verse_id", prop(ID, "The verse of the week: its id from list_records kind verse; 0 clears it."));
+        fields.put("top_items", list("The next period's top three: step or task codes, at most 3; an empty list clears them.",
+                Map.of("type", TEXT)));
+        fields.put("dream_decisions", list("For a monthly review: what the user decided for each dream; an empty list clears them.",
+                schema(Map.of("dream", prop(TEXT, "Dream code (D-001) or id."),
+                        "decision", enumProp("Keep it, revise it or pause it.", names(DreamDecision.values())),
+                        "note", prop(TEXT, "Optional note.")), List.of("dream", "decision"))));
+        Map<String, Object> answers = new LinkedHashMap<>();
+        DILIGENCE.forEach(question -> answers.put(question, prop("boolean", question.replace('_', ' ') + ": true or false.")));
+        fields.put("diligence", Map.of("type", "object", "properties", answers, "additionalProperties", false,
+                "description", "The ten diligence answers: give all ten, or leave them out."));
+        fields.put("diligence_note", prop(TEXT, "A note on the diligence answers; \"\" clears it."));
         return fields;
+    }
+
+    /** A list that may also be empty, which clears it. */
+    private static Map<String, Object> list(String description, Map<String, Object> items) {
+        return Map.of("type", "array", "description", description, "items", items);
     }
 
     // ---------------------------------------------------------------- obstacles
@@ -277,6 +324,9 @@ public class McpRecordTools implements McpToolProvider {
         McpSupport.put(changes, args, "description", "description", a -> optionalText(a, "description"));
         McpSupport.put(changes, args, "type", "obstacleType", a -> optionalEnum(a, "type", ObstacleType.class));
         McpSupport.put(changes, args, "severity", "severity", a -> optionalEnum(a, "severity", Severity.class));
+        McpSupport.put(changes, args, "letter_rank", "letterRank", a -> McpArgs.letterRank(a, "letter_rank"));
+        McpSupport.put(changes, args, "root_cause", "rootCause", a -> optionalText(a, "root_cause"));
+        McpSupport.put(changes, args, "creative_alternatives", "creativeAlternatives", a -> optionalText(a, "creative_alternatives"));
         McpSupport.put(changes, args, "solution", "solution", a -> optionalText(a, "solution"));
         McpSupport.put(changes, args, "status", "status", a -> optionalEnum(a, "status", ObstacleStatus.class));
         return support.editAnswer(McpKind.OBSTACLE, support.edit("update_obstacle", McpKind.OBSTACLE, obstacle, changes, null));
@@ -393,6 +443,9 @@ public class McpRecordTools implements McpToolProvider {
         McpSupport.put(changes, args, "brings", "brings", a -> Objects.toString(optionalText(a, "brings"), ""));
         McpSupport.put(changes, args, "i_offer", "iOffer", a -> Objects.toString(optionalText(a, "i_offer"), ""));
         McpSupport.put(changes, args, "support_type", "supportType", a -> optionalEnum(a, "support_type", PartnerSupportType.class));
+        McpSupport.put(changes, args, "offer_type", "offerType", a -> optionalEnum(a, "offer_type", OfferType.class));
+        McpSupport.put(changes, args, "primary_motivator", "primaryMotivator", a -> optionalEnum(a, "primary_motivator", PartnerMotivator.class));
+        McpSupport.put(changes, args, "work_style_type", "workStyleType", a -> optionalEnum(a, "work_style_type", WorkStyleArchetype.class));
         McpSupport.put(changes, args, "status", "status", a -> optionalEnum(a, "status", PartnerStatus.class));
         if (args.has("related")) {
             related(changes, optionalText(args, "related"),
@@ -450,10 +503,20 @@ public class McpRecordTools implements McpToolProvider {
 
     private Map<String, Object> messageChanges(JsonNode args) {
         Map<String, Object> changes = new LinkedHashMap<>();
-        for (String field : List.of("audience", "purpose", "subject", "hook", "problem", "request", "benefit_to_partner",
-                "expected_outcome", "message_body")) {
-            McpSupport.put(changes, args, field, camel(field), a -> optionalText(a, field));
+        String template = optionalText(args, "template");
+        boolean standard = template == null || "standard".equalsIgnoreCase(template);
+        for (String field : MESSAGE_TEXTS) {
+            // A pitch or request puts these two into the message's own parts (V74, FR-74-44).
+            if (standard || !TEMPLATE_PARTS.contains(field)) {
+                McpSupport.put(changes, args, field, camel(field), a -> optionalText(a, field));
+            }
         }
+        McpSupport.put(changes, args, "result", "result", a -> optionalText(a, "result"));
+        McpSupport.put(changes, args, "no_follow_up", "noFollowUp", a -> Boolean.TRUE.equals(McpArgs.optionalBoolean(a, "no_follow_up")));
+        McpSupport.put(changes, args, "obstacle_id", "relatedObstacleId", a -> optionalText(a, "obstacle_id") == null ? null
+                : requiredLong(a, "obstacle_id"));
+        McpSupport.put(changes, args, "helper", "relatedHelperId", a -> optionalText(a, "helper") == null ? null
+                : support.records().id(support.records().find(McpKind.HELPER, requiredText(a, "helper"))));
         McpSupport.put(changes, args, "follow_up_date", "followUpDate", a -> optionalDate(a, "follow_up_date"));
         McpSupport.put(changes, args, "partner", "partnerId", this::partnerId);
         if (args.has("related")) {
@@ -486,14 +549,57 @@ public class McpRecordTools implements McpToolProvider {
         if (date != null) {
             changes.put("reviewDate", date.atStartOfDay());
         }
-        for (String field : List.of("summary", "completed_tasks", "delayed_tasks", "blocked_tasks", "lessons_learned", "next_actions")) {
+        for (String field : List.of("summary", "completed_tasks", "delayed_tasks", "blocked_tasks", "lessons_learned", "next_actions",
+                "next_week_focus", "diligence_note")) {
             McpSupport.put(changes, args, field, camel(field), a -> optionalText(a, field));
+        }
+        McpSupport.put(changes, args, "letter_rank", "letterRank", a -> McpArgs.letterRank(a, "letter_rank"));
+        McpSupport.put(changes, args, "draft", "draft", a -> Boolean.TRUE.equals(McpArgs.optionalBoolean(a, "draft")));
+        McpSupport.put(changes, args, "top_verse_id", "topVerseId", a -> optionalText(a, "top_verse_id") == null ? null
+                : requiredLong(a, "top_verse_id"));
+        if (optionalDate(args, "week_start") != null) {
+            changes.put("weekStart", optionalDate(args, "week_start"));
+        }
+        if (args.path("top_items").isArray()) {
+            changes.put("topItems", topItems(args.get("top_items")));
+        }
+        if (args.path("dream_decisions").isArray()) {
+            changes.put("dreamDecisions", dreamDecisions(args.get("dream_decisions")));
+        }
+        for (String question : DILIGENCE) {
+            if (args.path("diligence").has(question)) {
+                changes.put(camel("diligence_" + question), McpArgs.optionalBoolean(args.get("diligence"), question));
+            }
         }
         if (args.has("related")) {
             related(changes, optionalText(args, "related"),
                     Map.of(McpKind.AREA, "relatedVisionAreaId", McpKind.DREAM, "relatedDreamId"));
         }
         return changes;
+    }
+
+    private List<Map<String, Object>> topItems(JsonNode codes) {
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (JsonNode code : codes) {
+            McpRecords.Found found = support.records().findByCode(code.asString(""));
+            if (found.kind() != McpKind.STEP && found.kind() != McpKind.TASK) {
+                throw new McpToolException("top_items takes step (S-) and task (T-) codes.");
+            }
+            items.add(Map.of("kind", found.kind().name(), "id", support.records().id(found.record())));
+        }
+        return items;
+    }
+
+    private List<Map<String, Object>> dreamDecisions(JsonNode rows) {
+        List<Map<String, Object>> decisions = new ArrayList<>();
+        for (JsonNode row : rows) {
+            Map<String, Object> decision = new LinkedHashMap<>();
+            decision.put("dreamId", support.resolveDream(requiredText(row, "dream")).id());
+            decision.put("decision", optionalEnum(row, "decision", DreamDecision.class));
+            decision.put("note", optionalText(row, "note"));
+            decisions.add(decision);
+        }
+        return decisions;
     }
 
     // ----------------------------------------------------------------- progress

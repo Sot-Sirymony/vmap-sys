@@ -40,8 +40,18 @@ final class McpArgs {
         return Map.of("type", type, "description", description);
     }
 
+    /** V147: the words many fields share. */
+    static Map<String, Object> rankProp() {
+        return prop("string", "One letter, A (first) to Z; \"\" clears it.");
+    }
+
     static Map<String, Object> enumProp(String description, List<String> values) {
         return Map.of("type", "string", "description", description, "enum", values);
+    }
+
+    /** V147: a choice that may also be "", which clears it. */
+    static Map<String, Object> clearableEnum(String description, List<String> values) {
+        return enumProp(description, Stream.concat(values.stream(), Stream.of("")).toList());
     }
 
     static Map<String, Object> arrayProp(String description, int max, Map<String, Object> items) {
@@ -109,6 +119,9 @@ final class McpArgs {
         }
         if (node.isNumber()) {
             return node.decimalValue();
+        }
+        if (node.isString() && node.asString("").isBlank()) {
+            return null;
         }
         try {
             return new BigDecimal(node.asString("").strip());

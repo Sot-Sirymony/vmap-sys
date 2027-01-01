@@ -97,6 +97,12 @@ public class McpToolService {
      */
     public Object call(McpTool tool, JsonNode arguments) {
         JsonNode input = arguments == null || arguments.isNull() ? NullNode.getInstance() : arguments;
+        // V147 (FR-147-01): nothing is dropped in silence. The rows of a background batch are checked one by one.
+        if (McpBatchOps.START.equals(tool.name())) {
+            McpInputCheck.checkTop(tool, input);
+        } else {
+            McpInputCheck.check(tool, input);
+        }
         if (OWN_TRANSACTIONS.contains(tool.name())) {
             return tool.handler().apply(input);
         }

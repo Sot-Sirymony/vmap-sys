@@ -166,6 +166,13 @@ public class VisionStepService {
         return mapper.toResponse(entity);
     }
 
+    /** V147 (FR-147-14): takes the estimate off a step; a normal save without one keeps it. */
+    public VisionStepResponse clearStepEstimate(Long id) {
+        VisionStep entity = lookup.step(id);
+        entity.setEstimatedHours(null);
+        return mapper.toResponse(entity);
+    }
+
     /**
      * V38.6: the progress typed for a step; its goal is worked out again.
      * V38.13: a step with active tasks keeps it as a custom progress.

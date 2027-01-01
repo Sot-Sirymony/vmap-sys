@@ -110,22 +110,33 @@ public class McpCatalogTools implements McpToolProvider {
                     + "user's permission: they connect again and tick \"Read and write my private reflections\".");
         }
         answer.put("plan_kinds", USE_PLAN_TOOLS);
+        if (only == null) {
+            answer.put("note", "Where actions is a number, ask again with the kind.");
+        }
         return answer;
     }
 
-    static final int BRIEF = 50;
+    static final int BRIEF = 44;
+    static final int LISTED_ACTIONS = 5;
+    private static final List<String> PLAN_KIND_NAMES = List.of("vision_area", "dream", "goal", "step", "task", "obstacle", "helper",
+            "partner", "message", "review");
 
     /** One line per kind for the full list: what it is, its parent, what Claude can do and its action names. */
     private static Map<String, Object> summary(McpCatalogKind kind) {
         Map<String, Object> row = new LinkedHashMap<>();
         row.put("kind", kind.name());
-        row.put("what", brief(kind.description()));
+        // V147: the plan's own kinds need no words here; plan_kinds says how they change.
+        if (!PLAN_KIND_NAMES.contains(kind.name())) {
+            row.put("what", brief(kind.description()));
+        }
         if (kind.parent() != null) {
             row.put("parent", kind.parent().label());
         }
         row.put("can", can(kind));
         if (!kind.actions().isEmpty()) {
-            row.put("actions", List.copyOf(kind.actions().keySet()));
+            // V147: a kind with many actions gives their number here, so the whole list stays under 8 KB; the kind alone names them.
+            row.put("actions", kind.actions().size() <= LISTED_ACTIONS ? List.copyOf(kind.actions().keySet())
+                    : kind.actions().size());
         }
         if (kind.reflection()) {
             row.put("private", true);
@@ -290,6 +301,7 @@ public class McpCatalogTools implements McpToolProvider {
         }
         Long id = action.onRecord() ? catalog.recordId(kind, optionalText(args, "id")) : null;
         JsonNode inputs = args.path("inputs").isObject() ? args.get("inputs") : NullNode.getInstance();
+        McpInputCheck.checkFields(action.inputs().keySet(), inputs, "the action " + name);
         for (String required : action.required()) {
             if (!inputs.hasNonNull(required)) {
                 throw new McpToolException("The action " + name + " needs " + required + " in inputs.");
