@@ -60,8 +60,8 @@ import { useToast } from '../context/ToastContext';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useParentFirst, type ParentsState } from '../hooks/useParentFirst';
 import { ParentFirstDialog, parentFirstLabel } from '../components/common/ParentFirstDialog';
-import { useFormValues } from '../hooks/useFormValues';
-import { useFormDraft } from '../hooks/useFormDraft';
+import { useFormStore } from '../hooks/useFormValues';
+import { FormWithValues } from '../components/common/FormWithValues';
 import { useListAddress } from '../hooks/useListAddress';
 import { useEnergyOvercommitNudge } from '../hooks/useEnergyOvercommitNudge';
 import { useStoredState } from '../hooks/useStoredState';
@@ -148,7 +148,9 @@ export function TasksBoardPage() {
   const [quickParentId, setQuickParentId] = useState('');
   const [parents, setParents] = useState<ParentsState>('loading');
   // V99: the fields live in TaskFormFields; the values stay here. FR-22.2: the owner starts as the signed-in user.
-  const { values: form, change: changeForm, replace: setForm } = useFormValues<TaskFormValues>({ ...NEW_TASK, owner: user?.fullName ?? '' });
+  // They are in a store: this page with its whole list is not drawn again for each letter.
+  const formStore = useFormStore<TaskFormValues>({ ...NEW_TASK, owner: user?.fullName ?? '' });
+  const { change: changeForm, replace: setForm } = formStore;
   const [pendingMove, setPendingMove] = useState<{ task: TaskItem; nextStatus: WorkStatus } | null>(null);
   // V17 BL-FR-24, BL-FR-25: the task being broken into smaller tasks.
   const [breakTask, setBreakTask] = useState<TaskItem | null>(null);
@@ -340,14 +342,15 @@ export function TasksBoardPage() {
     }
   }
 
-  const draft = useFormDraft({
+  const draft = {
     // V107: words of a private entry are kept for that entry, and are not offered in another new task.
-    name: fromEntry ? `task-${fromEntry.key}` : 'task', id: crud.editingId, open: createOpen || crud.editingId !== null, values: form, onRestore: setForm,
-    counts: ({ stepId: _filledIn, ...typed }) => typed,
-  });
+    name: fromEntry ? `task-${fromEntry.key}` : 'task', id: crud.editingId, open: createOpen || crud.editingId !== null,
+    counts: ({ stepId: _filledIn, ...typed }: TaskFormValues) => typed,
+  };
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    const form = formStore.get();
     if (!form.stepId) {
       crud.form.setFailure(fieldFailure({ stepId: tr('Choose one from the list.') }));
       return false;
@@ -361,7 +364,7 @@ export function TasksBoardPage() {
       estimatedHours: estimatedHours ? Number(estimatedHours) : undefined,
       actualHours: actualHours ? Number(actualHours) : undefined,
       blockerReason: form.blockerReason || undefined,
-      changeNote: editingLeavesBlocked && changeNote.trim() ? changeNote.trim() : undefined,
+      changeNote: editingLeavesBlocked(form) && changeNote.trim() ? changeNote.trim() : undefined,
     });
     if (success) {
       if (token && crud.editingId !== null && form.status === 'COMPLETED') {
@@ -469,7 +472,7 @@ export function TasksBoardPage() {
   }
 
   const editingTask = crud.editingId === null ? undefined : crud.items.find((item) => item.id === crud.editingId);
-  const editingLeavesBlocked = !!editingTask && leavesBlocked(editingTask.status, form.status);
+  const editingLeavesBlocked = (form: TaskFormValues) => !!editingTask && leavesBlocked(editingTask.status, form.status);
   const stepById = new Map(steps.map((step) => [step.id, step]));
   const goalById = new Map(goals.map((goal) => [goal.id, goal]));
   const profileByStepId = new Map(profiles.map((profile) => [profile.stepId, profile]));
@@ -803,7 +806,7 @@ export function TasksBoardPage() {
 
   // V44 (UX "Task form"): a follow-up task shows what it acts on, read-only.
   const editingFrom = crud.editingId !== null ? followUps.byRecord.get(followUpKey('TASK', crud.editingId)) : undefined;
-  const formFields = (
+  const formFields = (form: TaskFormValues) => (
     <>
       {fromEntry && <FromEntryNote hasCoach={fromEntry.hasCoach} />}
       {editingFrom && (
@@ -813,7 +816,7 @@ export function TasksBoardPage() {
         </div>
       )}
       <TaskFormFields values={form} change={changeForm} steps={stepsOffered} editing={crud.editingId !== null}
-        leavesBlocked={editingLeavesBlocked} hasPartnerProfile={profileByStepId.has(Number(form.stepId))}>
+        leavesBlocked={editingLeavesBlocked(form)} hasPartnerProfile={profileByStepId.has(Number(form.stepId))}>
         {editingTask && canBreakDown(editingTask) && (
           <div className="field-full">
             <Button type="button" variant="secondary" onClick={() => { const task = editingTask; cancelEdit(); setBreakTask(task); }}>
@@ -851,23 +854,27 @@ export function TasksBoardPage() {
       {/* V66 (GS-FR-15, GS-FR-17): today's top 3 scored for diligence. */}
       {/* V86 (FR-86-09): on a phone, today's top 3 is on Today only. */}
       {token && !isPhone && !nothingYet && <div className="tasks-top-three"><TopThreeScores token={token} /></div>}
-      <CrudModalForm
-        editing={crud.editingId !== null}
-        createLabel={tr('Create task')}
-        editTitle={tr('Edit Task')}
-        form={crud.form}
-        autoOpenCreate={autoOpenCreate}
-        creating={createOpen && parents !== 'loading' && !parentFirst.missing}
-        onCreatingChange={changeCreateOpen}
-        onCreated={parentFirst.comeBack}
-        onCancelCreate={parentFirst.forget}
-        hideTrigger
-        onSubmit={handleSubmit}
-        onCancelEdit={cancelEdit}
-        draft={draft}
-      >
-        {formFields}
-      </CrudModalForm>
+      <FormWithValues store={formStore} draft={draft}>
+        {(form, unsaved) => (
+          <CrudModalForm
+            editing={crud.editingId !== null}
+            createLabel={tr('Create task')}
+            editTitle={tr('Edit Task')}
+            form={crud.form}
+            autoOpenCreate={autoOpenCreate}
+            creating={createOpen && parents !== 'loading' && !parentFirst.missing}
+            onCreatingChange={changeCreateOpen}
+            onCreated={parentFirst.comeBack}
+            onCancelCreate={parentFirst.forget}
+            hideTrigger
+            onSubmit={handleSubmit}
+            onCancelEdit={cancelEdit}
+            draft={unsaved}
+          >
+            {formFields(form)}
+          </CrudModalForm>
+        )}
+      </FormWithValues>
       {createOpen && parentFirst.missing && (
         <ParentFirstDialog wanted="task" missing={parentFirst.missing} onGo={parentFirst.goToMissing} onClose={() => {
           changeCreateOpen(false);
