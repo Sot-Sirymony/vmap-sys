@@ -3046,3 +3046,15 @@ asks you about each active dream and saves the review unfinished while you talk.
 - **Pause** sets the dream to Paused when the review is finished. "Undo" does not make the dream active again; ask
   Claude to do that.
 - You can ask Claude to delete a review and bring it back. Deleting for good is only in the app.
+
+## Your weekly review with Claude (V153)
+
+If Claude is connected (see **Use VMS in Claude**), you can do the **Weekly review** by conversation. In claude.ai the
+prompt **Weekly review** leads you through the five parts of the page.
+
+- **"Do my weekly review with me."** Claude shows what you finished, what is stuck, late or waiting, and what you planned
+  last week.
+- **Save and change it.** Claude saves your answers, and asks first. The review stays unfinished until you say you are
+  done, and it is the same review the **Reviews** page shows. **"Take that back"** undoes a save for 7 days.
+- **Untick or add lines:** "do not count T-012", "also: I met my mentor".
+- **Delete:** ask Claude to archive the review; you can restore it. Permanent delete stays in the app.

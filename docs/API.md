@@ -2823,3 +2823,16 @@ No REST change. In the connector:
   row per monthly review; `include_archived` adds the archived ones.
 - `update_review` also takes `set_dream_decisions`, `remove_dream_decisions`, `add_top_items`, `remove_top_items`,
   `add_lines` and `remove_lines`.
+
+## Claude connector: the weekly review (V153)
+
+No new path, tool or permission. One kind in the tools of `/mcp`:
+
+| Kind | Id | Read | Action |
+|---|---|---|---|
+| `weekly_review` | any date in the week | `list_records`, `get_record` | `save` |
+
+`save` inputs, all optional: `moved` (codes), `extra_moved`, `in_the_way`, `summary`, `lessons_learned`, `next_actions`,
+`top_items` (up to 3 step or task codes), `diligence`, `diligence_note`, `next_week_focus`, `top_verse_id`, `letter_rank`,
+`related`, `finish`. It writes through the same service as `/api/reviews`; `undo_change` takes a save back.
+Archive and restore use `archive_item` and `restore_item` with kind `review` and the `review_id`.
