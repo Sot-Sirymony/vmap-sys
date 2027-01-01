@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.NullNode;
@@ -42,6 +43,7 @@ public class McpCatalogTools implements McpToolProvider {
         Map<String, Object> kind = Map.of("kind", prop("string", "The kind, from describe_kinds, such as milestone or habit."));
         Map<String, Object> listFields = new LinkedHashMap<>(kind);
         listFields.put("parent", prop("string", "Optional: the parent's code or id, such as D-003 for a dream's milestones."));
+        listFields.put("filter", prop("string", "Optional: one of the kind's filters from describe_kinds, such as open or follow_up for obstacle."));
         listFields.put("include_archived", prop("boolean", "Also list archived records."));
         Map<String, Object> getFields = new LinkedHashMap<>(kind);
         getFields.put("id", prop("string", "The record's id; a parent's code for one-per-parent kinds; a date for daily kinds."));
@@ -179,6 +181,12 @@ public class McpCatalogTools implements McpToolProvider {
         if (kind.parent() != null) {
             row.put("parent", kind.parent().label());
         }
+        if (kind.planParent()) {
+            row.put("parent", "for list_records: the code of a dream, goal, step or task");
+        }
+        if (!kind.filters().isEmpty()) {
+            row.put("filters", kind.filters());
+        }
         row.put("id", switch (kind.key()) {
             case DATE -> "a date, YYYY-MM-DD";
             case PARENT -> "the " + java.util.Objects.requireNonNull(kind.parent()).label() + "'s code";
@@ -229,9 +237,10 @@ public class McpCatalogTools implements McpToolProvider {
     private Object list(JsonNode args) {
         McpCatalogKind kind = catalog.kind(requiredText(args, "kind"));
         catalog.requireAccess(kind, false);
-        Long parentId = catalog.parentId(kind, optionalText(args, "parent"));
+        String parent = optionalText(args, "parent");
+        Long parentId = kind.planParent() ? null : catalog.parentId(kind, parent);
         boolean archived = args.path("include_archived").asBoolean(false);
-        List<?> records = kind.list().apply(new McpCatalogKind.Query(parentId, archived));
+        List<?> records = kind.list().apply(new McpCatalogKind.Query(parentId, archived, parent, filter(kind, args)));
         List<Map<String, Object>> rows = new ArrayList<>();
         for (Object record : records) {
             Map<String, Object> view = catalog.view(kind, record);
@@ -240,6 +249,21 @@ public class McpCatalogTools implements McpToolProvider {
             }
         }
         return McpArgs.capped("records", rows);
+    }
+
+    /** V151 (FR-151-02): one of the kind's filters, or a refusal that lists them. */
+    @Nullable
+    private static String filter(McpCatalogKind kind, JsonNode args) {
+        String given = optionalText(args, "filter");
+        if (given == null) {
+            return null;
+        }
+        String filter = given.toLowerCase(java.util.Locale.ROOT).replace(' ', '_');
+        if (!kind.filters().contains(filter)) {
+            throw new McpToolException("A " + kind.label() + " has no filter \"" + given + "\". Filters: "
+                    + (kind.filters().isEmpty() ? "none" : String.join(", ", kind.filters())) + ".");
+        }
+        return filter;
     }
 
     private static Boolean asBoolean(Object value) {

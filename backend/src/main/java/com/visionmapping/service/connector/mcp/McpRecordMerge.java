@@ -141,6 +141,24 @@ public class McpRecordMerge {
         return a.equals(b);
     }
 
+    /**
+     * V151 (FR-151-14): the same, for one named field. An obstacle's helpers are compared by what a person sets:
+     * the day asked and the follow-up action are kept by the app itself.
+     */
+    static boolean sameField(String field, JsonNode a, JsonNode b) {
+        if (!"helpers".equals(field) || !a.isArray() || !b.isArray()) {
+            return same(a, b);
+        }
+        return links(a).equals(links(b));
+    }
+
+    private static List<List<String>> links(JsonNode helpers) {
+        List<List<String>> links = new java.util.ArrayList<>();
+        helpers.forEach(link -> links.add(List.of(link.path("helperId").asString(""), link.path("helpStatus").asString(""),
+                link.path("note").asString(""))));
+        return links;
+    }
+
     /** What a change set: the same fields, before and after. */
     public record Diff(Map<String, JsonNode> before, Map<String, JsonNode> after) {
 

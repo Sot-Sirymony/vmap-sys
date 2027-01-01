@@ -16,7 +16,6 @@ import static com.visionmapping.service.connector.mcp.McpTool.read;
 import static com.visionmapping.service.connector.mcp.McpTool.write;
 
 import com.visionmapping.dto.request.GoalRequest;
-import com.visionmapping.dto.request.ObstacleRequest;
 import com.visionmapping.dto.request.TaskItemRequest;
 import com.visionmapping.dto.request.VisionStepRequest;
 import com.visionmapping.dto.response.DailyPlanResponse;
@@ -31,7 +30,6 @@ import com.visionmapping.entity.enums.ObstacleType;
 import com.visionmapping.entity.enums.EnergyDemand;
 import com.visionmapping.entity.enums.Priority;
 import com.visionmapping.entity.enums.ScheduleMode;
-import com.visionmapping.entity.enums.Severity;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.service.DailyLogService;
 import com.visionmapping.service.DailyPlanService;
@@ -80,6 +78,7 @@ public class McpCoreTools implements McpToolProvider {
     private final VisionStepService steps;
     private final TaskItemService tasks;
     private final ObstacleService obstacles;
+    private final McpObstacleEdits obstacleEdits;
     private final DailyPlanService dailyPlan;
     private final DailyLogService dailyLog;
     private final McpCatalog catalog;
@@ -215,18 +214,10 @@ public class McpCoreTools implements McpToolProvider {
                                 "status", enumProp("New status.", names(WorkStatus.values()))), List.of("step", "status")),
                         this::updateStepStatus),
                 write("add_obstacle", "Add an obstacle",
-                        "Records what blocks a step or task (give one of them), with its type. Ask the user before calling.",
-                        schema(Map.ofEntries(Map.entry("step", prop("string", "Step code or id the obstacle is on.")),
-                                Map.entry("task", prop("string", "Task code or id the obstacle is on.")),
-                                Map.entry("title", prop("string", "The obstacle in a few words.")),
-                                Map.entry("type", enumProp("What is missing.", names(ObstacleType.values()))),
-                                Map.entry("severity", enumProp("Default Medium.", names(Severity.values()))),
-                                Map.entry("letter_rank", McpArgs.rankProp()),
-                                Map.entry("description", prop("string", "Optional details.")),
-                                Map.entry("root_cause", prop("string", "Optional: why it happens.")),
-                                Map.entry("creative_alternatives", prop("string", "Optional: other ways around it.")),
-                                Map.entry("solution", prop("string", "Optional: a first idea to remove it."))), List.of("title", "type")),
-                        this::addObstacle),
+                        "Records what blocks a step or task (give one of them), with its type and, if wanted, the helpers who can remove it. "
+                                + "Ask the user before calling.",
+                        schema(McpObstacleEdits.addFields(), List.of("title")),
+                        obstacleEdits::add),
                 write("add_to_today", "Add to today's focus",
                         "Puts steps or tasks into today's Focus, which holds at most three. Ask the user before calling.",
                         schema(Map.of("items", McpArgs.arrayProp("Step or task codes, such as T-004 or S-007.", MAX_FOCUS,
@@ -575,28 +566,6 @@ public class McpCoreTools implements McpToolProvider {
         McpRecordMerge.Diff diff = support.merge().diff(step, updated, List.of("status"));
         support.recordChange("update_step_status", McpKind.STEP.name(), updated.id(), updated.code(), "updated", diff, null);
         return Map.of("updated", support.stepSummary(updated));
-    }
-
-    private Object addObstacle(JsonNode args) {
-        String stepRef = optionalText(args, "step");
-        String taskRef = optionalText(args, "task");
-        if ((stepRef == null) == (taskRef == null)) {
-            throw new McpToolException("Put the obstacle on one step or one task: give step or task, not both.");
-        }
-        Long stepId = stepRef == null ? null : support.resolveStep(stepRef).id();
-        Long taskId = taskRef == null ? null : support.resolveTask(taskRef).id();
-        ObstacleType type = optionalEnum(args, "type", ObstacleType.class);
-        Severity severity = Objects.requireNonNullElse(optionalEnum(args, "severity", Severity.class), Severity.MEDIUM);
-        ObstacleRequest request = new ObstacleRequest(null, null, stepId, taskId, requiredText(args, "title"),
-                optionalText(args, "description"), type, severity, McpArgs.letterRank(args, "letter_rank"),
-                optionalText(args, "solution"), optionalText(args, "root_cause"), optionalText(args, "creative_alternatives"),
-                null, null, null, null, null, null, null, null,
-                null, null, null, null,
-                null, null, null,
-                List.of(), ObstacleStatus.OPEN);
-        ObstacleResponse obstacle = obstacles.createObstacle(support.valid(request));
-        support.recordAdded("add_obstacle", McpKind.OBSTACLE, obstacle);
-        return Map.of("added", support.obstacleSummary(obstacle));
     }
 
     private Object addToToday(JsonNode args) {

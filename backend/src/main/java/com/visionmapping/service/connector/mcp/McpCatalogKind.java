@@ -39,6 +39,8 @@ import tools.jackson.databind.JsonNode;
  * @param views       extra read-only views of one record for {@code get_record}, such as a task's activity
  * @param extraScope  V74: a scope needed on top of the usual one, such as {@code criticism}; null for none
  * @param bulk        V74 (FR-74-09): may be added many at a time through preview_plan_changes
+ * @param planParent  V151 (FR-151-01): a list may be limited to a dream, goal, step or task, named by its code
+ * @param filters     V151 (FR-151-02): the states a list may be limited to
  */
 @Builder
 @SuppressWarnings("java:S107")
@@ -50,7 +52,7 @@ public record McpCatalogKind(String name, String store, String label, String des
                              @Nullable Function<Object, Object> editBase,
                              @Nullable LongConsumer archive, @Nullable LongConsumer restore, @Nullable LongConsumer remove,
                              Map<String, Action> actions, Map<String, Function<Long, Object>> views,
-                             @Nullable String extraScope, boolean bulk) {
+                             @Nullable String extraScope, boolean bulk, boolean planParent, List<String> filters) {
 
     /** What a record's id is. */
     public enum Key {
@@ -64,8 +66,15 @@ public record McpCatalogKind(String name, String store, String label, String des
         SINGLE
     }
 
-    /** A list request: the parent's id when Claude named one, and whether archived records are wanted. */
-    public record Query(@Nullable Long parentId, boolean includeArchived) {
+    /**
+     * A list request: the parent's id when Claude named one, and whether archived records are wanted.
+     * parentRef is the code as given, for a kind whose parent may be any plan item; filter is one of the kind's.
+     */
+    public record Query(@Nullable Long parentId, boolean includeArchived, @Nullable String parentRef, @Nullable String filter) {
+
+        public Query(@Nullable Long parentId, boolean includeArchived) {
+            this(parentId, includeArchived, null, null);
+        }
     }
 
     /**
@@ -88,6 +97,7 @@ public record McpCatalogKind(String name, String store, String label, String des
         hidden = Copies.set(hidden);
         actions = Copies.map(actions);
         views = Copies.map(views);
+        filters = Copies.list(filters);
         key = key == null ? Key.ID : key;
         if (store != null && store.length() > 10) {
             throw new IllegalArgumentException("A catalogue kind's store name has at most 10 letters: " + store);
@@ -99,6 +109,7 @@ public record McpCatalogKind(String name, String store, String label, String des
         private Set<String> hidden = Set.of();
         private Map<String, Action> actions = Map.of();
         private Map<String, Function<Long, Object>> views = Map.of();
+        private List<String> filters = List.of();
     }
 
     public boolean canAdd() {
