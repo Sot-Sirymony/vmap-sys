@@ -17,6 +17,19 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 154.0.0 — Less work for each save and each call
+
+[BRD 154](BRD%20Sprint%202/BRD_VMS_v154.md). Checklist: [UAT_V154.md](UAT_V154.md). No screen, API, data or rule changes.
+
+- **Saving stays fast as VMS grows:** the four lookups of follow-up actions made on each status change now use their
+  indexes. With 200,000 obstacles one lookup went from 26 ms to 0.08 ms (FR-154-01).
+- **Each read call:** the security settings are read once and not twice (FR-154-02). A change still counts from the next
+  request.
+- **Next dream step:** the dream's steps are read once and not twice (FR-154-05).
+- No migration.
+
+---
+
 ## 153.0.0 — The weekly review with Claude
 
 [BRD 153](BRD%20Sprint%202/BRD_VMS_v153.md). Checklist: [UAT_V153.md](UAT_V153.md).
