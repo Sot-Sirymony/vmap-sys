@@ -138,7 +138,10 @@ describe('when the frosted picture is made', () => {
 
   beforeEach(() => {
     canvases();
-    made = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,FROST');
+    made = vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) => done(new Blob()));
+    let count = 0;
+    URL.createObjectURL = () => `blob:${++count}`;
+    URL.revokeObjectURL = () => undefined;
     vi.useFakeTimers();
     look();
   });
