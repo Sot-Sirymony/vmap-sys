@@ -1,11 +1,7 @@
-import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { Copy, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowDown, MessageCircleQuestionMark } from 'lucide-react';
 import Alert from '@mui/material/Alert';
-import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
-import IconButton from '@mui/material/IconButton';
-import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { getAiConversation, getAiStatus, rateAiMessage, streamAiMessage } from '../../api/aiApi';
 import { approveAllAssistantChanges, approveAssistantChange, declineAssistantChange } from '../../api/assistantApi';
@@ -14,7 +10,7 @@ import type {
   AssistantApproval, AssistantApprovalResult, AssistantChangeDone, AssistantFill, AssistantToolLine, AssistantTurn,
 } from '../../types/assistant';
 import { PlanBatchCard } from './assistant/batch/PlanBatchCard';
-import { AssistantExtras, AssistantIntro, LinkedText, LiveToolLine } from './assistant/AssistantParts';
+import { AssistantExtras, LiveToolLine } from './assistant/AssistantParts';
 import { WorkWithPlanSwitch } from './assistant/WorkWithPlanSwitch';
 import { useWorkWithPlan } from './assistant/workWithPlan';
 import { useI18n } from '../../i18n/I18nContext';
@@ -23,9 +19,14 @@ import type { PlanBatch } from '../../types/planBatch';
 import type { AiChatTurn, AiFocus, AiMessage, AiStatus } from '../../types/vision';
 import { Button } from '../common/Button';
 import { draftKey, readDraft, removeDraft, writeDraft } from '../../utils/sessionDrafts';
-import { AiFailed, AiLeftLine } from './AiStateLine';
+import { ApiError } from '../../api/apiClient';
+import { Loading } from '../common/Loading';
+import { AiFailed } from './AiStateLine';
 import { aiFailureText, useAfterAiRequest, useUserKey } from './aiState';
-import { basedOn } from './aiFocus';
+import { ChatComposer } from './chat/ChatComposer';
+import { ChatMessage } from './chat/ChatMessage';
+import { useFollowEnd } from './chat/useFollowEnd';
+import './chat/assistant-chat.css';
 import { ICON_SIZE } from '../../design/sizes';
 
 const PENDING_ID = -1;
@@ -51,6 +52,17 @@ type Props = {
   onFill?: (fill: AssistantFill) => void;
   /** V113 (FR-113-19): in Build my plan, the AI requests the draft has used, and its limit. */
   draft?: { used: number; limit: number } | null;
+  /**
+   * V132 (D-132-1): where the chat stands. In the panel its messages scroll between a fixed head and box; on the
+   * Assistant page the box stays at the foot of the screen; elsewhere it is part of the page.
+   */
+  layout?: 'panel' | 'page' | 'inline';
+  /** V132 (FR-132-12): why AI cannot help right now, at the top of the messages. */
+  notice?: ReactNode;
+  /** V132 (FR-132-04): the box takes the focus when the chat opens. */
+  autoFocus?: boolean;
+  /** V132 (FR-132-32): the conversation to show no longer exists. */
+  onGone?: () => void;
 };
 
 /** V84 (FR-84-07): the assistant's part of each reply, by reply id, as the conversation came back from the server. */
@@ -71,7 +83,7 @@ export function extrasFrom(assistant: Record<string, AssistantTurn> | null | und
  */
 export function DreamCoachChat({
   token, status, onStatusChange, conversationId, onConversationChange, onSent, focus, quickActions, onNewConversation, onFill,
-  toolsSwitch = true, draft: planDraft,
+  toolsSwitch = true, draft: planDraft, layout = 'inline', notice, autoFocus = false, onGone,
 }: Props) {
   const { language } = useI18n();
   const [messages, setMessages] = useState<AiMessage[]>([]);
@@ -85,7 +97,14 @@ export function DreamCoachChat({
   const [loads, setLoads] = useState(0);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  // V132: a saved conversation is on its way.
+  const [opening, setOpening] = useState(conversationId !== null);
+  // NFR-132-03: what was said before is not read aloud when it opens, only what comes after.
+  const [talking, setTalking] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const goneRef = useRef(onGone);
+  goneRef.current = onGone;
   // V83: what the assistant did under each reply, by reply id; and the line shown while it looks something up.
   const [extras, setExtras] = useState<Record<number, AssistantTurn>>({});
   const [liveLine, setLiveLine] = useState<AssistantToolLine | null>(null);
@@ -116,20 +135,28 @@ export function DreamCoachChat({
     if (conversationId === null) {
       setMessages([]);
       setExtras({});
+      setOpening(false);
       return;
     }
     if (conversationId === createdHere.current) {
       return;
     }
+    setOpening(true);
+    setTalking(false);
     getAiConversation(token, conversationId)
       .then((conversation) => {
         setMessages(conversation.messages ?? []);
         setExtras(extrasFrom(conversation.assistant));
       })
       .catch((loadError: unknown) => {
+        if (goneRef.current && loadError instanceof ApiError && loadError.status === 404) {
+          goneRef.current();
+          return;
+        }
         setLoadFailed(true);
         setError(loadError instanceof Error ? tr(loadError.message) : tr('Unable to open this conversation.'));
-      });
+      })
+      .finally(() => setOpening(false));
   }, [token, conversationId, loads]);
 
   useEffect(() => {
@@ -149,9 +176,7 @@ export function DreamCoachChat({
       .catch(() => undefined);
   }, [token, conversationId, awaited, sending, messages]);
 
-  useEffect(() => {
-    endRef.current?.scrollIntoView?.({ block: 'end' });
-  }, [messages]);
+  const { away, toEnd } = useFollowEnd(endRef, layout === 'panel' ? boxRef : null, messages, messages.length > 0);
 
   async function send(text: string) {
     const message = text.trim();
@@ -159,6 +184,8 @@ export function DreamCoachChat({
       return;
     }
     setSending(true);
+    setTalking(true);
+    toEnd();
     setError('');
     setLoadFailed(false);
     setRetryable(false);
@@ -290,18 +317,6 @@ export function DreamCoachChat({
     }
   }
 
-  function handleSubmit(event: FormEvent) {
-    event.preventDefault();
-    void send(draft);
-  }
-
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault();
-      void send(draft);
-    }
-  }
-
   async function handleRate(message: AiMessage, rating: number, comment?: string) {
     try {
       const next = message.rating === rating && !comment ? 0 : rating;
@@ -319,33 +334,40 @@ export function DreamCoachChat({
     return hasTools && toolsSwitch ? { ...base, useTools: workWithPlan } : base;
   }
 
+  const showSwitch = hasTools && toolsSwitch;
+  const empty = messages.length === 0;
+  const isLong = messages.filter((item) => item.id > 0).length >= LONG_CHAT_MESSAGES;
+
   return (
-    <Stack spacing={1.5}>
-      {hasTools && toolsSwitch && <WorkWithPlanSwitch disabled={sending} />}
-      {assistant && <AssistantIntro />}
-      <Box aria-live="polite" sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-        {messages.length === 0 && (
-          <Box>
-            <Typography variant="body1" sx={{ mb: 1 }}>{tr('What would you like to work on?')}</Typography>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-              {quickActions.map((action) => (
-                <Chip key={action} label={action} onClick={canSend ? () => void send(action) : undefined} disabled={!canSend} />
-              ))}
-            </Box>
-          </Box>
+    <div className={`ai-chat ai-chat--${layout}`}>
+      {showSwitch && !empty && <WorkWithPlanSwitch compact disabled={sending} />}
+      <div className="ai-chat-box" ref={boxRef}>
+        {notice}
+        {empty && opening && <Loading />}
+        {empty && !opening && (
+          <>
+            {showSwitch && <WorkWithPlanSwitch disabled={sending} />}
+            {canSend && (
+              <div className="ai-welcome">
+                <h3>{tr('What would you like to work on?')}</h3>
+                {quickActions.map((action) => (
+                  <button key={action} type="button" className="ai-question" disabled={sending} onClick={() => void send(action)}>
+                    <MessageCircleQuestionMark size={ICON_SIZE.nav} aria-hidden="true" />
+                    <span>{action}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
         )}
-        {messages.map((message) => {
-          const turn = extras[message.id];
-          return (
-            <Box key={message.id} sx={{ display: 'flex', flexDirection: 'column' }}>
-              <MessageBubble
-                message={message}
-                links={turn?.links ?? {}}
-                usedTools={(turn?.toolCalls.length ?? 0) > 0 || (turn?.changes.length ?? 0) > 0 || Boolean(turn?.batch)}
-                onRate={(rating, comment) => void handleRate(message, rating, comment)}
-              />
-              {turn && (
-                <Box sx={{ alignSelf: 'flex-start', maxWidth: '88%', width: '100%' }}>
+        {/* NFR-132-03: busy while a reply is written, so a screen reader reads the finished reply once. */}
+        <div className="ai-chat-log" aria-live={talking ? 'polite' : 'off'} aria-busy={sending}>
+          {messages.map((message) => {
+            const turn = extras[message.id];
+            return (
+              <ChatMessage key={message.id} message={message} turn={turn} writing={message.id === STREAMING_ID}
+                onRate={(rating, comment) => void handleRate(message, rating, comment)}>
+                {turn && (
                   <AssistantExtras
                     turn={turn}
                     onApprove={(approval) => handleApprove(message.id, approval)}
@@ -353,143 +375,58 @@ export function DreamCoachChat({
                     onUndo={handleUndo}
                     onApproveAll={(approvals) => handleApproveAll(message.id, approvals)}
                   />
-                  {turn.batch && (
-                    <Box sx={{ mt: 1 }}>
-                      <PlanBatchCard
-                        token={token}
-                        batch={turn.batch}
-                        onFix={canSend ? (text) => void send(text) : undefined}
-                        busyChat={sending}
-                        onSummary={handleSummary}
-                      />
-                    </Box>
-                  )}
-                </Box>
-              )}
-            </Box>
-          );
-        })}
+                )}
+                {turn?.batch && (
+                  <PlanBatchCard
+                    token={token}
+                    batch={turn.batch}
+                    onFix={canSend ? (text) => void send(text) : undefined}
+                    busyChat={sending}
+                    onSummary={handleSummary}
+                  />
+                )}
+              </ChatMessage>
+            );
+          })}
+        </div>
+        <span className="sr-only" aria-live="polite">{sending ? tr('The assistant is writing a reply.') : ''}</span>
         {sending && assistant && <LiveToolLine line={liveLine} />}
-        <div ref={endRef} />
-      </Box>
-      {error && loadFailed && <AiFailed message={error} onRetry={() => setLoads((current) => current + 1)} />}
-      {/* V113 (FR-113-14): once AI cannot be used, the page's own sentence says why. */}
-      {error && !loadFailed && (canSend || !retryable) && (
-        <AiFailed message={error} onRetry={retryable && draft.trim() ? () => void send(draft) : undefined} busy={sending} />
-      )}
-      {onNewConversation && !sending && messages.filter((item) => item.id > 0).length >= LONG_CHAT_MESSAGES && (
-        <Alert
-          severity="info"
-          action={<Button variant="secondary" onClick={onNewConversation}>{tr('New conversation')}</Button>}
-        >
-          {tr('This conversation is getting long. The assistant only reads the most recent part, and long chats cost more. A new conversation is a fresh start.')}
-        </Alert>
-      )}
-      {messages.length > 0 && canSend && !sending && (
-        <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-          {quickActions.map((action) => (
-            <Chip key={action} size="small" variant="outlined" label={action} onClick={() => void send(action)} />
-          ))}
-        </Box>
-      )}
-      <Box component="form" onSubmit={handleSubmit} sx={{ display: 'grid', gap: 1 }}>
-        <TextField
-          multiline
-          minRows={2}
-          maxRows={8}
-          size="small"
-          value={draft}
-          disabled={!canSend}
-          placeholder={canSend ? tr('Ask the assistant…') : ''}
-          onChange={(event) => type(event.target.value)}
-          onKeyDown={handleKeyDown}
-          slotProps={{ htmlInput: { 'aria-label': tr('Your message'), maxLength: 4000 } }}
-        />
-        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-          <Box>{canSend && <AiLeftLine status={status} draft={planDraft} />}</Box>
-          <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-            {sending && assistant && (
-              <Button variant="text" onClick={() => stopRef.current?.abort()}>{tr('Stop')}</Button>
-            )}
-            <Button type="submit" disabled={!canSend || sending || !draft.trim()}>{sending ? tr('The assistant is thinking…') : tr('Send')}</Button>
-          </Box>
-        </Box>
-      </Box>
-      <Typography variant="caption" color="text.secondary">
-        {assistant
-          ? tr('The assistant can make mistakes. Check important details. It changes your plan only after you approve, and every change can be undone for 7 days.')
-          : tr('The assistant can make mistakes. Check important details, and talk to your coach about big decisions. Nothing is saved to your plan unless you do it yourself.')}
-      </Typography>
-    </Stack>
-  );
-}
-
-type BubbleProps = {
-  message: AiMessage;
-  links: Record<string, string>;
-  /** V83: the reply looked things up or changed something, so "It did the wrong thing" is offered after a thumbs down. */
-  usedTools: boolean;
-  onRate: (rating: number, comment?: string) => void;
-};
-
-function MessageBubble({ message, links, usedTools, onRate }: BubbleProps) {
-  const [copied, setCopied] = useState(false);
-  const mine = message.role === 'USER';
-  if (!mine && message.safetyFlag === 'CRISIS') {
-    return (
-      <Alert severity="error" icon={false} sx={{ whiteSpace: 'pre-wrap' }}>
-        {message.content}
-      </Alert>
-    );
-  }
-  const reason = mine ? null : basedOn(message.contextSources);
-  const streaming = message.id === STREAMING_ID;
-
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(message.content);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  }
-
-  return (
-    <Box sx={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '88%' }}>
-      {!mine && <Chip size="small" label={tr('AI suggestion')} sx={{ mb: 0.5 }} />}
-      <Box
-        sx={{
-          px: 1.5,
-          py: 1,
-          borderRadius: 'var(--style-radius-control)',
-          bgcolor: mine ? 'primary.main' : 'action.hover',
-          color: mine ? 'primary.contrastText' : 'text.primary',
-          whiteSpace: 'pre-wrap',
-          overflowWrap: 'anywhere',
-        }}
-      >
-        <Typography variant="body2">
-          {/* The app's own fixed replies have a Khmer entry; anything Claude or the person wrote stays as it is. */}
-          {message.content ? <LinkedText text={mine ? message.content : tr(message.content)} links={links} /> : (streaming ? tr('The assistant is thinking…') : '')}
+        {!empty && canSend && !sending && (
+          <div className="ai-follow-ups">
+            {quickActions.map((action) => (
+              <Chip key={action} variant="outlined" label={action} onClick={() => void send(action)} />
+            ))}
+          </div>
+        )}
+        <div ref={endRef} className="ai-chat-end" />
+      </div>
+      <div className="ai-chat-foot">
+        {away && (
+          <div className="ai-jump">
+            <Button variant="secondary" onClick={toEnd} startIcon={<ArrowDown size={ICON_SIZE.control} aria-hidden="true" />}>{tr('Jump to latest')}</Button>
+          </div>
+        )}
+        {error && loadFailed && <AiFailed message={error} onRetry={() => setLoads((current) => current + 1)} />}
+        {/* V113 (FR-113-14): once AI cannot be used, the page's own sentence says why. */}
+        {error && !loadFailed && (canSend || !retryable) && (
+          <AiFailed message={error} onRetry={retryable && draft.trim() ? () => void send(draft) : undefined} busy={sending} />
+        )}
+        {onNewConversation && !sending && isLong && (
+          <Alert
+            severity="info"
+            action={<Button variant="secondary" onClick={onNewConversation}>{tr('New conversation')}</Button>}
+          >
+            {tr('This conversation is getting long. The assistant only reads the most recent part, and long chats cost more. A new conversation is a fresh start.')}
+          </Alert>
+        )}
+        <ChatComposer status={status} draft={planDraft} value={draft} onChange={type} onSend={() => void send(draft)} canSend={canSend}
+          sending={sending} onStop={assistant ? () => stopRef.current?.abort() : undefined} autoFocus={autoFocus} />
+        <Typography variant="caption" color="text.secondary" component="p" className="ai-safety">
+          {assistant
+            ? tr('The assistant can make mistakes. Check important details. It changes your plan only after you approve, and every change can be undone for 7 days.')
+            : tr('The assistant can make mistakes. Check important details, and talk to your coach about big decisions. Nothing is saved to your plan unless you do it yourself.')}
         </Typography>
-      </Box>
-      {!mine && message.id > 0 && (
-        <Box sx={{ display: 'flex', gap: 0.5, mt: 0.25, alignItems: 'center', flexWrap: 'wrap' }}>
-          <IconButton size="small" aria-label={tr('Helpful')} aria-pressed={message.rating === 1} color={message.rating === 1 ? 'primary' : 'default'} onClick={() => onRate(1)}>
-            <ThumbsUp size={ICON_SIZE.inline} />
-          </IconButton>
-          <IconButton size="small" aria-label={tr('Not helpful')} aria-pressed={message.rating === -1} color={message.rating === -1 ? 'primary' : 'default'} onClick={() => onRate(-1)}>
-            <ThumbsDown size={ICON_SIZE.inline} />
-          </IconButton>
-          <IconButton size="small" aria-label={copied ? tr('Copied') : tr('Copy')} onClick={() => void handleCopy()}>
-            <Copy size={ICON_SIZE.inline} />
-          </IconButton>
-          {reason && <Typography variant="caption" color="text.secondary">{reason}</Typography>}
-          {usedTools && message.rating === -1 && (
-            <Button variant="text" onClick={() => onRate(-1, 'It did the wrong thing')}>{tr('It did the wrong thing')}</Button>
-          )}
-        </Box>
-      )}
-    </Box>
+      </div>
+    </div>
   );
 }

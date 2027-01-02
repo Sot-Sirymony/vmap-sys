@@ -19,11 +19,20 @@ const TESTED: Record<string, string> = {
   'components/communication/FollowUpDialog.tsx': 'components/support/answering.test.tsx',
   'components/support/useAnswerDialog.tsx': 'components/support/answering.test.tsx',
   'components/admin/ClaudeConnectorAdminCard.tsx': 'components/admin/ClaudeConnectorAdminCard.test.tsx',
+  'components/strengths/CompareDialog.tsx': 'components/strengths/CompareDialog.test.tsx',
+  'components/money/DreamMoneyDialog.tsx': 'components/money/DreamMoneyCard.test.tsx',
+  'components/money/PaidDialog.tsx': 'components/money/StepCostLine.test.tsx',
+  'components/money/ShortageDialog.tsx': 'components/money/ShortageDialog.test.tsx',
+  'components/situation/ShareSituationDialog.tsx': 'components/situation/ShareWithCoachCard.test.tsx',
+  'components/strengths/GapActionDialog.tsx': 'components/strengths/GapActionDialog.test.tsx',
+  'components/situation/FilesCard.tsx': 'components/situation/FilesCard.test.tsx',
+  'components/situation/ReadDialog.tsx': 'components/situation/FilesCard.test.tsx',
   'components/common/BulkArchiveAction.tsx': 'components/common/BulkArchiveAction.test.tsx',
   'components/cohorts/CohortRow.tsx': 'pages/CohortsPage.test.tsx',
   'components/common/ConfirmDialog.tsx': SHARED,
   'components/common/ConnectedAppsCard.tsx': GROUPS,
   'components/common/CrudModalForm.tsx': SHARED,
+  'components/common/PlanFormWindow.tsx': PAGES,
   'components/common/RowActionsMenu.tsx': SHARED,
   'components/coaching/WhatChangedDialog.tsx': 'components/record-detail/RecordDetail.planFields.test.tsx',
   'components/excel/UndoImport.tsx': 'pages/ImportExportPage.test.tsx',
@@ -35,6 +44,7 @@ const TESTED: Record<string, string> = {
   'components/plan-builder/UndoLastAdd.tsx': GROUPS,
   'components/record-detail/BlockerReasonDialog.tsx': 'components/record-detail/RecordDetail.test.tsx',
   'components/record-detail/RecordDetail.tsx': GROUPS,
+  'components/record-detail/TopRecordWindow.tsx': 'components/record-detail/TopRecords.v142.test.tsx',
   'components/report/FinaliseCheckDialog.tsx': GROUPS,
   'components/report/MoveToSeriesDialog.tsx': GROUPS,
   'components/report/ReportReviewDialog.tsx': 'pages/ManagementReportPage.test.tsx',
@@ -104,6 +114,8 @@ const OWN_LOOK: Record<string, string> = {
   'components/today/CustomiseTodayDialog.tsx': 'the choices show their own error',
   'components/today/DayLoad.tsx': 'the hours form shows its own error',
   'context/NextActionPromptContext.tsx': 'the question shows its own error',
+  'components/ai/chat/ConversationHistory.tsx': 'ConfirmDialog shows it (V132)',
+  'pages/VersesPage.tsx': 'ConfirmDialog shows it (V136)',
   'components/common/LeaveQuestion.tsx': 'only asks; nothing is sent (V119)',
 };
 
@@ -120,7 +132,7 @@ const NO_REQUEST = [
   'components/move/MoveToDialog.tsx', 'components/vision-map/tree/PhoneControls.tsx', 'pages/DreamDetailPage.tsx', 'pages/TodayPage.tsx',
 ];
 
-const OPENS_DIALOG = /<(Modal|Dialog|Drawer|SwipeableDrawer|Sheet|BottomSheet|ConfirmDialog|CrudModalForm)\b/;
+const OPENS_DIALOG = /<(Modal|Dialog|Drawer|SwipeableDrawer|Sheet|BottomSheet|ConfirmDialog|CrudModalForm|PlanFormWindow)\b/;
 
 const read = (file: string) => readFileSync(resolve(ROOT, file), 'utf8');
 const dialogFiles = readdirSync(ROOT, { recursive: true, encoding: 'utf8' })
@@ -140,7 +152,7 @@ describe('every dialog says where its errors go (V94, FR-94-40)', () => {
     expect(read(test)).toMatch(/expectErrorInDialog\(|refusedFields\(/);
     if (test === PAGES || test === GROUPS) {
       const name = file.split('/').at(-1)!.replace('.tsx', '');
-      const opened = { FinaliseCheckDialog: 'SavedReportPage', MoveToSeriesDialog: 'SavedReportPage', UndoLastAdd: 'useLastPlanNotice', HabitsBlock: 'TodayPage', MoveDatesDialog: 'TodayPage', CohortRow: 'CohortsPage' }[name] ?? name;
+      const opened = { PlanFormWindow: 'GoalsPage', FinaliseCheckDialog: 'SavedReportPage', MoveToSeriesDialog: 'SavedReportPage', UndoLastAdd: 'useLastPlanNotice', HabitsBlock: 'TodayPage', MoveDatesDialog: 'TodayPage', CohortRow: 'CohortsPage' }[name] ?? name;
       expect(read(test)).toContain(opened);
     }
   });

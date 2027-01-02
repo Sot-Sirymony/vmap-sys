@@ -8,7 +8,7 @@ No migration and no new setting. Use an account with a plan, an overdue step and
 | AC-78-01 | Open the Dashboard at 1366×768 and on a phone (390 px) | One greeting, no emoji; Next up shows without scrolling | ☐ |
 | AC-78-02 | Open **Obstacles** on a laptop, with no notice showing | The first obstacle starts less than 300 px below the title. Get help, Follow-ups due and the counts are in the heading | ☐ |
 | AC-78-03 | Open each page in the table below | At most one solid blue button (the round coach button aside) | ☐ |
-| AC-78-04 | Look at status chips on Goals, Steps, Tasks and Obstacles, light and dark | Each says its state in words; green, amber, red, grey and blue only | ☐ |
+| AC-78-04 | Look at status chips on Goals, Steps, Tasks and Obstacles, light and dark | Each says its state in words. Colours as changed by V123 (FR-123-05): In progress blue, Blocked rose, Completed emerald, Waiting amber, Declined red, other states grey | ☐ |
 | AC-78-05 | Open **Steps** with an overdue step | The Target column says "… overdue"; no row is coloured | ☐ |
 | AC-78-06 | Scroll to the end of Obstacles, Steps, Goals and Tasks at 360, 768 and 1366 px | The coach button covers no table or card | ☐ |
 | AC-78-07 | Run [UX_TEST_V78.md](UX_TEST_V78.md) with five people | Results recorded there | ☐ |

@@ -7,7 +7,7 @@ import ListSubheader from '@mui/material/ListSubheader';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import { tr } from '../../i18n/translate';
-import type { Dream, Goal, Helper, Obstacle, ObstacleStatus, ObstacleType, Partner, Severity, TaskItem, VisionStep } from '../../types/vision';
+import type { Dream, Goal, Helper, Obstacle, ObstacleStatus, ObstacleType, Partner, Severity, VisionStep, TaskLink } from '../../types/vision';
 import { obstacleStatusLabels, obstacleTypeLabels, priorityLabels } from '../../utils/enumLabels';
 import { groupStepsForPicker, placementOf, stepContext } from '../../utils/obstaclePlacement';
 import { suggestPartnerFor } from '../../utils/partnerSuggestion';
@@ -31,7 +31,7 @@ type Props = {
   dreams: Dream[];
   goals: Goal[];
   steps: VisionStep[];
-  tasks: TaskItem[];
+  tasks: TaskLink[];
   helpers: Helper[];
   partners: Partner[];
   /** Resolved obstacles of the same type, so a prior root cause is at hand (FR-36.2). */

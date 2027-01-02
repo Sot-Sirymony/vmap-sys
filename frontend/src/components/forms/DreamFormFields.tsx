@@ -17,6 +17,8 @@ import { MoreDetails } from '../common/MoreDetails';
 import { RankField } from '../common/RankField';
 import { SelectField } from '../common/SelectField';
 import { Textarea } from '../common/Textarea';
+import { ClearableDate } from '../common/ClearableDate';
+import { DreamColumns } from '../vision-map/DreamWindow';
 
 export type DreamFormValues = {
   visionAreaId: string;
@@ -74,19 +76,22 @@ const statusOptions = optionsFromLabels(dreamStatusLabels).filter((option) => op
 /**
  * V99 (FR-99-03 to FR-99-08): the dream form. Six fields first, each with the
  * question it answers below it; every other field stands behind More details.
+ * V135: a dream that is changed shows all of them in the two columns of a record's window.
  */
-export function DreamFormFields({ values, change, visionAreas, editingId, asksDecision, decisions, onDecisions }: Readonly<{
+export function DreamFormFields({ values, change, visionAreas, editingId, code, asksDecision, decisions, onDecisions }: Readonly<{
   values: DreamFormValues;
   change: (patch: Partial<DreamFormValues>) => void;
   visionAreas: VisionArea[];
   editingId: number | null;
+  /** The D- code of the dream that is changed. */
+  code?: string;
   /** FR-55.1: a high-priority moonshot dream becomes Active for the first time. */
   asksDecision: boolean;
   decisions: Record<DecisionChecklistKey, boolean | null>;
   onDecisions: (decisions: Record<DecisionChecklistKey, boolean | null>) => void;
 }>) {
   const { title, whyImportant, successDefinition, description } = values;
-  return (
+  const what = (
     <>
       <ClarityQuestion className="field-full" question={tr('What exactly do you want to achieve?')} answered={title.trim().length >= 8}>
         <Field name="title">
@@ -116,66 +121,119 @@ export function DreamFormFields({ values, change, visionAreas, editingId, asksDe
       {/* V17 BL-FR-11, BL-FR-13: the dream is the outcome only. */}
       <OutcomeOnlyHint level="dream" texts={[title, description, successDefinition]}
         recordKey={editingId === null ? undefined : `dream-${editingId}`} />
-      <ClarityQuestion question={tr('When do you want to achieve it?')} answered={Boolean(values.targetDate)}>
-        <Field name="targetDate">
-          {tr('Target Date')}
-          <Input type="date" value={values.targetDate} onChange={(event) => change({ targetDate: event.target.value })} />
+    </>
+  );
+  const targetDate = (
+    <ClarityQuestion question={tr('When do you want to achieve it?')} answered={Boolean(values.targetDate)}>
+      <Field name="targetDate">
+        {tr('Target Date')}
+        <ClearableDate label={tr('Target Date')} value={values.targetDate} onClear={() => change({ targetDate: '' })}>
+          <Input type="date" aria-label={tr('Target Date')} value={values.targetDate} onChange={(event) => change({ targetDate: event.target.value })} />
+        </ClearableDate>
+      </Field>
+    </ClarityQuestion>
+  );
+  const priority = (
+    <SelectField name="priority" label={tr('Priority')} value={values.priority} onChange={(priority) => change({ priority })}
+      options={optionsFromLabels(priorityLabels)} />
+  );
+  const about = (
+    <Field name="description" className="field-full">
+      {tr('Description')}
+      <Textarea rows={2} value={description} onChange={(event) => change({ description: event.target.value })} />
+    </Field>
+  );
+  const type = (
+    <SelectField name="dreamType" label={tr('Type')} value={values.dreamType} onChange={(dreamType) => change({ dreamType })} options={typeOptions} />
+  );
+  const startDate = (
+    <Field name="startDate">
+      {tr('Start Date')}
+      <ClearableDate label={tr('Start Date')} value={values.startDate} onClear={() => change({ startDate: '' })}>
+        <Input type="date" aria-label={tr('Start Date')} value={values.startDate} max={values.targetDate || undefined}
+          onChange={(event) => change({ startDate: event.target.value })} />
+      </ClearableDate>
+    </Field>
+  );
+  const rank = (
+    <RankField label={tr('Rank within this area')} value={values.letterRank} onChange={(letterRank) => change({ letterRank })}
+      explanation={tr('Optional. A, B, C… — assigned after listing everything, to mark which dreams in this area come first. Ties are fine; nothing enforces a unique order.')} />
+  );
+  const status = (
+    <SelectField name="status" label={tr('Status')} value={values.status} onChange={(status) => change({ status })} options={statusOptions} />
+  );
+  const moonshot = (
+    <>
+      <label className="field-full">
+        <span className="inline-meta">
+          <Checkbox checked={values.moonshot} onChange={(event) => change({ moonshot: event.target.checked })} />
+          {tr('Moonshot dream')}
+        </span>
+      </label>
+      {values.moonshot && (
+        <Field name="moonshotVision" className="field-full">
+          {tr('Moonshot vision')}
+          <Textarea rows={2} value={values.moonshotVision} onChange={(event) => change({ moonshotVision: event.target.value })} />
+          <span className="field-hint">
+            {tr('If resources were no limit, what would the ideal result look like? Aim beyond what feels achievable — this is aspirational only and never changes the dream\'s progress or completion.')}
+          </span>
         </Field>
-      </ClarityQuestion>
-      <SelectField name="priority" label={tr('Priority')} value={values.priority} onChange={(priority) => change({ priority })}
-        options={optionsFromLabels(priorityLabels)} />
+      )}
+    </>
+  );
+  const questions = asksDecision && <DecisionQuestions decisions={decisions} onDecisions={onDecisions} />;
+  const picture = (
+    <Field name="imageUrl" className="field-full">
+      {tr('Visual anchor (image link)')}
+      <Input type="url" value={values.imageUrl} onChange={(event) => change({ imageUrl: event.target.value })} placeholder="https://..." />
+      <span className="field-hint">
+        {tr('Optional. A link to a picture of what achieving this dream looks like — no upload, just paste a link to an image hosted elsewhere.')}
+      </span>
+    </Field>
+  );
+  const scheduling = (
+    <SelectField name="scheduleMode" className="field-full" label={tr('Target date scheduling')} value={values.scheduleMode}
+      onChange={(scheduleMode) => change({ scheduleMode })} options={optionsFromLabels(scheduleModeLabels)}>
+      <span className="field-hint">
+        {values.scheduleMode === 'BOTTOM_UP'
+          ? tr("This dream's target date must be on or after its goals' target dates — set from the bottom up.")
+          : tr('A real external deadline that cannot move. Goals running past it are flagged, not blocked.')}
+      </span>
+    </SelectField>
+  );
+
+  // V135 (FR-135-15): a dream that is changed has the window of a record, with nothing folded away.
+  if (editingId !== null) {
+    return (
+      <DreamColumns code={code} status={values.status} priority={values.priority}
+        main={<>{what}{about}{questions}</>}
+        details={<>{status}{priority}{type}{rank}{startDate}{targetDate}{scheduling}</>}
+        picture={<>{moonshot}{picture}</>} />
+    );
+  }
+  return (
+    <>
+      {what}
+      {targetDate}
+      {priority}
       <MoreDetails filled={holdsMoreThan(values, NEW_DREAM, DETAILS)} fieldNames={DETAILS}
         summary={tr('Description, type, start date, rank, status, moonshot, picture, scheduling')}>
-        <Field name="description" className="field-full">
-          {tr('Description')}
-          <Textarea rows={2} value={description} onChange={(event) => change({ description: event.target.value })} />
-        </Field>
-        <SelectField name="dreamType" label={tr('Type')} value={values.dreamType} onChange={(dreamType) => change({ dreamType })} options={typeOptions} />
-        <Field name="startDate">
-          {tr('Start Date')}
-          <Input type="date" value={values.startDate} max={values.targetDate || undefined}
-            onChange={(event) => change({ startDate: event.target.value })} />
-        </Field>
-        <RankField label={tr('Rank within this area')} value={values.letterRank} onChange={(letterRank) => change({ letterRank })}
-          explanation={tr('Optional. A, B, C… — assigned after listing everything, to mark which dreams in this area come first. Ties are fine; nothing enforces a unique order.')} />
-        <SelectField name="status" label={tr('Status')} value={values.status} onChange={(status) => change({ status })} options={statusOptions} />
-        <label className="field-full">
-          <span className="inline-meta">
-            <Checkbox checked={values.moonshot} onChange={(event) => change({ moonshot: event.target.checked })} />
-            {tr('Moonshot dream')}
-          </span>
-        </label>
-        {values.moonshot && (
-          <Field name="moonshotVision" className="field-full">
-            {tr('Moonshot vision')}
-            <Textarea rows={2} value={values.moonshotVision} onChange={(event) => change({ moonshotVision: event.target.value })} />
-            <span className="field-hint">
-              {tr('If resources were no limit, what would the ideal result look like? Aim beyond what feels achievable — this is aspirational only and never changes the dream\'s progress or completion.')}
-            </span>
-          </Field>
-        )}
-        {asksDecision && <DecisionQuestions decisions={decisions} onDecisions={onDecisions} />}
-        <Field name="imageUrl" className="field-full">
-          {tr('Visual anchor (image link)')}
-          <Input type="url" value={values.imageUrl} onChange={(event) => change({ imageUrl: event.target.value })} placeholder="https://..." />
-          <span className="field-hint">
-            {tr('Optional. A link to a picture of what achieving this dream looks like — no upload, just paste a link to an image hosted elsewhere.')}
-          </span>
-        </Field>
-        <SelectField name="scheduleMode" className="field-full" label={tr('Target date scheduling')} value={values.scheduleMode}
-          onChange={(scheduleMode) => change({ scheduleMode })} options={optionsFromLabels(scheduleModeLabels)}>
-          <span className="field-hint">
-            {values.scheduleMode === 'BOTTOM_UP'
-              ? tr("This dream's target date must be on or after its goals' target dates — set from the bottom up.")
-              : tr('A real external deadline that cannot move. Goals running past it are flagged, not blocked.')}
-          </span>
-        </SelectField>
+        {about}
+        {type}
+        {startDate}
+        {rank}
+        {status}
+        {moonshot}
+        {questions}
+        {picture}
+        {scheduling}
       </MoreDetails>
     </>
   );
 }
 
-function DecisionQuestions({ decisions, onDecisions }: Readonly<{
+/** FR-55.1: V142 also shows it in the dream's own window. */
+export function DecisionQuestions({ decisions, onDecisions }: Readonly<{
   decisions: Record<DecisionChecklistKey, boolean | null>;
   onDecisions: (decisions: Record<DecisionChecklistKey, boolean | null>) => void;
 }>) {

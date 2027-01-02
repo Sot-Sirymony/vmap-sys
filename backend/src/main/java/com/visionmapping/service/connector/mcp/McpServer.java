@@ -68,8 +68,19 @@ public class McpServer {
             + "follow-ups, checklists, habits, Streamline reviews, saved reports and more) for list_records, get_record, "
             + "add_record, update_record and run_action. Private reflections (journals, Daily Log) appear only when the user "
             + "allowed them. Files come as one-time links from export_file. get_insight with view check_item checks a dream, goal, "
-            + "step or task against the app's rules; changes_since says what changed; calendar lists dated items. The method, "
-            + "coaching and review questions and the growth content are resources (vms://...).";
+            + "step or task against the app's rules; changes_since says what changed; calendar lists dated items. get_item and "
+            + "get_record show an item in full. A field a tool does not know is refused and nothing is saved: use the names the "
+            + "refusal lists. To build a plan before it is saved (Build my plan), use kind "
+            + "plan_draft: add and change its items with run_action, read its view check, and run add_to_plan only after the user "
+            + "agrees. To make a goal or step lighter, run a Streamline review stage by stage (kinds streamline_candidate, "
+            + "streamline_review and streamline_ground; view next says what to do now). To finish a dream's plan, get_record kind "
+            + "plan_status with its code: next is the row to do now, and how names the tool that finishes each row. Obstacles have an "
+            + "id, not a code: list_records with kind obstacle finds them by parent and filter, next_step says what to do now, and "
+            + "run_action asks for help, writes down the answer or makes a step of one. To close one, set its status with "
+            + "update_obstacle. For a monthly review, first get_record kind monthly_review with a date in the month. The method, "
+            + "coaching and review questions and the growth content are resources (vms://...). When the user allowed it, "
+            + "my_situation, step_cost, dream_money and early_warning hold what they have today and the money; removing a "
+            + "row or field of my_situation is for good, so ask first.";
 
     /** FR-74-26: tools that also answer structuredContent. */
     static final java.util.Set<String> STRUCTURED = java.util.Set.of("get_today", "get_plan", "list_dreams", "find_items",

@@ -1,5 +1,5 @@
 import type {
-  Dream, DreamRequest, Goal, GoalRequest, TaskItem, TaskItemRequest, VisionStep, VisionStepRequest,
+  Dream, DreamRequest, Goal, GoalRequest, TaskItem, TaskItemRequest, VisionArea, VisionAreaRequest, VisionStep, VisionStepRequest,
 } from '../types/vision';
 
 /**
@@ -7,6 +7,11 @@ import type {
  * nudges) send the entity back unchanged except for the edited field — the
  * same pattern the list pages use for board moves.
  */
+export const areaRequest = (area: VisionArea): VisionAreaRequest => ({
+  name: area.name, description: area.description, visionStatement: area.visionStatement, priority: area.priority,
+  letterRank: area.letterRank ?? undefined, status: area.status,
+});
+
 export const dreamRequest = (dream: Dream): DreamRequest => ({
   visionAreaId: dream.visionAreaId,
   title: dream.title,

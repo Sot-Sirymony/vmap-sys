@@ -6,6 +6,7 @@ import { Button } from './Button';
 
 /** The list each kind of record stands in. */
 const LISTS = {
+  area: ['Vision Areas', '/vision-areas'],
   dream: ['Dreams', '/dreams'],
   goal: ['Goals', '/goals'],
   step: ['Steps', '/steps'],

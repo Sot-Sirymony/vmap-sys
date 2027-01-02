@@ -70,7 +70,7 @@ describe('Plan assistant (V11 Phase 7)', () => {
     expect(within(panel).getByText('Helping with: Steps')).toBeInTheDocument();
     expect(within(panel).getByText('For each goal, the actions that get it done, in order.')).toBeInTheDocument();
     expect(await within(panel).findByText(/This step has no owner\./)).toBeInTheDocument();
-    expect(await within(panel).findByText('What must happen first?', { selector: '.MuiChip-label' })).toBeInTheDocument();
+    expect(await within(panel).findByText('What must happen first?', { selector: '.ai-question span' })).toBeInTheDocument();
     expect(within(panel).getByText('Is this step too big?')).toBeInTheDocument();
     expect(checkAssistantSection).toHaveBeenCalledWith('token', 5, { surface: 'BUILDER', section: 'STEPS', itemRef: null });
     expect(listAiConversations).toHaveBeenCalledWith('token', { dreamId: 5, section: 'STEPS' });

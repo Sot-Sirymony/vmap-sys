@@ -5,9 +5,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.visionmapping.entity.enums.WorkStatus;
-import com.visionmapping.repository.TaskItemRepository;
-import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -18,8 +15,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -40,10 +35,7 @@ class DashboardCacheFlowTests {
     private ObjectMapper objectMapper;
 
     @Autowired
-    private TaskItemRepository taskItemRepository;
-
-    @Autowired
-    private PlatformTransactionManager transactionManager;
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
     @Test
     void dashboardIsServedFromCacheAndEvictedByServiceWrites() throws Exception {
@@ -99,8 +91,8 @@ class DashboardCacheFlowTests {
     }
 
     private void completeDirectlyInDatabase(long taskId) {
-        new TransactionTemplate(transactionManager).executeWithoutResult(tx ->
-                taskItemRepository.findById(taskId).orElseThrow().changeStatus(WorkStatus.COMPLETED, Clock.systemUTC()));
+        // Plain SQL: a saved entity clears its owner's cache, whoever saves it (V130, FR-130-25).
+        jdbcTemplate.update("update task_items set status = 'COMPLETED' where id = ?", taskId);
     }
 
     /** Area → dream → goal → step → one NOT_STARTED task; returns the task id. */
@@ -156,7 +148,7 @@ class DashboardCacheFlowTests {
     }
 
     private void postTask(String token, String title, long siblingTaskId) throws Exception {
-        long stepId = taskItemRepository.findById(siblingTaskId).orElseThrow().getStep().getId();
+        Long stepId = jdbcTemplate.queryForObject("select step_id from task_items where id = ?", Long.class, siblingTaskId);
         postAndId("/api/tasks", token, Map.of(
                 "stepId", stepId,
                 "title", title,

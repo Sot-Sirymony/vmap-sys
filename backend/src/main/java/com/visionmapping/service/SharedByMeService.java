@@ -7,8 +7,10 @@ import com.visionmapping.entity.PlanShare;
 import com.visionmapping.entity.ReportCoachShare;
 import com.visionmapping.entity.ReportShareLink;
 import com.visionmapping.entity.SavedReport;
+import com.visionmapping.entity.SituationCoachShare;
 import com.visionmapping.repository.PlanShareRepository;
 import com.visionmapping.repository.ReportCoachShareRepository;
+import com.visionmapping.repository.SituationCoachShareRepository;
 import com.visionmapping.repository.ReportShareLinkRepository;
 import com.visionmapping.service.support.EntityLookup;
 import java.time.Clock;
@@ -34,6 +36,7 @@ public class SharedByMeService {
     private final PlanShareRepository plans;
     private final ReportShareLinkRepository reports;
     private final ReportCoachShareRepository coachShares;
+    private final SituationCoachShareRepository situationShares;
     private final Clock clock;
 
     /** Newest first; the page puts the open ones on top. */
@@ -47,7 +50,9 @@ public class SharedByMeService {
                         // A share made with an earlier coach does not count: that coach can no longer see it.
                         coachShares.findByUser_Id(me.getId()).stream()
                                 .filter(share -> coach != null && share.getCoach().getId().equals(coach.getId()))
-                                .map(SharedByMeService::ofCoach))
+                                .map(SharedByMeService::ofCoach),
+                        coach == null ? Stream.<SharedItemResponse>empty()
+                                : situationShares.findByUser_IdAndCoach_Id(me.getId(), coach.getId()).stream().map(SharedByMeService::ofSituation))
                 .flatMap(items -> items)
                 .sorted(Comparator.comparing(SharedItemResponse::createdAt).reversed()
                         .thenComparing(SharedItemResponse::kind).thenComparing(SharedItemResponse::id))
@@ -67,6 +72,12 @@ public class SharedByMeService {
         boolean open = link.isOpenAt(now);
         return new SharedItemResponse(Kind.REPORT, link.getId(), report.getId(), report.getName(), null, link.getCreatedAt(),
                 link.getExpiresAt(), link.getRevokedAt(), open, open && report.isArchived(), link.getViewCount(), link.getLastViewedAt());
+    }
+
+    /** V134 (FR-134-34). */
+    private static SharedItemResponse ofSituation(SituationCoachShare share) {
+        return new SharedItemResponse(Kind.SITUATION, share.getId(), share.getUser().getId(), "My situation", share.getCoach().getFullName(),
+                share.getCreatedAt(), null, null, true, false, null, null);
     }
 
     private static SharedItemResponse ofCoach(ReportCoachShare share) {

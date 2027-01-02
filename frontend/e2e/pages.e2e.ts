@@ -7,6 +7,8 @@ const ROUTES: ((seed: Seed) => string)[] = [
   () => '/journal',
   () => '/assessment',
   () => '/strengths',
+  // V134.
+  () => '/my-situation',
   () => '/modules',
   () => '/plan',
   () => '/vision-areas',
@@ -42,7 +44,7 @@ const ROUTES: ((seed: Seed) => string)[] = [
   () => '/relationship-log',
 ];
 
-const NAMES = ['/', '/today', '/journal', '/assessment', '/strengths', '/modules', '/plan', '/vision-areas', '/dreams', '/dreams/:id', '/vision-map', '/vision-map/report',
+const NAMES = ['/', '/today', '/journal', '/assessment', '/strengths', '/my-situation', '/modules', '/plan', '/vision-areas', '/dreams', '/dreams/:id', '/vision-map', '/vision-map/report',
   '/goals', '/steps', '/steps/undated', '/tasks', '/obstacles', '/partners', '/helpers', '/partners/:id', '/work-style', '/communication', '/reviews',
   '/insights', '/issue-reports', '/import-export', '/settings/appearance', '/settings/security', '/settings/account',
   '/verses', '/profile-assessment', '/chain-plans', '/passion-check', '/setbacks', '/criticism-log', '/character-log', '/relationship-log'];

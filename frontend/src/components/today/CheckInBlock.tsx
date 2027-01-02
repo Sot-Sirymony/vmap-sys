@@ -56,10 +56,11 @@ export function CheckInBlock({ token, date, attitude, onSaved }: Readonly<{
               if (score !== null) void save(score, note);
             }}
             sx={{ flexWrap: 'wrap' }}
+            fullWidth
           >
             {[1, 2, 3, 4, 5].map((score) => (
               <ToggleButton value={score} key={score} aria-label={`${score} ${tr(ATTITUDE_WORDS[score])}`}
-                sx={{ minWidth: 56, minHeight: 44, flexDirection: 'column', lineHeight: 1.1 }}>
+                sx={{ minWidth: 44, minHeight: 48, flex: 1, px: 0.5, flexDirection: 'column', lineHeight: 1.1 }}>
                 {/* The space keeps "4 Good" two words for assistive tools. */}
                 <span>{score}</span>{' '}
                 <Typography component="span" variant="caption">{tr(ATTITUDE_WORDS[score])}</Typography>

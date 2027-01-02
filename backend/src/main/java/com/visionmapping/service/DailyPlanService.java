@@ -25,6 +25,7 @@ import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.repository.VisionStepRepository;
 import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.EntityLookup;
+import com.visionmapping.util.Copies;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -99,7 +100,16 @@ public class DailyPlanService {
                 dailyReviewId(userId, date), day.groups(), day.load(), day.week(), day.focusPlanned(), day.yesterdayFocus(),
                 daysSinceActivity(zone, date), planned.map(reviewLinks::topItemsOf).orElse(List.of()),
                 planned.map(Review::getNextWeekFocus).orElse(null), day.dayHours(), day.comingDays(),
-                dreamRepository.countByUser_IdAndArchivedFalseAndStatus(userId, DreamStatus.PAUSED));
+                dreamRepository.countByUser_IdAndArchivedFalseAndStatus(userId, DreamStatus.PAUSED), 0);
+    }
+
+    /** V130 (FR-130-26): the private texts of a day's plan, read live for a cached plan. */
+    @Transactional(readOnly = true)
+    public DailyPlanResponse privatePartOf(DailyPlanResponse plan) {
+        Long userId = lookup.userId();
+        return plan.withPrivate(
+                attitudeCheckInRepository.findByUser_IdAndCheckInDate(userId, plan.date()).map(mapper::toResponse).orElse(null),
+                reviewOfWeekBefore(userId, plan.date()).map(Review::getNextWeekFocus).orElse(null));
     }
 
     /**
@@ -188,6 +198,28 @@ public class DailyPlanService {
     /** V87 (FR-87-04): the day's Focus items that are still open, in the person's order, for the morning reminder. */
     public List<Item> openFocusFor(AppUser user, LocalDate date) {
         return inMotion.openFocus(user.getId(), date, GrowthClock.zone(personClock, user));
+    }
+
+    /** V132 (FR-132-19): the open steps and tasks of the day in the groups of Today, each once, for the assistant's records. */
+    public DayGroups groupsFor(AppUser user, LocalDate date) {
+        TodayInMotion.Day day = inMotion.build(user, date, GrowthClock.zone(personClock, user));
+        DailyPlanResponse.Groups groups = day.groups();
+        return new DayGroups(groups.focus(), groups.stuck(), groups.waiting(), day.late(), day.dueToday(), groups.inProgress(),
+                groups.comingUp());
+    }
+
+    /** V132: the groups of Your day, in the order Today shows them. */
+    public record DayGroups(List<Item> focus, List<Item> stuck, List<Item> waiting, List<Item> late, List<Item> dueToday,
+                            List<Item> inProgress, List<Item> comingUp) {
+        public DayGroups {
+            focus = Copies.list(focus);
+            stuck = Copies.list(stuck);
+            waiting = Copies.list(waiting);
+            late = Copies.list(late);
+            dueToday = Copies.list(dueToday);
+            inProgress = Copies.list(inProgress);
+            comingUp = Copies.list(comingUp);
+        }
     }
 
     /** Takes the user explicitly because the reminder job runs with nobody signed in. */

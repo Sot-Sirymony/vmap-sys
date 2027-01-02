@@ -346,7 +346,7 @@ class GrowthGapsV67FlowTests {
         assertThat(metric(wisdom, "reflection").get("value").asDouble()).isZero();
         assertThat(metric(wisdom, "routineTime").get("value").asDouble()).isEqualTo(5.0);
         assertThat(metric(wisdom, "routineTime").get("met").asBoolean()).isTrue();
-        JsonNode shared = report.get("sections").get(2);
+        JsonNode shared = report.get("sections").get(3);
         assertThat(shared.get("key").asString()).isEqualTo("shared");
         assertThat(metric(shared, "retention").get("value").asDouble()).isEqualTo(100.0);
         assertThat(metric(shared, "retention").get("base").asInt()).isEqualTo(12);

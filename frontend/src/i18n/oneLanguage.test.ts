@@ -40,6 +40,7 @@ const EXCEPTIONS: [file: string, text: string, why: string][] = [
   ['components/report/ReportExportTab.tsx', 'English', 'a language in its own script'],
   ['components/report/ReportExportTab.tsx', 'ខ្មែរ (Khmer)', 'a language in its own script'],
   ['pages/AccountSettingsPage.tsx', 'English', 'a language in its own script'],
+  ['components/daily-log/ProverbsLanguageSwitch.tsx', 'English', 'a language in its own script'],
   ['components/settings/AppearancePreview.tsx', 'Search PubMed', 'a sample plan that shows the look'],
   ['components/settings/AppearancePreview.tsx', '12 Aug', 'a sample plan that shows the look'],
   ['components/settings/AppearancePreview.tsx', 'Summarize key findings', 'a sample plan that shows the look'],

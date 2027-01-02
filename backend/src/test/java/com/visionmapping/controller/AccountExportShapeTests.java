@@ -101,7 +101,11 @@ class AccountExportShapeTests {
                 "issueReports", "goalSynergyLinks", "aiConsentEvents", "aiMessages", "planShares", "selfAssessmentItems",
                 "selfAssessmentSnapshots", "linkedAccounts", "twoFactor", "innerBlockers", "innerBlockerCheckins", "helpers", "growth",
                 // V92 (FR-92-26).
-                "behaviourCheck");
+                "behaviourCheck",
+                // V134 (NFR-134-07).
+                "currentSituation", "situationFiles", "stepCosts", "dreamMoney",
+                // V138 (FR-138-05).
+                "planComments");
         assertThat(fieldNames(export.get("account"))).containsExactly(
                 "fullName", "email", "reminderEmail", "aiConsentAt", "cohort", "shareJournalsWithCoach", "createdAt");
         assertThat(export.toString()).doesNotContainIgnoringCase("passwordHash").doesNotContainIgnoringCase("tokenHash");

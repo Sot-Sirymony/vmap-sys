@@ -1,10 +1,10 @@
 import { apiClient } from './apiClient';
 import type {
   ChainFullCheck, ChainPlan, ChainPlanRequest, CharacterEntry, CharacterRequest, CriticismEntry, CriticismRequest,
-  DailyEntryRequest, DailyLog, EntryTask, EntryTaskKind, WhereIAm, FocusScoreRequest, GoalGap, GoalGapRequest, StageHistory, EntryPrivacy, GrowthDashboard, GrowthMetricsReport, GrowthSettings,
+  DailyEntryRequest, DailyLog, EntryTask, EntryTaskKind, WhereIAm, FocusScoreRequest, GoalGap, GoalGapRequest, StageHistory, EntryPrivacy, GrowthDashboard, GrowthMetricsReport, GrowthSettings, NextDreamStep,
   MonthlySummary, PassionCheck,
   ProfileAssessment, RelationshipEntry, RelationshipRequest, SetbackRequest, Setback, SetupChecklist, StepPathRequest,
-  TopThree, Verse, VerseRequest, WeeklySummary,
+  TopThree, ProverbLine, Verse, VerseAssist, VerseAssistAction, VerseRequest, WeeklySummary,
 } from '../types/growth';
 import type { Dream, LearningModuleDetail, VisionStep } from '../types/vision';
 
@@ -14,8 +14,15 @@ function withArchived(path: string, includeArchived: boolean) {
   return includeArchived ? `${path}?includeArchived=true` : path;
 }
 
-export function getDailyLog(token: string, date?: string) {
-  return apiClient<DailyLog>(date ? `/daily-log?date=${date}` : '/daily-log', { token });
+/** V137: `khmer: false` for a place that does not show the chapter, so the Khmer text is not downloaded. */
+export function getDailyLog(token: string, date?: string, { khmer = true } = {}) {
+  const query = [date && `date=${date}`, !khmer && 'khmer=false'].filter(Boolean).join('&');
+  return apiClient<DailyLog>(query ? `/daily-log?${query}` : '/daily-log', { token });
+}
+
+/** V69 (DC-FR-05): the step Today and the Daily Log both show. */
+export function getNextDreamStep(token: string) {
+  return apiClient<NextDreamStep>('/daily-log/next-dream-step', { token });
 }
 
 export function saveDailyLog(token: string, date: string, request: DailyEntryRequest) {
@@ -282,4 +289,25 @@ export function setWeekActionDone(token: string, weekActionId: number, done: boo
 /** V107 (FR-107-28). */
 export function getWhereIAm(token: string, language = 'en') {
   return apiClient<WhereIAm>(`/growth/where-i-am?language=${language}`, { token });
+}
+
+// V136: the Verse Library in Khmer.
+
+export function listProverbChapter(token: string, chapter: number) {
+  return apiClient<ProverbLine[]>(`/verses/proverbs/${chapter}`, { token });
+}
+
+export function assistVerseKhmer(token: string, id: number, request: { action: VerseAssistAction; verseText?: string; ownWords?: string;
+  whyMatters?: string; word?: string }, language: string, signal?: AbortSignal) {
+  return apiClient<VerseAssist>(`/ai/verses/${id}/khmer?language=${language}`,
+    { method: 'POST', token, body: JSON.stringify(request), signal });
+}
+
+export function keepVerseTranslation(token: string, id: number,
+  translation: { verseText: string; ownWords: string; whyMatters: string; edited: boolean; source: string }) {
+  return apiClient<Verse>(`/verses/${id}/translation`, { method: 'PUT', token, body: JSON.stringify(translation) });
+}
+
+export function removeVerseTranslation(token: string, id: number) {
+  return apiClient<Verse>(`/verses/${id}/translation`, { method: 'DELETE', token });
 }

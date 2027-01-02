@@ -332,6 +332,9 @@ export type GapStepResult = {
   obstacle: Obstacle | null;
 };
 
+/** V130 (FR-130-10): a task as pickers and placement lines need it. */
+export type TaskLink = Pick<TaskItem, 'id' | 'code' | 'title' | 'stepId' | 'status' | 'archived'>;
+
 export type TaskItem = {
   /** V102.1: its own setting. */
   hidden?: boolean;
@@ -530,6 +533,8 @@ export type CommunicationMessage = {
   theirLoss?: string | null;
   myProof?: string | null;
   result?: string | null;
+  /** V69 (DC-FR-06): if they say yes, what happens next. */
+  nextStep?: string | null;
   /** V38.10: the task or step made to act on it; its status follows that action. */
   action?: HelperAction | null;
   id: number;
@@ -894,7 +899,10 @@ export type HelperRequest = {
 };
 
 /** D-38-10: Match my helpers. */
-export type HelperMatch = { id: number; code: string; name: string; kind: HelperKind; category: ObstacleType; sameCategory: boolean; openObstacles: number };
+export type HelperMatch = { id: number; code: string; name: string; kind: HelperKind; category: ObstacleType; sameCategory: boolean; openObstacles: number;
+  /** V133: the obstacle names this helper; matchedOn holds the shared codes or words. */
+  named: boolean; matchedOn: string[] };
+export type HelperFitCount = { obstacleId: number; fits: number };
 export type HelperMatches = { obstacleType: ObstacleType; helpers: HelperMatch[]; partners: ObstaclePartnerMatch[] };
 
 export type DreamCommitmentRequest = {
@@ -1151,6 +1159,8 @@ export type CoachParticipantDetail = {
   helpers?: Helper[] | null;
   // V111 (FR-111-08): which day it is for the participant.
   today?: string;
+  // V134 (FR-134-34): there is a situation to open.
+  situationShared?: boolean;
 };
 
 // V9 (v0.1 FR-11): a participant's saved pitch (module 11) and the coach's rating.
@@ -1182,9 +1192,9 @@ export type PlanShare = {
 
 /** V108 (FR-108-16): one thing the person shares. */
 export type SharedItem = {
-  kind: 'PLAN' | 'REPORT' | 'COACH';
+  kind: 'PLAN' | 'REPORT' | 'COACH' | 'SITUATION';
   id: number;
-  /** The dream or the report. */
+  /** The dream or the report; the person for My situation. */
   recordId: number;
   title: string;
   sharedFor?: string | null;
@@ -1462,6 +1472,8 @@ export type DailyPlan = {
   dueToday?: DailyPlanItem[];
   /** V52 (FR-52-04): completed on the date. */
   doneToday?: DailyPlanItem[];
+  /** V130 (BR-130-2): done items not in doneToday; "Show all" asks for them. */
+  doneTodayMore?: number;
   /** V52 (FR-52-16): the first open item due after the date. */
   nextDue?: DailyPlanItem | null;
   /** V52 (FR-52-18): the date's Daily review, while the day is closed. */
@@ -1807,7 +1819,7 @@ export type AiFocus = {
 // V15 (AH-FR-01): the pages that have the page assistant.
 export type AssistantPage = 'MODULES' | 'MODULE' | 'ASSESSMENT' | 'OBSTACLES' | 'COMMUNICATION' | 'WORK_STYLE' | 'STREAMLINE';
 /** V40: every key an admin can switch AI off for: the page assistant's pages and the Get help assistant. */
-export type SwitchablePage = AssistantPage | 'GET_HELP';
+export type SwitchablePage = AssistantPage | 'GET_HELP' | 'VERSES';
 
 export type PageAssistantRequest = {
   page: AssistantPage;
@@ -2418,6 +2430,8 @@ export type DraftStep = {
   coverAnswer?: '' | 'YES' | 'NOT_YET' | null;
   // V76 (FR-76-17, D-76-5): a step already in the plan that becomes complex on Add plan.
   makeComplex?: boolean;
+  // V134 (FR-134-25): in the dream's currency; empty means not known.
+  estimatedCost?: number | null;
 };
 
 /** V76 (FR-76-06): a gap on a draft step. One suggested by AI counts only once approved or edited. */
@@ -2771,7 +2785,11 @@ export type ModuleContentDraft = {
 export type StrengthKind = 'STRENGTH' | 'WEAKNESS';
 export type Relevance = 'HIGH' | 'MEDIUM' | 'LOW';
 export type GapCoverMethod = 'PARTNER' | 'DELEGATE' | 'RESOURCE' | 'LEARN' | 'ACCEPT';
-export type SelfAssessmentSource = 'MANUAL' | 'WORK_STYLE' | 'SIX_CHAIN';
+export type SelfAssessmentSource = 'MANUAL' | 'WORK_STYLE' | 'SIX_CHAIN' | 'CURRENT_SITUATION';
+/** V134 (FR-134-17, FR-134-22). */
+export type SituationLevel = 'HAVE' | 'PARTLY' | 'NOT_SHOWN';
+export type TopGapNeed = 'ACTION' | 'DATE' | 'HELPER';
+export type GapNextAction = { stepId: number; taskId?: number | null; title: string; dueOn?: string | null };
 
 export type SelfAssessmentItem = {
   id: number;
@@ -2791,6 +2809,14 @@ export type SelfAssessmentItem = {
   linkedPartnerId?: number | null;
   linkedStepId?: number | null;
   linkedModuleNumber?: number | null;
+  /** V134 (FR-134-17, 21 to 23). */
+  level?: SituationLevel | null;
+  topGap?: boolean;
+  needs?: TopGapNeed[];
+  nextAction?: GapNextAction | null;
+  linkedHelperId?: number | null;
+  /** The partner or helper was there before, so removing the plan leaves it. */
+  coverExisting?: boolean;
   archived: boolean;
   createdAt: string;
   updatedAt: string;
@@ -2807,6 +2833,7 @@ export type SelfAssessmentItemRequest = {
   outsideBy?: string;
   outsideView?: string;
   outsideAgrees?: boolean | null;
+  level?: SituationLevel;
 };
 
 export type GapCoverRequest = {
@@ -2816,7 +2843,15 @@ export type GapCoverRequest = {
   partnerSupportType?: PartnerSupportType;
   goalId?: number;
   targetDate?: string;
+  partnerId?: number;
+  helperId?: number;
 };
+
+/** V134 (FR-134-22): a step or task that is there, or a new step. */
+export type GapActionRequest = { stepId?: number; taskId?: number; goalId?: number; title?: string; targetDate?: string };
+
+/** V134 (FR-134-23): one of the person's own partners or helpers, and the words that made it fit. */
+export type GapHelperMatch = { partnerId?: number | null; helperId?: number | null; name: string; kind: HelperKind; matchedOn: string[] };
 
 export type GapCoverRemoval = {
   linkedItemRemoved: boolean;
@@ -2849,6 +2884,8 @@ export type StrengthsProfile = {
   comparedWith?: string | null;
   retakeSuggested: boolean;
   changes: StrengthsProfileChange[];
+  /** V134 (D-134-1): null until the person was asked. */
+  aboutWork?: boolean | null;
 };
 
 /** Diagnostics: one request that failed in the browser. status 0 = server not reached. */
@@ -3179,7 +3216,7 @@ export type CommentaryDraft = {
 /** V20 (BRD 20.0.0): the actions that need a "Verify it's you" code. */
 export type StepUpAction = 'CHANGE_PASSWORD' | 'EXPORT_DATA' | 'CHANGE_REMINDER_EMAIL' | 'CONFIRM_REMINDER_EMAIL' | 'DELETE_ACCOUNT'
   | 'TWO_FACTOR_SETTINGS' | 'ADMIN_TWO_FACTOR_RESET'
-  | 'ADMIN_ROLE_CHANGE' | 'ADMIN_AI_KEY' | 'ADMIN_COHORT_COACH'
+  | 'ADMIN_ROLE_CHANGE' | 'ADMIN_AI_KEY' | 'ADMIN_BIBLE_KEY' | 'ADMIN_COHORT_COACH'
   // V23: blocking or unblocking, editing a role, permanently deleting an account.
   | 'ADMIN_USER_BLOCK' | 'ADMIN_ROLE_EDIT' | 'ADMIN_USER_DELETE'
   // V24: turning sign-in methods on or off.

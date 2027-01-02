@@ -1,10 +1,10 @@
 import type { AuthUser } from '../../types/auth';
 import { can, type Permission } from '../../utils/permissions';
-import { Bug, ChartGantt, FileBarChart, FileSpreadsheet, KeyRound, LockKeyhole, Palette, Share2, ShieldAlert, Sparkles, UserCog, UserRoundCog, ShieldUser, Users, UsersRound, type LucideIcon, FolderClock, ShieldCheck, Sprout, Waypoints } from 'lucide-react';
+import { Bug, ChartGantt, FileBarChart, FileSpreadsheet, KeyRound, LockKeyhole, Palette, Share2, ShieldAlert, Sparkles, UserCog, UserRoundCog, ShieldUser, Users, UsersRound, type LucideIcon, FolderClock, ShieldCheck, Sprout, Waypoints, BookOpen } from 'lucide-react';
 import { tr } from '../../i18n/translate';
 import {
   BuildPlanIcon, ChainAssessmentIcon, ChainPlansIcon, CharacterIcon, ChecklistIcon, CoachIcon, CriticismIcon, DailyLogIcon,
-  DashboardIcon, DreamsIcon, GoalsIcon, HelpersIcon, InsightsIcon, JournalIcon, MonthlyReviewIcon, MyPlanIcon, ObstaclesIcon,
+  DashboardIcon, DreamsIcon, GoalsIcon, HelpersIcon, InsightsIcon, JournalIcon, MonthlyReviewIcon, MyPlanIcon, MySituationIcon, ObstaclesIcon,
   PartnersIcon, PassionIcon, ProfileIcon, RelationshipIcon, RequestsIcon, SessionPathIcon, SetbacksIcon, StepsIcon,
   StreamlineIcon, StrengthsIcon, TasksIcon, TodayIcon, VersesIcon, VisionAreasIcon, VisionMapIcon, WeeklyReviewIcon,
   WorkStyleIcon,
@@ -102,6 +102,8 @@ export const navGroups: NavGroup[] = [
     label: tr('My plan'),
     icon: MyPlanIcon,
     items: [
+      // V134 (D-134-8): what a person has today comes before the plan.
+      { to: '/my-situation', label: tr('My situation'), icon: MySituationIcon },
       { to: '/vision-areas', label: tr('Vision Areas'), icon: VisionAreasIcon },
       { to: '/dreams', label: tr('Dreams'), icon: DreamsIcon },
       { to: '/goals', label: tr('Goals'), icon: GoalsIcon },
@@ -193,6 +195,8 @@ export const navGroups: NavGroup[] = [
       { to: '/settings/security-access', label: tr('Security access'), icon: LockKeyhole, permission: ['MANAGE_ROLES', 'VIEW_SECURITY_LOG'] },
       { to: '/settings/cohorts', label: tr('Cohorts'), icon: UsersRound, permission: 'MANAGE_COHORTS' },
       { to: '/settings/ai', label: tr('AI settings'), icon: Sparkles, permission: 'MANAGE_AI_SETTINGS' },
+      // V140 (FR-140-01): the YouVersion key.
+      { to: '/settings/bible', label: tr('Bible settings'), icon: BookOpen, permission: 'MANAGE_AI_SETTINGS' },
       // V10 (SEC-09-05): the read-only security log.
       { to: '/settings/security-log', label: tr('Security log'), icon: ShieldAlert, permission: 'VIEW_SECURITY_LOG' },
       // V67 (GW-FR-14): the growth objectives as anonymous figures.

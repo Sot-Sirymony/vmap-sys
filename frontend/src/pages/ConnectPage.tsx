@@ -48,6 +48,7 @@ export function ConnectPage() {
   const [allowReflections, setAllowReflections] = useState(false);
   const [allowSharing, setAllowSharing] = useState(false);
   const [allowCriticism, setAllowCriticism] = useState(false);
+  const [allowSituation, setAllowSituation] = useState(false);
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
@@ -108,6 +109,7 @@ export function ConnectPage() {
       ...(asksReflections && allowReflections ? ['reflections'] : []),
       ...(asksSharing && allowWrite && allowSharing ? ['sharing'] : []),
       ...(asksCriticism && allowReflections && allowCriticism ? ['criticism'] : []),
+      ...(asksSituation && allowSituation ? ['situation'] : []),
       'offline_access',
     ];
     void finish(() => approveConsentRequest(token, key, scopes));
@@ -122,6 +124,8 @@ export function ConnectPage() {
   // Claude asks for every scope it supports; archive is offered whenever changing is.
   const asksArchive = asksWrite;
   const asksReflections = request?.scopes.includes('reflections') ?? false;
+  // V150 (FR-150-01): unticked; without changing items it is read only.
+  const asksSituation = request?.scopes.includes('situation') ?? false;
   // V74 (FR-74-27, FR-74-50): both unticked; sharing needs changing, criticism needs reflections.
   const asksSharing = asksWrite && (request?.scopes.includes('sharing') ?? false);
   const asksCriticism = asksReflections && (request?.scopes.includes('criticism') ?? false);
@@ -244,6 +248,19 @@ export function ConnectPage() {
                               {allowWrite
                                 ? tr('Claude asks you first, and you can revoke a link any time in the app.')
                                 : tr('Tick "Add and change items in my plan" first.')}
+                            </Typography>
+                          </Box>
+                        )}
+                      />
+                    )}
+                    {asksSituation && (
+                      <FormControlLabel
+                        control={<Checkbox checked={allowSituation} onChange={(event) => setAllowSituation(event.target.checked)} />}
+                        label={(
+                          <Box>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{tr('Read and change My situation and money')}</Typography>
+                            <Typography variant="body2" color="text.secondary">
+                              {tr('My situation, step costs, the money for each dream and early warnings. What you marked Don\'t send to AI is never sent, and files stay in VMS. Changing needs "Add and change items in my plan". Claude also needs AI turned on in Settings → AI.')}
                             </Typography>
                           </Box>
                         )}

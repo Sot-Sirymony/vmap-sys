@@ -301,8 +301,8 @@ public class McpViews {
             answer.put("obstacle", support.obstacleSummary(obstacle));
         }
         answer.put("partners", obstacleSupport.partnerMatches(type));
-        answer.put("helpers", obstacleSupport.helperMatches(type, obstacle == null ? null : obstacle.id()));
-        answer.put("next", "Offer the best match, then draft_message to ask for help, or link_helper to the obstacle.");
+        answer.put("helpers", obstacleSupport.helperMatches(type, obstacle == null ? null : obstacle.id(), null));
+        answer.put("next", "Offer the best match. Ask them with run_action ask_for_help on kind obstacle, or only link_helper to the obstacle.");
         return answer;
     }
 

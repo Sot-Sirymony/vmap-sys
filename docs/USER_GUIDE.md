@@ -143,6 +143,16 @@ V55 adds to Today. Everything above still works the same way.
   week, and turn on **Start on Today** to open Today first after you sign in (the Dashboard stays in the sidebar).
   Your choices follow you to every device. A hidden block keeps its data.
 
+## Today as a dashboard (V131)
+
+V131 rearranges Today. Everything described above still works; where the order above differs, this section is right.
+
+- **At the top:** the date, **Customise Today** (⋯), **Tomorrow** (and **Close the day** after 17:00), and five numbers: **to do**, **late**, **done today**, **stuck** and **waiting**. Press one to see only that group. Press it again, or **Show all groups**, to see everything. A number that is 0 says "Nothing here."
+- **On a wide screen** your day is on the left. The Daily Log, Reminders, Check-in, Habits and This week are on the right. **Close the day** is across the bottom.
+- **On a narrow screen or a phone** there is one column: Focus, your next dream step, the reminders line, the other groups, then check-in, habits, the week and Close the day.
+- **Groups** open and fold when you press their heading. Today remembers this on the device until the date changes.
+- **In the Modern style** Today has its own colours and the Inter font. If you choose your own accent, background, font or High contrast in Appearance, your choice is used.
+
 ## Create a Vision Map
 
 1. Open `Vision Areas`.
@@ -1172,15 +1182,21 @@ Each helper sits in one of nine categories, one for each obstacle type:
 - No helper yet? Click **Add a new helper**, type a name and choose its kind. It is saved straight away, in the
   obstacle's category.
 - Give each helper a help status (**To ask**, **Asked**, **Helping**, **Done**) and a short note, then save the obstacle.
-- **Match my helpers** ranks your helpers for this kind of obstacle. It also lists partners who fit but are not helpers
-  yet, so you can add them with **Add as helper**.
+- **Match my helpers** lists up to 10 of your helpers that fit this obstacle, best first. It also lists partners who fit
+  but are not helpers yet, so you can add them with **Add as helper**.
+- **What "fits" means.** A helper the obstacle names (such as its reference code `U1` or `C-05` in **Solution**) always
+  fits. For a knowledge or skill gap, a helper fits when it is about the same words as the obstacle or its step or task.
+  For other kinds, helpers of that category fit. The line **Matches: …** says why. To get better suggestions, write the
+  subject in the obstacle's title or description, or put the helper's code in **Solution**.
+- The **Helpers** column's **n helpers fit** is the number of helpers listed at the second step of **Get help**. Your other
+  helpers are under **Show other helpers**.
 - A helper who is also a partner has **Write a message**, which opens the Communication Builder.
 
 **The Helpers page**
 
 Open **Helpers** in the **More tools** group of the sidebar, under Obstacles. The page lists all your helpers, how many open
-obstacles each one is on, and how far the help has got. It is laid out like the other list pages: chips at the top count
-your helpers by help status (click one to filter by it), and the filter card has a search box, **Category** (each with how
+obstacles each one is on, and how far the help has got. It is laid out like the other list pages: buttons at the top count
+your helpers by help status (press one to filter by it), and the filter card has a search box, **Category** (each with how
 many helpers it has; a category showing (0) is a kind of help you don't have yet), **Kind**, **Help status**, **Partner**
 and **Show archived**. Switch between **Table** and **List** on the right. When you choose a category, **Add helper**
 starts in it. From here you can add, edit or archive a helper, and click **Show obstacles** to
@@ -1603,8 +1619,8 @@ tapping. Every button and field is at least 44 px, and no page scrolls sideways.
   **Blocked** asks what is blocking it first.
 - **Reorder without dragging:** in a card's **⋮**, use **Move up** or **Move down** (the message that follows has
   **Undo**). You can still hold **⠿** and drag.
-- **Create** is the **+** beside the page title. The counts under the title ("8 tasks · 2 overdue") are filters: tap
-  one, and swipe the line to see the rest. Search and **Filters** share one row.
+- **Create** is the **+** beside the page title. The counts under the title ("Tasks 8", "Overdue 2") are filters, one to a
+  line: tap one. Search and **Filters** share one row.
 - **Today** starts with your Focus. Reminders such as the weekly review and the Daily Log are folded into one line
   ("2 reminders") under Focus; tap it to open them. Each row says when it is due, how late it is and how important,
   in words; the dream shows once above its rows. **Get help**, **Break into smaller tasks**, **Unblock** and **Follow
@@ -1732,6 +1748,11 @@ reach it, and why. If you connected before V73, plan tools work at once; to shar
 - **Two new boxes when you connect**, both unticked: **Create links that show my plan to people outside VMS** (needs
   changing the plan) and **Include my criticism log** (needs private reflections). Who said a criticism is never sent.
   You can stop either one in Account → Connected apps without disconnecting.
+- **My situation and money (V150).** Tick **Read and change My situation and money** when you connect (off by
+  default; turn AI on in **Settings → AI** too). Then ask Claude to add a skill, change your role, compare a dream with
+  what you have, set a step's cost, or say what money runs short. What you marked **Don't send to AI** is never sent,
+  and resume files stay in VMS. Removing a row is for good, so Claude asks first. **Account → Connected apps** can
+  stop this at any time.
 - **Ready-made in Claude:** Get unstuck, Clarify a dream, Break it down, Ask a partner for help, Plan my week, Bring
   in a plan, Wisdom morning, Wisdom evening, Mentoring session, Chain-cutting week, and the growth weekly and monthly
   reviews.
@@ -1809,7 +1830,7 @@ every page you used before is still there, most of them under **More tools** in 
 ### The sidebar
 
 At the top, with no heading: **Today**, **Tasks**, **Dashboard** and **Ask the coach**. Below them, groups you can
-fold: **My plan** (Vision Areas, Dreams, Goals, Steps, Vision Map, Build my plan, Plan checklist), **Get unstuck**
+fold: **My plan** (My situation, Vision Areas, Dreams, Goals, Steps, Vision Map, Build my plan, Plan checklist), **Get unstuck**
 (Obstacles, Helpers, Partners, Requests), **Look back** (Weekly Review, Monthly Review, Streamline, Insights, Journal),
 then **Wisdom**, **Super-achiever** and **Dream conversion**. Hover a short heading to see its full name. My plan starts
 open; the group that holds the page you are on always stays open.
@@ -1849,6 +1870,14 @@ it closes and the next one opens. Press the line of any step to open it yourself
    press **Capture this verse**.
 2. **Capture**: write one verse of the day in your own words, with a life area and why it matters. More verses go to the
    **Verse Library**.
+
+#### Verses in Khmer (V136)
+
+On **Verse Library**, press **Translate to Khmer** on a verse, then **Translate**. Claude gets the reference, the verse text,
+your own words and why it matters. The Khmer is an AI draft, not a published Khmer Bible: check it, change it if you like, and
+press **Keep**. Nothing is saved before that. **Simpler words**, **More formal**, **Another wording** and **Explain a word**
+help with the draft. Kept Khmer can be read without AI, found by search and removed with **Remove translation**. You need to
+allow AI in Account settings.
 3. **Plan**: one action for today from the verse, one dream step and your top 3. The log suggests the next open step planned
    for this week; use it or choose another. Mark it done and log your minutes.
 4. **Execute** (optional): score your top 3, then press **Done scoring**. Without a top 3 there is nothing to score.
@@ -1857,6 +1886,11 @@ it closes and the next one opens. Press the line of any step to open it yourself
 
 A day with Read, Capture, Plan and Reflect is **complete**; complete days in a row make your **streak**. Today does not break the streak until
 it is over. **Today** shows a short Daily Log card.
+
+**Proverbs in Khmer (V137).** When your installation has a Khmer Bible text, **English / ខ្មែរ** appears above the
+chapter. It starts in the app's language and then remembers your choice on this device, without changing the app
+language. A verse you saved, your own words and its reference stay as they are. A verse without Khmer text shows in
+English. Where the Khmer version joins verses, they show as one line with both numbers.
 
 ### Today's top 3 and task diligence
 
@@ -2218,14 +2252,14 @@ were not. A week with fewer than 10 people is not shown.
 
 **Vision Areas** shows what is happening in each area without opening anything else.
 
-- **Name.** Press it to see the dreams of that area. Your vision statement is on the line below; point at it, or move to it
+- **Name.** Press it to open the area (V142). To see its dreams, press **View dreams** in that window or in the ⋮ menu. Your vision statement is on the line below; point at it, or move to it
   with the Tab key, to read all of it.
 - **Dreams.** The number of dreams, with the number of goals below. An area without dreams offers **Add dream**.
 - **Progress.** The average of the area's goals, the same number as on the Dashboard. "—" means there are no goals yet.
 - **Next target.** The earliest target date of the dreams that are not completed. A late date is red and says how late it is.
 - **Chips above the table** count your areas. Press one, for example "1 with overdue dreams", to see only those; press it
   again to see all. The filters stay in the page's address, so you can save a filtered list as a bookmark.
-- **On a phone** each area is a short card. Tap the name to open its dreams. The ⋮ menu has **Move up** and **Move down**.
+- **On a phone** each area is a short card. Tap the name to open it. The ⋮ menu has **Move up** and **Move down**.
 
 If you see "Dream and goal numbers could not be loaded.", your areas still work. Press **Retry**.
 
@@ -2761,3 +2795,271 @@ For admins. These pages change what every person sees.
 - **Pause:** press **Pause for a week** on that card, or **Fewer or no reminders** at the foot of a message. Everything you had
   on comes back by itself. **Start again now** ends the pause.
 - **Evening message:** it does not come when you have closed your day or answered the reflection.
+
+## Your next dream step (BRD 69)
+
+Today opens with the **Next dream step** of your current dream: the first open step planned for this week. **Done** finishes it (**Undo** puts it back). **Choose another** keeps a different step for the rest of the day, here and in the Daily Log.
+
+On the Assessment and on Chain Plans, each barrier shows how far it has moved since your first full check. Fewer points is better.
+
+## Removing a date (V129)
+
+An optional date that is filled in has a **×** (Clear) button beside it.
+
+- In a create or edit window, press **×**, then **Save**. **Cancel** keeps the old date.
+- In the record window, the date is removed at once. Press **Undo** to bring it back.
+
+A task's **Due date** cannot be removed, only changed. A step may be saved without a **Target Date**.
+
+## The Assistant's new chat (V132)
+
+- **Open it** with the round button. It floats at the right; **Expand** makes it wider, and it stays wide on this device.
+  On a phone it fills the screen. **Esc** closes it.
+- **Work with my plan (MCP)** says On or Off. **Choose what it may do**, later **Permissions**, leads to your account settings.
+- **Say "hi" on Today** and it sums up your day. Late, stuck, waiting and due items stand in cards, with the same steps and
+  tasks as Today. "and 4 more" means that the list is shortened; the number at the top counts all of them.
+- **Under a reply:** Helpful, Not helpful, **Copy** (clean text, without marks) and **Response context**, which shows what the
+  reply was based on.
+- **Enter** sends, **Shift + Enter** starts a new line. **Stop** ends a reply. If you scroll up while it writes, it stays where
+  you read; **Jump to latest** takes you back.
+- **All conversations** opens your saved ones in the same panel. The one you had open comes back until you close the browser
+  tab or sign out.
+- As before, your plan changes only after **Approve**, and you can undo each change for 7 days.
+
+## My situation: what you have today (V134)
+
+**My situation** is the first page of **My plan**. Write down what you have today, once, for all your dreams: your work, your
+background, your skills, and your resources (time, tools, people, and what limits you).
+
+- Nothing is required. Each part has its own **Save**, so you can fill in one part now and the rest later.
+- **Hours a week for your plans** is the same number that Build my plan uses.
+- A person can be picked from **Who can help**, or typed.
+- **Your own fields** are for anything else, up to ten: "Driving licence: Yes, it helps", or "Money for tools: 200 USD".
+- **Don't send to AI** keeps a part or a field away from AI. **Keep private from my coach** keeps it from your coach.
+- Do not write ID or bank numbers, your salary or total savings, or anything about religion, health or family status.
+- After 30 days the page asks "Is this still right?". Press **Yes, still right**, or change what is different.
+
+### Resume and cover letter
+
+Optional. **Upload** a Word (.docx) or PDF file of at most 5 MB. The file and one earlier version are kept, encrypted, and only
+you can open them. **Delete** removes a file for good; the facts you took from it stay.
+
+To save typing, press **Read it for me** on the file. A scan or a photo has no words to read, and some PDF files, mostly Khmer ones
+from online resume builders, are broken inside. VMS then says so: upload the document as a Word file, or press **Paste the text**.
+
+1. The page shows the exact text that would be sent. Emails, phone numbers and web addresses are already taken out. Remove your
+   name, your street and anything else you do not want to send.
+2. Press **Send to AI**. This counts as one AI request.
+3. Each fact shows the words it came from. Correct it if needed, then press **Use this** or **Leave out**. Nothing is saved
+   before you press **Use this**.
+
+### Compare a dream with your situation
+
+Press **Compare with my situation** on a dream or on **Strengths & gaps**. The first time, say if the dream is about work or study.
+
+- **Work or study:** paste a job or course description if you have one, and press **Compare with AI**. Each line says **Have
+  it**, **Partly** or **Not shown**, with the words you wrote. It says what is shown in what you wrote, not how good you are.
+  Accept, edit or reject each line.
+- **Any other dream:** your situation stands beside the dream, and you add strengths and gaps yourself.
+
+**My top 3 gaps** are the ones you work on first. Each asks for a **next action** with a date, and for help: your own partners and
+helpers that fit come first, with the reason. Or accept the gap and write why. A gap that holds up a step can be made an obstacle
+on that step.
+
+### Compare again after 12 weeks
+
+Twelve weeks after your last snapshot, Strengths & gaps offers **Compare again**. When My situation now shows something that was a
+gap, it asks if the gap is closed. **What changed** then lists new strengths, closed gaps, and gaps that are still open. After a
+comparison VMS keeps a snapshot by itself.
+
+### Share your situation with your coach
+
+If you have a coach, **Share with my coach** is at the end of My situation. It is off until you turn it on.
+
+1. Press **See what {your coach} will see**. This is exactly what they read: your facts, and your strengths and gaps.
+2. Something should not be there? Tick **Keep private from my coach** on that part and save it.
+3. Press **Share with {your coach}**. They can read it, not change it. **Stop sharing** works at once.
+
+Your coach never sees your files, any amount of money, warnings about money, or a private part. A new coach sees nothing until you
+share it with them.
+
+### What a dream costs, and early warnings
+
+- On a step, type the **Estimated cost**. Leave it empty when you do not know; type 0 when it is free. **Paid** asks what it really
+  cost and when. **Undo the payment** takes it back. The cost is saved when you leave its field, also before **Save changes**.
+- The cards below are on the **Plan checklist** (early warnings) and in the dream's own panel: on a computer, open the dream on the
+  Vision Map and choose **View**, **Show dream panel**; on a phone, press **Dream details**.
+- **Money for this dream** asks what you have left today for this dream, and what you add each month. Only you see it.
+- **Early warnings** say what may go wrong, for example "Money runs short in February: short by $100". **Choose what to do** lets you
+  move a step, change its cost, ask somebody for help, archive the step or make it an obstacle. Nothing changes until you press.
+- **Hide until it changes** hides a warning. It comes back when its figures change. VMS sends no emails about warnings.
+
+The count uses the start date of a step, or its target date when it has no start date. A step without a date is in the total only.
+
+## The window of a goal, step, task or dream (V135)
+
+- **Left:** the title, status and priority, buttons to add something, the description, what stands under it, and the activity.
+  **Right:** owner, dates, progress and other details, in cards that fold. On a phone they stand below each other.
+- **Change what you want, then press Save changes.** The foot of the window says **Unsaved changes** until you do. The message
+  after it has **Undo** for 10 seconds. The status, the checklist and the add buttons work at once, as before.
+- **Closing with changes** asks first. If you go to the next record, your changes wait in this browser tab.
+- **The amber card** on a step says what is still needed and who could help. **Review gap** leads to the fields about it.
+- **Notes:** on a task, write one under **Activity** and press **Add note**.
+- **Comments (V138):** on a goal or step, write one under **Activity** and press **Add comment**. Only you see your comments;
+  your coach does not. The **×** beside a comment removes it, and **Undo** brings it back.
+  On a dream (V139), **Comments** stands under its fields; a comment there is saved at once, without **Save changes**.
+- **More actions (…)** has **Read-only view**, **Open as a page**, **Copy details** and **Export as JSON**. **Expand** makes the
+  window as wide as the screen.
+
+## Bible settings (V140, administrators)
+
+**Admin → Bible settings** holds the YouVersion app key: save or replace it, test it, or remove it, with no redeploy.
+Only the last four characters are shown afterwards. After a test passes, turn on **Use YouVersion for Khmer**: the Daily Log then shows that version under ខ្មែរ.
+
+## Titles on Dreams and Vision Areas (V141, V142)
+
+Press the title of a dream or the name of a vision area to open its window, the same kind as for a goal. You stay on the
+page, with the same filters and order. It works in the table, on the board and on a phone.
+
+- **Change it.** Type in the fields, then press **Save changes**. The status is saved at once. Both offer **Undo**.
+- **See what is under it.** A dream shows its goals, obstacles, partners, messages and comments; an area shows its dreams.
+  Press one to open it in the same window, and **Back** to return.
+- **Add** a goal, partner or message to a dream, or a dream to an area, with the buttons under the title.
+- **To go to the map or the dreams**, press **Open the map** or **View dreams**. Ctrl+click (Cmd+click on a Mac) on the title
+  in the list opens the same page in a new tab.
+- **Archived items** open to read only. Press **Restore** to change them.
+
+## The Tasks board and list (V144)
+
+- **Switch** with **Board**, **List** and **This week's plan**.
+- **On the board**, press **+** at the head of a column, or its empty area, to create a task with that status. **Blocked**
+  still asks for the reason. Completed has no **+**.
+- **A card** shows the code, priority, title, step, due date and progress. Change the status at its foot, press **View task** to
+  open it, and **⋮** for the other actions. Drag works as before.
+- **In the list**, open **Columns** and choose **Standard** or **Compact** rows; the choice is kept on this device. When every task on
+  the page has the same area, dream and goal, they show once above the table.
+
+## The planning pages look like Tasks (V145)
+
+**Vision Areas**, **Dreams**, **Goals** and **Steps** work as the Tasks board and list do (Vision Areas have no **+**):
+
+- **On the board**, press **+** at the head of a column to create one with that status. Completed has no **+**.
+- **A card** shows the code, priority, title, what it belongs to, its target date and progress. Change the status at its
+  foot; **View** opens it.
+- **In the list**, a path shared by every row shows once above the table. Open **Columns** for **Standard** or **Compact**.
+
+## The buttons above a list (V143)
+
+Above the lists of Vision Areas, Dreams, Goals, Steps, Tasks, Obstacles, Resources and People, buttons show what needs you:
+an icon, a word and how many there are.
+
+- **Press a button** to see only those items. It gets a coloured edge and a filled number. **Press it again** to see all.
+- **Press more than one** where they go together, such as **Without dreams** and **Active**: the list shows what matches both.
+- The **first one** is the total. It is only a number, so pressing it does nothing.
+- A button with 0 is left out. On a phone the buttons stand on one line; swipe to see the rest.
+
+## The Serenity theme (V146)
+
+Serenity puts a peaceful landscape behind the app and frosted panels over it. Open **Appearance**, then **Theme and
+mode**, and choose **Serenity**.
+
+- **Try it first.** The app shows it at once, but nothing is saved until you press **Save changes**. **Cancel** brings your
+  old look back.
+- **Scene and Scene lighting.** Choose one of eight landscapes and its light. **Auto** follows the time in your time zone.
+  The light does not change light or dark mode; that is **Mode**.
+- **Sliders** set how much shows through the panels and how soft, bright and colourful the landscape is. If text would be
+  hard to read, the panels become a little more solid and a message says so.
+- **Less movement.** Turn off **Clouds, water and leaves move slowly**. It is also off when **Reduce motion** is on here or on
+  your device. The scene waits while you scroll, click or type, and stands still on a computer that is too slow for it.
+- **On Today**, the picture button beside the date changes scene and light in one press and saves at once.
+- **Your own picture.** A **Background image** takes the place of the scene. Remove it to see the scene again.
+- **High contrast** has no scene and no see-through panels.
+
+## Claude with every detail, and Streamline (V147)
+
+If Claude is connected (see **Use VMS in Claude**), you can now also say:
+
+- **"Show me everything about S-004."** Claude reads the whole item: description, resources, hours, backup path and more.
+  Works for vision areas, helpers and partners too.
+- **"Add a step with 3 hours that starts after S-004."** Claude can fill in every detail of the forms, and clear one again.
+- **"Undo that."** An empty field becomes empty again, and a change of backup path is undone too.
+- **"Streamline goal G-002."** Claude leads you through the review one stage at a time: what to question, cut, make
+  simpler, speed up and automate. It can start with **Boil it down**, save several agreed changes at once, and take that
+  batch back while you are still in the stage. The **Streamline** page shows the same review, so you can go on there.
+- **"What is worth streamlining?"** Claude lists the app's suggestions. "Not now" hides one for 90 days.
+
+Claude asks before each change. If it uses a detail the app does not have, nothing is saved and Claude is told, so it
+cannot tell you about a change that did not happen. Cutting an item archives it; it can be brought back.
+
+## Claude and your Plan checklist (V148)
+
+If Claude is connected (see **Use VMS in Claude**), you can now also say:
+
+- **"What does my plan for D-001 still need?"** Claude goes through the rows of the **Plan checklist**, names the goals
+  without steps and the steps without a date, and says what to do next. When the core plan is ready, it names your first task.
+- **"I don't need anyone's help for this dream."** Claude marks **People** as nothing needed for now, with your reason.
+  "Undo that" takes it back. It works for **Resources needed** too.
+- **"Cover my gap in statistics."** Claude shows who in your lists fits, and sets a partner, a task to hand over, a
+  resource, a learning step, or your reason to accept the gap.
+- **"Change the date of that milestone", "bring back the milestone I archived."**
+- **"Are there early warnings?"** Claude reads those about your hours, top gaps and obstacles without a helper, and can hide
+  one. Warnings about money and your situation are shown only in the app.
+- **"Give me the plan as a PDF."** You get a link that works once.
+
+Claude never ticks a row. A row is done when your plan has what it asks for. In claude.ai, the prompt **Finish my plan
+checklist** leads you row by row and asks before each change.
+
+## Build my plan with Claude (V149)
+
+If Claude is connected (see **Use VMS in Claude**), you can work on the **Build my plan** draft by conversation:
+
+- **"Build a plan for D-003 with me."** Claude adds goals, steps, tasks, risks and helpers to the draft, and changes or
+  removes any of them. The **Build my plan** page shows the same draft.
+- **"Check it", "give it dates", "add it to my plan".** Claude uses the app's own rules and tells you what will be
+  created before it adds it. **"Take that back"** undoes the last add for 7 days.
+- **Deleting a draft cannot be undone.** Claude asks first.
+- You can also ask Claude to split a task, turn an obstacle into a "find help" step, ask someone for help, and put your
+  vision areas in order.
+
+Claude does not see or change money, your comments or **My situation**. A cost you typed in the draft stays there.
+
+## Clear an obstacle with Claude (V151)
+
+If Claude is connected (see **Use VMS in Claude**), you can now take an obstacle from stuck to solved by talking:
+
+- **"What is in the way of D-002?"** Claude lists the obstacles on that dream and everything below it. You can also ask for
+  "obstacles nobody was asked about", "where I wait for an answer" or "obstacles that need a step".
+- **"What is still missing to solve it?"** Claude names it, for example the root cause, and can show what solved the same kind
+  of obstacle before.
+- **"Add this obstacle to T-004, with Dara and the handbook as helpers."** It is saved with its helpers in one go.
+- **"That belongs to step S-007."** The obstacle moves there, with its goal and dream.
+- **"Write to Dara for help."** Claude gives you the message to send. Once you have sent it, Dara is Asked. Then say what
+  Dara answered, and the obstacle follows.
+- **"Make a step of it"** or **"give me a task to call Dara"** puts the work in your plan.
+- **"It is solved."** If this was the last obstacle of a Blocked task, the task goes on, and Claude says so. **"Undo that"**
+  blocks it again.
+
+For a conflict with a person, Claude can save your four yes or no answers. What you wrote about the conflict itself stays in
+the app. Letting an expectation go cannot be undone. In claude.ai, the prompt **Clear an obstacle** leads you through it.
+
+## Your monthly review with Claude (V152)
+
+Choose the prompt **Monthly review**, or ask Claude to "do my monthly review". It reads what happened in the month,
+asks you about each active dream and saves the review unfinished while you talk.
+
+- Change one thing at a time: one dream's decision, one of your top three, one line.
+- **Pause** sets the dream to Paused when the review is finished. "Undo" does not make the dream active again; ask
+  Claude to do that.
+- You can ask Claude to delete a review and bring it back. Deleting for good is only in the app.
+
+## Your weekly review with Claude (V153)
+
+If Claude is connected (see **Use VMS in Claude**), you can do the **Weekly review** by conversation. In claude.ai the
+prompt **Weekly review** leads you through the five parts of the page.
+
+- **"Do my weekly review with me."** Claude shows what you finished, what is stuck, late or waiting, and what you planned
+  last week.
+- **Save and change it.** Claude saves your answers, and asks first. The review stays unfinished until you say you are
+  done, and it is the same review the **Reviews** page shows. **"Take that back"** undoes a save for 7 days.
+- **Untick or add lines:** "do not count T-012", "also: I met my mentor".
+- **Delete:** ask Claude to archive the review; you can restore it. Permanent delete stays in the app.

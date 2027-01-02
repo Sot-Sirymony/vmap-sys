@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
  * from Claude's prompt menu. Each is only words for Claude: it names the
  * tools to use and says to ask before every change. Nothing runs by itself.
  * V74 (FR-74-24, FR-74-54) adds twelve: six for the plan, six for the growth systems.
+ * V147 (FR-147-28) adds the Streamline review.
  */
 @Component
 public class McpPrompts {
@@ -57,17 +58,22 @@ public class McpPrompts {
             new Prompt("weekly_review", "Weekly review",
                     "Look back on the week: goals that moved, overdue and blocked work, follow-ups, next week's top three.",
                     List.of(),
-                    "Help me do my weekly review in Vision Mapping. Call get_insight with view dashboard, then with view catch_up, and "
-                            + "list_records with kind due_review. Tell me which goals moved forward, which tasks are overdue "
-                            + "or blocked, and which partners need a follow-up. Ask me what to change and my top three "
-                            + "priorities for next week. Save the review with add_review when I agree." + ASK_FIRST),
+                    "Help me do my weekly review in Vision Mapping, in the five parts of the Reviews page. Call get_record with kind "
+                            + "weekly_review and today's date as id, and get_insight with views dashboard and catch_up. 1. What moved: show what was finished and ask what else moved. "
+                            + "2. What is stuck: go through stuck, late and waiting work, and offer a new date, done or a next step. "
+                            + "3. What I learned: ask me, and show what I planned last week. 4. Next week's top three: suggest from "
+                            + "what is late or due. 5. Go deeper, only if I want: next actions, checkup, inner blockers and, when "
+                            + "open, the verse and next week's focus. Save with run_action kind weekly_review action save, and set "
+                            + "finish only when I say I am done." + ASK_FIRST),
             new Prompt("monthly_review", "Monthly review",
                     "Look at each dream: still important, raise it, pause it, or add a new one; and what help is missing.",
                     List.of(),
-                    "Help me do my monthly review in Vision Mapping. Call list_dreams and get_insight with view plan_status. "
-                            + "For each active dream, ask me: is it still important, should I raise it, pause it or let it go? "
-                            + "Ask what new dream I want to add and which partners or resources are missing. Make only the "
-                            + "changes I agree to, and save the review with add_review." + ASK_FIRST),
+                    "Help me do my monthly review in Vision Mapping. Call get_record with kind monthly_review and today's date as id "
+                            + "(or a date in the month I name). Tell me briefly what was completed, stuck, overdue and waiting. "
+                            + "For each dream in dreams_to_decide, ask me: keep it, revise it or pause it? Then ask what is "
+                            + "missing, what new dream I want to add and my top three. Save a draft with add_review (review_type "
+                            + "MONTHLY, draft true), change single details with update_review, and finish it with draft false "
+                            + "only when I agree. Pausing acts on the dream when the review is finished." + ASK_FIRST),
             new Prompt("plan_12_months", "Plan 12 months",
                     "Lay out one dream's goals and steps over the next 12 months, as a timeline to check before saving.",
                     List.of(new Argument("dream", "The dream's code or title.", true)),
@@ -100,6 +106,52 @@ public class McpPrompts {
                             + "it needs and what must come first, then suggest 3 to 10 steps in order. For a step, ask whether it can "
                             + "be done in one action; if not, suggest tasks with an owner, due date and priority. Show them all with "
                             + "preview_plan_changes and apply them with apply_plan_changes only after I agree." + ASK_FIRST),
+            new Prompt("build_my_plan", "Build my plan",
+                    "Build one dream's plan as a draft, item by item, check it and add it when you agree.",
+                    List.of(new Argument("dream", "The dream's code or title, or a new dream in a few words.", true)),
+                    "Help me build my plan for {dream} in Vision Mapping. Find the dream with list_dreams; if it is new, make it "
+                            + "clear and save it with add_dream when I agree. Call get_record with kind plan_draft and the dream's "
+                            + "code, and continue a draft that is there. Suggest goals, then steps for each goal, then tasks for each "
+                            + "complex step, then what could stop me and who could help; I decide. Write each part into the draft with "
+                            + "run_action on kind plan_draft (add_goal, add_step, add_task, add_risk, add_helper, update_item, "
+                            + "remove_item). Use the view dates to propose dates and the view load to check my hours a week. Call the "
+                            + "view check, fix every MUST problem and ask me about each SHOULD one. Show me what Add will create, then "
+                            + "run add_to_plan only after I agree, and tell me undo_last_add takes it back." + ASK_FIRST),
+            new Prompt("streamline_review", "Streamline a goal or step",
+                    "Make a goal or step lighter: question it, cut, simplify, speed up and automate, one stage at a time.",
+                    List.of(new Argument("item", "A goal (G-) or step (S-) code. Left out, we choose one together.", false)),
+                    "Help me streamline my work in Vision Mapping, on: {item}. If no goal or step is named, call list_records with kind "
+                            + "streamline_candidate and let me choose. Call get_insight with view streamline_preview and its code, tell me "
+                            + "what the review covers and, if one is already open, continue that one. Ask whether to start with Boil it "
+                            + "down when it is big, new or stuck. Start with run_action on kind streamline_review. Before each stage call "
+                            + "get_record with kind streamline_review and view next, and go through what is left with me: who asked for "
+                            + "it and is it needed; what to cut, merge or keep; what to simplify; what to speed up; what to repeat, "
+                            + "remind or hand over. Suggest, but let me decide. Save my answers, several at once with apply_batch when I "
+                            + "agree, and finish each stage with complete_stage. Cutting archives: tell me how to bring an item back. "
+                            + "At the end show the view summary." + ASK_FIRST),
+            // V151 (FR-151-22).
+            new Prompt("clear_obstacle", "Clear an obstacle",
+                    "Take one obstacle from stuck to solved: who can help, ask them, write down the answer, close it.",
+                    List.of(new Argument("obstacle", "The obstacle's id or a few words of it. Left out, we choose one together.", false)),
+                    "Help me clear an obstacle in Vision Mapping: {obstacle}. If none is named, call get_insight with view priorities and "
+                            + "let me choose; otherwise find it with list_records, kind obstacle. Call get_record with kind obstacle and its "
+                            + "id, and tell me what blocks me, where, and its next_step. Look at the view related for what worked before. "
+                            + "Then do only what next_step says. FIND_HELP: call get_insight with view support_match and link_helper. ASK: "
+                            + "write the message with me and save it with run_action ask_for_help; use mark_sent only after I say I sent "
+                            + "it. FOLLOW_UP: ask whether they answered. WRITE_ANSWER: save what they said with record_answer. CLOSE: ask me "
+                            + "what the real cause was and set RESOLVED with update_obstacle, or ask for three other ways and set ACCEPTED. "
+                            + "If finding help is work of its own, offer find_help_step or add_action." + ASK_FIRST),
+            new Prompt("finish_plan_checklist", "Finish my plan checklist",
+                    "See what one dream's plan still needs and finish it row by row, until the core plan is ready.",
+                    List.of(new Argument("dream", "The dream's code or title. Left out, the one that needs work first.", false)),
+                    "Help me finish my plan checklist in Vision Mapping, for this dream: {dream}. If none is named, call get_insight with view "
+                            + "plan_status and suggest the first one. Call get_record with kind plan_status and the dream's code. Tell me in a "
+                            + "few lines what is done and what is missing. Then take the row in next: ask me what belongs there, suggest "
+                            + "wording or dates, and when I agree save it with the tool named in how. Read the checklist again after each "
+                            + "row; never say a row is done before it says so. When the core plan is ready, offer to put first_task on today "
+                            + "with add_to_today. Then ask whether I want to make it stronger: strengths and gaps, inner blockers, resources "
+                            + "and people, where nothing needed is a good answer too. Show the view warnings, offer a milestone for a goal "
+                            + "I reached, and offer the plan as a PDF with export_file." + ASK_FIRST),
             new Prompt("partner_outreach", "Ask a partner for help",
                     "Draft a message to a partner, ready to send by email, and mark it sent afterwards.",
                     List.of(new Argument("partner", "The partner's code or name.", true),

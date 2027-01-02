@@ -7,6 +7,7 @@ import {
   getConnectorStatus,
   stopCreatingShareLinks,
   stopSharingCriticism,
+  stopSharingSituation,
   stopSharingReflections,
   undoConnectorChange,
 } from '../../api/connectorApi';
@@ -15,7 +16,7 @@ import { ConnectedAppsCard } from './ConnectedAppsCard';
 
 vi.mock('../../api/connectorApi', () => ({
   getConnectorStatus: vi.fn(), disconnectApp: vi.fn(), undoConnectorChange: vi.fn(), stopSharingReflections: vi.fn(),
-  stopCreatingShareLinks: vi.fn(), stopSharingCriticism: vi.fn(),
+  stopCreatingShareLinks: vi.fn(), stopSharingCriticism: vi.fn(), stopSharingSituation: vi.fn(),
 }));
 
 const connected: ConnectorStatus = {
@@ -131,6 +132,20 @@ describe('ConnectedAppsCard (V72 FR-72-07, FR-72-18)', () => {
     expect(disconnectApp).not.toHaveBeenCalled();
     expect(await screen.findByText('Claude can no longer read your private reflections.')).toBeInTheDocument();
     expect(screen.queryByText(/Can read your private reflections/)).not.toBeInTheDocument();
+  });
+
+  it('stops sharing My situation (V150 FR-150-03)', async () => {
+    vi.mocked(getConnectorStatus).mockResolvedValue({
+      ...connected, apps: [{ ...connected.apps[0], scopes: ['plan.read', 'situation'] }],
+    });
+    vi.mocked(stopSharingSituation).mockResolvedValue(connected.apps[0]);
+    renderCard();
+
+    expect(await screen.findByText(/Can read My situation and money/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Stop sharing My situation' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Stop' }));
+    await waitFor(() => expect(stopSharingSituation).toHaveBeenCalledWith('token', 7));
+    expect(await screen.findByText('Claude can no longer read My situation and money.')).toBeInTheDocument();
   });
 
   it('stops share links and the criticism log separately (V74 FR-74-27, FR-74-50)', async () => {

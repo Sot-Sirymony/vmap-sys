@@ -93,7 +93,7 @@ describe('AppLayout: sidebar, header and shortcuts', () => {
     expect(nav.getByRole('link', { name: 'Weekly Review' })).toHaveAttribute('href', '/reviews?type=WEEKLY');
     expect(nav.getByRole('link', { name: 'Daily Log' })).toHaveAttribute('href', '/daily-log');
     // 3 + 7 + 3 + 5 + 4 + 5 + 4 for a participant; Ask the coach is extra.
-    expect(nav.getAllByRole('link').filter((link) => link.getAttribute('href') !== '/dream-coach')).toHaveLength(31);
+    expect(nav.getAllByRole('link').filter((link) => link.getAttribute('href') !== '/dream-coach')).toHaveLength(32);
   });
 
   it('gives a short heading its full name as a tooltip (V77 FR-77-04)', async () => {

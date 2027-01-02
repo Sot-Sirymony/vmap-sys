@@ -56,5 +56,9 @@ public final class NavResponses {
                                        boolean monthlyReviewDue,
                                        // V104 (FR-104-10): open wellbeing alerts for a coach; a number only, no name.
                                        int openAlerts) {
+
+        public NavAttentionResponse withOpenAlerts(int alerts) {
+            return new NavAttentionResponse(today, blockingObstacles, followUpsDue, weeklyReviewDue, monthlyReviewDue, alerts);
+        }
     }
 }

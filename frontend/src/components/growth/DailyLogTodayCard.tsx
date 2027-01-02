@@ -40,7 +40,7 @@ export function DailyLogTodayCard({ token, visible = true, onShown }: Readonly<{
 
   useEffect(() => {
     let live = true;
-    getDailyLog(token).then((next) => live && setLog(next)).catch(() => live && setLog(null));
+    getDailyLog(token, undefined, { khmer: false }).then((next) => live && setLog(next)).catch(() => live && setLog(null));
     return () => {
       live = false;
     };
@@ -69,8 +69,14 @@ export function DailyLogTodayCard({ token, visible = true, onShown }: Readonly<{
     <Card component="section" aria-label={t('Daily Log')} data-testid="daily-log-today">
       <CardContent>
         <Stack spacing={1.5}>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
-            <Typography variant="body1" sx={{ flex: 1 }} aria-live="polite">
+          {/* BRD 131 (FR-131-19): read, capture, plan, reflect. The sentence below says the same in words. */}
+          <div className="today-segments" aria-hidden="true">
+            {[log.read, log.captured, log.planned, log.reflected].map((kept, index) => (
+              <span key={index} data-done={kept || undefined} />
+            ))}
+          </div>
+          <Stack direction="row" spacing={2} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+            <Typography variant="body2" sx={{ flex: '1 1 14rem', fontWeight: 600 }} aria-live="polite">
               {log.complete
                 ? t('Daily Log: today is complete. Streak: {count} day(s).', { count: log.streak })
                 : t('Daily Log: {done} of 4 required steps done (read, capture, plan, reflect). Streak: {count} day(s).', { done, count: log.streak })}
@@ -144,7 +150,7 @@ function CaptureForm({ token, log, onCancel, onSaved }: Readonly<{
       await createVerse(token, { reference: reference.trim(), ownWords: ownWords.trim(), visionAreaId: areaId ? Number(areaId) : null,
         whyMatters: why.trim() || null, ofTheDay: true, verseDate: log.date });
       setStatus('saved');
-      onSaved(await getDailyLog(token, log.date));
+      onSaved(await getDailyLog(token, log.date, { khmer: false }));
     } catch (error) {
       setStatus('error');
       setMessage(error instanceof Error ? t(error.message) : '');

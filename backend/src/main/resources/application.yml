@@ -54,6 +54,12 @@ spring:
     properties:
       jakarta.persistence.query.timeout: ${DB_QUERY_TIMEOUT_MS:30000}
 
+# V134: PDFBox warns about single letters of a document; the text of a resume is never logged.
+logging:
+  level:
+    org.apache.pdfbox: "off"
+    org.apache.fontbox: "off"
+
 server:
   port: ${PORT:8080}
   # The API's replies are JSON, and the big ones — the dashboard payload, the
@@ -82,6 +88,15 @@ springdoc:
   paths-to-match: /api/**
 
 app:
+  # V137 (BRD 137): the private file with the Khmer Proverbs, loaded at start. Blank: the app keeps what it has
+  # (nothing until a file was loaded once). See docs/KHMER_PROVERBS.md.
+  # V140: used only while no key is saved on Settings > Bible.
+  youversion:
+    app-key: ${YOUVERSION_APP_KEY:}
+  proverbs:
+    khmer-file: ${PROVERBS_KM_FILE:}
+    # Without a file, the app's own AI translation (resources/proverbs/km-ai.tsv) is loaded.
+    khmer-bundled: ${PROVERBS_KM_BUNDLED:true}
   # V90 (FR-90-14): saves approved batches of plan changes in the background, at most "parallel" at once on this server,
   # so web pages keep free database connections. cron looks for work left by a restart or waiting to be tried again.
   batch:
@@ -451,6 +466,9 @@ spring:
 # V10 (SEC-06-02): the suite registers hundreds of users from one address.
 # RequestRateLimiterTest and RateLimitFlowTests check the limits themselves.
 app:
+  # V137: tests start without Khmer text.
+  proverbs:
+    khmer-bundled: false
   # V20: most tests are not about "Verify it's you"; StepUp*Tests switch it on.
   step-up:
     enabled: false

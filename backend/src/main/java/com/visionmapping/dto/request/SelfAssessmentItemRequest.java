@@ -2,6 +2,7 @@ package com.visionmapping.dto.request;
 
 import com.visionmapping.entity.enums.Relevance;
 import com.visionmapping.entity.enums.SelfAssessmentSource;
+import com.visionmapping.entity.enums.SituationLevel;
 import com.visionmapping.entity.enums.StrengthKind;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -22,6 +23,8 @@ public record SelfAssessmentItemRequest(
         SelfAssessmentSource source,
         @Size(max = 160) String outsideBy,
         @Size(max = 2000) String outsideView,
-        Boolean outsideAgrees
+        Boolean outsideAgrees,
+        // V134 (FR-134-18): what the comparison found; kept as it was when not sent.
+        SituationLevel level
 ) {
 }

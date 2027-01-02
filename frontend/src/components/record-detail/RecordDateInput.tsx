@@ -1,120 +1,71 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { useOptionalToast } from '../../context/ToastContext';
 import { tr } from '../../i18n/translate';
+import { ClearableDate } from '../common/ClearableDate';
 
-/** V112 (FR-112-07): a year outside these is a typing slip, and is not sent. */
+/** V112 (FR-112-07): a year outside these is a typing slip, and is not taken. */
 const FIRST_YEAR = 2000;
 const LAST_YEAR = 2100;
-/** How long the Undo offer stays, as on the Timeline. */
-const UNDO_MS = 10_000;
 
-/** Keys that change a part of the date while it is typed. */
-const editsDate = (key: string) => /^\d$/.test(key) || ['ArrowUp', 'ArrowDown', 'Backspace', 'Delete'].includes(key);
+const badYear = (date: string) => {
+  const year = Number(date.split('-')[0]);
+  return Boolean(date) && (year < FIRST_YEAR || year > LAST_YEAR);
+};
 
 /**
- * V112 (FR-112-06, FR-112-07): a date of the record window. A typed date is
- * saved when the field is left or Enter is pressed, never while it is being
- * typed; a day chosen in the browser's calendar is saved at once. Escape brings
- * back the old date. A saved date is offered an Undo for ten seconds.
+ * V112 (FR-112-06, FR-112-07): a date of the record window. V135 (FR-135-11): every whole date is a change of the
+ * record, saved by Save changes. A half-typed date is not taken, Escape brings back the date from before, and a
+ * required one cannot be emptied.
  */
-export function RecordDateInput({ label, value, disabled, required = false, onSave }: Readonly<{
+export function RecordDateInput({ label, value, disabled, required = false, onChange }: Readonly<{
   label: string;
   value: string | null | undefined;
   disabled: boolean;
   required?: boolean;
-  /** Rejects when the date is not saved; the field then shows the old one. */
-  onSave: (next: string) => Promise<unknown>;
+  onChange: (next: string) => void;
 }>) {
   const input = useRef<HTMLInputElement>(null);
-  const typing = useRef(false);
-  const saved = value ?? '';
-  /** What was last sent, so that Enter and then leaving the field send one change. */
-  const sent = useRef(saved);
+  const shown = value ?? '';
+  /** The date when the field got the focus. */
+  const before = useRef(shown);
   const [error, setError] = useState('');
-  const { showToast } = useOptionalToast();
-  /** The save of the latest render, so that Undo works on the record as it is now. */
-  const latestSave = useRef(onSave);
-  useEffect(() => {
-    latestSave.current = onSave;
-  }, [onSave]);
 
-  const reset = () => {
-    typing.current = false;
-    sent.current = saved;
-    if (input.current) input.current.value = saved;
+  // Not a controlled field: that would take away a date while it is being typed.
+  useEffect(() => {
+    if (input.current && input.current.value !== shown) input.current.value = shown;
+  }, [shown]);
+
+  const take = () => {
+    const field = input.current;
+    if (!field || field.validity.badInput || (required && !field.value) || badYear(field.value)) return;
+    setError('');
+    onChange(field.value);
   };
 
-  useEffect(() => {
-    sent.current = saved;
-    if (input.current && !typing.current) input.current.value = saved;
-  }, [saved]);
-
-  const commit = () => {
+  const leave = () => {
     const field = input.current;
     if (!field) return;
-    typing.current = false;
-    const next = field.value;
-    // A half-typed date, or a required one left empty, keeps the old date.
-    if (field.validity.badInput || (required && !next)) {
-      setError('');
-      reset();
-      return;
-    }
-    const year = Number(next.split('-')[0]);
-    if (next && (year < FIRST_YEAR || year > LAST_YEAR)) {
-      setError(tr('Check the year.'));
-      return;
-    }
-    setError('');
-    if (next === sent.current) return;
-    const previous = sent.current;
-    sent.current = next;
-    onSave(next).then(() => offerUndo(previous), reset);
+    if (badYear(field.value)) setError(tr('Check the year.'));
+    else if (field.value !== shown || field.validity.badInput) field.value = shown;
   };
 
-  const offerUndo = (previous: string) => showToast(tr('New date saved.'), {
-    duration: UNDO_MS,
-    key: `date-${label}`,
-    action: {
-      label: tr('Undo'),
-      // A refusal is already reported by onSave.
-      onClick: () => { latestSave.current(previous).catch(() => undefined); },
-    },
-  });
-
   const keyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      commit();
-    } else if (event.key === 'Escape') {
-      // Only an unsaved date keeps Escape; otherwise it closes the window as before.
-      if (input.current && (input.current.value !== sent.current || input.current.validity.badInput)) {
-        event.preventDefault();
-        event.stopPropagation();
-        setError('');
-        reset();
-      }
-    } else if (editsDate(event.key)) {
-      typing.current = true;
-    }
+    const field = input.current;
+    // Only a changed date keeps Escape; otherwise it closes the window as before.
+    if (event.key !== 'Escape' || !field || (field.value === before.current && !field.validity.badInput)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setError('');
+    field.value = before.current;
+    onChange(before.current);
   };
 
   return (
     <>
-      <input
-        ref={input}
-        type="date"
-        className="record-field-input"
-        aria-label={label}
-        aria-invalid={error ? true : undefined}
-        defaultValue={saved}
-        disabled={disabled}
-        required={required}
-        onKeyDown={keyDown}
-        onPointerDown={() => { typing.current = false; }}
-        onChange={() => { if (!typing.current) commit(); }}
-        onBlur={commit}
-      />
+      <ClearableDate label={label} value={shown} disabled={disabled || required} onClear={() => onChange('')}>
+        <input ref={input} type="date" className="record-field-input" aria-label={label} aria-invalid={error ? true : undefined}
+          defaultValue={shown} disabled={disabled} required={required}
+          onFocus={() => { before.current = shown; }} onKeyDown={keyDown} onChange={take} onBlur={leave} />
+      </ClearableDate>
       {error && <span className="record-hint" role="alert">{error}</span>}
     </>
   );

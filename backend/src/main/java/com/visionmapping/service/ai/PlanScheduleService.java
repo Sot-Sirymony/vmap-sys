@@ -115,6 +115,12 @@ public class PlanScheduleService {
         return load(dreamId, drafts.stored(dreamId));
     }
 
+    /** V134 (6.5): the same hours a week for what is saved, without a draft. */
+    @Transactional(readOnly = true)
+    public PlanLoad loadOfSavedPlan(Long dreamId) {
+        return load(dreamId, new PlanDraftContent(List.of(), List.of(), List.of(), List.of(), false, null, null, false, null));
+    }
+
     PlanLoad load(Long dreamId, PlanDraftContent content) {
         AppUser user = lookup.currentUser();
         PlanDates plan = plan(dreamId, content);

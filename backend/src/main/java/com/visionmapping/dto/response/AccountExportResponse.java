@@ -59,8 +59,22 @@ public record AccountExportResponse(
         // V66 (GS-NFR-07): the personal growth records.
         GrowthResponses.GrowthExport growth,
         // V92 (FR-92-26): the behaviour check: consent history, states, dates and the profile numbers.
-        BehaviourExport behaviourCheck
+        BehaviourExport behaviourCheck,
+        // V134 (NFR-134-07): what the person has today.
+        CurrentSituationResponse currentSituation,
+        // V134 (NFR-134-07): the kept resume and cover letter, with their content.
+        List<SituationFileResponse> situationFiles,
+        // V134 (NFR-134-07): what steps cost, and the money for each dream.
+        List<StepCostResponse> stepCosts,
+        List<DreamMoney> dreamMoney,
+        // V138 (FR-138-05): the person's own comments on dreams, goals and steps.
+        List<PlanCommentResponse> planComments
 ) {
+
+    public record DreamMoney(Long dreamId, com.visionmapping.entity.enums.Currency currency, java.math.@org.jspecify.annotations.Nullable BigDecimal moneyLeft,
+                             java.math.@org.jspecify.annotations.Nullable BigDecimal moneyMonthly,
+                             java.time.@org.jspecify.annotations.Nullable LocalDate givenOn) {
+    }
 
     /** V21 (TF-FR-41). */
     public record TwoFactor(boolean enabled, @org.jspecify.annotations.Nullable String method,
@@ -104,6 +118,10 @@ public record AccountExportResponse(
         selfAssessmentItems = Copies.list(selfAssessmentItems);
         selfAssessmentSnapshots = Copies.list(selfAssessmentSnapshots);
         linkedAccounts = Copies.list(linkedAccounts);
+        situationFiles = Copies.list(situationFiles);
+        stepCosts = Copies.list(stepCosts);
+        dreamMoney = Copies.list(dreamMoney);
+        planComments = Copies.list(planComments);
         innerBlockers = Copies.list(innerBlockers);
         innerBlockerCheckins = Copies.list(innerBlockerCheckins);
         helpers = Copies.list(helpers);

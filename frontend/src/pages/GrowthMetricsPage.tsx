@@ -37,6 +37,20 @@ const LABELS: Record<string, { name: string; help: string }> = {
   weeklyTasksDone: { name: 'Weekly tasks done', help: 'Average Tasks done % over weeks with at least one task planned' },
   sessionTime: { name: 'Session time', help: 'Median minutes from opening a module to ticking its action step' },
   profileImproves: { name: 'Profile improves', help: 'Profile retakes with a higher total than the take before' },
+  // V69 (DC-FR-10): Dream conversion.
+  quickVision: { name: 'Quick vision', help: 'New users who made a dream, goal, step and backup path within 7 days of signing up' },
+  focusChainDrop: { name: 'Focus barrier drop', help: 'Average fall of the focus barrier, 60 to 120 days after the first full check' },
+  stepsDone: { name: 'Steps done', help: 'Average Steps done % over weeks with at least one step planned' },
+  engines: { name: 'Engines', help: 'Active users with 3 or more engines in the month' },
+  visionMapTime: { name: 'Vision map time', help: 'Median minutes from a new dream to its first step, in one sitting' },
+  backupSwitches: { name: 'Backup paths used', help: 'Steps switched to their backup path in the month' },
+  criticismChangesMade: { name: 'Changes made', help: 'Criticism entries with the change made in the month' },
+  partnersAgreed: { name: 'Partners agreed', help: 'Partners that reached the Agreed stage in the month' },
+  launchLAUNCH_PAD: { name: 'Launch pad', help: 'Users whose current dream is at this stage now' },
+  launchLIFT_OFF: { name: 'Lift-off', help: 'Users whose current dream is at this stage now' },
+  launchCLIMB: { name: 'Climb', help: 'Users whose current dream is at this stage now' },
+  launchNEAR_ORBIT: { name: 'Near orbit', help: 'Users whose current dream is at this stage now' },
+  launchORBIT: { name: 'Orbit', help: 'Users whose current dream is at this stage now' },
 };
 
 const SECTIONS: Record<string, string> = {
@@ -201,6 +215,7 @@ function formatValue(metric: GrowthMetric): string {
 
 function formatNumber(value: number, unit: GrowthMetric['unit']): string {
   if (unit === 'PERCENT') return `${Math.round(value)}%`;
+  if (unit === 'POINTS') return tr('{points} points', { points: Math.round(value * 10) / 10 });
   if (unit === 'MINUTES') return tr('{minutes} min', { minutes: Math.round(value * 10) / 10 });
   return String(Math.round(value));
 }

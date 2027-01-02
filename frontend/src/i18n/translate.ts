@@ -1,5 +1,5 @@
 import { englishFor } from './englishPlurals';
-import { khmerTexts } from './khmerTexts';
+import { khmerFor } from './khmerTexts';
 
 export type Language = 'en' | 'km';
 
@@ -172,14 +172,14 @@ function textFor(language: Language, key: string): string | undefined {
     return overrides[key];
   }
   if (language === 'km') {
-    return khmerTexts()[key];
+    return khmerFor(key);
   }
   return language === 'en' ? key : undefined;
 }
 
 function lookup(language: Language, text: string, values?: Record<string, string | number>): [string, Record<string, string | number> | undefined] {
   const direct = language === current ? overrides[text] : undefined;
-  if (direct !== undefined || (language === 'km' && khmerTexts()[text] !== undefined)) {
+  if (direct !== undefined || (language === 'km' && khmerFor(text) !== undefined)) {
     return [textFor(language, text) ?? text, values];
   }
   for (const [pattern, key, names] of SERVER_PATTERNS) {

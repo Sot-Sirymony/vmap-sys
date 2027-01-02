@@ -6,7 +6,7 @@ import Select from '@mui/material/Select';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { tr } from '../../i18n/translate';
-import type { Dream, Goal, OfferType, PartnerMotivator, PartnerStatus, PartnerSupportType, TaskItem, VisionArea, VisionStep, WorkStyleArchetype } from '../../types/vision';
+import type { Dream, Goal, OfferType, PartnerMotivator, PartnerStatus, PartnerSupportType, VisionArea, VisionStep, WorkStyleArchetype, TaskLink } from '../../types/vision';
 import { INTEGRITY_CHECKLIST_QUESTIONS, offerTypeLabels, partnerMotivatorLabels, partnerSupportTypeLabels } from '../../utils/enumLabels';
 import { stageChoices } from '../../utils/growthContent';
 import { workStyleArchetypeLabels } from '../../utils/workStyleAssessment';
@@ -26,7 +26,7 @@ type Props = {
   dreams: Dream[];
   goals: Goal[];
   steps: VisionStep[];
-  tasks: TaskItem[];
+  tasks: TaskLink[];
 };
 
 function Choice<T extends string>({ label, value, onChange, options, empty = true }: Readonly<{

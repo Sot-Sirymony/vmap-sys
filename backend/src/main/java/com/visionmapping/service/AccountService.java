@@ -40,6 +40,7 @@ import com.visionmapping.service.stepup.StepUpService;
 import com.visionmapping.util.UserScope;
 import jakarta.persistence.EntityManager;
 import java.util.List;
+import com.visionmapping.service.money.DreamMoneyService;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -71,6 +72,14 @@ public class AccountService {
 
     /** Children before parents. A test fails if a table with a user_id is missing here. */
     static final List<String> USER_TABLES_IN_DELETE_ORDER = List.of(
+            // V138: comments on dreams, goals and steps, so before those.
+            "plan_comments",
+            // V134: My situation; its rows point at partners and helpers, so before them.
+            // V134: what steps cost and the money for a dream, so before steps and dreams.
+            "step_costs", "dream_money", "hidden_early_warnings",
+            "situation_entries", "situation_custom_fields", "current_situations",
+            // Their sealed contents go with them (ON DELETE CASCADE).
+            "situation_files",
             // V118: the save numbers of the last 24 hours, no text.
             "saved_requests",
             // V87: which reminders were sent, no text.
@@ -111,6 +120,8 @@ public class AccountService {
             "report_exports",
             "report_share_links",
             "report_coach_shares",
+            // V134 (FR-134-34)
+            "situation_coach_shares",
             "management_reports",
             "plan_builder_drafts",
             // V108: the ids of an Excel import that can still be undone.
@@ -242,6 +253,10 @@ public class AccountService {
     private final com.visionmapping.service.twofactor.TwoFactorService twoFactorService;
     private final AccountNotices accountNotices;
     private final com.visionmapping.service.behaviour.BehaviourConsentService behaviourConsentService;
+    private final CurrentSituationService currentSituationService;
+    private final SituationFileService situationFileService;
+    private final DreamMoneyService dreamMoneyService;
+    private final PlanCommentService planCommentService;
 
     /**
      * The password hash is deliberately never part of this. Archived records are.
@@ -326,6 +341,14 @@ public class AccountService {
                 .helpers(helperService.forExport(userId))
                 .growth(growthExportService.export(userId))
                 .behaviourCheck(behaviourConsentService.forExport(userId))
+                .currentSituation(currentSituationService.forUser(userId))
+                .situationFiles(situationFileService.forExport(userId))
+                .planComments(planCommentService.forExport(userId))
+                .stepCosts(dreamMoneyService.stepsForExport(userId))
+                .dreamMoney(dreamMoneyService.moneyForExport(userId).stream()
+                        .map(money -> new AccountExportResponse.DreamMoney(money.getDreamId(), money.getCurrency(), money.getMoneyLeft(),
+                                money.getMoneyMonthly(), money.getGivenOn()))
+                        .toList())
                 .build();
     }
 

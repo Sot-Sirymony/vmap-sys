@@ -84,4 +84,22 @@ describe('GapCoverDialog (V8.1 FR-82)', () => {
     await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
     expect(onClose).toHaveBeenCalled();
   });
+
+  it('offers my own partners and helpers first, with the reason (V134 FR-134-23)', async () => {
+    const { dialog, onSubmit } = open({ matches: [
+      { partnerId: 4, helperId: null, name: 'Sok', kind: 'PERSON', matchedOn: ['bookkeeping'] },
+      { partnerId: null, helperId: 9, name: 'Ledger course', kind: 'COURSE', matchedOn: [] },
+    ] });
+    expect(dialog.getByText('Fits because of: bookkeeping')).toBeInTheDocument();
+    expect(dialog.getByText('Named in this gap')).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole('radio', { name: /Sok/ }));
+    expect(dialog.queryByRole('textbox')).not.toBeInTheDocument();
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }));
+    expect(onSubmit).toHaveBeenLastCalledWith({ method: 'PARTNER', partnerId: 4, helperId: undefined });
+    await userEvent.click(dialog.getByRole('radio', { name: /Ledger course/ }));
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }));
+    expect(onSubmit).toHaveBeenLastCalledWith({ method: 'RESOURCE', partnerId: undefined, helperId: 9 });
+    await userEvent.click(dialog.getByRole('radio', { name: /does not matter|Accept/i }));
+    expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
 });

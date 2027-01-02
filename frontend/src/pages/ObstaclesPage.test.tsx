@@ -28,6 +28,11 @@ vi.mock('../api/stepApi');
 vi.mock('../api/storyApi');
 vi.mock('../api/followUpsDueApi');
 vi.mock('../api/taskApi');
+// V130: pickers ask for task names; here they come from the same made-up tasks.
+vi.mock('../api/planNamesApi', () => ({
+  listTaskLinks: async (token: string) => (await import('../api/taskApi')).listTasks(token),
+  getPlanNames: async (token: string) => ({ tasks: await (await import('../api/taskApi')).listTasks(token) }),
+}));
 vi.mock('../api/followUpApi');
 // V39: the Get help dialog has its own tests; here only that the page opens it, and for what.
 vi.mock('../components/obstacles/GetHelpDialog', () => ({
@@ -91,6 +96,7 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
     answerEmptyLists([dreamApi, goalApi, obstacleApi, stepApi, taskApi]);
     vi.mocked(obstacleApi.listObstacles).mockResolvedValue([noTime, noBudget, solvedTime, coauthor]);
     vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([mentor]));
+    vi.mocked(helperApi.getHelperFitCounts).mockResolvedValue([]);
     vi.mocked(dreamApi.listDreams).mockResolvedValue([aDream({ id: 1, title: 'Become a researcher' })]);
     vi.mocked(stepApi.listSteps).mockResolvedValue([aStep({ id: 7, title: 'Write the paper' })]);
     vi.mocked(obstacleApi.createObstacle).mockResolvedValue(noTime);
@@ -327,10 +333,10 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
 
     renderPage(<ObstaclesPage />, { route: '/obstacles' });
     await screen.findByText('No time on weekdays', { selector: 'td, td *' });
-    await userEvent.click(screen.getByRole('button', { name: /1 critical/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Critical 1' }));
     expect(screen.queryByText('No time on weekdays', { selector: 'td, td *' })).not.toBeInTheDocument();
     expect(currentLocation()).toBe('/obstacles?severity=CRITICAL');
-    await userEvent.click(screen.getByRole('button', { name: /1 critical/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Critical 1' }));
 
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search obstacles' }), 'grant');
     expect(screen.getByText('No budget for the survey', { selector: 'td, td *' })).toBeInTheDocument();
@@ -625,13 +631,13 @@ describe('ObstaclesPage (CLAUDE.md data model 10)', { timeout: 30000 }, () => {
       expect(screen.queryByRole('button', { name: 'Find who can help' })).not.toBeInTheDocument();
     });
 
-    it('points an open obstacle with no helpers to the helpers kept for its kind (FR-70-10)', async () => {
-      vi.mocked(helperApi.listHelpers).mockResolvedValue(pageOf([mentor, { ...mentor, id: 6, code: 'H-006', name: 'Assistant', category: 'TIME', partnerId: null }]));
+    it('points an open obstacle with no helpers to the helpers that fit it (FR-70-10, V133)', async () => {
+      vi.mocked(helperApi.getHelperFitCounts).mockResolvedValue([{ obstacleId: noTime.id, fits: 1 }, { obstacleId: solvedTime.id, fits: 1 }]);
       renderPage(<ObstaclesPage />);
       await screen.findByText('No time on weekdays', { selector: 'td, td *' });
       // A resolved obstacle of the same kind is not offered helpers.
       expect(within(row('Evenings taken by meetings')).queryByRole('button', { name: '1 helper fits' })).not.toBeInTheDocument();
-      // No Money helper is kept, so No budget has none to offer.
+      // The server counts none for No budget, so it has none to offer.
       expect(within(row('No budget for the survey')).queryByRole('button', { name: /helpers? fits?/ })).not.toBeInTheDocument();
       await userEvent.click(within(row('No time on weekdays')).getByRole('button', { name: '1 helper fits' }));
       expect(within(screen.getByRole('dialog', { name: 'Get help' })).getByText('For: No time on weekdays')).toBeInTheDocument();

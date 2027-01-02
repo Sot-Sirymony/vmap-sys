@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as contactLogApi from '../../api/contactLogApi';
@@ -41,5 +41,18 @@ describe('LogContactDialog', () => {
       points: [{ text: 'Send the draft', dueDate: null, makeTask: true }, { text: 'Think about authorship', dueDate: null, makeTask: false }],
     })));
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }), true));
+  });
+
+  it('keeps a cleared point date empty when the point is typed on (V129)', async () => {
+    const user = userEvent.setup();
+    renderPage(
+      <LogContactDialog token="token" partner={partner} goals={[]} steps={[]} defaultStepId={null} owner="Sok" onClose={vi.fn()} onSaved={onSaved} />,
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Log contact with Dr Lina' });
+    const date = within(dialog).getByLabelText('Due date for point 1', { selector: 'input' });
+    fireEvent.change(date, { target: { value: '2027-02-01' } });
+    await user.click(within(dialog).getByRole('button', { name: 'Clear Due date for point 1' }));
+    await user.type(within(dialog).getByRole('textbox', { name: 'Agreed point 1' }), 'Send it by 2027-03-01');
+    expect(date).toHaveValue('');
   });
 });

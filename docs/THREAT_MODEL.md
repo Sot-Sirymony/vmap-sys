@@ -179,6 +179,7 @@ security log.
 | E: a connector token used on the app API, or an app JWT on `/mcp` | Each filter accepts only its own kind on its own paths (`ConnectorTokenFilter`, `JwtAuthenticationFilter`) |
 | E: Claude changing the plan without the person knowing | `plan.write` only when ticked; write tools marked so Claude asks before each call; every change listed with a link under Connected apps |
 | E: another user's records through a tool | Every tool calls the same services as the app, which check the owner (404 otherwise); `ClaudeConnectorFlowTests` |
+| I: situation or money reaching Claude (V150) | Own `situation` scope, unticked, with AI consent, removable at once; Don't-send-to-AI parts left out and read-only; no files; not given to the in-app assistant; nothing of it in the change history |
 | I: sensitive text reaching Claude | Conflict, criticism and journal fields are left out of tool answers; lists stop at 50 items |
 | T: prompt injection in plan text making Claude act | Write tools need consent in Claude and `plan.write`; the server enforces every business rule whatever Claude asks |
 | D: a client flooding `/mcp` or the OAuth endpoints | 60 calls a minute and 2,000 a day per person; limits per network on authorize, token and register |
@@ -343,6 +344,37 @@ approves → rows wait in `plan_batch_items` → a worker saves each as that per
 
 **Abuse cases tested.** Another person opens, approves, stops, retries, undoes or follows a batch (404); a connection reads
 the batch of another connection (refused); a read-only connection starts a batch (refused).
+
+## 15. Resume and cover letter (V134)
+
+**Data flow.** The signed-in person uploads a Word or PDF file, or pastes a text → checked → sealed in
+`situation_file_contents`. **Read it for me** → the text without contact details is shown → the person shortens it and sends it
+→ Claude proposes facts → each is saved only when the person presses **Use this**.
+
+| Threat | Control |
+| --- | --- |
+| T: a harmful or disguised file | The content must match the name; macros, passwords and damaged files are refused; the file is never opened in the browser, only downloaded |
+| D: a zip bomb or an endless document | 5 MB, limits on the unpacked size and the pages, a time limit on reading, 10 uploads an hour. What a PDF unpacks to is counted before PDFBox opens it, and its drawing commands are counted while it is read |
+| I: another person, a coach or an admin reads the file | Every path checks the owner (404 for anyone else); no coach, share, report or connector path reads the tables |
+| I: the database is copied | The bytes are sealed with a key that is not in the database; the file name is not sealed |
+| I: contact details reach the AI service | Emails, phone numbers and web addresses are taken out, the person sees and can shorten the exact text, and AI consent is needed. Names and street addresses cannot be found reliably, so the page asks the person to remove them |
+| T: text in the resume that instructs the AI | The text is data in the request; the answer is only a list of facts; a fact whose words are not in the text is dropped; nothing is saved without a press |
+
+## 16. Costs and money for a dream (V134)
+
+| Threat | Answer |
+| --- | --- |
+| I: a coach, a shared plan, a report, the PDF or the connector shows an amount | Amounts are in tables of their own (`step_costs`, `dream_money`), not on steps or dreams. Only the owner's endpoints, Excel file and data export read them; a test fails when any other class does |
+| I: amounts in logs | No log line and no error text has an amount; a hidden warning keeps a fingerprint, not its figures |
+| T, E: another person's step or dream | Every endpoint finds the step or dream of the caller first and answers 404 for any other |
+
+## 17. My situation shared with a coach (V134)
+
+| Threat | Answer |
+| --- | --- |
+| I: a coach reads more than the person meant | The preview and the coach's page are the same record, made in one place (`SituationShareService`). It has no field for a file or an amount. When anything is private, examples that a comparison copied are left out too |
+| I: a former or new coach reads it | The share names one coach. Leaving the cohort deletes it, and another coach gets 404 |
+| R: a coach denies having read it | The coach opens it with a press, and that is a line of its own in the security log; so are turning it on and off |
 
 ## Residual risks
 

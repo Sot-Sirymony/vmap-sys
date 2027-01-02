@@ -53,6 +53,9 @@ export function GlobalShortcuts() {
   // search button opens the same palette this shortcut does.
   const { open: paletteOpen, closePalette, toggle: togglePalette } = useCommandPalette();
   const [helpOpen, setHelpOpen] = useState(false);
+  // It gathers every page, action and setting, so that waits until somebody searches. Then it stays, to close smoothly.
+  const [searched, setSearched] = useState(paletteOpen);
+  if (paletteOpen && !searched) setSearched(true);
   const toggleSidebar = useOptionalSidebarState()?.toggle;
   const pendingGo = useRef<number | null>(null);
   const goArmed = useRef(false);
@@ -153,7 +156,7 @@ export function GlobalShortcuts() {
 
   return (
     <>
-      <CommandPalette open={paletteOpen} onClose={closePalette} onShowShortcuts={() => setHelpOpen(true)} />
+      {searched && <CommandPalette open={paletteOpen} onClose={closePalette} onShowShortcuts={() => setHelpOpen(true)} />}
       {helpOpen && <ShortcutHelp onClose={() => setHelpOpen(false)} />}
     </>
   );

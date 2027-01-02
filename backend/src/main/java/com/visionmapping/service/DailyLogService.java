@@ -30,6 +30,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.NavigableSet;
+import java.util.TreeSet;
 import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -72,14 +74,14 @@ public class DailyLogService {
         boolean captured = verse != null;
         boolean planned = entry != null && hasText(entry.getActionText());
         boolean reflected = entry != null && entry.getApplied() != null;
-        VisionStep suggested = current == null ? null : suggestedStep(openSteps(user.getId(), current), date);
+        VisionStep suggested = current == null ? null : suggestedStep(openSteps(inView(visionStepRepository.findActiveForDream(user.getId(), current.getId()))), date);
         return new DailyLogResponse(date, today, growthClock.zoneOf(user).getId(), user.getTimeZone() != null,
                 date.getDayOfMonth(), chapter(date.getDayOfMonth()), view(entry),
                 verse == null ? null : VerseService.toResponse(verse, proverbs),
                 suggested == null ? null : stepRef(suggested), suggested != null && plannedFor(suggested, date),
                 current == null ? null : current.getId(), current == null ? null : current.getTitle(),
                 read, captured, planned, reflected, read && captured && planned && reflected,
-                streak(user.getId(), today), extraReading(date));
+                streak(user.getId(), today), extraReading(date), null);
     }
 
     /**
@@ -180,44 +182,72 @@ public class DailyLogService {
     /** BR-02: complete days in a row up to today; an unfinished today does not break the streak. */
     @Transactional(readOnly = true)
     public int streak(Long userId, LocalDate today) {
-        Set<LocalDate> verseDays = new HashSet<>(verseRepository.findVerseOfDayDates(userId));
-        Set<LocalDate> complete = new HashSet<>();
-        for (DailyEntry entry : dailyEntryRepository.findByUser_IdAndEntryDateLessThanOrderByEntryDateDesc(userId, today.plusDays(1))) {
-            if (isComplete(entry, verseDays)) {
-                complete.add(entry.getEntryDate());
-            }
-        }
-        int streak = complete.contains(today) ? 1 : 0;
-        for (LocalDate day = today.minusDays(1); complete.contains(day); day = day.minusDays(1)) {
-            streak++;
-        }
-        return streak;
+        return completeDaysUpTo(userId, today).streak(today);
     }
 
     /** V67 (GW-FR-12): the longest run of complete days in a row, up to today. */
     @Transactional(readOnly = true)
     public int longestStreak(Long userId, LocalDate today) {
-        Set<LocalDate> verseDays = new HashSet<>(verseRepository.findVerseOfDayDates(userId));
-        List<LocalDate> complete = dailyEntryRepository.findByUser_IdAndEntryDateLessThanOrderByEntryDateDesc(userId, today.plusDays(1))
-                .stream().filter(entry -> isComplete(entry, verseDays)).map(DailyEntry::getEntryDate).sorted().toList();
-        int longest = 0;
-        int run = 0;
-        LocalDate previous = null;
-        for (LocalDate day : complete) {
-            run = previous != null && previous.plusDays(1).equals(day) ? run + 1 : 1;
-            longest = Math.max(longest, run);
-            previous = day;
-        }
-        return longest;
+        return completeDaysUpTo(userId, today).longest(today);
     }
 
     /** BR-02: the complete days between two dates, both included. */
     @Transactional(readOnly = true)
     public int completeDays(Long userId, LocalDate from, LocalDate to) {
+        return completeDaysUpTo(userId, to).between(from, to);
+    }
+
+    /** V130 (FR-130-06): the complete days up to a date, read once for figures that ask about many days. */
+    @Transactional(readOnly = true)
+    public CompleteDays completeDaysUpTo(Long userId, LocalDate upTo) {
         Set<LocalDate> verseDays = new HashSet<>(verseRepository.findVerseOfDayDates(userId));
-        return (int) dailyEntryRepository.findByUser_IdAndEntryDateBetweenOrderByEntryDateAsc(userId, from, to).stream()
-                .filter(entry -> isComplete(entry, verseDays))
-                .count();
+        TreeSet<LocalDate> complete = new TreeSet<>();
+        List<DailyEntry> entries = dailyEntryRepository.findByUser_IdAndEntryDateLessThanOrderByEntryDateDesc(userId, upTo.plusDays(1));
+        for (DailyEntry entry : entries) {
+            if (isComplete(entry, verseDays)) {
+                complete.add(entry.getEntryDate());
+            }
+        }
+        return new CompleteDays(complete, entries);
+    }
+
+    /** The complete days of one person. */
+    public record CompleteDays(NavigableSet<LocalDate> days, List<DailyEntry> entries) {
+
+        public CompleteDays {
+            entries = Copies.list(entries);
+        }
+
+        /** The minutes noted between two dates, both included. */
+        public int minutes(LocalDate from, LocalDate to) {
+            return entries.stream()
+                    .filter(entry -> !entry.getEntryDate().isBefore(from) && !entry.getEntryDate().isAfter(to))
+                    .map(DailyEntry::getMinutes).filter(Objects::nonNull).mapToInt(Integer::intValue).sum();
+        }
+
+        public int streak(LocalDate today) {
+            int streak = days.contains(today) ? 1 : 0;
+            for (LocalDate day = today.minusDays(1); days.contains(day); day = day.minusDays(1)) {
+                streak++;
+            }
+            return streak;
+        }
+
+        public int longest(LocalDate upTo) {
+            int longest = 0;
+            int run = 0;
+            LocalDate previous = null;
+            for (LocalDate day : days.headSet(upTo, true)) {
+                run = previous != null && previous.plusDays(1).equals(day) ? run + 1 : 1;
+                longest = Math.max(longest, run);
+                previous = day;
+            }
+            return longest;
+        }
+
+        public int between(LocalDate from, LocalDate to) {
+            return days.subSet(from, true, to, true).size();
+        }
     }
 
     private static boolean isComplete(DailyEntry entry, Set<LocalDate> verseDays) {
@@ -235,13 +265,15 @@ public class DailyLogService {
         LocalDate today = growthClock.today(user);
         Dream current = dreamRepository.findFirstByUser_IdAndCurrentTrueAndArchivedFalse(user.getId()).orElse(null);
         if (current == null) {
-            return new NextDreamStepResponse(today, null, null, null, null, false, false, List.of());
+            return new NextDreamStepResponse(today, null, null, null, null, false, false, List.of(), false);
         }
-        Pick pick = pick(user.getId(), current, today);
+        List<VisionStep> inView = inView(visionStepRepository.findActiveForDream(user.getId(), current.getId()));
+        Pick pick = pick(user.getId(), inView, today);
         VisionStep step = pick.step();
         return new NextDreamStepResponse(today, current.getId(), current.getTitle(), step == null ? null : stepRef(step),
                 step == null ? null : step.getGoal().getTitle(), step != null && plannedFor(step, today), pick.chosen(),
-                pick.open().stream().map(DailyLogService::stepRef).toList());
+                pick.open().stream().map(DailyLogService::stepRef).toList(),
+                !inView.isEmpty());
     }
 
     /** V69 (Q-69-3): the Next dream step for a user's day, for the morning reminder; null when there is none. */
@@ -253,7 +285,7 @@ public class DailyLogService {
         if (current == null || current.isResting()) {
             return null;
         }
-        VisionStep step = pick(userId, current, date).step();
+        VisionStep step = pick(userId, inView(visionStepRepository.findActiveForDream(userId, current.getId())), date).step();
         return step == null ? null : stepRef(step);
     }
 
@@ -268,17 +300,17 @@ public class DailyLogService {
      * BR-69-4, the one rule Today, the Daily Log and the morning reminder share: a step chosen for the day wins
      * while it is open; otherwise {@link #suggestedStep}.
      */
-    private Pick pick(Long userId, Dream current, LocalDate date) {
-        List<VisionStep> open = openSteps(userId, current);
+    private Pick pick(Long userId, List<VisionStep> steps, LocalDate date) {
+        List<VisionStep> open = openSteps(steps);
         DailyEntry entry = dailyEntryRepository.findByUser_IdAndEntryDate(userId, date).orElse(null);
         VisionStep chosen = entry == null || entry.getTopStep() == null ? null
                 : open.stream().filter(step -> step.getId().equals(entry.getTopStep().getId())).findFirst().orElse(null);
         return new Pick(chosen != null ? chosen : suggestedStep(open, date), chosen != null, open);
     }
 
-    /** The current dream's open steps, by goal order, then step order. */
-    private List<VisionStep> openSteps(Long userId, Dream current) {
-        return inView(visionStepRepository.findActiveForDream(userId, current.getId())).stream()
+    /** The open ones of the current dream's steps, by goal order, then step order. */
+    private static List<VisionStep> openSteps(List<VisionStep> steps) {
+        return steps.stream()
                 .filter(step -> step.getStatus() != WorkStatus.COMPLETED)
                 .sorted(Comparator.comparing((VisionStep step) -> orderOf(step.getGoal()))
                         .thenComparing(step -> Objects.requireNonNullElse(step.getSequenceNumber(), Integer.MAX_VALUE))

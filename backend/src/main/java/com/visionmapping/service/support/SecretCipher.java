@@ -134,13 +134,19 @@ public class SecretCipher {
 
     public String encrypt(String plain) {
         Objects.requireNonNull(plain, "plain");
+        return PREFIX + Base64.getEncoder().encodeToString(encryptBytes(plain.getBytes(StandardCharsets.UTF_8)));
+    }
+
+    /** V134 (NFR-134-01): the same sealing for a file: 12 bytes of IV, then the sealed content with its tag. */
+    public byte[] encryptBytes(byte[] plain) {
+        Objects.requireNonNull(plain, "plain");
         try {
             byte[] iv = new byte[IV_BYTES];
             secureRandom.nextBytes(iv);
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, iv));
-            byte[] sealed = cipher.doFinal(plain.getBytes(StandardCharsets.UTF_8));
-            return PREFIX + Base64.getEncoder().encodeToString(ByteBuffer.allocate(iv.length + sealed.length).put(iv).put(sealed).array());
+            byte[] sealed = cipher.doFinal(plain);
+            return ByteBuffer.allocate(iv.length + sealed.length).put(iv).put(sealed).array();
         } catch (GeneralSecurityException exception) {
             throw new IllegalStateException("Unable to encrypt a secret", exception);
         }
@@ -148,14 +154,13 @@ public class SecretCipher {
 
     /** Empty when there is no value, or it was sealed with another key, or it is damaged (Item 55). */
     public Optional<String> decrypt(@Nullable String sealed) {
-        String plain = decryptWith(key, sealed);
-        if (plain == null && previousKey != null) {
-            plain = decryptWith(previousKey, sealed);
-        }
-        if (plain == null && legacyKey != null) {
-            plain = decryptWith(legacyKey, sealed);
-        }
-        return Optional.ofNullable(plain);
+        return unpack(sealed).flatMap(this::decryptBytes).map(plain -> new String(plain, StandardCharsets.UTF_8));
+    }
+
+    /** V134 (NFR-134-01): the content of a sealed file, with the current, the previous or the legacy key. */
+    public Optional<byte[]> decryptBytes(byte[] sealed) {
+        return java.util.stream.Stream.of(key, previousKey, legacyKey).filter(Objects::nonNull)
+                .map(candidate -> decryptWith(candidate, sealed)).flatMap(Optional::stream).findFirst();
     }
 
     /**
@@ -163,28 +168,36 @@ public class SecretCipher {
      * already uses the current key, is empty, or cannot be opened at all.
      */
     public Optional<String> reseal(@Nullable String sealed) {
-        if (sealed == null || decryptWith(key, sealed) != null) {
-            return Optional.empty();
-        }
-        return decrypt(sealed).map(this::encrypt);
+        return unpack(sealed).flatMap(this::resealBytes).map(fresh -> PREFIX + Base64.getEncoder().encodeToString(fresh));
     }
 
-    @Nullable
-    private static String decryptWith(SecretKeySpec candidate, @Nullable String sealed) {
+    /** V134 (NFR-134-01): the same for the content of a file. */
+    public Optional<byte[]> resealBytes(byte[] sealed) {
+        return decryptWith(key, sealed).isPresent() ? Optional.empty() : decryptBytes(sealed).map(this::encryptBytes);
+    }
+
+    private static Optional<byte[]> unpack(@Nullable String sealed) {
         if (sealed == null || !sealed.startsWith(PREFIX)) {
-            return null;
+            return Optional.empty();
         }
         try {
-            byte[] all = Base64.getDecoder().decode(sealed.substring(PREFIX.length()));
-            if (all.length < IV_BYTES + TAG_BITS / 8) {
-                return null;
-            }
+            return Optional.of(Base64.getDecoder().decode(sealed.substring(PREFIX.length())));
+        } catch (IllegalArgumentException exception) {
+            return Optional.empty();
+        }
+    }
+
+    private static Optional<byte[]> decryptWith(SecretKeySpec candidate, byte[] all) {
+        if (all.length < IV_BYTES + TAG_BITS / 8) {
+            return Optional.empty();
+        }
+        try {
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.DECRYPT_MODE, candidate, new GCMParameterSpec(TAG_BITS, all, 0, IV_BYTES));
-            return new String(cipher.doFinal(all, IV_BYTES, all.length - IV_BYTES), StandardCharsets.UTF_8);
+            return Optional.of(cipher.doFinal(all, IV_BYTES, all.length - IV_BYTES));
         } catch (GeneralSecurityException | RuntimeException exception) {
             // Some providers wrap a failed tag check in a runtime exception.
-            return null;
+            return Optional.empty();
         }
     }
 }

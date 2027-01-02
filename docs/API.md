@@ -8,7 +8,8 @@ http://localhost:8080/api
 
 Interactive documentation: <http://localhost:8080/swagger-ui.html> (OpenAPI description at
 `/v3/api-docs`). It is generated from the controllers, so it is always current. It is on in the `local`
-and `test` profiles and off in production unless `SWAGGER_ENABLED=true`. In Swagger UI, sign in with
+and `test` profiles, and in production because `render.yaml` sets `SWAGGER_ENABLED=true`
+(<https://vision-mapping-backend-sg.onrender.com/swagger-ui.html>). In Swagger UI, sign in with
 `POST /api/auth/login`, then use **Authorize** and paste the `token`.
 
 Protected endpoints require:
@@ -1041,7 +1042,7 @@ the server's date is rejected for check-ins and habit checks.
 
 ## Strengths and Gaps (V8.1)
 
-Private to the account (BR-64); no coach endpoint reads them.
+Private to the account (BR-64). The one exception (V134, D-134-4): a coach reads them while the person shares My situation.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -1267,6 +1268,8 @@ The page assistant and helpers use the simple-task model (`planModel`) when the 
 | --- | --- | --- |
 | POST | `/api/ai/obstacles/help?language=en` | `{ "mode", "obstacleId", "form", "answers" }`. Modes: `CLASSIFY` (cards for `obstacleType` and `severity`), `ROOT_CAUSE` (with up to three `answers` `{ question, answer }`: returns the next `question`, or a `rootCause` card; after three answers always the card), `SOLUTIONS` (up to three cards for `solution` or `creativeAlternatives`, each "idea First step: ..."), `NEXT_TASK` (`task`: `title`, `description`, `owner` always `Me`, `dueDate` between today and the linked step's date or null, `priority`, `stepId`, `stepTitle`, `latestDate`; the step comes from the form's or saved `relatedStepId`, else the linked task's step) and `PRIORITISE` (`ranking` in the rule order below, with a `reason` on up to the top three). Reads the obstacle exactly as the page assistant does: never partner names or contacts, never the private reaction note; resolved obstacles of the same type are included (AH-FR-38). Another user's obstacle or linked record answers 404 before AI is checked; 400 with no obstacle and no form. Logged as `OBSTACLE_HELP`; cards are counted with `POST /api/ai/pages/assistant/requests/{id}/outcome`. Saves nothing and never changes an obstacle's status |
 | GET | `/api/obstacles/partner-matches?obstacleType=KNOWLEDGE` | No AI. `suggestedSupportType` (the CLAUDE.md partner rule; `OTHER` for partner, system and other gaps) and up to five of the participant's own partners, To Contact to Waiting, whose support type or role fits: `id`, `name`, `role`, `supportType`, `status` |
+| GET | `/api/obstacles/helper-matches?obstacleType=KNOWLEDGE&obstacleId=&title=` | No AI. V133: up to ten of the participant's active helpers that fit the obstacle, best first, each with `id`, `code`, `name`, `kind`, `category`, `sameCategory`, `openObstacles`, `named` and `matchedOn` (the shared codes or words); and `partners` as below that stand for no helper yet. Helpers already on the obstacle are left out. `title` is used only without an `obstacleId` |
+| GET | `/api/obstacles/helper-fits` | No AI. V133: `obstacleId`, `fits` for each Open or In Progress obstacle with no helper and at least one that fits, by the same rule |
 | GET | `/api/obstacles/priority` | No AI. Open and In Progress obstacles: severity first, then Blocked tasks they hold up (V17: for an obstacle on a task or step, only that task or the tasks under that step; for an unplaced one, the goal or dream it names), then days open, then placed before unplaced (BL-FR-10). `id`, `title`, `severity`, `blockedTasks`, `daysOpen`, `reason` (null) |
 | GET | `/api/tasks/blocked-without-obstacle` | No AI. Blocked tasks with a blocker reason that no unarchived obstacle names: `id`, `code`, `title`, `blockerReason`, `stepId`, `stepTitle`, `goalId`, `dreamId` |
 
@@ -1871,6 +1874,15 @@ record; it stays in the account export.
 | GET | `/api/v1/verses?q=&visionAreaId=` | | Verse Library, newest first |
 | POST | `/api/v1/verses` | `VerseRequest`: `reference`, `ownWords`, `visionAreaId`, `whyMatters`, `ofTheDay`, `verseDate` | Saves a verse. One verse of the day per date (BR-03): when the day already has one, the new verse goes to the library only |
 | PUT / DELETE | `/api/v1/verses/{id}` | as POST | Change / archive |
+| GET | `/api/v1/verses/proverbs/{chapter}` | | V136: the verses of a chapter (1–31), to pick one |
+| POST | `/api/v1/ai/verses/{id}/khmer?language=` | `{ action (TRANSLATE, SIMPLER, FORMAL, ANOTHER, EXPLAIN), verseText, ownWords, whyMatters, word }` | V136: a Khmer draft or the explanation of a word, or `crisisReply`. Saves nothing. Needs AI consent; counts against the daily limit; page switch `VERSES` |
+| PUT | `/api/v1/verses/{id}/translation` | `{ verseText, ownWords, whyMatters, edited, source }` | V136: keeps the Khmer beside the originals. `source` comes from the draft or the verse |
+| DELETE | `/api/v1/verses/{id}/translation` | | V136: removes the Khmer only |
+
+**V137 (BRD 137).** Once a Khmer text is loaded, the `daily-log` answers above also carry `khmer` (`version`, `notice`,
+and `verseOfDay` with the Khmer words of the saved verse), and each verse line may carry `textKm` with `kmFrom` and
+`kmTo`, the verses those words cover. Without a text none of these fields is sent. The connected Claude app and the
+exports keep English.
 
 ### Assessments and chain plans
 
@@ -1929,6 +1941,12 @@ additive (BR-66-1).
 | GET | `/api/v1/nav/attention` | | `{ today, blockingObstacles, followUpsDue, weeklyReviewDue, monthlyReviewDue }` for the signed-in user: Today's due and late items, open obstacles on a blocked task or step, follow-ups due, and whether each review is due by the user's rhythm (7 days when there is none) |
 
 Migration `V158` adds `app_users.sidebar_preferences` (text, JSON).
+
+## Page start
+
+| Method | Path | Body | What it does |
+| --- | --- | --- | --- |
+| GET | `/api/v1/page-start` | | Seven reads in one: `appearance` (`/preferences/appearance`), `sidebar` (`/nav/preferences`), `attention` (`/nav/attention`), `growthSettings` (`/growth/settings`), `ai` (`/ai/status`), `twoFactor` (`/account/two-factor`) and `behaviourCheck` (`/account/behaviour-check`). Each part is the same as the answer of its own address, which stays. 403 while two-step sign-in must be set up or the behaviour check asks to verify; the single addresses then answer as before |
 
 ## Sidebar as icons (V126, V126.1)
 
@@ -2606,3 +2624,235 @@ number. Numbers belong to one person and are forgotten after 24 hours.
 - `POST /api/v1/admin/modules/{number}/content/{language}/restore` with `{ "version": 3 }` swaps the text with the one from
   before. It needs **Manage module content**, answers the module, and is written to the security log as a content change.
   `400` when there is no earlier text, `409` when the version is not the newest.
+
+## Dream conversion (BRD 69)
+
+- `GET /api/daily-log/next-dream-step`: today's next step of the current dream (`step`, `goalTitle`, `plannedThisWeek`, `chosen`, `openSteps`). `hasSteps` is false when the dream has no step at all. Choosing and finishing a step use `PUT /api/daily-log/{date}` with `topStepId` and `stepDone`.
+- `GET /api/admin/growth-metrics` has a `dreamConversion` section. A figure's `unit` can be `PERCENT`, `MINUTES`, `COUNT` or `POINTS`.
+
+## Page speed (V130)
+
+`POST /api/page-timings` — signed in. Body: `{"page":"today","contentMs":3200,"loadMs":4100}`, where `page` is one of
+`today`, `dashboard`, `vision-map`, `tasks`, `goals`, `obstacles`, `partners` and the times are 0 to 600000. Answers
+`204`. The times are written to the server log only; nothing is saved.
+
+## Current situation (V134)
+
+What a person has today, one for each person and private to them. Every call answers the whole situation.
+
+| Call | What it does |
+|---|---|
+| `GET /api/current-situation` | `started` is false when nothing was saved. `checkDue` is true 30 days after `checkedAt` |
+| `PUT /api/current-situation/parts/{part}` | `WORK`, `BACKGROUND`, `SKILLS` or `RESOURCES`. Saves that part as sent: a row in `entries` with an `id` is changed, one without is added, one left out is removed. `noAi` and `keepPrivate` belong to the part. `hoursPerWeek` is the plan's own hours |
+| `PUT /api/current-situation/fields` | `{ "fields": [...] }`, at most 10, in order. `type` is `TEXT`, `NUMBER`, `MONEY` (needs `currency` `USD` or `KHR`), `DATE` or `YES_NO` (`YES` or `NO`); `effect` is `HELPS`, `LIMITS` or `INFO` |
+| `POST /api/current-situation/still-right` | Says that it is still right today |
+| `GET /api/current-situation/files` | The kept files: `kind` (`RESUME`, `COVER_LETTER`), `fileName`, `type`, `sizeBytes`, `latest`, `uploadedAt` |
+| `POST /api/current-situation/files?kind=` | Multipart `file`, `.docx` or `.pdf`, at most 5 MB, 10 an hour. The file before it becomes the earlier version; an older one is deleted. Answers the list |
+| `GET /api/current-situation/files/{id}/content` | The same bytes, as a download |
+| `GET /api/current-situation/files/{id}/text` | `{ text, shortened }` of a Word or PDF file without contact details. A scan, or a PDF whose words are broken inside, answers 400: paste its text |
+| `POST /api/current-situation/files/pasted-text` | `{ text }` cleaned in the same way. Nothing is stored |
+| `DELETE /api/current-situation/files/{id}` | Deletes it for good |
+| `POST /api/ai/current-situation/read?language=` | `{ kind, text }` → `{ facts: [{ kind, title, organisation, details, startDate, endDate, evidence }] }`. Counts as an AI request. Nothing is saved |
+| `POST /api/ai/dreams/{dreamId}/compare?language=` | `{ jobText }` (optional, at most 6,000 characters, not stored) → `{ lines: [{ asks, level, evidence, reason }] }`. `level` is `HAVE`, `PARTLY` or `NOT_SHOWN`; `evidence` is always in the person's own words. Only for a dream marked as about work or study. Nothing is saved |
+| `PUT /api/strengths-profiles/{dreamId}/about-work` | `{ aboutWork }` |
+| `PUT /api/self-assessment-items/{id}/top-gap` | `{ topGap }`. At most three gaps of a dream, and only ones that matter a lot |
+| `PUT /api/self-assessment-items/{id}/next-action` | `{ stepId }`, `{ taskId }`, or `{ goalId, title, targetDate }` for a new step |
+| `GET /api/self-assessment-items/{id}/helper-matches` | The person's own partners and helpers that fit the gap, each with `matchedOn` |
+
+**Sharing My situation with a coach (V134 phase 5).** `GET /api/current-situation/share` answers `{ available, coachName, shared,
+sharedOn, preview }`; `preview` is exactly what the coach would read. `PUT` with `{ shared }` turns it on or off; without a coach
+it answers 400. The coach reads it at `GET /api/coach/participants/{id}/situation`, which answers 404 unless it is shared with
+that coach. It has no files, no `MONEY` fields, no private parts, and does not say that something was left out.
+
+**Money (V134 phase 4), for the owner only.** No other answer has an amount: not a step, a dream, a coach page or a shared plan.
+
+| Endpoint | What |
+|---|---|
+| `GET`, `PUT /api/dreams/{id}/money` | `{ currency, moneyLeft, moneyMonthly }`; `moneyLeft` is what is left **today**, so saving it starts the count again. Answers also `leftNow`, `total`, `paid`, `withoutDate`, `withoutCost`, and the sums of `goals` and the costs of `steps` |
+| `GET`, `PUT /api/steps/{id}/cost` | `{ estimatedCost }`; `null` is not known, `0` is free |
+| `PUT`, `DELETE /api/steps/{id}/payment` | `{ paidCost, paidOn }`; `DELETE` takes it back |
+| `GET /api/dreams/{id}/early-warnings` | `[{ kind, figures, hidden, on, amount, currency, count, items }]`; `kind` is `MONEY_SHORT`, `HOURS`, `COSTS_MISSING`, `TOP_GAP`, `NO_HELPER` or `SITUATION_OLD`. For `MONEY_SHORT`, `on` is the first day of the short month and each item has `fitsFrom` |
+| `PUT /api/dreams/{id}/early-warnings` | `{ kind, figures, hidden }`; hidden while `figures`, a fingerprint, stays the same |
+
+An item answers `level`, `topGap`, `nextAction`, `needs` (`ACTION`, `DATE`, `HELPER`), `linkedHelperId` and `coverExisting`. A
+cover (`PUT …/cover`) also takes `partnerId` or `helperId`, for somebody or something that is there already.
+
+**Comments on dreams (V139), goals and steps (V138), for their writer only.** `place` is `DREAM`, `GOAL` or `STEP`. Another person's dream, goal, step or
+comment answers 404. A task keeps its notes in `/api/progress-logs`.
+
+| Endpoint | What |
+|---|---|
+| `GET /api/plan-comments?place=STEP&recordId=4` | `[{ id, place, recordId, body, archived, createdAt }]`, newest first, without removed ones |
+| `POST /api/plan-comments` | `{ place, recordId, body }`, 1 to 2,000 characters; takes an `Idempotency-Key` |
+| `GET /api/plan-comments/{id}` | One comment |
+| `DELETE /api/plan-comments/{id}`, `POST /api/plan-comments/{id}/restore` | Removes it, and brings it back |
+
+## Bible settings (V140)
+
+Administrators ("Manage AI settings"). The key is stored AES-GCM encrypted and is never returned.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/admin/bible-settings` | `keySource` (`DATABASE`, `ENVIRONMENT`, `NONE`), `keyReadable`, `keyLast4`, who and when, `khmerVersionId`, last test |
+| PUT | `/api/admin/bible-settings` | `{ "khmerVersionId": 85, "useForKhmer": true }`; turning on needs a passed test; another version turns it off |
+| PUT | `/api/admin/bible-settings/app-key` | `{ "appKey": "..." }`; takes priority over `YOUVERSION_APP_KEY`; needs a fresh `ADMIN_BIBLE_KEY` code (`X-Step-Up`) |
+| DELETE | `/api/admin/bible-settings/app-key` | Removes the saved key; needs a fresh `ADMIN_BIBLE_KEY` code |
+| POST | `/api/admin/bible-settings/test` | Reads `PRO.1.1` of the version from YouVersion and stores the result |
+
+`GET /api/daily-log?khmer=false` leaves out the Khmer Proverbs text (V137), for pages that do not show the chapter.
+
+## Serenity (V146)
+
+`/api/preferences/appearance`: `themePreset` and `interfaceStyle` also accept `SERENITY`. A new optional field,
+`serenity`, holds the theme's settings. It is `null` until they have been saved once, and a `PUT` without it keeps them.
+
+| Field | Values | Default |
+|---|---|---|
+| `scene` | `ALPINE_MEADOW`, `MISTY_FOREST`, `OCEAN_BREEZE`, `CHERRY_BLOSSOM`, `GOLDEN_HORIZON`, `STARRY_NIGHT`, `CLOUD_VALLEY`, `KHMER_SERENITY` | `ALPINE_MEADOW` |
+| `lighting` | `AUTO`, `MORNING`, `DAY`, `SUNSET`, `NIGHT` | `AUTO` |
+| `accent` | `OCEAN_BLUE`, `PINE`, `IRIS` | `OCEAN_BLUE` |
+| `glassTransparency`, `sidebarTransparency` | 0 to 65 | 45, 40 |
+| `blur` | 0 to 40 | 28 |
+| `brightness` | 70 to 120 | 100 |
+| `saturation` | 50 to 130 | 100 |
+| `animationsEnabled`, `reducedTransparency` | `true`, `false` | `true`, `false` |
+| `animationIntensity` | `LOW`, `MEDIUM`, `HIGH` | `LOW` |
+
+`serenity` is saved as a whole: every field is required, and a value outside its range answers 400.
+Migration `V206` adds one empty column to `app_users`; nothing else in the database changes.
+
+## Claude connector: every detail and Streamline (V147)
+
+No new path, tool or permission. Changes inside the tools of `/mcp`:
+
+| Where | Change |
+|---|---|
+| Every tool | An unknown field is refused with the allowed names, and nothing is saved. In `start_plan_batch` only that row is refused |
+| `get_item` | Codes VA-, D-, G-, S-, T-, H- and P-; every readable field with the parent |
+| `get_record` | The same full detail for the plan kinds, now with `helper` and `review` |
+| Add and update tools | The remaining details of the app's forms; `""` clears an optional field |
+| `undo_change` | Also a step's backup path, switch sign, path in use and planned week |
+| `get_insight` | View `streamline_preview` with `id` (G- or S-) |
+| `archive_item`, `restore_item` | Also `record_kind` `verse` and `criticism_entry` |
+
+| Kind | Actions | Views |
+|---|---|---|
+| `streamline_review` | `start`, `update_item`, `answer_many`, `delete_item`, `merge_item`, `restore_item`, `simplify_item`, `set_target`, `repeat_item`, `apply_batch`, `undo_batch`, `complete_stage`, `not_needed`, `abandon`, `cancel` | `next`, `summary`, `batches` |
+| `streamline_ground` (id = the review's) | `save_goal`, `save_belief`, `save_part`, `save_option`, `remove`, `restore`, `order_beliefs`, `test_option`, `complete`, `not_needed` | |
+| `streamline_candidate` | `dismiss`, `undo_dismiss` | |
+| `contact_log` | `remove`, and now `restore` | |
+
+`apply_batch` is all or none here, while `POST /api/streamline-reviews/{id}/apply-batch` keeps the actions before a failed one.
+
+## Claude connector: the Plan checklist (V148)
+
+No new path, tool or permission. Changes inside the tools of `/mcp`:
+
+| Where | Change |
+|---|---|
+| `list_records` of `plan_status`, `get_insight` view `plan_status` | Each dream with its code and `next_row`; dreams that need work first |
+| `get_record` of `plan_status` | `next`, and for each open row `how` and up to 50 `missing` items (`and_more` counts the rest); `draft`, `first_task`, `reached_goals` with `is_milestone` |
+| `update_record` of `plan_status` | `resources_nothing_needed`, `resources_note`, `people_nothing_needed`, `people_note`; `undo_change` takes them back |
+| `update_record` of `milestone` | `title`, `achieved_on`, `note`; an archived milestone must be restored first |
+| `list_records`, `restore_item` for `milestone` | `include_archived`, and restore |
+| `export_file` | `what` = `plan` with `dream`: the plan PDF |
+| `prompts/get` | `finish_plan_checklist` with `dream` |
+
+| Kind | Actions | Views |
+|---|---|---|
+| `plan_status` (id = the dream's) | `nothing_needed`, `clear_nothing_needed`, `hide_warning`, `show_warning` | `warnings` |
+| `self_assessment` | `cover`, `remove_cover`, `set_top_gap`, `set_next_action`, `move_to_inner_blocker` | `helper_matches` |
+| `strengths` | `snapshot`, `set_about_work` | |
+
+`cover` takes `method` `PARTNER`, `DELEGATE`, `RESOURCE`, `LEARN` or `ACCEPT`. `remove_cover` with `archive_linked` and
+`move_to_inner_blocker` archive a record, so they need `plan.archive`. Actions are not undone by `undo_change`.
+The view `warnings` has `HOURS`, `TOP_GAP` and `NO_HELPER` only; money, costs and My situation never leave through the connector.
+
+## Claude connector: Build my plan (V149)
+
+No new path, tool or permission. Changes inside the tools of `/mcp`:
+
+| Kind or tool | Actions | Views |
+|---|---|---|
+| `plan_draft` (id = the dream's code) | `add_goal`, `add_step`, `add_task`, `add_risk`, `add_helper`, `update_item`, `remove_item`, `set_stage`, `keep`, `discard`, `fill_dates`, `add_to_plan`, `undo_last_add` | `check`, `load`, `last_add`, `dates`, `dates_fix`, `dates_spread`, `dates_more_time` |
+| `plan_capacity` | get and update | |
+| `task` | also `split` | |
+| `step` | also `find_help_step` | |
+| `obstacle` | also `find_help_step`, `release_expectation`, `ask_for_help`, `record_answer`, `undo_answer` | |
+| `helper` | also `link_partner` | |
+| `message` | also `undo_sent` | |
+| `inner_blocker` | also `make_habit` | |
+| `saved_report`, `verse` | also `set_sections`, `move_series`, `remove_translation` | |
+| `setback`, `character`, `relationship` | `restore_item` works; `include_archived` is honoured | |
+| `reorder` | also parent `vision_areas` | |
+
+The full `describe_kinds` answer now names a kind's actions only when it has one or two; otherwise it gives their number.
+
+## Claude connector: obstacles from start to finish (V151)
+
+No new path, tool or permission. Changes inside the tools of `/mcp`:
+
+| Where | Change |
+|---|---|
+| `list_records`, kind `obstacle` | `parent` (D-, G-, S- or T- code), `filter` and `include_archived`; each row has `on`, `next_step` and `needs_step` |
+| `filter` values | `open`, `closed`, `needs_step`, `find_help`, `ask`, `waiting`, `follow_up`, `write_answer`, `close` |
+| `get_record`, kind `obstacle` | Also `to_resolve`, `to_accept`, the next step's helper, the action of the obstacle and of each helper, and for a PARTNER obstacle the four conflict answers. Views `story` and `related` |
+| `add_obstacle` | Also `status`, `helpers` (`helper`, `help_status`, `note`; at most 10), `dream` and the four conflict answers; only `title` is required, with a `step` or `task` |
+| `update_obstacle` | Also `step`, `task` or `dream` to move it, and the four conflict answers. `note` says when a task is no longer Blocked, or still is |
+| `undo_change` | Solving an obstacle: its task is Blocked again with the old reason, while it is still In Progress. A first place on a step or task is not undone |
+
+Conflict answers: `no_character_attacks`, `stayed_on_incident`, `no_threats_or_sarcasm`, `defined_win_win`.
+
+| `run_action`, kind `obstacle` | Inputs |
+|---|---|
+| `ask_for_help` | `helper` or `person_name`, `message_body`, `subject`, `mark_sent`, `follow_up_date` |
+| `record_answer` | `helper`, `answer` (`WILL_HELP`, `NOT_NOW`, `CANNOT_HELP`), `note`, `follow_up_date`; answers `undo` |
+| `undo_answer` | `undo` |
+| `find_help_step` | `title`, `target_date`, `goal`, `create_partner` |
+| `add_action` | `helper`, `kind` (`TASK`, `STEP`), `title`, `date` |
+| `release_expectation` | None; cannot be taken back |
+
+The actions of V149 keep their names and inputs; they now answer the obstacle in full and refuse an archived one. `add_action` is new.
+
+## Claude connector: monthly review (V152)
+
+No REST change. In the connector:
+
+- `get_record` with kind `monthly_review` and any date in the month answers the month's review, `dreams_to_decide`,
+  `completed`, `stuck`, `overdue`, `waiting_requests`, `missing`, `vision_check` and `next`. `list_records` gives one
+  row per monthly review; `include_archived` adds the archived ones.
+- `update_review` also takes `set_dream_decisions`, `remove_dream_decisions`, `add_top_items`, `remove_top_items`,
+  `add_lines` and `remove_lines`.
+
+## Claude connector: the weekly review (V153)
+
+No new path, tool or permission. One kind in the tools of `/mcp`:
+
+| Kind | Id | Read | Action |
+|---|---|---|---|
+| `weekly_review` | any date in the week | `list_records`, `get_record` | `save` |
+
+`save` inputs, all optional: `moved` (codes), `extra_moved`, `in_the_way`, `summary`, `lessons_learned`, `next_actions`,
+`top_items` (up to 3 step or task codes), `diligence`, `diligence_note`, `next_week_focus`, `top_verse_id`, `letter_rank`,
+`related`, `finish`. It writes through the same service as `/api/reviews`; `undo_change` takes a save back.
+Archive and restore use `archive_item` and `restore_item` with kind `review` and the `review_id`.
+
+## Claude connector: My situation and money (V150)
+
+| Method | Path | What |
+|---|---|---|
+| DELETE | `/api/v1/connector/grants/{id}/situation` | Stops one connected app reading or changing My situation and money |
+
+New OAuth scope `situation` (not ticked by default; changing also needs `plan.write`; AI consent required). No new tool.
+
+| Kind | Id | Actions | Needs |
+|---|---|---|---|
+| `my_situation` | none | `update_part`, `add_row`, `change_row`, `remove_row`, `add_field`, `change_field`, `remove_field`, `still_right` | `situation` |
+| `step_cost` | step code | `set_cost`, `pay`, `undo_payment` | `situation` |
+| `dream_money` | dream code | `save` | `situation` |
+| `early_warning` | dream code | `hide`, `show` | `situation` |
+
+`early_warning` has `MONEY_SHORT`, `COSTS_MISSING` and `SITUATION_OLD` only; the others stay on `plan_status` (V148).
+
+These actions are not undone by `undo_change`; those on `my_situation`, `step_cost` and `dream_money` answer the value
+before. No situation text or amount is kept in the change history.

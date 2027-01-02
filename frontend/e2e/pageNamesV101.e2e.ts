@@ -3,7 +3,7 @@ import { api, createSeedAccount, deleteSeedAccount, settle, signIn, type Seed } 
 
 /** V101 (BRD 101, WP1): a name for every page, the skip link, and the focus after a change of page. */
 const PAGES: ((seed: Seed) => string)[] = [
-  () => '/', () => '/today', () => '/journal', () => '/assessment', () => '/strengths', () => '/modules', () => '/plan',
+  () => '/', () => '/today', () => '/journal', () => '/assessment', () => '/strengths', () => '/my-situation', () => '/modules', () => '/plan',
   () => '/vision-areas', () => '/dreams', (seed) => `/dreams/${seed.dreamId}`, () => '/vision-map', () => '/vision-map/timeline',
   () => '/vision-map/report', () => '/goals', (seed) => `/goals/${seed.goalId}`, () => '/steps', () => '/steps/undated',
   () => '/tasks', () => '/obstacles', () => '/partners', () => '/helpers', (seed) => `/partners/${seed.partnerId}`,
@@ -28,7 +28,7 @@ const focused = (page: Page) => page.evaluate(() => {
   return { tag: active?.tagName ?? '', text: active?.textContent ?? '', inMain: Boolean(active?.closest('main')) };
 });
 
-test('each of the 32 pages has its own name, and no private one (AC-101-01, AC-101-03)', async ({ page }) => {
+test('each of the 33 pages has its own name, and no private one (AC-101-01, AC-101-03)', async ({ page }) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1280, height: 800 });
   await signIn(page, seed.email);
@@ -39,7 +39,7 @@ test('each of the 32 pages has its own name, and no private one (AC-101-01, AC-1
     names.push(await page.title());
   }
   expect(names.filter((name, index) => names.indexOf(name) !== index)).toEqual([]);
-  expect(names).toHaveLength(32);
+  expect(names).toHaveLength(33);
   for (const name of names) expect(name).toMatch(/Vision Map$/);
   expect(names).toContain('Own a home | Vision Map');
   expect(names).toContain('Save a deposit | Vision Map');
@@ -100,15 +100,20 @@ test('going back returns to the same place on the page (FR-101-07)', async ({ pa
       dreamId: seed.dreamId, title: `Goal number ${index}`, priority: 'LOW', status: 'NOT_STARTED', moonshot: false, scheduleMode: 'BOTTOM_UP',
     });
   }
-  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.setViewportSize({ width: 1280, height: 600 });
   await signIn(page, seed.email);
   await page.goto('/goals');
   await settle(page);
-  await page.mouse.move(700, 500);
+  // Over the title: the table has a place of its own, and over it the wheel moves the table.
+  await page.getByRole('heading', { level: 1, name: 'Goals' }).hover();
   await page.mouse.wheel(0, 500);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
   await page.waitForTimeout(300);
   const place = await page.evaluate(() => window.scrollY);
+  // The table scrolls by itself, and returns to its own place.
+  const table = page.locator('.MuiTableContainer-root');
+  await table.evaluate((element) => { element.scrollTop = 120; });
+  await page.waitForTimeout(100);
   await page.evaluate(() => (document.querySelector('nav a[href="/today"]') as HTMLElement).click());
   await page.waitForURL('**/today');
   await settle(page);
@@ -116,6 +121,7 @@ test('going back returns to the same place on the page (FR-101-07)', async ({ pa
   await page.goBack();
   await settle(page);
   expect(Math.abs((await page.evaluate(() => window.scrollY)) - place)).toBeLessThanOrEqual(2);
+  await expect.poll(() => table.evaluate((element) => element.scrollTop)).toBe(120);
 });
 
 test('the names are Khmer in Khmer, before sign-in too (AC-101-02, FR-101-03)', async ({ page }) => {

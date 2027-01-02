@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate, type NavigateFunction } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useScrollMemory } from './useScrollMemory';
@@ -8,7 +8,7 @@ let go: NavigateFunction;
 function List() {
   useScrollMemory();
   go = useNavigate();
-  return <p>List</p>;
+  return <div data-testid="table" data-keep-list="goals">List</div>;
 }
 
 function Other() {
@@ -88,5 +88,54 @@ describe('useScrollMemory (FR-98-08)', () => {
     act(() => void go('/list'));
     act(() => vi.advanceTimersByTime(500));
     expect(moved).not.toHaveBeenCalled();
+  });
+
+  describe('a table that scrolls by itself', () => {
+    const scrollTable = (top: number) => {
+      const table = screen.getByTestId('table');
+      table.scrollTop = top;
+      fireEvent.scroll(table);
+    };
+    const rows = (height: number) => Object.defineProperty(screen.getByTestId('table'), 'scrollHeight', { value: height, configurable: true });
+    const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+    const leaveTableAndComeBack = () => {
+      scrollTable(225);
+      act(() => void go('/record'));
+      act(() => void go(-1));
+    };
+
+    it('is where it was once its rows are there, and the page is not moved for it', () => {
+      leaveTableAndComeBack();
+      wait(300);
+      expect(screen.getByTestId('table').scrollTop).toBe(0);
+      rows(800);
+      wait(50);
+      expect(screen.getByTestId('table').scrollTop).toBe(225);
+      expect(moved).not.toHaveBeenCalled();
+    });
+
+    it('keeps its place under the new address after a filter', () => {
+      scrollTable(225);
+      act(() => void go('/list?status=ACTIVE'));
+      act(() => void go('/record'));
+      act(() => void go(-1));
+      rows(800);
+      wait(50);
+      expect(screen.getByTestId('table').scrollTop).toBe(225);
+    });
+
+    it('is left alone when the person has begun to scroll, and when the page is opened from a link', () => {
+      leaveTableAndComeBack();
+      fireEvent.wheel(window);
+      rows(800);
+      wait(500);
+      expect(screen.getByTestId('table').scrollTop).toBe(0);
+      scrollTable(225);
+      act(() => void go('/record'));
+      act(() => void go('/list'));
+      rows(800);
+      wait(500);
+      expect(screen.getByTestId('table').scrollTop).toBe(0);
+    });
   });
 });

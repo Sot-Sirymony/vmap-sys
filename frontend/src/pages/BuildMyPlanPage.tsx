@@ -87,6 +87,12 @@ export function BuildMyPlanPage() {
   const setupDone = setup !== null && setup.done >= setup.items.length;
   const setupTitle = setup ? t('Guided setup: {done} of {count} done', { done: setup.done, count: setup.items.length }) : '';
   const setupItems = setup && (
+    <>
+    {/* V134 (FR-134-08): an offer, never counted, so it holds nothing back. */}
+    <Typography variant="body2" sx={{ mt: 1 }}>
+      {t('Optional, before you start:')}{' '}
+      <Link component={RouterLink} to="/my-situation">{t('Write down what you have today')}</Link>
+    </Typography>
     <Stack component="ol" spacing={{ xs: 0, sm: 1 }} sx={{ listStyle: 'none', pl: 1, mt: 1, mb: 0 }}>
       {setup.items.map((item) => (
         <Box component="li" key={item.key} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -100,6 +106,7 @@ export function BuildMyPlanPage() {
         </Box>
       ))}
     </Stack>
+    </>
   );
 
   return (

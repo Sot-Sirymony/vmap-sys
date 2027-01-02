@@ -20,6 +20,7 @@ import com.visionmapping.repository.VisionStepRepository;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.util.Copies;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -71,9 +72,15 @@ public class PlanStatusService {
     /** Also clears a "Nothing needed for now" choice that a real record has replaced (AC-54-09). */
     @Transactional
     public PlanStatusResponse statusFor(Long dreamId) {
+        return statusFor(dreamId, MISSING_LIMIT);
+    }
+
+    /** V148 (FR-148-04): the same, naming up to {@code missingLimit} missing goals and steps per row. */
+    @Transactional
+    public PlanStatusResponse statusFor(Long dreamId, int missingLimit) {
         Dream dream = lookup.dream(dreamId);
         Long userId = lookup.userId();
-        PlanStatusResponse status = evaluate(dream, userId);
+        PlanStatusResponse status = evaluate(dream, userId, missingLimit);
         for (PlanNothingNeeded choice : nothingNeededRepository.findByUser_IdAndDream_Id(userId, dream.getId())) {
             boolean replaced = status.stages().stream()
                     .anyMatch(stage -> stage.key().equals(choice.getRowKey()) && PlanStatusResponse.DONE.equals(stage.state()));
@@ -92,6 +99,25 @@ public class PlanStatusService {
                     Core core = core(dream, userId);
                     return new Summary(dream.getId(), dream.getTitle(), core.done(), CORE_TOTAL, core.ready(), dream.getUpdatedAt());
                 })
+                .toList();
+    }
+
+    /** V148 (FR-148-01): one dream's place in the list. nextRow is its first open core row, null when the core plan is ready. */
+    public record Standing(Long dreamId, @Nullable String code, String title, int coreDone, int coreTotal, boolean planReady,
+                           @Nullable String nextRow, @Nullable Instant updatedAt) {
+    }
+
+    /** V148 (FR-148-01): every active dream, those that still need work first and the one changed last on top (FR-54-02). */
+    public List<Standing> standings() {
+        Long userId = lookup.userId();
+        return dreamRepository.findByUser_IdAndArchivedFalse(userId).stream()
+                .map(dream -> {
+                    Core core = core(dream, userId);
+                    return new Standing(dream.getId(), dream.getCode(), dream.getTitle(), core.done(), CORE_TOTAL, core.ready(),
+                            core.next(), dream.getUpdatedAt());
+                })
+                .sorted(Comparator.comparing(Standing::planReady)
+                        .thenComparing(Standing::updatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
     }
 
@@ -140,9 +166,13 @@ public class PlanStatusService {
     /** The four core rows only: what the switcher and planReady need, without the extras' queries. */
     private Core core(Dream dream, Long userId) {
         Tree tree = tree(dream, userId);
-        boolean statementDone = statementDone(dream);
-        int done = (statementDone ? 1 : 0) + (tree.goalsDone() ? 1 : 0) + (tree.stepsDone() ? 1 : 0) + (tree.datesDone() ? 1 : 0);
-        return new Core(done, done == CORE_TOTAL);
+        Map<String, Boolean> rows = new LinkedHashMap<>();
+        rows.put("STATEMENT", statementDone(dream));
+        rows.put("GOALS", tree.goalsDone());
+        rows.put("STEPS", tree.stepsDone());
+        rows.put("DATES", tree.datesDone());
+        List<String> open = rows.entrySet().stream().filter(row -> !row.getValue()).map(Map.Entry::getKey).toList();
+        return new Core(CORE_TOTAL - open.size(), open.isEmpty() ? null : open.get(0));
     }
 
     private Tree tree(Dream dream, Long userId) {
@@ -165,6 +195,10 @@ public class PlanStatusService {
     }
 
     private PlanStatusResponse evaluate(Dream dream, Long userId) {
+        return evaluate(dream, userId, MISSING_LIMIT);
+    }
+
+    private PlanStatusResponse evaluate(Dream dream, Long userId, int missingLimit) {
         Tree tree = tree(dream, userId);
         List<Goal> goals = tree.goals();
         long goalsWithoutSteps = tree.goalsWithoutSteps().size();
@@ -203,7 +237,7 @@ public class PlanStatusService {
                         stepsDone ? count(tree.steps().size(), "step") + " in place."
                                 : goalsDone ? count(goalsWithoutSteps, "goal") + " still without steps." : "Add goals first.",
                         numbers("steps", tree.steps().size(), "goals", goals.size(), "goalsWithoutSteps", goalsWithoutSteps),
-                        tree.goalsWithoutSteps().stream().limit(MISSING_LIMIT)
+                        tree.goalsWithoutSteps().stream().limit(missingLimit)
                                 .map(goal -> new PlanItem(goal.getId(), goal.getCode(), goal.getTitle(), goal.getId(), goal.getTargetDate())).toList(),
                         null),
                 // V54 (FR-54-06): every saved step has an owner, so this row only ever checks dates.
@@ -211,7 +245,7 @@ public class PlanStatusService {
                         datesDone ? "Every step has a date."
                                 : undatedSteps > 0 ? count(undatedSteps, "step") + " still without a date." : "Add steps first.",
                         numbers("steps", tree.steps().size(), "undatedSteps", undatedSteps),
-                        tree.undatedSteps().stream().limit(MISSING_LIMIT)
+                        tree.undatedSteps().stream().limit(missingLimit)
                                 .map(step -> new PlanItem(step.getId(), step.getCode(), step.getTitle(), step.getGoal().getId(), null)).toList(),
                         null),
                 row(RESOURCES, "Resources needed", PlanStatusResponse.EXTRA, resourcesRecorded,
@@ -255,7 +289,11 @@ public class PlanStatusService {
         return hasText(dream.getWhyImportant()) && hasText(dream.getSuccessDefinition());
     }
 
-    private record Core(int done, boolean ready) {
+    private record Core(int done, @Nullable String next) {
+
+        boolean ready() {
+            return next == null;
+        }
     }
 
     private record Tree(List<Goal> goals, List<VisionStep> steps, List<Goal> goalsWithoutSteps, List<VisionStep> undatedSteps) {

@@ -7,6 +7,8 @@ import * as aiApi from '../api/aiApi';
 import * as aiPlanApi from '../api/aiPlanApi';
 import * as dreamApi from '../api/dreamApi';
 import * as goalApi from '../api/goalApi';
+import * as stepApi from '../api/stepApi';
+import * as taskApi from '../api/taskApi';
 import * as visionAreaApi from '../api/visionAreaApi';
 import { answerEmptyLists } from '../test/apiMocks';
 import { aDream, aGoal, aVisionArea } from '../test/builders';
@@ -20,6 +22,8 @@ vi.mock('../api/aiApi');
 vi.mock('../api/aiPlanApi');
 vi.mock('../api/dreamApi');
 vi.mock('../api/goalApi');
+vi.mock('../api/stepApi');
+vi.mock('../api/taskApi');
 vi.mock('../api/visionAreaApi');
 
 /** A date this many days from today, as the server sends it. */
@@ -62,7 +66,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   mockArchiveApi();
-  answerEmptyLists([aiPlanApi, dreamApi, goalApi, visionAreaApi]);
+  answerEmptyLists([aiPlanApi, dreamApi, goalApi, stepApi, taskApi, visionAreaApi]);
   server = { areas: [career, health, family], dreams, goals };
   vi.mocked(aiApi.getAiStatus).mockResolvedValue({ available: false, reason: 'OFF', consentGiven: false, dailyLimit: 0, messagesLeftToday: 0 });
   vi.mocked(visionAreaApi.listVisionAreas).mockImplementation(async (_token, includeArchived) => server.areas.filter((area) => includeArchived || !area.archived));
@@ -75,6 +79,9 @@ beforeEach(() => {
 });
 
 afterEach(() => vi.unstubAllGlobals());
+
+/** The first tag above the list: how many areas there are. */
+const total = () => screen.getByRole('group', { name: 'Quick filters' }).firstElementChild;
 
 describe('Vision Areas table (V95 WP1, WP2)', () => {
   it('shows dreams with their goals, progress and the next target of each area', async () => {
@@ -94,10 +101,11 @@ describe('Vision Areas table (V95 WP1, WP2)', () => {
       ['', 'Order', 'Code', 'Vision area', 'Priority', 'Rank', 'Status', 'Dreams', 'Progress', 'Next target', 'Action']);
   });
 
-  it('opens the area’s dreams from its name', async () => {
-    renderPage(<VisionAreasPage />);
+  it('opens the area’s window from its name (V142)', async () => {
+    renderPage(<VisionAreasPage />, { route: '/vision-areas' });
     await userEvent.click(await screen.findByRole('link', { name: 'Career' }));
-    expect(currentLocation()).toBe('/dreams?visionAreaId=1');
+    expect(await within(await screen.findByRole('dialog', { name: 'Vision Area' })).findByRole('button', { name: 'Edit Name: Career' })).toBeVisible();
+    expect(currentLocation()).toBe('/vision-areas?open=1&openKind=area');
   });
 
   it('shows the vision statement under the name, in full in a tooltip that opens from the keyboard', async () => {
@@ -137,13 +145,12 @@ describe('Vision Areas table (V95 WP1, WP2)', () => {
     expect(shownNames()).toEqual(['Family', 'Health', 'Career']);
   });
 
-  it('keeps an archived area out of the order: plain name, "—" numbers, last in both directions', async () => {
+  it('keeps an archived area out of the order: "—" numbers, last in both directions', async () => {
     server.areas = [oldArea, career, health, family];
     renderPage(<VisionAreasPage />);
     await loadedNumbers();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Show archived' }));
     await screen.findByText('Old area', { selector: '.area-dot-label' });
-    expect(within(row('Old area')).queryByRole('link')).not.toBeInTheDocument();
     // Order, rank, dreams, progress and next target.
     expect(within(row('Old area')).getAllByText('—')).toHaveLength(5);
     expect(shownNames().at(-1)).toBe('Old area');
@@ -193,7 +200,7 @@ describe('Vision Areas table (V95 WP1, WP2)', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Archive' }));
     await waitFor(() => expect(shownNames()).toEqual(['Health', 'Family']));
-    expect(screen.queryByText('1 with overdue dreams')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^With overdue dreams/ })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Show archived' }));
     await screen.findByText('Career', { selector: '.area-dot-label' });
@@ -242,18 +249,18 @@ describe('Vision Areas chips and filters (V95 WP3)', () => {
   it('counts and filters with the chips, and a second press takes the filter off', async () => {
     renderPage(<VisionAreasPage />, { route: '/vision-areas' });
     await loadedNumbers();
-    expect(screen.getByText('3 vision areas')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '2 active' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '1 completed' })).toBeInTheDocument();
+    expect(total()).toHaveTextContent('Vision areas 3');
+    expect(screen.getByRole('button', { name: 'Active 2' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Completed 1' })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: '1 with overdue dreams' }));
+    await userEvent.click(screen.getByRole('button', { name: 'With overdue dreams 1' }));
     expect(shownNames()).toEqual(['Career']);
     expect(currentLocation()).toBe('/vision-areas?overdue=true');
     expect(screen.getByRole('checkbox', { name: 'With overdue dreams' })).toBeChecked();
-    await userEvent.click(screen.getByRole('button', { name: '1 with overdue dreams' }));
+    await userEvent.click(screen.getByRole('button', { name: 'With overdue dreams 1' }));
     expect(shownNames()).toHaveLength(3);
 
-    await userEvent.click(screen.getByRole('button', { name: '1 without dreams' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Without dreams 1' }));
     expect(shownNames()).toEqual(['Family']);
     await userEvent.click(screen.getByRole('checkbox', { name: 'Without dreams' }));
     expect(shownNames()).toHaveLength(3);
@@ -262,11 +269,11 @@ describe('Vision Areas chips and filters (V95 WP3)', () => {
     expect(shownNames()).toEqual(['Career']);
     await userEvent.click(screen.getByRole('checkbox', { name: 'With overdue dreams' }));
 
-    await userEvent.click(screen.getByRole('button', { name: '1 completed' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Completed 1' }));
     expect(shownNames()).toEqual(['Health']);
-    await userEvent.click(screen.getByRole('button', { name: '2 active' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Active 2' }));
     expect(shownNames()).toEqual(['Career', 'Family']);
-    await userEvent.click(screen.getByRole('button', { name: '2 active' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Active 2' }));
     expect(currentLocation()).toBe('/vision-areas');
   });
 
@@ -274,7 +281,7 @@ describe('Vision Areas chips and filters (V95 WP3)', () => {
     server = { areas: [career, oldArea], dreams: [dreams[1]], goals: [] };
     localStorage.setItem('vms-show-archived-vision areas', 'true');
     renderPage(<VisionAreasPage />);
-    expect(await screen.findByText('1 vision area')).toBeInTheDocument();
+    await waitFor(() => expect(total()).toHaveTextContent('Vision area 1'));
     expect(shownNames()).toEqual(['Career', 'Old area']);
     expect(screen.queryByText(/with overdue dreams$/)).not.toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText(/without dreams/)).not.toBeInTheDocument());
@@ -295,7 +302,7 @@ describe('Vision Areas chips and filters (V95 WP3)', () => {
     let answer: (value: Dream[]) => void = () => undefined;
     vi.mocked(dreamApi.listDreams).mockReturnValue(new Promise((resolve) => { answer = resolve; }));
     renderPage(<VisionAreasPage />, { route: '/vision-areas?overdue=true' });
-    await screen.findByText('3 vision areas');
+    await waitFor(() => expect(total()).toHaveTextContent('Vision areas 3'));
     expect(screen.queryByText('No vision areas match these filters.')).not.toBeInTheDocument();
     await act(async () => answer(dreams));
     expect(shownNames()).toEqual(['Career']);
@@ -310,7 +317,7 @@ describe('Vision Areas chips and filters (V95 WP3)', () => {
 });
 
 describe('Vision Areas on a phone (V95 WP4)', () => {
-  const card = (name: string) => screen.getByRole('button', { name }).closest('article') as HTMLElement;
+  const card = (name: string) => screen.getByRole('link', { name }).closest('article') as HTMLElement;
 
   it('shows short cards with status, progress, dreams, date and only high priorities', async () => {
     stubScreen(360);
@@ -323,8 +330,9 @@ describe('Vision Areas on a phone (V95 WP4)', () => {
     expect(within(card('Health')).queryByText(/medium/i)).not.toBeInTheDocument();
     expect(card('Family')).toHaveTextContent('0 dreams');
     expect(within(card('Family')).queryByRole('progressbar')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Health' }));
-    expect(currentLocation()).toBe('/dreams?visionAreaId=2');
+    // V142 (FR-142-01): a tap on the name opens the window.
+    await userEvent.click(screen.getByRole('link', { name: 'Health' }));
+    expect(await within(await screen.findByRole('dialog', { name: 'Vision Area' })).findByRole('button', { name: 'Edit Name: Health' })).toBeVisible();
   });
 
   it('moves a card down and back with Undo (AC-95-12)', async () => {
@@ -357,7 +365,7 @@ describe('Vision Areas on a phone (V95 WP4)', () => {
 });
 
 describe('Vision Areas board and the Archived status (V95 WP4, WP5)', () => {
-  const boardCard = (name: string) => screen.getByText(name, { selector: 'strong' }).closest('article') as HTMLElement;
+  const boardCard = (name: string) => screen.getByText(name, { selector: 'strong *' }).closest('article') as HTMLElement;
   const headings = () => screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent?.replace(/\d+$/, ''));
 
   beforeEach(() => localStorage.setItem('vms-view-vision-areas', JSON.stringify('board')));
@@ -365,19 +373,20 @@ describe('Vision Areas board and the Archived status (V95 WP4, WP5)', () => {
   it('shows the numbers on each card and marks a card with overdue dreams (FR-95-27)', async () => {
     renderPage(<VisionAreasPage />);
     await loadedNumbers();
-    expect(boardCard('Career')).toHaveTextContent('VA-001 · 3 dreams · Target 5 days overdue');
+    // V145: the code is at the top of the card; dreams and the next target have their own lines.
+    expect(boardCard('Career')).toHaveTextContent(/VA-001.*3 dreams.*Target 5 days overdue/);
     expect(boardCard('Career')).toHaveClass('list-card--overdue');
     expect(within(boardCard('Career')).getByText('46%')).toBeInTheDocument();
-    expect(boardCard('Health')).toHaveTextContent('VA-002 · 1 dream · Target in 12 days');
+    expect(boardCard('Health')).toHaveTextContent(/VA-002.*1 dream.*Target in 12 days/);
     expect(boardCard('Health')).not.toHaveClass('list-card--overdue');
-    expect(boardCard('Family')).toHaveTextContent('VA-003 · 0 dreams');
+    expect(boardCard('Family')).toHaveTextContent(/VA-003.*0 dreams/);
   });
 
   it('shows "—" on a card while its dreams are not known', async () => {
     vi.mocked(dreamApi.listDreams).mockRejectedValue(new Error('down'));
     renderPage(<VisionAreasPage />);
     await screen.findByText('Dream and goal numbers could not be loaded.');
-    expect(boardCard('Career')).toHaveTextContent('VA-001 · Dreams —');
+    expect(boardCard('Career')).toHaveTextContent(/VA-001.*Dreams —/);
   });
 
   it('has an Archived column only with "Show archived", closed to moves (AC-95-10)', async () => {
@@ -388,7 +397,7 @@ describe('Vision Areas board and the Archived status (V95 WP4, WP5)', () => {
     expect(screen.getByText(/^1 area has the status Archived but is not fully archived/)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Show archived' }));
-    await screen.findByText('Old area', { selector: 'strong' });
+    await screen.findByText('Old area', { selector: 'strong *' });
     expect(headings()).toEqual(['Active', 'Paused', 'Completed', 'Archived']);
     expect(screen.queryByText(/not fully archived/)).not.toBeInTheDocument();
     await userEvent.click(within(boardCard('Career')).getByRole('combobox', { name: 'Move to status' }));

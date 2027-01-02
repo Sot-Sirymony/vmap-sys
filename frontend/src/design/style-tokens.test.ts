@@ -14,7 +14,7 @@ import { glassFallback, INTERFACE_STYLES, legacyStyleAliases, neutrals, styleBlo
  */
 
 // BRD 102.3: Premium's rules are in a file of their own, loaded after global.css.
-const css = ['global.css', 'premium.css'].map((file) => readFileSync(resolve(process.cwd(), 'src/styles', file), 'utf8')).join('\n');
+const css = ['global.css', 'premium.css', 'serenity.css'].map((file) => readFileSync(resolve(process.cwd(), 'src/styles', file), 'utf8')).join('\n');
 const MODES: Mode[] = ['light', 'dark'];
 
 /** The declarations of the first block whose selector is exactly `selector`. */
@@ -77,8 +77,8 @@ describe('style tokens (BRD 26)', () => {
   it('carries every style × mode block in global.css exactly as tokens.ts defines it', () => {
     for (const style of INTERFACE_STYLES) {
       for (const mode of MODES) {
-        // BRD 102.3: Premium's dark block holds only what differs; the light one applies under it.
-        const declared = style === 'premium' && mode === 'dark'
+        // BRD 102.3, V146: the dark block of Premium and Serenity holds only what differs; the light one applies under it.
+        const declared = (style === 'premium' || style === 'serenity') && mode === 'dark'
           ? new Map([...blockVars(styleBlockSelector(style, 'light')), ...blockVars(styleBlockSelector(style, mode))])
           : blockVars(styleBlockSelector(style, mode));
         const expected = styleCssVariables(style, mode);
@@ -102,7 +102,7 @@ describe('style tokens (BRD 26)', () => {
   });
 
   it('gives each style the shape the matrix sets (§3.1)', () => {
-    expect(styleTokens.modern.light).toMatchObject({ radiusControl: 8, radiusCard: 12, radiusChip: 999, radiusDialog: 16, radiusMenu: 8, navShape: 'pill', header: 'greeting' });
+    expect(styleTokens.modern.light).toMatchObject({ radiusControl: 8, radiusCard: 12, radiusChip: 999, radiusDialog: 20, radiusMenu: 8, navShape: 'pill', header: 'greeting' });
     expect(styleTokens.classic.light).toMatchObject({ radiusControl: 4, radiusCard: 4, radiusChip: 4, radiusDialog: 4, radiusMenu: 4, navShape: 'rect', header: 'breadcrumbs' });
     expect(styleTokens.glass.light).toMatchObject({ radiusControl: 12, radiusCard: 18, radiusChip: 999, radiusDialog: 24, radiusMenu: 14, navShape: 'pill', header: 'greeting' });
   });
@@ -115,8 +115,8 @@ describe('style tokens (BRD 26)', () => {
     expect(styleTokens.glass.dark.sidebarBg).toContain('85%');
   });
 
-  it('keeps cards solid in every style but Premium (D-26-3; BRD 102.3 D-102.3-2)', () => {
-    for (const style of INTERFACE_STYLES.filter((id) => id !== 'premium')) {
+  it('keeps cards solid in every style but Premium and Serenity (D-26-3; BRD 102.3 D-102.3-2; BRD V146 D-146-12)', () => {
+    for (const style of INTERFACE_STYLES.filter((id) => id !== 'premium' && id !== 'serenity')) {
       for (const mode of MODES) {
         expect(styleTokens[style][mode].cardBg).toBe('var(--surface)');
         expect(styleTokens[style][mode].insetBg).toBe('var(--surface-sunken)');
@@ -204,15 +204,21 @@ describe('glass fallbacks (D-26-6)', () => {
     });
   }
 
-  it('turns Premium solid when chosen, under High contrast and in each system case (BRD 102.3)', () => {
-    const chosen = ':root[data-style="premium"]:is([data-transparency="solid"], [data-contrast="high"]),\n:root[data-theme="dark"][data-style="premium"]:is([data-transparency="solid"], [data-contrast="high"])';
+  it.each(['premium', 'serenity'])('turns %s solid when chosen, under High contrast and in each system case (BRD 102.3, V146)', (style) => {
+    const file = readFileSync(resolve(process.cwd(), `src/styles/${style}.css`), 'utf8');
+    const chosen = `:root[data-style="${style}"]:is([data-transparency="solid"], [data-contrast="high"]),\n:root[data-theme="dark"][data-style="${style}"]:is([data-transparency="solid"], [data-contrast="high"])`;
     const blocks = [blockVars(chosen)];
     for (const prelude of ['@media (prefers-contrast: more), (prefers-reduced-transparency: reduce)', '@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))']) {
-      blocks.push(blockVars(':root[data-style="premium"],\n  :root[data-theme="dark"][data-style="premium"]', css.slice(css.lastIndexOf(prelude))));
+      blocks.push(blockVars(`:root[data-style="${style}"],\n  :root[data-theme="dark"][data-style="${style}"]`, file.slice(file.lastIndexOf(prelude))));
     }
     for (const vars of blocks) {
       for (const [name, value] of Object.entries(premiumSolid)) expect(vars.get(name), name).toBe(value);
     }
+  });
+
+  it('never fixes a background to the window: it is painted again for every step of a scroll', () => {
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(rules).not.toMatch(/background-attachment\s*:|background\s*:[^;]*\bfixed\b/);
   });
 
   it('places the fallbacks after the style blocks, so they win the cascade', () => {

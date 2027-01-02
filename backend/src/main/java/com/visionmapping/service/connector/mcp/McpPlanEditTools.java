@@ -15,6 +15,8 @@ import static com.visionmapping.service.connector.mcp.McpArgs.requiredText;
 import static com.visionmapping.service.connector.mcp.McpArgs.schema;
 import static com.visionmapping.service.connector.mcp.McpTool.write;
 
+import org.jspecify.annotations.Nullable;
+import com.visionmapping.entity.enums.ObstacleType;
 import com.visionmapping.dto.request.DreamRequest;
 import com.visionmapping.dto.request.GrowthRequests;
 import com.visionmapping.dto.request.VisionAreaRequest;
@@ -33,7 +35,6 @@ import com.visionmapping.service.DreamService;
 import com.visionmapping.service.GoalService;
 import com.visionmapping.service.TaskItemService;
 import com.visionmapping.service.VisionAreaService;
-import com.visionmapping.service.VisionStepService;
 import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.ProgressOverride;
 import java.math.BigDecimal;
@@ -72,7 +73,6 @@ public class McpPlanEditTools implements McpToolProvider {
     private final DreamService dreams;
     private final GoalService goals;
     private final TaskItemService tasks;
-    private final VisionStepService steps;
 
     @Override
     public int order() {
@@ -86,6 +86,8 @@ public class McpPlanEditTools implements McpToolProvider {
                         "Adds a vision area: a major life or work area such as Career or Health. Ask the user before calling.",
                         schema(Map.of("name", prop("string", "The area's name."),
                                 "description", prop("string", "Optional details."),
+                                "vision_statement", prop("string", "Optional: this part of life at its best."),
+                                "letter_rank", McpArgs.rankProp(),
                                 "priority", enumProp("Default Medium.", names(Priority.values()))), List.of("name")),
                         this::addVisionArea),
                 write("update_vision_area", "Update a vision area",
@@ -114,12 +116,17 @@ public class McpPlanEditTools implements McpToolProvider {
                                 Map.entry("start_date", prop("string", "Optional YYYY-MM-DD.")),
                                 Map.entry("dream_type", enumProp("Default LONG_TERM.", names(DreamType.values()))),
                                 Map.entry("description", prop("string", "Optional details.")),
+                                Map.entry("letter_rank", McpArgs.rankProp()),
+                                Map.entry("moonshot", prop("boolean", "A bold dream beyond the user's current reach.")),
+                                Map.entry("moonshot_vision", prop("string", "Optional: the moonshot picture.")),
+                                Map.entry("schedule_mode", enumProp("How dates are planned. Default BOTTOM_UP.", names(ScheduleMode.values()))),
+                                Map.entry("image_url", prop("string", "Optional link to a picture of it, http:// or https://.")),
                                 Map.entry("status", enumProp("Default ACTIVE.", List.of("IDEA", "ACTIVE", "PAUSED")))),
                                 List.of("vision_area", "title", "why_important", "success_definition", "priority", "target_date")),
                         this::addDream),
                 write("update_dream", "Update a dream",
                         "Changes any of a dream's fields: title, description, why important, success definition, dream type, priority, "
-                                + "letter rank, start date, target date, status, moonshot, schedule mode, or makes it the current dream. "
+                                + "letter rank, start date, target date, status, moonshot, schedule mode, image link, or makes it the current dream. "
                                 + "Only the fields sent change. Ask the user before calling. For more than 3 items, use preview_plan_changes.",
                         schema(Map.ofEntries(
                                 Map.entry("dream", prop("string", "Dream code such as D-001, or its id.")),
@@ -135,13 +142,14 @@ public class McpPlanEditTools implements McpToolProvider {
                                 Map.entry("status", enumProp("New status. " + USE_ARCHIVE, List.of("IDEA", "ACTIVE", "PAUSED", "COMPLETED"))),
                                 Map.entry("moonshot", prop("boolean", "A bold dream beyond the user's current reach.")),
                                 Map.entry("moonshot_vision", prop("string", "The moonshot picture; \"\" clears it.")),
+                                Map.entry("image_url", prop("string", "Link to a picture of it, http:// or https://; \"\" clears it.")),
                                 Map.entry("schedule_mode", enumProp("How dates are planned.", names(ScheduleMode.values()))),
                                 Map.entry("current", prop("boolean", "true makes it the dream the user works on now."))),
                                 List.of("dream")),
                         this::updateDream),
                 write("update_goal", "Update a goal",
                         "Changes any of a goal's fields: title, description, success criteria, priority, letter rank, start date, "
-                                + "target date, status and schedule mode. Only the fields sent change. COMPLETED is refused while steps or "
+                                + "target date, status, schedule mode, moonshot and life area. Only the fields sent change. COMPLETED is refused while steps or "
                                 + "tasks are open, unless the user agreed in the chat and confirm_override is true. Ask the user before calling.",
                         schema(Map.ofEntries(
                                 Map.entry("goal", prop("string", "Goal code such as G-003, or its id.")),
@@ -154,14 +162,17 @@ public class McpPlanEditTools implements McpToolProvider {
                                 Map.entry("target_date", prop("string", "Target date, " + DATE)),
                                 Map.entry("status", enumProp("New status.", names(WorkStatus.values()))),
                                 Map.entry("schedule_mode", enumProp("How dates are planned.", names(ScheduleMode.values()))),
+                                Map.entry("moonshot", prop("boolean", "A bold goal beyond the user's current reach.")),
+                                Map.entry("moonshot_vision", prop("string", "The moonshot picture; \"\" clears it.")),
+                                Map.entry("vision_area", prop("string", "Life area code (VA-); \"\" clears it.")),
                                 Map.entry("confirm_override", prop("boolean",
                                         "Only with COMPLETED, after the user agreed to complete it with open work."))),
                                 List.of("goal")),
                         this::updateGoal),
                 write("update_step", "Update a step",
                         "Changes any of a step's fields: title, description, owner, order number, complex flag, priority, start date, "
-                                + "target date, status and estimated hours, and its backup path (V74: backup_path, switch_trigger, "
-                                + "active_path MAIN or BACKUP to switch). Only the fields sent change. Ask the user before calling.",
+                                + "target date, status, estimated hours, resources, the step it starts after, kind of gap and planned week, and its "
+                                + "backup path (V74: backup_path, switch_trigger, active_path MAIN or BACKUP to switch). Only the fields sent change. Ask the user before calling.",
                         schema(Map.ofEntries(
                                 Map.entry("step", prop("string", "Step code such as S-007, or its id.")),
                                 Map.entry("title", prop("string", "New title.")),
@@ -173,7 +184,11 @@ public class McpPlanEditTools implements McpToolProvider {
                                 Map.entry("start_date", prop("string", "Start date, " + DATE)),
                                 Map.entry("target_date", prop("string", "Target date, " + DATE)),
                                 Map.entry("status", enumProp("New status.", names(WorkStatus.values()))),
-                                Map.entry("estimated_hours", prop("number", "Hours planned.")),
+                                Map.entry("estimated_hours", prop("number", "Hours planned; null clears them.")),
+                                Map.entry("resources", prop("string", "People, tools and money it needs; \"\" clears them.")),
+                                Map.entry("starts_after", prop("string", "The step of the same goal it starts after; \"\" clears it.")),
+                                Map.entry("gap_kind", McpArgs.clearableEnum("What the user does not have yet; \"\" clears it.", names(ObstacleType.values()))),
+                                Map.entry("planned_week", prop("string", "Any day of the week to do it in, " + DATE)),
                                 Map.entry("backup_path", prop("string", "Another way to finish the step if the main way fails; \"\" clears it.")),
                                 Map.entry("switch_trigger", prop("string", "The sign that it is time to switch to the backup path.")),
                                 Map.entry("active_path", enumProp("The path in use: MAIN or BACKUP.", List.of("MAIN", "BACKUP")))),
@@ -189,7 +204,7 @@ public class McpPlanEditTools implements McpToolProvider {
                 write("reorder", "Reorder children",
                         "Sets the order of the dreams in a vision area, the goals in a dream, the steps in a goal or the tasks in a step. "
                                 + "Give the parent and every child code in the new order. Ask the user before calling.",
-                        schema(Map.of("parent", prop("string", "Parent code, such as D-001."),
+                        schema(Map.of("parent", prop("string", "Parent code, such as D-001, or vision_areas."),
                                 "items", arrayProp("Every child code, in the new order.", McpRecords.MAX_LOOKUP,
                                         Map.of("type", "string"))), List.of("parent", "items")),
                         this::reorder),
@@ -204,8 +219,8 @@ public class McpPlanEditTools implements McpToolProvider {
     // -------------------------------------------------------------------- areas
 
     private Object addVisionArea(JsonNode args) {
-        VisionAreaRequest request = new VisionAreaRequest(requiredText(args, "name"), optionalText(args, "description"), null,
-                McpSupport.priority(args), null, LifecycleStatus.ACTIVE);
+        VisionAreaRequest request = new VisionAreaRequest(requiredText(args, "name"), optionalText(args, "description"),
+                optionalText(args, "vision_statement"), McpSupport.priority(args), letterRank(args, "letter_rank"), LifecycleStatus.ACTIVE);
         VisionAreaResponse area = areas.createVisionArea(support.valid(request));
         support.recordAdded("add_vision_area", McpKind.AREA, area);
         return Map.of("added", support.summary(McpKind.AREA, area));
@@ -240,8 +255,10 @@ public class McpPlanEditTools implements McpToolProvider {
         }
         DreamStatus status = Objects.requireNonNullElse(optionalEnum(args, "status", DreamStatus.class), DreamStatus.ACTIVE);
         DreamRequest request = new DreamRequest(support.records().id(area), title, optionalText(args, "description"), why, success,
-                Objects.requireNonNullElse(optionalEnum(args, "dream_type", DreamType.class), DreamType.LONG_TERM), priority, null,
-                target, notArchived(status), false, null, null, ScheduleMode.BOTTOM_UP,
+                Objects.requireNonNullElse(optionalEnum(args, "dream_type", DreamType.class), DreamType.LONG_TERM), priority,
+                letterRank(args, "letter_rank"), target, notArchived(status), Boolean.TRUE.equals(optionalBoolean(args, "moonshot")),
+                optionalText(args, "moonshot_vision"), optionalText(args, "image_url"),
+                Objects.requireNonNullElse(optionalEnum(args, "schedule_mode", ScheduleMode.class), ScheduleMode.BOTTOM_UP),
                 null, null, null, null, null, null, null, null, optionalDate(args, "start_date"));
         DreamResponse dream = dreams.createDream(support.valid(request));
         support.recordAdded("add_dream", McpKind.DREAM, dream);
@@ -277,6 +294,7 @@ public class McpPlanEditTools implements McpToolProvider {
         McpSupport.put(changes, args, "moonshot", "moonshot", a -> Boolean.TRUE.equals(optionalBoolean(a, "moonshot")));
         McpSupport.put(changes, args, "moonshot_vision", "moonshotVision", a -> optionalText(a, "moonshot_vision"));
         McpSupport.put(changes, args, "schedule_mode", "scheduleMode", a -> optionalEnum(a, "schedule_mode", ScheduleMode.class));
+        McpSupport.put(changes, args, "image_url", "imageUrl", a -> optionalText(a, "image_url"));
         McpSupport.Edit edit = support.edit("update_dream", McpKind.DREAM, dream, changes, null);
         if (Boolean.TRUE.equals(optionalBoolean(args, "current")) && !dream.current()) {
             DreamResponse current = dreams.markCurrent(dream.id());
@@ -302,6 +320,9 @@ public class McpPlanEditTools implements McpToolProvider {
         McpSupport.put(changes, args, "start_date", "startDate", a -> optionalDate(a, "start_date"));
         McpSupport.put(changes, args, "target_date", "targetDate", a -> optionalDate(a, "target_date"));
         McpSupport.put(changes, args, "schedule_mode", "scheduleMode", a -> optionalEnum(a, "schedule_mode", ScheduleMode.class));
+        McpSupport.put(changes, args, "moonshot", "moonshot", a -> Boolean.TRUE.equals(optionalBoolean(a, "moonshot")));
+        McpSupport.put(changes, args, "moonshot_vision", "moonshotVision", a -> optionalText(a, "moonshot_vision"));
+        McpSupport.put(changes, args, "vision_area", "visionAreaId", support::areaId);
         if (status != null && !override) {
             changes.put("status", status);
         }
@@ -336,21 +357,30 @@ public class McpPlanEditTools implements McpToolProvider {
         McpSupport.put(changes, args, "target_date", "targetDate", a -> optionalDate(a, "target_date"));
         McpSupport.put(changes, args, "status", "status", a -> optionalEnum(a, "status", WorkStatus.class));
         McpSupport.put(changes, args, "estimated_hours", "estimatedHours", a -> optionalNumber(a, "estimated_hours"));
-        boolean pathSent = args.has("backup_path") || args.has("switch_trigger") || args.has("active_path");
+        McpSupport.put(changes, args, "resources", "resources", a -> optionalText(a, "resources"));
+        McpSupport.put(changes, args, "gap_kind", "gapKind", a -> optionalEnum(a, "gap_kind", ObstacleType.class));
+        McpSupport.put(changes, args, "starts_after", "startsAfterStepId", a -> {
+            String after = optionalText(a, "starts_after");
+            return after == null ? null : support.resolveStep(after).id();
+        });
+        boolean pathSent = args.has("backup_path") || args.has("switch_trigger") || args.has("active_path") || args.has("planned_week");
         if (changes.isEmpty() && !pathSent) {
             throw new McpToolException("Give at least one field to change.");
         }
         McpSupport.Edit edit = changes.isEmpty() ? new McpSupport.Edit(step, new McpRecordMerge.Diff(Map.of(), Map.of()))
                 : support.edit("update_step", McpKind.STEP, step, changes, null);
         if (pathSent) {
-            // V74 (FR-74-47): the backup path, through the app's own path save; it is not undone by undo_change.
+            // V74 (FR-74-47): the backup path, through the app's own path save. V147 (FR-147-15): with its old values, for undo.
             String active = optionalText(args, "active_path");
-            VisionStepResponse withPath = steps.updateStepPath(step.id(), support.valid(new GrowthRequests.StepPathRequest(
-                    args.has("backup_path") ? Objects.requireNonNullElse(optionalText(args, "backup_path"), "") : null,
-                    args.has("switch_trigger") ? Objects.requireNonNullElse(optionalText(args, "switch_trigger"), "") : null,
-                    active == null ? null : active.toUpperCase(java.util.Locale.ROOT), null)));
-            support.recordChange("update_step", McpKind.STEP.name(), step.id(), withPath.code(), "path", null, null);
-            edit = new McpSupport.Edit(withPath, edit.diff());
+            VisionStepResponse withPath = support.records().updatePath(step.id(), support.valid(new GrowthRequests.StepPathRequest(
+                    pathText(args, "backup_path"), pathText(args, "switch_trigger"),
+                    active == null ? null : active.toUpperCase(java.util.Locale.ROOT),
+                    args.has("planned_week") ? Objects.toString(optionalDate(args, "planned_week"), "") : null)));
+            McpRecordMerge.Diff diff = support.merge().diff(edit.after(), withPath, McpPlanOps.PATH_FIELDS);
+            if (!diff.isEmpty()) {
+                support.recordChange("update_step", McpKind.STEP.name(), step.id(), withPath.code(), McpPlanOps.PATH, diff, null);
+            }
+            edit = new McpSupport.Edit(withPath, merged(edit.diff(), diff));
         }
         Map<String, Object> answer = support.editAnswer(McpKind.STEP, edit);
         VisionStepResponse after = (VisionStepResponse) edit.after();
@@ -358,7 +388,7 @@ public class McpPlanEditTools implements McpToolProvider {
             answer.put("backup_path", after.backupPath());
             answer.put("switch_trigger", after.switchTrigger());
             answer.put("active_path", after.activePath());
-            answer.put("undo", "Backup path changes are not undone by undo_change; change them back with update_step.");
+            answer.put("planned_week", after.plannedWeek());
         }
         boolean hasTasks = tasks.listTasks(ArchiveFilter.ACTIVE_ONLY).stream().anyMatch(task -> after.id().equals(task.stepId()));
         if (after.complex() && !hasTasks) {
@@ -366,6 +396,12 @@ public class McpPlanEditTools implements McpToolProvider {
             answer.put("next", "This step is complex and has no tasks yet. Ask the user which tasks it needs, then add them with add_task.");
         }
         return answer;
+    }
+
+    /** Null keeps what is saved; "" clears it. */
+    @Nullable
+    private static String pathText(JsonNode args, String name) {
+        return args.has(name) ? Objects.requireNonNullElse(optionalText(args, name), "") : null;
     }
 
     // ----------------------------------------------------------- progress, order
@@ -390,7 +426,11 @@ public class McpPlanEditTools implements McpToolProvider {
     }
 
     private Object reorder(JsonNode args) {
-        McpRecords.Found parent = support.records().findByCode(requiredText(args, "parent"));
+        String parentRef = requiredText(args, "parent");
+        if ("vision_areas".equalsIgnoreCase(parentRef)) {
+            return reorderAreas(args);
+        }
+        McpRecords.Found parent = support.records().findByCode(parentRef);
         McpKind childKind = McpPlanOps.childKind(parent.kind());
         if (childKind == null) {
             throw new McpToolException("Give a vision area, dream, goal or step as the parent.");
@@ -419,6 +459,40 @@ public class McpPlanEditTools implements McpToolProvider {
         Function<Object, Map<String, Object>> summary = child -> support.summary(childKind, child);
         return Map.of("parent", support.records().code(parent.record()),
                 "order", ops.children(parent.kind(), parentId).stream().map(summary).toList());
+    }
+
+    /** V149 (FR-149-19): vision areas have no parent, so they are named as a whole. */
+    private Object reorderAreas(JsonNode args) {
+        List<VisionAreaResponse> current = activeAreas();
+        Map<String, Long> byCode = new LinkedHashMap<>();
+        current.forEach(area -> byCode.put(support.records().code(area), support.records().id(area)));
+        List<Long> ordered = new ArrayList<>();
+        for (JsonNode item : args.path("items")) {
+            String code = item.asString("").strip().toUpperCase(java.util.Locale.ROOT);
+            Long id = byCode.get(code);
+            if (id == null) {
+                throw new McpToolException(code + " is not one of the active vision areas.");
+            }
+            if (!ordered.contains(id)) {
+                ordered.add(id);
+            }
+        }
+        if (ordered.size() != current.size()) {
+            throw new McpToolException("List every vision area: " + String.join(", ", byCode.keySet()) + ".");
+        }
+        areas.reorderVisionAreas(ordered);
+        support.recordChange("reorder", McpKind.AREA.name(), 0L, null, "reordered", null, null);
+        support.evictCaches();
+        return Map.of("parent", "vision_areas", "order", activeAreas().stream()
+                .map(area -> support.summary(McpKind.AREA, area)).toList());
+    }
+
+    /** The vision areas in use, in the order the user dragged them into. */
+    private List<VisionAreaResponse> activeAreas() {
+        return areas.listVisionAreas(ArchiveFilter.ACTIVE_ONLY).stream()
+                .sorted(java.util.Comparator.comparing(VisionAreaResponse::sortOrder,
+                        java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
+                .toList();
     }
 
     private Object moveItem(JsonNode args) {

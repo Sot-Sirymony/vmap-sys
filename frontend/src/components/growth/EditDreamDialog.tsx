@@ -15,6 +15,7 @@ import { DraftRestoreBar } from '../common/DraftRestoreBar';
 import { FormError } from '../common/FormError';
 import { Button } from '../common/Button';
 import { Loading } from '../common/Loading';
+import { ClearableDate } from '../common/ClearableDate';
 
 /**
  * V67 (GW-FR-11): the dream's vision fields, saved with the dream's other fields
@@ -83,9 +84,11 @@ export function EditDreamDialog({ token, dreamId, onClose, onSaved }: { token: s
               onChange={(event) => setRequest({ ...request, description: event.target.value })} />
             <TextField multiline minRows={2} label={t('What will success look like?')} value={request.successDefinition ?? ''}
               onChange={(event) => setRequest({ ...request, successDefinition: event.target.value })} />
-            <TextField type="date" label={t('Target date')} value={request.targetDate ?? ''}
-              onChange={(event) => setRequest({ ...request, targetDate: event.target.value })}
-              slotProps={{ inputLabel: { shrink: true } }} />
+            <ClearableDate label={t('Target date')} value={request.targetDate} onClear={() => setRequest({ ...request, targetDate: '' })}>
+              <TextField type="date" label={t('Target date')} value={request.targetDate ?? ''}
+                onChange={(event) => setRequest({ ...request, targetDate: event.target.value })}
+                slotProps={{ inputLabel: { shrink: true } }} />
+            </ClearableDate>
           </Stack>
         )}
       </DialogContent>

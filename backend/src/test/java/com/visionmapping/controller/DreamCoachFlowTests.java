@@ -218,6 +218,55 @@ class DreamCoachFlowTests {
         assertThat(jdbcTemplate.queryForObject("select user_id from ai_usage_logs where id = ?", Long.class, logId)).isNull();
     }
 
+    /** V132 (FR-132-14, FR-132-19): Today and the assistant's records name the same steps and tasks in the same groups. */
+    @Test
+    void theRecordsOfTheDayAgreeWithTheTodayPage() throws Exception {
+        String user = consented(email("day"));
+        when(claudeClient.send(anyString(), anyString(), anyString(), anyList()))
+                .thenReturn(new ClaudeClient.Reply("Noted.", "claude-opus-5-5", 10, 10, false, false));
+        java.time.LocalDate today = java.time.LocalDate.now();
+        long areaId = read(send(post("/api/vision-areas"), user, Map.of("name", "Career", "priority", "HIGH", "status", "ACTIVE"))).get("id").asLong();
+        long dreamId = read(send(post("/api/dreams"), user, Map.of("visionAreaId", areaId, "title", "Open a bakery", "whyImportant", "Family",
+                "successDefinition", "Ten loaves a day", "letterRank", "A", "dreamType", "LONG_TERM", "priority", "MEDIUM",
+                "status", "ACTIVE", "scheduleMode", "BOTTOM_UP"))).get("id").asLong();
+        long goalId = read(send(post("/api/goals"), user, Map.of("dreamId", dreamId, "title", "Find a shop", "priority", "HIGH",
+                "status", "IN_PROGRESS", "scheduleMode", "BOTTOM_UP"))).get("id").asLong();
+        String[] states = {"NOT_STARTED", "IN_PROGRESS", "WAITING", "BLOCKED"};
+        for (int number = 0; number < 12; number++) {
+            long stepId = read(send(post("/api/steps"), user, Map.of("goalId", goalId, "title", "Step " + number, "owner", "Me",
+                    "sequenceNumber", number + 1, "complex", false, "priority", "MEDIUM", "targetDate", today.toString(),
+                    "status", "NOT_STARTED"))).get("id").asLong();
+            jdbcTemplate.update("update vision_steps set status = ?, target_date = ? where id = ?", states[number % 4], today.plusDays(number % 5 - 2), stepId);
+        }
+
+        JsonNode page = read(mockMvc.perform(get("/api/daily-plan?date=" + today + "&zone=" + java.time.ZoneId.systemDefault())
+                .header("Authorization", "Bearer " + user)).andExpect(status().isOk()));
+        send(post("/api/ai/chat"), user, Map.of("message", "What today?", "language", "en", "page", "/today")).andExpect(status().isOk());
+
+        ArgumentCaptor<String> system = ArgumentCaptor.forClass(String.class);
+        verify(claudeClient).send(anyString(), anyString(), system.capture(), anyList());
+        assertThat(system.getValue()).contains("How to write a reply.");
+        Map<String, JsonNode> groups = Map.of("Stuck", page.at("/groups/stuck"), "Waiting on others", page.at("/groups/waiting"),
+                "Late", page.at("/late"), "Due today", page.at("/dueToday"), "In progress", page.at("/groups/inProgress"),
+                "Coming up", page.at("/groups/comingUp"));
+        int named = 0;
+        for (Map.Entry<String, JsonNode> group : groups.entrySet()) {
+            if (group.getValue().isEmpty()) {
+                assertThat(system.getValue()).doesNotContain("\n" + group.getKey() + " (");
+                continue;
+            }
+            StringBuilder expected = new StringBuilder("\n" + group.getKey() + " (" + group.getValue().size() + "):\n");
+            assertThat(system.getValue()).contains(expected);
+            String lines = system.getValue().substring(system.getValue().indexOf(expected.toString()) + expected.length());
+            for (JsonNode item : group.getValue()) {
+                assertThat(lines).startsWith("- " + item.get("code").asString() + " ");
+                lines = lines.substring(lines.indexOf('\n') + 1);
+                named++;
+            }
+        }
+        assertThat(named).isPositive();
+    }
+
     @Test
     void theCoachSeesTheDreamOnScreenButNeverPartnerContactsAndRecordsCannotBreakOut() throws Exception {
         String user = consented(email("context"));

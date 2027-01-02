@@ -1,6 +1,8 @@
 package com.visionmapping.controller;
 
 import com.visionmapping.dto.request.GrowthRequests.VerseRequest;
+import com.visionmapping.dto.request.GrowthRequests.VerseTranslationRequest;
+import com.visionmapping.dto.response.GrowthResponses.ProverbLine;
 import com.visionmapping.dto.response.GrowthResponses.VerseResponse;
 import com.visionmapping.service.VerseService;
 import com.visionmapping.service.support.ArchiveFilter;
@@ -43,6 +45,12 @@ public class VerseController {
         return ResponseEntity.ok(service.list(q, visionAreaId, ArchiveFilter.of(includeArchived)));
     }
 
+    @Operation(summary = "The verses of a chapter of Proverbs, to pick one (V136)")
+    @GetMapping("/proverbs/{chapter}")
+    public ResponseEntity<List<ProverbLine>> chapter(@PathVariable @Positive int chapter) {
+        return ResponseEntity.ok(service.chapter(chapter));
+    }
+
     @Operation(summary = "Save a verse; a second verse of the day goes to the library only")
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<VerseResponse> create(@Valid @RequestBody VerseRequest request) {
@@ -54,6 +62,19 @@ public class VerseController {
     @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<VerseResponse> update(@PathVariable @Positive Long id, @Valid @RequestBody VerseRequest request) {
         return ResponseEntity.ok(service.update(id, request));
+    }
+
+    @Operation(summary = "Keep the Khmer translation of a saved verse (V136)")
+    @PutMapping(value = "/{id}/translation", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<VerseResponse> keepTranslation(@PathVariable @Positive Long id,
+            @Valid @RequestBody VerseTranslationRequest request) {
+        return ResponseEntity.ok(service.keepTranslation(id, request));
+    }
+
+    @Operation(summary = "Remove the Khmer translation of a saved verse (V136)")
+    @DeleteMapping("/{id}/translation")
+    public ResponseEntity<VerseResponse> removeTranslation(@PathVariable @Positive Long id) {
+        return ResponseEntity.ok(service.removeTranslation(id));
     }
 
     @Operation(summary = "Archive a saved verse")

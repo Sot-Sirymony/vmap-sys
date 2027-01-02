@@ -34,6 +34,9 @@ public class McpCatalog {
     static final String NEEDS_CONSENT = "Turn on AI in Settings → AI first: reflections are only shared with an AI when you allow it.";
     static final String NEEDS_CRITICISM = "Claude may not read the criticism log. To allow it, disconnect in Vision Mapping "
             + "(Account → Connected apps), connect again and tick \"Include my criticism log\". Who said it is never shared.";
+    static final String NEEDS_SITUATION = "Claude may not use My situation or money. To allow it, disconnect in Vision Mapping "
+            + "(Account → Connected apps), connect again and tick \"Read and change My situation and money\".";
+    static final String SITUATION_NOT_FOR_ASSISTANT = "The assistant does not receive My situation or money. Open My situation in the app.";
     static final String NEEDS_WRITE = "Claude may only read this plan. To let Claude make changes, connect again and tick "
             + "\"Add and change items in my plan\".";
 
@@ -116,8 +119,27 @@ public class McpCatalog {
             if (lookup.currentUser().getAiConsentAt() == null) {
                 throw McpToolException.notAllowed(NEEDS_CONSENT);
             }
-        } else if (write && !hasScope(ConnectorScopes.PLAN_WRITE)) {
+            return;
+        }
+        // V150 (FR-150-02): a kind of the plan's own that is private too, with its own permission and the AI consent.
+        if (ConnectorScopes.SITUATION.equals(kind.extraScope())) {
+            if (!hasScope(ConnectorScopes.SITUATION)) {
+                throw McpToolException.notAllowed(assistant ? SITUATION_NOT_FOR_ASSISTANT : NEEDS_SITUATION);
+            }
+            if (lookup.currentUser().getAiConsentAt() == null) {
+                throw McpToolException.notAllowed(NEEDS_CONSENT);
+            }
+        }
+        if (write && !hasScope(ConnectorScopes.PLAN_WRITE)) {
             throw McpToolException.notAllowed(assistant ? AssistantNotices.needs(ConnectorScopes.PLAN_WRITE) : NEEDS_WRITE);
+        }
+    }
+
+    /** V148 (BR-148-04): a permission one action needs on top of its tool's own. */
+    static void requireScope(String scope) {
+        if (!scopeAllowed(scope)) {
+            throw McpToolException.notAllowed(AssistantCallContext.current() != null ? AssistantNotices.needs(scope)
+                    : McpServer.NEEDS_ARCHIVE);
         }
     }
 

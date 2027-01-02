@@ -136,7 +136,7 @@ export function ObstacleHelpers({
   async function findMatches() {
     setMatchError('');
     try {
-      setMatches(await getHelperMatches(token, obstacleType, obstacleId));
+      setMatches(await getHelperMatches(token, obstacleType, obstacleId, read().title));
     } catch (loadError) {
       setMatchError(loadError instanceof Error ? tr(loadError.message) : tr('Unable to load your helpers.'));
     }
@@ -201,6 +201,7 @@ export function ObstacleHelpers({
                           {helper.name} – {HELPER_KIND_LABELS[helper.kind]}
                           {helper.sameCategory ? '' : ` · ${helperCategoryFor(helper.category).label}`}
                           {helper.openObstacles > 0 ? ` · ${tr('helping {count} open', { count: helper.openObstacles })}` : ''}
+                          {helper.matchedOn.length > 0 ? ` · ${tr('Matches: {words}', { words: helper.matchedOn.join(', ') })}` : ''}
                         </Typography>
                         <Button variant="secondary" disabled={helpersFull} onClick={() => onAddHelper(helper)}>{tr('Add to this obstacle')}</Button>
                       </Box>

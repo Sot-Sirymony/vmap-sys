@@ -240,9 +240,12 @@
   border-bottom: 1px solid var(--border-soft);
 }
 
-.map-row {
-  scroll-margin-top: 130px;
-  scroll-margin-bottom: 40px;
+/* A row in focus stops below the sticky toolbar. As strong as this, or the rule for every control in AppLayout.css (72px) wins. */
+@media (min-height: 480px) {
+  main .map-row.map-row[tabindex] {
+    scroll-margin-top: 130px;
+    scroll-margin-bottom: 40px;
+  }
 }
 
 .map-goals .map-row:hover {

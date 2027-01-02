@@ -8,6 +8,7 @@ import type { DataTableColumn, RowTools } from '../common/DataTable';
 import { PriorityBadge } from '../common/PriorityBadge';
 import { RecordCode } from '../common/RecordCode';
 import { StatusBadge } from '../common/StatusBadge';
+import { ViewButton } from '../planning/ListCells';
 import { AreaNextTarget, AreaProgress, goalsText, NumberPlaceholder } from './AreaNumberParts';
 import { VisionAreaNameCell } from './VisionAreaNameCell';
 
@@ -28,8 +29,9 @@ function DreamsCell({ area, numbers }: { area: VisionArea; numbers: AreaNumbersS
 }
 
 /** V95 WP1: the columns of the Vision Areas table. Unknown values ("—") have no sort value, so they sort last. */
-export function areaColumns({ numbersOf, renderActions }: {
+export function areaColumns({ numbersOf, onOpen, renderActions }: {
   numbersOf: (area: VisionArea) => AreaNumbersState;
+  onOpen: (area: VisionArea) => void;
   renderActions: (area: VisionArea, tools: RowTools) => ReactNode;
 }): DataTableColumn<VisionArea>[] {
   return [
@@ -51,7 +53,7 @@ export function areaColumns({ numbersOf, renderActions }: {
       label: tr('Vision area'),
       sortValue: (area) => area.name,
       sx: { fontWeight: 500 },
-      render: (area) => <VisionAreaNameCell area={area} />,
+      render: (area) => <VisionAreaNameCell area={area} onOpen={() => onOpen(area)} />,
     },
     {
       key: 'priority',
@@ -89,6 +91,16 @@ export function areaColumns({ numbersOf, renderActions }: {
       sortValue: (area) => knownNumbers(numbersOf(area))?.nextTarget,
       render: (area) => <AreaNextTarget numbers={numbersOf(area)} />,
     },
-    { key: 'actions', label: tr('Action'), className: 'row-actions', render: renderActions },
+    {
+      key: 'actions',
+      label: tr('Action'),
+      className: 'row-actions',
+      render: (area, tools) => (
+        <span className="planning-row-tools">
+          <ViewButton label={tr('View vision area')} onClick={() => onOpen(area)} />
+          {renderActions(area, tools)}
+        </span>
+      ),
+    },
   ];
 }

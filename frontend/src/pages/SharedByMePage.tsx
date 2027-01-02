@@ -8,6 +8,7 @@ import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
 import { listSharedByMe, revokePlanShare } from '../api/planShareApi';
 import { revokeReportShare, unshareReportWithCoach } from '../api/savedReportApi';
+import { shareSituation } from '../api/situationApi';
 import { Button } from '../components/common/Button';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { ErrorMessage } from '../components/common/ErrorMessage';
@@ -20,10 +21,14 @@ import type { SharedItem } from '../types/vision';
 import { openedWords } from '../utils/sharedItems';
 import { PageSection } from './PageSection';
 
-const KIND: Record<SharedItem['kind'], string> = { PLAN: tr('Plan'), REPORT: tr('Report'), COACH: tr('Report for your coach') };
+const KIND: Record<SharedItem['kind'], string> = { PLAN: tr('Plan'), REPORT: tr('Report'), COACH: tr('Report for your coach'),
+  SITUATION: tr('Your situation, strengths and gaps') };
 
 const day = (iso: string) => formatDate(new Date(iso), { year: true });
-const pathOf = (item: SharedItem) => (item.kind === 'PLAN' ? `/dreams/${item.recordId}` : `/vision-map/reports/${item.recordId}`);
+const pathOf = (item: SharedItem) => (item.kind === 'SITUATION' ? '/my-situation' : item.kind === 'PLAN' ? `/dreams/${item.recordId}` : `/vision-map/reports/${item.recordId}`);
+
+/** The name of the page is ours, so it is in the person's language; the other titles are theirs. */
+const titleOf = (item: SharedItem) => (item.kind === 'SITUATION' ? tr('My situation') : item.title);
 
 function stateOf(item: SharedItem) {
   if (!item.open) return item.revokedAt ? tr('Stopped') : tr('Ended');
@@ -31,6 +36,7 @@ function stateOf(item: SharedItem) {
 }
 
 function stop(token: string, item: SharedItem) {
+  if (item.kind === 'SITUATION') return shareSituation(token, false);
   if (item.kind === 'PLAN') return revokePlanShare(token, item.id);
   return item.kind === 'REPORT' ? revokeReportShare(token, item.recordId, item.id) : unshareReportWithCoach(token, item.recordId);
 }
@@ -48,7 +54,7 @@ function SharedRow({ item, onStop }: Readonly<{ item: SharedItem; onStop: () => 
       '&:first-of-type': { borderTop: 0 } }}>
       <Box sx={{ flex: '1 1 240px', minWidth: 0, overflowWrap: 'anywhere' }}>
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-          <Link component={RouterLink} to={pathOf(item)}>{item.title}</Link>
+          <Link component={RouterLink} to={pathOf(item)}>{titleOf(item)}</Link>
           <Chip size="small" label={stateOf(item)} />
         </Box>
         <Typography variant="body2">
@@ -62,7 +68,7 @@ function SharedRow({ item, onStop }: Readonly<{ item: SharedItem; onStop: () => 
         )}
       </Box>
       {item.open && (
-        <Button variant="secondary" onClick={onStop} aria-label={tr('Stop: {title}', { title: item.title })}>{tr('Stop')}</Button>
+        <Button variant="secondary" onClick={onStop} aria-label={tr('Stop: {title}', { title: titleOf(item) })}>{tr('Stop')}</Button>
       )}
     </Box>
   );
@@ -129,8 +135,8 @@ export function SharedByMePage() {
       )}
       {stopping && (
         <ConfirmDialog
-          title={tr('Stop sharing "{title}"?', { title: stopping.title })}
-          message={stopping.kind === 'COACH' ? tr('Your coach can no longer open this report.')
+          title={tr('Stop sharing "{title}"?', { title: titleOf(stopping) })}
+          message={stopping.kind === 'SITUATION' ? tr('Your coach can no longer read your situation, strengths and gaps.') : stopping.kind === 'COACH' ? tr('Your coach can no longer open this report.')
             : tr('People who have it lose access at once. A new link has another address.')}
           confirmLabel={tr('Stop sharing')}
           danger

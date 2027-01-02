@@ -16,7 +16,6 @@ import static com.visionmapping.service.connector.mcp.McpTool.read;
 import static com.visionmapping.service.connector.mcp.McpTool.write;
 
 import com.visionmapping.dto.request.GoalRequest;
-import com.visionmapping.dto.request.ObstacleRequest;
 import com.visionmapping.dto.request.TaskItemRequest;
 import com.visionmapping.dto.request.VisionStepRequest;
 import com.visionmapping.dto.response.DailyPlanResponse;
@@ -31,7 +30,6 @@ import com.visionmapping.entity.enums.ObstacleType;
 import com.visionmapping.entity.enums.EnergyDemand;
 import com.visionmapping.entity.enums.Priority;
 import com.visionmapping.entity.enums.ScheduleMode;
-import com.visionmapping.entity.enums.Severity;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.service.DailyLogService;
 import com.visionmapping.service.DailyPlanService;
@@ -80,9 +78,11 @@ public class McpCoreTools implements McpToolProvider {
     private final VisionStepService steps;
     private final TaskItemService tasks;
     private final ObstacleService obstacles;
+    private final McpObstacleEdits obstacleEdits;
     private final DailyPlanService dailyPlan;
     private final DailyLogService dailyLog;
     private final McpCatalog catalog;
+    private final McpDetails details;
 
     @Override
     public int order() {
@@ -119,8 +119,9 @@ public class McpCoreTools implements McpToolProvider {
                 read("list_late", "Late work",
                         "Tasks and steps whose due or target date has passed and that are not completed.",
                         schema(Map.of(), List.of()), this::listLate),
-                read("get_item", "One dream, goal, step or task",
-                        "Details of one dream (D-), goal (G-), step (S-) or task (T-) by its code, with its parent and next action.",
+                read("get_item", "One item in full",
+                        "Every detail of one vision area (VA-), dream (D-), goal (G-), step (S-), task (T-), helper (H-) or partner (P-) "
+                                + "by its code, with its parent. For an obstacle, message or review use get_record with its kind and id.",
                         schema(Map.of("code", prop("string", "The item's code, such as T-004.")), List.of("code")),
                         this::getItem),
                 read("list_helpers_and_partners", "Helpers for an obstacle",
@@ -131,41 +132,61 @@ public class McpCoreTools implements McpToolProvider {
                 write("add_goal", "Add a goal",
                         "Adds one goal under a dream. Ask the user before calling. The dream is its code, id or part of its title. "
                                 + "To add goals as part of a timeline, use preview_plan_changes instead.",
-                        schema(Map.of("dream", prop("string", "Dream code such as D-001, its id, or part of its title."),
-                                "title", prop("string", "The goal, as a result to reach."),
-                                "description", prop("string", "Optional details."),
-                                "success_criteria", prop("string", "Optional: how the user will know it is reached."),
-                                "priority", enumProp("Default Medium.", names(Priority.values())),
-                                "start_date", prop("string", "Optional " + DATE),
-                                "target_date", prop("string", "Optional " + DATE)), List.of("dream", "title")),
+                        schema(Map.ofEntries(
+                                Map.entry("dream", prop("string", "Dream code such as D-001, its id, or part of its title.")),
+                                Map.entry("title", prop("string", "The goal, as a result to reach.")),
+                                Map.entry("description", prop("string", "Optional details.")),
+                                Map.entry("success_criteria", prop("string", "Optional: how the user will know it is reached.")),
+                                Map.entry("priority", enumProp("Default Medium.", names(Priority.values()))),
+                                Map.entry("letter_rank", McpArgs.rankProp()),
+                                Map.entry("status", enumProp("Default NOT_STARTED.", names(WorkStatus.values()))),
+                                Map.entry("schedule_mode", enumProp("How dates are planned. Default BOTTOM_UP.", names(ScheduleMode.values()))),
+                                Map.entry("moonshot", prop("boolean", "A bold goal beyond the user's current reach.")),
+                                Map.entry("moonshot_vision", prop("string", "Optional: the moonshot picture.")),
+                                Map.entry("vision_area", prop("string", "Optional life area (VA-). Default: the dream's.")),
+                                Map.entry("start_date", prop("string", "Optional " + DATE)),
+                                Map.entry("target_date", prop("string", "Optional " + DATE))), List.of("dream", "title")),
                         this::addGoal),
                 write("add_step", "Add steps",
                         "Adds one or more steps (at most 20) under a goal, after its current steps. Ask the user before calling.",
                         schema(Map.of("goal", prop("string", "Goal code such as G-003, or its id."),
                                 "steps", McpArgs.arrayProp("The steps in order.", MAX_WRITE_ITEMS,
-                                        schema(Map.of("title", prop("string", "The step."),
-                                                "owner", prop("string", "Optional. Defaults to the user."),
-                                                "start_date", prop("string", "Optional " + DATE),
-                                                "target_date", prop("string", "Optional " + DATE)), List.of("title")))),
+                                        schema(Map.ofEntries(Map.entry("title", prop("string", "The step.")),
+                                                Map.entry("description", prop("string", "Optional details.")),
+                                                Map.entry("owner", prop("string", "Optional. Defaults to the user.")),
+                                                Map.entry("priority", enumProp("Default Medium.", names(Priority.values()))),
+                                                Map.entry("complex", prop("boolean", "true when it needs several tasks.")),
+                                                Map.entry("estimated_hours", prop("number", "Optional hours planned.")),
+                                                Map.entry("resources", prop("string", "Optional: people, tools and money it needs.")),
+                                                Map.entry("starts_after", prop("string", "Optional: the step of this goal it starts after.")),
+                                                Map.entry("gap_kind", enumProp("Optional: what the user does not have yet.",
+                                                        names(ObstacleType.values()))),
+                                                Map.entry("start_date", prop("string", "Optional " + DATE)),
+                                                Map.entry("target_date", prop("string", "Optional " + DATE))), List.of("title")))),
                                 List.of("goal", "steps")),
                         this::addSteps),
                 write("add_task", "Add a task",
                         "Adds one task under a step. A task needs a due date. Ask the user before calling.",
-                        schema(Map.of("step", prop("string", "Step code such as S-007, or its id."),
-                                "title", prop("string", "A small action."),
-                                "due_date", prop("string", DATE),
-                                "start_date", prop("string", "Optional " + DATE),
-                                "owner", prop("string", "Optional. Defaults to the user."),
-                                "priority", enumProp("Default Medium.", names(Priority.values())),
-                                "description", prop("string", "Optional details."),
-                                "next_action", prop("string", "Optional: the very next thing to do."),
-                                "energy", enumProp("Optional energy demand, counted in the dashboard's Energy budget.",
-                                        names(EnergyDemand.values()))),
+                        schema(Map.ofEntries(Map.entry("step", prop("string", "Step code such as S-007, or its id.")),
+                                Map.entry("title", prop("string", "A small action.")),
+                                Map.entry("due_date", prop("string", DATE)),
+                                Map.entry("start_date", prop("string", "Optional " + DATE)),
+                                Map.entry("owner", prop("string", "Optional. Defaults to the user.")),
+                                Map.entry("priority", enumProp("Default Medium.", names(Priority.values()))),
+                                Map.entry("letter_rank", McpArgs.rankProp()),
+                                Map.entry("status", enumProp("Default NOT_STARTED.", names(WorkStatus.values()))),
+                                Map.entry("blocker_reason", prop("string", "What is blocking it. Needed for BLOCKED.")),
+                                Map.entry("estimated_hours", prop("number", "Optional hours planned.")),
+                                Map.entry("planned_week", prop("string", "Optional: any day of the week to do it in, " + DATE)),
+                                Map.entry("description", prop("string", "Optional details.")),
+                                Map.entry("next_action", prop("string", "Optional: the very next thing to do.")),
+                                Map.entry("energy", enumProp("Optional energy demand, counted in the dashboard's Energy budget.",
+                                        names(EnergyDemand.values())))),
                                 List.of("step", "title", "due_date")),
                         this::addTask),
                 write("update_task", "Update a task",
-                        "Changes any of a task's fields: title, description, owner, priority, status, progress, start date, due date, "
-                                + "hours, next action and energy. Only the fields sent change. Blocked needs blocker_reason. Ask the user before calling. "
+                        "Changes any of a task's fields: title, description, owner, priority, letter rank, status, progress, start date, "
+                                + "due date, planned week, hours, next action and energy. Only the fields sent change. Blocked needs blocker_reason. Ask the user before calling. "
                                 + "For more than 3 items, use preview_plan_changes.",
                         schema(Map.ofEntries(
                                 Map.entry("task", prop("string", "Task code such as T-004, or its id.")),
@@ -174,6 +195,8 @@ public class McpCoreTools implements McpToolProvider {
                                 Map.entry("owner", prop("string", "Who does it.")),
                                 Map.entry("priority", enumProp("New priority.", names(Priority.values()))),
                                 Map.entry("status", enumProp("New status.", names(WorkStatus.values()))),
+                                Map.entry("letter_rank", McpArgs.rankProp()),
+                                Map.entry("planned_week", prop("string", "Any day of the week to do it in, " + DATE + " \"\" clears it.")),
                                 Map.entry("progress", prop("number", "Progress 0 to 100.")),
                                 Map.entry("start_date", prop("string", "New start date, " + DATE + " \"\" clears it.")),
                                 Map.entry("due_date", prop("string", "New due date, " + DATE)),
@@ -191,15 +214,10 @@ public class McpCoreTools implements McpToolProvider {
                                 "status", enumProp("New status.", names(WorkStatus.values()))), List.of("step", "status")),
                         this::updateStepStatus),
                 write("add_obstacle", "Add an obstacle",
-                        "Records what blocks a step or task (give one of them), with its type. Ask the user before calling.",
-                        schema(Map.of("step", prop("string", "Step code or id the obstacle is on."),
-                                "task", prop("string", "Task code or id the obstacle is on."),
-                                "title", prop("string", "The obstacle in a few words."),
-                                "type", enumProp("What is missing.", names(ObstacleType.values())),
-                                "severity", enumProp("Default Medium.", names(Severity.values())),
-                                "description", prop("string", "Optional details."),
-                                "solution", prop("string", "Optional: a first idea to remove it.")), List.of("title", "type")),
-                        this::addObstacle),
+                        "Records what blocks a step or task (give one of them), with its type and, if wanted, the helpers who can remove it. "
+                                + "Ask the user before calling.",
+                        schema(McpObstacleEdits.addFields(), List.of("title")),
+                        obstacleEdits::add),
                 write("add_to_today", "Add to today's focus",
                         "Puts steps or tasks into today's Focus, which holds at most three. Ask the user before calling.",
                         schema(Map.of("items", McpArgs.arrayProp("Step or task codes, such as T-004 or S-007.", MAX_FOCUS,
@@ -366,7 +384,7 @@ public class McpCoreTools implements McpToolProvider {
                 || catalog.all().stream().anyMatch(each -> each.name().equals(kind));
     }
 
-    private static String nameOf(Map<String, Object> view) {
+    static String nameOf(Map<String, Object> view) {
         for (String field : NAME_FIELDS) {
             Object value = view.get(McpSupport.snake(field));
             String text = value instanceof JsonNode node ? (node.isString() ? node.asString("") : null) : (value == null ? null : value.toString());
@@ -414,50 +432,9 @@ public class McpCoreTools implements McpToolProvider {
         return capped("late", found);
     }
 
+    /** V147 (FR-147-03): every field Claude may read, with the parent. */
     private Object getItem(JsonNode args) {
-        String code = requiredText(args, "code").toUpperCase(Locale.ROOT);
-        if (code.startsWith("G-")) {
-            GoalResponse goal = McpSupport.byCode(goals.listGoals(ArchiveFilter.INCLUDE_ARCHIVED), GoalResponse::code, code, "goal");
-            Map<String, Object> item = support.goalSummary(goal);
-            item.put("description", goal.description());
-            item.put("success_criteria", goal.successCriteria());
-            item.put("letter_rank", goal.letterRank());
-            item.put("schedule_mode", text(goal.scheduleMode()));
-            item.put("dream", support.dreamSummary(dreams.getDream(goal.dreamId())));
-            return item;
-        }
-        if (code.startsWith("S-")) {
-            VisionStepResponse step = McpSupport.byCode(steps.listSteps(ArchiveFilter.INCLUDE_ARCHIVED), VisionStepResponse::code, code, "step");
-            Map<String, Object> item = support.stepSummary(step);
-            item.put("description", step.description());
-            item.put("sequence_number", step.sequenceNumber());
-            item.put("complex", step.complex());
-            item.put("priority", text(step.priority()));
-            item.put("goal", support.goalSummary(goals.getGoal(step.goalId())));
-            return item;
-        }
-        if (code.startsWith("T-")) {
-            TaskItemResponse task = McpSupport.byCode(tasks.listTasks(ArchiveFilter.INCLUDE_ARCHIVED), TaskItemResponse::code, code, "task");
-            Map<String, Object> item = support.taskSummary(task);
-            item.put("description", task.description());
-            item.put("estimated_hours", task.estimatedHours());
-            item.put("actual_hours", task.actualHours());
-            item.put("step", support.stepSummary(steps.getStep(task.stepId())));
-            return item;
-        }
-        if (code.startsWith("D-")) {
-            DreamResponse dream = McpSupport.byCode(dreams.listDreams(ArchiveFilter.INCLUDE_ARCHIVED), DreamResponse::code, code, "dream");
-            Map<String, Object> item = support.dreamSummary(dream);
-            item.put("description", dream.description());
-            item.put("why_important", dream.whyImportant());
-            item.put("success_definition", dream.successDefinition());
-            item.put("dream_type", text(dream.dreamType()));
-            item.put("letter_rank", dream.letterRank());
-            item.put("current", dream.current());
-            item.put("vision_area", support.summary(McpKind.AREA, areas.getVisionArea(dream.visionAreaId())));
-            return item;
-        }
-        throw new McpToolException("Give a code that starts with D-, G-, S- or T-.");
+        return details.byCode(requiredText(args, "code"));
     }
 
     private Object listHelpers(JsonNode args) {
@@ -475,8 +452,11 @@ public class McpCoreTools implements McpToolProvider {
         LocalDate target = optionalDate(args, "target_date");
         PlanDates.requireStartNotAfterTarget(start, target);
         GoalRequest request = new GoalRequest(dream.id(), requiredText(args, "title"), optionalText(args, "description"),
-                optionalText(args, "success_criteria"), McpSupport.priority(args), null, target,
-                WorkStatus.NOT_STARTED, false, null, ScheduleMode.BOTTOM_UP, null, start);
+                optionalText(args, "success_criteria"), McpSupport.priority(args), McpArgs.letterRank(args, "letter_rank"), target,
+                Objects.requireNonNullElse(optionalEnum(args, "status", WorkStatus.class), WorkStatus.NOT_STARTED),
+                Boolean.TRUE.equals(McpArgs.optionalBoolean(args, "moonshot")), optionalText(args, "moonshot_vision"),
+                Objects.requireNonNullElse(optionalEnum(args, "schedule_mode", ScheduleMode.class), ScheduleMode.BOTTOM_UP),
+                support.areaId(args), start);
         GoalResponse goal = goals.createGoal(support.valid(request));
         support.recordAdded("add_goal", McpKind.GOAL, goal);
         return Map.of("added", support.goalSummary(goal));
@@ -498,9 +478,12 @@ public class McpCoreTools implements McpToolProvider {
         List<Map<String, Object>> added = new ArrayList<>();
         for (JsonNode item : list) {
             String owner = Objects.requireNonNullElse(optionalText(item, "owner"), support.defaultOwner());
-            VisionStepRequest request = new VisionStepRequest(goal.id(), requiredText(item, "title"), null, owner, next++,
-                    false, Priority.MEDIUM, optionalDate(item, "target_date"), WorkStatus.NOT_STARTED, null, null, null, null,
-                    optionalDate(item, "start_date"));
+            String after = optionalText(item, "starts_after");
+            VisionStepRequest request = new VisionStepRequest(goal.id(), requiredText(item, "title"), optionalText(item, "description"),
+                    owner, next++, Boolean.TRUE.equals(McpArgs.optionalBoolean(item, "complex")), McpSupport.priority(item),
+                    optionalDate(item, "target_date"), WorkStatus.NOT_STARTED, optionalText(item, "resources"),
+                    optionalNumber(item, "estimated_hours"), after == null ? null : support.resolveStep(after).id(),
+                    text(optionalEnum(item, "gap_kind", ObstacleType.class)), optionalDate(item, "start_date"));
             VisionStepResponse step = steps.createStep(support.valid(request));
             support.recordAdded("add_step", McpKind.STEP, step);
             added.add(support.stepSummary(step));
@@ -515,10 +498,16 @@ public class McpCoreTools implements McpToolProvider {
             throw new McpToolException("A task needs a due date. Ask the user when it is due.");
         }
         String owner = Objects.requireNonNullElse(optionalText(args, "owner"), support.defaultOwner());
+        WorkStatus status = Objects.requireNonNullElse(optionalEnum(args, "status", WorkStatus.class), WorkStatus.NOT_STARTED);
+        String blockerReason = optionalText(args, "blocker_reason");
+        if (status == WorkStatus.BLOCKED && blockerReason == null) {
+            throw new McpToolException(BLOCKED_NEEDS_REASON);
+        }
         TaskItemRequest request = new TaskItemRequest(step.id(), requiredText(args, "title"), optionalText(args, "description"),
-                owner, McpSupport.priority(args), null, optionalDate(args, "start_date"), due, WorkStatus.NOT_STARTED,
-                BigDecimal.ZERO, null, null, null, optionalText(args, "next_action"),
-                optionalEnum(args, "energy", EnergyDemand.class), null);
+                owner, McpSupport.priority(args), McpArgs.letterRank(args, "letter_rank"), optionalDate(args, "start_date"), due, status,
+                status == WorkStatus.COMPLETED ? BigDecimal.valueOf(100) : BigDecimal.ZERO, optionalNumber(args, "estimated_hours"), null,
+                status == WorkStatus.BLOCKED ? blockerReason : null, optionalText(args, "next_action"),
+                optionalEnum(args, "energy", EnergyDemand.class), null, text(optionalDate(args, "planned_week")));
         TaskItemResponse task = tasks.createTask(support.valid(request));
         support.recordAdded("add_task", McpKind.TASK, task);
         return Map.of("added", support.taskSummary(task));
@@ -537,6 +526,8 @@ public class McpCoreTools implements McpToolProvider {
         McpSupport.put(changes, args, "description", "description", a -> optionalText(a, "description"));
         McpSupport.put(changes, args, "owner", "owner", a -> optionalText(a, "owner"));
         McpSupport.put(changes, args, "priority", "priority", a -> optionalEnum(a, "priority", Priority.class));
+        McpSupport.put(changes, args, "letter_rank", "letterRank", a -> McpArgs.letterRank(a, "letter_rank"));
+        McpSupport.put(changes, args, "planned_week", "plannedWeek", a -> text(optionalDate(a, "planned_week")));
         McpSupport.put(changes, args, "progress", "progressPercent", a -> optionalNumber(a, "progress"));
         McpSupport.put(changes, args, "start_date", "startDate", a -> optionalDate(a, "start_date"));
         McpSupport.put(changes, args, "estimated_hours", "estimatedHours", a -> optionalNumber(a, "estimated_hours"));
@@ -575,27 +566,6 @@ public class McpCoreTools implements McpToolProvider {
         McpRecordMerge.Diff diff = support.merge().diff(step, updated, List.of("status"));
         support.recordChange("update_step_status", McpKind.STEP.name(), updated.id(), updated.code(), "updated", diff, null);
         return Map.of("updated", support.stepSummary(updated));
-    }
-
-    private Object addObstacle(JsonNode args) {
-        String stepRef = optionalText(args, "step");
-        String taskRef = optionalText(args, "task");
-        if ((stepRef == null) == (taskRef == null)) {
-            throw new McpToolException("Put the obstacle on one step or one task: give step or task, not both.");
-        }
-        Long stepId = stepRef == null ? null : support.resolveStep(stepRef).id();
-        Long taskId = taskRef == null ? null : support.resolveTask(taskRef).id();
-        ObstacleType type = optionalEnum(args, "type", ObstacleType.class);
-        Severity severity = Objects.requireNonNullElse(optionalEnum(args, "severity", Severity.class), Severity.MEDIUM);
-        ObstacleRequest request = new ObstacleRequest(null, null, stepId, taskId, requiredText(args, "title"),
-                optionalText(args, "description"), type, severity, null, optionalText(args, "solution"), null, null,
-                null, null, null, null, null, null, null, null,
-                null, null, null, null,
-                null, null, null,
-                List.of(), ObstacleStatus.OPEN);
-        ObstacleResponse obstacle = obstacles.createObstacle(support.valid(request));
-        support.recordAdded("add_obstacle", McpKind.OBSTACLE, obstacle);
-        return Map.of("added", support.obstacleSummary(obstacle));
     }
 
     private Object addToToday(JsonNode args) {

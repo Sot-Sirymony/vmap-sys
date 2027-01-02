@@ -43,6 +43,8 @@ async function standInForAi(page: Page, start: { allowed: boolean }) {
   const status = () => ({
     available: ai.allowed, reason: ai.allowed ? 'OK' : 'NO_CONSENT', consentGiven: ai.allowed, dailyLimit: 20, messagesLeftToday: 20,
   });
+  // The shared answer would come before this one.
+  await page.route('**/page-start', (route) => route.fulfill({ json: {} }));
   await page.route('**/ai/status', (route) => route.fulfill({ json: status() }));
   await page.route('**/ai/consent', (route) => {
     ai.allowed = (route.request().postDataJSON() as { consent: boolean }).consent;

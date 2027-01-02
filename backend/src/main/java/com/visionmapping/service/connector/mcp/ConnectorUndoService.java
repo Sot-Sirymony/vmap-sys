@@ -1,6 +1,9 @@
 package com.visionmapping.service.connector.mcp;
 
+import org.jspecify.annotations.Nullable;
+import com.visionmapping.dto.request.GrowthRequests;
 import com.visionmapping.dto.request.ArchiveRequests;
+import com.visionmapping.dto.response.ObstacleResponse;
 import com.visionmapping.entity.ConnectorChange;
 import com.visionmapping.entity.enums.ArchivedKind;
 import com.visionmapping.exception.BusinessRuleException;
@@ -43,7 +46,8 @@ public class ConnectorUndoService {
     static final String RESTORED_RECORDS = "restoredRecords";
     /** V102: the group an archive made, kept in the change's before values. */
     static final String ARCHIVE_GROUP = "archiveGroup";
-    static final Set<String> UNDOABLE = Set.of("updated", "progress", "reordered", "added", "archived", "restored");
+    static final Set<String> UNDOABLE = Set.of("updated", "progress", "reordered", "added", "archived", "restored",
+            McpPlanOps.PATH);
 
     private final ConnectorChangeRepository changes;
     private final McpRecords records;
@@ -56,8 +60,14 @@ public class ConnectorUndoService {
 
     /** Whether a change can still be undone: under 7 days old, not undone, and of a kind that can be. */
     public static boolean canUndo(ConnectorChange change, Instant now) {
-        return change.getUndoneAt() == null && UNDOABLE.contains(change.getAction())
+        return change.getUndoneAt() == null && undoable(change)
                 && change.getChangedAt().isAfter(now.minus(UNDO_WINDOW));
+    }
+
+    /** V147 (FR-147-15): a backup path changed before V147 kept no old values. */
+    private static boolean undoable(ConnectorChange change) {
+        return UNDOABLE.contains(change.getAction())
+                && !(McpPlanOps.PATH.equals(change.getAction()) && change.getBeforeValues() == null);
     }
 
     /** What was undone. */
@@ -77,7 +87,7 @@ public class ConnectorUndoService {
         if (change.getUndoneAt() != null) {
             throw new BusinessRuleException("This change was already undone.");
         }
-        if (!UNDOABLE.contains(change.getAction())) {
+        if (!undoable(change)) {
             throw new BusinessRuleException(change.getAction().equals("focused")
                     ? "Today's focus is changed in the app: open Today and remove the item there."
                     : "This change cannot be undone here. Change it in the app.");
@@ -144,6 +154,7 @@ public class ConnectorUndoService {
         switch (change.getAction()) {
             case "updated" -> revertFields(change, kind, id);
             case "progress" -> revertProgress(change, kind, id);
+            case McpPlanOps.PATH -> revertPath(change, kind, id);
             case "reordered" -> revertOrder(change, kind, id);
             case "added" -> revertAdd(change, kind, id);
             case "archived" -> {
@@ -181,11 +192,30 @@ public class ConnectorUndoService {
         Map<String, JsonNode> before = new LinkedHashMap<>();
         merge.read(change.getBeforeValues()).properties().forEach(entry -> before.put(entry.getKey(), entry.getValue()));
         JsonNode place = before.remove(McpPlanOps.PLACE);
+        JsonNode released = before.remove(McpPlanOps.RELEASED_TASK);
+        refuseIfPlaceWouldBeLost(kind, current, before);
         Object request = support.valid(merge.merge(current, Objects.requireNonNull(records.requestType(kind)), before));
-        records.update(kind, id, request);
+        records.update(kind, id, request, before);
         if (place != null) {
             ops.putBackPlace(kind, id, place.isNull() ? null : place.asInt());
         }
+        if (released != null) {
+            records.blockAgain(released.path("id").asLong(0), released.path("reason").asString(""));
+        }
+    }
+
+    /** V151 (BR-151-04): an obstacle on a step or task cannot go back to having no place, as in the app. */
+    private static void refuseIfPlaceWouldBeLost(McpKind kind, Object current, Map<String, JsonNode> before) {
+        if (kind == McpKind.OBSTACLE && current instanceof ObstacleResponse obstacle && !obstacle.placementExempt()
+                && isNull(before, "relatedStepId") && (obstacle.relatedTaskId() == null || isNull(before, "relatedTaskId"))) {
+            throw new BusinessRuleException("Not undone: an obstacle that is on a step or task cannot go back to having no place. "
+                    + "Move it with update_obstacle instead.");
+        }
+    }
+
+    private static boolean isNull(Map<String, JsonNode> values, String field) {
+        JsonNode value = values.get(field);
+        return value != null && value.isNull();
     }
 
     private void revertProgress(ConnectorChange change, McpKind kind, Long id) {
@@ -197,6 +227,20 @@ public class ConnectorUndoService {
         BigDecimal percent = before.has("progressPercent") && !before.get("progressPercent").isNull()
                 ? before.get("progressPercent").decimalValue() : merge.value(current, "progressPercent").decimalValue();
         ops.setProgress(kind, id, wasCustom ? percent : null);
+    }
+
+    /** V147 (FR-147-15): the step's backup path, switch sign, path in use and planned week as they were. */
+    private void revertPath(ConnectorChange change, McpKind kind, Long id) {
+        requireStill(change, records.get(kind, id), merge.read(change.getAfterValues()));
+        JsonNode before = merge.read(change.getBeforeValues());
+        records.updatePath(id, support.valid(new GrowthRequests.StepPathRequest(was(before, "backupPath"), was(before, "switchTrigger"),
+                was(before, "activePath"), was(before, "plannedWeek"))));
+    }
+
+    /** The old value, "" when it was empty, or null when this change did not touch the field. */
+    @Nullable
+    private static String was(JsonNode before, String field) {
+        return before.has(field) ? before.get(field).asString("") : null;
     }
 
     private void revertOrder(ConnectorChange change, McpKind kind, Long id) {
@@ -272,7 +316,7 @@ public class ConnectorUndoService {
     private void requireStill(ConnectorChange change, Object current, JsonNode after) {
         List<String> changedSince = new ArrayList<>();
         after.properties().forEach(entry -> {
-            if (!McpRecordMerge.same(merge.value(current, entry.getKey()), entry.getValue())) {
+            if (!McpRecordMerge.sameField(entry.getKey(), merge.value(current, entry.getKey()), entry.getValue())) {
                 changedSince.add(McpSupport.snake(entry.getKey()));
             }
         });

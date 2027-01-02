@@ -11,6 +11,7 @@ import { Input } from '../common/Input';
 import { MoreDetails } from '../common/MoreDetails';
 import { SelectField } from '../common/SelectField';
 import { Textarea } from '../common/Textarea';
+import { ClearableDate } from '../common/ClearableDate';
 
 export type StepFormValues = {
   goalId: string;
@@ -74,7 +75,9 @@ export function StepFormFields({ values, change, goals }: Readonly<{
         onChange={(goalId) => change({ goalId })} options={optionsOffered(goals, (goal) => goal.title, values.goalId)} />
       <Field name="targetDate">
         {tr('Target Date')}
-        <Input type="date" value={values.targetDate} onChange={(event) => change({ targetDate: event.target.value })} required />
+        <ClearableDate label={tr('Target Date')} value={values.targetDate} onClear={() => change({ targetDate: '' })}>
+          <Input type="date" aria-label={tr('Target Date')} value={values.targetDate} onChange={(event) => change({ targetDate: event.target.value })} />
+        </ClearableDate>
       </Field>
       <Field name="owner">
         {tr('Owner')}
@@ -110,8 +113,10 @@ export function StepFormFields({ values, change, goals }: Readonly<{
         </Field>
         <Field name="startDate">
           {tr('Start Date')}
-          <Input type="date" value={values.startDate} max={values.targetDate || undefined}
-            onChange={(event) => change({ startDate: event.target.value })} />
+          <ClearableDate label={tr('Start Date')} value={values.startDate} onClear={() => change({ startDate: '' })}>
+            <Input type="date" aria-label={tr('Start Date')} value={values.startDate} max={values.targetDate || undefined}
+              onChange={(event) => change({ startDate: event.target.value })} />
+          </ClearableDate>
         </Field>
         <SelectField name="status" label={tr('Status')} value={values.status} onChange={(status) => change({ status })}
           options={optionsFromLabels(workStatusLabels)} />

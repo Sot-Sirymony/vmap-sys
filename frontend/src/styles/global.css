@@ -1007,7 +1007,7 @@ html[data-style="tracker"] {
   --style-radius-button-lines: var(--radius-button);
   --style-radius-card: 12px;
   --style-radius-chip: 999px;
-  --style-radius-dialog: 16px;
+  --style-radius-dialog: 20px;
   --style-radius-menu: 8px;
   --style-radius-nav: 999px;
   --style-nav-bar: 0px;
@@ -1065,7 +1065,7 @@ html[data-style="tracker"] {
   --style-radius-button-lines: var(--radius-button);
   --style-radius-card: 12px;
   --style-radius-chip: 999px;
-  --style-radius-dialog: 16px;
+  --style-radius-dialog: 20px;
   --style-radius-menu: 8px;
   --style-radius-nav: 999px;
   --style-nav-bar: 0px;
@@ -2873,14 +2873,6 @@ button:focus-visible,
 .empty-state {
   padding: 18px;
   color: var(--text-soft);
-}
-
-/* FR-27.1 summary strip: vital-sign chips above the table. */
-.summary-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
 }
 
 /* FR-27.1 relative dates: "overdue" is the text channel, color is backup. */
@@ -6486,13 +6478,6 @@ td :is(.link-button, .record-open, .blocker-rollup, .MuiLink-button) {
   display: contents;
 }
 
-.support-record__body {
-  display: grid;
-  gap: 16px;
-  padding: 16px;
-  overflow-y: auto;
-}
-
 .support-record__facts {
   display: grid;
   grid-template-columns: max-content 1fr;
@@ -7151,11 +7136,17 @@ body:has(.dream-coach-fab) .assistant-slot {
   overflow: hidden;
 }
 
+a.phone-card-title {
+  text-decoration: none;
+}
+
+a.phone-card-title,
 button.phone-card-title {
   min-height: 44px;
   cursor: pointer;
 }
 
+a.phone-card-title:focus-visible,
 button.phone-card-title:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
@@ -7245,7 +7236,7 @@ button.phone-card-title:focus-visible {
     gap: 12px;
   }
 
-  /* The count chips scroll inside the heading (below), so neither may grow with them. */
+  /* Neither may grow with what is in it. */
   .page-section--phone-compact > .page-heading,
   .page-section--phone-compact .page-heading-summary {
     min-width: 0;
@@ -7327,19 +7318,6 @@ button.phone-card-title:focus-visible {
     padding: 0;
   }
 
-  /* The count chips: one line that scrolls inside itself, never the page. */
-  .page-section--phone-compact .summary-strip {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin-right: -16px;
-    padding-right: 16px;
-  }
-
-  .page-section--phone-compact .summary-strip::-webkit-scrollbar {
-    display: none;
-  }
-
   .page-section--phone-compact .page-heading-actions a {
     display: inline-flex;
     align-items: center;
@@ -7374,12 +7352,6 @@ button.phone-card-title:focus-visible {
     width: 44px;
     height: 44px;
     border: 1px solid var(--primary);
-  }
-
-  .page-section--phone-compact .summary-strip .MuiChip-root {
-    flex: 0 0 auto;
-    height: 44px;
-    border-radius: var(--radius-pill);
   }
 
   .page-section--phone-compact .MuiToggleButton-root,
@@ -7510,22 +7482,6 @@ button.phone-card-title:focus-visible {
 }
 
 @media (pointer: coarse), (max-width: 599.95px) {
-  .today-summary p {
-    column-gap: 2px !important;
-    align-items: center;
-  }
-
-  .today-summary p > button {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 6px;
-  }
-
-  .today-summary p > button:first-child {
-    padding-left: 0;
-  }
-
   .today-dream-head a {
     display: flex;
     align-items: center;
@@ -8869,59 +8825,44 @@ tr:has([data-out-of-view]) td,
 }
 
 .today-hero__counts {
-  display: flex;
-  flex-wrap: wrap;
-  row-gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.today-hero__counts li {
-  padding: 0 20px;
-  border-inline-start: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.today-hero__counts li:first-child {
-  padding-inline-start: 0;
-  border: 0;
-}
-
 .today-hero__count {
   display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  column-gap: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: 48px;
+  padding: 6px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: var(--style-radius-control);
+  background: rgba(255, 255, 255, 0.06);
   color: var(--hero-soft);
   font: inherit;
   font-size: var(--font-meta);
+  line-height: 1.3;
   cursor: pointer;
 }
 
-.today-hero__count:disabled {
-  cursor: default;
+.today-hero__count[aria-pressed="true"] {
+  border-color: var(--hero-fg);
+  box-shadow: inset 0 0 0 1px var(--hero-fg);
 }
 
 .today-hero__count strong {
   color: var(--hero-fg);
   font-size: var(--font-title-panel);
 }
-
-.today-hero__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  align-self: center;
-}
-
-.today-hero__dot--toDo { background: #80AAFF; }
-.today-hero__dot--late { background: #ED6573; }
-.today-hero__dot--done { background: #52EBC9; }
-.today-hero__dot--stuck { background: #FF9F6B; }
-.today-hero__dot--waiting { background: #EFA535; }
 
 .today-hero__buttons {
   display: flex;
@@ -8971,32 +8912,290 @@ tr:has([data-out-of-view]) td,
   color: var(--hero-fg);
 }
 
-/* Reminders and Daily Log: side by side when there is room for both, one
- * taking the full width when it is alone (FR-102.2-16, FR-102.2-17). */
-.today-pair-frame {
+/* BRD 131 — Today as a dashboard. The head: the banner in Modern and Orbit, the same parts plain elsewhere. */
+.today-hero__icon {
+  display: inline-flex;
+  align-self: center;
+}
+
+/* The indicators' icons on the navy; the plain head mutes them. */
+.today-hero {
+  --hero-to-do: #9DBBFF;
+  --hero-late: #FF9AA8;
+  --hero-done: #6BEBCB;
+  --hero-stuck: #FFB48A;
+  --hero-waiting: #FFD97A;
+}
+
+.today-hero__icon--toDo { color: var(--hero-to-do); }
+.today-hero__icon--late { color: var(--hero-late); }
+.today-hero__icon--done { color: var(--hero-done); }
+.today-hero__icon--stuck { color: var(--hero-stuck); }
+.today-hero__icon--waiting { color: var(--hero-waiting); }
+
+.today-hero--plain {
+  --hero-fg: var(--foreground);
+  --hero-soft: var(--foreground);
+  --hero-muted: var(--muted-foreground);
+  padding: 0;
+  overflow: visible;
+  background: none;
+}
+
+.today-hero--plain::before {
+  content: none;
+}
+
+.today-hero--plain .today-hero__icon {
+  color: var(--muted-foreground);
+}
+
+.today-hero--plain .today-hero__count {
+  background: var(--card);
+  border-color: var(--border);
+}
+
+.today-hero.today-hero--plain .MuiButton-root,
+.today-hero.today-hero--plain .MuiIconButton-root {
+  color: var(--foreground);
+  background: var(--card);
+  border-color: var(--border);
+}
+
+.today-hero--plain :focus-visible {
+  outline-color: var(--ring);
+}
+
+/* The Modern style's navy, under the sample's look or not. */
+:root[data-style="modern"] .today-hero:not(.today-hero--plain) {
+  background-color: var(--today-navy, #121E3A);
+}
+
+:root[data-style="modern"] .today-hero:not(.today-hero--plain)::before {
+  background: linear-gradient(90deg, var(--today-navy, #121E3A) 20%, color-mix(in srgb, var(--today-navy, #121E3A) 80%, transparent) 55%, color-mix(in srgb, var(--today-navy, #121E3A) 30%, transparent));
+}
+
+:root[data-contrast="high"][data-style] .today-hero:not(.today-hero--plain) {
+  background: #000000;
+}
+
+:root[data-contrast="high"][data-style] .today-hero:not(.today-hero--plain)::before {
+  content: none;
+}
+
+/* The page behind Today's cards, when its own look is on (D-131-3). */
+:root[data-today-look] body {
+  background-color: var(--today-canvas);
+}
+
+.today-look--inter.today-look--inter,
+.today-look--inter.today-look--inter :not(code):not(:lang(km)) {
+  font-family: "Inter Variable", "Noto Sans Khmer Variable", system-ui, sans-serif;
+}
+
+/* FR-131-01, -02: two columns when the page's content is at least 900 px wide. */
+.today-grid-frame {
   container-type: inline-size;
 }
 
-/* Nothing to say: no row, and no gap left behind. */
-.today-pair-frame:has(> .today-pair:empty) {
-  display: none;
-}
-
-.today-pair {
+.today-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
-.today-pair:empty {
+.today-work,
+.today-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.today-side:empty {
   display: none;
 }
 
-@container (min-width: 860px) {
-  .today-pair {
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-template-columns: none;
+@container (min-width: 900px) {
+  .today-grid {
+    grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+    align-items: start;
+    gap: 18px;
+  }
+
+  /* FR-131-04: without practice blocks the workspace takes the whole width. */
+  .today-grid:has(> .today-side:empty) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Daily Log's four segments. */
+.today-segments {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.today-segments span {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.today-segments span[data-done] {
+  background: var(--primary);
+}
+
+/* Seven days in the narrow column, each still 44 px on a touch screen. */
+@container (max-width: 420px) {
+  [data-testid='week-strip'] > .MuiCardContent-root {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  [data-testid='week-strip'] ul {
+    gap: 0 !important;
+  }
+}
+
+/* A habit in the narrow column: name and menu on one line, the seven days and streak under them. */
+@container (max-width: 480px) {
+  .habit-row > .habit-row__more {
+    order: 1;
+  }
+
+  .habit-row > :not(.habit-row__more, .habit-row__name, .MuiCheckbox-root) {
+    order: 2;
+  }
+
+  .habit-row > .habit-row__name {
+    min-width: 0 !important;
+  }
+
+  .habit-row::after {
+    content: '';
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .habit-row > .week-dots {
+    margin-inline-start: 52px;
+  }
+}
+
+/* FR-131-11: Next dream step stands out as the recommendation. */
+.today-next.MuiCard-root {
+  background: var(--accent);
+}
+
+.today-next__content {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.today-next__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--style-radius-control);
+  background: var(--card);
+  color: var(--primary);
+}
+
+.today-next__text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* FR-131-13 to -16: groups and compact rows. */
+.today-group {
+  margin-top: 12px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+.today-group__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.today-group__toggle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.today-group__icon {
+  display: inline-flex;
+  color: var(--muted-foreground);
+}
+
+.today-group__count {
+  min-width: 24px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--border);
+  font-size: var(--font-caption);
+  text-align: center;
+}
+
+.today-group__chevron {
+  margin-inline-start: auto;
+  flex: 0 0 auto;
+  color: var(--muted-foreground);
+}
+
+.today-group li[data-testid^='today-row'] + li {
+  border-top: 1px solid var(--border);
+}
+
+.today-plan-invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: var(--style-radius-control);
+  background: var(--accent);
+}
+
+/* In a wide workspace, priority, lateness and status stand in their own column at the right. */
+@container (min-width: 600px) {
+  .today-row__main:has(> .today-row__tags) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    align-content: start;
+  }
+
+  .today-row__main:has(> .today-row__tags) > * {
+    grid-column: 1;
+    justify-self: start;
+  }
+
+  .today-row__main > .today-row__tags {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    justify-content: flex-end;
+    justify-self: end;
+    align-self: start;
+    max-width: 280px;
+    margin-top: 0 !important;
   }
 }
 
@@ -9017,8 +9216,17 @@ tr:has([data-out-of-view]) td,
     padding: 16px;
   }
 
-  .today-hero__counts li {
-    padding: 0 10px;
+  .today-hero__counts {
+    gap: 4px;
+  }
+
+  .today-hero__count {
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+
+  .today-hero__icon {
+    display: none;
   }
 }
 
@@ -9026,6 +9234,17 @@ tr:has([data-out-of-view]) td,
 .form-window-link {
   margin: 0 0 8px;
   text-align: right;
+}
+
+.form-window-link a {
+  color: var(--primary);
+  font-size: var(--font-body-sm);
+}
+
+/* V141: the window of a dream has no inner margin of its own. */
+.record-form-window .form-window-link {
+  margin: 0;
+  padding: 12px 20px;
 }
 
 /* V107 (FR-107-22): the end of a check stays in view while its statements are answered. */
@@ -9147,5 +9366,26 @@ tr:has([data-out-of-view]) td,
   .MuiDrawer-paper .record-breadcrumbs ol {
     flex-wrap: nowrap;
     white-space: nowrap;
+  }
+}
+
+/* V129: an optional date and its Clear button. The button stands beside the
+   field, so it never covers the browser's calendar control. */
+.date-clear {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.date-clear > :not(.date-clear__button) {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (pointer: coarse), (max-width: 599.95px) {
+  .date-clear .date-clear__button {
+    min-width: 44px;
+    min-height: 44px;
   }
 }

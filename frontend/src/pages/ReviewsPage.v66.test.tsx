@@ -30,7 +30,7 @@ function aWeek(overrides: Partial<WeeklySummary> = {}): WeeklySummary {
     weekStart: '2026-12-07', weekEnd: '2026-12-13', sundayOpen: true, daysComplete: 5, versesSaved: 2, taskDiligencePercent: 80,
     stepsPlanned: 1, stepsDone: 1, stepsDonePercent: 100, minutesOnDream: 60, sessionsDone: 0, partnerUpdates: 0, requests: 0,
     attempts: 0, criticismEntries: 0, characterEntries: 0, openConflicts: 0, openSetbacks: 0,
-    engines: { productivity: true, partnering: false, persuasion: false, persistence: false, time: true, used: 2 },
+    engines: { productivity: true, partnering: false, persuasion: false, persistence: false, time: true, used: 2, total: 5 },
     passionEnergy: null, stepsWithoutBackup: [], gapsWithoutSource: [],
     verses: [{ id: 31, reference: 'Proverbs 16:3', ownWords: 'Give my work to God', ofTheDay: true, verseDate: '2026-12-08' }],
     ...overrides,

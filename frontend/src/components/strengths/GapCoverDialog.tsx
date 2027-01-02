@@ -17,7 +17,7 @@ import { Modal } from '../common/Modal';
 import { Textarea } from '../common/Textarea';
 import { useI18n } from '../../i18n/I18nContext';
 import { tr } from '../../i18n/translate';
-import type { GapCoverMethod, GapCoverRequest, Goal, PartnerSupportType, SelfAssessmentItem } from '../../types/vision';
+import type { GapCoverMethod, GapCoverRequest, GapHelperMatch, Goal, PartnerSupportType, SelfAssessmentItem } from '../../types/vision';
 import { gapCoverMethodLabels, partnerSupportTypeLabels } from '../../utils/enumLabels';
 import { addDays } from '../../utils/growthContent';
 import { localDateIso } from '../../utils/localDate';
@@ -39,6 +39,8 @@ const METHODS: GapCoverMethod[] = ['PARTNER', 'DELEGATE', 'RESOURCE', 'LEARN', '
 type GapCoverDialogProps = {
   item: SelfAssessmentItem;
   goals: Goal[];
+  /** V134 (FR-134-23): the person's own partners and helpers that fit this gap, best first. */
+  matches?: GapHelperMatch[];
   learnInUse: number;
   learnLimit: number;
   saving: boolean;
@@ -52,7 +54,7 @@ type GapCoverDialogProps = {
  * myself" is offered only while fewer than the limit are being learned
  * (BR-62), so the user covers most gaps another way instead of fixing them all.
  */
-export function GapCoverDialog({ item, goals, learnInUse, learnLimit, saving, error, onSubmit, onClose }: GapCoverDialogProps) {
+export function GapCoverDialog({ item, goals, matches = [], learnInUse, learnLimit, saving, error, onSubmit, onClose }: GapCoverDialogProps) {
   const { t } = useI18n();
   const learnFull = learnInUse >= learnLimit;
   const [method, setMethod] = useState<GapCoverMethod>('PARTNER');
@@ -63,8 +65,10 @@ export function GapCoverDialog({ item, goals, learnInUse, learnLimit, saving, er
   const [goalId, setGoalId] = useState<number | ''>(goals.length > 0 ? goals[0].id : '');
   const [targetDate, setTargetDate] = useState(() => addDays(localDateIso(), LEARN_DAYS));
   const [moreOpen, setMoreOpen] = useState(false);
+  const [own, setOwn] = useState<GapHelperMatch | null>(null);
 
   const ready = (() => {
+    if (own) return true;
     switch (method) {
       case 'PARTNER':
         return Boolean(partnerName.trim());
@@ -78,6 +82,11 @@ export function GapCoverDialog({ item, goals, learnInUse, learnLimit, saving, er
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!ready) {
+      return;
+    }
+    if (own) {
+      const person = own.kind === 'PERSON' || own.kind === 'ORGANIZATION';
+      onSubmit({ method: person ? 'PARTNER' : 'RESOURCE', partnerId: own.partnerId ?? undefined, helperId: own.helperId ?? undefined });
       return;
     }
     const trimmedNote = note.trim() || undefined;
@@ -108,7 +117,24 @@ export function GapCoverDialog({ item, goals, learnInUse, learnLimit, saving, er
         <Typography variant="body2" color="text.secondary">
           {t('Choose one way. You do not have to fix every gap yourself.')}
         </Typography>
-        <RadioGroup value={method} onChange={(event) => setMethod(event.target.value as GapCoverMethod)} aria-label={t('Way to cover it')}>
+        {matches.length > 0 && (
+          <RadioGroup value={own ? String(matches.indexOf(own)) : ''} onChange={(event) => setOwn(matches[Number(event.target.value)] ?? null)}
+            aria-label={t('From your own partners and helpers')}>
+            <Typography variant="subtitle2">{t('From your own partners and helpers')}</Typography>
+            {matches.map((match, index) => (
+              <FormControlLabel key={`${match.partnerId}-${match.helperId}`} value={String(index)} control={<Radio size="small" />} label={(
+                <Box>
+                  <Typography variant="body2">{match.name}</Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {match.matchedOn.length > 0 ? t('Fits because of: {words}', { words: match.matchedOn.join(', ') }) : t('Named in this gap')}
+                  </Typography>
+                </Box>
+              )} />
+            ))}
+            <Typography variant="subtitle2" sx={{ mt: 1 }}>{t('Or another way')}</Typography>
+          </RadioGroup>
+        )}
+        <RadioGroup value={own ? '' : method} onChange={(event) => { setOwn(null); setMethod(event.target.value as GapCoverMethod); }} aria-label={t('Way to cover it')}>
           {METHODS.map((value) => (
             <FormControlLabel
               key={value}
@@ -129,8 +155,11 @@ export function GapCoverDialog({ item, goals, learnInUse, learnLimit, saving, er
           ))}
         </RadioGroup>
 
-        {method === 'PARTNER' && (
+        {!own && method === 'PARTNER' && (
           <>
+            <Typography variant="caption" color="text.secondary">
+              {t('For knowledge: a mentor or an expert. For a skill: a trainer or a technical partner. For time: a colleague. For money: a sponsor.')}
+            </Typography>
             <label>
               {t('Who can help?')}
               <Input value={partnerName} onChange={(event) => setPartnerName(event.target.value)} maxLength={180} required />
@@ -155,7 +184,7 @@ export function GapCoverDialog({ item, goals, learnInUse, learnLimit, saving, er
           </>
         )}
 
-        {method === 'LEARN' && !learnFull && (
+        {!own && method === 'LEARN' && !learnFull && (
           goals.length === 0 ? (
             <Alert severity="info">{t('This dream has no goals yet. Add a goal on the Vision Map first, or cover this gap another way.')}</Alert>
           ) : (
@@ -182,10 +211,10 @@ export function GapCoverDialog({ item, goals, learnInUse, learnLimit, saving, er
           )
         )}
 
-        <label>
+        {!own && <label>
           {t(noteLabel[method])}
           <Textarea value={note} onChange={(event) => setNote(event.target.value)} required={method === 'DELEGATE' || method === 'RESOURCE' || method === 'ACCEPT'} />
-        </label>
+        </label>}
 
         <FormError failure={error} />
         <Box className="dialog-actions" sx={{ display: 'flex', gap: 1 }}>

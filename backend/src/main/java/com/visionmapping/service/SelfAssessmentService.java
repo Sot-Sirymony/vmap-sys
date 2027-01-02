@@ -3,16 +3,22 @@ package com.visionmapping.service;
 import static com.visionmapping.service.support.ServiceSupport.isBlank;
 import static com.visionmapping.service.support.ServiceSupport.requireArchived;
 
+import com.visionmapping.dto.request.GapActionRequest;
 import com.visionmapping.dto.request.GapCoverRequest;
 import com.visionmapping.dto.request.InnerBlockerRequest;
 import com.visionmapping.dto.request.PartnerRequest;
 import com.visionmapping.dto.request.SelfAssessmentItemRequest;
 import com.visionmapping.dto.response.GapCoverRemovalResponse;
+import com.visionmapping.dto.response.GapHelperMatchResponse;
 import com.visionmapping.dto.response.InnerBlockerResponse;
 import com.visionmapping.dto.response.SelfAssessmentItemResponse;
 import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.Goal;
+import com.visionmapping.entity.Helper;
+import com.visionmapping.entity.Partner;
 import com.visionmapping.entity.SelfAssessmentItem;
+import com.visionmapping.entity.TaskItem;
+import com.visionmapping.entity.VisionStep;
 import com.visionmapping.entity.enums.GapCoverMethod;
 import com.visionmapping.entity.enums.PartnerStatus;
 import com.visionmapping.entity.enums.PartnerSupportType;
@@ -22,6 +28,7 @@ import com.visionmapping.entity.enums.StrengthKind;
 import com.visionmapping.exception.BusinessRuleException;
 import com.visionmapping.exception.ResourceNotFoundException;
 import com.visionmapping.mapper.VisionMappingMapper;
+import com.visionmapping.repository.HelperRepository;
 import com.visionmapping.repository.SelfAssessmentItemRepository;
 import com.visionmapping.service.support.ArchiveFilter;
 import com.visionmapping.service.support.EntityLookup;
@@ -42,7 +49,8 @@ import tools.jackson.databind.ObjectMapper;
  * evidence (BR-61). Only a high-relevance weakness is given a way to cover it,
  * and exactly one (FR-82); "Learn" is limited to {@value #LEARN_LIMIT} at a
  * time (BR-62), which is the rule that stops the user trying to fix every gap.
- * Private to the account like the journals (BR-64): no coach endpoint reads it.
+ * Private to the account like the journals (BR-64). The one exception is V134's D-134-4: a coach reads the items while the
+ * person shares My situation with them ({@link SituationShareService}).
  */
 @Service
 @Transactional
@@ -52,6 +60,8 @@ public class SelfAssessmentService {
     /** BR-62. The BRD leaves the number open; 2 is its proposed default. */
     public static final int LEARN_LIMIT = 2;
 
+    /** V134 (FR-134-21). */
+    static final int MAX_TOP_GAPS = 3;
     static final int RESOURCE_MODULE = 6;
     static final int LEVERAGE_MODULE = 7;
     private static final int MAX_STEP_TITLE = 220;
@@ -72,6 +82,8 @@ public class SelfAssessmentService {
     private final GapStepService gapStepService;
     private final LearningModuleService learningModuleService;
     private final InnerBlockerService innerBlockerService;
+    private final HelperRepository helperRepository;
+    private final GapHelpers gapHelpers;
 
     @Transactional(readOnly = true)
     public List<SelfAssessmentItemResponse> listItems(@Nullable Long dreamId, ArchiveFilter archiveFilter) {
@@ -92,6 +104,7 @@ public class SelfAssessmentService {
                 .dream(lookup.dream(request.dreamId()))
                 .source(request.source() == null ? SelfAssessmentSource.MANUAL : request.source())
                 .build();
+        item.setLevel(request.level());
         apply(item, request);
         return mapper.toResponse(itemRepository.save(item));
     }
@@ -105,6 +118,16 @@ public class SelfAssessmentService {
         }
         item.setDream(dream);
         apply(item, request);
+        if (request.level() != null) {
+            item.setLevel(request.level());
+        }
+        if (request.source() == SelfAssessmentSource.CURRENT_SITUATION) {
+            // FR-134-33: a closed gap takes its example from My situation, and a coach is not shown words of a private part.
+            item.setSource(SelfAssessmentSource.CURRENT_SITUATION);
+        }
+        if (!item.isHighWeakness()) {
+            item.setTopGap(false);
+        }
         if (item.getKind() == StrengthKind.STRENGTH) {
             // A strength is not covered; the record a cover created stays where it is.
             item.clearCover();
@@ -130,8 +153,14 @@ public class SelfAssessmentService {
             case PARTNER -> coverWithPartner(item, request);
             case DELEGATE -> coverWithRow(item, LEVERAGE_MODULE, requireNote(request, "Say who or what will carry it."),
                     leverageRow(item.getDescription(), request.note().strip()));
-            case RESOURCE -> coverWithRow(item, RESOURCE_MODULE, requireNote(request, "Say who or what could supply it."),
+            case RESOURCE -> {
+                if (request.helperId() != null) {
+                    coverWithExisting(item, request);
+                } else {
+                    coverWithRow(item, RESOURCE_MODULE, requireNote(request, "Say who or what could supply it."),
                     resourceRow(item.getDescription(), request.note().strip()));
+                }
+            }
             case LEARN -> coverByLearning(item, request);
             case ACCEPT -> item.setCoverNote(requireNote(request, "Write one line on why this gap does not matter enough."));
         }
@@ -158,6 +187,7 @@ public class SelfAssessmentService {
         if (removeLinked) {
             item.clearCover();
         }
+        item.setTopGap(false);
         item.setArchived(true);
         return result;
     }
@@ -208,7 +238,82 @@ public class SelfAssessmentService {
         item.setOutsideAgrees(hasOutsideView ? request.outsideAgrees() : null);
     }
 
+    /** FR-134-21: the person's own choice; at most three for each dream. */
+    public SelfAssessmentItemResponse setTopGap(Long id, boolean topGap) {
+        SelfAssessmentItem item = item(id);
+        if (topGap && !item.isTopGap()) {
+            if (item.isArchived() || !item.isHighWeakness()) {
+                throw new BusinessRuleException("Only a gap that matters a lot to this dream can be in your top 3.");
+            }
+            requireTopRoom(item);
+        }
+        item.setTopGap(topGap);
+        return mapper.toResponse(item);
+    }
+
+    /** FR-134-22: links a step or task of the dream, or adds a step with a date. */
+    public SelfAssessmentItemResponse setNextAction(Long id, GapActionRequest request) {
+        SelfAssessmentItem item = item(id);
+        if (item.isArchived() || item.getKind() != StrengthKind.WEAKNESS) {
+            throw new BusinessRuleException("Only a gap on your list can have a next action.");
+        }
+        TaskItem task = request.taskId() == null ? null : lookup.task(request.taskId());
+        VisionStep step = null;
+        if (task == null) {
+            step = request.stepId() == null ? newActionStep(request) : lookup.step(request.stepId());
+        }
+        Dream dream = task == null ? step.getGoal().getDream() : task.getStep().getGoal().getDream();
+        if (!dream.getId().equals(item.getDream().getId())) {
+            throw new BusinessRuleException("Choose a step or task of this dream.");
+        }
+        item.setActionTask(task);
+        item.setActionStep(step);
+        return mapper.toResponse(item);
+    }
+
+    /** FR-134-23: the person's own partners and helpers whose words fit this gap, best first. */
+    @Transactional(readOnly = true)
+    public List<GapHelperMatchResponse> helperMatches(Long id) {
+        return gapHelpers.matches(item(id).getDescription());
+    }
+
+    private VisionStep newActionStep(GapActionRequest request) {
+        if (request.goalId() == null || isBlank(request.title()) || request.targetDate() == null) {
+            throw new BusinessRuleException("Give the next action a goal, a name and a date.");
+        }
+        return gapStepService.createLearningStep(lookup.goal(request.goalId()), request.title().strip(), null,
+                lookup.currentUser().getFullName(), request.targetDate());
+    }
+
+    private void requireTopRoom(SelfAssessmentItem item) {
+        long marked = itemRepository.findByUser_IdAndDream_IdAndArchivedFalse(lookup.userId(), item.getDream().getId()).stream()
+                .filter(other -> other.isTopGap() && !other.getId().equals(item.getId())).count();
+        if (marked >= MAX_TOP_GAPS) {
+            throw new BusinessRuleException("You already have 3 top gaps for this dream. Take one out first.");
+        }
+    }
+
+    /** FR-134-23: a partner or helper that was there before, so nothing is added and nothing goes when the cover goes. */
+    private void coverWithExisting(SelfAssessmentItem item, GapCoverRequest request) {
+        String name;
+        if (request.partnerId() == null) {
+            Helper helper = lookup.ownedBy(helperRepository::findById, found -> found.getUser().getId(), "Helper", request.helperId());
+            item.setLinkedHelper(helper);
+            name = helper.getName();
+        } else {
+            Partner partner = lookup.partner(request.partnerId());
+            item.setLinkedPartner(partner);
+            name = partner.getName();
+        }
+        item.setCoverNote(name);
+        item.setCoverExisting(true);
+    }
+
     private void coverWithPartner(SelfAssessmentItem item, GapCoverRequest request) {
+        if (request.partnerId() != null || request.helperId() != null) {
+            coverWithExisting(item, request);
+            return;
+        }
         if (isBlank(request.partnerName())) {
             throw new BusinessRuleException("Give the partner's name.");
         }
@@ -259,7 +364,7 @@ public class SelfAssessmentService {
 
     private GapCoverRemovalResponse removeLinkedRecord(SelfAssessmentItem item, boolean removeLinked) {
         GapCoverMethod method = item.getCoverMethod();
-        if (!removeLinked || method == null || method == GapCoverMethod.ACCEPT) {
+        if (!removeLinked || method == null || method == GapCoverMethod.ACCEPT || item.isCoverExisting()) {
             return new GapCoverRemovalResponse(false, null);
         }
         return switch (method) {

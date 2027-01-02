@@ -31,6 +31,25 @@ public class McpRecordMerge {
             "HelperRequest.alsoAddAsPartner", "null: an edit makes no new partner",
             "TaskItemRequest.changeNote", "null unless Claude sends a note for the change");
 
+    /**
+     * V147 (FR-147-14): on these fields the app reads null as "keep what is saved". An edit, or an undo,
+     * that sets one to nothing sends the value the app clears it with.
+     */
+    static final Map<String, Object> CLEARED_BY = Map.ofEntries(
+            Map.entry("GoalRequest.visionAreaId", 0L),
+            Map.entry("VisionStepRequest.resources", ""),
+            Map.entry("VisionStepRequest.gapKind", ""),
+            Map.entry("VisionStepRequest.startsAfterStepId", 0L),
+            Map.entry("TaskItemRequest.plannedWeek", ""),
+            Map.entry("PartnerRequest.brings", ""),
+            Map.entry("PartnerRequest.iOffer", ""),
+            Map.entry("CommunicationMessageRequest.theirLoss", ""),
+            Map.entry("CommunicationMessageRequest.myProof", ""),
+            Map.entry("CommunicationMessageRequest.result", ""),
+            Map.entry("CommunicationMessageRequest.nextStep", ""),
+            Map.entry("ReviewRequest.topVerseId", 0L),
+            Map.entry("ReviewRequest.nextWeekFocus", ""));
+
     private final ObjectMapper mapper;
 
     public McpRecordMerge(ObjectMapper objectMapper) {
@@ -40,7 +59,11 @@ public class McpRecordMerge {
     /** The request for {@code current} with {@code changes} (camelCase request field → value) laid over it. */
     public <Q> Q merge(Object current, Class<Q> requestType, Map<String, ?> changes) {
         ObjectNode node = mapper.valueToTree(current);
-        changes.forEach((field, value) -> node.set(field, value instanceof JsonNode json ? json : mapper.valueToTree(value)));
+        changes.forEach((field, value) -> {
+            JsonNode json = value instanceof JsonNode given ? given : mapper.valueToTree(value);
+            Object cleared = json.isNull() ? CLEARED_BY.get(requestType.getSimpleName() + "." + field) : null;
+            node.set(field, cleared == null ? json : mapper.valueToTree(cleared));
+        });
         try {
             return mapper.treeToValue(node, requestType);
         } catch (JacksonException wrongShape) {
@@ -110,12 +133,41 @@ public class McpRecordMerge {
         }
     }
 
-    /** Two JSON values are the same, treating 5 and 5.00 as one number. */
+    /**
+     * Two JSON values are the same, treating 5 and 5.00 as one number, also
+     * inside lists and objects: a stored value is read back with narrower number
+     * types than a fresh one (V152).
+     */
     static boolean same(JsonNode a, JsonNode b) {
         if (a.isNumber() && b.isNumber()) {
             return a.decimalValue().compareTo(b.decimalValue()) == 0;
         }
+        if (a.isArray() && b.isArray()) {
+            return a.size() == b.size() && java.util.stream.IntStream.range(0, a.size()).allMatch(i -> same(a.get(i), b.get(i)));
+        }
+        if (a.isObject() && b.isObject()) {
+            return a.size() == b.size() && a.properties().stream()
+                    .allMatch(entry -> b.has(entry.getKey()) && same(entry.getValue(), b.get(entry.getKey())));
+        }
         return a.equals(b);
+    }
+
+    /**
+     * V151 (FR-151-14): the same, for one named field. An obstacle's helpers are compared by what a person sets:
+     * the day asked and the follow-up action are kept by the app itself.
+     */
+    static boolean sameField(String field, JsonNode a, JsonNode b) {
+        if (!"helpers".equals(field) || !a.isArray() || !b.isArray()) {
+            return same(a, b);
+        }
+        return links(a).equals(links(b));
+    }
+
+    private static List<List<String>> links(JsonNode helpers) {
+        List<List<String>> links = new java.util.ArrayList<>();
+        helpers.forEach(link -> links.add(List.of(link.path("helperId").asString(""), link.path("helpStatus").asString(""),
+                link.path("note").asString(""))));
+        return links;
     }
 
     /** What a change set: the same fields, before and after. */

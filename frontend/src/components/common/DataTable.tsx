@@ -29,7 +29,11 @@ export type SortDirection = 'asc' | 'desc';
 export type SortValue = string | number | boolean | null | undefined;
 
 /** V86 (FR-86-04), V116 (FR-116-16): what a row's ⋮ menu gets from the list: Move up and Move down, with Undo. */
-export type RowTools = { moveActions: { label: string; onClick: () => void }[] };
+export type RowTools = {
+  moveActions: { label: string; onClick: () => void }[];
+  /** V144: what `shared` shows above the table is not repeated in the row. */
+  shared?: boolean;
+};
 
 export type DataTableColumn<T> = {
   /** Stable key, also used as the sort key. */
@@ -140,6 +144,11 @@ type DataTableProps<T> = {
   reorder?: DataTableReorder;
   /** V103 (FR-103-33): columns the person has hidden; the title and the actions always show. */
   hiddenColumns?: string[];
+  /**
+   * V144 (FR-144-22): when every row on the page has the same key, `render` shows once above the table and the rows are
+   * told so (`tools.shared`). Not on a phone, where each card stands on its own.
+   */
+  shared?: { keyOf: (row: T) => string; render: (row: T) => ReactNode };
 };
 
 function compare(left: SortValue, right: SortValue, direction: 1 | -1) {
@@ -188,6 +197,7 @@ export function DataTable<T extends { id: number }>({
   address,
   reorder,
   hiddenColumns,
+  shared,
 }: DataTableProps<T>) {
   const [ownSort, setOwnSort] = useState({ key: defaultSortKey, direction: defaultSortDirection });
   const [ownPage, setOwnPage] = useState(0);
@@ -291,6 +301,7 @@ export function DataTable<T extends { id: number }>({
     window.clearTimeout(followTimer.current);
     followed.current = rowId;
   }
+  useEffect(() => () => window.clearTimeout(followTimer.current), []);
   useEffect(() => {
     if (followed.current === null || serverPaging) return;
     const at = sortedRows.findIndex((row) => row.id === followed.current);
@@ -596,6 +607,8 @@ export function DataTable<T extends { id: number }>({
   }
 
   const reorderStatus = reorderStatusMessage();
+  const sharedKey = shared && visibleRows.length > 0 ? shared.keyOf(visibleRows[0]) : '';
+  const allShare = sharedKey !== '' && visibleRows.every((row) => shared!.keyOf(row) === sharedKey);
   // V103 (FR-103-17, FR-103-18): the selection keeps across pages; say so, and offer the other results.
   const elsewhere = totalSelected - selectedCount;
   const offerAll = !serverPaging && allVisibleSelected && sortedRows.length > totalSelected && sortedRows.length <= MAX_RECORDS;
@@ -612,6 +625,7 @@ export function DataTable<T extends { id: number }>({
           )}
         </>
       ))}
+      {allShare && <div className="table-shared">{shared!.render(visibleRows[0])}</div>}
       <TableContainer tabIndex={0} role="region" aria-label={tr('Records')} data-keep-list={storageKey ?? 'table'}>
         <Table className="data-table">
           <TableHead>
@@ -646,7 +660,7 @@ export function DataTable<T extends { id: number }>({
           <TableBody>
             {visibleRows.map((row) => {
               const note = rowNote?.(row);
-              const tools = toolsFor(row.id);
+              const tools = { ...toolsFor(row.id), shared: allShare };
               return (
               <Fragment key={row.id}>
               <TableRow

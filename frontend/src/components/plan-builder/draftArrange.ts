@@ -28,6 +28,12 @@ function joinTitle(left: string, right: string) {
   return [left.trim(), right.trim()].filter(Boolean).join(' and ').slice(0, 220);
 }
 
+/** V134: two amounts, exact to the cent; one that is not known leaves the other. */
+function addCosts(first?: number | null, second?: number | null) {
+  const known = [first, second].filter((cost) => typeof cost === 'number');
+  return known.length === 0 ? null : Math.round(known.reduce((sum, cost) => sum + cost, 0) * 100) / 100;
+}
+
 function addHours(left?: number | null, right?: number | null) {
   return left == null && right == null ? null : Math.min(999, (left ?? 0) + (right ?? 0));
 }
@@ -131,7 +137,8 @@ export function mergeWithNext(content: PlanDraftContent, path: ItemPath): PlanDr
       resources: joinText(first.resources, second.resources)?.slice(0, 1000) ?? null,
       gaps: [...(first.gaps ?? []), ...(second.gaps ?? [])],
       needsAnswer: acceptedGaps(first).length + acceptedGaps(second).length > 0 ? 'MISSING' : first.needsAnswer ?? null,
-      estimatedHours: addHours(first.estimatedHours, second.estimatedHours), tasks: [...first.tasks, ...second.tasks].slice(0, MAX_STEP_TASKS),
+      estimatedHours: addHours(first.estimatedHours, second.estimatedHours), estimatedCost: addCosts(first.estimatedCost, second.estimatedCost),
+      tasks: [...first.tasks, ...second.tasks].slice(0, MAX_STEP_TASKS),
       edited: true, locked: false };
     // Steps that waited for the second one now wait for the joined one, before the order is checked.
     const joined = withSteps(content, path.goalKey, (steps) => steps

@@ -61,6 +61,7 @@ import { useUrlFilter, useUrlFilterBatch } from '../hooks/useUrlFilter';
 import type { Dream, Goal, TaskItem, VisionArea, VisionStep } from '../types/vision';
 import { archiveQuestion, deleteQuestion } from '../utils/archiveTexts';
 import { priorityLabels, workStatusLabels } from '../utils/enumLabels';
+import { DreamMoneyCard } from '../components/money/DreamMoneyCard';
 import { DreamCommitmentCard } from '../components/vision-map/DreamCommitmentCard';
 import { PlanShareCard } from '../components/vision-map/PlanShareCard';
 import { AiPlanAssistant } from '../components/ai/AiPlanAssistant';
@@ -544,6 +545,11 @@ export function DreamDetailPage() {
 
   const supportCards = selectedDream && (
     <>
+      {/* V134 (FR-134-27 to FR-134-29): early warnings, and what this dream costs. */}
+      {!selectedDream.archived && token && (
+        <DreamMoneyCard key={`money-${selectedDream.id}`} token={token} dreamId={selectedDream.id}
+          goals={goals.filter((goal) => goal.dreamId === selectedDream.id && !goal.archived)} steps={steps} onPlanChanged={load} />
+      )}
       {!selectedDream.archived && (
         <Box sx={{ mb: 2 }}>
           <DreamCommitmentCard
@@ -572,6 +578,7 @@ export function DreamDetailPage() {
           </Typography>
           {/* V35 (D-35-8): what this dream's plan has and still needs. */}
           <Link component={RouterLink} to={`/plan?dreamId=${selectedDream.id}`} variant="body2" className="touch-link">{tr('Plan checklist')}</Link>
+          <Link component={RouterLink} to={`/strengths?dreamId=${selectedDream.id}&compare=1`} variant="body2" className="touch-link">{tr('Compare with my situation')}</Link>
         </Box>
       )}
       {assistantOn && !selectedDream.archived && token && (

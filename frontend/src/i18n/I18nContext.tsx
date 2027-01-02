@@ -1,6 +1,6 @@
 import { createContext, Fragment, useContext, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getUiTextOverrides } from '../api/uiTextApi';
-import { loadKhmerTexts } from './khmerTexts';
+import { loadKhmerTexts, onLateKhmer } from './khmerTexts';
 import { markLanguageChosen, markLanguageShown } from './languageChoice';
 import { changeLanguageHere, currentLanguage, LANGUAGE_STORAGE_KEY, setCurrentLanguage, setOverrides, translate, type Language } from './translate';
 
@@ -15,7 +15,7 @@ type I18nValue = {
    */
   changeHere: (language: Language) => Promise<boolean>;
   t: (text: string, values?: Record<string, string | number>) => string;
-  /** Changes when admin text changes arrive, so consumers re-render. */
+  /** Changes when admin text changes or late Khmer texts arrive, so consumers re-render. */
   overridesVersion: number;
 };
 
@@ -59,6 +59,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, [language]);
+
+  // Some Khmer texts arrive after the first page opened; what it already showed in English is drawn again.
+  useEffect(() => onLateKhmer(() => setOverridesVersion((version) => version + 1)), []);
 
   const changeHere = useCallback(async (next: Language) => {
     if (next === 'km') {

@@ -57,6 +57,8 @@ export const ChainAssessmentIcon = conceptIcon('gauge', 'M3 15a9 9 0 0 1 18 0M12
 export const ChainPlansIcon = conceptIcon('link', 'M9 15l6-6M10 6l1-1a4 4 0 0 1 6 6l-1 1M14 18l-1 1a4 4 0 0 1-6-6l1-1');
 export const CriticismIcon = conceptIcon('msg', 'M4 4h16v12H8l-4 4zM12 8v3M12 13h.01');
 export const PassionIcon = conceptIcon('flame', 'M12 3c3 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-6c0 2 1 3 2 3c0-3-1-5 1-8z');
+// V134: a card with a person on it.
+export const MySituationIcon = conceptIcon('idcard', `M3 5h18v14H3z${circle(9, 11, 2)}M6 16c0-2 1-3 3-3s3 1 3 3M15 10h3M15 14h3`);
 export const MyPlanIcon = conceptIcon('map', 'M9 4l6 2 6-2v16l-6 2-6-2-6 2V6zM9 4v16M15 6v16');
 export const SearchIcon = conceptIcon('search', 'M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0M20 20l-4-4');
 export const ChevronIcon = conceptIcon('chevron', 'M6 9l6 6 6-6');

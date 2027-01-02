@@ -195,10 +195,10 @@ class HelperFlowTests {
     }
 
     @Test
-    void matchMyHelpersPutsTheSameCategoryFirstAndOffersPartnersNotYetHelpers() throws Exception {
+    void matchMyHelpersListsOnlyThoseThatFitAndOffersPartnersNotYetHelpers() throws Exception {
         String user = register(email("match"));
         long advisor = id(send(post(HELPERS), user, helper("DECISION", "PERSON", "Zara advisor", null)));
-        long tool = id(send(post(HELPERS), user, helper("SYSTEM", "TOOL", "Alpha tool", null)));
+        id(send(post(HELPERS), user, helper("SYSTEM", "TOOL", "Alpha tool", null)));
         long busyTool = id(send(post(HELPERS), user, helper("SYSTEM", "TOOL", "Beta tool", null)));
         long stepId = PlanFixture.step(mockMvc, objectMapper, user);
         long onIt = id(send(post(OBSTACLES), user, obstacle(stepId, List.of(link(busyTool, null, null)))));
@@ -206,18 +206,39 @@ class HelperFlowTests {
 
         JsonNode matches = read(mockMvc.perform(get(OBSTACLES + "/helper-matches").param("obstacleType", "DECISION")
                 .header("Authorization", bearer(user))).andExpect(status().isOk()));
-        assertThat(matches.get("helpers").get(0).get("id").asLong()).isEqualTo(advisor);
+        assertThat(matches.get("helpers")).extracting(node -> node.get("id").asLong()).containsExactly(advisor);
         assertThat(matches.get("helpers").get(0).get("sameCategory").asBoolean()).isTrue();
-        // Then the one already helping an open obstacle, then by name.
-        assertThat(matches.get("helpers").get(1).get("id").asLong()).isEqualTo(busyTool);
-        assertThat(matches.get("helpers").get(1).get("openObstacles").asInt()).isEqualTo(1);
-        assertThat(matches.get("helpers").get(2).get("id").asLong()).isEqualTo(tool);
         assertThat(matches.get("partners").get(0).get("id").asLong()).isEqualTo(partnerId);
 
         // Helpers already on the obstacle are left out.
         JsonNode forObstacle = read(mockMvc.perform(get(OBSTACLES + "/helper-matches").param("obstacleType", "SYSTEM")
                 .param("obstacleId", String.valueOf(onIt)).header("Authorization", bearer(user))));
-        assertThat(forObstacle.get("helpers")).extracting(node -> node.get("id").asLong()).doesNotContain(busyTool);
+        assertThat(forObstacle.get("helpers")).extracting(node -> node.get("name").asString()).containsExactly("Alpha tool");
+    }
+
+    @Test
+    void theNumberOfHelpersThatFitIsWhatGetHelpLists() throws Exception {
+        String user = register(email("fits"));
+        long linux = id(send(post(HELPERS), user, helper("KNOWLEDGE", "COURSE", "Linux Mastery", null)));
+        id(send(post(HELPERS), user, helper("KNOWLEDGE", "COURSE", "Java Masterclass", null)));
+        long stepId = PlanFixture.step(mockMvc, objectMapper, user);
+        Map<String, Object> body = obstacle(stepId, List.of());
+        body.put("title", "No Linux or shell experience");
+        long obstacleId = id(send(post(OBSTACLES), user, body));
+
+        JsonNode matches = read(mockMvc.perform(get(OBSTACLES + "/helper-matches").param("obstacleType", "KNOWLEDGE")
+                .param("obstacleId", String.valueOf(obstacleId)).header("Authorization", bearer(user))));
+        assertThat(matches.get("helpers")).extracting(node -> node.get("id").asLong()).containsExactly(linux);
+        assertThat(matches.get("helpers").get(0).get("matchedOn").get(0).asString()).isEqualTo("linux");
+
+        JsonNode counts = read(mockMvc.perform(get(OBSTACLES + "/helper-fits").header("Authorization", bearer(user)))
+                .andExpect(status().isOk()));
+        assertThat(counts).hasSize(1);
+        assertThat(counts.get(0).get("obstacleId").asLong()).isEqualTo(obstacleId);
+        assertThat(counts.get(0).get("fits").asInt()).isEqualTo(1);
+        // Another user sees none of it.
+        JsonNode other = read(mockMvc.perform(get(OBSTACLES + "/helper-fits").header("Authorization", bearer(register(email("other"))))));
+        assertThat(other).isEmpty();
     }
 
     @Test

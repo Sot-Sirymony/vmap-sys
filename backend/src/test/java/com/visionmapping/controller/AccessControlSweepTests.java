@@ -125,6 +125,7 @@ class AccessControlSweepTests {
      * check does not apply. Each has the reason it is safe.
      */
     private static final Map<String, String> NOT_A_RECORD_ID = Map.ofEntries(
+            Map.entry("/api/verses/proverbs/{chapter}", "Bible text everyone may read (V136)"),
             Map.entry("/api/modules/{number}", "module content is shared program content; the completion is the caller's own"),
             Map.entry("/api/modules/{number}/completion", "always writes the caller's own completion for that module"),
             Map.entry("/api/ai/modules/{number}/help", "helps with the caller's own module work"),
@@ -133,6 +134,7 @@ class AccessControlSweepTests {
             Map.entry("/api/daily-log/top-three/{date}/score", "only scores an item in the caller's own top 3 for that date (V66)"),
             Map.entry("/api/growth/chain-plans/{chainKey}", "always writes the caller's own plan for that chain (V66)"),
             Map.entry("/api/growth/entry-tasks/{kind}", "always the caller's own entries of that kind (V107)"),
+            Map.entry("/api/current-situation/parts/{part}", "always the caller's own situation (V134)"),
             Map.entry("/api/growth/monthly/{month}/vision", "always the caller's own vision check for that month (V67)"),
             Map.entry("/api/growth/monthly/{month}/focus", "always the caller's own focus for that month (V67)"),
             Map.entry("/api/shared-plans/{token}", "public by design; the 256-bit token is the key (PlanShareFlowTests)"),
@@ -143,6 +145,7 @@ class AccessControlSweepTests {
             Map.entry("/api/connector/grants/{id}/reflections", "another user's connection answers 404 (ClaudeConnectorV73FlowTests.reflections...)"),
             Map.entry("/api/connector/grants/{id}/sharing", "another user's connection answers 404 (ClaudeConnectorV74FlowTests.stopSwitches...)"),
             Map.entry("/api/connector/grants/{id}/criticism", "another user's connection answers 404 (ClaudeConnectorV74FlowTests.stopSwitches...)"),
+            Map.entry("/api/connector/grants/{id}/situation", "another user's connection answers 404 (ClaudeConnectorV150FlowTests.mySituation...)"),
             Map.entry("/api/connector/downloads/{token}", "public by design; a one-time 256-bit token is the key (ClaudeConnectorV73FlowTests.files...)"),
             Map.entry("/api/connector/changes/{id}/undo", "another user's connector change answers 404 (ClaudeConnectorEditFlowTests.changesAreUndone...)"),
             Map.entry("/api/assistant/batches/{id}", "another user's batch answers 404 (PlanBatchFlowTests.anotherPerson...)"),
@@ -249,6 +252,7 @@ class AccessControlSweepTests {
         create("obstacles", Map.of("title", "No time", "obstacleType", "TIME", "severity", "HIGH", "status", "OPEN",
                 "relatedTaskId", taskId, "expectation", "It should be easy"));
         create("progress-logs", Map.of("relatedTaskId", taskId, "progressPercentBefore", 0, "progressPercentAfter", 10));
+        create("plan-comments", Map.of("place", "STEP", "recordId", stepId, "body", "Ask the bank first"));
         create("gratitude-entries", Map.of("category", "PERSON", "description", "My mentor",
                 "entryDate", LocalDate.now().toString()));
         create("self-assessment-items", Map.of("dreamId", dreamId, "kind", "WEAKNESS", "description", "Bookkeeping",
@@ -280,6 +284,12 @@ class AccessControlSweepTests {
         createBodies.put("habits", habit);
         create("ideal-partner-profiles", Map.of("stepId", stepId, "requiredExperience", "Research"));
         create("issue-reports", Map.of("reportType", "IMPROVEMENT", "title", "Something broke", "description", "Details"));
+        // V134: a kept resume, which only its owner may download, read or delete.
+        ownerIds.put("current-situation/files", objectMapper.readTree(mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .multipart("/api/current-situation/files").file(new org.springframework.mock.web.MockMultipartFile("file", "cv.docx", null,
+                                com.visionmapping.support.ResumeFiles.word("Data officer"))).param("kind", "RESUME")
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andReturn().getResponse().getContentAsString()).get(0).get("id").asLong());
         create("milestones", Map.of("dreamId", dreamId, "title", "First draft", "achievedOn", LocalDate.now().toString()));
         create("plan-shares", Map.of("dreamId", dreamId, "expiresInDays", 7));
         // V21 TF-FR-23: a remembered browser, which only its owner may remove.
@@ -488,6 +498,7 @@ class AccessControlSweepTests {
                 with(createBodies.get("communication-messages"), "partnerId", ownerIds.get("partners")));
         attempts.put("/api/obstacles", with(createBodies.get("obstacles"), "relatedTaskId", ownerIds.get("tasks")));
         attempts.put("/api/progress-logs", with(createBodies.get("progress-logs"), "relatedTaskId", ownerIds.get("tasks")));
+        attempts.put("/api/plan-comments", with(createBodies.get("plan-comments"), "recordId", ownerIds.get("steps")));
         attempts.put("/api/ideal-partner-profiles",
                 with(createBodies.get("ideal-partner-profiles"), "stepId", ownerIds.get("steps")));
         attempts.put("/api/self-assessment-items", with(createBodies.get("self-assessment-items"), "dreamId", ownerIds.get("dreams")));
@@ -708,6 +719,7 @@ class AccessControlSweepTests {
             case "optionId" -> ownerIds.get("streamline-options");
             case "reviewId" -> ownerIds.get("reviews");
             case "helperId" -> ownerIds.get("helpers");
+            case "verseId" -> ownerIds.get("verses");
             case "obstacleId" -> ownerIds.get("obstacles");
             // V51 FR-51-04: a report series is named after its first report.
             case "seriesId" -> ownerIds.get("reports/saved");
@@ -762,6 +774,29 @@ class AccessControlSweepTests {
         // V102.1: showing or hiding another person's record.
         if (pattern.endsWith("/visibility")) {
             return json(Map.of("hidden", true));
+        }
+        // V134: another person's dream, and a gap of another person's top 3.
+        if (pattern.endsWith("/top-gap")) {
+            return json(Map.of("topGap", true));
+        }
+        if (pattern.endsWith("/{id}/money")) {
+            return json(Map.of("currency", "USD", "moneyLeft", 5));
+        }
+        if (pattern.endsWith("/early-warnings")) {
+            return json(Map.of("kind", "HOURS", "figures", "x", "hidden", true));
+        }
+        if (pattern.endsWith("/payment")) {
+            return json(Map.of("paidCost", 5, "paidOn", "2026-01-01"));
+        }
+        // V136: a Khmer translation of another person's verse.
+        if (pattern.endsWith("/khmer")) {
+            return json(Map.of("action", "TRANSLATE"));
+        }
+        if (pattern.endsWith("/translation")) {
+            return json(Map.of("ownWords", "x", "edited", true, "source", "a".repeat(64)));
+        }
+        if (pattern.endsWith("/about-work")) {
+            return json(Map.of("aboutWork", true));
         }
         // V91 (FR-91-21): renaming another person's fingerprint or face device.
         if (pattern.startsWith("/api/account/biometric-devices/")) {
@@ -930,7 +965,7 @@ class AccessControlSweepTests {
         Map<String, String> snapshot = new LinkedHashMap<>();
         for (String resource : List.of("vision-areas", "dreams", "goals", "steps", "tasks", "partners",
                 "communication-messages", "reviews", "obstacles", "progress-logs", "gratitude-entries",
-                "ideal-partner-profiles", "issue-reports", "helpers", "ai/conversations")) {
+                "ideal-partner-profiles", "issue-reports", "helpers", "ai/conversations", "plan-comments")) {
             MockHttpServletResponse response = perform(new Route(HttpMethod.GET, "/api/" + resource + "/{id}"),
                     "/api/" + resource + "/" + ownerIds.get(resource), ownerToken, "{}");
             assertThat(response.getStatus()).as("owner reads own " + resource).isEqualTo(200);

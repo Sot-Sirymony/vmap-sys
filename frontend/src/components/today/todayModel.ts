@@ -98,12 +98,12 @@ export function groupFor(item: DailyPlanItem, today: string): DayGroupName {
  * as to do or late; Stuck and Waiting are not work the user can do now
  * (BR-55-05), so they have their own counts.
  */
-export function dayCounts(groups: DayGroups, today: string) {
+export function dayCounts(groups: DayGroups, today: string, doneMore = 0) {
   const focusLate = groups.focus.filter((item) => isLate(item, today)).length;
   return {
     toDo: groups.dueToday.length + groups.focus.length - focusLate,
     late: groups.late.length + focusLate,
-    done: groups.doneToday.length,
+    done: groups.doneToday.length + doneMore,
     stuck: groups.stuck.length,
     waiting: groups.waiting.length,
   };
@@ -307,4 +307,37 @@ export function catchUpItems(groups: DayGroups, today: string): DailyPlanItem[] 
 export function offerCatchUp(lateCount: number, daysAway: number | null | undefined): boolean {
   if (lateCount >= CATCH_UP_LATE) return true;
   return lateCount >= 1 && (daysAway ?? 0) >= CATCH_UP_AWAY_DAYS;
+}
+
+/** BRD 131 (FR-131-09): the five indicators of Today. */
+export type DayFilter = 'toDo' | 'late' | 'done' | 'stuck' | 'waiting';
+
+/** FR-131-10: only the items an indicator counts, each still in its own group (FR-55-03). */
+export function filterGroups(groups: DayGroups, filter: DayFilter | null, today: string): DayGroups {
+  if (!filter) return groups;
+  const only = { ...EMPTY_GROUPS };
+  if (filter === 'toDo') return { ...only, focus: groups.focus.filter((item) => !isLate(item, today)), dueToday: groups.dueToday };
+  if (filter === 'late') return { ...only, focus: groups.focus.filter((item) => isLate(item, today)), late: groups.late };
+  if (filter === 'done') return { ...only, doneToday: groups.doneToday };
+  return { ...only, [filter]: groups[filter] };
+}
+
+/** BRD 131 (D-131-7): which groups the person folded or opened today, kept on this device until the date changes. */
+const FOLDS_KEY = 'vms.today.folds';
+
+export function savedFolds(date: string): Record<string, boolean> {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(FOLDS_KEY) ?? 'null') as { date?: string; open?: Record<string, boolean> } | null;
+    return saved?.date === date && saved.open ? saved.open : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveFold(date: string, id: string, open: boolean) {
+  try {
+    window.localStorage.setItem(FOLDS_KEY, JSON.stringify({ date, open: { ...savedFolds(date), [id]: open } }));
+  } catch {
+    // Private mode: remembered for this visit only.
+  }
 }

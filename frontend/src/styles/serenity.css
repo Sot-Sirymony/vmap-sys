@@ -1,0 +1,661 @@
+/* BRD V146 — Serenity. A file of its own, loaded only when the style is on, so the
+ * sign-in page does not carry it (V100, NFR-100-01).
+ * The blocks down to "the look" are GENERATED FROM src/design/tokens.ts (`styleCssVariables`,
+ * `serenityNeutralCssVariables`, `serenityChipCssVariables`, `premiumSolid`);
+ * style-tokens.test.ts and interface-style.test.ts keep them equal. */
+
+/* D-146-9: titles in Khmer. Fetched only when Khmer text is on screen. */
+@font-face {
+  font-family: 'Noto Serif Khmer Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../../node_modules/@fontsource-variable/noto-serif-khmer/files/noto-serif-khmer-khmer-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC;
+}
+
+/* The person's sliders, at their defaults; set again on <html> from the settings. */
+:root {
+  --sr-sidebar: 60%;
+  --sr-nav: 55%;
+  --sr-card: 65%;
+  --sr-task: 78%;
+  --sr-panel: 65%;
+  --sr-input: 75%;
+  --sr-floating: 85%;
+  --sr-blur: 1;
+}
+
+:root[data-style="serenity"] {
+  --style-radius-control: 12px;
+  --style-radius-button-lines: var(--radius-button);
+  --style-radius-card: 22px;
+  --style-radius-chip: 999px;
+  --style-radius-dialog: 26px;
+  --style-radius-menu: 14px;
+  --style-radius-nav: 999px;
+  --style-nav-bar: 0px;
+  --style-shadow-rest: 0 8px 28px rgba(38, 58, 102, 0.10);
+  --style-shadow-hover: 0 14px 36px rgba(38, 58, 102, 0.16);
+  --style-shadow-overlay: 0 28px 64px -12px rgba(23, 33, 58, 0.30);
+  --style-hover-border: var(--border-strong);
+  --style-card-bg: color-mix(in srgb, var(--surface) var(--sr-card), transparent);
+  --style-card-border: 1px solid rgba(255, 255, 255, 0.62);
+  --style-floating-bg: color-mix(in srgb, var(--surface) var(--sr-floating), transparent);
+  --style-floating-bg-canvas: color-mix(in srgb, var(--surface) var(--sr-panel), transparent);
+  --style-blur: blur(calc(28px * var(--sr-blur))) saturate(1.2);
+  --style-floating-border: 1px solid rgba(255, 255, 255, 0.62);
+  --style-highlight: inset 0 1px 1px rgba(255, 255, 255, 0.55);
+  --style-inset-bg: var(--surface-sunken);
+  --style-sidebar-bg: color-mix(in srgb, var(--surface) var(--sr-sidebar), transparent);
+  --style-header-rest-bg: color-mix(in srgb, var(--surface) var(--sr-nav), transparent);
+  --style-heat-radius: 5px;
+  --style-floating-text-tertiary: var(--muted-foreground);
+  --style-card-pad: 20px;
+  --style-card-pad-phone: 16px;
+  --style-gap-lg: 24px;
+  --style-gap-md: 16px;
+  --style-gap-sm: 12px;
+  --style-zone-gap: 32px;
+  --style-motion-fast: 150ms;
+  --style-motion-base: 200ms;
+  --style-motion-slow: 300ms;
+  --style-ease: cubic-bezier(0.2, 0, 0, 1);
+  --style-press-scale: 0.98;
+  --style-chart-grid-dash: 2 4;
+  --style-chart-bar-radius: 6px;
+  --style-chart-tooltip-bg: color-mix(in srgb, var(--surface) 95%, transparent);
+  --style-chart-tooltip-blur: blur(calc(16px * var(--sr-blur))) saturate(1.2);
+  --style-chart-tooltip-radius: 10px;
+  --style-selected-bg: var(--accent);
+  --style-selected-fg: var(--accent-foreground);
+  --style-hover-bg: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --style-pressed-bg: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --style-focus-ring-offset: 2px;
+  --style-column-shadow: var(--style-shadow-hover);
+  --style-code-font: inherit;
+  --style-code-numeric: normal;
+  --style-font-smoothing: auto;
+  --style-font-smoothing-moz: auto;
+  --style-metric-size: 2.5rem;
+  --style-table-head-bg: var(--surface-sunken);
+  --style-heading-tracking: -0.018em;
+  --style-scrim: rgba(0, 0, 0, 0.30);
+}
+
+/* Dark keeps the block above and changes only these. */
+:root[data-theme="dark"][data-style="serenity"] {
+  --style-shadow-rest: 0 8px 28px rgba(0, 0, 0, 0.35);
+  --style-shadow-hover: 0 14px 36px rgba(0, 0, 0, 0.45);
+  --style-shadow-overlay: 0 28px 64px -12px rgba(0, 0, 0, 0.70);
+  --style-card-border: 1px solid rgba(255, 255, 255, 0.14);
+  --style-floating-border: 1px solid rgba(255, 255, 255, 0.14);
+  --style-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+:root[data-style="serenity"]:not([data-contrast]) {
+  --background: #EAF1FA;
+  --page: #EAF1FA;
+  --card: #FFFFFF;
+  --popover: #FFFFFF;
+  --foreground: #17213A;
+  --card-foreground: #17213A;
+  --popover-foreground: #17213A;
+  --secondary: #E6EEF8;
+  --secondary-foreground: #17213A;
+  --muted: #E6EEF8;
+  --muted-foreground: #475569;
+  --border: #CBD7E8;
+  --input: #CBD7E8;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #17213A;
+  --sidebar-border: #CBD7E8;
+  --sidebar-muted: #475569;
+  --sidebar-hover: #E6EEF8;
+  --background-subtle: #F3F7FC;
+  --border-soft: #DAE3F0;
+  --text-label: #475569;
+  --text-soft: #475569;
+  --text-faint: #475569;
+  --surface-raised: #FFFFFF;
+  --surface-sunken: #F3F7FC;
+  --divider: #DAE3F0;
+  --border-strong: #5F6F8A;
+  --text-tertiary: #475569;
+}
+
+:root[data-theme="dark"][data-style="serenity"]:not([data-contrast]) {
+  --background: #10182B;
+  --page: #10182B;
+  --card: #1D2942;
+  --popover: #233150;
+  --foreground: #F5F7FF;
+  --card-foreground: #F5F7FF;
+  --popover-foreground: #F5F7FF;
+  --secondary: #2A3958;
+  --secondary-foreground: #F5F7FF;
+  --muted: #2A3958;
+  --muted-foreground: #B8C6DD;
+  --border: #34446A;
+  --input: #34446A;
+  --sidebar: #1D2942;
+  --sidebar-foreground: #F5F7FF;
+  --sidebar-border: #34446A;
+  --sidebar-muted: #B8C6DD;
+  --sidebar-hover: #2A3958;
+  --background-subtle: #172238;
+  --border-soft: #2C3B5C;
+  --text-label: #B8C6DD;
+  --text-soft: #B8C6DD;
+  --text-faint: #B8C6DD;
+  --surface-raised: #233150;
+  --surface-sunken: #172238;
+  --divider: #2C3B5C;
+  --border-strong: #8494BA;
+  --text-tertiary: #B8C6DD;
+}
+
+/* D-146-8: Light has the specification's chips; Dark keeps the app's. */
+:root[data-style="serenity"]:not([data-theme="dark"]):not([data-contrast]) {
+  --st-idle-bg: #EDF1F7;
+  --st-idle-fg: #475569;
+  --st-open-bg: #EDF1F7;
+  --st-open-fg: #475569;
+  --st-moving-bg: #DCEAFF;
+  --st-moving-fg: #2455A5;
+  --st-waiting-bg: #FFF0CF;
+  --st-waiting-fg: #83500B;
+  --st-blocked-bg: #FFE3E6;
+  --st-blocked-fg: #A6213D;
+  --st-declined-bg: #FFE1E1;
+  --st-declined-fg: #B42338;
+  --st-done-bg: #D8F5E7;
+  --st-done-fg: #086448;
+  --st-held-bg: #EDE5FF;
+  --st-held-fg: #6840A8;
+  --pr-low-bg: #EDF1F7;
+  --pr-low-fg: #506078;
+  --pr-medium-bg: #EEE8FF;
+  --pr-medium-fg: #6341AE;
+  --pr-high-bg: #FFE8D5;
+  --pr-high-fg: #A6430B;
+  --pr-critical-bg: #FFE0E5;
+  --pr-critical-fg: #B01839;
+}
+
+/* FR-146-18: solid when it is chosen, with High contrast, when the device asks, and when nothing can be blurred. */
+:root[data-style="serenity"]:is([data-transparency="solid"], [data-contrast="high"]),
+:root[data-theme="dark"][data-style="serenity"]:is([data-transparency="solid"], [data-contrast="high"]) {
+  --style-floating-bg: var(--surface-raised);
+  --style-floating-bg-canvas: var(--surface-raised);
+  --style-blur: none;
+  --style-floating-border: 1px solid var(--border);
+  --style-highlight: 0 0 0 0 transparent;
+  --style-sidebar-bg: var(--surface-raised);
+  --style-chart-tooltip-bg: var(--surface-raised);
+  --style-chart-tooltip-blur: none;
+  --style-card-bg: var(--surface);
+  --style-card-border: 1px solid var(--border);
+  --style-header-rest-bg: var(--surface-raised);
+}
+
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  :root[data-style="serenity"],
+  :root[data-theme="dark"][data-style="serenity"] {
+    --style-floating-bg: var(--surface-raised);
+    --style-floating-bg-canvas: var(--surface-raised);
+    --style-blur: none;
+    --style-floating-border: 1px solid var(--border);
+    --style-highlight: 0 0 0 0 transparent;
+    --style-sidebar-bg: var(--surface-raised);
+    --style-chart-tooltip-bg: var(--surface-raised);
+    --style-chart-tooltip-blur: none;
+    --style-card-bg: var(--surface);
+    --style-card-border: 1px solid var(--border);
+    --style-header-rest-bg: var(--surface-raised);
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-style="serenity"],
+  :root[data-theme="dark"][data-style="serenity"] {
+    --style-floating-bg: var(--surface-raised);
+    --style-floating-bg-canvas: var(--surface-raised);
+    --style-blur: none;
+    --style-floating-border: 1px solid var(--border);
+    --style-highlight: 0 0 0 0 transparent;
+    --style-sidebar-bg: var(--surface-raised);
+    --style-chart-tooltip-bg: var(--surface-raised);
+    --style-chart-tooltip-blur: none;
+    --style-card-bg: var(--surface);
+    --style-card-border: 1px solid var(--border);
+    --style-header-rest-bg: var(--surface-raised);
+  }
+}
+
+/* ------------------------------------------------------------------------- */
+/* BRD V146 — Serenity: the look                                             */
+/* `data-glass` is on <html> while panels are really glass; without it every */
+/* surface is the solid one of the blocks above (FR-146-18).                 */
+/* ------------------------------------------------------------------------- */
+
+/* The gradient is on <html> and the scene above it; body lets both through (FR-146-14). */
+:root[data-style="serenity"]:not([data-contrast]) {
+  /* Not fixed: that is painted again for every step of a scroll. The scene's layer has the same gradient, and stands still. */
+  background: var(--sr-gradient, var(--background));
+}
+
+:root[data-style="serenity"]:not([data-contrast]) body {
+  background: transparent;
+}
+
+/* FR-146-34: the background sliders work on the person's own picture too. */
+:root[data-style="serenity"][data-bg-image] body::before {
+  filter: contrast(calc(var(--bg-contrast, 100) * 1%)) var(--sr-own-filter, brightness(1));
+}
+
+:root[data-style="serenity"] .MuiCard-root,
+:root[data-style="serenity"] .MuiDrawer-docked > .app-sidebar,
+:root[data-style="serenity"] .app-header,
+:root[data-style="serenity"] .page-section::before {
+  transition: background-color 300ms var(--style-ease), box-shadow var(--style-motion-base) var(--style-ease);
+}
+
+/* A page other than Today lies on one frosted panel, so nothing inside it needs a blur of its own (NFR-146-06).
+ * A layer behind the page, not the page itself: a blurred element would hold back the fixed bars inside it. */
+:root[data-style="serenity"]:not([data-contrast]) .page-shell .page-section:not(.page-section *, :has(> .today-hero)),
+:root[data-style="serenity"]:not([data-contrast]) .page-shell:not(:has(.page-section)) {
+  position: relative;
+}
+
+:root[data-style="serenity"]:not([data-contrast]) .page-shell .page-section:not(.page-section *, :has(> .today-hero))::before,
+:root[data-style="serenity"]:not([data-contrast]) .page-shell:not(:has(.page-section))::before {
+  content: "";
+  position: absolute;
+  inset: -20px;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--style-floating-bg-canvas);
+  border: var(--style-floating-border);
+  border-radius: 24px;
+  box-shadow: var(--style-highlight), var(--style-shadow-rest);
+  -webkit-backdrop-filter: var(--style-blur);
+  backdrop-filter: var(--style-blur);
+}
+
+/* The few pages without that frame, such as an address that does not exist. */
+:root[data-style="serenity"]:not([data-contrast]) .page-shell:not(:has(.page-section))::before {
+  inset: 8px;
+}
+
+/* Cards that lie on the scene itself carry the blur; a card inside a card does not. */
+:root[data-style="serenity"][data-glass] .page-shell .page-section:has(> .today-hero) .MuiCard-root:not(.MuiCard-root .MuiCard-root) {
+  -webkit-backdrop-filter: blur(calc(24px * var(--sr-blur))) saturate(1.2);
+  backdrop-filter: blur(calc(24px * var(--sr-blur))) saturate(1.2);
+}
+
+:root[data-style="serenity"] .MuiCard-root {
+  box-shadow: var(--style-highlight), var(--style-shadow-rest);
+}
+
+/* Section 7.1: windows 85/32/26, menus 92/24/14, tooltips 95/16/10. Never less, whatever the slider says. */
+:root[data-style="serenity"][data-glass] .MuiDialog-paper {
+  -webkit-backdrop-filter: blur(32px) saturate(1.2);
+  backdrop-filter: blur(32px) saturate(1.2);
+}
+
+:root[data-style="serenity"][data-glass] :is(.MuiMenu-paper, .MuiPopover-paper, .MuiAutocomplete-paper, .MuiPickersPopper-root .MuiPaper-root) {
+  background-color: color-mix(in srgb, var(--surface) max(92%, var(--sr-floating)), transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  backdrop-filter: blur(24px) saturate(1.2);
+  border-radius: var(--style-radius-menu);
+}
+
+/* Text in the accent colour on glass has the accent's deep shade: readable at the opacity of section 7.1. */
+:root[data-style="serenity"][data-glass] :is(.MuiLink-root, .MuiButton-text.MuiButton-colorPrimary, .MuiButton-outlined.MuiButton-colorPrimary, .map-link-button, .page-shell nav a[aria-current="page"], .MuiTab-root.Mui-selected):not(.Mui-disabled) {
+  color: var(--accent-foreground);
+}
+
+/* FR-146-21: fields take the surface only. */
+:root[data-style="serenity"][data-glass] .page-shell .MuiOutlinedInput-root:not(.Mui-disabled) {
+  background-color: color-mix(in srgb, var(--surface) var(--sr-input), transparent);
+}
+
+:root[data-style="serenity"] .MuiOutlinedInput-root {
+  border-radius: var(--style-radius-control);
+}
+
+:root[data-style="serenity"] .app-sidebar .Mui-selected .MuiListItemIcon-root,
+:root[data-style="serenity"] .app-sidebar .Mui-selected > span[aria-hidden] {
+  color: inherit !important;
+}
+
+/* The specification's KPI, page and section sizes (section 8.2). */
+:root[data-style="serenity"] .page-heading h1 {
+  font-size: clamp(1.625rem, 1.2rem + 1.4vw, 2rem);
+}
+
+:root[data-style="serenity"] :is(h1, h2):lang(km) {
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
+/* FR-146-22: on a computer the sidebar and the top bar float, with a gap around them. */
+@media (min-width: 900px) {
+  :root[data-style="serenity"] .MuiDrawer-docked {
+    margin-right: 16px;
+  }
+
+  :root[data-style="serenity"] .MuiDrawer-docked > .app-sidebar {
+    top: 16px;
+    bottom: 16px;
+    left: 16px;
+    height: auto;
+    border: var(--style-floating-border);
+    border-radius: 26px;
+    box-shadow: var(--style-highlight), var(--style-shadow-rest);
+  }
+
+  :root[data-style="serenity"][data-glass] .MuiDrawer-docked > .app-sidebar {
+    -webkit-backdrop-filter: blur(calc(32px * var(--sr-blur))) saturate(1.2);
+    backdrop-filter: blur(calc(32px * var(--sr-blur))) saturate(1.2);
+  }
+
+  :root[data-style="serenity"] .app-header {
+    top: 16px;
+    width: auto;
+    margin: 16px 32px 0;
+    border: var(--style-floating-border);
+    border-radius: 22px;
+    box-shadow: var(--style-highlight), var(--style-shadow-rest);
+    -webkit-backdrop-filter: var(--style-blur) !important;
+    backdrop-filter: var(--style-blur) !important;
+  }
+
+  /* As on the other glass style: the head of a long table stays while its rows scroll. */
+  :root[data-style="serenity"] .MuiTableContainer-root {
+    max-height: 70vh;
+    overflow: auto;
+  }
+
+  :root[data-style="serenity"] .MuiTableContainer-root .MuiTableHead-root .MuiTableCell-root {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: var(--surface-sunken);
+  }
+}
+
+@media (max-width: 899.98px) {
+  :root[data-style="serenity"]:not([data-contrast]) .page-shell .page-section:not(.page-section *, :has(> .today-hero))::before {
+    inset: -10px;
+    border-radius: 20px;
+  }
+
+  :root[data-style="serenity"] .app-header {
+    -webkit-backdrop-filter: var(--style-blur) !important;
+    backdrop-filter: var(--style-blur) !important;
+  }
+}
+
+/* A phone: smaller corners (BRD 2.2 F-10) and a solid drawer, as in the other glass styles. */
+@media (max-width: 599.95px) {
+  :root[data-style="serenity"] {
+    --style-radius-card: 18px;
+  }
+
+  :root[data-style="serenity"] .MuiDrawer-paper {
+    background: var(--surface-raised) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+:root[data-style="serenity"] .bottom-nav-item--active {
+  color: var(--primary);
+}
+
+/* ------------------------------------------------------------------------- */
+/* BRD V146 phase 3 — the pages                                              */
+/* ------------------------------------------------------------------------- */
+
+/* FR-146-23, FR-146-17: Today opens on the landscape. A soft wash that fades out at its edges is behind the words. */
+:root[data-style="serenity"] .today-hero--scene {
+  isolation: isolate;
+  padding: 8px 4px 4px;
+  margin-bottom: 20px;
+}
+
+:root[data-style="serenity"]:not([data-contrast]) .today-hero--scene .today-hero__words {
+  position: relative;
+  max-width: 100%;
+  padding: 12px 20px 14px;
+  margin: -4px 0 0 -4px;
+  border-radius: 24px;
+}
+
+:root[data-style="serenity"]:not([data-contrast]) .today-hero--scene .today-hero__words::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--surface) min(calc(var(--sr-wash, 90%) + 10%), 100%), transparent);
+  box-shadow: 0 0 28px 14px color-mix(in srgb, var(--surface) calc(var(--sr-wash, 90%) * 0.5), transparent);
+}
+
+:root[data-style="serenity"][data-glass] .today-hero--scene .today-hero__words::before {
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+:root[data-style="serenity"] .today-hero__page {
+  margin: 0 0 2px;
+  color: var(--hero-muted);
+  font-size: var(--font-body-sm);
+  font-weight: 600;
+}
+
+/* FR-146-20: 40 to 48 px on a computer, smaller on a phone; Khmer stands taller. */
+:root[data-style="serenity"] .today-hero--scene h1 {
+  font-size: clamp(1.75rem, 1.05rem + 2.6vw, 2.875rem);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+:root[data-style="serenity"][lang="km"] .today-hero--scene h1 {
+  font-size: clamp(1.625rem, 1rem + 2.2vw, 2.5rem);
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
+:root[data-style="serenity"][data-glass] .today-hero.today-hero--scene :is(.today-hero__count, .MuiButton-root, .MuiIconButton-root) {
+  background: color-mix(in srgb, var(--surface) var(--sr-task), transparent);
+  -webkit-backdrop-filter: blur(calc(20px * var(--sr-blur)));
+  backdrop-filter: blur(calc(20px * var(--sr-blur)));
+}
+
+:root[data-style="serenity"] .today-hero.today-hero--scene :is(.today-hero__count, .MuiButton-root, .MuiIconButton-root) {
+  border: var(--style-floating-border);
+  border-radius: 16px;
+  min-height: 44px;
+}
+
+:root[data-style="serenity"] .today-hero--scene .today-hero__count strong {
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+:root[data-style="serenity"] .today-hero--scene .today-hero__count[aria-pressed="true"] {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+:root[data-style="serenity"] .today-hero--scene .today-hero__progress {
+  height: 6px;
+  margin-top: 12px;
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+}
+
+:root[data-style="serenity"] .today-hero--scene .today-hero__progress .MuiLinearProgress-bar {
+  background: var(--primary);
+}
+
+/* Section 6.4: an accent for each kind of indicator, on the icon only; the word says the same. */
+:root[data-style="serenity"] .today-hero--scene {
+  --hero-to-do: #2455A5;
+  --hero-late: #A6213D;
+  --hero-done: #086448;
+  --hero-stuck: #A6430B;
+  --hero-waiting: #83500B;
+}
+
+:root[data-theme="dark"][data-style="serenity"] .today-hero--scene {
+  --hero-to-do: #A8BEFF;
+  --hero-late: #FFB3BE;
+  --hero-done: #8FD9BE;
+  --hero-stuck: #FFC09A;
+  --hero-waiting: #FFDF8F;
+}
+
+:root[data-style="serenity"] .today-hero--scene .today-hero__icon--toDo { color: var(--hero-to-do); }
+:root[data-style="serenity"] .today-hero--scene .today-hero__icon--late { color: var(--hero-late); }
+:root[data-style="serenity"] .today-hero--scene .today-hero__icon--done { color: var(--hero-done); }
+:root[data-style="serenity"] .today-hero--scene .today-hero__icon--stuck { color: var(--hero-stuck); }
+:root[data-style="serenity"] .today-hero--scene .today-hero__icon--waiting { color: var(--hero-waiting); }
+
+/* FR-146-25: the first habit is peach, the second butter, the third mint. */
+:root[data-style="serenity"]:not([data-contrast]) .habit-row {
+  padding: 4px 8px 8px 4px;
+  border-radius: 16px;
+}
+
+:root[data-style="serenity"]:not([data-contrast], [data-theme="dark"]) .habit-row { background: #FFE5D6; }
+:root[data-style="serenity"]:not([data-contrast], [data-theme="dark"]) .habit-row ~ .habit-row { background: #FFF1C9; }
+:root[data-style="serenity"]:not([data-contrast], [data-theme="dark"]) .habit-row ~ .habit-row ~ .habit-row { background: #DDF3E6; }
+:root[data-theme="dark"][data-style="serenity"]:not([data-contrast]) .habit-row { background: #4A3530; }
+:root[data-theme="dark"][data-style="serenity"]:not([data-contrast]) .habit-row ~ .habit-row { background: #453E28; }
+:root[data-theme="dark"][data-style="serenity"]:not([data-contrast]) .habit-row ~ .habit-row ~ .habit-row { background: #24443A; }
+
+/* FR-146-26: translucent columns, denser cards (78%, 16 px), and a clear place to drop. */
+:root[data-style="serenity"][data-glass] .kanban-column:not(.kanban-column--over) {
+  background-color: color-mix(in srgb, var(--surface-sunken) 60%, transparent);
+}
+
+:root[data-style="serenity"] .kanban-column {
+  border: var(--style-floating-border);
+  border-radius: 20px;
+  box-shadow: none;
+}
+
+:root[data-style="serenity"][data-glass] .list-card {
+  background-color: color-mix(in srgb, var(--surface) max(var(--sr-task), 88%), transparent);
+}
+
+:root[data-style="serenity"] .list-card {
+  border-radius: 16px;
+}
+
+:root[data-style="serenity"] .kanban-column--over {
+  box-shadow: inset 0 0 0 3px var(--primary);
+}
+
+/* FR-146-27: one frosted frame with near-solid rows; no row has a blur of its own. */
+:root[data-style="serenity"][data-glass] :is(.table-card, .data-table tbody tr, .MuiTableBody-root .MuiTableRow-root):not(.Mui-selected, [aria-selected="true"], .row--drag-over):not(:hover) {
+  background-color: color-mix(in srgb, var(--surface) 92%, transparent);
+}
+
+/* FR-146-30: the Assistant and the other side panels are frosted, 85% and 30 px; what is written in them stands on solid cards. */
+:root[data-style="serenity"][data-glass] .MuiDrawer-modal .MuiDrawer-paper {
+  background-color: color-mix(in srgb, var(--surface) max(85%, var(--sr-floating)), transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(1.2);
+  backdrop-filter: blur(30px) saturate(1.2);
+}
+
+/* ------------------------------------------------------------------------- */
+/* NFR-146-06 — one blurred picture instead of a blur for every frame        */
+/* `data-frost` is on <html> while --sr-frost holds the scene, blurred once  */
+/* (frost.ts), and below it the same upside down. It moves with its panel:   */
+/* fixed to the window (background-attachment), it is painted again for      */
+/* every step of a scroll, 10 drawings a second on a slow computer. It has   */
+/* the window's size, starts about where the panel does and repeats without  */
+/* a seam. The top bar and windows lie over the page's own text and keep the */
+/* real blur.                                                                */
+/* ------------------------------------------------------------------------- */
+:root[data-style="serenity"][data-glass][data-frost] .page-shell .page-section:not(.page-section *, :has(> .today-hero))::before,
+:root[data-style="serenity"][data-glass][data-frost] .page-shell:not(:has(.page-section))::before {
+  /* The panel's colour is already in this one: two layers over a whole page take twice as long to draw. */
+  background: var(--sr-frost-page) 0 -90px / 100% 200vh repeat-y;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Behind the card's own colour, because some cards have another one. */
+:root[data-style="serenity"][data-glass][data-frost] .page-shell .page-section:has(> .today-hero) .MuiCard-root:not(.MuiCard-root .MuiCard-root) {
+  position: relative;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-style="serenity"][data-glass][data-frost] .page-shell .page-section:has(> .today-hero) .MuiCard-root:not(.MuiCard-root .MuiCard-root)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--sr-frost) 50% -40vh / 100vw 200vh repeat-y;
+}
+
+:root[data-style="serenity"][data-glass][data-frost] .today-hero--scene .today-hero__words::before {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-style="serenity"][data-glass][data-frost] .today-hero.today-hero--scene :is(.today-hero__count, .MuiButton-root, .MuiIconButton-root) {
+  --hero-glass: color-mix(in srgb, var(--surface) var(--sr-task), transparent);
+  background: linear-gradient(var(--hero-glass), var(--hero-glass)), var(--sr-frost) 50% -18vh / 100vw 200vh repeat-y;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Pages only fade in: moving a whole frosted page costs more than it shows. */
+:root[data-style="serenity"][data-frost] .page-shell {
+  animation-name: serenity-page-in;
+}
+
+@keyframes serenity-page-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* The sidebar stands still 16px from the corner, so it shows exactly its own part of the picture. */
+@media (min-width: 900px) {
+  :root[data-style="serenity"][data-glass][data-frost] .MuiDrawer-docked > .app-sidebar {
+    background: linear-gradient(var(--style-sidebar-bg), var(--style-sidebar-bg)), var(--sr-frost) -16px -16px / 100vw 200vh no-repeat;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* FR-146-29: paper has no scenery and no glass. */
+@media print {
+  :root[data-style="serenity"] :is(.MuiCard-root, .MuiPaper-root, .record-detail--page) {
+    background: #FFFFFF !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+@media print {
+  :root[data-style="serenity"],
+  :root[data-style="serenity"] body {
+    background: none !important;
+  }
+
+  :root[data-style="serenity"] :is(.page-shell, .page-section, .MuiCard-root)::before {
+    display: none;
+  }
+}

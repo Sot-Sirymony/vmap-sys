@@ -1,5 +1,6 @@
 import { apiClient } from './apiClient';
 import { stepUpHeader } from './stepUpApi';
+import type { CoachSituation } from '../types/situation';
 import type { SwitchablePage,
   CoachComment,
   CoachCommentTarget,
@@ -47,6 +48,11 @@ export function listCoachParticipants(token: string) {
 
 export function getCoachParticipant(token: string, userId: number) {
   return apiClient<CoachParticipantDetail>(`/coach/participants/${userId}`, { token });
+}
+
+/** V134 (FR-134-34): 404 while it is not shared. */
+export function getCoachSituation(token: string, userId: number) {
+  return apiClient<CoachSituation>(`/coach/participants/${userId}/situation`, { token });
 }
 
 /** V19 RM-FR-50: the final reports this participant shared with the coach. */

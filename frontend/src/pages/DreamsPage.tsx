@@ -1,9 +1,17 @@
+import { useListDensity, ViewButton } from '../components/planning/ListCells';
+import { PlanCard } from '../components/planning/PlanCard';
+import { PlanningLook } from '../components/planning/PlanningLook';
+import { planColumnHead } from '../components/planning/columnHead';
+import { useColumnCreate } from '../components/planning/useColumnCreate';
+import { explainProgress } from '../components/progress/progressParts';
+import { useThemeSettings } from '../context/ThemeModeContext';
 import { announceResume } from '../components/move/resumeOffer';
 import { useGo } from '../components/in-place/useGo';
-import { useRecordsChanged } from '../components/in-place/recordsChanged';
+import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { usePageParams } from '../components/in-place/formLayer';
 import { FormEvent, useEffect, useMemo, useState, useRef } from 'react';
 import { isInView } from '../utils/visibility';
+import { EditTitleLink } from '../components/common/EditTitleLink';
 import { RecordCode } from '../components/common/RecordCode';
 import { Link, useNavigate, } from 'react-router';
 import { archiveDream, permanentlyDeleteDream, createDream, listDreams, reorderDreams, updateDream } from '../api/dreamApi';
@@ -23,9 +31,11 @@ import { usePhoneSelect } from '../hooks/usePhoneSelect';
 import { useRowChange, type RowChangeConfig } from '../hooks/useRowChange';
 import { DateCell, RowNoteLine, ValueCell } from '../components/common/RowValue';
 import { Button } from '../components/common/Button';
-import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { EmptyState } from '../components/common/EmptyState';
+import { RecordTheme, useRecordLook } from '../components/record-detail/RecordLook';
+import { DreamComments } from '../components/vision-map/DreamComments';
+import { dreamFrame } from '../components/vision-map/DreamWindow';
 import { DreamFormFields, dreamFormValues, NEW_DREAM } from '../components/forms/DreamFormFields';
 import { DataTable, type DataTableColumn, type RowTools } from '../components/common/DataTable';
 import { bySortOrder, orderWithin, saveMove, type Reordered } from '../utils/reorder';
@@ -39,6 +49,7 @@ import { markCurrentDream } from '../api/growthApi';
 import { RelativeDate } from '../components/common/RelativeDate';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { SummaryStrip } from '../components/common/SummaryStrip';
+import { SUMMARY_ICONS } from '../components/common/summaryIcons';
 import { StatusBoard } from '../components/common/StatusBoard';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { AiDreamAssistant } from '../components/ai/AiStartAssistant';
@@ -49,9 +60,9 @@ import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useParentFirst, type ParentsState } from '../hooks/useParentFirst';
 import { ParentFirstDialog } from '../components/common/ParentFirstDialog';
 import { guidePath, thenFrom } from '../utils/planChain';
-import { useFormValues } from '../hooks/useFormValues';
+import { useFormStore } from '../hooks/useFormValues';
 import { useStoredState } from '../hooks/useStoredState';
-import type { Dream, DreamRequest, DreamStatus, VisionArea } from '../types/vision';
+import type { Dream, DreamRequest, DreamStatus, Goal, VisionArea } from '../types/vision';
 import { useListAddress } from '../hooks/useListAddress';
 import { moonshotViolet } from '../theme';
 import { linksStopWords } from '../utils/sharedItems';
@@ -67,9 +78,13 @@ import { PageSection } from './PageSection';
 import { tr } from '../i18n/translate';
 import { fieldFailure } from '../utils/formErrors';
 import { safeHttpUrl } from '../utils/safeUrl';
-import { useFormDraft } from '../hooks/useFormDraft';
+import { PlanFormWindow } from '../components/common/PlanFormWindow';
 import { ICON_SIZE } from '../design/sizes';
 import { countOf } from '../utils/plural';
+
+/** The fields and the answers to the decision checklist, which are kept and offered together. */
+type DreamPageForm = typeof NEW_DREAM & { decisionAnswers: Record<DecisionChecklistKey, boolean | null> };
+const EMPTY_FORM: DreamPageForm = { ...NEW_DREAM, decisionAnswers: EMPTY_DECISION_ANSWERS };
 
 export function DreamsPage() {
   const { token } = useAuth();
@@ -77,6 +92,7 @@ export function DreamsPage() {
   const go = useGo();
   const { showToast } = useToast();
   const known = useRef<Dream[]>([]);
+  const look = useRecordLook();
   const crud = useCrudEntity<Dream, DreamRequest>({
     token,
     entityLabel: 'dreams',
@@ -95,11 +111,17 @@ export function DreamsPage() {
   known.current = crud.items;
   const [visionAreas, setVisionAreas] = useState<VisionArea[]>([]);
   const [parents, setParents] = useState<ParentsState>('loading');
-  // Count of live goals per dream, for the Goals column.
-  const [goalCounts, setGoalCounts] = useState<Map<number, number>>(new Map());
+  // The goals, for the Goals column and the progress of a card (V145).
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const goalCounts = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const goal of goals) counts.set(goal.dreamId, (counts.get(goal.dreamId) ?? 0) + 1);
+    return counts;
+  }, [goals]);
   // V99: the fields live in DreamFormFields; the values stay here, for saving and for the kept draft.
-  const { values: form, change: changeForm, replace: setForm } = useFormValues(NEW_DREAM);
-  const [decisionAnswers, setDecisionAnswers] = useState<Record<DecisionChecklistKey, boolean | null>>(EMPTY_DECISION_ANSWERS);
+  // In a store: this page with its whole list is not drawn again for each letter.
+  const formStore = useFormStore<DreamPageForm>(EMPTY_FORM);
+  const { change: changeForm, replace: setForm } = formStore;
   // FR-55.4: null until the BR-44 gate has cleared for the dream being
   // edited (or when creating a new one) — that's when the checklist below
   // is shown; once cleared, it never re-fires.
@@ -123,6 +145,21 @@ export function DreamsPage() {
   const [flatCreateOpen, setFlatCreateOpen] = useState(false);
   const [viewMode, setViewMode] = useStoredState<ViewMode>('vms-view-dreams', 'list');
   const phoneSelect = usePhoneSelect();
+  const { className: densityClass, choice: densityChoice } = useListDensity('dreams', useThemeSettings().settings.density === 'compact');
+  // V145 (FR-145-07): a column's + sets the first status of this one form.
+  const columnCreate = useColumnCreate<typeof NEW_DREAM>(changeForm, NEW_DREAM.status);
+
+  function changeCreateOpen(open: boolean) {
+    setFlatCreateOpen(open);
+    if (!open) columnCreate.takeBack();
+  }
+
+  /** V145: a column's + always opens the form, which keeps every check. */
+  function openCreateInColumn(status: DreamStatus) {
+    columnCreate.give(status);
+    if (filterVisionAreaId) changeForm({ visionAreaId: filterVisionAreaId });
+    setFlatCreateOpen(true);
+  }
 
   function openCreateFlow() {
     // A vision area filter is a strong hint of which one the next dream
@@ -169,7 +206,11 @@ export function DreamsPage() {
   }, [searchParams, crud.loading]);
 
   // V121: something was saved in a window over this page.
-  useRecordsChanged(() => void crud.reload());
+  // V142 (FR-142-01): a title opens the window of its dream, like that of a goal.
+  const recordDrawer = useRecordDrawer('dream', () => {
+    void crud.reload();
+    if (token) void reloadGoalCounts(token);
+  });
 
   useEffect(() => {
     if (!token) {
@@ -185,13 +226,12 @@ export function DreamsPage() {
   }, [token]);
 
   async function reloadGoalCounts(activeToken: string) {
-    const goals = await listGoals(activeToken);
-    const counts = new Map<number, number>();
-    for (const goal of goals) {
-      counts.set(goal.dreamId, (counts.get(goal.dreamId) ?? 0) + 1);
-    }
-    setGoalCounts(counts);
+    setGoals(await listGoals(activeToken));
   }
+
+  // The same number as on the dream's map: the average of its goals, or the typed one.
+  const progressOf = (dream: Dream) => Math.round(explainProgress('dream', dream, { goals, steps: [], tasks: [] })?.value
+    ?? Number(dream.progressPercent ?? 0));
 
   // FR-55.1: the checklist only applies the first time a High/Critical
   // moonshot dream moves to Active — once cleared (editingDecisionGateClearedAt
@@ -199,23 +239,19 @@ export function DreamsPage() {
   // Gate B (two linked Advisor/Mentor partners) isn't checked here since the
   // frontend doesn't have that count cheaply on hand; the backend enforces
   // the real either/or rule and shows its message in the form on save.
-  const showDecisionChecklist = !editingDecisionGateClearedAt
+  const showDecisionChecklist = (form: DreamPageForm) => !editingDecisionGateClearedAt
     && form.moonshot
     && (form.priority === 'HIGH' || form.priority === 'CRITICAL')
     && form.status === 'ACTIVE';
 
-  const draft = useFormDraft({
+  const draft = {
     name: 'dream', id: crud.editingId, open: flatCreateOpen || crud.editingId !== null,
-    values: useMemo(() => ({ ...form, decisionAnswers }), [form, decisionAnswers]),
-    onRestore: ({ decisionAnswers: answers, ...fields }) => {
-      setForm(fields);
-      setDecisionAnswers(answers);
-    },
-    counts: ({ visionAreaId: _filledIn, ...typed }) => typed,
-  });
+    counts: ({ visionAreaId: _filledIn, ...typed }: DreamPageForm) => typed,
+  };
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    const { decisionAnswers, ...form } = formStore.get();
     if (!form.visionAreaId) {
       crud.form.setFailure(fieldFailure({ visionAreaId: tr('Choose one from the list.') }));
       return false;
@@ -242,9 +278,9 @@ export function DreamsPage() {
       decisionDismissedDisagreeingAdvice: decisionAnswers.decisionDismissedDisagreeingAdvice ?? undefined,
     });
     if (success) {
+      columnCreate.saved();
       // The next one starts with the same area, date and priority; the fields behind More details start again.
-      setForm((current) => ({ ...NEW_DREAM, visionAreaId: current.visionAreaId, ...(editingId == null && { targetDate: current.targetDate, priority: current.priority }) }));
-      setDecisionAnswers(EMPTY_DECISION_ANSWERS);
+      setForm((current) => ({ ...EMPTY_FORM, visionAreaId: current.visionAreaId, ...(editingId == null && { targetDate: current.targetDate, priority: current.priority }) }));
       setEditingDecisionGateClearedAt(null);
       if (token && editingId != null && previousStatus !== 'COMPLETED' && form.status === 'COMPLETED') {
         void nudgeContributionForDream({ token, dreamId: editingId, showToast, navigate: go });
@@ -255,8 +291,7 @@ export function DreamsPage() {
 
   function startEdit(dream: Dream) {
     crud.startEdit(dream.id);
-    setForm(dreamFormValues(dream));
-    setDecisionAnswers({
+    setForm({ ...dreamFormValues(dream), decisionAnswers: {
       decisionSkippedResearch: dream.decisionSkippedResearch ?? null,
       decisionAssumedNoChange: dream.decisionAssumedNoChange ?? null,
       decisionTrustedUnverifiedClaim: dream.decisionTrustedUnverifiedClaim ?? null,
@@ -265,14 +300,13 @@ export function DreamsPage() {
       decisionNoOutsideInput: dream.decisionNoOutsideInput ?? null,
       decisionChasedEasyReward: dream.decisionChasedEasyReward ?? null,
       decisionDismissedDisagreeingAdvice: dream.decisionDismissedDisagreeingAdvice ?? null,
-    });
+    } });
     setEditingDecisionGateClearedAt(dream.decisionGateClearedAt ?? null);
   }
 
   function cancelEdit() {
     crud.cancelEdit();
-    setForm((current) => ({ ...NEW_DREAM, visionAreaId: current.visionAreaId }));
-    setDecisionAnswers(EMPTY_DECISION_ANSWERS);
+    setForm((current) => ({ ...EMPTY_FORM, visionAreaId: current.visionAreaId }));
     setEditingDecisionGateClearedAt(null);
   }
 
@@ -455,6 +489,11 @@ export function DreamsPage() {
     );
   }
 
+  /** V142 (FR-142-01): the title opens the dream's window. */
+  function dreamTitle(dream: Dream) {
+    return <EditTitleLink to={`/dreams/${dream.id}`} onEdit={() => recordDrawer.open(dream.id)}>{dream.title}</EditTitleLink>;
+  }
+
   const columns: DataTableColumn<Dream>[] = [
     {
       key: 'position',
@@ -469,8 +508,7 @@ export function DreamsPage() {
       sortValue: (dream) => dream.title,
       className: 'title-col',
       sx: { fontWeight: 500 },
-      // FR-24.4: the map is a dream's landing surface — its title goes there.
-      render: (dream) => (
+      render: (dream, tools) => (
         <>
           <span className="title-line">
             {safeHttpUrl(dream.imageUrl) && (
@@ -498,10 +536,10 @@ export function DreamsPage() {
                 </Box>
               </Tooltip>
             )}
-            <Link className="table-title-link" to={`/dreams/${dream.id}`}>{dream.title}</Link>
+            {dreamTitle(dream)}
             {dream.current && <Chip size="small" color="primary" label={tr('Current dream')} />}
           </span>
-          <Breadcrumbs crumbs={dreamCrumbs(dream)} />
+          {!tools.shared && <Breadcrumbs crumbs={dreamCrumbs(dream)} />}
         </>
       ),
     },
@@ -540,15 +578,22 @@ export function DreamsPage() {
       key: 'actions',
       label: tr('Action'),
       className: 'row-actions',
-      render: (dream, tools) => renderDreamActions(dream, tools.moveActions),
+      render: (dream, tools) => (
+        <span className="planning-row-tools">
+          <ViewButton label={tr('View dream')} onClick={() => recordDrawer.open(dream.id)} />
+          {renderDreamActions(dream, tools.moveActions)}
+        </span>
+      ),
     },
   ];
-  const hiddenColumns = useHiddenColumns('dreams', columns);
+  const hiddenColumns = useHiddenColumns('dreams', columns, densityChoice);
 
-  const formFields = (
+  const editedDream = crud.items.find((dream) => dream.id === crud.editingId);
+  const formFields = (form: DreamPageForm) => (
     <>
       <DreamFormFields values={form} change={changeForm} visionAreas={visionAreas} editingId={crud.editingId}
-        asksDecision={showDecisionChecklist} decisions={decisionAnswers} onDecisions={setDecisionAnswers} />
+        code={editedDream?.code}
+        asksDecision={showDecisionChecklist(form)} decisions={form.decisionAnswers} onDecisions={(decisionAnswers) => changeForm({ decisionAnswers })} />
     </>
   );
 
@@ -556,6 +601,7 @@ export function DreamsPage() {
   const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
 
   return (
+    <PlanningLook>
     <PageSection
       title={tr('Dreams')}
       subtitle={tr('Capture meaningful outcomes and prepare them for goals.')}
@@ -572,33 +618,36 @@ export function DreamsPage() {
       summary={(
         <SummaryStrip
           chips={[
-            { key: 'total', label: crud.items.length === 1 ? 'dream' : 'dreams', count: crud.items.length },
-            { key: 'overdue', label: 'overdue', count: crud.items.filter((dream) => isOverdue(dream.targetDate, dream.status)).length, tone: 'critical', active: Boolean(filterOverdueOnly), onClick: () => list.toggleFilter('overdue') },
-            { key: 'active', label: 'active', count: crud.items.filter((dream) => dream.status === 'ACTIVE').length, active: filterStatus === 'ACTIVE', onClick: () => list.toggleFilter('status', 'ACTIVE') },
-            { key: 'completed', label: 'completed', count: crud.items.filter((dream) => dream.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => list.toggleFilter('status', 'COMPLETED') },
+            { key: 'total', icon: DreamsIcon, label: crud.items.length === 1 ? 'Dream' : 'Dreams', count: crud.items.length },
+            { key: 'overdue', icon: SUMMARY_ICONS.overdue, label: 'Overdue', count: crud.items.filter((dream) => isOverdue(dream.targetDate, dream.status)).length, tone: 'critical', active: Boolean(filterOverdueOnly), onClick: () => list.toggleFilter('overdue') },
+            { key: 'active', icon: SUMMARY_ICONS.active, label: 'Active', count: crud.items.filter((dream) => dream.status === 'ACTIVE').length, tone: 'positive', active: filterStatus === 'ACTIVE', onClick: () => list.toggleFilter('status', 'ACTIVE') },
+            { key: 'completed', icon: SUMMARY_ICONS.completed, label: 'Completed', count: crud.items.filter((dream) => dream.status === 'COMPLETED').length, tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => list.toggleFilter('status', 'COMPLETED') },
           ]}
         />
       )}
     >
-      <CrudModalForm
-        editing={crud.editingId !== null}
+      <RecordTheme look={crud.editingId === null ? { ...look, theme: null } : look}>
+      <PlanFormWindow
+        store={formStore}
+        draft={draft}
+        crud={crud}
+        parentFirst={parentFirst}
         createLabel={tr('Create dream')}
         editTitle={tr('Edit Dream')}
-        form={crud.form}
         creating={flatCreateOpen && parents !== 'loading' && !parentFirst.missing}
-        onCreatingChange={setFlatCreateOpen}
-        onCreated={parentFirst.comeBack}
-        onCancelCreate={parentFirst.forget}
-        hideTrigger
+        onCreatingChange={changeCreateOpen}
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
-        draft={draft}
+        editLink={editedDream && <Link to={`/dreams/${editedDream.id}`}>{tr('Open the map')}</Link>}
+        record={dreamFrame(look)}
+        below={token && editedDream && <DreamComments key={editedDream.id} token={token} dream={editedDream} />}
       >
         {formFields}
-      </CrudModalForm>
+      </PlanFormWindow>
+      </RecordTheme>
       {flatCreateOpen && parentFirst.missing && (
         <ParentFirstDialog wanted="dream" missing={parentFirst.missing} onGo={parentFirst.goToMissing} onClose={() => {
-          setFlatCreateOpen(false);
+          changeCreateOpen(false);
           parentFirst.forget();
         }} />
       )}
@@ -621,7 +670,7 @@ export function DreamsPage() {
         ]}
         view={(
           <>
-            <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Dream view')} />
+            <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Dream view')} icons />
             {viewMode === 'list' && hiddenColumns.chooser}
           </>
         )}
@@ -641,7 +690,7 @@ export function DreamsPage() {
           {tr('A dream is a meaningful outcome you want to reach — the guide asks a few questions to make it clear enough to plan.')}
         </EmptyState>
       ) : viewMode === 'list' ? (
-        <Card className="wide-title-table">
+        <Card className={`wide-title-table ${densityClass}`}>
           <CardContent>
           <DataTable
             storageKey="dreams"
@@ -651,6 +700,10 @@ export function DreamsPage() {
             emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : hasFilters ? tr('No dreams match these filters.') : tr('No dreams yet.')}
             defaultSortKey="position"
             defaultSortDirection="asc"
+            shared={{
+              keyOf: (dream) => (dreamCrumbs(dream).length === 1 ? String(dream.visionAreaId) : ''),
+              render: (dream) => <Breadcrumbs crumbs={dreamCrumbs(dream)} />,
+            }}
             reorder={{ columnKey: 'position', onReorder: handleReorderDreams, canDrag: order.canDrag, canDrop: order.canDrop }}
             address={list.table}
             rowNote={(dream) => noteLine(dream.id)}
@@ -692,33 +745,50 @@ export function DreamsPage() {
           entityLabel="dreams"
           onMove={(dream, nextStatus) => handleMove(dream, nextStatus)}
           cardClassName={(dream) => (isOverdue(dream.targetDate, dream.status) ? 'list-card--overdue' : '')}
-          renderCard={(dream) => (
-            <>
-              <strong>
-                {dream.moonshot && (
-                  <Tooltip title={dream.moonshotVision || tr('Moonshot dream')} arrow>
-                    <Box component="span" sx={{ display: 'inline-flex', color: moonshotViolet, mr: 0.75, verticalAlign: 'middle' }} role="img" aria-label={tr('Moonshot dream')}>
-                      <Rocket size={ICON_SIZE.control} />
-                    </Box>
-                  </Tooltip>
-                )}
-                {dream.scheduleOverrun && (
-                  <Tooltip title={dream.scheduleOverrunDetail || tr('A goal runs past this dream\'s fixed target date.')} arrow>
-                    <Box component="span" sx={{ display: 'inline-flex', color: 'var(--palette-warning-dark)', mr: 0.75, verticalAlign: 'middle' }} role="img" aria-label={tr('Schedule overrun')}>
-                      <TriangleAlert size={ICON_SIZE.control} />
-                    </Box>
-                  </Tooltip>
-                )}
-                {dream.title}
-              </strong>
-              <p><RecordCode code={dream.code} /> · {countOf('goals', goalCounts.get(dream.id) ?? 0)} {tr('· Target')} {targetCell(dream)}</p>
-              <div className="inline-meta">
-                {priorityCell(dream)}
-                {dream.letterRank && <span>{tr('Rank {rank}', { rank: dream.letterRank })}</span>}
-                <span>{dreamTypeLabels[dream.dreamType]}</span>
-              </div>
+          className="task-board"
+          cardPlacesActions
+          columnHead={(status) => planColumnHead(status, {
+            label: tr('Create dream in {status}', { status: tr(dreamStatusLabels[status]) }),
+            open: () => openCreateInColumn(status),
+          })}
+          renderCard={(dream, parts) => (
+            <PlanCard
+              code={dream.code}
+              priority={priorityCell(dream)}
+              menu={parts.menu}
+              title={(
+                <>
+                  {dream.moonshot && (
+                    <Tooltip title={dream.moonshotVision || tr('Moonshot dream')} arrow>
+                      <Box component="span" sx={{ display: 'inline-flex', color: moonshotViolet, mr: 0.75, verticalAlign: 'middle' }} role="img" aria-label={tr('Moonshot dream')}>
+                        <Rocket size={ICON_SIZE.control} />
+                      </Box>
+                    </Tooltip>
+                  )}
+                  {dream.scheduleOverrun && (
+                    <Tooltip title={dream.scheduleOverrunDetail || tr('A goal runs past this dream\'s fixed target date.')} arrow>
+                      <Box component="span" sx={{ display: 'inline-flex', color: 'var(--palette-warning-dark)', mr: 0.75, verticalAlign: 'middle' }} role="img" aria-label={tr('Schedule overrun')}>
+                        <TriangleAlert size={ICON_SIZE.control} />
+                      </Box>
+                    </Tooltip>
+                  )}
+                  {dreamTitle(dream)}
+                </>
+              )}
+              context={[
+                visionAreas.find((area) => area.id === dream.visionAreaId)?.name,
+                dreamTypeLabels[dream.dreamType] && tr(dreamTypeLabels[dream.dreamType]),
+                dream.letterRank && tr('Rank {rank}', { rank: dream.letterRank }),
+                countOf('goals', goalCounts.get(dream.id) ?? 0),
+              ].filter(Boolean).join(' · ')}
+              date={targetCell(dream)}
+              progress={progressOf(dream)}
+              status={parts.status}
+              view={{ label: tr('View dream'), onClick: () => recordDrawer.open(dream.id) }}
+            >
+              {dream.current && <p className="board-card-marks"><Chip size="small" color="primary" label={tr('Current dream')} /></p>}
               {noteLine(dream.id)}
-            </>
+            </PlanCard>
           )}
           cardActions={(dream) => renderDreamActions(dream)}
         />
@@ -736,6 +806,8 @@ export function DreamsPage() {
       )}
       {bulk.dialogs}
       {inRow.dialogs}
+      {recordDrawer.drawer}
     </PageSection>
+    </PlanningLook>
   );
 }

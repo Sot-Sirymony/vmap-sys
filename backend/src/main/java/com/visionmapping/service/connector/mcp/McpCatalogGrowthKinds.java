@@ -202,10 +202,13 @@ public class McpCatalogGrowthKinds implements McpCatalogContributor {
                 .description("A saved verse in the user's own words, with its life area and whether it is the verse of the day "
                         + "(one a day). chapter and verse_number link it to Proverbs.")
                 .requestType(GrowthRequests.VerseRequest.class)
-                .list(query -> verses.list(null, null, ArchiveFilter.ACTIVE_ONLY))
+                .list(query -> verses.list(null, null, ArchiveFilter.of(query.includeArchived())))
                 .add((parent, request) -> verses.create((GrowthRequests.VerseRequest) request))
                 .update((id, request) -> verses.update(id, (GrowthRequests.VerseRequest) request))
-                .remove(verses::archive)
+                // V147 (FR-147-27): archived and restored as in the app (V107).
+                .archive(verses::archive).restore(verses::restore)
+                .actions(actions(onRecord("remove_translation", "Takes the Khmer translation off the verse.", Map.of(), List.of(),
+                        "Translate it again in the app.", (id, in) -> verses.removeTranslation(id))))
                 .bulk(true)
                 .build();
     }
@@ -405,7 +408,7 @@ public class McpCatalogGrowthKinds implements McpCatalogContributor {
                 .reflection(true).extraScope(ConnectorScopes.CRITICISM)
                 .requestType(CriticismInput.class)
                 .hidden(Set.of("source"))
-                .list(query -> growthLog.criticism(ArchiveFilter.ACTIVE_ONLY))
+                .list(query -> growthLog.criticism(ArchiveFilter.of(query.includeArchived())))
                 .add((parent, request) -> {
                     CriticismInput input = (CriticismInput) request;
                     if (input.whatSaid() == null || input.whatSaid().isBlank()) {
@@ -422,7 +425,7 @@ public class McpCatalogGrowthKinds implements McpCatalogContributor {
                     return growthLog.updateCriticism(id, support.valid(new GrowthRequests.CriticismRequest(input.entryDate(),
                             current.source(), input.whatSaid(), input.usefulPart(), input.changePlanned())));
                 })
-                .remove(growthLog::archiveCriticism)
+                .archive(growthLog::archiveCriticism).restore(growthLog::restoreCriticism)
                 .actions(actions(onRecord("change_made", "Ticks or unticks \"I made this change\" (V69).", made, List.of("made"),
                         "Undo with made false.", (id, in) -> growthLog.setChangeMade(id, in.get("made").asBoolean(false),
                                 optionalDate(in, "made_on")))))

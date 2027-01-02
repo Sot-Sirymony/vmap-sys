@@ -70,7 +70,7 @@ public class McpArchiveTools implements McpToolProvider {
                 + "the item, false restores without it."));
         return List.of(
                 archive("archive_item", "Archive an item",
-                        "Archives a vision area, dream, goal, step, task, obstacle, helper, partner or message, as the app does. "
+                        "Archives a vision area, dream, goal, step, task, obstacle, helper, partner, message or review, as the app does. "
                                 + "Archiving a parent first answers how many goals, steps and tasks go with it: show that to the user and "
                                 + "call again with confirmed: true only if they agree. restore_item brings all of it back.",
                         schema(archiveFields, List.of()),
@@ -226,9 +226,15 @@ public class McpArchiveTools implements McpToolProvider {
         ConnectorChange change = support.recordChange(archive ? "archive_item" : "restore_item", kind.store(), id, code,
                 archive ? "archived" : "restored", null, null);
         Map<String, Object> answer = new LinkedHashMap<>();
-        answer.put(archive ? "archived" : "restored", kind.name() + " " + code);
+        answer.put(archive ? "archived" : "restored", kind.name() + " " + (code != null ? code : nameOr(kind, record, id)));
         answer.put("undo", "undo_change " + change.getId());
         return answer;
+    }
+
+    /** A record without a code is named by its title or reference, such as verse Proverbs 21:5. */
+    private String nameOr(McpCatalogKind kind, Object record, Long id) {
+        String name = McpCoreTools.nameOf(catalog.view(kind, record));
+        return name == null || name.isBlank() ? String.valueOf(id) : name;
     }
 
     private Object undoChange(JsonNode args) {

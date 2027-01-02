@@ -33,6 +33,9 @@ vi.mock('../api/partnerApi');
 vi.mock('../api/reviewApi');
 vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
+vi.mock('../api/planNamesApi', () => ({
+  listTaskLinks: async () => [],
+}));
 vi.mock('../api/visionAreaApi');
 
 const modules: Record<string, unknown>[] = [aiDailyApi, dreamApi, goalApi, helperApi, idealPartnerProfileApi, obstacleApi, partnerApi,

@@ -5,6 +5,7 @@ import { defineConfig } from 'vitest/config';
 import type { Plugin, Rolldown } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { khmerParts } from './khmerParts';
 
 const { version } = JSON.parse(
   readFileSync(path.resolve(__dirname, './package.json'), 'utf-8'),
@@ -17,7 +18,7 @@ process.env.VITE_APP_VERSION = version;
 
 /** The chunk of src/start.tsx and every chunk it needs to run. */
 function startFiles(bundle: Rolldown.OutputBundle): string[] {
-  const start = Object.values(bundle).find((file) => file.type === 'chunk' && file.facadeModuleId?.endsWith('/src/start.tsx'));
+  const start = Object.values(bundle).find((file) => file.type === 'chunk' && file.moduleIds.some((id) => id.endsWith('/src/start.tsx')));
   const files = new Set<string>();
   const add = (name: string) => {
     const file = bundle[name];
@@ -28,6 +29,24 @@ function startFiles(bundle: Rolldown.OutputBundle): string[] {
   if (start) add(start.fileName);
   // The first file is already named by its own script tag.
   return [...files].filter((name) => !(bundle[name] as Rolldown.OutputChunk).isEntry);
+}
+
+/** The files of ours a start needs, by its entry: each is asked for once, however many modules use it. */
+const needed = new Map<string, Set<string>>();
+
+/** Every module that `entry` imports, directly or through another one. What it loads later with import() is not one of them. */
+function neededBy(entry: string, modules: Pick<Rolldown.PluginContext, 'getModuleInfo'>): Set<string> {
+  const known = needed.get(entry);
+  if (known) return known;
+  const found = new Set<string>();
+  const waiting = [path.resolve(__dirname, entry).replaceAll('\\', '/')];
+  for (let id = waiting.pop(); id; id = waiting.pop()) {
+    if (found.has(id)) continue;
+    found.add(id);
+    waiting.push(...(modules.getModuleInfo(id)?.importedIds ?? []));
+  }
+  needed.set(entry, found);
+  return found;
 }
 
 /**
@@ -63,7 +82,7 @@ function buildName(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), buildName()],
+  plugins: [react(), tailwindcss(), khmerParts(path.resolve(__dirname, 'src')), buildName()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -97,11 +116,23 @@ export default defineConfig({
           // a chart. V100 (FR-100-15): vendor goes first. Before, the charts
           // chunk took React along, so the sign-in page had to load it.
           //
+          // Ours. Left to itself, Rolldown gives every small shared module a file,
+          // and a page loads 150 to 230 of them.
+          //
+          // first: what src/main.tsx needs, before the texts of the language.
+          // app: what the sign-in page needs too. frame: the menu and top bar,
+          // for everyone signed in. shared: what ten or more pages or windows
+          // use; a lower number loads more that a page does not need.
+          //
           // Everything else is left to Rolldown and the lazy routes of App.tsx.
           groups: [
             { name: 'vendor', priority: 3, test: /[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-is|clsx|use-sync-external-store|@emotion)[\\/]|[\\/]node_modules[\\/]@mui[\\/](system|styled-engine|utils|private-theming)[\\/]/ },
             { name: 'ui', priority: 2, minShareCount: 70, test: /[\\/]node_modules[\\/]@mui[\\/]/ },
+            { debugName: 'first', priority: 6, name: (id, context) => (neededBy('src/main.tsx', context).has(id) ? 'first' : null) },
+            { debugName: 'app', priority: 1, name: (id, context) => (neededBy('src/start.tsx', context).has(id) ? 'app' : null) },
+            { debugName: 'frame', priority: 1, name: (id, context) => (neededBy('src/components/layout/AppFrame.tsx', context).has(id) ? 'frame' : null) },
             { name: 'charts', priority: 1, test: /[\\/]node_modules[\\/](recharts|victory-vendor|d3-[a-z-]+)[\\/]/ },
+            { name: 'shared', minShareCount: 10 },
           ],
         },
       },

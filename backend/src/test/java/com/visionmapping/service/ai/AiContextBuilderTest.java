@@ -1,11 +1,15 @@
 package com.visionmapping.service.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.visionmapping.dto.response.DailyPlanResponse.Details;
+import com.visionmapping.dto.response.DailyPlanResponse.Item;
+import com.visionmapping.dto.response.DailyPlanResponse.Kind;
 import com.visionmapping.dto.response.LearningModuleDetailResponse;
 import com.visionmapping.dto.response.LearningModuleSummaryResponse;
 import com.visionmapping.entity.AppUser;
@@ -14,7 +18,6 @@ import com.visionmapping.entity.Dream;
 import com.visionmapping.entity.FearEntry;
 import com.visionmapping.entity.Goal;
 import com.visionmapping.entity.Obstacle;
-import com.visionmapping.entity.TaskItem;
 import com.visionmapping.entity.VisionStep;
 import com.visionmapping.entity.enums.DreamStatus;
 import com.visionmapping.entity.enums.FearLikelihood;
@@ -22,6 +25,7 @@ import com.visionmapping.entity.enums.ModuleStage;
 import com.visionmapping.entity.enums.ModuleStatus;
 import com.visionmapping.entity.enums.ObstacleStatus;
 import com.visionmapping.entity.enums.ObstacleType;
+import com.visionmapping.entity.enums.Priority;
 import com.visionmapping.entity.enums.Severity;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.exception.BusinessRuleException;
@@ -30,8 +34,9 @@ import com.visionmapping.repository.DreamRepository;
 import com.visionmapping.repository.FearEntryRepository;
 import com.visionmapping.repository.GoalRepository;
 import com.visionmapping.repository.ObstacleRepository;
-import com.visionmapping.repository.TaskItemRepository;
 import com.visionmapping.repository.VisionStepRepository;
+import com.visionmapping.service.DailyPlanService;
+import com.visionmapping.service.DailyPlanService.DayGroups;
 import com.visionmapping.service.LearningModuleService;
 import com.visionmapping.service.ai.AiContextBuilder.AiContext;
 import com.visionmapping.service.ai.AiContextBuilder.Focus;
@@ -43,6 +48,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.LongStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -61,7 +67,7 @@ class AiContextBuilderTest {
     private final DreamRepository dreams = mock(DreamRepository.class);
     private final GoalRepository goals = mock(GoalRepository.class);
     private final VisionStepRepository steps = mock(VisionStepRepository.class);
-    private final TaskItemRepository tasks = mock(TaskItemRepository.class);
+    private final DailyPlanService days = mock(DailyPlanService.class);
     private final AttitudeCheckInRepository attitudes = mock(AttitudeCheckInRepository.class);
     private final FearEntryRepository fears = mock(FearEntryRepository.class);
     private final ObstacleRepository obstacles = mock(ObstacleRepository.class);
@@ -73,8 +79,9 @@ class AiContextBuilderTest {
 
     @BeforeEach
     void setUp() {
-        builder = new AiContextBuilder(dreams, goals, steps, tasks, attitudes, fears, obstacles, modules,
+        builder = new AiContextBuilder(dreams, goals, steps, attitudes, fears, obstacles, modules, days,
                 Clock.fixed(Instant.parse("2026-11-07T08:00:00Z"), ZoneOffset.UTC));
+        when(days.groupsFor(any(), any())).thenReturn(day(List.of(), List.of(), List.of()));
         chan = AppUser.builder().id(1L).fullName("Sok Chan").email("chan@example.com").build();
         nary = AppUser.builder().id(2L).fullName("Lim Nary").email("nary@example.com").build();
     }
@@ -149,23 +156,46 @@ class AiContextBuilderTest {
         assertThat(context.sources()).doesNotContain(AiContextBuilder.PLAN);
     }
 
+    private static DayGroups day(List<Item> stuck, List<Item> late, List<Item> dueToday) {
+        return new DayGroups(List.of(), stuck, List.of(), late, dueToday, List.of(), List.of());
+    }
+
+    private static Item item(Kind kind, long id, String title, LocalDate due, WorkStatus status, String blocker) {
+        Details details = new Details(null, null, blocker, null, 0, 0, null, null, null, null, null);
+        return new Item(kind, id, (kind == Kind.STEP ? "S-" : "T-") + id, title, "Me", Priority.MEDIUM, due, status, due.isBefore(TODAY),
+                10L, "Open a bakery", BigDecimal.ZERO, details, null, false, 20L, "Find a location");
+    }
+
+    /** V132 (FR-132-19, FR-132-21): steps count as well as tasks, in the groups and with the numbers of Today. */
     @Test
-    void listsOpenTasksDueWithinAWeekMarkingOverdueAndBlockedOnes() {
-        when(tasks.findByUser_IdAndArchivedFalse(1L)).thenReturn(List.of(
-                TaskItem.builder().id(1L).title("Search PubMed").dueDate(TODAY.minusDays(2)).status(WorkStatus.IN_PROGRESS).build(),
-                TaskItem.builder().id(2L).title("Submit ethics form").dueDate(TODAY.plusDays(3)).status(WorkStatus.BLOCKED)
-                        .blockerReason("Waiting for a signature").build(),
-                TaskItem.builder().id(3L).title("Far future task").dueDate(TODAY.plusDays(30)).status(WorkStatus.NOT_STARTED).build(),
-                TaskItem.builder().id(4L).title("Already done").dueDate(TODAY).status(WorkStatus.COMPLETED).build(),
-                TaskItem.builder().id(5L).title("No date").status(WorkStatus.NOT_STARTED).build()));
+    void givesTheDayInTheGroupsOfTodayWithStepsAndTasks() {
+        when(days.groupsFor(chan, TODAY)).thenReturn(day(
+                List.of(item(Kind.STEP, 2, "Submit ethics form", TODAY.minusDays(1), WorkStatus.BLOCKED, "Waiting for a signature")),
+                List.of(item(Kind.TASK, 1, "Search PubMed", TODAY.minusDays(2), WorkStatus.IN_PROGRESS, null),
+                        item(Kind.STEP, 540, "Prepare questions", TODAY.minusDays(1), WorkStatus.NOT_STARTED, null)),
+                List.of(item(Kind.TASK, 3, "Call the bank", TODAY, WorkStatus.NOT_STARTED, null))));
 
         AiContext context = builder.build(chan, new Focus("/today", null, null), "en");
 
         assertThat(context.sources()).contains(AiContextBuilder.TASKS);
         assertThat(context.records())
-                .contains("- Search PubMed | due 2026-11-05 (overdue) | IN_PROGRESS")
-                .contains("- Submit ethics form | due 2026-11-10 | BLOCKED | blocked: Waiting for a signature")
-                .doesNotContain("Far future task").doesNotContain("Already done").doesNotContain("No date");
+                .contains("Stuck (1):\n- S-2 Submit ethics form | due 2026-11-06 (late) | BLOCKED | blocked: Waiting for a signature")
+                .contains("Late (2):\n- T-1 Search PubMed | due 2026-11-05 (late) | IN_PROGRESS\n- S-540 Prepare questions | due 2026-11-06 (late)")
+                .contains("Due today (1):\n- T-3 Call the bank | due 2026-11-07 | NOT_STARTED")
+                .doesNotContain("overdue").doesNotContain("Focus (").doesNotContain("Coming up (");
+    }
+
+    /** V132 (FR-132-20): a shortened group keeps its full number and says how many are left out. */
+    @Test
+    void saysHowManyItemsOfALongGroupAreLeftOut() {
+        List<Item> late = LongStream.rangeClosed(1, 14)
+                .mapToObj(id -> item(Kind.TASK, id, "Task " + id, TODAY.minusDays(1), WorkStatus.NOT_STARTED, null)).toList();
+        when(days.groupsFor(chan, TODAY)).thenReturn(day(List.of(), late, List.of()));
+
+        AiContext context = builder.build(chan, new Focus("/today", null, null), "en");
+
+        assertThat(context.records()).contains("Late (14):").contains("- T-10 Task 10").doesNotContain("Task 11")
+                .contains("- [+4] more, not listed here");
     }
 
     @Test
@@ -274,8 +304,8 @@ class AiContextBuilderTest {
     }
 
     private void everyKindOfRecord() {
-        when(tasks.findByUser_IdAndArchivedFalse(anyLong())).thenReturn(List.of(
-                TaskItem.builder().id(1L).title("Search PubMed").dueDate(TODAY).status(WorkStatus.IN_PROGRESS).build()));
+        when(days.groupsFor(any(), any())).thenReturn(day(List.of(), List.of(),
+                List.of(item(Kind.TASK, 1, "Search PubMed", TODAY, WorkStatus.IN_PROGRESS, null))));
         when(attitudes.findTop30ByUser_IdOrderByCheckInDateDesc(anyLong())).thenReturn(List.of(
                 AttitudeCheckIn.builder().id(1L).checkInDate(TODAY).score(4).build()));
         when(fears.findByUser_IdAndArchivedFalse(anyLong())).thenReturn(List.of(

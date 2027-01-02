@@ -38,12 +38,11 @@ public interface ObstacleHelperRepository extends JpaRepository<ObstacleHelper, 
             """)
     List<ObstacleHelper> findActiveWithHelperByUserId(@Param("userId") Long userId);
 
-    /** V38.9: the links acted on by a task of this step, or by this step itself. */
+    /** V38.9: the links acted on by a task of this step, or by this step itself. V154: a union, so that both indexes are used. */
     @Query("""
-            select l from ObstacleHelper l
-            left join l.actionTask t
-            left join l.actionStep s
-            where t.step.id = :stepId or s.id = :stepId
+            select l from ObstacleHelper l where l.actionStep.id = :stepId
+            union
+            select l from ObstacleHelper l where l.actionTask.step.id = :stepId
             """)
     List<ObstacleHelper> findActedOnFromStep(@Param("stepId") Long stepId);
 

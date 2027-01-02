@@ -13,6 +13,7 @@ import {
   disconnectApp,
   getConnectorStatus,
   stopCreatingShareLinks,
+  stopSharingSituation,
   stopSharingCriticism,
   stopSharingReflections,
   undoConnectorChange,
@@ -40,6 +41,8 @@ function changeLine(change: ConnectorChange): string {
   return tr('{item} updated', { item });
 }
 
+type ExtraPermission = 'sharing' | 'criticism' | 'situation';
+
 /**
  * V72 (FR-72-07, FR-72-18, FR-72-20): the apps connected to this account,
  * Disconnect, and the last changes made through them ("via Claude").
@@ -47,6 +50,7 @@ function changeLine(change: ConnectorChange): string {
  * V73 (FR-73-27): "Stop sharing reflections" for an app that can read them;
  * it keeps its other permissions.
  * V74 (FR-74-27, FR-74-50): the same for share links and the criticism log.
+ * V150 (FR-150-03): and for My situation.
  */
 export function ConnectedAppsCard({ token }: { token: string | null }) {
   const [status, setStatus] = useState<ConnectorStatus | null>(null);
@@ -55,7 +59,7 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
   const [undoing, setUndoing] = useState<ConnectorChange | null>(null);
   const [notice, setNotice] = useState('');
   const [stopping, setStopping] = useState<number | null>(null);
-  const [stoppingExtra, setStoppingExtra] = useState<{ id: number; which: 'sharing' | 'criticism' } | null>(null);
+  const [stoppingExtra, setStoppingExtra] = useState<{ id: number; which: ExtraPermission } | null>(null);
 
   const load = useCallback(() => {
     if (!token) return;
@@ -81,11 +85,30 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
   const stopReflections = (id: number) => runAsked((auth) => stopSharingReflections(auth, id),
     tr('Could not stop sharing reflections.'), tr('Claude can no longer read your private reflections.'));
 
-  const stopExtra = (id: number, which: 'sharing' | 'criticism') => runAsked(
-    (auth) => (which === 'sharing' ? stopCreatingShareLinks(auth, id) : stopSharingCriticism(auth, id)),
-    tr('Could not change the permission.'),
-    which === 'sharing' ? tr('Claude can no longer create share links.') : tr('Claude can no longer read your criticism log.'),
-  );
+  /** V74, V150: the permissions that can be stopped one by one, each with its own question. */
+  const EXTRAS = {
+    sharing: {
+      request: (auth: string, id: number) => stopCreatingShareLinks(auth, id),
+      title: tr('Stop creating share links?'),
+      message: tr('Claude can no longer create links that show your plan outside VMS. Links already made keep working until you revoke them. It keeps its other permissions.'),
+      done: tr('Claude can no longer create share links.'),
+    },
+    criticism: {
+      request: (auth: string, id: number) => stopSharingCriticism(auth, id),
+      title: tr('Stop sharing the criticism log?'),
+      message: tr('Claude can no longer read or write your criticism log. It keeps its other permissions. To share it again, disconnect and connect again.'),
+      done: tr('Claude can no longer read your criticism log.'),
+    },
+    situation: {
+      request: (auth: string, id: number) => stopSharingSituation(auth, id),
+      title: tr('Stop sharing My situation?'),
+      message: tr('Claude can no longer read or change My situation or money. It keeps its other permissions. To share it again, disconnect and connect again.'),
+      done: tr('Claude can no longer read My situation and money.'),
+    },
+  };
+
+  const stopExtra = (id: number, which: ExtraPermission) => runAsked(
+    (auth) => EXTRAS[which].request(auth, id), tr('Could not change the permission.'), EXTRAS[which].done);
 
   const undo = async (change: ConnectorChange) => {
     let changes = 1;
@@ -137,6 +160,15 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
                     {' · '}
                     <Link component="button" type="button" variant="body2" onClick={() => setStoppingExtra({ id: app.id, which: 'criticism' })}>
                       {tr('Stop sharing the criticism log')}
+                    </Link>
+                  </Typography>
+                )}
+                {app.scopes.includes('situation') && (
+                  <Typography variant="body2" color="text.secondary">
+                    {tr('Can read My situation and money')}
+                    {' · '}
+                    <Link component="button" type="button" variant="body2" onClick={() => setStoppingExtra({ id: app.id, which: 'situation' })}>
+                      {tr('Stop sharing My situation')}
                     </Link>
                   </Typography>
                 )}
@@ -215,10 +247,8 @@ export function ConnectedAppsCard({ token }: { token: string | null }) {
       )}
       {stoppingExtra !== null && (
         <ConfirmDialog
-          title={stoppingExtra.which === 'sharing' ? tr('Stop creating share links?') : tr('Stop sharing the criticism log?')}
-          message={stoppingExtra.which === 'sharing'
-            ? tr('Claude can no longer create links that show your plan outside VMS. Links already made keep working until you revoke them. It keeps its other permissions.')
-            : tr('Claude can no longer read or write your criticism log. It keeps its other permissions. To share it again, disconnect and connect again.')}
+          title={EXTRAS[stoppingExtra.which].title}
+          message={EXTRAS[stoppingExtra.which].message}
           confirmLabel={tr('Stop')}
           onConfirm={() => stopExtra(stoppingExtra.id, stoppingExtra.which)}
           onClose={() => setStoppingExtra(null)}

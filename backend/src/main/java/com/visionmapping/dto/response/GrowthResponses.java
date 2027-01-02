@@ -1,5 +1,6 @@
 package com.visionmapping.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.visionmapping.entity.enums.WorkStatus;
 import com.visionmapping.util.Copies;
 import java.time.Instant;
@@ -13,8 +14,22 @@ public final class GrowthResponses {
     private GrowthResponses() {
     }
 
-    /** One verse of the day's Proverbs chapter (World English Bible, D-66-2). */
-    public record ProverbLine(int verse, String text) {
+    /**
+     * One verse of Proverbs: the World English Bible text (D-66-2). V137 (BRD 137): the web app's Daily Log also carries the Khmer words. {@code kmFrom} and
+     * {@code kmTo} are the verses those words cover: the same number, unless the Khmer version joins verses.
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record ProverbLine(int verse, String text, String textKm, Integer kmFrom, Integer kmTo) {
+        public ProverbLine(int verse, String text) {
+            this(verse, text, null, null, null);
+        }
+    }
+
+    /**
+     * V137 (FR-137-01, FR-137-08): the Khmer version on this server, with the notice its rights holder asks for,
+     * and the Khmer words of the day's saved verse.
+     */
+    public record KhmerProverbs(String version, String notice, ProverbLine verseOfDay) {
     }
 
     /** A step with where it sits, for the Daily Log's top dream step. */
@@ -63,7 +78,9 @@ public final class GrowthResponses {
             boolean complete,
             int streak,
             // V67 (GW-FR-01): only on the last day of a month shorter than 31 days.
-            List<ExtraChapter> extraReading) {
+            List<ExtraChapter> extraReading,
+            // V137: only on the web app's endpoints, and only once a Khmer text is loaded.
+            @JsonInclude(JsonInclude.Include.NON_NULL) KhmerProverbs khmer) {
         public DailyLogResponse {
             chapterText = Copies.list(chapterText);
             extraReading = Copies.list(extraReading);
@@ -72,7 +89,7 @@ public final class GrowthResponses {
 
     /**
      * V69 (DC-FR-05, D-69-9, BR-69-4): today's Next dream step, the same on Today and in the Daily Log. step is null
-     * when there is no current dream (dreamId null) or every step is done.
+     * when there is no current dream (dreamId null) or no step is open; hasSteps tells an empty dream from a finished one.
      */
     public record NextDreamStepResponse(
             LocalDate date,
@@ -82,10 +99,16 @@ public final class GrowthResponses {
             String goalTitle,
             boolean plannedThisWeek,
             boolean chosen,
-            List<StepRef> openSteps) {
+            List<StepRef> openSteps,
+            boolean hasSteps) {
         public NextDreamStepResponse {
             openSteps = Copies.list(openSteps);
         }
+    }
+
+    /** V136 (FR-136-10 to FR-136-13): a kept Khmer translation. */
+    public record VerseTranslation(String verseText, String ownWords, String whyMatters, boolean edited, boolean outOfDate,
+            String source) {
     }
 
     public record VerseResponse(
@@ -103,7 +126,10 @@ public final class GrowthResponses {
             Integer verseNumber,
             String verseText,
             // V107 (FR-107-02).
-            boolean archived) {
+            boolean archived,
+            // V136: the fingerprint of the originals now, and the kept Khmer translation, if any.
+            String source,
+            VerseTranslation translation) {
     }
 
     /** GS-FR-15, GS-FR-17: one of today's top 3 with its scores. */
@@ -308,6 +334,11 @@ public final class GrowthResponses {
             verses = Copies.list(verses);
             openConflictList = Copies.list(openConflictList);
         }
+
+        /** V130 (FR-130-26): the same week with these verses and named conflicts, or with none for the cache. */
+        public WeeklySummaryResponse withPrivate(List<VerseResponse> saved, List<OpenConflict> conflicts) {
+            return new WeeklySummaryResponse(weekStart, weekEnd, sundayOpen, daysComplete, versesSaved, taskDiligencePercent, stepsPlanned, stepsDone, stepsDonePercent, minutesOnDream, sessionsDone, partnerUpdates, requests, attempts, criticismEntries, characterEntries, openConflicts, openSetbacks, engines, passionEnergy, stepsWithoutBackup, gapsWithoutSource, saved, streak, currentWeek, conflicts, tasksPlanned, tasksDone, tasksDonePercent, stageChanges, chains, chainTakes, chainActionsDone, chainActionsCount, criticismChangesMade);
+        }
     }
 
     public record AreaCount(Long visionAreaId, String name, int count) {
@@ -388,6 +419,10 @@ public final class GrowthResponses {
             mentoring = Copies.list(mentoring);
             dreamConversion = Copies.list(dreamConversion);
             weeks = Copies.list(weeks);
+        }
+
+        public GrowthDashboardResponse withThisWeek(WeeklySummaryResponse week) {
+            return new GrowthDashboardResponse(currentDreamId, currentDreamTitle, launchStage, week, streak, wisdom, mentoring, dreamConversion, profileBand, focusChain, weeks, longestStreak);
         }
     }
 

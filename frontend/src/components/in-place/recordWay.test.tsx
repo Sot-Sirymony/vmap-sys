@@ -77,7 +77,7 @@ describe('the way on from a record (V115)', { timeout: 30000 }, () => {
 
   const openTask = (id: number) => renderPage(<Page />, { route: `/goals?open=${id}&openKind=task` });
   const title = (name: string) => screen.findByRole('heading', { level: 1, name: new RegExp(name) });
-  const editTitle = async (name: string) => expect(await screen.findByRole('button', { name: 'Edit Title' })).toHaveTextContent(name);
+  const editTitle = async (name: string) => expect(await screen.findByRole('button', { name: /^Edit Title/ })).toHaveTextContent(name);
 
   it('goes through the tasks of a step in their order, without reading the plan again (AC-115-07)', async () => {
     const user = userEvent.setup();
@@ -109,30 +109,31 @@ describe('the way on from a record (V115)', { timeout: 30000 }, () => {
   it('keeps a text that is not saved when the person goes on, and offers it again (AC-115-14)', async () => {
     const user = userEvent.setup();
     openTask(5);
-    await user.click(await screen.findByRole('button', { name: 'Edit Description' }));
-    await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Ask about the rate');
+    await user.type(await screen.findByRole('textbox', { name: 'Description' }), 'Ask about the rate');
     await user.type(screen.getByRole('textbox', { name: 'New checklist item' }), 'Bring the ID');
     await user.click(screen.getByRole('button', { name: 'Next: Read the offer' }));
     await editTitle('Read the offer');
-    expect(screen.queryByText('You have text here that was not saved.')).not.toBeInTheDocument();
+    expect(screen.getByText('The changes to T-005 are not saved yet. Open it again to go on.')).toBeInTheDocument();
+    expect(screen.getByText('All changes saved')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Previous: Call the bank' }));
-    expect(await screen.findByText('You have text here that was not saved.')).toBeInTheDocument();
+    expect(await screen.findByText('Unsaved changes')).toBeInTheDocument();
     expect(await screen.findByRole('textbox', { name: 'New checklist item' })).toHaveValue('Bring the ID');
-    await user.click(screen.getByRole('button', { name: 'Restore what you typed' }));
     expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('Ask about the rate');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(taskApi.updateTask).toHaveBeenCalledWith('token', 5, expect.objectContaining({ description: 'Ask about the rate' })));
   });
 
-  it('forgets a kept text when it is discarded', async () => {
+  it('asks before it closes with changes, and forgets them when they are discarded (V135)', async () => {
     const user = userEvent.setup();
     openTask(5);
-    await user.click(await screen.findByRole('button', { name: 'Edit Description' }));
-    await user.type(screen.getByRole('textbox', { name: 'Description' }), 'x');
-    await user.click(screen.getByRole('button', { name: 'Next: Read the offer' }));
-    await user.click(await screen.findByRole('button', { name: 'Previous: Call the bank' }));
-    await user.click(await screen.findByRole('button', { name: 'Discard' }));
-    expect(screen.queryByText('You have text here that was not saved.')).not.toBeInTheDocument();
+    await user.type(await screen.findByRole('textbox', { name: 'Description' }), 'x');
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.click(within(await screen.findByRole('dialog', { name: 'Discard your changes?' })).getByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('x');
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Description' })).not.toBeInTheDocument());
+    expect(taskApi.updateTask).not.toHaveBeenCalled();
     expect(sessionStorage).toHaveLength(0);
   });
 
@@ -164,7 +165,7 @@ describe('the way on from a record (V115)', { timeout: 30000 }, () => {
     await title('No papers yet');
     const drawer = screen.getByRole('dialog');
     expect(await within(drawer).findByRole('link', { name: 'Compare loans' })).toHaveAttribute('href', '/steps/4');
-    expect(within(drawer).getByRole('link', { name: 'Own a home' })).toHaveAttribute('href', '/dreams/2?edit=dream');
+    expect(within(drawer).getByRole('link', { name: 'Own a home' })).toHaveAttribute('href', '/dreams?open=2');
     await user.click(within(drawer).getByRole('link', { name: 'Save a deposit' }));
     await editTitle('Save a deposit');
     expect(screen.getByRole('button', { name: 'Back to No papers yet' })).toBeInTheDocument();

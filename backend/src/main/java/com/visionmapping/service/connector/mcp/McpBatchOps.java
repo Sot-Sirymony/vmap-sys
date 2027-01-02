@@ -104,7 +104,7 @@ public class McpBatchOps {
             Map.entry("add_goal", new Adds(McpKind.GOAL, List.of("dream"))),
             Map.entry("add_step", new Adds(McpKind.STEP, List.of("goal"))),
             Map.entry("add_task", new Adds(McpKind.TASK, List.of("step"))),
-            Map.entry("add_obstacle", new Adds(McpKind.OBSTACLE, List.of("step", "task"))),
+            Map.entry("add_obstacle", new Adds(McpKind.OBSTACLE, List.of("step", "task", "dream"))),
             Map.entry("add_helper", new Adds(McpKind.HELPER, List.of("obstacle_id"))),
             Map.entry("add_partner", new Adds(McpKind.PARTNER, List.of())),
             Map.entry("draft_message", new Adds(McpKind.MESSAGE, List.of("partner"))),
@@ -345,6 +345,12 @@ public class McpBatchOps {
      */
     public Saved save(Row row, Predicate<String> ownBatch, @Nullable String batchKey, @Nullable String requestId) {
         List<ConnectorChange> made = new ArrayList<>();
+        // V147 (FR-147-02): only this row is refused, and the others are saved.
+        if (PLAN_ROW.equals(row.tool())) {
+            McpInputCheck.checkInputs(McpTimelineTools.rowKeys(), row.input(), "a row");
+        } else {
+            McpInputCheck.check(tool(row), row.input());
+        }
         return BatchCallContext.run(new BatchCallContext.Call(batchKey, requestId, made::add), () -> {
             if (PLAN_ROW.equals(row.tool())) {
                 McpRecords.Found match = timeline.saveRow(row.input(), rowTool(batchKey), ownBatch);
@@ -392,7 +398,7 @@ public class McpBatchOps {
             Object now = kind == null ? support.records().get(McpKind.valueOf(base.kind()), base.id())
                     : catalog.requestShape(kind, catalog.get(kind, base.id()));
             base.values().properties().forEach(entry -> {
-                if (!McpRecordMerge.same(support.merge().value(now, entry.getKey()), entry.getValue())) {
+                if (!McpRecordMerge.sameField(entry.getKey(), support.merge().value(now, entry.getKey()), entry.getValue())) {
                     changed.add(McpSupport.snake(entry.getKey()));
                 }
             });
@@ -475,6 +481,7 @@ public class McpBatchOps {
             // V115: the place is no field of the record, so "changed since" cannot compare it.
             if (before instanceof tools.jackson.databind.node.ObjectNode fields) {
                 fields.remove(McpPlanOps.PLACE);
+                fields.remove(McpPlanOps.RELEASED_TASK);
             }
             JsonNode after = support.merge().read(change.getAfterValues());
             if (!added.contains(change.getRecordKind() + ":" + change.getRecordId())) {

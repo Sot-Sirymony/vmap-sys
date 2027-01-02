@@ -35,6 +35,8 @@ const turn = {
 };
 
 async function standInForClaude(page: Page) {
+  // The shared answer would come before this one.
+  await page.route('**/page-start', (route) => route.fulfill({ json: {} }));
   await page.route('**/ai/status', async (route) => {
     const response = await route.fetch();
     const status = await response.json();

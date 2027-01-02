@@ -1,4 +1,6 @@
 import type { StoredWebFont } from '../design/fontCatalog';
+import type { SerenitySettings } from './serenity';
+
 /**
  * FR-39 — the wire shape of the appearance preferences.
  *
@@ -71,7 +73,7 @@ export type StoredBackgroundTone =
   | 'STONE';
 
 /** FR-48 — shape and chrome, orthogonal to every colour setting above. */
-export type StoredInterfaceStyle = 'CLASSIC' | 'MODERN' | 'LIQUID_GLASS' | 'TRACKER' | 'ORBIT' | 'LIQUID_GLASS_PREMIUM';
+export type StoredInterfaceStyle = 'CLASSIC' | 'MODERN' | 'LIQUID_GLASS' | 'TRACKER' | 'ORBIT' | 'LIQUID_GLASS_PREMIUM' | 'SERENITY';
 
 export type StoredPreset =
   | 'FLUENT_SYSTEM'
@@ -84,6 +86,7 @@ export type StoredPreset =
   | 'STITCH'
   | 'ORBIT'
   | 'LIQUID_GLASS_PREMIUM'
+  | 'SERENITY'
   | 'CUSTOM';
 
 export type AppearancePreferences = {
@@ -104,4 +107,6 @@ export type AppearancePreferences = {
   reduceMotion: boolean;
   /** BRD 102.3: Liquid Glass — Premium with opaque surfaces. */
   solidSurfaces?: boolean;
+  /** BRD V146: absent or null until the person saves Serenity settings; left out of a save, the stored ones stay. */
+  serenity?: SerenitySettings | null;
 };

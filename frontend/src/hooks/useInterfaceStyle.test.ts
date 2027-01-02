@@ -10,6 +10,8 @@ describe('glass fallback rule (D-26-6)', () => {
   });
 
   it('is active glass when nothing asks for solid panels', () => {
+    expect(glassFallbackReason('serenity', { ...none, chosen: true })).toBe('chosen');
+    expect(glassFallbackReason('serenity', { ...none, chosen: true, highContrast: true })).toBe('highContrast');
     expect(glassFallbackReason('glass', none)).toBeNull();
   });
 

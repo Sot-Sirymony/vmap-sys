@@ -17,6 +17,552 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## Unreleased — Every box can be ticked when Claude connects
+
+- **Allow works with every box ticked:** with four or more boxes ticked, the consent page answered "scopes: size must be
+  between 0 and 5", because the page also sends `plan.read` and `offline_access`. The limit is now 8, one for each
+  permission.
+- No migration.
+
+---
+
+## 156.0.0 — Serenity's remaining gaps
+
+[BRD 156](BRD%20Sprint%202/BRD_VMS_v156.md). Checklist: [UAT_V156.md](UAT_V156.md). Serenity only; no server, data or rule changes.
+
+- The panels' frosted pictures are short `blob:` addresses, no longer 175 KB of text on the page's root element, so a
+  restyle of the page costs less and the pictures are packed without holding it up (FR-156-01 to FR-156-03).
+- The gain is small. Gaps left open are listed in the BRD (section 2).
+
+---
+
+## 155.0.0 — A lighter Serenity
+
+[BRD 155](BRD%20Sprint%202/BRD_VMS_v155.md). Checklist: [UAT_V155.md](UAT_V155.md). Serenity only; no server, data or rule changes.
+
+- **Blur, Brightness and Saturation answer much sooner:** on a slow computer the page could not answer for 1.4 to 2.3
+  seconds over eight steps, now 0.1 to 0.2 (FR-155-01, FR-155-02).
+- **The panels' frosted picture is made once**, when the slider pauses, not at every step (FR-155-03).
+- **Phones and tablets:** the address bar showing or hiding no longer makes Serenity redraw (FR-155-06).
+- Standing still, Serenity looks as before.
+
+---
+
+## 154.0.0 — Less work for each save and each call
+
+[BRD 154](BRD%20Sprint%202/BRD_VMS_v154.md). Checklist: [UAT_V154.md](UAT_V154.md). No screen, API, data or rule changes.
+
+- **Saving stays fast as VMS grows:** the four lookups of follow-up actions made on each status change now use their
+  indexes. With 200,000 obstacles one lookup went from 26 ms to 0.08 ms (FR-154-01).
+- **Each read call:** the security settings are read once and not twice (FR-154-02). A change still counts from the next
+  request.
+- **Next dream step:** the dream's steps are read once and not twice (FR-154-05).
+- No migration.
+
+---
+
+## 153.0.0 — The weekly review with Claude
+
+[BRD 153](BRD%20Sprint%202/BRD_VMS_v153.md). Checklist: [UAT_V153.md](UAT_V153.md).
+
+- **New kind `weekly_review`:** one call reads what the guided review shows: finished, stuck, late and waiting work,
+  last week's plan and the saved review (FR-153-01 to FR-153-04).
+- **Action `save`:** continues or starts the week's review and fills its text from the plan as the Reviews page does.
+  Only what is sent changes, and `undo_change` takes it back (FR-153-05 to FR-153-11).
+- The **Weekly review** prompt now walks the five parts of the page (FR-153-12, FR-153-13).
+
+---
+
+## 152.0.0 — Monthly review by conversation
+
+[BRD 152](BRD%20Sprint%202/BRD_VMS_v152.md). Checklist: [UAT_V152.md](UAT_V152.md).
+
+- **Read the month:** new kind `monthly_review`: the month's review, the dreams to decide on, what was completed, stuck,
+  overdue, waiting and missing, and the vision check. It lists reviews by month, archived ones too (FR-152-01 to 07).
+- **One detail at a time:** `update_review` adds, changes and removes single dream decisions, top items and text lines,
+  and says when a dream was paused (FR-152-08 to FR-152-13).
+- **Create and remove:** Claude is told when a month already has a review; archive and restore name reviews
+  (FR-152-14 to FR-152-16).
+- **Fixed:** `undo_change` refused a review edit that left dream decisions or top items ("changed in the app since")
+  although nothing had changed.
+- Still 59 tools. No database change and no change to the REST API.
+
+---
+
+## 151.0.0 — Claude works with obstacles from start to finish
+
+[BRD 151](BRD%20Sprint%202/BRD_VMS_v151.md). Checklist: [UAT_V151.md](UAT_V151.md).
+
+- **Found by place and state:** obstacles are listed by dream, goal, step or task, by their next step (find help, ask,
+  waiting, follow up, write the answer, close), by "needs a step", and with the archived ones (FR-151-01 to FR-151-04).
+- **One obstacle in full** says what is still missing to solve or accept it, its next step and helper, and what solved
+  the same kind of obstacle before (FR-151-05 to FR-151-07). Written conflict notes still stay in the app.
+- **Every detail on add and update:** status, up to 10 helpers, the four conflict answers, and a move to another step or
+  task (FR-151-08 to FR-151-12). Before, Claude could not solve a PARTNER obstacle or correct its place.
+- **Exact undo:** undoing a solved obstacle blocks its task again with the old reason, and a helper set to Asked can be
+  undone (FR-151-13, FR-151-14).
+- **Work on it:** the actions of V149 (ask for help, write down or take back the answer, make a step of it, let an
+  expectation go) now answer the whole obstacle with its next step and refuse an archived one. New: add a task or step
+  for a helper (FR-151-16 to FR-151-21).
+- A new prompt, **Clear an obstacle** (FR-151-22).
+- Still 59 tools. No database change and no change to the REST API.
+
+---
+
+## 150.0.0 — Claude works with My situation, costs and money
+
+[BRD 150](BRD%20Sprint%202/BRD_VMS_v150.md). Checklist: [UAT_V150.md](UAT_V150.md).
+
+- **A new permission, off until ticked:** **Read and change My situation and money**. It also needs AI turned on, and
+  **Connected apps** can stop it at once (FR-150-01 to 03). Connect Claude again to get it.
+- **My situation:** read it, and add, change and remove one row or own field at a time. What is marked **Don't send to
+  AI** is never sent and stays as it was (FR-150-04 to 09).
+- **Costs and money:** step cost and payment, the money for a dream, and the warnings about them (FR-150-10 to 13).
+- No database change and no new tool name.
+
+---
+
+## 149.0.0 — Build my plan by conversation
+
+[BRD 149](BRD%20Sprint%202/BRD_VMS_v149.md). Checklist: [UAT_V149.md](UAT_V149.md).
+
+- **The Build my plan draft** can be read, added to, changed and reduced through the connector, item by item. Draft
+  values Claude does not see, such as estimated costs, are kept (FR-149-01 to FR-149-07).
+- **Check, date, add, undo:** the app's rules, date proposals, weekly load, **Add to my plan**, undo of the last add,
+  hours a week, and a new prompt **Build my plan** (FR-149-08 to FR-149-14).
+- **One-press actions:** split a task, make a "find help" step, drop an expectation, ask for help and record the answer,
+  link a helper to a partner, take back "sent", reorder vision areas (FR-149-15 to FR-149-19).
+- **Habit, restore, reports:** practice habit from an inner blocker, restore of setback, character and relationship
+  entries (their lists now show archived entries when asked), report sections and series (FR-149-21 to FR-149-24).
+- Money, comments and My situation stay out of the connector. The app's AI is never called.
+- Still 59 tools. No database change and no change to the REST API.
+
+---
+
+## 148.0.0 — Claude works with the whole Plan checklist
+
+[BRD 148](BRD%20Sprint%202/BRD_VMS_v148.md). Checklist: [UAT_V148.md](UAT_V148.md).
+
+- **What is next, and how:** Claude reads each row of a dream's Plan checklist with the way to finish it, the next open
+  row, every goal or step that is missing something (up to 50), an unfinished Build my plan draft, and the first task once
+  the core plan is ready. The list of dreams has codes and starts with the one that needs work (FR-148-01 to FR-148-07).
+- **"Nothing needed for now"** and its note can be set, changed and undone. Taking it back from a row that was not marked,
+  or from a wrong row, is refused; before, Claude reported a change that did nothing (FR-148-08 to FR-148-11).
+- **Milestones** can be changed, and archived ones listed and restored. Before, restoring one did not work
+  (FR-148-12 to FR-148-14).
+- **The Strengths row can be finished through Claude:** cover a gap, take the cover back, mark a top gap, give it a next
+  action, or move it to the inner blockers (FR-148-15 to FR-148-20).
+- **Early warnings** about hours, top gaps and missing helpers can be read, hidden and shown again. Those about money,
+  costs and My situation stay in the app (FR-148-21, FR-148-22).
+- **The plan PDF** as a one-time link, and a new prompt, **Finish my plan checklist** (FR-148-23 to FR-148-25).
+- Still 59 tools. No database change and no change to the REST API.
+
+---
+
+## 147.0.1 — Two defects from the live test of V147
+
+- **A list or object sent in the wrong form is refused**, in every connector tool, batch row and action, and nothing is
+  saved. Before, it was left out while the rest was saved, for example a review's top three (FR-147-01). Null clears a
+  review's top three, dream decisions and diligence answers.
+- **Archive and restore name the record**, such as "verse Proverbs 21:5", where it said "verse null".
+- Results of the live test: [UAT_V147.md](UAT_V147.md).
+
+---
+
+## 147.0.0 — Claude works with every detail, and a whole Streamline review
+
+[BRD 147](BRD%20Sprint%202/BRD_VMS_v147.md). Checklist: [UAT_V147.md](UAT_V147.md).
+
+- **Nothing is dropped in silence:** a field that a connector tool does not know is refused by name, with the allowed
+  names, and nothing is saved. In a batch only that row is refused (FR-147-01, FR-147-02). Before, Claude could report a
+  change that never happened.
+- **Full reads:** `get_item` takes vision areas, helpers and partners too, and `get_item` and `get_record` show every
+  detail Claude may read, from a fixed list per kind (FR-147-03 to FR-147-05). Conflict and criticism notes, a partner's
+  warning signs and a dream's decision check stay in the app.
+- **Full details on add and update** for vision areas, dreams, goals, steps, tasks, obstacles, partners, messages and
+  reviews (FR-147-06 to FR-147-13).
+- **Exact undo:** a field that was empty is empty again, and a step's backup path can be undone (FR-147-14, FR-147-15).
+- **The whole Streamline review by conversation:** suggestions, the size check, Boil it down, the same answer for many
+  items, merge, simplify, repeat, and a batch that is saved all or none, with its undo (FR-147-17 to FR-147-26).
+  Cutting the last open item now needs the person's yes; before, Claude's cut was always taken as confirmed.
+- A verse, a criticism entry and a contact log entry can be restored; a new prompt, **Streamline a goal or step**
+  (FR-147-27 to FR-147-29).
+- Still 59 tools. No database change and no change to the REST API.
+
+---
+
+## 146.0.0 — The Serenity theme
+
+[BRD 146](BRD%20Sprint%202/BRD_VMS_v146.md). Checklist: [UAT_V146.md](UAT_V146.md).
+
+- **Appearance** has one more theme card and interface style, **Serenity**. It is tried first: **Save changes** keeps it,
+  **Cancel** brings the old look back (FR-146-01 to FR-146-08). Every other choice still saves itself.
+- **Scenes and light:** eight landscapes drawn by the app, each at sunrise, morning, afternoon, sunset and night. **Auto**
+  follows the clock of the person's time zone (FR-146-09 to FR-146-14).
+- **Frosted panels** with sliders for transparency, blur, brightness and saturation. Where the picture would make text
+  hard to read, panels become more solid by themselves, and Appearance says so (FR-146-15 to FR-146-22).
+- **Pages:** Today opens on the landscape with a greeting, the time and the five counts; habits, boards, lists, maps,
+  reports, windows and the Assistant have the same surfaces. Print is white, without scenery (FR-146-23 to FR-146-31).
+- **Life:** slow clouds, petals, mist, stars, water and sunlight, which can be turned off; **Scene and light** on Today; an
+  own **Background image** takes the scene's place (FR-146-32 to FR-146-35).
+- Migration `V206` adds one column for the settings; `GET` and `PUT` of the appearance preferences have one more optional part.
+- No change to business rules. Nobody's look changes until they choose Serenity.
+- **Faster (NFR-146-06):** the scene behind the frosted panels is blurred once and not again for every frame, and the
+  scenery is drawn 8 times a second (24 with petals). The look is the same. Measured without a graphics card at
+  1,440 × 900 with 240 tasks: Today and Tasks scroll at 55 to 60 frames a second (before: 20), and the graphics work of a
+  page that stands still fell from 99% to 12% of a processor core.
+- **Faster on a slow computer (NFR-146-06):** measured with a processor slowed 4 times and 600 tasks at 1,440 × 900.
+  - Serenity scrolls Tasks and the Vision Map at 60 frames a second (before: 10 to 25) and Today at 53 to 59 (before: 28 to 35);
+    Liquid Glass — Premium scrolls Today at 56 to 60 (before: 32 to 38). No background is fixed to the window any more. In
+    Serenity the soft colours in a panel now move with it.
+  - In every style, **Create task** opens in 0.7 seconds (before: 1.5) and nine letters typed there take 1.6 seconds
+    (before: 5.5). Each row asked the browser for its time zone to know if it is late; now the page asks once a second at most.
+- **Serenity no longer keeps the computer busy (NFR-146-06):** the scenery is drawn 4 times a second (12 with petals), waits
+  while somebody scrolls, clicks or types and for a second after, and stops on a computer that cannot keep up. A page's panel
+  draws one picture instead of a colour over a picture. Measured without a graphics card at 1,920 × 1,080 on a sharp screen with
+  600 tasks: a page nobody touches takes 12% of a processor core (before: 20; with petals 38, before: 70), and **Create task**
+  opens in 0.12 seconds (before: 0.19). The look is the same.
+- **Pages open faster:** measured with a processor slowed 4 times, 100 ms delay and 10 Mbit/s, with 600 tasks. Opened again, Today
+  shows in 0.8 seconds (before: 1.7) and Tasks in 1.7 (before: 2.0); on a first visit or after a release, Today in 1.8 (before: 2.4)
+  and Tasks in 2.1 (before: 2.5).
+  - A page loads 20 to 40 script files instead of 150 to 230, and the menu and top bar arrive together with the app.
+  - A long list on Today shows its first 10 rows with the page and the others right after.
+  - The search window is made when somebody first searches.
+- **Khmer opens faster:** the Khmer texts are no longer one file that everything waits for. The sign-in page waits for 8 KB of
+  them, the first pages for about half, and the others follow once the page is open. Measured with a processor slowed 4 times,
+  150 ms delay and 2 Mbit/s, nothing stored yet: sign-in 2.1 seconds (before: 3.1), Today 4.1 (before: 4.6), Tasks 4.4 (before: 4.8).
+- **Long lists open faster:** a browser remembers how many pages of 200 a list had, and asks for all of them at once the next time.
+  With 600 tasks, Tasks opened again shows 0.1 seconds sooner at 100 ms delay; the longer the delay, the more it saves.
+- **Typing in Create task and Edit Task is faster:** a letter draws only the form and no longer the whole Tasks page. With a processor
+  slowed 4 times and 600 tasks, a letter shows after 0.04 seconds (before: 0.16).
+  The forms of Goals, Steps, Dreams and Vision Areas work the same way: 0.04 to 0.05 seconds (before: 0.09 to 0.15).
+- **Going back to a list**, the table is where it was too, and not only the page: on Goals and the other lists with a long table.
+- **Fewer questions when a page opens:** appearance, sidebar choices and counts, growth settings, and the status of AI, two-step sign-in
+  and the behaviour check come in one answer, `GET /api/v1/page-start`, instead of seven. When it fails, each is asked by itself as before.
+
+---
+
+## 145.0.0 — The look of Tasks on the other planning pages
+
+[BRD 145](BRD%20Sprint%202/BRD_VMS_v145.md). Checklist: [UAT_V145.md](UAT_V145.md).
+
+- **Goals** has the columns, cards and table of Tasks, with **+** on each column but Completed, **View goal**, a shared
+  path shown once above the table and **Standard / Compact** in **Columns** (FR-145-01 to FR-145-24).
+- **Steps** too: **+** on the columns, **View step**, the shared path, and **Complex** and **Break this into tasks** kept on
+  the card.
+- **Dreams** too: the card shows the vision area, type, rank, goal count and progress; **+** keeps the decision check.
+- **Vision Areas** too: the card shows the dream count, next target and progress, with **View vision area**. Its list
+  gets a **Columns** menu with **Standard / Compact**. No **+** on these columns.
+- The card's top row stays on one line, on Tasks too.
+- No change to business rules, the API or the database.
+
+---
+
+## 144.0.0 — A new look for the Tasks board and list
+
+[BRD 144](BRD%20Sprint%202/BRD_VMS_v144.md). Checklist: [UAT_V144.md](UAT_V144.md).
+
+- **Board:** each column has its status icon, colour and count, a fold button and, except Completed, **+** to create a task
+  with that status (FR-144-05 to FR-144-11). The form, its checks and the reason asked for Blocked are unchanged.
+- **Card:** code and priority with **⋮** on top, then title, step, due date and progress; the status menu, a **View task**
+  button and the owner's initials at the foot (FR-144-12 to FR-144-18).
+- **List:** the head stays while the rows scroll (on windows at least 600px tall), the owner has initials, progress has its percent, each row has **View
+  task**, a path shared by all rows on the page shows once above the table, and **Standard / Compact** in **Columns** sets the row height
+  (FR-144-19 to FR-144-27).
+- In the Modern style with its default colour and background, Tasks uses its own colours and Inter (D-144-2, D-144-3).
+- No change to business rules, the API or the database.
+
+---
+
+## 143.0.0 — Filter buttons above the lists
+
+[BRD 143](BRD%20Sprint%202/BRD_VMS_v143.md). Checklist: [UAT_V143.md](UAT_V143.md).
+
+- The tags above the lists of Vision Areas, Dreams, Goals, Steps, Tasks, Obstacles, Resources and People are filter buttons
+  with an icon, a label and the count in its own badge: "Without dreams 4" (FR-143-01, FR-143-14).
+- A filter that is on has a tinted button, a coloured edge and a filled badge, and is announced as pressed (FR-143-04).
+- The total is a count only and is not pressable (D-143-1).
+- On a phone the buttons stand on one line that scrolls sideways (D-143-6 B).
+- No change to what is counted, to what a press does, to addresses, the API or the database.
+
+---
+
+## 142.0.0 — Dreams and Vision Areas have the window of a goal
+
+[BRD 142](BRD%20Sprint%202/BRD_VMS_v142.md). Checklist: [UAT_V142.md](UAT_V142.md).
+
+- A title on **Dreams** or **Vision Areas** opens the record window that Goals, Steps and Tasks have, in place of the edit
+  form of V141 (FR-142-01, FR-142-02). A dream lists its goals, obstacles, partners, messages and comments; an area its dreams.
+- The status is saved at once, with **Undo**; the other fields wait for **Save changes** (D-142-2).
+- An archived title opens to read, with **Restore** (D-142-1).
+- `/dreams?open=5` and `/vision-areas?open=5` open the window; `/dreams/5` is still the map (FR-142-10).
+- No change to the API or the database.
+- The window of a dream, vision area, obstacle, helper, partner or message is downloaded only when it is opened, so Today, Tasks and the Vision Map load less than before.
+
+---
+
+## 141.0.0 — A title opens the edit window
+
+[BRD 141](BRD%20Sprint%202/BRD_VMS_v141.md). Checklist: [UAT_V141.md](UAT_V141.md).
+
+- On **Dreams** and **Vision Areas**, pressing a title opens its edit window on the same page, in the table, on phone cards and
+  on the board (FR-141-01 to FR-141-03). Before, it opened the Vision Map or the area's dreams.
+- The window has **Open the map** or **View dreams** (FR-141-12). Ctrl+click, Cmd+click or a middle click on a title opens
+  the same page in a new tab (FR-141-06).
+- The title of an archived dream or area is plain text (FR-141-05).
+- No change to the API or the database.
+
+---
+
+## 140.0.0 — Khmer Bible from YouVersion
+
+[BRD 140](BRD%20Sprint%202/BRD_VMS_v140.md). Checklist: [UAT_V140.md](UAT_V140.md).
+
+- **Admin → Bible settings** saves, replaces, removes and tests the YouVersion app key without a redeploy (FR-140-01 to
+  FR-140-07). The key is stored encrypted; saving and removing ask to verify and are written to the security log.
+- Database: `V204__bible_settings.sql`. API: `/api/admin/bible-settings`. Optional server setting `YOUVERSION_APP_KEY`.
+- **Daily Log (phase 2):** with **Use YouVersion for Khmer** on, ខ្មែរ shows Proverbs from YouVersion with its notice
+  (FR-140-08 to FR-140-13). When it cannot be read, the stored text shows. Database: `V205__bible_use_for_khmer.sql`.
+- **Fixed:** on the 30th and 31st, Today no longer downloads the Khmer chapter it does not show.
+
+---
+
+## 139.0.0 — Comments on dreams
+
+[BRD 139](BRD%20Sprint%202/BRD_VMS_v139.md). Checklist: [UAT_V139.md](UAT_V139.md).
+
+- **Comments** under the fields of a dream that is changed, as on goals and steps (FR-139-01 to FR-139-03). They are saved
+  at once and only their writer sees them. The coach's comments on the dream stand among them.
+- Database: `V203__plan_comments_on_dreams.sql` adds one column. API: `/api/plan-comments` takes `place=DREAM`.
+
+---
+
+## 138.0.0 — Comments on goals and steps
+
+[BRD 138](BRD%20Sprint%202/BRD_VMS_v138.md). Checklist: [UAT_V138.md](UAT_V138.md).
+
+- **Add comment** under Activity on a goal or step, as a task has its notes (FR-138-01, FR-138-02). Remove takes one
+  press, and Undo brings the comment back (FR-138-03).
+- Only their writer sees them: not a coach, a shared plan or the Claude connector (D-138-1).
+- Database: `V202__plan_comments.sql` adds one table. API: `/api/plan-comments`; the data export gains `planComments`.
+
+---
+
+## 137.0.0 — Proverbs in English and Khmer (built; waits for the Khmer text)
+
+[BRD 137](BRD%20Sprint%202/BRD_VMS_v137.md). Checklist: [UAT_V137.md](UAT_V137.md).
+
+- **English / ខ្មែរ** above the Proverbs chapter of the Daily Log, also for the extra reading and the verse of the day
+  (FR-137-01 to FR-137-10). The choice is kept on the device.
+- **AI translation of all 31 chapters** (D-137-1 B; chapters 30 and 31 first, then 1 to 29), labelled as not a Bible
+  version and not yet checked. A permitted published text replaces it; loading it is described in
+  [KHMER_PROVERBS.md](KHMER_PROVERBS.md) (`PROVERBS_KM_FILE`).
+- Database: `V200__proverbs_khmer.sql` adds two empty tables. API: the Daily Log gains optional fields only.
+
+---
+
+## 136.0.0 — Verse Library in Khmer (built; 50-verse review and UAT to do)
+
+[BRD 136](BRD%20Sprint%202/BRD_VMS_v136.md). Checklist: [UAT_V136.md](UAT_V136.md).
+
+- **Translate to Khmer** on a saved verse: an AI draft of the verse text, your own words and why it matters, with simpler,
+  more formal or other wording and the explanation of a word (FR-136-01 to FR-136-09).
+- **Keep** saves the Khmer beside the English, which never changes. Kept Khmer can be edited, searched and removed, and is
+  part of the data export (FR-136-10 to FR-136-16).
+- **The page:** pick a Proverbs verse when adding, readable dates, copy, sort and count (FR-136-17 to FR-136-22).
+- Admins can switch **Verses in Khmer** off with the other page switches.
+- **API:** only additions: three `/api/verses` paths, `/api/ai/verses/{verseId}/khmer`, and `source` and `translation` on a verse.
+  The upgrade baseline `openapi.json` was recorded again.
+- Database: `V201__verse_khmer.sql`.
+
+---
+
+## 135.0.0 — One window for every record (built; UAT to do)
+
+[BRD 135](BRD%20Sprint%202/BRD_VMS_v135.md). Checklist: [UAT_V135.md](UAT_V135.md).
+
+- **Dreams, goals, steps, tasks, obstacles, helpers, partners and messages open in one design:** a floating window with a top
+  bar, the work at the left, details in cards at the right, and buttons that stay in view (FR-135-01 to FR-135-05, FR-135-15,
+  FR-135-17).
+- **Save changes** sends all changed fields together, with **Undo**. Before, each field saved itself. The status, the checklist
+  and what stands under a record are still saved at once (FR-135-10 to FR-135-12).
+- **Nothing is lost by accident:** Close, Cancel and Esc ask first; going to another record keeps the changes in this tab
+  (FR-135-13, FR-135-14).
+- New: an amber card for what a step needs, a progress slider, notes on tasks, a read-only view, Copy details and Export as
+  JSON (FR-135-06 to FR-135-09).
+- Every other dialog has a soft blur behind it and its title in a bar; dialog corners in Modern are 20px (FR-135-16).
+- API: no change. No database change. Khmer texts are drafts: `km-review-v135.csv`.
+
+## Unreleased — Swagger UI in production
+
+- `render.yaml` sets `SWAGGER_ENABLED=true`, so Swagger UI and `/v3/api-docs` are public on the live backend.
+
+## Unreleased — The words of a PDF resume
+
+- **Read it for me** works on a PDF too, in English and Khmer (FR-134-13). In a test with 40 made-up resumes it refused four
+  whose Khmer is broken inside, and found 330 of 336 English and 214 of 216 Khmer facts word for word in the others. A scan and
+  a file made to be heavy are refused with the reason too, and the text can be pasted as before.
+- New dependency, approved by the product owner: Apache PDFBox 3.0.8 (Apache License 2.0).
+
+## 134.0.0 — My current situation, compared with a dream
+
+[BRD 134](BRD%20Sprint%202/BRD_VMS_v134.md). Checklist: [UAT_V134.md](UAT_V134.md).
+
+- **Phase 1, My situation:** a page, first in **My plan**, for what a person has today: work, background, skills, resources and
+  up to ten fields of their own (FR-134-01 to FR-134-08). Nothing is required and each part saves by itself. The hours a week
+  are the plan's own hours. Any part or field can be kept from AI, or from a coach. After 30 days it asks if it is still right.
+- New: `GET /api/current-situation`, `PUT /parts/{part}`, `PUT /fields`, `POST /still-right`. The situation is in the data
+  export and goes with the account. Migration V195.
+- **Phase 2, resume and cover letter:** Word or PDF up to 5 MB, encrypted in the database, for the owner only; the present and
+  one earlier version are kept (FR-134-09 to FR-134-12). **Read it for me** shows the exact text first, without emails, phone
+  numbers and web addresses; AI proposes facts with the words they came from, and nothing is saved before **Use this**
+  (FR-134-13 to FR-134-15).
+- New: `/api/current-situation/files` and `POST /api/ai/current-situation/read`. Migration V196.
+- **Phase 3, compare with a dream:** **Compare with my situation** on Strengths & gaps and on a dream. For a dream about work or
+  study, AI lists what it asks for as **Have it**, **Partly** or **Not shown**, with the person's own words as evidence and no
+  score; each line is accepted, changed or rejected (FR-134-16 to FR-134-20). Other dreams use the present form beside the
+  situation. **My top 3 gaps** each ask for a next action with a date, and for help or a reason to accept the gap; own partners
+  and helpers that fit come first, with the reason (FR-134-21 to FR-134-24). Migration V197.
+- New: `POST /api/ai/dreams/{id}/compare`, `PUT /api/strengths-profiles/{id}/about-work`, and `top-gap`, `next-action` and
+  `helper-matches` of `/api/self-assessment-items/{id}`.
+- **Phase 4, step cost and early warnings:** a step has an **Estimated cost** (empty is "not known", 0 is free) and **Paid** with
+  Undo; a dream has **Money for this dream** in one currency, USD or KHR; goals and dreams show the sums and say how many steps
+  have no cost yet (FR-134-25 to FR-134-28). **Early warnings** on the dream and on the Plan checklist: money runs short, hours do
+  not fit, costs missing, a top gap waits, an obstacle without a helper, an old situation. Each has its reason and one way to act,
+  and can be hidden until its figures change (FR-134-29 to FR-134-31). No AI and no notifications. The Excel export has the costs
+  in new last columns of **Steps**, and import reads them (FR-134-32). Amounts are kept apart from steps, so a coach, a shared
+  plan, a report, the PDF and the connector cannot show them (BR-134-2, BR-134-3). Migration V198.
+- New: `GET` and `PUT /api/dreams/{id}/money`, `/api/dreams/{id}/early-warnings`, `/api/steps/{id}/cost`, and `PUT` and
+  `DELETE /api/steps/{id}/payment`.
+- **Phase 5, repeat and share:** 12 weeks after a comparison, the dream offers a new one. It finds the gaps that are closed, asks
+  before one becomes a strength, and **What changed** lists new strengths, closed gaps, gaps still open and new gaps (FR-134-33).
+  **Share with my coach** on My situation is off until the person has seen exactly what the coach will read and turns it on. It
+  covers their facts and their assessed strengths and gaps, read-only, for the present coach only, and stops at once
+  (FR-134-34). Files, amounts, warnings about money and private parts are never in it (FR-134-35). It is listed in **Shared by me**.
+  This is the one exception to BR-64 (D-134-4). Migration V199.
+- New: `GET` and `PUT /api/current-situation/share`, `GET /api/coach/participants/{id}/situation`; `situationShared` on a coach's
+  participant, `gapId` on a line of a comparison.
+- Fixed: on the Vision Map a row in focus could stop behind the toolbar.
+- Fixed: after a change of `SETTINGS_ENCRYPTION_KEY` the re-seal at start-up counted the stored secrets but did not save them,
+  so removing the previous key would have made them unreadable. It saves them now, and the files too.
+
+## 133.0.0 — Helper suggestions that fit the obstacle (built; UAT to do)
+
+[BRD 133](BRD%20Sprint%202/BRD_VMS_v133.md). Checklist: [UAT_V133.md](UAT_V133.md).
+
+- **"n helpers fit" is what Get help lists.** Before, the number counted every helper of the obstacle's category, while the
+  list showed up to eight helpers of any category.
+- **Suggestions look at the obstacle, not only its type:** helpers it names by code, then, for knowledge and skill gaps,
+  helpers about the same words (FR-133-01 to FR-133-07). Each says why.
+- **Get help keeps the best match first** and holds the other helpers under **Show other helpers**. **Rank with AI** and the
+  Assistant now rank these matches.
+- New read: `GET /api/obstacles/helper-fits`.
+
+## 132.0.0 — A modern Assistant chat (built; test set with a Claude key and UAT to do)
+
+[BRD 132](BRD%20Sprint%202/BRD_VMS_v132.md). Checklist: [UAT_V132.md](UAT_V132.md).
+
+- **The Assistant and Today agree.** The day's records given to Claude hold steps as well as tasks, in the groups of Today,
+  with the full number of each group (FR-132-19 to FR-132-22). Before, late steps were missing.
+- **Formatted replies** instead of `**` marks: bold, lists, headings, and groups as cards with an icon and a number the app
+  counts. Drawn as elements, never as HTML; earlier replies look the same (FR-132-13 to FR-132-18).
+- **A floating panel**, 532 px or 745 px with Expand, full screen on a phone; the head and the message box stay in view
+  (FR-132-01 to FR-132-07).
+- **Welcome card and permission line**, question cards, one row of actions under a reply with **Response context**
+  (FR-132-08 to FR-132-12, FR-132-23).
+- **Message box:** grows to five lines, Stop in the place of Send, characters left, no sending in the middle of a composed
+  word, **Jump to latest** instead of being pulled down (FR-132-24 to FR-132-29).
+- **All conversations** inside the panel, and the open one is remembered for the tab (FR-132-30 to FR-132-32).
+- API: no change. No database change. Khmer texts are drafts: `km-review-v132.csv`.
+
+---
+
+## 131.0.0 — Today as a dashboard (UAT and Khmer review to do)
+
+[BRD 131](BRD%20Sprint%202/BRD_VMS_v131.md). No API or database change.
+
+- **Layout.** A head, then two columns on a wide page (work on the left; Daily Log, Reminders, Check-in, Habits and This week on the right), one column on a narrow one, and Close the day across the bottom.
+- **Head.** Five indicators, always shown; a press shows only that group, with **Show all groups**. The navy banner now also heads Today in the Modern style.
+- **Look (Modern only).** Today's own blue, page colour, corners and Inter. A chosen accent, background, font or High contrast still wins.
+- **Tasks.** Every group has an icon and a count and folds; the choice is kept on the device for the day. Priority has a flag, late is red.
+- **Also.** Next dream step is highlighted; the Daily Log shows four step segments; the reminders are in a card headed Reminders, with Catch up and wellbeing alerts above both columns.
+- **Removed.** The sticky one-line summary under the date: the indicators replace it, and they do not stay on screen while scrolling.
+
+## 130.0.0 — Faster daily pages (built in part; live measurement and UAT to do)
+
+[BRD 130](BRD%20Sprint%202/BRD_VMS_v130.md). Figures, how to take them, and what is not built: [SPEED_V130.md](SPEED_V130.md).
+
+**Phase 1: measure**
+
+- `npm run measure:speed` makes a large test plan and records load times, requests, data and database queries (FR-130-01). With `--site` it measures a running site with a test account, reading only.
+- The server logs each API call with its time, by route pattern, and marks calls over one second (FR-130-03).
+- The browser reports how long the first page of a visit took, for the daily pages only, to the VMS server log (FR-130-04, D-130-4). No person, address or plan text.
+- API: new `POST /api/page-timings`. No database change.
+
+**Phase 2: server**
+
+- The dreams and goals lists use the same database queries for any number of rows; a test now fails when a main list grows (FR-130-05, FR-130-20).
+- Growth figures: 87 queries to 25. Menu numbers: 16 (FR-130-06).
+- Today asks for each item once and shows the first 20 done items, with **Show all** (FR-130-07, D-130-3). `GET /api/daily-plan` takes optional `compact` and `allDone`.
+- New `GET /api/plan-names`: names and links for pickers and filters (FR-130-08).
+- No new index: the query plans on the test data showed no need (FR-130-09).
+
+**Phase 3: Redis cache**
+
+- Kept for each person: Today, the growth figures, the menu numbers, and the pages of tasks, people and obstacles (FR-130-22 to 24). A repeated Today call runs 7 database queries, down from 37.
+- A saved record clears the cache of the person it belongs to, whoever saves it (FR-130-25).
+- Never kept: the day's mood note, the week's focus sentence, verses and named conflicts, which are read each time, and the coach's alert count. Reviews and gratitude entries are **no longer cached** (FR-130-26).
+- The server logs cache hits, misses, errors, memory and dropped entries every 15 minutes, and warns at the first dropped entry (FR-130-27, D-130-6).
+- Not built: moving the cache stamp into Redis (FR-130-29). It is required only before a second server instance runs.
+
+**Phase 4: screens ask for less (part)**
+
+- The Obstacles and Who can help pages fill their task pickers from task names, not from every task (FR-130-10).
+- Today waits for the day before it checks whether you are new, so it no longer reads every dream, step and task, archived ones included, for somebody with a plan (FR-130-11).
+- Long lists ask for their later pages side by side (FR-130-14).
+- **Not built:** Vision Map loading tasks by open branch (FR-130-12) and server-side filtering on the Tasks page (FR-130-13).
+
+**Phase 5: first visit (part)**
+
+- The assistant's conversation and the menu editor are downloaded when first opened (FR-130-17). The files of a page are already asked for together (FR-130-16).
+- **Not built:** the record drawer still loads with its pages (loading it later changed how a record opens), and the Khmer texts are still one file (FR-130-18).
+
+**Phase 6: keep it fast**
+
+- A browser test fails when Today, Vision Map or Tasks asks for more requests, data or app files than its limit (FR-130-19). Limits are raised only with the product owner's approval, written in BRD V130 (FR-130-21).
+- A server test fails when a main list's queries grow with its rows (FR-130-20).
+
+---
+
+## 129.0.0 — Clear a date (built; UAT and Khmer review to do)
+
+[BRD 129](BRD%20Sprint%202/BRD_VMS_v129.md). Some browsers' calendars offer no way to empty a date, so optional dates now have their own **Clear** button (×).
+
+- **Task, step, goal and dream** windows: Clear on the start date, and on the target date of steps, goals and dreams. The record window saves at once and offers **Undo**.
+- Also on a contact point's due date, a meeting task's due date and a message's follow-up date.
+- A task's **Due date** stays required and has no Clear.
+- The step window no longer requires a **Target Date**, as the server and the Steps table already allowed (D-129-2).
+- A contact point's date that you set or cleared by hand is no longer filled again from the point's words.
+- No API or database change.
+
+---
+## 69.0.1 — Dream conversion: the gaps closed (built; content review, Khmer review and UAT to do)
+
+Finishes BRD 69 (in git history at commit `7176da6`). Most of the server side was built earlier; this adds the screens and the figures.
+
+- **Today** opens with **Next dream step**: the same step as in the Daily Log, with **Done** (and Undo) and **Choose another**.
+- **Barriers**: each shows how far it has moved since the first full check, on the Assessment and on Chain Plans.
+- **Chain Plans**: each field has a prompt and an example. These are first drafts and **wait for the content advisor** (`docs/km-review-v69.csv`).
+- **Requests**: **The next step (optional)**, shown in the message after what you ask for.
+- **Weekly summary**: each barrier's score, this week's barrier actions, and criticism changes made. **Monthly summary**: engines used this month.
+- **Criticism Log**: **Change date** for a change already made.
+- **Growth metrics**: a **Dream conversion** section, with the 10-user floor.
+- API: `GET /api/daily-log/next-dream-step` also returns `hasSteps`. No database migration.
+- On a phone the card follows Focus, so Focus stays on the first screen (BRD 86, AC-86-05).
+- On requests, **The next step** sits under **Make it stronger**, so the form still opens with few fields (BRD 99).
+- Differences from the BRD's words: screens say **barrier** where it says chain (as V107), and an empty dream reads "has no steps yet" rather than "every step is done".
+
+---
 ## Unreleased — BRD 112, paused dreams and the "come back" reminder
 
 - The reminder sent after quiet days no longer names a step or a task of a paused dream (FR-112-30).

@@ -5,6 +5,7 @@ import type { DateChange } from '../../../hooks/useTimelineReschedule';
 import { toDay, type TimelineRow } from '../../../utils/timeline';
 import { findDateProblems } from './dateProblems';
 import { DateProblemsPanel } from './DateProblemsPanel';
+import { pinToday } from '../../../test/pinnedDay';
 
 const TODAY = toDay('2026-03-02');
 const row = (key: string, start: string, end: string, more: Partial<TimelineRow> = {}) => {
@@ -14,6 +15,8 @@ const row = (key: string, start: string, end: string, more: Partial<TimelineRow>
     startWorkedOut: null, endWorkedOut: null, status: 'NOT_STARTED', overdueDays: 0, overrunFrom: null, archived: false, ...more,
   } as TimelineRow;
 };
+
+pinToday('2026-12-30T09:00:00');
 
 describe('Date problems (V112, FR-112-26 to 28)', () => {
   it('finds early starts and sets the start the button names', async () => {

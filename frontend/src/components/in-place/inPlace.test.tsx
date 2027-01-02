@@ -15,6 +15,8 @@ describe('inPlaceTarget (BR-121-2)', () => {
     ['/partners/9', 'partner', 9],
     ['/communication/3', 'message', 3],
     ['/dreams/2?edit=task-8', 'task', 8],
+    ['/dreams?open=2', 'dream', 2],
+    ['/vision-areas?open=1&openKind=area', 'area', 1],
   ])('reads %s as one record', (to, kind, id) => {
     expect(inPlaceTarget(to)).toEqual({ type: 'record', kind, id });
   });

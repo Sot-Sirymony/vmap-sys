@@ -20,6 +20,7 @@ import { Input } from '../common/Input';
 import { Textarea } from '../common/Textarea';
 import { CommunicationHelpers } from './CommunicationHelpers';
 import { STRONGER_FIELDS, type MessageForm, type MessageTextField } from './useMessageForm';
+import { ClearableDate } from '../common/ClearableDate';
 
 /** V48 (FR-48-09, FR-48-16): each Make it stronger field, with a one-line example. */
 const STRONGER: { field: MessageTextField; label: string; hint: string; short?: boolean }[] = [
@@ -137,7 +138,7 @@ export function MessageFormFields(props: Readonly<Props>) {
         {props.aiDraftError && <Alert severity="error" sx={{ mt: 1 }}>{props.aiDraftError}</Alert>}
       </Field>
       <Disclosure label={tr('Make it stronger')} open={stronger} onToggle={toggleStronger}
-        hint={tr('Hook, problem, word picture, social proof and more; each adds to the message')} fieldNames={[...STRONGER_FIELDS, 'theirLoss', 'myProof']}>
+        hint={tr('Hook, problem, word picture, social proof and more; each adds to the message')} fieldNames={[...STRONGER_FIELDS, 'theirLoss', 'myProof', 'nextStep']}>
         <label>
           {tr('Tone')}
           <FormControl fullWidth size="small">
@@ -147,6 +148,8 @@ export function MessageFormFields(props: Readonly<Props>) {
             </Select>
           </FormControl>
         </label>
+        {/* V69 (DC-FR-06): here, not up front, so the form still opens with few fields (V99); the message shows it after the ask. */}
+        {textArea('nextStep', 'The next step (optional)', 'If they say yes, what happens next?', true)}
         {STRONGER.map((item) => textArea(item.field, item.label, item.hint, item.short))}
         {textArea('theirLoss', 'What they lose by saying no', 'The cost to them of not helping, said kindly.')}
         {textArea('myProof', 'My proof', 'What shows you will follow through: past results, work already done.')}
@@ -168,8 +171,10 @@ export function MessageFormFields(props: Readonly<Props>) {
         {textArea('result', 'Result', 'What happened after you sent it.')}
         <Field name="followUpDate">
           {tr('Follow up')}
-          <Input type="date" value={values.followUpDate} disabled={form.noFollowUp}
-            onChange={(event) => set('followUpDate')(event.target.value)} />
+          <ClearableDate label={tr('Follow up')} value={values.followUpDate} disabled={form.noFollowUp} onClear={() => set('followUpDate')('')}>
+            <Input type="date" aria-label={tr('Follow up')} value={values.followUpDate} disabled={form.noFollowUp}
+              onChange={(event) => set('followUpDate')(event.target.value)} />
+          </ClearableDate>
         </Field>
         <FormControlLabel
           control={<Checkbox size="small" checked={form.noFollowUp} onChange={(event) => form.setNoFollowUp(event.target.checked)} />}

@@ -63,7 +63,7 @@ test.describe('on a phone', () => {
 
   const card = (page: Page, name: string) => page.locator('.table-card').filter({ hasText: name });
 
-  test('short cards open the dreams with one tap and move up and down (AC-95-12)', async ({ page }) => {
+  test('short cards open the window with one tap and move up and down (AC-95-12)', async ({ page }) => {
     await openAreas(page);
     await expect(card(page, 'Career')).toContainText('2 dreams · Target 5 days overdue');
     await expectNoSidewaysScroll(page);
@@ -80,8 +80,9 @@ test.describe('on a phone', () => {
     await page.getByRole('menuitem', { name: 'Move up' }).click();
     await expect(page.locator('.table-card').first()).toContainText('Career');
 
-    await card(page, 'Career').getByRole('button', { name: 'Career', exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`/dreams\\?visionAreaId=${careerId}$`));
+    await card(page, 'Career').getByRole('link', { name: 'Career', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Vision Area' }).locator('h1')).toHaveText('Career');
+    await expect(page).toHaveURL(/\/vision-areas\?open=/);
   });
 });
 
@@ -90,7 +91,7 @@ test.describe('on a computer', () => {
 
   const row = (page: Page, name: string) => page.getByRole('row').filter({ hasText: name });
 
-  test('shows what happens in each area, and the name opens its dreams (AC-95-01, -03, -04)', async ({ page }) => {
+  test('shows what happens in each area, and its window leads to its dreams (AC-95-01, -03, -04)', async ({ page }) => {
     await openAreas(page);
     await expect(row(page, 'Career')).toContainText('1 goal');
     await expect(row(page, 'Health')).toContainText('in 12 days');
@@ -102,14 +103,18 @@ test.describe('on a computer', () => {
     const career = visionAreaProgress.find((area) => area.name === 'Career');
     await expect(row(page, 'Career')).toContainText(`${Number(career?.progress)}%`);
 
-    await page.getByRole('button', { name: '1 with overdue dreams' }).click();
+    await page.getByRole('button', { name: 'With overdue dreams 1' }).click();
     await expect(page).toHaveURL(/overdue=true/);
     await expect(row(page, 'Health')).toHaveCount(0);
     await page.getByRole('link', { name: 'Career' }).first().click();
+    await page.getByRole('dialog').getByRole('link', { name: 'View dreams' }).click();
     await expect(page).toHaveURL(new RegExp(`/dreams\\?visionAreaId=${careerId}$`));
     await expect(page.getByRole('link', { name: 'Lead a research team' })).toBeVisible();
     await expect(page.getByText('Run a marathon')).toHaveCount(0);
     await page.goBack();
+    // V142: the area's window is open again, as it was left.
+    await expect(page.getByRole('dialog', { name: 'Vision Area' })).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
     await expect(page).toHaveURL(/\/vision-areas\?overdue=true$/);
     await expect(row(page, 'Career')).toBeVisible();
   });
@@ -149,23 +154,24 @@ test.describe('on a computer', () => {
     await page.getByRole('menuitem', { name: 'Archive' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Archive' }).click();
     await expect(row(page, 'Health')).toHaveCount(0);
-    await expect(page.getByText('2 vision areas', { exact: true })).toBeVisible();
+    await expect(page.locator('.summary-tag').first()).toHaveText('Vision areas 2');
 
     await page.getByRole('button', { name: 'Filters' }).click();
     await page.getByRole('checkbox', { name: 'Show archived' }).check();
     await expect(row(page, 'Health')).toContainText('—');
-    await expect(row(page, 'Health').getByRole('link')).toHaveCount(0);
+    await expect(row(page, 'Health').getByRole('link', { name: 'Add dream: Health' })).toHaveCount(0);
     await row(page, 'Health').getByRole('button', { name: 'Vision area actions' }).click();
     await page.getByRole('menuitem', { name: 'Restore' }).click();
     // Since V102 the area comes back with the dreams archived along with it, and with its own status.
     await expect(row(page, 'Health')).toContainText('in 12 days');
     await expect(row(page, 'Health').getByRole('link', { name: 'Add dream: Health' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: '1 without dreams' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Without dreams 1' })).toBeVisible();
   });
 
   test('a completed dream is no longer overdue (AC-95-05)', async ({ page }) => {
     await openAreas(page);
     await page.getByRole('link', { name: 'Career' }).first().click();
+    await page.getByRole('dialog').getByRole('link', { name: 'View dreams' }).click();
     // Both pages have a Board button: wait for the Dreams page before pressing it.
     await expect(page.getByRole('heading', { name: 'Dreams', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Board' }).click();

@@ -14,7 +14,7 @@ import { listIdealPartnerProfiles } from '../api/idealPartnerProfileApi';
 import { listGoals } from '../api/goalApi';
 import { archivePartner, permanentlyDeletePartner, createPartner, getPartner, listPartners, restorePartner, updatePartner } from '../api/partnerApi';
 import { listSteps } from '../api/stepApi';
-import { listTasks } from '../api/taskApi';
+import { listTaskLinks } from '../api/planNamesApi';
 import { listVisionAreas } from '../api/visionAreaApi';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -36,6 +36,7 @@ import { PhoneCard } from '../components/common/PhoneCard';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { ActionDialog, HelperActionSummary, actionIsOpen } from '../components/obstacles/HelperAction';
 import { SummaryStrip } from '../components/common/SummaryStrip';
+import { SUMMARY_ICONS } from '../components/common/summaryIcons';
 import { StatusBoard } from '../components/common/StatusBoard';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { PartnerFormFields } from '../components/partners/PartnerFormFields';
@@ -48,7 +49,7 @@ import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useFormDraft } from '../hooks/useFormDraft';
 import { keepPageInList, serverSort, useListAddress } from '../hooks/useListAddress';
 import { } from 'react-router';
-import type { Dream, Goal, IdealPartnerProfile, Partner, PartnerRequest, PartnerStage, PartnerStatus, PartnerSupportType, TaskItem, VisionArea, VisionStep, WorkStyleArchetype } from '../types/vision';
+import type { Dream, Goal, IdealPartnerProfile, Partner, PartnerRequest, PartnerStage, PartnerStatus, PartnerSupportType, VisionArea, VisionStep, WorkStyleArchetype, TaskLink } from '../types/vision';
 import { idOf, oneOf } from '../utils/listFilters';
 import { obstacleTypeLabels, partnerStatusLabels, partnerSupportTypeLabels } from '../utils/enumLabels';
 import { helpStateWords } from '../components/who-can-help/personHelpStatus';
@@ -63,9 +64,9 @@ const SORTABLE = ['name', 'supportType'];
 
 /** The stages counted above the list. */
 const STAGE_CHIPS = [
-  { stage: 'IDENTIFIED', label: 'identified', tone: 'warning' },
-  { stage: 'IN_TALKS', label: 'in talks', tone: undefined },
-  { stage: 'AGREED', label: 'agreed', tone: 'positive' },
+  { stage: 'IDENTIFIED', label: 'Identified', icon: SUMMARY_ICONS.identified, tone: 'warning' },
+  { stage: 'IN_TALKS', label: 'In talks', icon: SUMMARY_ICONS.inTalks, tone: undefined },
+  { stage: 'AGREED', label: 'Agreed', icon: SUMMARY_ICONS.completed, tone: 'positive' },
 ] as const;
 
 /** The five stages, in the reader's language. */
@@ -130,7 +131,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
   const [visionAreas, setVisionAreas] = useState<VisionArea[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [steps, setSteps] = useState<VisionStep[]>([]);
-  const [tasks, setTasks] = useState<TaskItem[]>([]);
+  const [tasks, setTasks] = useState<TaskLink[]>([]);
   const [createOpen, setCreateOpen] = useState(false);
   const [searchParams, setSearchParams] = usePageParams();
   const form = usePartnerForm();
@@ -249,7 +250,7 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
       return;
     }
     void crud.reload();
-    void Promise.all([listVisionAreas(token), listDreams(token), listGoals(token), listSteps(token), listTasks(token)]).then(
+    void Promise.all([listVisionAreas(token), listDreams(token), listGoals(token), listSteps(token), listTaskLinks(token)]).then(
       ([areaData, dreamData, goalData, stepData, taskData]) => {
         setVisionAreas(areaData);
         setDreams(dreamData);
@@ -468,9 +469,9 @@ export function PartnersPage({ embedded = false, reloadKey = 0 }: Readonly<{ emb
       <CrudPageErrors crud={crud} />
       <SummaryStrip
         chips={[
-          { key: 'total', label: totalRows === 1 ? tr('person') : tr('people'), count: totalRows },
+          { key: 'total', icon: PartnersIcon, label: totalRows === 1 ? 'Person' : 'People', count: totalRows },
           ...STAGE_CHIPS.map((chip) => ({
-            key: chip.stage, label: tr(chip.label), tone: chip.tone, count: stageCounts[chip.stage] ?? 0,
+            key: chip.stage, icon: chip.icon, label: chip.label, tone: chip.tone, count: stageCounts[chip.stage] ?? 0,
             active: filterStage === chip.stage, onClick: () => list.toggleFilter('stage', chip.stage),
           })),
         ]}

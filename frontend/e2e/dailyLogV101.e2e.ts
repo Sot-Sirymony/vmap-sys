@@ -61,7 +61,7 @@ test('the whole day, without looking for the next step (AC-101-09, AC-101-10)', 
   await page.goto('/daily-log');
   await settle(page);
 
-  await page.locator('.daily-step__body button[aria-pressed]').nth(2).click();
+  await page.locator('.daily-step__body .field-full button[aria-pressed]').nth(2).click();
   await page.getByRole('button', { name: 'I have read it' }).click();
   await expect(step(page, 2).locator('..')).toBeFocused();
   await expect(step(page, 2)).toBeInViewport();

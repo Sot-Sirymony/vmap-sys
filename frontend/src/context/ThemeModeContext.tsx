@@ -2,13 +2,15 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import { accentOptions, backgroundTones, createAppTheme, buttonFontStack, buttonsUseInter, effectiveFontStack, effectiveFontsToLoad, effectiveHeadingStack, fontFamilies, interfaceStyles, isThemeStyle, matchPreset, type AccentId, type BackgroundToneId, type Density, type FontFamilyId, type InterfaceStyleId, type StoredThemePreset, type ThemePresetDefinition } from '../theme';
-import { ownPalettes, styleTokens } from '../design/tokens';
+import { ownPaletteOf, styleTokens } from '../design/tokens';
 import { loadFont } from '../fonts';
 import { getAppearancePreferences, updateAppearancePreferences } from '../api/preferencesApi';
 import { toSettings, toWire } from './appearance-mapping';
 import { useAuth } from './AuthContext';
 import type { AppearancePreferences } from '../types/preferences';
 import { tr } from '../i18n/translate';
+import { failureText } from '../utils/formErrors';
+import { DEFAULT_SERENITY, readSerenity, type SerenitySettings } from '../types/serenity';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type FontSize = 'small' | 'medium' | 'large';
@@ -30,7 +32,23 @@ export type ThemeSettings = {
   reduceMotion: boolean;
   /** BRD 102.3 — Liquid Glass — Premium with opaque surfaces. Kept for that style; other styles ignore it. */
   solidSurfaces: boolean;
+  /** BRD V146 — the settings of the Serenity theme; absent until the person has chosen some. Other styles ignore it. */
+  serenity?: SerenitySettings;
 };
+
+/**
+ * BRD V146 (D-146-2, FR-146-02): a look being tried. It is on screen but neither
+ * on the account nor in the local cache until Save changes, so Cancel, a reload
+ * or a closed tab all bring back the look from before.
+ */
+type SerenityDraft = Required<Pick<ThemeSettings, 'interfaceStyle' | 'mode' | 'serenity'>>;
+
+/** What is kept, and the look being tried over it. */
+export type Look = { kept: ThemeSettings; draft: SerenityDraft | null };
+
+function shown({ kept, draft }: Look): ThemeSettings {
+  return draft ? { ...kept, ...draft } : kept;
+}
 
 const STORAGE_KEY = 'vms-theme-settings';
 // Pre-FR-18 key that held only 'light' | 'dark'; migrated on first load.
@@ -148,6 +166,19 @@ type ThemeSettingsContextValue = {
   applyPreset: (preset: ThemePresetDefinition) => void;
   /** Back to the shipped defaults. */
   reset: () => void;
+  /** BRD V146: whether Serenity is shown with something that is not saved yet. */
+  previewing: boolean;
+  /** Tries Serenity, or a change to it; nothing is saved. */
+  previewSerenity: (changes?: Partial<SerenitySettings> & { mode?: ThemeMode }) => void;
+  /** Saves the preview to the account; false, with `previewError`, when that fails and the preview stays. */
+  savePreview: () => Promise<boolean>;
+  /** Back to the look from before the preview. */
+  cancelPreview: () => void;
+  previewSaving: boolean;
+  previewError: string | null;
+  /** The kept look and the preview together, for an Undo that brings both back. */
+  look: Look;
+  restoreLook: (look: Look) => void;
   /**
    * Set when the last save to the account failed. The choice is still applied
    * and cached locally (BR-33) — this only lets the UI say so honestly.
@@ -171,6 +202,14 @@ const ThemeSettingsContext = createContext<ThemeSettingsContextValue>({
   update: () => undefined,
   applyPreset: () => undefined,
   reset: () => undefined,
+  previewing: false,
+  previewSerenity: () => undefined,
+  savePreview: () => Promise.resolve(false),
+  cancelPreview: () => undefined,
+  previewSaving: false,
+  previewError: null,
+  look: { kept: DEFAULT_SETTINGS, draft: null },
+  restoreLook: () => undefined,
   saveError: null,
   backgroundImage: null,
   backgroundWash: DEFAULT_BG_WASH,
@@ -196,6 +235,7 @@ function initialSettings(): ThemeSettings {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
       const parsed = JSON.parse(stored) as Partial<ThemeSettings>;
+      const serenity = readSerenity(parsed.serenity);
       return {
         mode: parsed.mode === 'light' || parsed.mode === 'dark' || parsed.mode === 'system' ? parsed.mode : DEFAULT_SETTINGS.mode,
         accent: parsed.accent && parsed.accent in accentOptions ? parsed.accent : DEFAULT_SETTINGS.accent,
@@ -207,6 +247,7 @@ function initialSettings(): ThemeSettings {
         highContrast: parsed.highContrast === true,
         reduceMotion: parsed.reduceMotion === true,
         solidSurfaces: parsed.solidSurfaces === true,
+        ...(serenity ? { serenity } : {}),
       };
     }
     const legacyMode = localStorage.getItem(LEGACY_MODE_KEY);
@@ -241,7 +282,13 @@ function systemPrefersDark(): boolean {
  */
 export function ThemeModeProvider({ children }: { children: ReactNode }) {
   const { token, appearance } = useAuth();
-  const [settings, setSettings] = useState<ThemeSettings>(initialSettings);
+  const [look, setLook] = useState<Look>(() => ({ kept: initialSettings(), draft: null }));
+  const { kept, draft } = look;
+  const settings = useMemo(() => shown(look), [look]);
+  const [previewSaving, setPreviewSaving] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  // Raised when a failed Save changes has held back the ordinary save of another setting.
+  const [saveAgain, setSaveAgain] = useState(0);
   useEffect(forgetLegacyRebaseline, []);
   const [osPrefersDark, setOsPrefersDark] = useState(systemPrefersDark);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -284,7 +331,7 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     const stored = toSettings(wire, DEFAULT_SETTINGS);
     lastSynced.current = JSON.stringify(toWire(stored));
     userTouched.current = false;
-    setSettings(stored);
+    setLook({ kept: stored, draft: null });
   }, []);
 
   // FR-18.2: System mode follows OS changes live, without a reload.
@@ -308,6 +355,8 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
       // stored appearance is adopted rather than being treated as stale against
       // the previous user's edits.
       userTouched.current = false;
+      // A look being tried belongs to the person who has just signed out.
+      setLook((current) => (current.draft ? { ...current, draft: null } : current));
       return;
     }
 
@@ -333,9 +382,13 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     };
   }, [token, appearance, adopt]);
 
-  // The local cache, and the <html> attributes global.css keys off.
+  // The local cache: only what is kept, never a preview.
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(kept));
+  }, [kept]);
+
+  // The <html> attributes global.css keys off.
+  useEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = resolvedMode;
     root.dataset.density = settings.density;
@@ -355,7 +408,7 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     // FR-40: absent when neutral, so the default costs no selector work and an
     // absent attribute unambiguously means "the surfaces that shipped before".
     // FR-102.2-06, BRD 102.3: Orbit and Premium paint their own surfaces; the kept tone comes back with another style.
-    const own = ownPalettes[styleTokens[settings.interfaceStyle][resolvedMode].neutralSet];
+    const own = ownPaletteOf(styleTokens[settings.interfaceStyle][resolvedMode].neutralSet, settings.serenity?.accent);
     if (settings.backgroundTone === 'neutral' || own) {
       delete root.dataset.tone;
     } else {
@@ -368,8 +421,11 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     root.dataset.style = settings.interfaceStyle;
     // BRD 102.3: the Premium stylesheet is fetched only by someone who uses it.
     if (settings.interfaceStyle === 'premium') void import('../styles/premium.css');
+    // BRD V146 (NFR-146-05): and Serenity's.
+    if (settings.interfaceStyle === 'serenity') void import('../styles/serenity.css');
     // BRD 102.3 (FR-102.3-06): the Solid choice; the stylesheet reads it in the Premium style only.
-    if (settings.solidSurfaces) {
+    // BRD V146: Serenity has a choice of its own, so neither theme changes the other's.
+    if (settings.interfaceStyle === 'serenity' ? settings.serenity?.reducedTransparency : settings.solidSurfaces) {
       root.dataset.transparency = 'solid';
     } else {
       delete root.dataset.transparency;
@@ -452,7 +508,7 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const wire = toWire(settings);
+    const wire = toWire(kept);
     const payload = JSON.stringify(wire);
     // Nothing to say: either these are the values the account already holds, or
     // they are the ones we just loaded from it.
@@ -481,7 +537,7 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
         clearTimeout(saveTimer.current);
       }
     };
-  }, [settings, token]);
+  }, [kept, token, saveAgain]);
 
   const theme = useMemo(
     () => createAppTheme({
@@ -492,32 +548,105 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
       density: settings.density,
       highContrast: settings.highContrast,
       tone: settings.backgroundTone,
+      serenityAccent: settings.serenity?.accent,
     }),
-    [resolvedMode, settings.accent, settings.density, settings.highContrast, settings.backgroundTone, settings.fontFamily, settings.interfaceStyle],
+    [resolvedMode, settings.accent, settings.density, settings.highContrast, settings.backgroundTone, settings.fontFamily, settings.interfaceStyle, settings.serenity?.accent],
   );
 
   const update = useCallback((changes: Partial<ThemeSettings>) => {
     userTouched.current = true;
-    setSettings((current) => ({ ...current, ...changes }));
+    setLook((current) => {
+      if (!current.draft) return { kept: { ...current.kept, ...changes }, draft: null };
+      // Another style ends the preview and applies at once, like any choice of a style (FR-146-07).
+      if (changes.interfaceStyle && changes.interfaceStyle !== 'serenity') return { kept: { ...current.kept, ...changes }, draft: null };
+      // Serenity's own settings join the preview; the others save themselves as always (D-146-2).
+      const { mode, serenity, interfaceStyle: _, ...others } = changes;
+      const next = { ...current.draft, ...(mode ? { mode } : {}), ...(serenity ? { serenity } : {}) };
+      return { kept: Object.keys(others).length > 0 ? { ...current.kept, ...others } : current.kept, draft: next };
+    });
   }, []);
+
+  const previewSerenity = useCallback((changes: Partial<SerenitySettings> & { mode?: ThemeMode } = {}) => {
+    const { mode, ...serenity } = changes;
+    setPreviewError(null);
+    setLook((current) => {
+      const now = shown(current);
+      return {
+        kept: current.kept,
+        draft: { interfaceStyle: 'serenity', mode: mode ?? now.mode, serenity: { ...DEFAULT_SERENITY, ...now.serenity, ...serenity } },
+      };
+    });
+  }, []);
+
+  const cancelPreview = useCallback(() => {
+    setPreviewError(null);
+    setLook((current) => (current.draft ? { ...current, draft: null } : current));
+  }, []);
+
+  const savePreview = useCallback(async () => {
+    const next = settings;
+    const wire = toWire(next);
+    if (!token) {
+      setLook({ kept: next, draft: null });
+      return true;
+    }
+    // One save with everything: a waiting save of another setting would otherwise put the old style back after it.
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    setPreviewSaving(true);
+    setPreviewError(null);
+    try {
+      await updateAppearancePreferences(token, wire);
+      lastSynced.current = JSON.stringify(wire);
+      userTouched.current = true;
+      setSaveError(null);
+      // Another setting may have changed while this was on its way; it keeps its newer value.
+      setLook((current) => ({ kept: { ...current.kept, interfaceStyle: next.interfaceStyle, mode: next.mode, serenity: next.serenity }, draft: null }));
+      return true;
+    } catch (error: unknown) {
+      setPreviewError(failureText(error, tr('Could not save appearance to your account.')));
+      setSaveAgain((count) => count + 1);
+      return false;
+    } finally {
+      setPreviewSaving(false);
+    }
+  }, [settings, token]);
+
+  const restoreLook = useCallback((before: Look) => {
+    userTouched.current = true;
+    setLook(before);
+  }, []);
+
+  const previewing = useMemo(
+    () => draft !== null && JSON.stringify(toWire(settings)) !== JSON.stringify(toWire(kept)),
+    [draft, settings, kept],
+  );
 
   // FR-39.1: a preset writes mode and accent in a single update, so the two
   // never land as separate renders — a preset must not flash an intermediate
   // look on its way to the one the user picked.
   const applyPreset = useCallback(({ mode, accent, style }: ThemePresetDefinition) => {
+    // BRD V146 (FR-146-02): Serenity is tried first. The card that is already chosen changes nothing.
+    if (style === 'serenity') {
+      if (settings.interfaceStyle !== 'serenity') previewSerenity({ mode });
+      return;
+    }
     userTouched.current = true;
     // D-102.2-6, FR-102.3-04: another theme card takes a theme's own style off again, back to Modern.
-    setSettings((current) => ({
-      ...current,
-      mode,
-      accent: accent ?? current.accent,
-      interfaceStyle: style ?? (isThemeStyle(current.interfaceStyle) ? 'modern' : current.interfaceStyle),
+    setLook((current) => ({
+      kept: {
+        ...current.kept,
+        mode,
+        accent: accent ?? current.kept.accent,
+        interfaceStyle: style ?? (isThemeStyle(shown(current).interfaceStyle) ? 'modern' : current.kept.interfaceStyle),
+      },
+      draft: null,
     }));
-  }, []);
+  }, [settings.interfaceStyle, previewSerenity]);
 
   const reset = useCallback(() => {
     userTouched.current = true;
-    setSettings(DEFAULT_SETTINGS);
+    // The account keeps Serenity settings a save says nothing about, so their defaults are written out.
+    setLook((current) => ({ kept: { ...DEFAULT_SETTINGS, ...(current.kept.serenity ? { serenity: { ...DEFAULT_SERENITY } } : {}) }, draft: null }));
   }, []);
 
   const setBackgroundImage = useCallback((dataUrl: string | null) => {
@@ -562,6 +691,14 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
       update,
       applyPreset,
       reset,
+      previewing,
+      previewSerenity,
+      savePreview,
+      cancelPreview,
+      previewSaving,
+      previewError,
+      look,
+      restoreLook,
       saveError,
       backgroundImage,
       backgroundWash,
@@ -570,7 +707,7 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
       setBackgroundWash,
       setBackgroundContrast,
     }),
-    [settings, resolvedMode, update, applyPreset, reset, saveError, backgroundImage, backgroundWash, backgroundContrast, setBackgroundImage, setBackgroundWash, setBackgroundContrast],
+    [settings, resolvedMode, update, applyPreset, reset, previewing, previewSerenity, savePreview, cancelPreview, previewSaving, previewError, look, restoreLook, saveError, backgroundImage, backgroundWash, backgroundContrast, setBackgroundImage, setBackgroundWash, setBackgroundContrast],
   );
 
   return (

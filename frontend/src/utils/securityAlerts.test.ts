@@ -20,6 +20,6 @@ describe('alertText', () => {
   it('knows as many messages as the server has alert rules', () => {
     const java = readFileSync('../backend/src/main/java/com/visionmapping/security/audit/SecurityAlertService.java', 'utf8');
     // One call for each rule; the key and type checks keep a new rule from going untranslated.
-    expect((java.match(/(?<!void )\balert\("/g) ?? []).length).toBe(20);
+    expect((java.match(/(?<!void )\balert\("/g) ?? []).length).toBe(21);
   });
 });

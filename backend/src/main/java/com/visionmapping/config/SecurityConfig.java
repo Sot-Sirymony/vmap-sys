@@ -10,6 +10,7 @@ import com.visionmapping.security.JwtAuthenticationFilter;
 import com.visionmapping.security.RestAccessDeniedHandler;
 import com.visionmapping.security.RestAuthenticationEntryPoint;
 import jakarta.servlet.DispatcherType;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
@@ -280,6 +281,9 @@ public class SecurityConfig {
         configuration.setExposedHeaders(List.of("Authorization", "Location", "Deprecation", "Sunset",
                 SavedOnceAspect.SAVED_AT, SavedOnceAspect.CHANGED));
         configuration.setAllowCredentials(false);
+        // Without a time, browsers forget a preflight after 5 seconds and repeat it on almost every call.
+        // Two hours is the longest Chrome keeps one.
+        configuration.setMaxAge(Duration.ofHours(2));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", configuration);

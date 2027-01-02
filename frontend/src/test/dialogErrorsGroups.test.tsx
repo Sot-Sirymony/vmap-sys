@@ -1,3 +1,4 @@
+import { aCost, aMoney } from './money';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState, type ReactElement } from 'react';
@@ -121,6 +122,7 @@ const CONNECTOR = {
 
 const PLAN = {
   dreams: [aDream()], goals: [aGoal()], steps: [aStep({ complex: true })], tasks: [aTask({ id: 5, status: 'IN_PROGRESS' })], 'vision-areas': [aVisionArea()],
+  'dreams/1/money': aMoney(), 'steps/1/cost': aCost(),
 };
 const issue = { id: 1, code: 'IR-001', reporterId: 1, reporterName: 'Test Participant', reporterEmail: 'p@example.com', reportType: 'BUG',
   title: 'Save button does nothing', description: 'Every time.', severity: 'HIGH', contextRoute: '/goals', appVersion: '1', status: 'OPEN', archived: false, ...TIMES };

@@ -14,7 +14,7 @@ import TextField from '@mui/material/TextField';
 import { checkVision, getMonthlySummary, saveMonthFocus } from '../../api/growthApi';
 import { listDreams, updateDream } from '../../api/dreamApi';
 import { useI18n } from '../../i18n/I18nContext';
-import type { MonthlySummary, VisionCheck } from '../../types/growth';
+import type { Engines, MonthlySummary, VisionCheck } from '../../types/growth';
 import type { DreamRequest, WorkStatus } from '../../types/vision';
 import { workStatusLabels } from '../../utils/enumLabels';
 import { formatDay } from '../../utils/formatDay';
@@ -23,8 +23,16 @@ import { monthWords } from '../reviews/reviewTime';
 import { Button } from '../common/Button';
 import { Loading } from '../common/Loading';
 import { EditDreamDialog } from './EditDreamDialog';
+import { ENGINES } from './engines';
 
 const FOCUS_MAX = 500;
+
+/** V69 (DC-FR-09, D-69-8): how many engines ran this month, and which. */
+function enginesLine(engines: Engines, t: ReturnType<typeof useI18n>['t']): string {
+  if (engines.used === 0) return t('No engines used yet this month.');
+  const names = ENGINES.filter(([key]) => engines[key]).map(([, label]) => t(label)).join(', ');
+  return `${t('Engines used this month: {used} of {total}', { used: engines.used, total: engines.total })} (${names})`;
+}
 
 function shiftMonth(month: string, by: number): string {
   const [year, monthNumber] = month.split('-').map(Number);
@@ -83,6 +91,7 @@ export function MonthlySummaryPanel({ token, reviewAction }: {
             {t('Task diligence: {value}', { value: summary.taskDiligencePercent == null ? t('Not scored yet') : `${summary.taskDiligencePercent}%` })}
           </Typography>
           <Typography variant="body2">{t('Dream steps done: {count}', { count: summary.stepsDone })}</Typography>
+          {summary.enginesThisMonth && <Typography variant="body2">{enginesLine(summary.enginesThisMonth, t)}</Typography>}
           <Typography variant="body2">
             {t('Verses by life area')}:{' '}
             {summary.versesByLifeArea.length === 0

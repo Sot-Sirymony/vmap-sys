@@ -1,7 +1,8 @@
 import { useRef } from 'react';
 import { useParams } from 'react-router';
 import { useAuth } from '../context/AuthContext';
-import { RecordDetail, type RecordKind, type RecordPlan } from '../components/record-detail/RecordDetail';
+import { RecordDetail, type RecordKind } from '../components/record-detail/RecordDetail';
+import type { RecordPlan } from '../components/record-detail/recordPlan';
 import { MissingRecord } from '../components/common/MissingRecord';
 
 /**

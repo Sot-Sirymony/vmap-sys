@@ -1,8 +1,13 @@
+import { useListDensity } from '../components/planning/ListCells';
+import { PlanningLook } from '../components/planning/PlanningLook';
+import { planColumnHead } from '../components/planning/columnHead';
+import { useHiddenColumns } from '../components/common/useHiddenColumns';
+import { useThemeSettings } from '../context/ThemeModeContext';
 import { useGo } from '../components/in-place/useGo';
-import { useRecordsChanged } from '../components/in-place/recordsChanged';
+import { useRecordDrawer } from '../components/record-detail/useRecordDrawer';
 import { usePageParams } from '../components/in-place/formLayer';
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { useNavigate, } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { archiveVisionArea, permanentlyDeleteVisionArea, createVisionArea, listVisionAreas, reorderVisionAreas, updateVisionArea, updateVisionAreaStatus } from '../api/visionAreaApi';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -12,7 +17,6 @@ import MenuItem from '@mui/material/MenuItem';
 import { BulkArchiveAction } from '../components/common/BulkArchiveAction';
 import { Button } from '../components/common/Button';
 import { VisionAreasIcon } from '../components/common/concept-icons';
-import { CrudModalForm } from '../components/common/CrudModalForm';
 import { CrudPageErrors } from '../components/common/CrudPageErrors';
 import { EmptyState } from '../components/common/EmptyState';
 import { VisionAreaWizard } from '../components/forms/VisionAreaWizard';
@@ -26,6 +30,7 @@ import { Loading } from '../components/common/Loading';
 import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { StatusBoard } from '../components/common/StatusBoard';
 import { SummaryStrip } from '../components/common/SummaryStrip';
+import { SUMMARY_ICONS } from '../components/common/summaryIcons';
 import { Textarea } from '../components/common/Textarea';
 import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { AiVisionAreaAssistant } from '../components/ai/AiStartAssistant';
@@ -38,8 +43,8 @@ import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { useAuth } from '../context/AuthContext';
 import { knownNumbers, useAreaNumbers } from '../hooks/useAreaNumbers';
 import { useCrudEntity } from '../hooks/useCrudEntity';
-import { useFormDraft } from '../hooks/useFormDraft';
-import { useFormValues } from '../hooks/useFormValues';
+import { PlanFormWindow } from '../components/common/PlanFormWindow';
+import { useFormStore } from '../hooks/useFormValues';
 import { useParentFirst } from '../hooks/useParentFirst';
 import { thenFrom } from '../utils/planChain';
 import { useListAddress } from '../hooks/useListAddress';
@@ -117,7 +122,8 @@ export function VisionAreasPage() {
   // a refresh doesn't reopen it. Waits for the list to load first so an
   // existing user's areas aren't still empty when the decision is made.
   // V121: something was saved in a window over this page.
-  useRecordsChanged(() => void crud.reload());
+  // V142 (FR-142-01): a name opens the window of its area, like that of a goal.
+  const recordDrawer = useRecordDrawer('area', () => void crud.reload());
 
   useEffect(() => {
     if (searchParams.get('create') !== 'area' || crud.loading) {
@@ -134,7 +140,9 @@ export function VisionAreasPage() {
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, crud.loading]);
-  const { values: form, change: changeForm, replace: setForm } = useFormValues(NEW_AREA);
+  // In a store: this page with its whole list is not drawn again for each letter.
+  const formStore = useFormStore(NEW_AREA);
+  const { change: changeForm, replace: setForm } = formStore;
   // V121 (D-121-4): ?edit={id} opens an area's form, as from the breadcrumbs of a record.
   const editParam = searchParams.get('edit');
   useEffect(() => {
@@ -148,7 +156,6 @@ export function VisionAreasPage() {
     }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editParam, crud.items]);
-  const { name, description, visionStatement, priority, letterRank, status } = form;
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   // FR-95-21: in the address, as on Dreams, so a filtered list survives a reload and can be saved.
   const list = useListAddress({
@@ -168,15 +175,16 @@ export function VisionAreasPage() {
     areasRef.current = crud.items;
   }, [crud.items]);
 
-  const draft = useFormDraft({
-    name: 'vision-area', id: crud.editingId, open: flatCreateOpen || crud.editingId !== null, values: form, onRestore: setForm,
-  });
+  const draft = {
+    name: 'vision-area', id: crud.editingId, open: flatCreateOpen || crud.editingId !== null,
+  };
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const success = await crud.save({ ...form, letterRank: letterRank || undefined });
+    const form = formStore.get();
+    const success = await crud.save({ ...form, letterRank: form.letterRank || undefined });
     if (success) {
-      setForm(crud.editingId === null ? { ...NEW_AREA, priority, status } : NEW_AREA);
+      setForm(crud.editingId === null ? { ...NEW_AREA, priority: form.priority, status: form.status } : NEW_AREA);
     }
     return success;
   }
@@ -293,7 +301,7 @@ export function VisionAreasPage() {
   const editsHalfArchived = editedArea !== undefined && isHalfArchived(editedArea);
   const hiddenOnBoard = crud.showArchived ? 0 : filteredAreas.filter(isHalfArchived).length;
 
-  const formFields = (
+  const formFields = ({ name, description, visionStatement, priority, letterRank, status }: typeof NEW_AREA) => (
     <>
       <Field name="name">
         {tr('Name')}
@@ -352,7 +360,12 @@ export function VisionAreasPage() {
   // V99 (FR-99-23): with nothing to filter, the explanation and its button come first.
   const nothingYet = !crud.loading && crud.items.length === 0 && !list.hasFilters;
 
+  const columns = areaColumns({ numbersOf, onOpen: (area) => recordDrawer.open(area.id), renderActions: (area, tools) => renderAreaActions(area, tools.moveActions) });
+  const { className: densityClass, choice: densityChoice } = useListDensity('vision-areas', useThemeSettings().settings.density === 'compact');
+  const hiddenColumns = useHiddenColumns('vision-areas', columns, densityChoice);
+
   return (
+    <PlanningLook>
     <PageSection
       title={tr('Vision Areas')}
       subtitle={tr('Organize the major areas of life or work.')}
@@ -361,32 +374,31 @@ export function VisionAreasPage() {
       summary={(
         <SummaryStrip
           chips={[
-            { key: 'total', label: liveAreas.length === 1 ? 'vision area' : 'vision areas', count: liveAreas.length },
-            { key: 'overdue', label: 'with overdue dreams', count: liveAreas.filter(hasOverdueDreams).length, tone: 'critical', active: Boolean(filterOverdue), onClick: () => list.toggleFilter('overdue') },
-            { key: 'empty', label: 'without dreams', count: liveAreas.filter(hasNoDreams).length, tone: 'warning', active: Boolean(filterEmpty), onClick: () => list.toggleFilter('empty') },
-            { key: 'active', label: 'active', count: countStatus('ACTIVE'), active: filterStatus === 'ACTIVE', onClick: () => toggleStatus('ACTIVE') },
-            { key: 'completed', label: 'completed', count: countStatus('COMPLETED'), tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => toggleStatus('COMPLETED') },
+            { key: 'total', icon: SUMMARY_ICONS.visionAreas, label: liveAreas.length === 1 ? 'Vision area' : 'Vision areas', count: liveAreas.length },
+            { key: 'overdue', icon: SUMMARY_ICONS.overdue, label: 'With overdue dreams', count: liveAreas.filter(hasOverdueDreams).length, tone: 'critical', active: Boolean(filterOverdue), onClick: () => list.toggleFilter('overdue') },
+            { key: 'empty', icon: SUMMARY_ICONS.withoutDreams, label: 'Without dreams', count: liveAreas.filter(hasNoDreams).length, tone: 'warning', active: Boolean(filterEmpty), onClick: () => list.toggleFilter('empty') },
+            { key: 'active', icon: SUMMARY_ICONS.active, label: 'Active', count: countStatus('ACTIVE'), tone: 'positive', active: filterStatus === 'ACTIVE', onClick: () => toggleStatus('ACTIVE') },
+            { key: 'completed', icon: SUMMARY_ICONS.completed, label: 'Completed', count: countStatus('COMPLETED'), tone: 'positive', active: filterStatus === 'COMPLETED', onClick: () => toggleStatus('COMPLETED') },
           ]}
         />
       )}
     >
-      <CrudModalForm
-        editing={crud.editingId !== null}
+      <PlanFormWindow
+        store={formStore}
+        draft={draft}
+        crud={crud}
+        parentFirst={parentFirst}
         createLabel={tr('Create vision area')}
         editTitle={tr('Edit Vision Area')}
         createTitle={tr('Create Vision Area')}
-        form={crud.form}
         creating={flatCreateOpen}
         onCreatingChange={setFlatCreateOpen}
-        onCreated={parentFirst.comeBack}
-        onCancelCreate={parentFirst.forget}
-        hideTrigger
         onSubmit={handleSubmit}
         onCancelEdit={cancelEdit}
-        draft={draft}
+        editLink={editedArea && <Link to={areaDreamsPath(editedArea.id)}>{tr('View dreams')}</Link>}
       >
         {formFields}
-      </CrudModalForm>
+      </PlanFormWindow>
       {wizardOpen && (
         <VisionAreaWizard
           token={token ?? ''}
@@ -414,7 +426,12 @@ export function VisionAreasPage() {
           { key: 'overdue', label: tr('With overdue dreams'), kind: 'flag' },
           { key: 'empty', label: tr('Without dreams'), kind: 'flag' },
         ]}
-        view={<ViewToggle value={viewMode} onChange={setViewMode} label={tr('Vision area view')} />}
+        view={(
+          <>
+            <ViewToggle value={viewMode} onChange={setViewMode} label={tr('Vision area view')} icons />
+            {viewMode === 'list' && hiddenColumns.chooser}
+          </>
+        )}
       />
       {areaNumbers.failed && crud.items.length > 0 && <AreaNumbersError onRetry={() => void areaNumbers.retry()} />}
       {nothingYet ? (
@@ -428,18 +445,19 @@ export function VisionAreasPage() {
       ) : waitingForNumbers ? (
         <Loading variant="table" />
       ) : viewMode === 'list' ? (
-        <Card className="area-table">
+        <Card className={`area-table ${densityClass}`}>
           <CardContent>
             <DataTable
               storageKey="vision-areas"
               rows={filteredAreas}
-              columns={areaColumns({ numbersOf, renderActions: (area, tools) => renderAreaActions(area, tools.moveActions) })}
+              columns={columns}
+              hiddenColumns={hiddenColumns.hidden}
               mobileCard={(area, tools) => (
                 <VisionAreaPhoneCard
                   area={area}
                   numbers={numbersOf(area)}
                   menu={renderAreaActions(area, tools.moveActions)}
-                  onOpen={() => navigate(areaDreamsPath(area.id))}
+                  onOpen={() => recordDrawer.open(area.id)}
                 />
               )}
               emptyMessage={!crud.hiddenFilter.shown && crud.hiddenFilter.count > 0 ? tr('Everything here is hidden. Turn on Show hidden to see it.') : hasFilters ? tr('No vision areas match these filters.') : tr('No vision areas yet.')}
@@ -495,7 +513,13 @@ export function VisionAreasPage() {
           onMove={(area, nextStatus) => handleMove(area, nextStatus)}
           canMove={canMoveOnBoard}
           cardClassName={(area) => (hasOverdueDreams(area) ? 'list-card--overdue' : '')}
-          renderCard={(area) => <VisionAreaBoardCard area={area} numbers={numbersOf(area)} />}
+          className="task-board"
+          cardPlacesActions
+          columnHead={(status) => planColumnHead(status)}
+          renderCard={(area, parts) => (
+            <VisionAreaBoardCard area={area} numbers={numbersOf(area)} onOpen={() => recordDrawer.open(area.id)}
+              status={parts.status} menu={parts.menu} />
+          )}
           cardActions={(area) => renderAreaActions(area)}
         />
         </>
@@ -503,6 +527,8 @@ export function VisionAreasPage() {
       {nothingYet && <ShowArchivedToggle checked={crud.showArchived} onToggle={crud.toggleShowArchived} />}
       {/* V98 (FR-98-01): under the list, so that the list starts high on the page. */}
       {token && <AiVisionAreaAssistant token={token} onDataChange={() => crud.reload()} />}
+      {recordDrawer.drawer}
     </PageSection>
+    </PlanningLook>
   );
 }

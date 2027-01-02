@@ -12,22 +12,16 @@ import { getWeeklySummary } from '../../api/growthApi';
 import { formatDateRange, shortDate } from '../../i18n/formatDate';
 import { useI18n } from '../../i18n/I18nContext';
 import type { WeeklySummary } from '../../types/growth';
+import { CHAIN_LABELS } from '../../utils/chains';
 import { addDays, PARTNER_STAGE_LABELS } from '../../utils/growthContent';
 import { Button } from '../common/Button';
 import { Disclosure } from '../common/Disclosure';
 import { Loading } from '../common/Loading';
+import { ENGINES } from './engines';
 import { useHideWisdom } from '../../hooks/useHideWisdom';
 import { mondayOf } from '../reviews/weeklyReviewModel';
 import { localDateIso } from '../../utils/localDate';
 import { formatMinutes } from '../../utils/formatDuration';
-
-const ENGINES: [keyof Omit<WeeklySummary['engines'], 'used'>, string][] = [
-  ['productivity', 'Productivity'],
-  ['partnering', 'Partnering'],
-  ['persuasion', 'Persuasion'],
-  ['persistence', 'Persistence'],
-  ['time', 'Time'],
-];
 
 type Group = { key: string; title: string; rows: [string, string][]; extra?: ReactNode; count?: number };
 
@@ -90,6 +84,19 @@ export function WeeklySummaryPanel({ token, weekStart, onWeekChange, reviewActio
     : t('Streak today: {count} day(s)', { count: summary.streak ?? 0 });
   const conflicts = summary.openConflictList ?? [];
 
+  // V69 (DC-FR-07): each barrier's latest score and short change, then this week's actions.
+  const chains = summary.chains ?? [];
+  const chainRows: [string, string][] = chains.map((chain) => {
+    const name = chain.focus ? t('{barrier} (Focus)', { barrier: t(CHAIN_LABELS[chain.chainKey]) }) : t(CHAIN_LABELS[chain.chainKey]);
+    const values = { first: chain.first, latest: chain.latest, n: Math.abs(chain.latest - chain.first) };
+    if (chain.latest < chain.first) return [name, t('{first} → {latest} · {n} lower', values)];
+    if (chain.latest > chain.first) return [name, t('{first} → {latest} · {n} higher', values)];
+    return [name, String(chain.latest)];
+  });
+  if ((summary.chainActionsCount ?? 0) > 0) {
+    chainRows.push([t('Barrier actions done'), t('{done} of {count}', { done: summary.chainActionsDone ?? 0, count: summary.chainActionsCount ?? 0 })]);
+  }
+
   // V67 (GW-FR-17, D-67-10): five fixed groups; V68 and V69 add their lines to them. Every V66 line is kept.
   const groups: Group[] = [
     {
@@ -108,11 +115,17 @@ export function WeeklySummaryPanel({ token, weekStart, onWeekChange, reviewActio
     {
       key: 'dream', title: t('Dream and barriers'), rows: [
         [t('Module sessions'), String(summary.sessionsDone)],
-        [t('Engines used'), t('{used} of 5', { used: summary.engines.used })],
+        [t('Engines used'), t('{used} of {total}', { used: summary.engines.used, total: summary.engines.total })],
+        ...chainRows,
         [t('Steps without a backup path'), String(summary.stepsWithoutBackup.length)],
       ],
       extra: (
         <>
+          {chains.length === 0 && (
+            <Typography variant="body2" sx={{ mt: 1 }}>
+              <Link component={RouterLink} to="/assessment">{t('Take the full check to see your barriers here.')}</Link>
+            </Typography>
+          )}
           <Stack direction="row" spacing={1} sx={{ mt: 1, alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
             {ENGINES.map(([key, label]) => (
               <Chip key={key} size="small" color={summary.engines[key] ? 'success' : 'default'}
@@ -196,7 +209,7 @@ export function WeeklySummaryPanel({ token, weekStart, onWeekChange, reviewActio
     {
       key: 'setbacks', title: t('Setbacks and passion'), rows: [
         [t('Attempts and setbacks'), t('{count} ({open} still open)', { count: summary.attempts, open: summary.openSetbacks })],
-        [t('Criticism entries'), String(summary.criticismEntries)],
+        [t('Criticism entries'), t('{count} entries · {made} changes made', { count: summary.criticismEntries, made: summary.criticismChangesMade ?? 0 })],
         [t('Passion check'), summary.passionEnergy == null ? t('Not done') : t('{energy} of 5', { energy: summary.passionEnergy })],
       ],
       count: summary.attempts + summary.criticismEntries,

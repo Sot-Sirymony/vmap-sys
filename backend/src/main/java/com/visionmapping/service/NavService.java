@@ -112,6 +112,12 @@ public class NavService {
                 Math.toIntExact(safetyAlerts.openCount(lookup.currentUser())));
     }
 
+    /** V130: read live, because other people's records change it. */
+    @Transactional(readOnly = true)
+    public int openAlerts() {
+        return Math.toIntExact(safetyAlerts.openCount(lookup.currentUser()));
+    }
+
     private static List<String> distinct(List<String> values, String leaveOut) {
         if (values == null) {
             return List.of();

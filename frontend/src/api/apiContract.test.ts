@@ -12,7 +12,7 @@ import { API_BASE_URL, clearApiCache } from './apiClient';
 
 // V118: these help to send a request; they are no calls to the backend.
 const modules = import.meta.glob<Record<string, unknown>>(['./*.ts', '!./*.test.ts', '!./apiClient.ts', '!./createOnce.ts', '!./noAnswer.ts',
-  '!./reach.ts', '!./saveNumber.ts'], { eager: true });
+  '!./pageStart.ts', '!./reach.ts', '!./saveNumber.ts'], { eager: true });
 
 const SAMPLE_BODY = { sample: 'value' };
 

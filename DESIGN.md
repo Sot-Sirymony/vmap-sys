@@ -120,7 +120,7 @@ components:
 
 ## Colors
 
-**Strategy:** Restrained. Blue is the only accent and it means "act". Green, amber and red describe state (done, waiting or late, blocked or overdue) and appear only on labels, dates and notices, never as row backgrounds or side stripes. The only colours that are not states are the moonshot violet, the vision area dots and the priority scale, each kept to a small mark or chip (D-105-5); there are no other exceptions.
+**Strategy:** Restrained. Blue is the only accent and it means "act". Green, amber and red describe state (done, waiting or late, blocked or overdue) and appear only on labels, dates and notices, never as row backgrounds or side stripes. The only colours that are not states are the moonshot violet, the vision area dots and the priority scale, each kept to a small mark or chip (D-105-5); there are no other exceptions than the assistant's icon (see Assistant, D-132-6).
 **Light or dark:** Light by default, because most use is desk work in daylight and quick phone check-ins. Dark is offered, not pushed.
 Neutrals are cool greys, matched to the blue so they never look warm next to it. The primary tint marks the current next step and the current page in the sidebar; nothing else uses it. In dark mode, surfaces get lighter as they rise (canvas, then surface) instead of inverting, text is off-white rather than pure white, and the blue is lighter and softer so it holds contrast without glowing. Muted text keeps at least 4.5:1 on every surface it sits on.
 
@@ -150,6 +150,7 @@ Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px 
 - **Next step block:** the primary tint panel at the top of Today (and Dashboard) holding the first undone task, its context, and the single primary button.
 - **Lists and tables:** rows separated by soft lines; hover tints the row with the canvas colour. The path to the dream stays on one line and truncates, with the full path in a tooltip. Dates read as time to act ("in 3 days", "130 days overdue") and never wrap.
 - **Status chips:** an icon and the state word on a tint: In progress blue, Blocked rose, Completed emerald, Waiting amber (V123). Priority chips are slate, violet, orange and crimson with one to three bars or a triangle. Never colour alone.
+- **Filter buttons above a list (V143):** an icon, a label and the count in its own badge, 41px tall (44px on a phone), 10px apart. At rest a card surface with the icon and badge in the tone; when on, a tinted button with a coloured edge and a filled badge. The first one is the total: a count, not a button. Blue is a plain count, amber needs attention, red is late or critical, rose is blocked, green is active or done. In Modern the corners are 12px, a named exception, and the type is Inter with the default accent. They stand beside the page's description where both fit; in a window under 600px they stand on one line that scrolls sideways. The colours are `tagTokens`.
 - **Notices:** a tinted strip with a bold first phrase and one sentence. One notice area per page; several messages share it.
 - **Inputs:** visible label above, hint below; errors say what is wrong and how to fix it, in red text under the field.
 - **Dialogs:** An action started in a dialog shows its error in that dialog; the dialog closes only on success.
@@ -184,13 +185,25 @@ Radius has three tiers: 4px for small parts (checkbox corners, table head), 8px 
 - The screen changes only after the server has answered. If reading again fails, the old content stays with **Try again**.
 - A renewed sign-in reloads nothing.
 
+## Today (BRD 131)
+
+Today is a dashboard in every style (D-131-1): head, two columns, Close the day across the bottom. The rules above hold; on Today only, these differ. The product owner approved them on 29 Dec 2026 (D-131-1 to D-131-7).
+
+- **Navy banner in Modern too** (D-131-2), with the Orbit waves on `#121E3A`. Classic, Glass, Tracker and Premium have the same parts without a banner. High contrast draws it flat black.
+- **Own values in Modern** (D-131-3): blue `#3056CB`, page `#F4F6FB`, text `#182440`, cards `#FFFFFF` with 17px corners, buttons with 9px corners, Inter with Noto Sans Khmer. Dark has its own set (`todayLook` in `design/tokens.ts`). A chosen accent, background tone or High contrast keeps the app's look; a chosen font keeps that font.
+- **Columns.** Two when the page content is at least 900px wide: work about two thirds, practice at least 320px, 16 to 18px apart. Otherwise one column.
+- **Five indicators** always, icon, number and word; a press shows that group only, with **Show all groups**.
+- **One solid button** (D-131-5): Plan my day until a Focus is saved, Close the day from 17:00; the other is outlined.
+- **Rows.** A priority chip with a flag and its word, a red late chip with its words, a blue In progress chip. Never colour alone. No coloured rows.
+- **Groups** have an icon, a name and a count, and fold.
+
 ## Orbit style (BRD 102.2)
 
 Orbit is an opt-in interface style. The rules above still hold for every other style; inside Orbit only, these differ:
 
 - **Own blue and surfaces.** Buttons `#2754F7`, navy current page `#182039`, page `#F5F6FA`; dark mode has its own set. The saved accent and background are kept for the other styles.
-- **One dark banner.** Today starts with a navy banner with abstract blue and cyan waves, in both modes. It holds the title (`--font-title-hero`, 36px), date, counts and day actions. It is the only gradient and illustration in the app; text sits on a navy wash, never on a bare wave, and High contrast draws it flat black.
-- **Two cards.** Reminders and Daily Log sit side by side when the content is at least 860px wide; one alone takes the full width.
+- **One dark banner.** (BRD 131 also gives it to Modern.) Today starts with a navy banner with abstract blue and cyan waves, in both modes. It holds the title (`--font-title-hero`, 36px), date, counts and day actions. It is the only gradient and illustration in the app; text sits on a navy wash, never on a bare wave, and High contrast draws it flat black.
+- **Reminders and Daily Log** are cards in Today's practice column (BRD 131 replaces the side-by-side pair).
 - **Compact sidebar.** 38px rows on a computer (44px on a phone), dark current page.
 - **Shape.** Cards 18px, fields and navigation 10px, buttons fully round.
 
@@ -263,6 +276,69 @@ reader's preview, a shared link and the coach's view, so its layout follows its 
 - **Summary / Details** is a two-part switch on the scope line (full width on a phone). It is a tab list.
 - **One solid button:** Prepare a report.
 
+## Assistant (BRD 132)
+
+`components/ai/chat/`: one conversation design in the panel, on the Assistant page, in Build my plan, in the page
+assistants and in the weekly review. Values: `assistantTokens` in `design/tokens.ts` and `assistant-panel.css`.
+
+- **Panel:** floats at the right with 12px around it, 532px wide, 745px after Expand. Corners 22px, an exception to the
+  12px of surfaces; none on a phone, where it fills the screen. The page behind is dimmed and slightly blurred; no blur in
+  High contrast. Head and message box stay; only the messages scroll.
+- **Messages:** the person's words in a solid blue bubble at the right; a reply at the left without one. Bubbles, cards and
+  the message box have 15px corners. Reply text is 14px with a line height of 1.56 (Khmer 1.7).
+- **Groups in a reply** (late, stuck, waiting, due today, done…): a card with an icon, the word and a number in the colours
+  of the states. The app counts; the number is never Claude's.
+- **Icon:** a blue to violet gradient behind the assistant's icon, the one gradient outside Orbit. One plain colour in High
+  contrast. No emoji.
+- **One solid button:** Send, or Approve while the message box is empty.
+
+## Record window (BRD 135)
+
+One window for a vision area (V142), dream, goal, step, task, obstacle, helper, partner and message. Values: `recordWindowTokens` and `recordLook`
+in `design/tokens.ts`, and `record-window.css`.
+
+- **Shape, in every style:** at most 1170px wide, side column 365px, 14px from the edges, corners 20px, cards 13px, buttons
+  9px in Modern. A phone gets the whole screen and one column.
+- **Four areas:** top bar (icon, path, copy, expand, more, close), main column, side column of folding cards, foot with
+  "Unsaved changes", Cancel and Save changes. The main button is last, at the right.
+- **Colour, Modern with its default accent only:** primary #315BD2, text #172640, side column #F5F7FB, Inter; dark values are
+  in the tokens. Another style, accent, background tone or High contrast keeps its own.
+- **Amber** stands only for something a step still needs. The page behind is blurred 3px, not in High contrast or with reduced
+  transparency.
+- Other dialogs keep their size and get the same blur, title bar and, in Modern, 20px corners.
+
+## Tasks board and list (BRD 144)
+
+- `components/planning/PlanningLook` and `planning-page.css` style the planning pages: Tasks, and from BRD 145 Goals, Steps,
+  Dreams and Vision Areas. Their cards share `PlanCard`. Shared board and table parts change only through props a page passes.
+- **In Modern with the default accent and background, High contrast off:** primary `#315AD6`, page `#F6F8FC`, column
+  `#EDF1F8`, card `#FFFFFF`, text `#162540` (dark values in `tasksLook`, `design/tokens.ts`), and Inter unless another
+  font was chosen. Columns have 14px corners (named exception), cards 12px.
+- **Columns:** the colour of the status chip on the icon and the count badge, a thin edge, no side stripes.
+- **Table:** 14px text, 12px headers that stay while the rows scroll.
+
+## Serenity style (BRD 146)
+
+An opt-in theme and interface style with a landscape behind the app. The departures below hold **only** in Serenity
+(D-146-12); High contrast takes all of them off.
+
+- **Scene:** eight drawn landscapes in five lights (`design/serenity/`), under the whole app, never stretched, hidden from
+  screen readers. A gradient of the same colours stands in while there is no picture.
+- **Glass:** sidebar 60%, top bar 55%, cards 65%, task cards 78%, fields 75%, windows 85%; blur 28px at the default setting.
+  `serenitySurfaces.ts` measures the picture and makes a panel as solid as WCAG AA needs. Rows in a list never blur.
+  The scene is blurred once (`frost.ts`) and every panel shows that picture, which moves with the panel; only the top bar, windows, menus and
+  side panels, which lie over text, use `backdrop-filter`. Do not add it to anything else: it is redrawn for every frame. Never use
+  `background-attachment: fixed`, in any style: it is painted again for every step of a scroll. Use a layer with `position: fixed`.
+- **Colours:** `serenityPalettes` in `tokens.ts`: Ocean Blue, Pine or Iris. Links on glass use the accent's deep shade.
+  Status and priority have the pastel pairs of the specification in light mode and the app's own in dark.
+- **Type:** Lora for the greeting and page titles (Noto Serif Khmer in Khmer), Inter for the rest. A chosen font wins.
+- **Shape:** cards 22px, windows 26px, buttons and fields 12px, task cards 16px. The sidebar and the top bar float with a gap from 900px.
+- **Today:** the greeting is the heading, 40–48px on a computer, on the open landscape with a soft wash behind the words.
+  The three habits are peach, butter and mint.
+- **Motion:** clouds 60–120s, petals 15–30s, mist 40–80s, stars 4–8s, water 12–20s, sunlight 15–30s; only `transform` and
+  `opacity`, drawn 8 times a second (24 with petals). Off with the setting, Reduce motion, the device's wish and in a hidden tab.
+- **Print:** white and solid.
+
 ## Decisions Log
 | Date | Decision | Rationale |
 |------|----------|-----------|
@@ -298,3 +374,10 @@ reader's preview, a shared link and the coach's view, so its layout follows its 
 | 2026-12-27 | V127: a new account and a browser with no saved choice start in Light, as the Light or dark rule says | BRD V127.0.0; the product owner's request. Existing accounts keep their setting. |
 | 2026-12-27 | V116: the 44px sizes of a phone are for every device whose main pointer is a finger, at any width (D-116-3) | BRD V116.0.0, option A chosen by the product owner; `src/styles/touchSizes.test.ts` and `e2e/everyPersonV116.e2e.ts` guard it. |
 | 2026-12-27 | V118: a save is said beside its control: Saving…, Still saving… after 5 seconds, then Saved or the reason with Try again; the system banner has a green tone for "You are connected again." | BRD V118.0.0, recommended answers; `SaveState`, `StillSaving`, `failureText`, checked by `e2e/stayInformedV118.e2e.ts` and `src/test/errorMessages.test.ts`. |
+| 2026-12-29 | V131: Today is a two-column dashboard with five filtering indicators; Modern gets the navy banner and its own values on Today | BRD V131.0.0, D-131-1 to D-131-7 answered with the recommended choice; `TodayPage.tsx`, `TodayLook.tsx`, checked by `TodayPage.v131.test.tsx` and `e2e/todayV131.e2e.ts`. |
+| 2026-12-29 | V132: the assistant's panel floats with 22px corners, its cards and bubbles have 15px, and its icon has a gradient, each a named exception | BRD V132.0.0, option A of all seven questions, from the product owner's go-ahead to build; checked by `assistantTokens.v132.test.ts` and `e2e/assistantV132.e2e.ts`. |
+| 2026-12-29 | V135: one floating two-column window for every record, with its own blue, Inter and 20px corners in Modern, and one Save changes for all fields | BRD V135.0.0; the product owner's mock and its values; checked by `recordWindow.v135.test.ts` and `e2e/recordWindowV135.e2e.ts`. |
+| 2026-12-31 | V143: the tags above the lists are filter buttons with an icon, a label and a count badge; 12px corners in Modern; one scrolling line on a phone | BRD V143.0.0, option A of all seven decisions, accepted by the product owner; checked by `tagTokens.v143.test.ts` and `e2e/tagButtonsV143.e2e.ts`. |
+| 2026-12-31 | V144: the Tasks board and list have their own colours and Inter in Modern, 14px column corners, and a quick-create + on every column but Completed | BRD V144.0.0, option A of all ten decisions, accepted by the product owner; checked by `tasksLook.v144.test.ts` and `TasksBoardPage.v144.test.tsx`. |
+| 2026-12-31 | V145: Goals, Steps, Dreams and Vision Areas take the Tasks look, with the same colours, Inter and 14px column corners in Modern | BRD V145.0.0, option A of all nine decisions, from the product owner's instruction to build. |
+| 2026-12-31 | V146: Serenity added as an opt-in theme and style with landscape scenes, gradients, frosted content, pastel habit cards and larger corners, in Serenity only | BRD V146.0.0, option A of all twelve decisions, accepted by the product owner; checked by `serenitySurfaces.test.ts` and `e2e/serenityV146.e2e.ts`. |

@@ -14,6 +14,7 @@ export const SWITCHABLE_PAGES: { page: SwitchablePage; label: string }[] = [
   { page: 'WORK_STYLE', label: 'Work Style' },
   { page: 'STREAMLINE', label: 'Streamline' },
   { page: 'GET_HELP', label: 'Get help assistant' },
+  { page: 'VERSES', label: 'Verses in Khmer' },
 ];
 
 /**

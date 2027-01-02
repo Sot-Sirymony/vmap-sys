@@ -210,6 +210,9 @@ public class SecurityAlertService {
             case AI_KEY_CHANGED, AI_KEY_REMOVED -> alert("ai-key:" + event.getId(), "The Claude API key was "
                     + (event.getEventType() == SecurityEventType.AI_KEY_CHANGED ? "changed" : "removed")
                     + " by user " + event.getActorId() + ".");
+            case BIBLE_KEY_CHANGED, BIBLE_KEY_REMOVED -> alert("bible-key:" + event.getId(), "The YouVersion app key was "
+                    + (event.getEventType() == SecurityEventType.BIBLE_KEY_CHANGED ? "changed" : "removed")
+                    + " by user " + event.getActorId() + ".");
             default -> {
                 // No alert rule for this event.
             }

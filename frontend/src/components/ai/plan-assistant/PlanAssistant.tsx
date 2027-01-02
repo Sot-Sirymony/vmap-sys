@@ -30,7 +30,7 @@ import { ErrorMessage } from '../../common/ErrorMessage';
 import { AiFailed } from '../AiStateLine';
 import { AiStatusNotice } from '../AiStatusNotice';
 import { aiFailureText, useAfterAiRequest, useAiState } from '../aiState';
-import { DreamCoachChat } from '../DreamCoachChat';
+import { LazyDreamCoachChat } from '../LazyDreamCoachChat';
 import { SuggestionRating } from '../SuggestionRating';
 import { ChangeCard } from './ChangeCard';
 import { openAssistant, registerAssistantFocus } from '../assistant/assistantBridge';
@@ -412,7 +412,7 @@ function AssistantPanel({
               <Button variant="secondary" onClick={() => setConversationId(null)}>{tr('New conversation')}</Button>
             )}
           </Box>
-          <DreamCoachChat
+          <LazyDreamCoachChat
             toolsSwitch={false}
             token={token}
             status={status}

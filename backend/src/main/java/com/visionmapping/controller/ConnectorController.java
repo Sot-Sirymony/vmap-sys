@@ -95,6 +95,13 @@ public class ConnectorController {
         return ResponseEntity.ok(connectedApps.stopCriticism(id));
     }
 
+    /** V150 (FR-150-03). */
+    @Operation(summary = "Stop sharing My situation and money with an app")
+    @DeleteMapping("/grants/{id}/situation")
+    public ResponseEntity<ConnectedAppsService.ConnectedApp> stopSituation(@PathVariable @Positive Long id) {
+        return ResponseEntity.ok(connectedApps.stopSituation(id));
+    }
+
     /** V73 (FR-73-32): what Claude can reach, for the help page. */
     @Operation(summary = "What a connected Claude can reach")
     @GetMapping("/coverage")

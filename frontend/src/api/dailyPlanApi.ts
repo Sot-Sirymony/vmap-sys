@@ -2,8 +2,9 @@ import { apiClient } from './apiClient';
 import type { AttitudeCheckIn, AttitudeCheckInRequest, DailyPlan, Page, TodayPreferences } from '../types/vision';
 
 /** V111 (FR-111-01): the server reads the day in the person's saved time zone. */
-export function getDailyPlan(token: string, date: string) {
-  return apiClient<DailyPlan>(`/daily-plan?date=${date}`, { token });
+export function getDailyPlan(token: string, date: string, allDone = false) {
+  // V130 (FR-130-07): each item once, and the first 20 done items until all are asked for.
+  return apiClient<DailyPlan>(`/daily-plan?date=${date}&compact=true${allDone ? '&allDone=true' : ''}`, { token });
 }
 
 export function listAttitudeCheckIns(token: string) {

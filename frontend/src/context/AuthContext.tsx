@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { ApiError, clearApiCache, onSessionEnded, setTokenRefresher, setTokenResolver } from '../api/apiClient';
 import { forgetSaveNumbers } from '../api/saveNumber';
 import { logoutSession, refreshSession } from '../api/authApi';
+import { SESSION_KEY } from '../utils/sessionKey';
 import { receiveSidebarHidden, resetSidebarVisibility } from '../hooks/sidebarVisibilityStore';
 import { forgetOtherPersonsDevice, forgetThisDevice } from '../utils/forgetDevice';
 import type { AuthResponse, AuthState, AuthUser } from '../types/auth';
@@ -53,7 +54,6 @@ export type AuthContextValue = AuthState & {
  */
 type StoredSession = { refreshToken: string; user: AuthUser };
 
-const STORAGE_KEY = 'visionMappingAuth';
 const REFRESH_LOCK = 'vision-mapping-refresh';
 /** Renew this long before the access token runs out. */
 const REFRESH_AHEAD_MS = 60_000;
@@ -87,7 +87,7 @@ export function tokenExpiresAt(token: string | null): number | null {
 /** The stored session and the store it is in, or nulls. */
 function readStored(): { session: StoredSession | null; store: Storage | null } {
   for (const store of [localStorage, sessionStorage]) {
-    const raw = store.getItem(STORAGE_KEY);
+    const raw = store.getItem(SESSION_KEY);
     if (!raw) {
       continue;
     }
@@ -101,14 +101,14 @@ function readStored(): { session: StoredSession | null; store: Storage | null } 
     }
     // A session saved before V10 holds a long-lived access token instead.
     // The server no longer accepts those, so it is dropped: sign in again.
-    store.removeItem(STORAGE_KEY);
+    store.removeItem(SESSION_KEY);
   }
   return { session: null, store: null };
 }
 
 function clearStored() {
-  localStorage.removeItem(STORAGE_KEY);
-  sessionStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(SESSION_KEY);
+  sessionStorage.removeItem(SESSION_KEY);
 }
 
 function userOf(response: AuthResponse): AuthUser {
@@ -141,7 +141,7 @@ async function renewStoredSession(): Promise<AuthResponse | null> {
       try {
         const response = await refreshSession(session.refreshToken);
         if (response.refreshToken) {
-          store.setItem(STORAGE_KEY, JSON.stringify({ refreshToken: response.refreshToken, user: userOf(response) }));
+          store.setItem(SESSION_KEY, JSON.stringify({ refreshToken: response.refreshToken, user: userOf(response) }));
         }
         return response;
       } catch (error) {
@@ -318,7 +318,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Signing out in one tab signs out the others.
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key === STORAGE_KEY && event.newValue === null && tokenRef.current) {
+      if (event.key === SESSION_KEY && event.newValue === null && tokenRef.current) {
         clearSession(false);
       }
     };
@@ -353,7 +353,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       adoptAccountLanguage(user.id, response.language);
       if (response.refreshToken) {
         const stored: StoredSession = { refreshToken: response.refreshToken, user };
-        (remember ? localStorage : sessionStorage).setItem(STORAGE_KEY, JSON.stringify(stored));
+        (remember ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify(stored));
       }
       applyToken(response.token, user);
     },

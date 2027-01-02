@@ -136,11 +136,12 @@ public class McpResources {
             - What is the next action tomorrow?
 
             ## Weekly
-            - Which goals moved forward?
-            - Which tasks are overdue or blocked?
-            - Which partner needs a follow-up?
-            - What should change?
-            - What are my top three priorities next week?
+            The five parts of the guided review (kind weekly_review):
+            - What moved?
+            - What is stuck, late or waiting for a reply?
+            - What did I learn?
+            - What are next week's top three?
+            - Go deeper, optional: next actions, checkup, inner blockers, verse and focus.
 
             ## Monthly
             - Which dreams still matter?

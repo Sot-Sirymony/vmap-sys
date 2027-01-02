@@ -33,6 +33,11 @@ beforeEach(() => vi.mocked(followUpsDueApi.listFollowUpsDue).mockResolvedValue([
 vi.mock('../api/followUpApi');
 vi.mock('../api/stepApi');
 vi.mock('../api/taskApi');
+// V130: pickers ask for task names; here they come from the same made-up tasks.
+vi.mock('../api/planNamesApi', () => ({
+  listTaskLinks: async (token: string) => (await import('../api/taskApi')).listTasks(token),
+  getPlanNames: async (token: string) => ({ tasks: await (await import('../api/taskApi')).listTasks(token) }),
+}));
 vi.mock('../api/visionAreaApi');
 
 const mentor = aPartner({ id: 1, code: 'P-001', name: 'Dr. Mentor', role: 'Research lead', organization: 'NIPH', supportType: 'MENTOR', status: 'TO_CONTACT', relatedDreamId: 1 });
@@ -105,8 +110,8 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
     expect(within(row('Dr. Mentor')).queryByText('To contact')).not.toBeInTheDocument();
     expect(within(row('Health Fund')).getByText('Financial')).toBeInTheDocument();
     expect(partnerApi.listPartners).toHaveBeenCalledWith('token', 0, 10, false, 'id,desc', '', { supportType: '', status: '', dreamId: '' });
-    expect(screen.getByRole('button', { name: /1 identified/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /1 agreed/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Identified 1' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Agreed 1' })).toBeInTheDocument();
   });
 
   it('adds a partner linked to a dream, goal, step and task, with support type and contact status', async () => {
@@ -265,7 +270,7 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
   it('filters by status from the summary chips', async () => {
     renderPage(<PartnersPage />, { route: '/partners' });
     await screen.findByText('Dr. Mentor', { selector: 'td, td *' });
-    await userEvent.click(screen.getByRole('button', { name: /1 identified/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Identified 1' }));
     await waitFor(() => expect(currentLocation()).toBe('/partners?stage=IDENTIFIED'));
   });
 
@@ -275,7 +280,7 @@ describe('PartnersPage (CLAUDE.md page 8)', { timeout: 30000 }, () => {
       ...pageOf(items), totalElements: size === 1 ? (filters?.stage === 'IDENTIFIED' ? 14 : 3) : 40,
     }));
     renderPage(<PartnersPage />);
-    expect(await screen.findByRole('button', { name: /14 identified/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Identified 14' })).toBeInTheDocument();
   });
 
   it('says when no partners match the filters', async () => {

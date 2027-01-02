@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react';
 import { useGo } from '../components/in-place/useGo';
 import { usePageParams } from '../components/in-place/formLayer';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -30,6 +31,7 @@ import { RowActionsMenu } from '../components/common/RowActionsMenu';
 import { EmptyState } from '../components/common/EmptyState';
 import { optionsFromLabels } from '../components/common/FilterSelect';
 import { SummaryStrip } from '../components/common/SummaryStrip';
+import { SUMMARY_ICONS } from '../components/common/summaryIcons';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { ListToolbar } from '../components/common/ListToolbar';
 import { Loading } from '../components/common/Loading';
@@ -513,9 +515,10 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
         .then((page) => setPeopleHere(page.totalElements)).catch(() => setPeopleHere(0));
     }
   }, [token, emptyType]);
-  const helpChip = (key: HelpStatus, label: string, tone?: 'warning' | 'positive') => ({
+  const helpChip = (key: HelpStatus, label: string, icon: LucideIcon, tone?: 'warning' | 'positive') => ({
     key,
     label,
+    icon,
     tone,
     count: all.filter((helper) => HELP_STATUS_COUNT[key](helper) > 0).length,
     active: helpStatus === key,
@@ -540,11 +543,11 @@ export function HelpersPage({ embedded = false }: Readonly<{ embedded?: boolean 
       {!helpers && !error && <Loading variant="table" />}
       <SummaryStrip
         chips={[
-          { key: 'total', label: all.length === 1 ? tr('resource') : tr('resources'), count: all.length },
-          helpChip('TO_ASK', 'to ask', 'warning'),
-          helpChip('ASKED', 'asked'),
-          helpChip('HELPING', 'helping', 'positive'),
-          helpChip('DONE', 'done'),
+          { key: 'total', icon: HelpersIcon, label: all.length === 1 ? 'Resource' : 'Resources', count: all.length },
+          helpChip('TO_ASK', 'To ask', SUMMARY_ICONS.toAsk, 'warning'),
+          helpChip('ASKED', 'Asked', SUMMARY_ICONS.asked),
+          helpChip('HELPING', 'Helping', SUMMARY_ICONS.helping, 'positive'),
+          helpChip('DONE', 'Done', SUMMARY_ICONS.completed, 'positive'),
         ]}
       />
       {/* FR-70-06: search in view; the other filters behind "Filters". */}

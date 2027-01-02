@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router';
 import Link from '@mui/material/Link';
 import { tr } from '../../i18n/translate';
-import type { FollowUp, Obstacle, TaskItem, VisionStep } from '../../types/vision';
+import type { FollowUp, Obstacle, VisionStep, TaskLink } from '../../types/vision';
 import { obstacleTypeLabels, severityLabels } from '../../utils/enumLabels';
 import { whoCouldHelp } from '../../utils/helperCategories';
 import { needsPlacing, placementText } from '../../utils/obstaclePlacement';
@@ -71,7 +71,7 @@ export function HelperCountLink({ obstacle, fits = 0, onFind }: Readonly<{
 }
 
 /** V17 BL-FR-05: where the blocker sits; "Not on a step yet" stands out. */
-function Placement({ obstacle, steps, tasks }: Readonly<{ obstacle: Obstacle; steps: VisionStep[]; tasks: TaskItem[] }>) {
+function Placement({ obstacle, steps, tasks }: Readonly<{ obstacle: Obstacle; steps: VisionStep[]; tasks: TaskLink[] }>) {
   return needsPlacing(obstacle)
     ? <span className="placement-missing">{obstacle.anchorArchived ? tr('Its step was archived') : tr('Not on a step yet')}</span>
     : <>{placementText(obstacle, steps, tasks)}</>;
@@ -90,7 +90,7 @@ function NextAction({ obstacle, followUps }: Readonly<{ obstacle: Obstacle; foll
 
 type ColumnContext = {
   steps: VisionStep[];
-  tasks: TaskItem[];
+  tasks: TaskLink[];
   actionsBySource: Map<string, FollowUp[]>;
   /** The optional columns the user chose to show. */
   shown: string[];

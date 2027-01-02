@@ -42,6 +42,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.Authentication;
@@ -148,15 +149,31 @@ public class McpSupport {
      * through the app's own update service, and stores what changed.
      */
     Edit edit(String tool, McpKind kind, Object current, Map<String, ?> fieldChanges, @Nullable String batchId) {
+        return edit(tool, kind, current, fieldChanges, batchId, Map::of);
+    }
+
+    /** V151 (FR-151-13): the same, with what else the save changed, which its undo needs. */
+    Edit edit(String tool, McpKind kind, Object current, Map<String, ?> fieldChanges, @Nullable String batchId,
+              Supplier<Map<String, Object>> alsoBefore) {
         Class<?> type = Objects.requireNonNull(records.requestType(kind));
         Object request = valid(merge.merge(current, type, fieldChanges));
         Long id = records.id(current);
-        Object after = records.update(kind, id, request);
+        Object after = records.update(kind, id, request, fieldChanges);
         McpRecordMerge.Diff diff = merge.diff(current, after, McpRecordMerge.fields(type));
         if (!diff.isEmpty()) {
-            recordChange(tool, kind.name(), id, records.code(after), "updated", withPlace(kind, current, diff), batchId);
+            recordChange(tool, kind.name(), id, records.code(after), "updated",
+                    withMore(withPlace(kind, current, diff), alsoBefore.get()), batchId);
         }
         return new Edit(after, diff);
+    }
+
+    private McpRecordMerge.Diff withMore(McpRecordMerge.Diff diff, Map<String, Object> more) {
+        if (more.isEmpty()) {
+            return diff;
+        }
+        Map<String, JsonNode> before = new LinkedHashMap<>(diff.before());
+        more.forEach((name, value) -> before.put(name, merge.tree(value)));
+        return new McpRecordMerge.Diff(before, diff.after());
     }
 
     /** V115 (FR-115-04): a goal or task moved to another parent goes to the end there, so its undo needs the old place. */
@@ -364,6 +381,13 @@ public class McpSupport {
             item.put("solution", obstacle.solution());
         }
         item.put("helpers", obstacle.helpers() == null ? 0 : obstacle.helpers().size());
+        // V151 (FR-151-04): what to do next, as the Obstacles page says it.
+        if (obstacle.nextStep() != null) {
+            item.put("next_step", obstacle.nextStep());
+        }
+        if (McpObstacles.needsStep(obstacle)) {
+            item.put("needs_step", true);
+        }
         if (obstacle.archived()) {
             item.put("archived", true);
         }
@@ -382,6 +406,29 @@ public class McpSupport {
         }
         if (helper.partnerId() != null) {
             item.put("partner", lookup.partner(helper.partnerId()).getName());
+        }
+        // V151 (FR-151-05).
+        if (helper.askedOn() != null) {
+            item.put("asked_on", text(helper.askedOn()));
+        }
+        if (helper.action() != null) {
+            item.put("action", actionSummary(helper.action()));
+        }
+        if (helper.archived()) {
+            item.put("archived", true);
+        }
+        return item;
+    }
+
+    /** V151: the task or step that acts on an obstacle or on one of its helpers. */
+    static Map<String, Object> actionSummary(ObstacleHelperLinkResponse.Action action) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("kind", action.kind());
+        item.put("id", action.id());
+        item.put("title", action.title());
+        item.put("status", text(action.status()));
+        if (action.archived()) {
+            item.put("archived", true);
         }
         return item;
     }
@@ -484,6 +531,13 @@ public class McpSupport {
     /** The user's time zone; the server's when none is set or the stored one is not valid. */
     ZoneId zone() {
         return GrowthClock.zone(clock, lookup.currentUser());
+    }
+
+    /** V147: the vision area an argument names, or null when it is left out or empty. */
+    @Nullable
+    Long areaId(JsonNode args) {
+        String ref = McpArgs.optionalText(args, "vision_area");
+        return ref == null ? null : records.id(records.find(McpKind.AREA, ref));
     }
 
     static Priority priority(JsonNode args) {

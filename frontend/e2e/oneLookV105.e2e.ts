@@ -81,6 +81,8 @@ for (const [width, height] of [[1280, 800], [1366, 768], [768, 900], [390, 844]]
     test.setTimeout(180_000);
     await page.setViewportSize({ width, height });
     // AI is off in a test account; the coach button shows only when it is on.
+    // The shared answer would come before this one.
+    await page.route('**/page-start', (route) => route.fulfill({ json: {} }));
     await page.route('**/ai/status', async (route) => {
       const response = await route.fetch();
       await route.fulfill({ response, json: { ...(await response.json()), available: true, reason: 'OK', consentGiven: true } });
@@ -106,6 +108,8 @@ for (const [width, height] of [[1280, 800], [1366, 768], [768, 900], [390, 844]]
 for (const [width, height] of [[1366, 768], [390, 844]]) {
   test(`the coach button covers nothing in an open record panel (AC-105-09, ${width} px)`, async ({ page }) => {
     await page.setViewportSize({ width, height });
+    // The shared answer would come before this one.
+    await page.route('**/page-start', (route) => route.fulfill({ json: {} }));
     await page.route('**/ai/status', async (route) => {
       const response = await route.fetch();
       await route.fulfill({ response, json: { ...(await response.json()), available: true, reason: 'OK', consentGiven: true } });

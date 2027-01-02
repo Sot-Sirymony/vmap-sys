@@ -80,7 +80,7 @@ public class TwoFactorRequirementService {
     /** V24 (D-24-4): whether "Everyone" is chosen on the Security access page. */
     @Transactional(readOnly = true)
     public boolean everyone() {
-        return securitySettings.findById(com.visionmapping.entity.SecuritySettings.SINGLE_ROW_ID)
+        return com.visionmapping.service.support.SecuritySettingsReader.read(securitySettings)
                 .map(row -> row.getTwoFactorScope() == com.visionmapping.entity.enums.TwoFactorScope.EVERYONE)
                 .orElse(false);
     }
