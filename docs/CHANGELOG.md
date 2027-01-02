@@ -17,6 +17,15 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## Unreleased — Every box can be ticked when Claude connects
+
+- **Allow works with every box ticked:** with four or more boxes ticked, the consent page answered "scopes: size must be
+  between 0 and 5", because the page also sends `plan.read` and `offline_access`. The limit is now 8, one for each
+  permission.
+- No migration.
+
+---
+
 ## 156.0.0 — Serenity's remaining gaps
 
 [BRD 156](BRD%20Sprint%202/BRD_VMS_v156.md). Checklist: [UAT_V156.md](UAT_V156.md). Serenity only; no server, data or rule changes.
