@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.visionmapping.service.connector.ConnectorScopes;
 import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -100,6 +101,16 @@ class ClaudeConnectorV150FlowTests {
         consent(reader);
         assertOk(tool(readOnly, "get_record", Map.of("kind", "my_situation")));
         assertError(run(readOnly, "my_situation", null, "still_right", Map.of()), "Add and change items");
+    }
+
+    @Test
+    void everyBoxOnTheConsentPageCanBeTickedAtOnce() throws Exception {
+        User user = register("allboxes");
+        // The page sends plan.read and offline_access along with every ticked box.
+        Tokens tokens = connect(user, ConnectorScopes.SUPPORTED, ALL);
+        assertThat(tokens.scope().split(" ")).containsExactlyInAnyOrderElementsOf(ConnectorScopes.SUPPORTED);
+        consent(user);
+        assertOk(tool(tokens.access(), "get_record", Map.of("kind", "my_situation")));
     }
 
     // ------------------------------------------------------------------ phase 2
