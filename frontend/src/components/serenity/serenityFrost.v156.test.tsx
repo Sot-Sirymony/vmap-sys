@@ -10,15 +10,15 @@ const page = () => root.style.getPropertyValue('--sr-frost-page');
 const settle = () => act(() => new Promise<void>((done) => { setTimeout(done, 0); }));
 
 let alive: Set<string>;
-let waiting: BlobCallback[] | null;
-let packs: boolean;
+let waiting: (() => void)[] | null;
+let readable: boolean;
 
 const view = (more: Partial<View> = {}): View => ({ image: new Image(), width: 400, height: 300, blur: 24, brightness: 100, saturation: 100, focus: 50, ...more });
 
 beforeEach(() => {
   alive = new Set();
   waiting = null;
-  packs = true;
+  readable = true;
   let count = 0;
   URL.createObjectURL = () => {
     const address = `blob:${++count}`;
@@ -26,16 +26,17 @@ beforeEach(() => {
     return address;
   };
   URL.revokeObjectURL = (address) => { alive.delete(address); };
-  HTMLImageElement.prototype.decode = () => Promise.resolve();
+  // The pictures are read before they are shown; `waiting` holds that reading back.
+  HTMLImageElement.prototype.decode = function decode(this: HTMLImageElement) {
+    if (!this.src.startsWith('blob:')) return Promise.resolve();
+    if (waiting) return new Promise<void>((done) => { waiting!.push(done); });
+    return readable ? Promise.resolve() : Promise.reject(new Error('unreadable'));
+  };
   Object.defineProperty(HTMLImageElement.prototype, 'naturalWidth', { configurable: true, get: () => 1600 });
   Object.defineProperty(HTMLImageElement.prototype, 'naturalHeight', { configurable: true, get: () => 900 });
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function context(this: HTMLCanvasElement) {
     const { width, height } = this;
     return { drawImage: () => undefined, putImageData: () => undefined, createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), getImageData: () => ({ data: new Uint8ClampedArray(width * height * 4) }) } as never;
-  });
-  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) => {
-    if (waiting) waiting.push(done);
-    else done(packs ? new Blob() : null);
   });
 });
 afterEach(() => { vi.restoreAllMocks(); });
@@ -65,7 +66,7 @@ describe('the addresses of the frosted pictures (BRD V156)', () => {
     rerender({ view: shown, surface: '#000000' });
     expect(frost() + page()).toBe('');
     expect(root.dataset.frost).toBeUndefined();
-    await act(async () => { waiting!.forEach((done) => done(new Blob())); });
+    await act(async () => { waiting!.forEach((done) => done()); });
     await settle();
     expect(root.dataset.frost).toBe('');
     unmount();
@@ -76,14 +77,14 @@ describe('the addresses of the frosted pictures (BRD V156)', () => {
     waiting = [];
     const { rerender } = frosted();
     rerender({ view: null, surface: '#ffffff' });
-    await act(async () => { waiting!.forEach((done) => done(new Blob())); });
+    await act(async () => { waiting!.forEach((done) => done()); });
     await settle();
     expect(frost()).toBe('');
     expect(alive.size).toBe(0);
   });
 
-  it('leaves the panels their own blur when a picture cannot be packed', async () => {
-    packs = false;
+  it('leaves the panels their own blur when a picture cannot be read', async () => {
+    readable = false;
     frosted();
     await settle();
     expect(root.dataset.frost).toBeUndefined();

@@ -8,7 +8,7 @@ const theme: Record<string, unknown> = {};
 vi.mock('../../context/ThemeModeContext', () => ({ useThemeSettings: () => theme }));
 
 const { SerenityBackdrop } = await import('./SerenityBackdrop');
-const { blurCells, frostPicture } = await import('./frost');
+const { bitmap, blurCells, frostPicture } = await import('./frost');
 const { ScenePicture } = await import('./ScenePicture');
 const { lookBehind } = await import('./lookBehind');
 
@@ -40,7 +40,6 @@ describe('the scene behind the app (BRD V146)', () => {
       const { width, height } = this;
       return { drawImage: () => undefined, putImageData: () => undefined, createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), getImageData: () => ({ data: Uint8ClampedArray.from({ length: width * height * 4 }, (_, i) => pixel![i % 4]) }) } as never;
     });
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) => done(new Blob()));
     URL.createObjectURL = () => 'blob:FROST';
     URL.revokeObjectURL = () => undefined;
     look();
@@ -111,8 +110,8 @@ describe('the scene behind the app (BRD V146)', () => {
     vi.useFakeTimers();
     render(scene());
     await act(() => vi.advanceTimersByTimeAsync(10));
-    // One look reads the picture for the text, and reads it once and draws it twice for the panels, with and without their colour.
-    const perLook = 4;
+    // One look reads the picture once for the text and once for the panels.
+    const perLook = 2;
     const looks = vi.mocked(HTMLCanvasElement.prototype.getContext).mock.calls.length;
     vi.stubGlobal('innerWidth', 390);
     act(() => { window.dispatchEvent(new Event('resize')); window.dispatchEvent(new Event('resize')); });
@@ -149,16 +148,30 @@ describe('the scene behind the app (BRD V146)', () => {
   });
 
   it('has the colour of the panel in its picture when asked', async () => {
-    const put = vi.fn();
-    const canvas = { getContext: () => ({ createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: put }), toBlob: (done: BlobCallback) => done(new Blob()) };
-    vi.spyOn(document, 'createElement').mockReturnValue(canvas as unknown as HTMLCanvasElement);
+    const made: Blob[] = [];
+    URL.createObjectURL = (blob) => { made.push(blob as Blob); return 'blob:FROST'; };
     const frost = { cells: Float32Array.from([0, 100, 200, 255, 50, 50, 50, 255]), columns: 1, rows: 2 };
-    await frostPicture(frost);
-    await frostPicture(frost, { colour: [200, 200, 200], percent: 50 });
-    vi.mocked(document.createElement).mockRestore();
-    const [plain, tinted] = put.mock.calls.map(([picture]) => [...picture.data]);
-    expect(plain).toEqual([0, 100, 200, 255, 50, 50, 50, 255, 50, 50, 50, 255, 0, 100, 200, 255]);
-    expect(tinted.slice(0, 8)).toEqual([100, 150, 200, 255, 125, 125, 125, 255]);
+    frostPicture(frost);
+    frostPicture(frost, { colour: [200, 200, 200], percent: 50 });
+    expect(made.map((blob) => blob.type)).toEqual(['image/bmp', 'image/bmp']);
+    // After the 54 bytes of headers, blue, green, red and the opacity.
+    // jsdom's Blob is read with a FileReader.
+    const bytes = (blob: Blob) => new Promise<number[]>((done) => {
+      const reader = new FileReader();
+      reader.onload = () => done([...new Uint8Array(reader.result as ArrayBuffer).slice(54)]);
+      reader.readAsArrayBuffer(blob);
+    });
+    const [plain, tinted] = await Promise.all(made.map(bytes));
+    expect(plain).toEqual([200, 100, 0, 255, 50, 50, 50, 255, 50, 50, 50, 255, 200, 100, 0, 255]);
+    expect(tinted.slice(0, 8)).toEqual([200, 150, 100, 255, 125, 125, 125, 255]);
+  });
+
+  it('writes a picture the browser can read, its first row at the top (BRD V157)', () => {
+    const file = bitmap(new Uint8ClampedArray(3 * 2 * 4), 3, 2);
+    const header = new DataView(file.buffer);
+    expect(String.fromCharCode(file[0], file[1])).toBe('BM');
+    expect([header.getUint32(2, true), header.getUint32(10, true), header.getUint32(14, true)]).toEqual([78, 54, 40]);
+    expect([header.getInt32(18, true), header.getInt32(22, true), header.getUint16(28, true)]).toEqual([3, -2, 32]);
   });
 
   it('blurs evenly: one colour stays as it is, and a hard edge becomes a slope', () => {

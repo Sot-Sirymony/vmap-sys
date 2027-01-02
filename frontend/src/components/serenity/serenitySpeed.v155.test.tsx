@@ -127,7 +127,7 @@ function look(serenity: Partial<SerenitySettings> = {}) {
 describe('when the frosted picture is made', () => {
   const appTheme = createAppTheme({ mode: 'light', style: 'serenity' });
   const scene = () => <ThemeProvider theme={appTheme}><SerenityBackdrop /></ThemeProvider>;
-  let made: ReturnType<typeof vi.spyOn>;
+  let made: ReturnType<typeof vi.fn<() => string>>;
   const wait = (milliseconds: number) => act(() => vi.advanceTimersByTimeAsync(milliseconds));
   const resize = async (width: number, height: number) => {
     vi.stubGlobal('innerWidth', width);
@@ -138,9 +138,9 @@ describe('when the frosted picture is made', () => {
 
   beforeEach(() => {
     canvases();
-    made = vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) => done(new Blob()));
     let count = 0;
-    URL.createObjectURL = () => `blob:${++count}`;
+    made = vi.fn(() => `blob:${++count}`);
+    URL.createObjectURL = made;
     URL.revokeObjectURL = () => undefined;
     vi.useFakeTimers();
     look();

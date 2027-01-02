@@ -20,13 +20,13 @@ function takeAway() {
   root.style.removeProperty('--sr-frost-page');
 }
 
-const release = (pictures: readonly (string | null)[]) => pictures.forEach((picture) => picture && URL.revokeObjectURL(picture));
+const release = (pictures: readonly string[]) => pictures.forEach((picture) => URL.revokeObjectURL(picture));
 
-/** Reads a picture before it is put on the page, so a panel is never drawn without one. */
-function loaded(address: string): Promise<void> {
+/** Reads a picture before it is put on the page, so a panel is never drawn without one. False when it cannot be read. */
+function loaded(address: string): Promise<boolean> {
   const image = new Image();
   image.src = address;
-  return image.decode().catch(() => undefined);
+  return image.decode().then(() => true, () => false);
 }
 
 /**
@@ -63,14 +63,14 @@ export function useFrost(view: View | null, surface: string, panelOpacity: numbe
       if (asked.current && asked.current.surface !== surface) takeAway();
       asked.current = { view, surface };
       const mine = ++latest.current;
-      const pictures = await Promise.all([frostPicture(frost), frostPicture(frost, { colour: toRgb(surface), percent: panelOpacity })]);
+      const pictures = [frostPicture(frost), frostPicture(frost, { colour: toRgb(surface), percent: panelOpacity })];
       const [plain, page] = pictures;
-      if (plain && page) await Promise.all([loaded(plain), loaded(page)]);
+      const readable = await Promise.all(pictures.map(loaded));
       if (mine !== latest.current) {
         release(pictures);
         return;
       }
-      if (!plain || !page) {
+      if (readable.includes(false)) {
         release(pictures);
         clear();
         return;
