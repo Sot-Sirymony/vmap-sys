@@ -20,7 +20,8 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 ## Unreleased — Every box can be ticked when Claude connects
 
 - **Allow works with every box ticked:** with four or more boxes ticked, the consent page answered "scopes: size must be
-  between 0 and 5", because the page also sends `plan.read` and `offline_access`. The limit is now 20.
+  between 0 and 5", because the page also sends `plan.read` and `offline_access`. The limit is now 8, one for each
+  permission.
 - No migration.
 
 ---
