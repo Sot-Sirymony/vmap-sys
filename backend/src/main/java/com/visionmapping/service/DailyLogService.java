@@ -74,7 +74,7 @@ public class DailyLogService {
         boolean captured = verse != null;
         boolean planned = entry != null && hasText(entry.getActionText());
         boolean reflected = entry != null && entry.getApplied() != null;
-        VisionStep suggested = current == null ? null : suggestedStep(openSteps(user.getId(), current), date);
+        VisionStep suggested = current == null ? null : suggestedStep(openSteps(inView(visionStepRepository.findActiveForDream(user.getId(), current.getId()))), date);
         return new DailyLogResponse(date, today, growthClock.zoneOf(user).getId(), user.getTimeZone() != null,
                 date.getDayOfMonth(), chapter(date.getDayOfMonth()), view(entry),
                 verse == null ? null : VerseService.toResponse(verse, proverbs),
@@ -267,12 +267,13 @@ public class DailyLogService {
         if (current == null) {
             return new NextDreamStepResponse(today, null, null, null, null, false, false, List.of(), false);
         }
-        Pick pick = pick(user.getId(), current, today);
+        List<VisionStep> inView = inView(visionStepRepository.findActiveForDream(user.getId(), current.getId()));
+        Pick pick = pick(user.getId(), inView, today);
         VisionStep step = pick.step();
         return new NextDreamStepResponse(today, current.getId(), current.getTitle(), step == null ? null : stepRef(step),
                 step == null ? null : step.getGoal().getTitle(), step != null && plannedFor(step, today), pick.chosen(),
                 pick.open().stream().map(DailyLogService::stepRef).toList(),
-                !inView(visionStepRepository.findActiveForDream(user.getId(), current.getId())).isEmpty());
+                !inView.isEmpty());
     }
 
     /** V69 (Q-69-3): the Next dream step for a user's day, for the morning reminder; null when there is none. */
@@ -284,7 +285,7 @@ public class DailyLogService {
         if (current == null || current.isResting()) {
             return null;
         }
-        VisionStep step = pick(userId, current, date).step();
+        VisionStep step = pick(userId, inView(visionStepRepository.findActiveForDream(userId, current.getId())), date).step();
         return step == null ? null : stepRef(step);
     }
 
@@ -299,17 +300,17 @@ public class DailyLogService {
      * BR-69-4, the one rule Today, the Daily Log and the morning reminder share: a step chosen for the day wins
      * while it is open; otherwise {@link #suggestedStep}.
      */
-    private Pick pick(Long userId, Dream current, LocalDate date) {
-        List<VisionStep> open = openSteps(userId, current);
+    private Pick pick(Long userId, List<VisionStep> steps, LocalDate date) {
+        List<VisionStep> open = openSteps(steps);
         DailyEntry entry = dailyEntryRepository.findByUser_IdAndEntryDate(userId, date).orElse(null);
         VisionStep chosen = entry == null || entry.getTopStep() == null ? null
                 : open.stream().filter(step -> step.getId().equals(entry.getTopStep().getId())).findFirst().orElse(null);
         return new Pick(chosen != null ? chosen : suggestedStep(open, date), chosen != null, open);
     }
 
-    /** The current dream's open steps, by goal order, then step order. */
-    private List<VisionStep> openSteps(Long userId, Dream current) {
-        return inView(visionStepRepository.findActiveForDream(userId, current.getId())).stream()
+    /** The open ones of the current dream's steps, by goal order, then step order. */
+    private static List<VisionStep> openSteps(List<VisionStep> steps) {
+        return steps.stream()
                 .filter(step -> step.getStatus() != WorkStatus.COMPLETED)
                 .sorted(Comparator.comparing((VisionStep step) -> orderOf(step.getGoal()))
                         .thenComparing(step -> Objects.requireNonNullElse(step.getSequenceNumber(), Integer.MAX_VALUE))

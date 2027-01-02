@@ -22,6 +22,7 @@ import com.visionmapping.service.stepup.StepUpAction;
 import com.visionmapping.service.stepup.StepUpService;
 import com.visionmapping.service.support.EntityLookup;
 import com.visionmapping.service.support.RequestRateLimiter;
+import com.visionmapping.service.support.SecuritySettingsReader;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.Duration;
@@ -73,7 +74,7 @@ public class BehaviourSettingsService {
     /** The switches as they are now; a missing row means everything off. */
     @Transactional(readOnly = true)
     public Switches switches() {
-        return repository.findById(SecuritySettings.SINGLE_ROW_ID)
+        return SecuritySettingsReader.read(repository)
                 .map(row -> new Switches(row.isBehaviourCheck(), row.isBehaviourForUsers(),
                         row.getBehaviourAction() == null ? BehaviourAction.RECORD : row.getBehaviourAction()))
                 .orElse(Switches.OFF);
