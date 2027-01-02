@@ -17,6 +17,18 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 155.0.0 — A lighter Serenity
+
+[BRD 155](BRD%20Sprint%202/BRD_VMS_v155.md). Checklist: [UAT_V155.md](UAT_V155.md). Serenity only; no server, data or rule changes.
+
+- **Blur, Brightness and Saturation answer much sooner:** on a slow computer the page could not answer for 1.4 to 2.3
+  seconds over eight steps, now 0.1 to 0.2 (FR-155-01, FR-155-02).
+- **The panels' frosted picture is made once**, when the slider pauses, not at every step (FR-155-03).
+- **Phones and tablets:** the address bar showing or hiding no longer makes Serenity redraw (FR-155-06).
+- Standing still, Serenity looks as before.
+
+---
+
 ## 154.0.0 — Less work for each save and each call
 
 [BRD 154](BRD%20Sprint%202/BRD_VMS_v154.md). Checklist: [UAT_V154.md](UAT_V154.md). No screen, API, data or rule changes.

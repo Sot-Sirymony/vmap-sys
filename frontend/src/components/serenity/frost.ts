@@ -1,8 +1,8 @@
-import { over, type Rgb } from '../../utils/serenitySurfaces';
+import type { Rgb } from '../../utils/serenitySurfaces';
 import { seenThrough, type View } from './lookBehind';
 
 /** Below this blur a panel shows the drawing itself, which a small picture cannot. */
-const LEAST_BLUR = 8;
+export const LEAST_BLUR = 8;
 /** Cells across the window: fine enough for the smallest blur, small enough to make in a few milliseconds. */
 const MOST_COLUMNS = 240;
 const SMALLEST_CELL = 6;
@@ -66,9 +66,13 @@ export function frostPicture({ cells, columns, rows }: Frost, tint?: { colour: R
   if (!context) return null;
   const picture = context.createImageData(columns, rows * 2);
   const line = columns * 4;
+  const share = tint ? tint.percent / 100 : 0;
   for (let at = 0; at < rows * line; at += 4) {
-    const seen: Rgb = [cells[at], cells[at + 1], cells[at + 2]];
-    picture.data.set(tint ? over(tint.colour, seen, tint.percent) : seen, at);
+    for (let channel = 0; channel < 3; channel += 1) {
+      const seen = cells[at + channel];
+      // As `over` mixes them, without a list for every cell.
+      picture.data[at + channel] = tint ? tint.colour[channel] * share + seen * (1 - share) : seen;
+    }
     picture.data[at + 3] = 255;
   }
   // Below it the same upside down, so it can repeat down a long page without a seam.

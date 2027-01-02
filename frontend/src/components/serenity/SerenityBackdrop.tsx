@@ -11,10 +11,10 @@ import { serenityPalettes } from '../../design/tokens';
 import { DEFAULT_SERENITY } from '../../types/serenity';
 import { clearGlass, showGlass } from '../../utils/serenityGlass';
 import { glassFor, neededOpacity, over, toRgb, UNKNOWN, type Extremes, type Region } from '../../utils/serenitySurfaces';
-import { frostOf, frostPicture } from './frost';
 import { lookBehind, type View } from './lookBehind';
 import { SceneMotion } from './SceneMotion';
 import { svgUrl } from './svgUrl';
+import { useFrost } from './useFrost';
 
 const NOTHING_KNOWN: Record<Region, Extremes> = { sidebar: UNKNOWN, nav: UNKNOWN, page: UNKNOWN };
 /** Longer than the crossfade in the style sheet. */
@@ -23,6 +23,10 @@ const CROSSFADE_MS = 1100;
 const LEAST_WASH = 45;
 /** A cloud or mist that moves can come over any part, at most this strong (motion.ts). */
 const MOVING_CLOUD = 55;
+
+/** BRD V155: under this width the window's height also changes when a browser shows or hides its address bar. */
+const NARROW = 900;
+const ADDRESS_BAR = 120;
 
 type Picture = { key: string; source: string; focus: number };
 
@@ -33,7 +37,11 @@ function useWindowSize() {
     let timer: ReturnType<typeof setTimeout>;
     const onResize = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => setSize({ width: window.innerWidth, height: window.innerHeight }), 200);
+      timer = setTimeout(() => setSize((known) => {
+        const { innerWidth: width, innerHeight: height } = window;
+        const barOnly = width === known.width && width < NARROW && Math.abs(height - known.height) <= ADDRESS_BAR;
+        return barOnly ? known : { width, height };
+      }), 200);
     };
     window.addEventListener('resize', onResize);
     return () => {
@@ -143,23 +151,7 @@ export function SerenityBackdrop() {
     document.documentElement.dataset.glass = '';
     return () => { delete document.documentElement.dataset.glass; };
   }, [isGlass]);
-  // NFR-146-06: the panels show a picture that is blurred once (frost.ts, serenity.css).
-  const frost = useMemo(() => (isGlass && view ? frostOf(view) : null), [isGlass, view]);
-  const panelOpacity = glass.opacity.panel;
-  useEffect(() => {
-    const plain = frost && frostPicture(frost);
-    const page = frost && frostPicture(frost, { colour: toRgb(surface), percent: panelOpacity });
-    if (!plain || !page) return undefined;
-    const root = document.documentElement;
-    root.style.setProperty('--sr-frost', `url("${plain}")`);
-    root.style.setProperty('--sr-frost-page', `url("${page}")`);
-    root.dataset.frost = '';
-    return () => {
-      delete root.dataset.frost;
-      root.style.removeProperty('--sr-frost');
-      root.style.removeProperty('--sr-frost-page');
-    };
-  }, [frost, surface, panelOpacity]);
+  useFrost(isGlass ? view : null, surface, glass.opacity.panel);
 
   if (!wanted) return null;
   return (

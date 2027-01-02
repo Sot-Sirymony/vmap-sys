@@ -1,4 +1,4 @@
-import { adjust, extremesOf, over, type Extremes, type Region, type Rgb } from '../../utils/serenitySurfaces';
+import { adjustInPlace, extremesOf, type Extremes, type Region, type Rgb } from '../../utils/serenitySurfaces';
 
 /** The sidebar and the top bar with the gap around them, in pixels; wide enough for every setting of the sidebar. */
 const SIDEBAR = 300;
@@ -18,11 +18,17 @@ export type View = {
   wash?: { colour: Rgb; percent: number; contrast: number };
 };
 
-/**
- * The picture as it is on screen, in `columns` by `rows` cells, with the sliders
- * and the panels' own saturate(1.2) in it (RGBA). Null when it cannot be read.
- */
-export function seenThrough({ image, width, height, brightness, saturation, focus, wash }: View, columns: number, rows: number): Float32Array | null {
+/** BRD V155: the sizes of one picture that stay read: the text's and the panels', before and after a change. */
+const KEPT = 4;
+/** A picture never changes, so what was read from it stays true while it lives. */
+const readings = new WeakMap<HTMLImageElement, Map<string, Uint8ClampedArray>>();
+
+/** The picture as it lies in the window, before the sliders. Null when it cannot be read. */
+function read({ image, width, height, focus }: View, columns: number, rows: number): Uint8ClampedArray | null {
+  const key = `${width} ${height} ${focus} ${columns} ${rows}`;
+  const known = readings.get(image) ?? new Map<string, Uint8ClampedArray>();
+  const before = known.get(key);
+  if (before) return before;
   const canvas = document.createElement('canvas');
   canvas.width = columns;
   canvas.height = rows;
@@ -39,16 +45,39 @@ export function seenThrough({ image, width, height, brightness, saturation, focu
   } catch {
     return null;
   }
+  if (known.size >= KEPT) known.delete(known.keys().next().value!);
+  readings.set(image, known.set(key, pixels));
+  return pixels;
+}
+
+/**
+ * The picture as it is on screen, in `columns` by `rows` cells, with the sliders
+ * and the panels' own saturate(1.2) in it (RGBA). Null when it cannot be read.
+ */
+export function seenThrough(view: View, columns: number, rows: number): Float32Array | null {
+  const pixels = read(view, columns, rows);
+  if (!pixels) return null;
+  const { brightness, saturation, wash } = view;
+  const share = wash ? wash.percent / 100 : 0;
+  const contrast = wash ? wash.contrast / 100 : 1;
+  const colour = new Float64Array(3);
   const seen = new Float32Array(pixels.length);
   for (let i = 0; i < pixels.length; i += 4) {
-    let colour: Rgb = [pixels[i], pixels[i + 1], pixels[i + 2]];
-    if (wash) {
-      // As global.css draws it: the layer first, then contrast() over both.
-      colour = over(wash.colour, colour, wash.percent);
-      colour = colour.map((channel) => Math.min(255, Math.max(0, (channel - 127.5) * (wash.contrast / 100) + 127.5))) as unknown as Rgb;
+    for (let channel = 0; channel < 3; channel += 1) {
+      let value = pixels[i + channel];
+      if (wash) {
+        // As global.css draws it: the layer first, then contrast() over both.
+        value = wash.colour[channel] * share + value * (1 - share);
+        value = Math.min(255, Math.max(0, (value - 127.5) * contrast + 127.5));
+      }
+      colour[channel] = value;
     }
+    adjustInPlace(colour, brightness, saturation);
     // The panels' own saturate(1.2) comes on top of the person's.
-    seen.set(adjust(adjust(colour, brightness, saturation), 100, 120), i);
+    adjustInPlace(colour, 100, 120);
+    seen[i] = colour[0];
+    seen[i + 1] = colour[1];
+    seen[i + 2] = colour[2];
   }
   return seen;
 }

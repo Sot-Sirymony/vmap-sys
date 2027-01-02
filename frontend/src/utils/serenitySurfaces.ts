@@ -35,12 +35,18 @@ export function toRgb(hex: string): Rgb {
   return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
 }
 
+function linear(channel: number): number {
+  const share = channel / 255;
+  return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+}
+
+// BRD V155: the functions below run for every cell of a picture, so they make no lists of their own.
+function luminanceOf(r: number, g: number, b: number): number {
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+}
+
 export function luminance([r, g, b]: Rgb): number {
-  const [x, y, z] = [r, g, b].map((channel) => {
-    const share = channel / 255;
-    return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+  return luminanceOf(r, g, b);
 }
 
 export function contrast(a: Rgb, b: Rgb): number {
@@ -96,12 +102,23 @@ export function glassFor(
   return { opacity, floating: Math.min(100, 85 + Math.max(0, more)), strengthened };
 }
 
-/** What the background sliders do to a colour, as CSS brightness() and saturate() do it. */
-export function adjust(colour: Rgb, brightness: number, saturation: number): Rgb {
-  const [r, g, b] = colour.map((channel) => Math.min(255, channel * (brightness / 100)));
+/** What the background sliders do to a colour, as CSS brightness() and saturate() do it. Changes `colour` (red, green, blue). */
+export function adjustInPlace(colour: Float64Array, brightness: number, saturation: number) {
+  const light = brightness / 100;
+  const r = Math.min(255, colour[0] * light);
+  const g = Math.min(255, colour[1] * light);
+  const b = Math.min(255, colour[2] * light);
   const s = saturation / 100;
   const grey = 0.213 * r + 0.715 * g + 0.072 * b;
-  return [r, g, b].map((channel) => Math.min(255, Math.max(0, grey + (channel - grey) * s))) as unknown as Rgb;
+  colour[0] = Math.min(255, Math.max(0, grey + (r - grey) * s));
+  colour[1] = Math.min(255, Math.max(0, grey + (g - grey) * s));
+  colour[2] = Math.min(255, Math.max(0, grey + (b - grey) * s));
+}
+
+export function adjust(colour: Rgb, brightness: number, saturation: number): Rgb {
+  const changed = Float64Array.from(colour);
+  adjustInPlace(changed, brightness, saturation);
+  return [changed[0], changed[1], changed[2]];
 }
 
 /**
@@ -110,28 +127,43 @@ export function adjust(colour: Rgb, brightness: number, saturation: number): Rgb
  * a blur does.
  */
 export function extremesOf(pixels: ArrayLike<number>, width: number, height: number, part: { left: number; top: number; right: number; bottom: number }, soften: boolean): Extremes {
-  const at = (x: number, y: number): Rgb => {
-    const i = (Math.min(height - 1, Math.max(0, y)) * width + Math.min(width - 1, Math.max(0, x))) * 4;
-    return [pixels[i], pixels[i + 1], pixels[i + 2]];
-  };
-  const soft = (x: number, y: number): Rgb => {
-    if (!soften) return at(x, y);
-    const sum = [0, 0, 0];
+  const cell = new Float64Array(3);
+  const indexOf = (x: number, y: number) => (Math.min(height - 1, Math.max(0, y)) * width + Math.min(width - 1, Math.max(0, x))) * 4;
+  const look = (x: number, y: number) => {
+    if (!soften) {
+      const i = indexOf(x, y);
+      cell[0] = pixels[i];
+      cell[1] = pixels[i + 1];
+      cell[2] = pixels[i + 2];
+      return;
+    }
+    cell.fill(0);
     for (let dy = -1; dy <= 1; dy += 1) {
       for (let dx = -1; dx <= 1; dx += 1) {
         const weight = (2 - Math.abs(dx)) * (2 - Math.abs(dy)) / 16;
-        at(x + dx, y + dy).forEach((channel, i) => { sum[i] += channel * weight; });
+        const i = indexOf(x + dx, y + dy);
+        cell[0] += pixels[i] * weight;
+        cell[1] += pixels[i + 1] * weight;
+        cell[2] += pixels[i + 2] * weight;
       }
     }
-    return sum as unknown as Rgb;
   };
   let dark = WHITE;
   let light = BLACK;
+  let darkest = luminance(dark);
+  let lightest = luminance(light);
   for (let y = part.top; y < part.bottom; y += 1) {
     for (let x = part.left; x < part.right; x += 1) {
-      const cell = soft(x, y);
-      if (luminance(cell) < luminance(dark)) dark = cell;
-      if (luminance(cell) > luminance(light)) light = cell;
+      look(x, y);
+      const bright = luminanceOf(cell[0], cell[1], cell[2]);
+      if (bright < darkest) {
+        dark = [cell[0], cell[1], cell[2]];
+        darkest = bright;
+      }
+      if (bright > lightest) {
+        light = [cell[0], cell[1], cell[2]];
+        lightest = bright;
+      }
     }
   }
   return { dark, light };
