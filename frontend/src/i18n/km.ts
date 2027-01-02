@@ -6621,7 +6621,6 @@ export const km: Record<string, string> = {
   "Claude can no longer read or write your criticism log. It keeps its other permissions. To share it again, disconnect and connect again.": "Claude មិនអាចអាន ឬសរសេរកំណត់ត្រាការរិះគន់របស់អ្នកទៀតទេ។ វានៅរក្សាការអនុញ្ញាតផ្សេងទៀតរបស់វា។ ដើម្បីចែករំលែកម្តងទៀត សូមផ្តាច់ ហើយភ្ជាប់ម្តងទៀត។",
   "Claude can no longer read your criticism log.": "Claude មិនអាចអានកំណត់ត្រាការរិះគន់របស់អ្នកទៀតទេ។",
   "Could not change the permission.": "មិនអាចប្តូរការអនុញ្ញាតបានទេ។",
-  "Create links that show my plan to people outside VMS": "បង្កើតតំណដែលបង្ហាញផែនការរបស់ខ្ញុំដល់មនុស្សនៅក្រៅ VMS",
   "Creating share links without your permission: it needs the share links box when you connect": "ការបង្កើតតំណចែករំលែកដោយគ្មានការអនុញ្ញាតរបស់អ្នក៖ វាត្រូវការប្រអប់តំណចែករំលែកពេលអ្នកភ្ជាប់",
   "Criticism log (with its own permission)": "កំណត់ត្រាការរិះគន់ (ជាមួយការអនុញ្ញាតផ្ទាល់របស់វា)",
   "Daily Log plan parts": "ផ្នែកផែនការនៃកំណត់ហេតុប្រចាំថ្ងៃ",
@@ -10297,4 +10296,7 @@ export const km: Record<string, string> = {
   'Stop sharing My situation?': 'ឈប់ចែករំលែក ស្ថានភាពរបស់ខ្ញុំ?',
   'Claude can no longer read or change My situation or money. It keeps its other permissions. To share it again, disconnect and connect again.': 'Claude មិនអាចអាន ឬកែប្រែ ស្ថានភាពរបស់ខ្ញុំ ឬប្រាក់ ទៀតទេ។ វានៅរក្សាសិទ្ធិផ្សេងទៀត។ ដើម្បីចែករំលែកម្តងទៀត សូមផ្តាច់ ហើយភ្ជាប់ម្តងទៀត។',
   'Claude can no longer read My situation and money.': 'Claude មិនអាចអាន ស្ថានភាពរបស់ខ្ញុំ និងប្រាក់ ទៀតទេ។',
+
+  // V156 connector: report share links use the share links box too
+  'Create links that show my plan or reports to people outside VMS': 'បង្កើតតំណដែលបង្ហាញផែនការ ឬរបាយការណ៍របស់ខ្ញុំដល់មនុស្សនៅក្រៅ VMS',
 };

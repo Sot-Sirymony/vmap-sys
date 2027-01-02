@@ -99,7 +99,7 @@ describe('ConnectPage (V72 FR-72-04)', () => {
     vi.mocked(approveConsentRequest).mockResolvedValue({ redirectUrl: 'https://claude.ai/cb' });
     renderAt(`/connect?request=${KEY}`);
 
-    const sharing = await screen.findByRole('checkbox', { name: /Create links that show my plan to people outside VMS/ });
+    const sharing = await screen.findByRole('checkbox', { name: /Create links that show my plan or reports to people outside VMS/ });
     expect(sharing).toBeDisabled();
     expect(screen.getByText('Tick "Add and change items in my plan" first.')).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: /Include my criticism log/ })).toBeDisabled();

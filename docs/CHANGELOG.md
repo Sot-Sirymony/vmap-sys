@@ -17,6 +17,19 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## Unreleased — Claude shares saved reports
+
+- **Report sharing through the connector:** on a final saved report, `run_action` `create_link`, `revoke_link`,
+  `share_with_coach` and `unshare_coach`; `get_record` views `share_links` and `coach_share`. The app's own services do
+  the work, so the rules are the same: final and verified reports only, links for 7, 30 or 90 days, 20 links a day, and
+  a coach only through an active cohort.
+- **Permission:** making a link or sharing with the coach needs the share links box; stopping needs only the right to
+  change the plan. The box now reads "Create links that show my plan or reports to people outside VMS". A connection
+  that already has it ticked can now share reports too.
+- No new tool, path or migration.
+
+---
+
 ## Unreleased — Claude links journal entries to tasks
 
 - **Journal entry to task through the connector:** `run_action` `link_task` on `setback`, `fear`, `criticism_entry` and

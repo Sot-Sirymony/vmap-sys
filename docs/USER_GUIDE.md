@@ -1745,7 +1745,7 @@ reach it, and why. If you connected before V73, plan tools work at once; to shar
 - **Growth systems.** Claude can run your wisdom morning and evening, rate your top three, keep your verses, take the
   achiever profile and the six-chain check, save chain plans, passion checks and goal gaps, and add backup paths.
   Chain answers always come with a note that this is not therapy.
-- **Two new boxes when you connect**, both unticked: **Create links that show my plan to people outside VMS** (needs
+- **Two new boxes when you connect**, both unticked: **Create links that show my plan or reports to people outside VMS** (needs
   changing the plan) and **Include my criticism log** (needs private reflections). Who said a criticism is never sent.
   You can stop either one in Account → Connected apps without disconnecting.
 - **My situation and money (V150).** Tick **Read and change My situation and money** when you connect (off by

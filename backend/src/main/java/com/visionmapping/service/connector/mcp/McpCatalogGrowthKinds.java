@@ -71,7 +71,7 @@ public class McpCatalogGrowthKinds implements McpCatalogContributor {
             + "talk to someone you trust or a professional.";
     static final int HIGH_CHAIN_SCORE = 9;
     static final String NEEDS_SHARING = "Claude may not make share links. To allow it, disconnect in Vision Mapping (Account → "
-            + "Connected apps), connect again and tick \"Create links that show my plan to people outside VMS\".";
+            + "Connected apps), connect again and tick \"Create links that show my plan or reports to people outside VMS\".";
 
     private final DailyLogService dailyLog;
     private final TopThreeService topThree;

@@ -2869,3 +2869,17 @@ No new path, tool or permission. Changes inside the tools of `/mcp`:
 
 `task` is a code such as `T-004` or an id; `""` removes the link. The answer holds `task` and `previous_task`, so the
 change can be put back (`undo_change` does not undo it). The rules are those of `PUT /api/growth/entry-tasks/{kind}/{id}`.
+
+## Claude connector: saved report sharing
+
+No new path or tool. Changes to the `saved_report` kind of `/mcp`:
+
+| `run_action` / view | Inputs | Same rules as | Permission |
+|---|---|---|---|
+| `create_link` | `sections`, `expires_in_days` (7, 30, 90) | `POST /reports/saved/{id}/shares` | `plan.write` and `sharing` |
+| `revoke_link` | `share_id` | `PATCH .../shares/{shareId}/revoke` | `plan.write` |
+| `share_with_coach` | `sections` | `PUT .../coach-share` | `plan.write` and `sharing` |
+| `unshare_coach` | | `DELETE .../coach-share` | `plan.write` |
+| view `share_links`, `coach_share` | | `GET .../shares`, `GET .../coach-share` | `plan.read` |
+
+The link is answered once. `undo_change` does not undo these; use `revoke_link` or `unshare_coach`.

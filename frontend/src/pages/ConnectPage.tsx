@@ -243,7 +243,7 @@ export function ConnectPage() {
                         )}
                         label={(
                           <Box>
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{tr('Create links that show my plan to people outside VMS')}</Typography>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{tr('Create links that show my plan or reports to people outside VMS')}</Typography>
                             <Typography variant="body2" color="text.secondary">
                               {allowWrite
                                 ? tr('Claude asks you first, and you can revoke a link any time in the app.')
