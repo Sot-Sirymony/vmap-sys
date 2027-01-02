@@ -41,6 +41,14 @@ import com.visionmapping.service.HelperService;
 import com.visionmapping.service.PartnerService;
 import com.visionmapping.service.ProgressLogService;
 import com.visionmapping.service.ReviewService;
+import java.util.stream.Collectors;
+import java.util.Set;
+import java.util.HashSet;
+import java.time.YearMonth;
+import com.visionmapping.service.support.ArchiveFilter;
+import com.visionmapping.dto.response.DreamResponse;
+import com.visionmapping.service.DreamService;
+import com.visionmapping.entity.enums.DreamStatus;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
@@ -83,6 +91,7 @@ public class McpRecordTools implements McpToolProvider {
     private final PartnerService partners;
     private final CommunicationMessageService messages;
     private final ReviewService reviews;
+    private final DreamService dreams;
     private final ProgressLogService progressLogs;
 
     @Override
@@ -161,7 +170,9 @@ public class McpRecordTools implements McpToolProvider {
                         schema(reviewFields(true), List.of("review_type")),
                         this::addReview),
                 write("update_review", "Update a review",
-                        "Changes a saved review's fields. Only the fields sent change. Ask the user before calling.",
+                        "Changes a saved review's fields. Only the fields sent change. One dream decision, top item or text line "
+                                + "is changed with set_dream_decisions, remove_dream_decisions, add_top_items, remove_top_items, add_lines "
+                                + "and remove_lines. Ask the user before calling.",
                         schema(reviewFields(false), List.of("review_id")),
                         this::updateReview),
                 write("add_progress_note", "Add a progress note",
@@ -299,7 +310,28 @@ public class McpRecordTools implements McpToolProvider {
         fields.put("diligence", Map.of("type", "object", "properties", answers, "additionalProperties", false,
                 "description", "The ten diligence answers: give all ten, or leave them out."));
         fields.put("diligence_note", prop(TEXT, "A note on the diligence answers; \"\" clears it."));
+        if (!adding) {
+            // V152 (FR-152-08 to 11): one detail at a time, so nothing else has to be sent again.
+            fields.put("set_dream_decisions", list("Add or change the decision of only these dreams.",
+                    schema(Map.of("dream", prop(TEXT, "Dream code (D-001) or id."),
+                            "decision", enumProp("Needed for a dream with no decision yet.", names(DreamDecision.values())),
+                            "note", prop(TEXT, "Left out keeps the note; \"\" clears it.")), List.of("dream"))));
+            fields.put("remove_dream_decisions", list("Dream codes whose decision is taken away.", Map.of("type", TEXT)));
+            fields.put("add_top_items", list("Step or task codes to add to the top three.", Map.of("type", TEXT)));
+            fields.put("remove_top_items", list("Step or task codes to take off the top three.", Map.of("type", TEXT)));
+            fields.put("add_lines", lines("Lines to add to these texts."));
+            fields.put("remove_lines", lines("Lines to take out of these texts, written as they are saved."));
+        }
         return fields;
+    }
+
+    private static final List<String> TEXT_FIELDS = List.of("summary", "completed_tasks", "delayed_tasks", "blocked_tasks",
+            "lessons_learned", "next_actions");
+
+    private static Map<String, Object> lines(String description) {
+        Map<String, Object> properties = new LinkedHashMap<>();
+        TEXT_FIELDS.forEach(field -> properties.put(field, list(field.replace('_', ' ') + ", one line each.", Map.of("type", TEXT))));
+        return Map.of("type", "object", "properties", properties, "additionalProperties", false, "description", description);
     }
 
     /** A list that may also be empty, which clears it. */
@@ -509,14 +541,162 @@ public class McpRecordTools implements McpToolProvider {
         Map<String, Object> fields = reviewChanges(args);
         fields.putIfAbsent("reviewDate", support.today().atStartOfDay());
         ReviewRequest request = support.valid(support.merge().merge(Map.of(), ReviewRequest.class, fields));
+        Set<Long> paused = pausedDreams();
         ReviewResponse review = reviews.createReview(request);
         support.recordAdded("add_review", McpKind.REVIEW, review);
-        return Map.of("added", support.summary(McpKind.REVIEW, review));
+        Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("added", support.summary(McpKind.REVIEW, review));
+        notePaused(answer, review, paused);
+        noteOtherReview(answer, review);
+        return answer;
     }
 
     private Object updateReview(JsonNode args) {
-        Object review = support.records().get(McpKind.REVIEW, requiredLong(args, "review_id"));
-        return support.editAnswer(McpKind.REVIEW, support.edit("update_review", McpKind.REVIEW, review, reviewChanges(args), null));
+        ReviewResponse review = (ReviewResponse) support.records().get(McpKind.REVIEW, requiredLong(args, "review_id"));
+        Map<String, Object> changes = reviewChanges(args);
+        changeDreamDecisions(changes, args, review);
+        changeTopItems(changes, args, review);
+        changeLines(changes, args, review);
+        Set<Long> paused = pausedDreams();
+        McpSupport.Edit edit = support.edit("update_review", McpKind.REVIEW, review, changes, null);
+        Map<String, Object> answer = support.editAnswer(McpKind.REVIEW, edit);
+        notePaused(answer, (ReviewResponse) edit.after(), paused);
+        return answer;
+    }
+
+    private Set<Long> pausedDreams() {
+        return dreams.listDreams(ArchiveFilter.ACTIVE_ONLY).stream()
+                .filter(dream -> dream.status() == DreamStatus.PAUSED)
+                .map(DreamResponse::id)
+                .collect(Collectors.toSet());
+    }
+
+    /** V152 (FR-152-13): finishing a Pause decision acts on the dream, which undo does not take back. */
+    private static void notePaused(Map<String, Object> answer, ReviewResponse after, Set<Long> pausedBefore) {
+        List<String> now = after.dreamDecisions().stream()
+                .filter(decision -> DreamStatus.PAUSED.name().equals(decision.dreamStatus()) && !pausedBefore.contains(decision.dreamId()))
+                .map(ReviewResponse.ReviewDreamDecisionResponse::dreamCode)
+                .toList();
+        if (!now.isEmpty()) {
+            answer.put("paused_dreams", now);
+            answer.put("paused_note", "These dreams are now Paused. undo_change does not make them active again: use update_dream "
+                    + "with status ACTIVE.");
+        }
+    }
+
+    /** V152 (FR-152-14): the app allows a second monthly review, so Claude is only told about the first. */
+    private void noteOtherReview(Map<String, Object> answer, ReviewResponse added) {
+        if (added.reviewType() != ReviewType.MONTHLY) {
+            return;
+        }
+        reviews.listReviews(ArchiveFilter.ACTIVE_ONLY).stream()
+                .filter(other -> other.reviewType() == ReviewType.MONTHLY && !other.id().equals(added.id())
+                        && YearMonth.from(other.reviewDate()).equals(YearMonth.from(added.reviewDate())))
+                .findFirst()
+                .ifPresent(other -> answer.put("note", "This month already had a monthly review, review_id " + other.id()
+                        + ". To change that one, use update_review."));
+    }
+
+    private void changeDreamDecisions(Map<String, Object> changes, JsonNode args, ReviewResponse review) {
+        JsonNode set = args.path("set_dream_decisions");
+        JsonNode remove = args.path("remove_dream_decisions");
+        if (set.isEmpty() && remove.isEmpty()) {
+            return;
+        }
+        notBoth(args, "dream_decisions", "set_dream_decisions or remove_dream_decisions");
+        Map<Long, Map<String, Object>> decisions = new LinkedHashMap<>();
+        review.dreamDecisions().forEach(current -> {
+            Map<String, Object> decision = new LinkedHashMap<>();
+            decision.put("dreamId", current.dreamId());
+            decision.put("decision", current.decision());
+            decision.put("note", current.note());
+            decisions.put(current.dreamId(), decision);
+        });
+        Set<Long> touched = new HashSet<>();
+        for (JsonNode code : remove) {
+            Long dreamId = support.resolveDream(code.asString("")).id();
+            if (decisions.remove(dreamId) == null) {
+                throw new McpToolException("This review has no decision on " + code.asString("") + ".");
+            }
+            touched.add(dreamId);
+        }
+        for (JsonNode row : set) {
+            String code = requiredText(row, "dream");
+            Long dreamId = support.resolveDream(code).id();
+            if (!touched.add(dreamId)) {
+                throw new McpToolException("Name " + code + " only once.");
+            }
+            Map<String, Object> decision = decisions.computeIfAbsent(dreamId, id -> new LinkedHashMap<>(Map.of("dreamId", id)));
+            DreamDecision chosen = optionalEnum(row, "decision", DreamDecision.class);
+            if (chosen != null) {
+                decision.put("decision", chosen);
+            } else if (!decision.containsKey("decision")) {
+                throw new McpToolException("Give a decision for " + code + ".");
+            }
+            if (row.has("note")) {
+                decision.put("note", optionalText(row, "note"));
+            }
+        }
+        changes.put("dreamDecisions", List.copyOf(decisions.values()));
+    }
+
+    private void changeTopItems(Map<String, Object> changes, JsonNode args, ReviewResponse review) {
+        JsonNode add = args.path("add_top_items");
+        JsonNode remove = args.path("remove_top_items");
+        if (add.isEmpty() && remove.isEmpty()) {
+            return;
+        }
+        notBoth(args, "top_items", "add_top_items or remove_top_items");
+        List<Map<String, Object>> items = new ArrayList<>();
+        review.topItems().forEach(item -> items.add(Map.of("kind", item.kind(), "id", item.id())));
+        for (Map<String, Object> item : topItems(remove)) {
+            if (!items.removeIf(current -> sameItem(current, item))) {
+                throw new McpToolException("One of remove_top_items is not in this review's top three.");
+            }
+        }
+        for (Map<String, Object> item : topItems(add)) {
+            if (items.stream().noneMatch(current -> sameItem(current, item))) {
+                items.add(item);
+            }
+        }
+        changes.put("topItems", items);
+    }
+
+    private static boolean sameItem(Map<String, Object> one, Map<String, Object> other) {
+        return String.valueOf(one.get("kind")).equals(String.valueOf(other.get("kind")))
+                && String.valueOf(one.get("id")).equals(String.valueOf(other.get("id")));
+    }
+
+    private void changeLines(Map<String, Object> changes, JsonNode args, ReviewResponse review) {
+        JsonNode add = args.path("add_lines");
+        JsonNode remove = args.path("remove_lines");
+        for (String field : TEXT_FIELDS) {
+            if (add.path(field).isEmpty() && remove.path(field).isEmpty()) {
+                continue;
+            }
+            notBoth(args, field, "add_lines or remove_lines for it");
+            String saved = support.merge().value(review, camel(field)).asString("");
+            List<String> lines = new ArrayList<>(saved.isBlank() ? List.of() : saved.lines().toList());
+            for (JsonNode line : remove.path(field)) {
+                String text = line.asString("").strip();
+                if (!lines.removeIf(current -> current.strip().equals(text))) {
+                    throw new McpToolException(field + " has no line \"" + text + "\".");
+                }
+            }
+            for (JsonNode line : add.path(field)) {
+                String text = line.asString("").strip();
+                if (!text.isEmpty() && lines.stream().noneMatch(current -> current.strip().equals(text))) {
+                    lines.add(text);
+                }
+            }
+            changes.put(camel(field), String.join("\n", lines));
+        }
+    }
+
+    private static void notBoth(JsonNode args, String whole, String part) {
+        if (args.has(whole)) {
+            throw new McpToolException("Give " + whole + " to replace it, or " + part + " to change it, not both.");
+        }
     }
 
     Map<String, Object> reviewChanges(JsonNode args) {

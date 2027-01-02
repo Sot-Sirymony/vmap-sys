@@ -3042,6 +3042,16 @@ If Claude is connected (see **Use VMS in Claude**), you can now take an obstacle
 For a conflict with a person, Claude can save your four yes or no answers. What you wrote about the conflict itself stays in
 the app. Letting an expectation go cannot be undone. In claude.ai, the prompt **Clear an obstacle** leads you through it.
 
+## Your monthly review with Claude (V152)
+
+Choose the prompt **Monthly review**, or ask Claude to "do my monthly review". It reads what happened in the month,
+asks you about each active dream and saves the review unfinished while you talk.
+
+- Change one thing at a time: one dream's decision, one of your top three, one line.
+- **Pause** sets the dream to Paused when the review is finished. "Undo" does not make the dream active again; ask
+  Claude to do that.
+- You can ask Claude to delete a review and bring it back. Deleting for good is only in the app.
+
 ## Your weekly review with Claude (V153)
 
 If Claude is connected (see **Use VMS in Claude**), you can do the **Weekly review** by conversation. In claude.ai the

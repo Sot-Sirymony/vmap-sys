@@ -118,7 +118,7 @@ public class McpCatalogTools implements McpToolProvider {
         return answer;
     }
 
-    static final int BRIEF = 34;
+    static final int BRIEF = 32;
     static final int LISTED_ACTIONS = 2;
     private static final List<String> PLAN_KIND_NAMES = List.of("vision_area", "dream", "goal", "step", "task", "obstacle", "helper",
             "partner", "message", "review");
