@@ -44,6 +44,7 @@ public class McpCatalogGuidedKinds implements McpCatalogContributor {
     private final SavedReportService reports;
     private final LearningModuleService modules;
     private final McpSupport support;
+    private final McpReportSharing reportSharing;
 
     @Override
     public int order() {
@@ -72,15 +73,16 @@ public class McpCatalogGuidedKinds implements McpCatalogContributor {
         return McpCatalogKind.builder()
                 .name("saved_report").store("REPORT").label("saved report")
                 .description("A saved management report (V51): a draft for a period, the user's commentary, then final. "
-                        + "Finalising cannot be undone. Get a file with export_file.")
+                        + "Finalising cannot be undone. Get a file with export_file; a final one can be shared.")
                 .requestType(SavedReportRequest.class)
                 .list(query -> reports.list(null, query.includeArchived(), null))
                 .get(reports::get)
                 .add((parent, request) -> reports.create((SavedReportRequest) request))
                 .update((id, request) -> reports.update(id, (SavedReportRequest) request))
                 .archive(id -> reports.archive(id, true)).restore(id -> reports.archive(id, false))
-                .views(Map.of("rows", id -> reports.rows(id, LANGUAGE)))
-                .actions(actions(
+                .views(Map.of("rows", id -> reports.rows(id, LANGUAGE),
+                        "share_links", reportSharing::links, "coach_share", reportSharing::coach))
+                .actions(withSharing(
                         onRecord("write_commentary", "Saves the commentary: highlights, risks, decisions needed, next focus.", Map.of(
                                         "highlights", prop("string", "What went well."),
                                         "risks", prop("string", "What may go wrong."),
@@ -108,7 +110,7 @@ public class McpCatalogGuidedKinds implements McpCatalogContributor {
                 .build();
     }
 
-    private static List<ReportSection> sections(JsonNode inputs) {
+    static List<ReportSection> sections(JsonNode inputs) {
         List<ReportSection> chosen = new ArrayList<>();
         inputs.path("sections").forEach(name -> {
             try {
@@ -145,5 +147,12 @@ public class McpCatalogGuidedKinds implements McpCatalogContributor {
             rows.add(values);
         });
         return rows;
+    }
+
+    /** The report's own actions, then the sharing ones. */
+    private Map<String, McpCatalogKind.Action> withSharing(McpCatalogKind.Action... own) {
+        Map<String, McpCatalogKind.Action> all = new LinkedHashMap<>(actions(own));
+        all.putAll(actions(reportSharing.actions()));
+        return all;
     }
 }

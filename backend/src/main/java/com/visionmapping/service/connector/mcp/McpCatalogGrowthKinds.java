@@ -16,6 +16,7 @@ import com.visionmapping.dto.request.GrowthRequests;
 import com.visionmapping.dto.request.IssueReportRequest;
 import com.visionmapping.dto.request.PlanShareRequest;
 import com.visionmapping.dto.response.GrowthResponses;
+import com.visionmapping.entity.enums.EntryTaskKind;
 import com.visionmapping.dto.response.PlanShareResponse;
 import com.visionmapping.service.DailyLogService;
 import com.visionmapping.service.GrowthAssessmentService;
@@ -70,7 +71,7 @@ public class McpCatalogGrowthKinds implements McpCatalogContributor {
             + "talk to someone you trust or a professional.";
     static final int HIGH_CHAIN_SCORE = 9;
     static final String NEEDS_SHARING = "Claude may not make share links. To allow it, disconnect in Vision Mapping (Account → "
-            + "Connected apps), connect again and tick \"Create links that show my plan to people outside VMS\".";
+            + "Connected apps), connect again and tick \"Create links that show my plan or reports to people outside VMS\".";
 
     private final DailyLogService dailyLog;
     private final TopThreeService topThree;
@@ -84,6 +85,7 @@ public class McpCatalogGrowthKinds implements McpCatalogContributor {
     private final PlanShareService planShares;
     private final ProgressLogService progressLogs;
     private final McpSupport support;
+    private final McpEntryTasks entryTasks;
 
     /** D-74-05: the plan parts of a Daily Log day; the reflection parts stay on the daily_log kind. */
     public record DailyPlanParts(Boolean readDone, @Size(max = 1000) String actionText, Long topStepId, Boolean stepDone,
@@ -338,7 +340,8 @@ public class McpCatalogGrowthKinds implements McpCatalogContributor {
                         onKind("week_action_done", "Ticks or unticks this week's chain action (V69).", done,
                                 List.of("week_action_id", "done"), "Undo with done false (or true).",
                                 (ignored, in) -> withNotTherapy(assessment.setWeekActionDone(in.get("week_action_id").asLong(0),
-                                        in.get("done").asBoolean(false))))))
+                                        in.get("done").asBoolean(false)))), entryTasks.linkWeekAction()))
+                .views(Map.of("linked_tasks", ignored -> entryTasks.linkedWeekActions()))
                 .build();
     }
 
@@ -428,7 +431,8 @@ public class McpCatalogGrowthKinds implements McpCatalogContributor {
                 .archive(growthLog::archiveCriticism).restore(growthLog::restoreCriticism)
                 .actions(actions(onRecord("change_made", "Ticks or unticks \"I made this change\" (V69).", made, List.of("made"),
                         "Undo with made false.", (id, in) -> growthLog.setChangeMade(id, in.get("made").asBoolean(false),
-                                optionalDate(in, "made_on")))))
+                                optionalDate(in, "made_on"))), entryTasks.linkAction(EntryTaskKind.CRITICISM)))
+                .views(Map.of("task", id -> entryTasks.linked(EntryTaskKind.CRITICISM, id)))
                 .build();
     }
 
