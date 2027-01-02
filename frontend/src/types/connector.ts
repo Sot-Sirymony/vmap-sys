@@ -4,6 +4,7 @@
  * V72.1: plan.archive lets Claude archive and restore items (FR-72.1-30).
  * V73: reflections lets Claude read and write private reflections (FR-73-23).
  * V74: sharing lets Claude create share links (FR-74-27); criticism adds the criticism log (FR-74-50).
+ * V150: situation opens My situation and money (FR-150-01).
  */
 export type ConnectorScope =
   | 'plan.read'
@@ -12,6 +13,7 @@ export type ConnectorScope =
   | 'reflections'
   | 'sharing'
   | 'criticism'
+  | 'situation'
   | 'offline_access';
 
 export type ConsentRequest = {

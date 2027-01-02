@@ -1748,6 +1748,11 @@ reach it, and why. If you connected before V73, plan tools work at once; to shar
 - **Two new boxes when you connect**, both unticked: **Create links that show my plan to people outside VMS** (needs
   changing the plan) and **Include my criticism log** (needs private reflections). Who said a criticism is never sent.
   You can stop either one in Account → Connected apps without disconnecting.
+- **My situation and money (V150).** Tick **Read and change My situation and money** when you connect (off by
+  default; turn AI on in **Settings → AI** too). Then ask Claude to add a skill, change your role, compare a dream with
+  what you have, set a step's cost, or say what money runs short. What you marked **Don't send to AI** is never sent,
+  and resume files stay in VMS. Removing a row is for good, so Claude asks first. **Account → Connected apps** can
+  stop this at any time.
 - **Ready-made in Claude:** Get unstuck, Clarify a dream, Break it down, Ask a partner for help, Plan my week, Bring
   in a plan, Wisdom morning, Wisdom evening, Mentoring session, Chain-cutting week, and the growth weekly and monthly
   reviews.

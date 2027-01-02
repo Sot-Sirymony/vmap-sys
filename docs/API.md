@@ -2836,3 +2836,23 @@ No new path, tool or permission. One kind in the tools of `/mcp`:
 `top_items` (up to 3 step or task codes), `diligence`, `diligence_note`, `next_week_focus`, `top_verse_id`, `letter_rank`,
 `related`, `finish`. It writes through the same service as `/api/reviews`; `undo_change` takes a save back.
 Archive and restore use `archive_item` and `restore_item` with kind `review` and the `review_id`.
+
+## Claude connector: My situation and money (V150)
+
+| Method | Path | What |
+|---|---|---|
+| DELETE | `/api/v1/connector/grants/{id}/situation` | Stops one connected app reading or changing My situation and money |
+
+New OAuth scope `situation` (not ticked by default; changing also needs `plan.write`; AI consent required). No new tool.
+
+| Kind | Id | Actions | Needs |
+|---|---|---|---|
+| `my_situation` | none | `update_part`, `add_row`, `change_row`, `remove_row`, `add_field`, `change_field`, `remove_field`, `still_right` | `situation` |
+| `step_cost` | step code | `set_cost`, `pay`, `undo_payment` | `situation` |
+| `dream_money` | dream code | `save` | `situation` |
+| `early_warning` | dream code | `hide`, `show` | `situation` |
+
+`early_warning` has `MONEY_SHORT`, `COSTS_MISSING` and `SITUATION_OLD` only; the others stay on `plan_status` (V148).
+
+These actions are not undone by `undo_change`; those on `my_situation`, `step_cost` and `dream_money` answer the value
+before. No situation text or amount is kept in the change history.

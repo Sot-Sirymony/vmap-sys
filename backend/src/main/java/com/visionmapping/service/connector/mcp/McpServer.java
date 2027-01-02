@@ -78,7 +78,9 @@ public class McpServer {
             + "id, not a code: list_records with kind obstacle finds them by parent and filter, next_step says what to do now, and "
             + "run_action asks for help, writes down the answer or makes a step of one. To close one, set its status with "
             + "update_obstacle. For a monthly review, first get_record kind monthly_review with a date in the month. The method, "
-            + "coaching and review questions and the growth content are resources (vms://...).";
+            + "coaching and review questions and the growth content are resources (vms://...). When the user allowed it, "
+            + "my_situation, step_cost, dream_money and early_warning hold what they have today and the money; removing a "
+            + "row or field of my_situation is for good, so ask first.";
 
     /** FR-74-26: tools that also answer structuredContent. */
     static final java.util.Set<String> STRUCTURED = java.util.Set.of("get_today", "get_plan", "list_dreams", "find_items",

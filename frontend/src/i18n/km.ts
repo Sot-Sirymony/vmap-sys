@@ -10287,4 +10287,14 @@ export const km: Record<string, string> = {
   'My situation, resume files and the comparison with a dream: they stay in the app': 'ស្ថានភាពរបស់ខ្ញុំ ឯកសារប្រវត្តិរូប និងការប្រៀបធៀបជាមួយក្តីស្រមៃ៖ វានៅតែក្នុងកម្មវិធី',
   // V153 Claude connector: the weekly review
   'Your Weekly review: what was finished, stuck or late this week and what you planned last week, then saving it the way the Reviews page does.': 'ការពិនិត្យប្រចាំសប្ដាហ៍របស់អ្នក៖ អ្វីដែលបានបញ្ចប់ ជាប់គាំង ឬយឺតក្នុងសប្ដាហ៍នេះ និងអ្វីដែលអ្នកបានគ្រោងសប្ដាហ៍មុន បន្ទាប់មករក្សាទុកវាដូចទំព័រការពិនិត្យ។',
+  // V150 (BRD V150.0.0): My situation for Claude (docs/km-review-v150.csv).
+  'Resume files and the comparison with a dream: they stay in the app': 'ឯកសារប្រវត្តិរូប និងការប្រៀបធៀបជាមួយក្តីស្រមៃ៖ វានៅតែក្នុងកម្មវិធី',
+  'What you marked Don\'t send to AI in My situation: it is never sent': 'អ្វីដែលអ្នកបានសម្គាល់ថា កុំផ្ញើទៅ AI ក្នុងស្ថានភាពរបស់ខ្ញុំ៖ វាមិនត្រូវបានផ្ញើឡើយ',
+  'Read and change My situation and money': 'អាន និងកែប្រែ ស្ថានភាពរបស់ខ្ញុំ និងប្រាក់',
+  'My situation, step costs, the money for each dream and early warnings. What you marked Don\'t send to AI is never sent, and files stay in VMS. Changing needs "Add and change items in my plan". Claude also needs AI turned on in Settings → AI.': 'ស្ថានភាពរបស់ខ្ញុំ ថ្លៃនៃជំហាន ប្រាក់សម្រាប់ក្តីស្រមៃនីមួយៗ និងការព្រមានជាមុន។ អ្វីដែលអ្នកបានសម្គាល់ថា កុំផ្ញើទៅ AI នឹងមិនត្រូវបានផ្ញើឡើយ ហើយឯកសារនៅតែក្នុង VMS។ ការកែប្រែត្រូវការ "បន្ថែម និងកែប្រែធាតុក្នុងផែនការរបស់ខ្ញុំ"។ Claude ក៏ត្រូវការបើក AI ក្នុង ការកំណត់ → AI ផងដែរ។',
+  'Can read My situation and money': 'អាចអាន ស្ថានភាពរបស់ខ្ញុំ និងប្រាក់',
+  'Stop sharing My situation': 'ឈប់ចែករំលែក ស្ថានភាពរបស់ខ្ញុំ',
+  'Stop sharing My situation?': 'ឈប់ចែករំលែក ស្ថានភាពរបស់ខ្ញុំ?',
+  'Claude can no longer read or change My situation or money. It keeps its other permissions. To share it again, disconnect and connect again.': 'Claude មិនអាចអាន ឬកែប្រែ ស្ថានភាពរបស់ខ្ញុំ ឬប្រាក់ ទៀតទេ។ វានៅរក្សាសិទ្ធិផ្សេងទៀត។ ដើម្បីចែករំលែកម្តងទៀត សូមផ្តាច់ ហើយភ្ជាប់ម្តងទៀត។',
+  'Claude can no longer read My situation and money.': 'Claude មិនអាចអាន ស្ថានភាពរបស់ខ្ញុំ និងប្រាក់ ទៀតទេ។',
 };

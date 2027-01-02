@@ -120,6 +120,19 @@ describe('ConnectPage (V72 FR-72-04)', () => {
       ['plan.read', 'plan.write', 'reflections', 'sharing', 'criticism', 'offline_access']));
   });
 
+  it('offers My situation and money unticked (V150 FR-150-01)', async () => {
+    vi.mocked(getConsentRequest).mockResolvedValue({ ...request, scopes: ['plan.read', 'plan.write', 'situation', 'offline_access'] });
+    vi.mocked(approveConsentRequest).mockResolvedValue({ redirectUrl: 'https://claude.ai/cb' });
+    renderAt(`/connect?request=${KEY}`);
+
+    const situation = await screen.findByRole('checkbox', { name: /Read and change My situation and money/ });
+    expect(situation).not.toBeChecked();
+    await userEvent.click(situation);
+    await userEvent.click(screen.getByRole('button', { name: 'Allow' }));
+    await waitFor(() => expect(approveConsentRequest).toHaveBeenCalledWith('token', KEY,
+      expect.arrayContaining(['plan.read', 'situation', 'offline_access'])));
+  });
+
   it('does not show the reflections box when Claude does not ask for it', async () => {
     vi.mocked(getConsentRequest).mockResolvedValue({ ...request, scopes: [...request.scopes] });
     renderAt(`/connect?request=${KEY}`);

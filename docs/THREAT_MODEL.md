@@ -179,6 +179,7 @@ security log.
 | E: a connector token used on the app API, or an app JWT on `/mcp` | Each filter accepts only its own kind on its own paths (`ConnectorTokenFilter`, `JwtAuthenticationFilter`) |
 | E: Claude changing the plan without the person knowing | `plan.write` only when ticked; write tools marked so Claude asks before each call; every change listed with a link under Connected apps |
 | E: another user's records through a tool | Every tool calls the same services as the app, which check the owner (404 otherwise); `ClaudeConnectorFlowTests` |
+| I: situation or money reaching Claude (V150) | Own `situation` scope, unticked, with AI consent, removable at once; Don't-send-to-AI parts left out and read-only; no files; not given to the in-app assistant; nothing of it in the change history |
 | I: sensitive text reaching Claude | Conflict, criticism and journal fields are left out of tool answers; lists stop at 50 items |
 | T: prompt injection in plan text making Claude act | Write tools need consent in Claude and `plan.write`; the server enforces every business rule whatever Claude asks |
 | D: a client flooding `/mcp` or the OAuth endpoints | 60 calls a minute and 2,000 a day per person; limits per network on authorize, token and register |
