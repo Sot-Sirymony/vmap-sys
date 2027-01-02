@@ -57,6 +57,7 @@ import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { useAuth } from '../context/AuthContext';
 import Chip from '@mui/material/Chip';
 import { StepPathDialog } from '../components/growth/StepPathDialog';
+import { useKeptList } from '../hooks/useKeptList';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useParentFirst, type ParentsState } from '../hooks/useParentFirst';
 import { ParentFirstDialog, parentFirstLabel } from '../components/common/ParentFirstDialog';
@@ -89,6 +90,7 @@ export function StepsPage() {
   const crud = useCrudEntity<VisionStep, VisionStepRequest>({
     token,
     entityLabel: 'steps',
+    large: true,
     list: listSteps,
     create: createStep,
     update: updateStep,
@@ -99,10 +101,10 @@ export function StepsPage() {
   // BRD 41 §5.1: the record detail opens as a drawer over this list (?open=<id>).
   const recordDrawer = useRecordDrawer('step', () => void crud.reload());
   const statusSheet = usePhoneStatusSheet();
-  const [goals, setGoals] = useState<Goal[]>([]);
-  const [tasks, setTasks] = useState<TaskItem[]>([]);
-  const [dreams, setDreams] = useState<Dream[]>([]);
-  const [visionAreas, setVisionAreas] = useState<VisionArea[]>([]);
+  const [goals, setGoals] = useKeptList<Goal>(token, 'Steps:goals');
+  const [tasks, setTasks] = useKeptList<TaskItem>(token, 'Steps:tasks');
+  const [dreams, setDreams] = useKeptList<Dream>(token, 'Steps:dreams');
+  const [visionAreas, setVisionAreas] = useKeptList<VisionArea>(token, 'Steps:visionAreas');
   const [quickParentId, setQuickParentId] = useState('');
   // V99: the fields live in StepFormFields; the values stay here.
   // In a store: this page with its whole list is not drawn again for each letter.

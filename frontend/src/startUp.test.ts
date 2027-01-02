@@ -62,16 +62,13 @@ describe('startUp', () => {
     expect(khmerCouldNotLoad()).toBe(false);
   });
 
-  it('the other Khmer texts come once the first page is open, and a failure there is no problem', async () => {
+  it('the other Khmer texts are left until a page needs them (V158 FR-158-07)', async () => {
     vi.useFakeTimers();
     try {
       setCurrentLanguage('km');
-      vi.mocked(loadKhmerTexts).mockRejectedValueOnce(new Error('gone'));
       await startUp(root);
+      await vi.advanceTimersByTimeAsync(60_000);
       expect(loadKhmerTexts).not.toHaveBeenCalled();
-      await vi.advanceTimersByTimeAsync(3000);
-      expect(loadKhmerTexts).toHaveBeenCalledTimes(1);
-      expect(khmerCouldNotLoad()).toBe(false);
     } finally {
       vi.useRealTimers();
     }

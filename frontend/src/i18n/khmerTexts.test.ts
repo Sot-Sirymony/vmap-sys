@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const files = vi.hoisted(() => ({ rest: vi.fn<() => Record<string, string>>() }));
 vi.mock('virtual:km-start', () => ({ texts: { 'Sign in': 'ចូល' } }));
 vi.mock('virtual:km-pages', () => ({ texts: { 'Sign in': 'ចូល', Today: 'ថ្ងៃនេះ' } }));
+vi.mock('virtual:km-often', () => ({ texts: {} }));
 vi.mock('virtual:km-rest', () => ({ get texts() { return files.rest(); } }));
 
 /** The Khmer texts arrive in parts: the first page's first, the others while it is in use. */

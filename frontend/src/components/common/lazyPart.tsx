@@ -25,7 +25,7 @@ export function allowNewAttempt() {
  * khmerParts.ts, whose texts are there when the app starts.
  */
 // `any` as in React's own lazy(): the props are those of whichever component is loaded.
-export function lazyPart<C extends ComponentType<any>>(load: () => Promise<{ default: C }>, { early = false } = {}) {
+export function lazyPart<C extends ComponentType<any>>(load: () => Promise<{ default: C }>, { early = false }: { early?: boolean | 'first' } = {}) {
   /** The part itself, once its file is there. */
   let loaded: C | null = null;
   const fetchPart = () => afterTexts(load, early).then((file) => {

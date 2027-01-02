@@ -1,5 +1,6 @@
 import { useFormLayer } from '../components/common/Modal';
-import { useRef, useState } from 'react';
+import { useRef, useState, startTransition, useEffect } from 'react';
+import { keepList, keptList } from './useKeptList';
 import { useArchive } from '../context/ArchiveContext';
 import { useToast } from '../context/ToastContext';
 import { tr } from '../i18n/translate';
@@ -43,6 +44,12 @@ type UseCrudEntityConfig<T, TRequest> = {
   undoableArchive?: boolean;
   restoreMessage?: string;
   deleteMessage?: string;
+  /**
+   * V158 (FR-158-05, FR-158-06): for a large list that is always read whole. It shows what it showed last time while
+   * it is read again, and its first draw may be interrupted by a tap or a letter. Not for a list the server filters
+   * or pages: what was kept could be another page's answer.
+   */
+  large?: boolean;
 };
 
 /**
@@ -61,16 +68,24 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
   const {
     token, entityLabel, list, create, update, archive, restore, permanentlyDelete,
     saveMessage = 'Saved.', archiveMessage = 'Archived.', restoreMessage = 'Restored.',
-    deleteMessage = 'Permanently deleted.', undoableArchive = false, planKind,
+    deleteMessage = 'Permanently deleted.', undoableArchive = false, planKind, large = false,
   } = config;
   const { showToast } = useToast();
   // V121: the window this form is in, if it is in one.
   const formLayer = useFormLayer();
   const archives = useArchive();
-  const [items, setItems] = useState<T[]>([]);
+  // FR-23.3: the show-archived choice is remembered per entity per browser.
+  const [showArchived, setShowArchived] = useStoredState(`vms-show-archived-${entityLabel}`, false);
+  // V158 (FR-158-06): what this list showed last time stands while it is read again.
+  const keptAs = `records:${entityLabel}:${showArchived}`;
+  const [items, setItems] = useState<T[]>(() => (large ? keptList<T[]>(token, keptAs) ?? [] : []));
   // V120 (FR-120-02): a read is under way, and whether one has ever answered.
   const [reading, setReading] = useState(true);
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(() => large && keptList(token, keptAs) !== undefined);
+  useEffect(() => {
+    if (large && loaded) keepList(token, keptAs, items);
+  }, [large, token, keptAs, items, loaded]);
+  const answeredHere = useRef(false);
   // Only the answer to the latest read is used: a slower, older one is dropped.
   const latestRead = useRef(0);
   // V100 (FR-100-24): records changed since the list was loaded, as they were then.
@@ -82,9 +97,6 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
   const [actionError, setActionError] = useState('');
   const form = useDialogAction();
   const [editingId, setEditingId] = useState<number | null>(null);
-  // FR-23.3: the show-archived choice is remembered per entity per browser.
-  const [showArchived, setShowArchived] = useStoredState(`vms-show-archived-${entityLabel}`, false);
-
   // V102.1 (FR-102.1-15): off at first, remembered like "Show archived".
   const [showHidden, setShowHidden] = useStoredState(`vms-show-hidden-${entityLabel}`, false);
 
@@ -103,17 +115,21 @@ export function useCrudEntity<T extends { id: number }, TRequest>(config: UseCru
       if (read !== latestRead.current) {
         return;
       }
-      setItems(next);
-      setLoaded(true);
-      setAsItWas(new Map());
-      setLoadError('');
-      setActionError('');
+      const show = () => {
+        setItems(next);
+        setLoaded(true);
+        setAsItWas(new Map());
+        setLoadError('');
+        setActionError('');
+        setReading(false);
+      };
+      // V158 (FR-158-05): the first answer draws a whole list, so a tap or a letter may come between.
+      if (!large || answeredHere.current) show();
+      else startTransition(show);
+      answeredHere.current = true;
     } catch (error) {
       if (read === latestRead.current) {
         setLoadError(toFailure(error, unableTo('load'), { keepsText: false }).message);
-      }
-    } finally {
-      if (read === latestRead.current) {
         setReading(false);
       }
     }

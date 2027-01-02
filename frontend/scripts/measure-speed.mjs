@@ -151,6 +151,107 @@ for (const path of PHONE_PAGES) {
   }
   report.phone[path] = Object.fromEntries(Object.keys(runs[0]).map((key) => [key, middle(runs.map((r) => r[key]))]));
 }
+// V158 (FR-158-01): typing in a list's search box on the slow processor, median of 5 runs. The network is not slowed.
+const TYPED = 'Task 3.1';
+const typing = {};
+for (const path of ['/tasks', '/steps']) {
+  const runs = [];
+  for (let run = 0; run < 5; run++) {
+    const { context, page } = await signedIn(browser, origin, account, { width: 390, height: 844 });
+    const device = await context.newCDPSession(page);
+    await device.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await page.goto(origin + path, { timeout: 90_000 });
+    await page.waitForLoadState('networkidle', { timeout: 90_000 });
+    await pause(2000);
+    await page.evaluate(() => {
+      window.__events = [];
+      window.__blocked = 0;
+      new PerformanceObserver((list) => list.getEntries().forEach((e) => window.__events.push(e.duration))).observe({ type: 'event', durationThreshold: 16 });
+      new PerformanceObserver((list) => list.getEntries().forEach((e) => { window.__blocked += Math.max(0, e.duration - 50); })).observe({ type: 'longtask' });
+    });
+    await page.locator('input[type=search], input[placeholder*="Search" i], input[aria-label*="Search" i]').first().pressSequentially(TYPED, { delay: 250 });
+    await pause(1500);
+    runs.push(await page.evaluate(() => ({ slowestMs: Math.round(Math.max(0, ...window.__events)), blockedMs: Math.round(window.__blocked) })));
+    await context.close();
+  }
+  typing[path] = { slowestMs: middle(runs.map((r) => r.slowestMs)), blockedMs: middle(runs.map((r) => r.blockedMs)) };
+}
+report.typing = typing;
+
+// V158 (FR-158-01): the longest pause when moving between pages inside the app, processor slowed, median of 3 runs.
+const moves = {};
+for (const [device, viewport] of [['phone', { width: 390, height: 844 }], ['computer', { width: 1440, height: 900 }]]) {
+  const runs = {};
+  for (let run = 0; run < 3; run++) {
+    const { context, page } = await signedIn(browser, origin, account, viewport);
+    const session = await context.newCDPSession(page);
+    await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await page.goto(`${origin}/today`, { timeout: 90_000 });
+    await page.waitForLoadState('networkidle', { timeout: 90_000 });
+    await pause(1500);
+    for (const path of ['/vision-map', '/tasks', '/obstacles']) {
+      (runs[path] ??= []).push(await page.evaluate(async (to) => {
+        let longest = 0;
+        const tasks = new PerformanceObserver((list) => list.getEntries().forEach((e) => { longest = Math.max(longest, e.duration); }));
+        tasks.observe({ type: 'longtask' });
+        const from = performance.now();
+        let last = from;
+        const changes = new MutationObserver(() => { last = performance.now(); });
+        changes.observe(document.body, { subtree: true, childList: true });
+        history.pushState({}, '', to);
+        dispatchEvent(new PopStateEvent('popstate'));
+        await new Promise((done) => {
+          const timer = setInterval(() => { if (performance.now() - last > 800) { clearInterval(timer); done(); } }, 100);
+        });
+        tasks.disconnect();
+        changes.disconnect();
+        return { settledMs: Math.round(last - from), longestMs: Math.round(longest) };
+      }, path));
+    }
+    await context.close();
+  }
+  for (const [path, list] of Object.entries(runs)) {
+    moves[`${device} ${path}`] = { settledMs: middle(list.map((r) => r.settledMs)), longestMs: middle(list.map((r) => r.longestMs)) };
+  }
+}
+report.moves = moves;
+
+// V158 (FR-158-01): the first visit of Today in Khmer beside English. Last, because the account keeps the language.
+const languages = {};
+for (const language of ['en', 'km']) {
+  const runs = [];
+  for (let run = 0; run < 3; run++) {
+    const { context, page } = await signedIn(browser, origin, account, { width: 390, height: 844 });
+    // The account's language wins over the browser's, so the choice is saved to the account before the timed visit.
+    await page.evaluate((chosen) => {
+      localStorage.setItem('vms.language', chosen);
+      localStorage.setItem('vms.languagePending', '1');
+    }, language);
+    await page.goto(`${origin}/today`, { timeout: 90_000 });
+    await page.waitForLoadState('networkidle', { timeout: 90_000 });
+    const device = await context.newCDPSession(page);
+    await device.send('Network.enable');
+    await device.send('Network.clearBrowserCache');
+    await device.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 800_000, uploadThroughput: 375_000 });
+    await device.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await page.addInitScript(() => {
+      new PerformanceObserver((list) => list.getEntries().forEach((e) => { window.__content = e.startTime; })).observe({ type: 'largest-contentful-paint', buffered: true });
+    });
+    await page.goto(`${origin}/today`, { timeout: 90_000 });
+    await page.waitForLoadState('networkidle', { timeout: 90_000 });
+    await pause(3500);
+    runs.push(await page.evaluate(() => ({
+      contentMs: Math.round(window.__content),
+      appKB: Math.round(performance.getEntriesByType('resource').reduce((sum, e) => sum + e.encodedBodySize, 0) / 1024),
+      // The Khmer texts and font: what the language itself costs (BO-158-3).
+      khmerKB: Math.round(performance.getEntriesByType('resource').filter((e) => /km-|khmer/.test(e.name)).reduce((sum, e) => sum + e.encodedBodySize, 0) / 1024),
+    })));
+    await context.close();
+  }
+  languages[language] = { contentMs: middle(runs.map((r) => r.contentMs)), appKB: middle(runs.map((r) => r.appKB)), khmerKB: middle(runs.map((r) => r.khmerKB)) };
+}
+report.languages = languages;
+
 await browser.close();
 served?.server.close();
 
@@ -164,6 +265,12 @@ const markdown = [
   '## Data a page asks for',
   table(['Page', 'Requests', 'Data KB', 'Queries', 'Largest'],
     Object.entries(report.pages).map(([path, p]) => [path, p.requests, p.dataKB, p.queries ?? '–', p.largest.join('; ')])),
+  '## Typing in the search box (processor slowed)',
+  table(['Page', 'Slowest response ms', 'Blocked ms'], Object.entries(typing).map(([path, p]) => [path, p.slowestMs, p.blockedMs])),
+  '## Moving between pages (processor slowed)',
+  table(['Move', 'Settled ms', 'Longest pause ms'], Object.entries(moves).map(([move, p]) => [move, p.settledMs, p.longestMs])),
+  '## Today, first visit by language',
+  table(['Language', 'Largest content ms', 'App files KB', 'Khmer text and font KB'], Object.entries(languages).map(([name, p]) => [name, p.contentMs, p.appKB, p.khmerKB])),
 ].join('\n\n');
 writeFileSync('speed-report.json', JSON.stringify(report, null, 2));
 writeFileSync('speed-report.md', `${markdown}\n`);

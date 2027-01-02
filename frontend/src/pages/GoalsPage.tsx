@@ -60,6 +60,7 @@ import { ViewToggle, type ViewMode } from '../components/common/ViewToggle';
 import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useKeptList } from '../hooks/useKeptList';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useParentFirst, type ParentsState } from '../hooks/useParentFirst';
 import { ParentFirstDialog, parentFirstLabel } from '../components/common/ParentFirstDialog';
@@ -101,6 +102,7 @@ export function GoalsPage() {
   const crud = useCrudEntity<Goal, GoalRequest>({
     token,
     entityLabel: 'goals',
+    large: true,
     list: listGoals,
     create: createGoal,
     update: updateGoal,
@@ -111,9 +113,9 @@ export function GoalsPage() {
   // BRD 41 §5.1: the record detail opens as a drawer over this list (?open=<id>).
   const recordDrawer = useRecordDrawer('goal', () => void crud.reload());
   const statusSheet = usePhoneStatusSheet();
-  const [dreams, setDreams] = useState<Dream[]>([]);
+  const [dreams, setDreams] = useKeptList<Dream>(token, 'Goals:dreams');
   const [parents, setParents] = useState<ParentsState>('loading');
-  const [visionAreas, setVisionAreas] = useState<VisionArea[]>([]);
+  const [visionAreas, setVisionAreas] = useKeptList<VisionArea>(token, 'Goals:visionAreas');
   // Count of live steps per goal, for the Steps column.
   const [goalBlockers, setGoalBlockers] = useState<Map<number, BlockerCount>>(new Map());
   const [stepCounts, setStepCounts] = useState<Map<number, number>>(new Map());

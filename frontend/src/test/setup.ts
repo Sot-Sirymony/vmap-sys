@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach } from 'vitest';
 import { resetReach } from '../api/reach';
+import { forgetKeptLists } from '../hooks/useKeptList';
 import { loadKhmerTexts } from '../i18n/khmerTexts';
 
 /** The real one, also when a test left fake timers on. */
@@ -20,6 +21,8 @@ afterEach(() => {
   cleanup();
   // Otherwise the question "is VMS back?" goes on after the page is gone.
   resetReach();
+  // V158: a list kept by one test is not the next one's.
+  forgetKeptLists();
 });
 
 // What the last test started and nobody waits for ends here, while there still is a page.
