@@ -6,14 +6,17 @@ import { essentialKhmer } from './essentialKhmer';
  * that must work when those files, or everything else, cannot be loaded.
  *
  * The build cuts them in parts (khmerParts.ts), so that the app starts with
- * the texts of its first page and fetches the others meanwhile.
+ * the texts of its first page. V158 (FR-158-07): the others are fetched when a
+ * page needs them.
  */
 const PARTS = {
   /** The sign-in page. */
   start: () => import('virtual:km-start'),
-  /** The sign-in page, the menu and the pages most often opened first. */
+  /** The sign-in page, the menu and Today. */
   pages: () => import('virtual:km-pages'),
-  /** Everything that is not in `pages`. */
+  /** The other pages most often opened. */
+  often: () => import('virtual:km-often'),
+  /** Everything else. */
   rest: () => import('virtual:km-rest'),
 };
 
@@ -28,10 +31,25 @@ export function khmerTexts() {
   return texts;
 }
 
+const KHMER_LETTERS = /[\u1780-\u17FF]/;
+let fetching = false;
+/** A text no part in hand has: the others are needed after all. Outside a screen's drawing, once at a time. */
+function fetchMissed() {
+  if (fetching || asked.size === 0) return;
+  fetching = true;
+  setTimeout(() => {
+    loadKhmerTexts().catch(() => undefined).finally(() => { fetching = false; });
+  }, 0);
+}
+
 /** The Khmer of one English text. What is not there yet is remembered, to be drawn again once it is. */
 export function khmerFor(text: string): string | undefined {
   const khmer = texts[text];
-  if (khmer === undefined && !complete) missed.add(text);
+  // A label built in Khmer is sometimes looked up again: nothing is missing then.
+  if (khmer === undefined && !complete && !KHMER_LETTERS.test(text)) {
+    missed.add(text);
+    fetchMissed();
+  }
   return khmer;
 }
 
@@ -61,9 +79,14 @@ export function loadFirstKhmer(signedIn: boolean): Promise<void> {
   return load(signedIn ? 'pages' : 'start');
 }
 
+/** What the pages most often opened need (`early` in lazyPart.tsx). */
+export async function loadOftenKhmer(): Promise<void> {
+  await Promise.all([load('pages'), load('often')]);
+}
+
 /** Every text. */
 export async function loadKhmerTexts(): Promise<void> {
-  await Promise.all([load('pages'), load('rest')]);
+  await Promise.all([load('pages'), load('often'), load('rest')]);
   complete = true;
   missed.clear();
 }

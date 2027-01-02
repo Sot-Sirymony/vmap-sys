@@ -59,6 +59,7 @@ import { ActionDialog, HelperActionSummary, actionIsOpen } from '../components/o
 import { useConvertToNextAction } from '../hooks/useConvertToNextAction';
 import { useStoredState } from '../hooks/useStoredState';
 import { suggestForObstacle } from '../utils/nextActionSuggestion';
+import { useKeptList } from '../hooks/useKeptList';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useListAddress } from '../hooks/useListAddress';
 import { useNavigate, } from 'react-router';
@@ -92,6 +93,7 @@ export function ObstaclesPage() {
   const crud = useCrudEntity<Obstacle, ObstacleRequest>({
     token,
     entityLabel: 'obstacles',
+    large: true,
     list: listObstacles,
     // FR-70-04: keep the new obstacle, so the page can offer help with it.
     create: async (token: string, request: ObstacleRequest, saveNumber?: string) => {
@@ -108,9 +110,9 @@ export function ObstaclesPage() {
   });
   const form = useObstacleForm();
   const answering = useAnswerDialog(token, () => void crud.reload());
-  const [dreams, setDreams] = useState<Dream[]>([]);
-  const [goals, setGoals] = useState<Goal[]>([]);
-  const [steps, setSteps] = useState<VisionStep[]>([]);
+  const [dreams, setDreams] = useKeptList<Dream>(token, 'Obstacles:dreams');
+  const [goals, setGoals] = useKeptList<Goal>(token, 'Obstacles:goals');
+  const [steps, setSteps] = useKeptList<VisionStep>(token, 'Obstacles:steps');
   // V17 BL-FR-20: the obstacle being turned into a "find help" step.
   const [convertObstacle, setConvertObstacle] = useState<Obstacle | null>(null);
   const [tasks, setTasks] = useState<TaskLink[]>([]);

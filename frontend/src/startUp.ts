@@ -1,9 +1,7 @@
-import { loadFirstKhmer, loadKhmerTexts } from './i18n/khmerTexts';
+import { loadFirstKhmer } from './i18n/khmerTexts';
 import { currentLanguage, openInEnglish } from './i18n/translate';
 import { showStartProblem } from './startProblem';
 import { wasSignedIn } from './utils/sessionKey';
-
-const OTHER_TEXTS_AFTER = 3000;
 
 /**
  * V100 (FR-100-12 to FR-100-14): what the first file does. Column names,
@@ -23,9 +21,6 @@ export async function startUp(root: HTMLElement) {
     if (wasSignedIn()) import('./components/layout/AppFrame').catch(() => undefined);
     const { startApp } = await app;
     startApp(root);
-    // The other Khmer texts, once the files of the first page had the connection to themselves. A page that needs
-    // them asks at once (afterTexts.ts), and asks again when this fails.
-    if (currentLanguage() === 'km') setTimeout(() => { loadKhmerTexts().catch(() => undefined); }, OTHER_TEXTS_AFTER);
   } catch {
     showStartProblem(root);
   }

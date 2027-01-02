@@ -23,15 +23,28 @@ export function formatDate(date: Date, { weekday = false, year = date.getFullYea
     }
     return (weekday ? `ថ្ងៃ${KM_WEEKDAYS[date.getDay()]} ` : '') + parts.join(' ');
   }
-  if (weekday === 'short') {
-    return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', ...(year ? { year: 'numeric' } : {}) });
+  // A date that is none reads "Invalid Date", as toLocaleDateString did; a formatter would throw.
+  return Number.isNaN(date.getTime()) ? String(date) : englishFormat(weekday, year).format(date);
+}
+
+// V158 (FR-158-03): toLocaleDateString builds a new formatter on every call, which a list of dates pays for each time
+// it is drawn. One formatter of each form is made and kept.
+const formats = new Map<string, Intl.DateTimeFormat>();
+
+function englishFormat(weekday: DateParts['weekday'], year: boolean) {
+  const form = `${weekday}|${year}`;
+  let format = formats.get(form);
+  if (!format) {
+    const long = weekday === 'short' ? 'short' : 'long';
+    format = new Intl.DateTimeFormat('en-US', {
+      month: weekday === true ? 'long' : 'short',
+      day: 'numeric',
+      ...(weekday ? { weekday: long } : {}),
+      ...(year ? { year: 'numeric' } : {}),
+    });
+    formats.set(form, format);
   }
-  return date.toLocaleDateString('en-US', {
-    month: weekday ? 'long' : 'short',
-    day: 'numeric',
-    ...(weekday ? { weekday: 'long' } : {}),
-    ...(year ? { year: 'numeric' } : {}),
-  });
+  return format;
 }
 
 /** V102 (FR-102-25): the short form from an ISO date or time, "2026-12-20" or "2026-12-20T08:00:00Z". */

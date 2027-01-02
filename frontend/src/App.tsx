@@ -13,6 +13,7 @@ import { useFailureCare } from './hooks/useFailureCare';
 import { useKhmerMissing } from './hooks/useKhmerMissing';
 import { useI18n } from './i18n/I18nContext';
 import { useLoadAhead } from './hooks/useLoadAhead';
+import { currentLanguage } from './i18n/translate';
 import { AuthLayout } from './layouts/AuthLayout';
 import { LoginPage } from './pages/LoginPage';
 
@@ -27,10 +28,10 @@ import { LoginPage } from './pages/LoginPage';
 // V100 (NFR-100-01): most visits to the sign-in page never create an account.
 const RegisterPage = lazyPart(() => import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })));
 const StartOnToday = lazyPart(() => import('./components/today/StartOnToday').then((m) => ({ default: m.StartOnToday })));
-const AppFrame = lazyPart(() => import('./components/layout/AppFrame').then((m) => ({ default: m.AppFrame })), { early: true });
+const AppFrame = lazyPart(() => import('./components/layout/AppFrame').then((m) => ({ default: m.AppFrame })), { early: 'first' });
 const DashboardPage = lazyPart(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })), { early: true });
 const RecordDetailPage = lazyPart(() => import('./pages/RecordDetailPage').then((m) => ({ default: m.RecordDetailPage })), { early: true });
-const TodayPage = lazyPart(() => import('./pages/TodayPage').then((m) => ({ default: m.TodayPage })), { early: true });
+const TodayPage = lazyPart(() => import('./pages/TodayPage').then((m) => ({ default: m.TodayPage })), { early: 'first' });
 const JournalPage = lazyPart(() => import('./pages/JournalPage').then((m) => ({ default: m.JournalPage })));
 const MySituationPage = lazyPart(() => import('./pages/MySituationPage').then((m) => ({ default: m.MySituationPage })));
 const StrengthsPage = lazyPart(() => import('./pages/StrengthsPage').then((m) => ({ default: m.StrengthsPage })));
@@ -139,7 +140,8 @@ export function App() {
   const { pathname } = useLocation();
   // V130 (FR-130-04): the speed of the first page of a visit.
   usePageTiming(token, isAuthenticated || restoring, pathname);
-  useLoadAhead(isAuthenticated, LOAD_AHEAD);
+  // V158 (FR-158-07): in Khmer a page brings its texts, which are fetched only when it is opened.
+  useLoadAhead(isAuthenticated && currentLanguage() !== 'km', LOAD_AHEAD);
   useEffect(() => {
     if (restoring) void OPENED_BY_ADDRESS.find(([path]) => matchPath(path, pathname))?.[1].preload();
     // Only for the address the app was opened with.

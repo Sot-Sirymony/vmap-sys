@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { forgetKeptLists } from '../hooks/useKeptList';
 import { ApiError, clearApiCache, onSessionEnded, setTokenRefresher, setTokenResolver } from '../api/apiClient';
 import { forgetSaveNumbers } from '../api/saveNumber';
 import { logoutSession, refreshSession } from '../api/authApi';
@@ -198,6 +199,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const clearSession = useCallback((expired: boolean) => {
     clearApiCache();
+    forgetKeptLists();
     forgetSaveNumbers();
     clearStored();
     // V71 (FR-71-19): unsaved form text goes with the session.

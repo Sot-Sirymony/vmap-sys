@@ -56,6 +56,7 @@ import { ShowArchivedToggle } from '../components/common/ShowArchivedToggle';
 import { useAuth } from '../context/AuthContext';
 import { TopThreeScores } from '../components/growth/TopThreeScores';
 import { useToast } from '../context/ToastContext';
+import { useKeptList } from '../hooks/useKeptList';
 import { useCrudEntity } from '../hooks/useCrudEntity';
 import { useParentFirst, type ParentsState } from '../hooks/useParentFirst';
 import { ParentFirstDialog, parentFirstLabel } from '../components/common/ParentFirstDialog';
@@ -80,6 +81,7 @@ import { isOverdue } from '../utils/overdue';
 import { priorityLabels, workStatusLabels } from '../utils/enumLabels';
 import { idOf, isDate, isFlag, isLetter, isText, oneOf } from '../utils/listFilters';
 import { matchesSearch } from '../utils/search';
+import { useLatestCallbacks } from '../hooks/useLatestCallbacks';
 import { priorityRank, workStatusRank, letterRankFilterOptions } from '../utils/sortRank';
 import { canBreakDown, isRepeatedlyBlocked, leavesBlocked } from '../utils/taskBreakdown';
 import { BreakDownDialog } from '../components/coaching/BreakDownDialog';
@@ -126,6 +128,7 @@ export function TasksBoardPage() {
   const crud = useCrudEntity<TaskItem, TaskItemRequest>({
     token,
     entityLabel: 'tasks',
+    large: true,
     list: listTasks,
     create: createTask,
     update: updateTask,
@@ -136,11 +139,13 @@ export function TasksBoardPage() {
   // BRD 41 §5.1: the record detail opens as a drawer over this list (?open=<id>).
   const recordDrawer = useRecordDrawer('task', () => void crud.reload());
   const statusSheet = usePhoneStatusSheet();
+  // V158 (FR-158-04): a row that is kept keeps its handlers, and opening a record reads the page address.
+  const record = useLatestCallbacks({ open: (id: number) => recordDrawer.open(id) });
   const isPhone = useMediaQuery('(max-width:599.95px)');
-  const [steps, setSteps] = useState<VisionStep[]>([]);
-  const [goals, setGoals] = useState<Goal[]>([]);
-  const [dreams, setDreams] = useState<Dream[]>([]);
-  const [visionAreas, setVisionAreas] = useState<VisionArea[]>([]);
+  const [steps, setSteps] = useKeptList<VisionStep>(token, 'TasksBoard:steps');
+  const [goals, setGoals] = useKeptList<Goal>(token, 'TasksBoard:goals');
+  const [dreams, setDreams] = useKeptList<Dream>(token, 'TasksBoard:dreams');
+  const [visionAreas, setVisionAreas] = useKeptList<VisionArea>(token, 'TasksBoard:visionAreas');
   // Ideal partner profiles by step (FR-15.5): a blocked task whose step has one
   // points at it, so the fix is one click away instead of a memory exercise.
   const [profiles, setProfiles] = useState<IdealPartnerProfile[]>([]);
@@ -649,7 +654,7 @@ export function TasksBoardPage() {
       sx: { fontWeight: 500, minWidth: 280 },
       render: (task, tools) => (
         <>
-          <button type="button" className="record-open" onClick={() => recordDrawer.open(task.id)}>{task.title}</button>
+          <button type="button" className="record-open" onClick={() => record.open(task.id)}>{task.title}</button>
           {followUps.byRecord.get(followUpKey('TASK', task.id)) && <> <FollowUpSourceIcon followUp={followUps.byRecord.get(followUpKey('TASK', task.id))!} /></>}
           {/* V144 (FR-144-22): with the path above the table, the row says its step only. */}
           <Breadcrumbs crumbs={tools.shared ? taskCrumbs(task).slice(-1) : taskCrumbs(task)} />
@@ -702,7 +707,7 @@ export function TasksBoardPage() {
       className: 'row-actions',
       render: (task, tools) => (
         <span className="planning-row-tools">
-          <ViewButton label={tr('View task')} onClick={() => recordDrawer.open(task.id)} />
+          <ViewButton label={tr('View task')} onClick={() => record.open(task.id)} />
           <RowActionsMenu
             visibility={{ kind: 'TASK', record: task, onChanged: () => crud.reload() }}
             onEdit={() => startEdit(task)}
@@ -721,6 +726,17 @@ export function TasksBoardPage() {
   ];
   const hiddenColumns = useHiddenColumns('tasks', taskColumns, densityChoice);
 
+  /** V158 (FR-158-04): what a task's row or card shows or reads, besides the task. A search changes none of it. */
+  function taskStamp(task: TaskItem) {
+    return [
+      crud.items, crud.showArchived, steps, goals, dreams, visionAreas, followUps.byRecord, filterStepId, user, statusShape,
+      orderNumber.get(task.id), inRow.note(task.id), inRow.undoOf(task.id),
+      ...(['STATUS', 'PRIORITY', 'DATE'] as const).flatMap((field) => [
+        inRow.phase(task.id, field), inRow.shown<string | null | undefined>(task.id, field, undefined),
+      ]),
+    ];
+  }
+
   // The list view's card on a phone: just what you act on. Title and menu,
   // where it sits (goal › step, one line), who and when, badges, progress,
   // and a status dropdown so a task can be moved or ticked off in one tap
@@ -735,7 +751,7 @@ export function TasksBoardPage() {
       <PhoneCard
         title={task.title}
         done={done}
-        onOpen={() => recordDrawer.open(task.id)}
+        onOpen={() => record.open(task.id)}
         path={`${orderNumber.has(task.id) ? `#${orderNumber.get(task.id)} · ` : ''}${place}`}
         menu={(
           <RowActionsMenu
@@ -979,6 +995,7 @@ export function TasksBoardPage() {
               rowNote={(task) => noteLine(task.id)}
               rowClassName={(task) => (task.archived ? 'row-archived' : isOverdue(task.dueDate, task.status) ? 'row-overdue' : task.status === 'COMPLETED' ? 'row-done' : '')}
               mobileCard={taskMobileCard}
+              rowStamp={taskStamp}
               selection={{
                 selectedIds,
                 phone: phoneSelect.on,

@@ -15,6 +15,7 @@ import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import type { SxProps, Theme } from '@mui/material/styles';
 import { Button } from './Button';
+import { KeptRow } from '../vision-map/tree/KeptRow';
 import { EmptyState } from './EmptyState';
 import { TablePaginationActions } from './TablePaginationActions';
 import { tr } from '../../i18n/translate';
@@ -149,6 +150,12 @@ type DataTableProps<T> = {
    * told so (`tools.shared`). Not on a phone, where each card stands on its own.
    */
   shared?: { keyOf: (row: T) => string; render: (row: T) => ReactNode };
+  /**
+   * V158 (FR-158-04): everything a row shows and everything its handlers read, besides the row itself. With it, a row
+   * is drawn again only when one of these changed, so a search redraws no row that stays as it was. A handler that
+   * reads the page address must come from `useLatestCallbacks`, because a kept row keeps its handlers.
+   */
+  rowStamp?: (row: T) => readonly unknown[];
 };
 
 function compare(left: SortValue, right: SortValue, direction: 1 | -1) {
@@ -198,6 +205,7 @@ export function DataTable<T extends { id: number }>({
   reorder,
   hiddenColumns,
   shared,
+  rowStamp,
 }: DataTableProps<T>) {
   const [ownSort, setOwnSort] = useState({ key: defaultSortKey, direction: defaultSortDirection });
   const [ownPage, setOwnPage] = useState(0);
@@ -364,6 +372,24 @@ export function DataTable<T extends { id: number }>({
         ...(neighbourOf(rowId, 1) === undefined ? [] : [{ label: tr('Move down'), onClick: () => moveRow(rowId, 1) }]),
       ],
     };
+  }
+
+  /** Draws a row's content, or keeps the one already drawn when nothing it shows has changed. */
+  function kept(row: T, tools: RowTools, draw: () => ReactNode): ReactNode {
+    if (!rowStamp) return draw();
+    // Move up and Move down act on the row's neighbours, which a search or a filter changes.
+    const movable = tools.moveActions.length > 0;
+    return (
+      <KeptRow shown={[
+        row, tools.shared, reorderActive,
+        tools.moveActions.map((action) => action.label).join('|'),
+        movable ? neighbourOf(row.id, -1) : undefined, movable ? neighbourOf(row.id, 1) : undefined,
+        shownColumns.map((column) => column.key).join('|'),
+        ...rowStamp(row),
+      ]}>
+        {draw}
+      </KeptRow>
+    );
   }
 
   /** FR-116-17. */
@@ -536,7 +562,7 @@ export function DataTable<T extends { id: number }>({
             const handle = pointerReorder.handle(row.id);
             const style = pointerReorder.cardStyle(row.id);
             const tools = toolsFor(row.id);
-            const body = mobileCard ? mobileCard(row, tools) : (
+            const body = kept(row, tools, () => (mobileCard ? mobileCard(row, tools) : (
               <>
                 <div className="table-card-header">
                   <div className="table-card-title">{cell(headerColumn, row, tools)}</div>
@@ -551,7 +577,7 @@ export function DataTable<T extends { id: number }>({
                   ))}
                 </div>
               </>
-            );
+            )));
             return (
               <article
                 className={`table-card${mobileCard ? ' table-card--custom' : ''}${handle ? ' table-card--reorderable' : ''}${selecting ? ' table-card--selecting' : ''}${pointerReorder.cardClassName(row.id, 'table-card')} ${rowClassName?.(row) ?? ''}`}
@@ -683,11 +709,11 @@ export function DataTable<T extends { id: number }>({
                     />
                   </TableCell>
                 )}
-                {shownColumns.map((column) => (
+                {kept(row, tools, () => shownColumns.map((column) => (
                   <TableCell key={column.key} align={column.align} className={column.className} sx={column.sx}>
                     {cell(column, row, tools)}
                   </TableCell>
-                ))}
+                )))}
               </TableRow>
               {note && (
                 <TableRow className="row-note-row">

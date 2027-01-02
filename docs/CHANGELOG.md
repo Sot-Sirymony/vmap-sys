@@ -17,6 +17,16 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## Unreleased — A faster front end, part 1 (BRD V158)
+
+- A typed letter shows at once; the list follows. Only the rows that change are drawn again.
+- Going back to Tasks, Steps, Goals or Obstacles shows what was there while it is read again.
+- In Khmer, texts are fetched when a page needs them. Pages are no longer fetched ahead in Khmer.
+- `npm run measure:speed` also records typing, page changes and a Khmer first visit.
+
+Still to come: reading Tasks in pages from the server, reading a step's tasks when it is opened on the Vision Map,
+a smaller Today answer, and the limits in CI.
+
 ## Unreleased — Every box can be ticked when Claude connects
 
 - **Allow works with every box ticked:** with four or more boxes ticked, the consent page answered "scopes: size must be
