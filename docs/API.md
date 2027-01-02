@@ -2856,3 +2856,16 @@ New OAuth scope `situation` (not ticked by default; changing also needs `plan.wr
 
 These actions are not undone by `undo_change`; those on `my_situation`, `step_cost` and `dream_money` answer the value
 before. No situation text or amount is kept in the change history.
+
+## Claude connector: journal entry to task
+
+No new path, tool or permission. Changes inside the tools of `/mcp`:
+
+| Kind | `run_action` `link_task` | `get_record` view | Permission |
+|---|---|---|---|
+| `setback`, `fear` | `id` = entry, `inputs: { task }` | `task` | `reflections` and AI consent |
+| `criticism_entry` | `id` = entry, `inputs: { task }` | `task` | `criticism` too |
+| `chain_plan` | `inputs: { week_action_id, task }` | `linked_tasks` | `plan.write` to link, `plan.read` to read |
+
+`task` is a code such as `T-004` or an id; `""` removes the link. The answer holds `task` and `previous_task`, so the
+change can be put back (`undo_change` does not undo it). The rules are those of `PUT /api/growth/entry-tasks/{kind}/{id}`.

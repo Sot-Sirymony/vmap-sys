@@ -8,6 +8,7 @@ import com.visionmapping.dto.request.GratitudeEntryRequest;
 import com.visionmapping.dto.request.GrowthRequests;
 import com.visionmapping.dto.response.AttitudeCheckInResponse;
 import com.visionmapping.dto.response.GrowthResponses;
+import com.visionmapping.entity.enums.EntryTaskKind;
 import com.visionmapping.service.AttitudeCheckInService;
 import com.visionmapping.service.DailyLogService;
 import com.visionmapping.service.FearEntryService;
@@ -41,6 +42,7 @@ public class McpCatalogReflectionKinds implements McpCatalogContributor {
     private final AttitudeCheckInService attitude;
     private final DailyLogService dailyLog;
     private final GrowthLogService growthLog;
+    private final McpEntryTasks entryTasks;
 
     @Override
     public int order() {
@@ -65,6 +67,8 @@ public class McpCatalogReflectionKinds implements McpCatalogContributor {
                 .add((parent, request) -> fears.createFearEntry((FearEntryRequest) request))
                 .update((id, request) -> fears.updateFearEntry(id, (FearEntryRequest) request))
                 .archive(fears::archiveFearEntry).restore(fears::restoreFearEntry)
+                .actions(McpCatalogHelp.actions(entryTasks.linkAction(EntryTaskKind.FEAR)))
+                .views(Map.of("task", id -> entryTasks.linked(EntryTaskKind.FEAR, id)))
                 .build();
     }
 
@@ -132,6 +136,8 @@ public class McpCatalogReflectionKinds implements McpCatalogContributor {
                 .add((parent, request) -> growthLog.createSetback((GrowthRequests.SetbackRequest) request))
                 .update((id, request) -> growthLog.updateSetback(id, (GrowthRequests.SetbackRequest) request))
                 .archive(growthLog::archiveSetback).restore(growthLog::restoreSetback)
+                .actions(McpCatalogHelp.actions(entryTasks.linkAction(EntryTaskKind.SETBACK)))
+                .views(Map.of("task", id -> entryTasks.linked(EntryTaskKind.SETBACK, id)))
                 .build();
     }
 

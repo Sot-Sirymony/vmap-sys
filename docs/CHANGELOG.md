@@ -17,6 +17,16 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## Unreleased — Claude links journal entries to tasks
+
+- **Journal entry to task through the connector:** `run_action` `link_task` on `setback`, `fear`, `criticism_entry` and
+  `chain_plan` remembers the task an entry led to (`task: ""` forgets it). `get_record` view `task` (`linked_tasks` on
+  `chain_plan`) reads it. The app's own service does the work, so the rules are the same: your own entries and tasks
+  only, no archived task, and neither the entry's words nor the task change.
+- No new tool, path, permission or migration.
+
+---
+
 ## Unreleased — Every box can be ticked when Claude connects
 
 - **Allow works with every box ticked:** with four or more boxes ticked, the consent page answered "scopes: size must be
