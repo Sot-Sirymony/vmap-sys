@@ -94,9 +94,10 @@ public class PlanStatusService {
     /** V54 (FR-54-02, NFR-54-01): every active dream's core count, in one request, for the dream switcher. */
     public List<Summary> summaries() {
         Long userId = lookup.userId();
+        PlanRows rows = planRows(userId);
         return dreamRepository.findByUser_IdAndArchivedFalse(userId).stream()
                 .map(dream -> {
-                    Core core = core(dream, userId);
+                    Core core = core(dream, rows);
                     return new Summary(dream.getId(), dream.getTitle(), core.done(), CORE_TOTAL, core.ready(), dream.getUpdatedAt());
                 })
                 .toList();
@@ -110,9 +111,10 @@ public class PlanStatusService {
     /** V148 (FR-148-01): every active dream, those that still need work first and the one changed last on top (FR-54-02). */
     public List<Standing> standings() {
         Long userId = lookup.userId();
+        PlanRows rows = planRows(userId);
         return dreamRepository.findByUser_IdAndArchivedFalse(userId).stream()
                 .map(dream -> {
-                    Core core = core(dream, userId);
+                    Core core = core(dream, rows);
                     return new Standing(dream.getId(), dream.getCode(), dream.getTitle(), core.done(), CORE_TOTAL, core.ready(),
                             core.next(), dream.getUpdatedAt());
                 })
@@ -145,8 +147,9 @@ public class PlanStatusService {
 
     public boolean anyPlanReady() {
         Long userId = lookup.userId();
+        PlanRows rows = planRows(userId);
         return dreamRepository.findByUser_IdAndArchivedFalse(userId).stream()
-                .anyMatch(dream -> core(dream, userId).ready());
+                .anyMatch(dream -> core(dream, rows).ready());
     }
 
     /** FR-75: dreams with goals, steps, dates and resources all in place (V54 Q-54-3: or nothing needed). */
@@ -164,8 +167,8 @@ public class PlanStatusService {
     }
 
     /** The four core rows only: what the switcher and planReady need, without the extras' queries. */
-    private Core core(Dream dream, Long userId) {
-        Tree tree = tree(dream, userId);
+    private Core core(Dream dream, PlanRows planRows) {
+        Tree tree = tree(planRows.goalsByDream().getOrDefault(dream.getId(), List.of()), planRows.stepsByGoal());
         Map<String, Boolean> rows = new LinkedHashMap<>();
         rows.put("STATEMENT", statementDone(dream));
         rows.put("GOALS", tree.goalsDone());
@@ -175,13 +178,28 @@ public class PlanStatusService {
         return new Core(CORE_TOTAL - open.size(), open.isEmpty() ? null : open.get(0));
     }
 
+    /** V159 (FR-159-04): every dream's goals and steps, read once for a list of dreams. */
+    private PlanRows planRows(Long userId) {
+        return new PlanRows(
+                goalRepository.findByUser_IdAndArchivedFalse(userId).stream()
+                        .collect(Collectors.groupingBy(goal -> goal.getDream().getId())),
+                visionStepRepository.findByUser_IdAndArchivedFalse(userId).stream()
+                        .collect(Collectors.groupingBy(step -> step.getGoal().getId())));
+    }
+
     private Tree tree(Dream dream, Long userId) {
-        List<Goal> goals = goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), userId).stream()
-                .sorted(com.visionmapping.service.GoalService.BY_ORDER).toList();
+        List<Goal> goals = goalRepository.findByDream_IdAndUser_IdAndArchivedFalse(dream.getId(), userId);
+        Map<Long, List<VisionStep>> stepsByGoal = goals.stream().collect(Collectors.toMap(Goal::getId,
+                goal -> visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), userId)));
+        return tree(goals, stepsByGoal);
+    }
+
+    private static Tree tree(List<Goal> unordered, Map<Long, List<VisionStep>> stepsByGoal) {
+        List<Goal> goals = unordered.stream().sorted(com.visionmapping.service.GoalService.BY_ORDER).toList();
         List<VisionStep> steps = new ArrayList<>();
         List<Goal> goalsWithoutSteps = new ArrayList<>();
         for (Goal goal : goals) {
-            List<VisionStep> goalSteps = visionStepRepository.findByGoal_IdAndUser_IdAndArchivedFalse(goal.getId(), userId).stream()
+            List<VisionStep> goalSteps = stepsByGoal.getOrDefault(goal.getId(), List.of()).stream()
                     .sorted(Comparator.comparing((VisionStep step) -> step.getSequenceNumber() == null ? Integer.MAX_VALUE : step.getSequenceNumber())
                             .thenComparing(VisionStep::getId))
                     .toList();
@@ -287,6 +305,14 @@ public class PlanStatusService {
 
     private static boolean statementDone(Dream dream) {
         return hasText(dream.getWhyImportant()) && hasText(dream.getSuccessDefinition());
+    }
+
+    private record PlanRows(Map<Long, List<Goal>> goalsByDream, Map<Long, List<VisionStep>> stepsByGoal) {
+
+        PlanRows {
+            goalsByDream = Copies.map(goalsByDream);
+            stepsByGoal = Copies.map(stepsByGoal);
+        }
     }
 
     private record Core(int done, @Nullable String next) {

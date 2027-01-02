@@ -4,6 +4,7 @@ node_modules/
 # Build output
 frontend/dist/
 frontend/speed-report.*
+frontend/api-speed-report.md
 backend/target/
 
 # Frontend tooling caches

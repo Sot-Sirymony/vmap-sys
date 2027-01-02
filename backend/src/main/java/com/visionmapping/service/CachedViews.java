@@ -27,7 +27,7 @@ public class CachedViews {
     /** Without the day's mood note and the week's focus sentence: see {@link DailyPlanService#privatePartOf}. */
     @Cacheable(CacheConfig.DAILY_PLAN_CACHE)
     public DailyPlanResponse dailyPlan(LocalDate date, @Nullable String timeZone) {
-        return dailyPlanService.planFor(date, timeZone).withPrivate(null, null);
+        return dailyPlanService.sharedPlanFor(date, timeZone);
     }
 
     /** Without the verses and the named conflicts: see {@link GrowthSummaryService#privatePart}. */

@@ -15,6 +15,9 @@ public interface StreamlineReviewRepository extends JpaRepository<StreamlineRevi
 
     Optional<StreamlineReview> findByIdAndUser_Id(Long id, Long userId);
 
+    /** V159 (FR-159-04): all of them at once, for a look over every goal and step. */
+    List<StreamlineReview> findByUser_IdAndStatus(Long userId, StreamlineStatus status);
+
     boolean existsByGoal_IdAndUser_IdAndStatus(Long goalId, Long userId, StreamlineStatus status);
 
     boolean existsByStep_IdAndUser_IdAndStatus(Long stepId, Long userId, StreamlineStatus status);

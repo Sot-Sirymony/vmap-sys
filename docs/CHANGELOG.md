@@ -17,6 +17,16 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 159.0.0 — A leaner API (built in part; live measurement and UAT to do)
+
+- **Less database work, same answers:** plan status (47 statements to 9) and Streamline candidates (57 to 10) no longer
+  ask again for every goal; the growth month, "where I am" and Today ask for a little less. With the test plan and 25
+  users at once, the server answered about 490 calls a second instead of 310 (on a development machine).
+- **Measuring tools:** `npm run measure:api`, and `scripts/summarise-api-log.mjs` for the server log.
+- **Not met:** Today's statement and size targets, and the growth figures' (BRD V159 section 9.1). The live server was
+  not measured.
+- No API change, no migration, no new library. Server limits unchanged.
+
 ## Unreleased — Every box can be ticked when Claude connects
 
 - **Allow works with every box ticked:** with four or more boxes ticked, the consent page answered "scopes: size must be
