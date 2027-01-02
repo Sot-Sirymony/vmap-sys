@@ -318,8 +318,8 @@ public class GrowthSummaryService {
         }
         int rightThing = 0;
         int finished = 0;
-        for (LocalDate week = GrowthClock.weekStart(first); !week.isAfter(last); week = week.plusWeeks(1)) {
-            TopThreeService.Diligence diligence = topThreeService.diligence(userId, week);
+        for (TopThreeService.Diligence diligence : topThreeService
+                .diligenceByWeek(userId, GrowthClock.weekStart(first), GrowthClock.weekStart(last)).values()) {
             rightThing += diligence.rightThing();
             finished += diligence.finished();
         }

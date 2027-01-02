@@ -12,8 +12,13 @@
 > **Checked against** `main` at `833b889`, by running the backend and reading the code (section 2). The live site was
 > **not** measured, and no user was asked.
 >
-> **Document ID:** BRD_VMS_v159 · **Status:** Draft; **not approved, nothing built**; decisions D-159-1 to D-159-3 are
-> open · **Date:** 2 Jan 2027
+> **Document ID:** BRD_VMS_v159 · **Status:** On 2 Jan 2027 the product owner asked for all phases; **built in part**
+> (results and missed targets in section 9.1); the live server is **not** measured; UAT to do
+> ([UAT_V159.md](../UAT_V159.md)) · **Date:** 2 Jan 2027
+>
+> **Correction (2 Jan 2027, found while building):** the draft measured the full form of `/daily-plan` (251 KB). The web
+> app already asks for the compact form that V130 built (`compact=true`, 177 KB with the test plan), which sends each
+> item once. D-159-1 therefore asked for something that exists, and BO-159-3 was set against the wrong form.
 
 ---
 
@@ -136,6 +141,9 @@ export and report files.
 
 ### 5.3 Decisions for the product owner
 
+**Taken as recommended** when all phases were asked for: D-159-1 **A** (already exists, see the correction), D-159-2
+**A** (limits unchanged), D-159-3 **B** (all phases, as requested).
+
 | ID | Question | Choices | Recommended |
 |---|---|---|---|
 | D-159-1 | How to make `/daily-plan` smaller? | **A.** A new optional form that sends each item once and done items on request; the old form stays. **B.** Leave it | **A** |
@@ -212,6 +220,54 @@ No change to stored data. Indexes may be added by migration. API changes add opt
 | 4 Keep it fast | WP4 and UAT | Small |
 
 Each phase is one pull request with a before-and-after table, and ends with a stop for the product owner.
+
+### 9.1 Results (2 Jan 2027)
+
+Conditions of 2.1. Old and new build on the same data. The answers of plan status, Streamline candidates, the growth
+week, month, "where I am" and chain plans, and both forms of `/daily-plan` are **identical byte for byte**.
+
+| Statements, cache empty | Before | After |
+|---|---|---|
+| `/plan-status` | 47 | 9 |
+| `/streamline-reviews/candidates` | 57 | 10 |
+| `/growth/monthly` | 24 | 20 |
+| `/growth/where-i-am` | 26 | 21 |
+| `/growth/weekly` | 26 | 26 |
+| `/daily-plan?compact=true` | 41 | 37 |
+
+| Many users (two rounds each, as 2.4) | 1 | 5 | 10 | 25 | 50 |
+|---|---|---|---|---|---|
+| Answers per second, before | 108 to 113 | 273 to 297 | 300 to 308 | 306 to 321 | 309 to 328 |
+| Answers per second, after | 184 to 188 | 425 to 434 | 503 to 512 | 487 to 496 | 477 to 503 |
+| 95 of 100 within, before (ms) | 36 to 41 | 69 to 76 | 100 to 103 | 167 to 178 | 243 to 258 |
+| 95 of 100 within, after (ms) | 13 to 14 | 26 to 27 | 41 | 96 | 151 to 161 |
+
+The load mix includes `/plan-status`, which gained most; another mix would gain a different amount.
+
+| Objective | Target | Result |
+|---|---|---|
+| BO-159-1: plan status and candidates | at most 20, no growth | **Met**: 9 and 10 |
+| BO-159-2: `/daily-plan` statements | at most 20 | **Missed**: 37. Most are different things Today shows; reaching 20 means rebuilding how it is put together |
+| BO-159-3: `/daily-plan` size | at most 100 KB | **Missed, not changed**: 177 KB in the form the app uses (see the correction) |
+| BO-159-4: answers per second, 25 users | at least 400 | **Met**: 487 to 496 |
+| BO-159-5: production is known | recorded | **Not done**: needs the live server's log and figures |
+
+| Requirement | State |
+|---|---|
+| FR-159-01 | Built: `npm run measure:api` |
+| FR-159-02 | Tool built: `node scripts/summarise-api-log.mjs <log files>`. **No week of the live log was read** |
+| FR-159-03 | **Not done** |
+| FR-159-04 | Built |
+| FR-159-05 | **Missed**: week 26, month 20, "where I am" 21 (target 15) |
+| FR-159-06 | **Missed**: 37 (target 20) |
+| FR-159-07 | Already existed (V130) |
+| FR-159-08 | No new index was needed |
+| FR-159-09, 10 | No new cache: after WP2 these calls answer in about 10 to 30 ms here |
+| FR-159-11 | Comments corrected; no limit changed |
+| FR-159-12 | Built in `QueryCountFlowTests` |
+
+To finish phase 1: download a week of the `vision-mapping-backend-sg` log from Render, run the tool of FR-159-02 on it,
+and note processor, memory and database connections from Render's metrics.
 
 ## 10. Risks and Mitigation Strategies
 

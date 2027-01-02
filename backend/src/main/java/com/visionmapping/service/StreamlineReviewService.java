@@ -809,15 +809,16 @@ public class StreamlineReviewService {
     public List<StreamlineResponses.Candidate> candidatesFor(Long userId) {
         java.time.LocalDate today = java.time.LocalDate.now(personClock);
         List<VisionStep> steps = stepRepository.findByUser_IdAndArchivedFalse(userId);
-        List<TaskItem> tasks = taskRepository.findByUser_IdAndArchivedFalse(userId);
+        List<TaskItem> allTasks = taskRepository.findByUser_Id(userId);
         Map<Long, List<VisionStep>> stepsByGoal = steps.stream().collect(Collectors.groupingBy(step -> step.getGoal().getId()));
-        Map<Long, List<TaskItem>> tasksByStep = tasks.stream().collect(Collectors.groupingBy(task -> task.getStep().getId()));
+        Map<Long, List<TaskItem>> tasksByStep = allTasks.stream().filter(task -> !task.isArchived())
+                .collect(Collectors.groupingBy(task -> task.getStep().getId()));
+        OpenReviews open = openReviews(userId);
         Set<String> seen = new HashSet<>();
         List<Ranked> out = new ArrayList<>();
         for (Map.Entry<Long, List<VisionStep>> entry : stepsByGoal.entrySet()) {
             Goal goal = entry.getValue().get(0).getGoal();
-            if (goal.isArchived() || goal.getStatus() == WorkStatus.COMPLETED
-                    || reviews.existsByGoal_IdAndUser_IdAndStatus(goal.getId(), userId, StreamlineStatus.OPEN)) {
+            if (goal.isArchived() || goal.getStatus() == WorkStatus.COMPLETED || open.goals().contains(goal.getId())) {
                 continue;
             }
             long openSteps = entry.getValue().stream().filter(step -> step.getStatus() != WorkStatus.COMPLETED).count();
@@ -833,14 +834,13 @@ public class StreamlineReviewService {
             }
         }
         for (VisionStep step : steps) {
-            long open = tasksByStep.getOrDefault(step.getId(), List.of()).stream().filter(task -> task.getStatus() != WorkStatus.COMPLETED).count();
-            if (open > 10 && !reviews.existsByStep_IdAndUser_IdAndStatus(step.getId(), userId, StreamlineStatus.OPEN)) {
-                add(out, seen, open * 10, "STEP", step.getId(), step.getCode(), step.getTitle(), "MANY_TASKS", open + " open tasks");
+            long openTasks = tasksByStep.getOrDefault(step.getId(), List.of()).stream().filter(task -> task.getStatus() != WorkStatus.COMPLETED).count();
+            if (openTasks > 10 && !open.steps().contains(step.getId())) {
+                add(out, seen, openTasks * 10, "STEP", step.getId(), step.getCode(), step.getTitle(), "MANY_TASKS", openTasks + " open tasks");
             }
         }
-        List<TaskItem> allTasks = taskRepository.findByUser_Id(userId);
         // V32 D-32-10: a step whose median cycle time doubled: the last 90 days against the 90 before.
-        addCycleTimeDoubled(out, seen, steps, allTasks, userId);
+        addCycleTimeDoubled(out, seen, steps, allTasks, open.steps());
         // A task done by hand with the same title at least 4 times in 60 days: an automation candidate.
         Instant since = Instant.now(personClock).minus(Duration.ofDays(60));
         Map<String, List<TaskItem>> done = allTasks.stream()
@@ -849,7 +849,7 @@ public class StreamlineReviewService {
         for (List<TaskItem> group : done.values()) {
             if (group.size() >= 4) {
                 VisionStep step = group.get(group.size() - 1).getStep();
-                if (!step.isArchived() && !reviews.existsByStep_IdAndUser_IdAndStatus(step.getId(), userId, StreamlineStatus.OPEN)) {
+                if (!step.isArchived() && !open.steps().contains(step.getId())) {
                     add(out, seen, group.size() * 5L, "STEP", step.getId(), step.getCode(), step.getTitle(), "REPEATED_WORK",
                             "\"" + group.get(0).getTitle() + "\" done " + group.size() + " times in 60 days");
                 }
@@ -861,11 +861,39 @@ public class StreamlineReviewService {
                         ranked.candidate().reason())))
                 .sorted(Comparator.comparingLong(Ranked::weight).reversed().thenComparing(ranked -> ranked.candidate().code()))
                 .limit(5).map(Ranked::candidate)
-                .map(candidate -> candidate.withSize(sizeCheck.sizesOf(candidate.anchorType(), candidate.anchorId(), userId))).toList();
+                .map(candidate -> candidate.withSize(sizesOf(candidate, steps, stepsByGoal, tasksByStep))).toList();
+    }
+
+    /** V159 (FR-159-04): the size words of a card, from the rows already read. */
+    private List<String> sizesOf(StreamlineResponses.Candidate candidate, List<VisionStep> steps,
+                                 Map<Long, List<VisionStep>> stepsByGoal, Map<Long, List<TaskItem>> tasksByStep) {
+        if ("GOAL".equals(candidate.anchorType())) {
+            List<VisionStep> goalSteps = stepsByGoal.getOrDefault(candidate.anchorId(), List.of());
+            List<TaskItem> goalTasks = goalSteps.stream().flatMap(step -> tasksByStep.getOrDefault(step.getId(), List.of()).stream()).toList();
+            return sizeCheck.size(goalSteps.get(0).getGoal(), null, goalSteps, goalTasks).sizes();
+        }
+        VisionStep anchor = steps.stream().filter(step -> step.getId().equals(candidate.anchorId())).findFirst().orElseThrow();
+        return sizeCheck.size(null, anchor, List.of(), tasksByStep.getOrDefault(candidate.anchorId(), List.of())).sizes();
+    }
+
+    private OpenReviews openReviews(Long userId) {
+        List<StreamlineReview> open = reviews.findByUser_IdAndStatus(userId, StreamlineStatus.OPEN);
+        return new OpenReviews(
+                open.stream().filter(review -> review.getGoal() != null).map(review -> review.getGoal().getId()).collect(Collectors.toSet()),
+                open.stream().filter(review -> review.getStep() != null).map(review -> review.getStep().getId()).collect(Collectors.toSet()));
+    }
+
+    private record OpenReviews(Set<Long> goals, Set<Long> steps) {
+
+        private OpenReviews {
+            goals = com.visionmapping.util.Copies.set(goals);
+            steps = com.visionmapping.util.Copies.set(steps);
+        }
     }
 
     /** V32 D-32-10, BR-32-9: only tasks with a start and a completed time count; at least 3 in each window. */
-    private void addCycleTimeDoubled(List<Ranked> out, Set<String> seen, List<VisionStep> steps, List<TaskItem> tasks, Long userId) {
+    private void addCycleTimeDoubled(List<Ranked> out, Set<String> seen, List<VisionStep> steps, List<TaskItem> tasks,
+                                     Set<Long> stepsInReview) {
         Instant now = Instant.now(personClock);
         Instant recentFrom = now.minus(Duration.ofDays(CycleTimeCalculator.WINDOW_DAYS));
         Instant earlierFrom = recentFrom.minus(Duration.ofDays(CycleTimeCalculator.WINDOW_DAYS));
@@ -879,7 +907,7 @@ public class StreamlineReviewService {
             BigDecimal earlier = CycleTimeCalculator.median(done.stream().filter(task -> task.getCompletedAt().isBefore(recentFrom))
                     .map(TaskItem::cycleTimeDays).toList());
             if (recent == null || earlier == null || earlier.signum() <= 0 || recent.compareTo(earlier.multiply(BigDecimal.valueOf(2))) < 0
-                    || reviews.existsByStep_IdAndUser_IdAndStatus(step.getId(), userId, StreamlineStatus.OPEN)) {
+                    || stepsInReview.contains(step.getId())) {
                 continue;
             }
             long weight = recent.multiply(BigDecimal.TEN).divide(earlier, 0, java.math.RoundingMode.HALF_UP).longValue() * 3;
@@ -984,13 +1012,13 @@ public class StreamlineReviewService {
                 .collect(Collectors.groupingBy(task -> task.getStep().getId()));
         Map<Long, List<VisionStep>> stepsByGoal = steps.stream().collect(Collectors.groupingBy(step -> step.getGoal().getId(),
                 java.util.TreeMap::new, Collectors.toList()));
+        Set<Long> goalsInReview = openReviews(userId).goals();
         StringBuilder out = new StringBuilder("Today is ").append(today).append(". Open goals and steps:\n");
         Map<String, StreamlineResponses.Candidate> allowed = new java.util.LinkedHashMap<>();
         int lines = 0;
         for (List<VisionStep> goalSteps : stepsByGoal.values()) {
             Goal goal = goalSteps.get(0).getGoal();
-            if (lines >= PICK_LINES || goal.getStatus() == WorkStatus.COMPLETED
-                    || reviews.existsByGoal_IdAndUser_IdAndStatus(goal.getId(), userId, StreamlineStatus.OPEN)) {
+            if (lines >= PICK_LINES || goal.getStatus() == WorkStatus.COMPLETED || goalsInReview.contains(goal.getId())) {
                 continue;
             }
             List<TaskItem> goalTasks = goalSteps.stream().flatMap(step -> tasksByStep.getOrDefault(step.getId(), List.of()).stream()).toList();

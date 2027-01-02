@@ -11,7 +11,7 @@
 > **Checked against** `main` at `833b889`, by running the app (section 2). The live site and real devices were **not**
 > measured, and no user was asked.
 >
-> **Document ID:** BRD_VMS_v158 · **Status:** Proposed, nothing built · **Date:** 2 Jan 2027
+> **Document ID:** BRD_VMS_v158 · **Status:** Built in part (see section 13); UAT to do · **Date:** 2 Jan 2027
 
 ---
 
@@ -176,3 +176,29 @@ No dates are set. Each phase ends with its figures.
 | Name | Role | Signature | Date |
 |---|---|---|---|
 |  | Product owner |  |  |
+
+## 13. Results of part 1
+
+Decisions taken as recommended: D-158-1 A, D-158-2 B, D-158-3 A.
+
+**Causes found (FR-158-02).** Typing: the whole page was drawn again for each letter, a date formatter was made for
+every date shown, and the first letter added the clear button. Opening Tasks: the page is drawn and committed in one
+pass when the lists arrive. Khmer: every text was fetched 3 seconds after any page.
+
+| Measure (processor slowed 4x, development machine) | Before | After | Target |
+|---|---|---|---|
+| Slowest response, searching Tasks | 280 ms | 88–112 ms (runs vary) | under 100 ms: **about met** |
+| Slowest response, searching Steps | 216 ms | 72–88 ms | – |
+| Longest pause opening Tasks, computer | 488 ms | 350–445 ms | under 200 ms: **not met** |
+| Khmer texts and font, first visit of Today | 344 KB | 168 KB | 170 KB or less: met |
+| Data for Today / Tasks | 180 / 491 KB | unchanged | 150 KB: **not built** |
+
+**Built:** FR-158-01, -02, -03, -04 (Tasks), -05 (in part), -06 (Tasks, Steps, Goals, Obstacles), -07.
+
+**Not built yet:** FR-158-08 (Tasks in pages from the server), FR-158-09 (a step's tasks read when opened),
+FR-158-10 (smaller Today) and FR-158-11 (limits in CI).
+
+**Trade-off.** In Khmer, pages are no longer fetched ahead, so the first opening of Tasks or the Vision Map in Khmer
+also fetches that page's file and texts.
+
+**Not checked:** screenshots in Light and Dark against the version before (UAT step 9).

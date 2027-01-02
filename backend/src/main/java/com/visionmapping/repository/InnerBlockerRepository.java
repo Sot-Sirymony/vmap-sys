@@ -41,6 +41,6 @@ public interface InnerBlockerRepository extends JpaRepository<InnerBlocker, Long
     /** D-34-11: what a coach reads when the participant shares journals. */
     List<InnerBlocker> findByUser_IdAndArchivedFalseOrderByCreatedAtDesc(Long userId);
 
-    /** V66 (D-66-14): the inner blockers linked to a chain, listed on Chain Plans. */
-    List<com.visionmapping.entity.InnerBlocker> findByUser_IdAndArchivedFalseAndChainKey(Long userId, String chainKey);
+    /** V66 (D-66-14): the inner blockers linked to a chain, listed on Chain Plans. V159: all chains at once. */
+    List<com.visionmapping.entity.InnerBlocker> findByUser_IdAndArchivedFalseAndChainKeyNotNullOrderById(Long userId);
 }
