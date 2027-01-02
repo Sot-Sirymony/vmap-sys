@@ -26,6 +26,16 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 157.0.0 — Serenity's frost on time
+
+[BRD 157](BRD%20Sprint%202/BRD_VMS_v157.md). Checklist: [UAT_V157.md](UAT_V157.md). Serenity only; no server, data or rule changes.
+
+- **On a first visit the panels are frosted when they appear**, about 1 second after opening the page and not 2.3, on a
+  slowed test computer. The app writes the picture itself and no longer waits for the browser to be idle (FR-157-01).
+- The panels look exactly as before. The page does the same amount of work.
+
+---
+
 ## 156.0.0 — Serenity's remaining gaps
 
 [BRD 156](BRD%20Sprint%202/BRD_VMS_v156.md). Checklist: [UAT_V156.md](UAT_V156.md). Serenity only; no server, data or rule changes.

@@ -53,6 +53,36 @@ export function frostOf(view: View): Frost | null {
   return { cells, columns, rows };
 }
 
+/** The two headers of a BMP file, in bytes. */
+const FILE_HEADER = 14;
+const HEADERS = FILE_HEADER + 40;
+
+/**
+ * BRD V157: the pixels (RGBA) as a BMP file, which needs no packing. A canvas
+ * packs a PNG only when the page has a moment to spare, and on a first visit
+ * that was after the page was already drawn.
+ */
+export function bitmap(pixels: Uint8ClampedArray, columns: number, rows: number): Uint8Array<ArrayBuffer> {
+  const file = new Uint8Array(HEADERS + pixels.length);
+  const header = new DataView(file.buffer);
+  header.setUint16(0, 0x424d); // "BM"
+  header.setUint32(2, file.length, true);
+  header.setUint32(10, HEADERS, true);
+  header.setUint32(14, HEADERS - FILE_HEADER, true);
+  header.setInt32(18, columns, true);
+  header.setInt32(22, -rows, true); // Negative: the first row is the top one.
+  header.setUint16(26, 1, true);
+  header.setUint16(28, 32, true);
+  header.setUint32(34, pixels.length, true);
+  for (let from = 0, to = HEADERS; from < pixels.length; from += 4, to += 4) {
+    file[to] = pixels[from + 2];
+    file[to + 1] = pixels[from + 1];
+    file[to + 2] = pixels[from];
+    file[to + 3] = pixels[from + 3];
+  }
+  return file;
+}
+
 /**
  * The frost as the address of a picture. With `tint` the panel's own colour is
  * already over it: a large panel then draws one thing over its whole area
@@ -60,29 +90,21 @@ export function frostOf(view: View): Frost | null {
  *
  * BRD V156: a short `blob:` address. The pictures were 100 KB of text each on
  * <html>, which every element inherits, and that slowed each full restyle of the
- * page; and the browser now packs the picture away from the page's own work.
- * The caller gives the address back with `URL.revokeObjectURL`.
+ * page. The caller gives the address back with `URL.revokeObjectURL`.
  */
-export async function frostPicture({ cells, columns, rows }: Frost, tint?: { colour: Rgb; percent: number }): Promise<string | null> {
-  const canvas = document.createElement('canvas');
-  canvas.width = columns;
-  canvas.height = rows * 2;
-  const context = canvas.getContext('2d');
-  if (!context) return null;
-  const picture = context.createImageData(columns, rows * 2);
+export function frostPicture({ cells, columns, rows }: Frost, tint?: { colour: Rgb; percent: number }): string {
   const line = columns * 4;
+  const pixels = new Uint8ClampedArray(rows * 2 * line);
   const share = tint ? tint.percent / 100 : 0;
   for (let at = 0; at < rows * line; at += 4) {
     for (let channel = 0; channel < 3; channel += 1) {
       const seen = cells[at + channel];
       // As `over` mixes them, without a list for every cell.
-      picture.data[at + channel] = tint ? tint.colour[channel] * share + seen * (1 - share) : seen;
+      pixels[at + channel] = tint ? tint.colour[channel] * share + seen * (1 - share) : seen;
     }
-    picture.data[at + 3] = 255;
+    pixels[at + 3] = 255;
   }
   // Below it the same upside down, so it can repeat down a long page without a seam.
-  for (let row = 0; row < rows; row += 1) picture.data.copyWithin((rows * 2 - 1 - row) * line, row * line, (row + 1) * line);
-  context.putImageData(picture, 0, 0);
-  const packed = await new Promise<Blob | null>((done) => { canvas.toBlob(done); });
-  return packed && URL.createObjectURL(packed);
+  for (let row = 0; row < rows; row += 1) pixels.copyWithin((rows * 2 - 1 - row) * line, row * line, (row + 1) * line);
+  return URL.createObjectURL(new Blob([bitmap(pixels, columns, rows * 2)], { type: 'image/bmp' }));
 }
