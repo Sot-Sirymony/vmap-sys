@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toRgb } from '../../utils/serenitySurfaces';
 import { frostOf, frostPicture, LEAST_BLUR, type Frost } from './frost';
 import type { View } from './lookBehind';
@@ -20,45 +20,76 @@ function takeAway() {
   root.style.removeProperty('--sr-frost-page');
 }
 
+const release = (pictures: readonly (string | null)[]) => pictures.forEach((picture) => picture && URL.revokeObjectURL(picture));
+
+/** Reads a picture before it is put on the page, so a panel is never drawn without one. */
+function loaded(address: string): Promise<void> {
+  const image = new Image();
+  image.src = address;
+  return image.decode().catch(() => undefined);
+}
+
 /**
  * NFR-146-06: the panels show a picture that is blurred once (frost.ts,
  * serenity.css). It is the costliest thing Serenity makes, so while a slider
  * moves it is made only once the slider rests. `view` is null without glass.
  */
 export function useFrost(view: View | null, surface: string, panelOpacity: number) {
-  /** What the picture on screen was made from; null when there is none. */
-  const shown = useRef<Shown | null>(null);
+  /** What the picture on screen, or the one being made, is made from; null when there is none. */
+  const asked = useRef<Shown | null>(null);
   /** The blurred cells, kept for a change of the panel's colour alone. */
   const made = useRef<{ view: View; frost: Frost | null } | null>(null);
+  /** The addresses on screen, given back when others take their place. */
+  const held = useRef<string[]>([]);
+  /** Counts the pictures asked for; one that arrives after a newer one was asked for is dropped. */
+  const latest = useRef(0);
+  const [clear] = useState(() => () => {
+    latest.current += 1;
+    asked.current = null;
+    takeAway();
+    release(held.current);
+    held.current = [];
+  });
 
   useEffect(() => {
-    const draw = () => {
+    const draw = async () => {
       if (view && made.current?.view !== view) made.current = { view, frost: frostOf(view) };
       const frost = view && made.current?.frost;
-      const plain = frost && frostPicture(frost);
-      const page = frost && frostPicture(frost, { colour: toRgb(surface), percent: panelOpacity });
-      if (!view || !plain || !page) {
-        shown.current = null;
-        takeAway();
+      if (!view || !frost) {
+        clear();
+        return;
+      }
+      // FR-155-04: a picture with the other mode's colour goes at once; the panels blur by themselves until the new one.
+      if (asked.current && asked.current.surface !== surface) takeAway();
+      asked.current = { view, surface };
+      const mine = ++latest.current;
+      const pictures = await Promise.all([frostPicture(frost), frostPicture(frost, { colour: toRgb(surface), percent: panelOpacity })]);
+      const [plain, page] = pictures;
+      if (plain && page) await Promise.all([loaded(plain), loaded(page)]);
+      if (mine !== latest.current) {
+        release(pictures);
+        return;
+      }
+      if (!plain || !page) {
+        release(pictures);
+        clear();
         return;
       }
       const root = document.documentElement;
       root.style.setProperty('--sr-frost', `url("${plain}")`);
       root.style.setProperty('--sr-frost-page', `url("${page}")`);
       root.dataset.frost = '';
-      shown.current = { view, surface };
+      release(held.current);
+      held.current = [plain, page];
     };
     // A blur too small for a picture takes it away at once, which `draw` does (FR-155-05).
-    if (!view || !shown.current || !onlySliders(shown.current, view, surface) || view.blur < LEAST_BLUR) {
-      draw();
+    if (!view || !asked.current || !onlySliders(asked.current, view, surface) || view.blur < LEAST_BLUR) {
+      void draw();
       return undefined;
     }
     const timer = setTimeout(draw, SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [view, surface, panelOpacity]);
+  }, [view, surface, panelOpacity, clear]);
 
-  useEffect(() => () => {
-    shown.current = null;
-    takeAway();
-  }, []);
+  useEffect(() => clear, [clear]);
 }

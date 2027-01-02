@@ -26,6 +26,16 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 156.0.0 — Serenity's remaining gaps
+
+[BRD 156](BRD%20Sprint%202/BRD_VMS_v156.md). Checklist: [UAT_V156.md](UAT_V156.md). Serenity only; no server, data or rule changes.
+
+- The panels' frosted pictures are short `blob:` addresses, no longer 175 KB of text on the page's root element, so a
+  restyle of the page costs less and the pictures are packed without holding it up (FR-156-01 to FR-156-03).
+- The gain is small. Gaps left open are listed in the BRD (section 2).
+
+---
+
 ## 155.0.0 — A lighter Serenity
 
 [BRD 155](BRD%20Sprint%202/BRD_VMS_v155.md). Checklist: [UAT_V155.md](UAT_V155.md). Serenity only; no server, data or rule changes.
