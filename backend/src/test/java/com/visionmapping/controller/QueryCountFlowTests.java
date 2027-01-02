@@ -37,6 +37,13 @@ class QueryCountFlowTests {
 
     private static final int FIGURE_LIMIT = 25;
 
+    /** V159 (FR-159-12): calls that once asked again for every dream, goal or week, and their limit. */
+    private static final List<String> HEAVY = List.of("/api/v1/plan-status", "/api/v1/streamline-reviews/candidates",
+            "/api/v1/growth/where-i-am", "/api/v1/growth/monthly", "/api/v1/daily-plan");
+    private static final Map<String, Integer> HEAVY_LIMITS = Map.of("/api/v1/plan-status", 20,
+            "/api/v1/streamline-reviews/candidates", 20, "/api/v1/growth/where-i-am", 20,
+            "/api/v1/growth/monthly", 20, "/api/v1/daily-plan", 40);
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -72,6 +79,13 @@ class QueryCountFlowTests {
         assertThat(many.get("/api/v1/plan-names")).as("plan names").isLessThanOrEqualTo(few.get("/api/v1/plan-names"));
         assertThat(many.get("/api/v1/nav/attention")).as("menu numbers").isLessThanOrEqualTo(FIGURE_LIMIT);
         assertThat(many.get("/api/v1/growth/dashboard")).as("growth figures").isLessThanOrEqualTo(FIGURE_LIMIT);
+        for (String heavy : HEAVY) {
+            // Today reads a few related rows in groups of fifty, so it is held to its limit only.
+            if (!heavy.equals("/api/v1/daily-plan")) {
+                assertThat(many.get(heavy)).as(heavy + " grows").isLessThanOrEqualTo(few.get(heavy));
+            }
+            assertThat(many.get(heavy)).as(heavy).isLessThanOrEqualTo(HEAVY_LIMITS.get(heavy).longValue());
+        }
     }
 
     private Map<String, Long> counts() throws Exception {
@@ -82,7 +96,8 @@ class QueryCountFlowTests {
             counts.put(list + "?page=0", count(statistics, list + "?page=0"));
         }
         for (String figure : List.of("/api/v1/nav/attention", "/api/v1/growth/dashboard", "/api/v1/daily-plan?date=" + LocalDate.now(),
-                "/api/v1/dashboard", "/api/v1/plan-names")) {
+                "/api/v1/dashboard", "/api/v1/plan-names", "/api/v1/plan-status", "/api/v1/streamline-reviews/candidates",
+                "/api/v1/growth/where-i-am", "/api/v1/growth/monthly")) {
             counts.put(figure.replaceFirst("\\?.*", ""), count(statistics, figure));
         }
         return counts;

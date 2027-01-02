@@ -82,24 +82,33 @@ public class DailyPlanService {
      * keep their answer.
      */
     public DailyPlanResponse planFor(LocalDate date, @Nullable String timeZone) {
+        return plan(date, timeZone, true);
+    }
+
+    /** V159 (FR-159-06): the plan for the cache, which never holds the private texts, so they are not read for it. */
+    public DailyPlanResponse sharedPlanFor(LocalDate date, @Nullable String timeZone) {
+        return plan(date, timeZone, false);
+    }
+
+    private DailyPlanResponse plan(LocalDate date, @Nullable String timeZone, boolean withPrivate) {
         Long userId = lookup.userId();
         List<Item> items = itemsFor(userId, date);
-        AttitudeCheckInResponse attitude = attitudeCheckInRepository.findByUser_IdAndCheckInDate(userId, date)
-                .map(mapper::toResponse)
-                .orElse(null);
+        AttitudeCheckInResponse attitude = withPrivate
+                ? attitudeCheckInRepository.findByUser_IdAndCheckInDate(userId, date).map(mapper::toResponse).orElse(null)
+                : null;
         LocalDate lastWeeklyReview = lastWeeklyReview(userId);
         Optional<Review> planned = reviewOfWeekBefore(userId, date);
         ZoneId zone = zoneFor(timeZone);
         // V55 (FR-55-03): Late and Due today leave out what is in Focus, Stuck or Waiting.
         TodayInMotion.Day day = inMotion.build(lookup.currentUser(), date, zone);
         return new DailyPlanResponse(date, items, attitude, habitService.listHabits(date, ArchiveFilter.ACTIVE_ONLY),
-                weeklyReviewDueFor(userId, date), lastWeeklyReview,
+                weeklyReviewDue(userId, date, lastWeeklyReview), lastWeeklyReview,
                 visionStepRepository.countOpenWithoutDate(userId),
                 streamlineReminders.dueFor(userId, date),
                 day.late(), day.dueToday(), doneOn(userId, date, zone), nextDue(userId, date),
                 dailyReviewId(userId, date), day.groups(), day.load(), day.week(), day.focusPlanned(), day.yesterdayFocus(),
                 daysSinceActivity(zone, date), planned.map(reviewLinks::topItemsOf).orElse(List.of()),
-                planned.map(Review::getNextWeekFocus).orElse(null), day.dayHours(), day.comingDays(),
+                withPrivate ? planned.map(Review::getNextWeekFocus).orElse(null) : null, day.dayHours(), day.comingDays(),
                 dreamRepository.countByUser_IdAndArchivedFalseAndStatus(userId, DreamStatus.PAUSED), 0);
     }
 
@@ -239,7 +248,10 @@ public class DailyPlanService {
      * V99 (D-99-5, BR-99-3): never before the person has a dream, and the first one seven days after the first dream.
      */
     public boolean weeklyReviewDueFor(Long userId, LocalDate date) {
-        LocalDate lastReview = lastWeeklyReview(userId);
+        return weeklyReviewDue(userId, date, lastWeeklyReview(userId));
+    }
+
+    private boolean weeklyReviewDue(Long userId, LocalDate date, @Nullable LocalDate lastReview) {
         LocalDate firstDream = firstDreamSaved(userId);
         if (firstDream == null || (lastReview == null && firstDream.plusDays(WEEKLY_REVIEW_INTERVAL_DAYS).isAfter(date))) {
             return false;

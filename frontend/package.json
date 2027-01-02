@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage --testTimeout=20000",
     "test:e2e": "playwright test",
-    "measure:speed": "node scripts/measure-speed.mjs"
+    "measure:speed": "node scripts/measure-speed.mjs",
+    "measure:api": "node scripts/measure-api.mjs"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

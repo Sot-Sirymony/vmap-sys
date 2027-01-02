@@ -196,12 +196,14 @@ public class GrowthAssessmentService {
                 .collect(Collectors.toMap(ChainPlan::getChainKey, plan -> plan));
         Map<String, List<ChainWeekAction>> actions = weekActionRepository.findByUser_IdOrderByWeekStartDescIdDesc(userId).stream()
                 .collect(Collectors.groupingBy(ChainWeekAction::getChainKey));
+        var blockersByChain = innerBlockerRepository.findByUser_IdAndArchivedFalseAndChainKeyNotNullOrderById(userId).stream()
+                .collect(Collectors.groupingBy(com.visionmapping.entity.InnerBlocker::getChainKey));
         List<ChainPlanResponse> plans = new ArrayList<>();
         for (int index = 0; index < CHAINS.size(); index++) {
             String key = CHAINS.get(index);
             int chain = index;
             ChainPlan plan = saved.get(key);
-            List<LinkedBlocker> blockers = innerBlockerRepository.findByUser_IdAndArchivedFalseAndChainKey(userId, key).stream()
+            List<LinkedBlocker> blockers = blockersByChain.getOrDefault(key, List.of()).stream()
                     .map(blocker -> new LinkedBlocker(blocker.getId(), blocker.getBlocker(), blocker.getStatus().name()))
                     .toList();
             List<ChainWeekAction> rows = actions.getOrDefault(key, List.of());
