@@ -68,10 +68,12 @@ public class McpPrompts {
             new Prompt("monthly_review", "Monthly review",
                     "Look at each dream: still important, raise it, pause it, or add a new one; and what help is missing.",
                     List.of(),
-                    "Help me do my monthly review in Vision Mapping. Call list_dreams and get_insight with view plan_status. "
-                            + "For each active dream, ask me: is it still important, should I raise it, pause it or let it go? "
-                            + "Ask what new dream I want to add and which partners or resources are missing. Make only the "
-                            + "changes I agree to, and save the review with add_review." + ASK_FIRST),
+                    "Help me do my monthly review in Vision Mapping. Call get_record with kind monthly_review and today's date as id "
+                            + "(or a date in the month I name). Tell me briefly what was completed, stuck, overdue and waiting. "
+                            + "For each dream in dreams_to_decide, ask me: keep it, revise it or pause it? Then ask what is "
+                            + "missing, what new dream I want to add and my top three. Save a draft with add_review (review_type "
+                            + "MONTHLY, draft true), change single details with update_review, and finish it with draft false "
+                            + "only when I agree. Pausing acts on the dream when the review is finished." + ASK_FIRST),
             new Prompt("plan_12_months", "Plan 12 months",
                     "Lay out one dream's goals and steps over the next 12 months, as a timeline to check before saving.",
                     List.of(new Argument("dream", "The dream's code or title.", true)),

@@ -29,6 +29,22 @@ marker was dropped when the last BRD v4.0.0 requirement shipped (2026-07-25).
 
 ---
 
+## 152.0.0 — Monthly review by conversation
+
+[BRD 152](BRD%20Sprint%202/BRD_VMS_v152.md). Checklist: [UAT_V152.md](UAT_V152.md).
+
+- **Read the month:** new kind `monthly_review`: the month's review, the dreams to decide on, what was completed, stuck,
+  overdue, waiting and missing, and the vision check. It lists reviews by month, archived ones too (FR-152-01 to 07).
+- **One detail at a time:** `update_review` adds, changes and removes single dream decisions, top items and text lines,
+  and says when a dream was paused (FR-152-08 to FR-152-13).
+- **Create and remove:** Claude is told when a month already has a review; archive and restore name reviews
+  (FR-152-14 to FR-152-16).
+- **Fixed:** `undo_change` refused a review edit that left dream decisions or top items ("changed in the app since")
+  although nothing had changed.
+- Still 59 tools. No database change and no change to the REST API.
+
+---
+
 ## 151.0.0 — Claude works with obstacles from start to finish
 
 [BRD 151](BRD%20Sprint%202/BRD_VMS_v151.md). Checklist: [UAT_V151.md](UAT_V151.md).

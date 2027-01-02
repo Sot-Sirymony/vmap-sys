@@ -2814,6 +2814,16 @@ Conflict answers: `no_character_attacks`, `stayed_on_incident`, `no_threats_or_s
 
 The actions of V149 keep their names and inputs; they now answer the obstacle in full and refuse an archived one. `add_action` is new.
 
+## Claude connector: monthly review (V152)
+
+No REST change. In the connector:
+
+- `get_record` with kind `monthly_review` and any date in the month answers the month's review, `dreams_to_decide`,
+  `completed`, `stuck`, `overdue`, `waiting_requests`, `missing`, `vision_check` and `next`. `list_records` gives one
+  row per monthly review; `include_archived` adds the archived ones.
+- `update_review` also takes `set_dream_decisions`, `remove_dream_decisions`, `add_top_items`, `remove_top_items`,
+  `add_lines` and `remove_lines`.
+
 ## Claude connector: the weekly review (V153)
 
 No new path, tool or permission. One kind in the tools of `/mcp`:
