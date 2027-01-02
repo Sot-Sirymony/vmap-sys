@@ -57,8 +57,13 @@ export function frostOf(view: View): Frost | null {
  * The frost as the address of a picture. With `tint` the panel's own colour is
  * already over it: a large panel then draws one thing over its whole area
  * instead of two, each time the browser draws it.
+ *
+ * BRD V156: a short `blob:` address. The pictures were 100 KB of text each on
+ * <html>, which every element inherits, and that slowed each full restyle of the
+ * page; and the browser now packs the picture away from the page's own work.
+ * The caller gives the address back with `URL.revokeObjectURL`.
  */
-export function frostPicture({ cells, columns, rows }: Frost, tint?: { colour: Rgb; percent: number }): string | null {
+export async function frostPicture({ cells, columns, rows }: Frost, tint?: { colour: Rgb; percent: number }): Promise<string | null> {
   const canvas = document.createElement('canvas');
   canvas.width = columns;
   canvas.height = rows * 2;
@@ -78,5 +83,6 @@ export function frostPicture({ cells, columns, rows }: Frost, tint?: { colour: R
   // Below it the same upside down, so it can repeat down a long page without a seam.
   for (let row = 0; row < rows; row += 1) picture.data.copyWithin((rows * 2 - 1 - row) * line, row * line, (row + 1) * line);
   context.putImageData(picture, 0, 0);
-  return canvas.toDataURL();
+  const packed = await new Promise<Blob | null>((done) => { canvas.toBlob(done); });
+  return packed && URL.createObjectURL(packed);
 }

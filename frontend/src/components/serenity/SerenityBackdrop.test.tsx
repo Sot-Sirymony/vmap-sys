@@ -40,7 +40,9 @@ describe('the scene behind the app (BRD V146)', () => {
       const { width, height } = this;
       return { drawImage: () => undefined, putImageData: () => undefined, createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), getImageData: () => ({ data: Uint8ClampedArray.from({ length: width * height * 4 }, (_, i) => pixel![i % 4]) }) } as never;
     });
-    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,FROST');
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) => done(new Blob()));
+    URL.createObjectURL = () => 'blob:FROST';
+    URL.revokeObjectURL = () => undefined;
     look();
   });
   afterEach(() => { vi.restoreAllMocks(); });
@@ -123,7 +125,7 @@ describe('the scene behind the app (BRD V146)', () => {
   it('gives the panels one blurred picture, and the real blur when there is none (NFR-146-06)', async () => {
     const root = document.documentElement;
     const { rerender, unmount } = render(scene());
-    await waitFor(() => expect(variable('--sr-frost')).toBe('url("data:image/png;base64,FROST")'));
+    await waitFor(() => expect(variable('--sr-frost')).toBe('url("blob:FROST")'));
     expect(variable('--sr-frost-page')).toMatch(/^url/);
     expect(root.dataset.frost).toBe('');
     look({ blur: 4 });
@@ -131,7 +133,7 @@ describe('the scene behind the app (BRD V146)', () => {
     expect(root.dataset.frost).toBeUndefined();
     look({ blur: 20 });
     rerender(scene());
-    expect(root.dataset.frost).toBe('');
+    await waitFor(() => expect(root.dataset.frost).toBe(''));
     look({}, { highContrast: true });
     rerender(scene());
     expect(root.dataset.frost).toBeUndefined();
@@ -146,13 +148,13 @@ describe('the scene behind the app (BRD V146)', () => {
     expect(document.documentElement.dataset.frost).toBeUndefined();
   });
 
-  it('has the colour of the panel in its picture when asked', () => {
+  it('has the colour of the panel in its picture when asked', async () => {
     const put = vi.fn();
-    const canvas = { getContext: () => ({ createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: put }), toDataURL: () => 'data:,' };
+    const canvas = { getContext: () => ({ createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: put }), toBlob: (done: BlobCallback) => done(new Blob()) };
     vi.spyOn(document, 'createElement').mockReturnValue(canvas as unknown as HTMLCanvasElement);
     const frost = { cells: Float32Array.from([0, 100, 200, 255, 50, 50, 50, 255]), columns: 1, rows: 2 };
-    frostPicture(frost);
-    frostPicture(frost, { colour: [200, 200, 200], percent: 50 });
+    await frostPicture(frost);
+    await frostPicture(frost, { colour: [200, 200, 200], percent: 50 });
     vi.mocked(document.createElement).mockRestore();
     const [plain, tinted] = put.mock.calls.map(([picture]) => [...picture.data]);
     expect(plain).toEqual([0, 100, 200, 255, 50, 50, 50, 255, 50, 50, 50, 255, 0, 100, 200, 255]);
